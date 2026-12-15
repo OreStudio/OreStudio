@@ -53,6 +53,7 @@ std::vector<ores::diff::domain::field_value> render_book_fields(const domain::bo
     fields.push_back({.name = "Regulatory Book Type", .value = v.regulatory_book_type});
     fields.push_back({.name = "Book Purpose Type", .value = v.book_purpose_type});
     fields.push_back({.name = "Ledger Feed Type", .value = v.ledger_feed_type});
+    fields.push_back({.name = "Valuation Route", .value = v.valuation_route});
     fields.push_back({.name = "Is Sweepable", .value = v.is_sweepable ? "true" : "false"});
     fields.push_back(
         {.name = "Restricts Product Types", .value = v.restricts_product_types ? "true" : "false"});

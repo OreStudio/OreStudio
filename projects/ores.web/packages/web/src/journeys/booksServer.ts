@@ -129,6 +129,7 @@ export function bookLine(write: Book, version: number | null): BookLineInput {
         regulatoryBookType: write.regulatory_book_type,
         bookPurposeType: write.book_purpose_type,
         ledgerFeedType: write.ledger_feed_type,
+        valuationRoute: write.valuation_route,
         isSweepable: write.is_sweepable,
         restrictsProductTypes: write.restricts_product_types,
         ratesCentreCode: write.rates_centre_code,

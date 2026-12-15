@@ -23,6 +23,7 @@
 #include "ores.inbox.core/repository/approval_request_repository.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.platform/environment/environment.hpp"
 #include "ores.refdata.api/generators/book_generator.hpp"
 #include "ores.refdata.api/generators/currency_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -35,12 +36,16 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include "ores.trading.api/builders/basket_option_builders.hpp"
 #include "ores.trading.api/domain/fx_variance_swap_instrument.hpp"
+#include "ores.trading.api/domain/instrument_batch.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
 #include "ores.trading.api/domain/instrument_underlying.hpp"
 #include "ores.trading.api/domain/origin.hpp"
 #include "ores.trading.api/domain/scripted_instrument.hpp"
 #include "ores.trading.api/domain/scripted_parameter.hpp"
 #include "ores.trading.api/domain/scripted_parameter_value.hpp"
+#include "ores.trading.api/domain/trade_type_routing.hpp"
+#include "ores.trading.api/generators/autocallable_instrument_generator.hpp"
 #include "ores.trading.api/generators/bond_issue_call_date_generator.hpp"
 #include "ores.trading.api/generators/bond_issue_conversion_target_generator.hpp"
 #include "ores.trading.api/generators/bond_issue_generator.hpp"
@@ -48,8 +53,48 @@
 #include "ores.trading.api/generators/bond_issue_leg_amount_generator.hpp"
 #include "ores.trading.api/generators/bond_issue_leg_generator.hpp"
 #include "ores.trading.api/generators/bond_issue_leg_schedule_date_generator.hpp"
+#include "ores.trading.api/generators/cash_position_instrument_generator.hpp"
+#include "ores.trading.api/generators/commodity_instrument_generator.hpp"
+#include "ores.trading.api/generators/composite_instrument_generator.hpp"
+#include "ores.trading.api/generators/credit_instrument_generator.hpp"
+#include "ores.trading.api/generators/double_digital_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_accumulator_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_asian_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_barrier_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_basket_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_basket_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_best_entry_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_digital_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_forward_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_forward_volatility_agreement_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_generic_barrier_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_pairwise_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_position_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_strike_resettable_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/equity_window_barrier_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/european_option_barrier_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_accumulator_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_asian_forward_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_asian_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_barrier_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_basket_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_basket_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_best_entry_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_digital_option_instrument_generator.hpp"
 #include "ores.trading.api/generators/fx_forward_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_forward_volatility_agreement_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_pairwise_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_strike_resettable_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_vanilla_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_variance_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_window_barrier_option_instrument_generator.hpp"
+#include "ores.trading.api/generators/fx_worst_of_basket_swap_instrument_generator.hpp"
+#include "ores.trading.api/generators/performance_option_instrument_generator.hpp"
 #include "ores.trading.api/generators/rate_instrument_generator.hpp"
+#include "ores.trading.api/generators/scripted_instrument_generator.hpp"
 #include "ores.trading.api/generators/structure_generator.hpp"
 #include "ores.trading.api/generators/swap_leg_generator.hpp"
 #include "ores.trading.api/generators/trade_booking_generator.hpp"
@@ -78,6 +123,7 @@
 #include "ores.trading.core/service/script_publish_service.hpp"
 #include "ores.trading.core/service/trade_export_service.hpp"
 #include "ores.trading.core/service/trade_operations_service.hpp"
+#include "ores.utility/codec/wire_fields.hpp"
 #include "ores.utility/decimal/decimal.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -86,8 +132,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <chrono>
+#include <exception>
+#include <fstream>
+#include <functional>
 #include <optional>
+#include <set>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -1680,4 +1732,366 @@ TEST_CASE(
     auto empty_scripted = book_product_request_of(f, "scripted");
     empty_scripted.instruments = {};
     CHECK(svc.book_product(empty_scripted, {}).result.code == "terms_unreadable");
+}
+
+namespace {
+
+using held_batch = ores::trading::domain::instrument_batch;
+using ores::trading::domain::instrument_table;
+
+/**
+ * @brief A trade type the catalogue routes to a table, and how to put one
+ * generated row of that table into a batch.
+ */
+struct held_type final {
+    std::string trade_type;
+    std::function<void(held_batch&, fixture&)> fill;
+};
+
+/**
+ * @brief A digital option states either an option type and a strike, or a
+ * barrier level and a barrier type, never both. The generator states both.
+ */
+ores::trading::domain::equity_digital_option_instrument digital_option_of(fixture& f) {
+    auto option =
+        ores::trading::generators::generate_synthetic_equity_digital_option_instrument(f.gen);
+    option.option_type = "Call";
+    option.strike = ores::utility::decimal::decimal::from_string("100").value();
+    option.barrier_level.reset();
+    option.barrier_type.clear();
+    return option;
+}
+
+/**
+ * @brief One trade type for every instrument table the catalogue routes to.
+ */
+std::vector<held_type> held_types() {
+    using batch = held_batch;
+    namespace gen = ores::trading::generators;
+    return {
+        {"Autocallable_01",
+         [](batch& b, fixture& f) {
+             b.autocallable_instruments.push_back(
+                 gen::generate_synthetic_autocallable_instrument(f.gen));
+         }},
+        {"Bond",
+         [](batch& b, fixture& f) {
+             auto bond = f.bond_request(f.stored_issue()).instruments.bond_instruments.front();
+             bond.instrument.notional =
+                 ores::utility::decimal::decimal::from_string("1000000").value();
+             b.bond_instruments.push_back(bond);
+         }},
+        {"CashPosition",
+         [](batch& b, fixture& f) {
+             b.cash_position_instruments.push_back(
+                 gen::generate_synthetic_cash_position_instrument(f.gen));
+         }},
+        {"CommodityForwardVolatilityAgreement",
+         [](batch& b, fixture& f) {
+             b.commodity_instruments.push_back(gen::generate_synthetic_commodity_instrument(f.gen));
+         }},
+        {"CompositeTrade",
+         [](batch& b, fixture& f) {
+             b.composite_instruments.push_back(gen::generate_synthetic_composite_instrument(f.gen));
+         }},
+        {"RiskParticipationAgreement",
+         [](batch& b, fixture& f) {
+             b.credit_instruments.push_back(gen::generate_synthetic_credit_instrument(f.gen));
+         }},
+        {"DoubleDigitalOption",
+         [](batch& b, fixture& f) {
+             b.double_digital_option_instruments.push_back(
+                 gen::generate_synthetic_double_digital_option_instrument(f.gen));
+         }},
+        {"EquityAccumulator",
+         [](batch& b, fixture& f) {
+             b.equity_accumulator_instruments.push_back(
+                 gen::generate_synthetic_equity_accumulator_instrument(f.gen));
+         }},
+        {"EquityAsianOption",
+         [](batch& b, fixture& f) {
+             b.equity_asian_option_instruments.push_back(
+                 gen::generate_synthetic_equity_asian_option_instrument(f.gen));
+         }},
+        {"EquityBarrierOption",
+         [](batch& b, fixture& f) {
+             b.equity_barrier_option_instruments.push_back(
+                 gen::generate_synthetic_equity_barrier_option_instrument(f.gen));
+         }},
+        {"EquityBasketOption",
+         [](batch& b, fixture& f) {
+             b.equity_basket_option_instruments.push_back(
+                 gen::generate_synthetic_equity_basket_option_instrument(f.gen));
+         }},
+        {"EquityBasketVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.equity_basket_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_equity_basket_variance_swap_instrument(f.gen));
+         }},
+        {"EquityBestEntryOption",
+         [](batch& b, fixture& f) {
+             b.equity_best_entry_option_instruments.push_back(
+                 gen::generate_synthetic_equity_best_entry_option_instrument(f.gen));
+         }},
+        {"EquityDigitalOption",
+         [](batch& b, fixture& f) {
+             b.equity_digital_option_instruments.push_back(digital_option_of(f));
+         }},
+        {"EquityForward",
+         [](batch& b, fixture& f) {
+             b.equity_forward_instruments.push_back(
+                 gen::generate_synthetic_equity_forward_instrument(f.gen));
+         }},
+        {"EquityForwardVolatilityAgreement",
+         [](batch& b, fixture& f) {
+             b.equity_forward_volatility_agreement_instruments.push_back(
+                 gen::generate_synthetic_equity_forward_volatility_agreement_instrument(f.gen));
+         }},
+        {"EquityGenericBarrierOption",
+         [](batch& b, fixture& f) {
+             b.equity_generic_barrier_option_instruments.push_back(
+                 gen::generate_synthetic_equity_generic_barrier_option_instrument(f.gen));
+         }},
+        {"EquityOption",
+         [](batch& b, fixture& f) {
+             b.equity_option_instruments.push_back(
+                 gen::generate_synthetic_equity_option_instrument(f.gen));
+         }},
+        {"EquityPairwiseVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.equity_pairwise_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_equity_pairwise_variance_swap_instrument(f.gen));
+         }},
+        {"EquityAutoDeltaHedgedOption",
+         [](batch& b, fixture& f) {
+             b.equity_position_instruments.push_back(
+                 gen::generate_synthetic_equity_position_instrument(f.gen));
+         }},
+        {"EquityStrikeResettableOption",
+         [](batch& b, fixture& f) {
+             b.equity_strike_resettable_option_instruments.push_back(
+                 gen::generate_synthetic_equity_strike_resettable_option_instrument(f.gen));
+         }},
+        {"EquitySwap",
+         [](batch& b, fixture& f) {
+             b.equity_swap_instruments.push_back(
+                 gen::generate_synthetic_equity_swap_instrument(f.gen));
+         }},
+        {"EquityVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.equity_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_equity_variance_swap_instrument(f.gen));
+         }},
+        {"EquityWindowBarrierOption",
+         [](batch& b, fixture& f) {
+             b.equity_window_barrier_option_instruments.push_back(
+                 gen::generate_synthetic_equity_window_barrier_option_instrument(f.gen));
+         }},
+        {"EuropeanOptionBarrier",
+         [](batch& b, fixture& f) {
+             b.european_option_barrier_instruments.push_back(
+                 gen::generate_synthetic_european_option_barrier_instrument(f.gen));
+         }},
+        {"FxAccumulator",
+         [](batch& b, fixture& f) {
+             b.fx_accumulator_instruments.push_back(
+                 gen::generate_synthetic_fx_accumulator_instrument(f.gen));
+         }},
+        {"FxAverageForward",
+         [](batch& b, fixture& f) {
+             b.fx_asian_forward_instruments.push_back(
+                 gen::generate_synthetic_fx_asian_forward_instrument(f.gen));
+         }},
+        {"FxAsianOption",
+         [](batch& b, fixture& f) {
+             b.fx_asian_option_instruments.push_back(
+                 gen::generate_synthetic_fx_asian_option_instrument(f.gen));
+         }},
+        {"FxBarrierOption",
+         [](batch& b, fixture& f) {
+             b.fx_barrier_option_instruments.push_back(
+                 gen::generate_synthetic_fx_barrier_option_instrument(f.gen));
+         }},
+        {"FxBasketOption",
+         [](batch& b, fixture& f) {
+             b.fx_basket_option_instruments.push_back(
+                 gen::generate_synthetic_fx_basket_option_instrument(f.gen));
+         }},
+        {"FxBasketVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.fx_basket_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_fx_basket_variance_swap_instrument(f.gen));
+         }},
+        {"FxBestEntryOption",
+         [](batch& b, fixture& f) {
+             b.fx_best_entry_option_instruments.push_back(
+                 gen::generate_synthetic_fx_best_entry_option_instrument(f.gen));
+         }},
+        {"FxDigitalOption",
+         [](batch& b, fixture& f) {
+             b.fx_digital_option_instruments.push_back(
+                 gen::generate_synthetic_fx_digital_option_instrument(f.gen));
+         }},
+        {"FxForward",
+         [](batch& b, fixture& f) {
+             b.fx_forward_instruments.push_back(
+                 gen::generate_synthetic_fx_forward_instrument(f.gen));
+         }},
+        {"FxForwardVolatilityAgreement",
+         [](batch& b, fixture& f) {
+             b.fx_forward_volatility_agreement_instruments.push_back(
+                 gen::generate_synthetic_fx_forward_volatility_agreement_instrument(f.gen));
+         }},
+        {"FxPairwiseVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.fx_pairwise_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_fx_pairwise_variance_swap_instrument(f.gen));
+         }},
+        {"FxStrikeResettableOption",
+         [](batch& b, fixture& f) {
+             b.fx_strike_resettable_option_instruments.push_back(
+                 gen::generate_synthetic_fx_strike_resettable_option_instrument(f.gen));
+         }},
+        {"FxOption",
+         [](batch& b, fixture& f) {
+             b.fx_vanilla_option_instruments.push_back(
+                 gen::generate_synthetic_fx_vanilla_option_instrument(f.gen));
+         }},
+        {"FxVarianceSwap",
+         [](batch& b, fixture& f) {
+             b.fx_variance_swap_instruments.push_back(
+                 gen::generate_synthetic_fx_variance_swap_instrument(f.gen));
+         }},
+        {"FxWindowBarrierOption",
+         [](batch& b, fixture& f) {
+             b.fx_window_barrier_option_instruments.push_back(
+                 gen::generate_synthetic_fx_window_barrier_option_instrument(f.gen));
+         }},
+        {"FxWorstOfBasketSwap",
+         [](batch& b, fixture& f) {
+             b.fx_worst_of_basket_swap_instruments.push_back(
+                 gen::generate_synthetic_fx_worst_of_basket_swap_instrument(f.gen));
+         }},
+        {"PerformanceOption_01",
+         [](batch& b, fixture& f) {
+             b.performance_option_instruments.push_back(
+                 gen::generate_synthetic_performance_option_instrument(f.gen));
+         }},
+        {"RateDigitalOption",
+         [](batch& b, fixture& f) {
+             b.rate_instruments.push_back(gen::generate_synthetic_rate_instrument(f.gen));
+         }},
+        {"ScriptedTrade",
+         [](batch& b, fixture& f) {
+             b.scripted_instruments.push_back(gen::generate_synthetic_scripted_instrument(f.gen));
+         }},
+    };
+}
+
+std::vector<instrument_table> every_instrument_table() {
+    std::vector<instrument_table> tables;
+    for (int i = 0;; ++i) {
+        const auto table = static_cast<instrument_table>(i);
+        if (ores::trading::domain::batch_member_of(table).empty())
+            break;
+        tables.push_back(table);
+    }
+    return tables;
+}
+
+/**
+ * @brief Whether the batch holds a row of the trade in the array that holds
+ * the table's rows.
+ */
+bool holds_row(const held_batch& instruments,
+               instrument_table table,
+               const boost::uuids::uuid& id) {
+    const auto member = ores::trading::domain::batch_member_of(table);
+    bool found = false;
+    ores::utility::codec::for_each_field(instruments, [&](std::string_view name, const auto& rows) {
+        if (name != member)
+            return;
+        using row_type = typename std::remove_cvref_t<decltype(rows)>::value_type;
+        if constexpr (ores::trading::domain::keyed_by_trade<row_type>)
+            for (const auto& row : rows)
+                if (ores::trading::domain::trade_id_of(row) == id)
+                    found = true;
+    });
+    return found;
+}
+
+/**
+ * @brief A trade booked through the booking service and its instrument as the
+ * route reads it back.
+ */
+struct read_back final {
+    boost::uuids::uuid trade_id;
+    held_batch instruments;
+};
+
+read_back book_and_read_back(fixture& f, const held_type& held) {
+    auto request = f.request();
+    request.anchor.trade_type = held.trade_type;
+    held.fill(request.instruments, f);
+    const auto booked = trade_operations_service(f.ctx, every_book_open).book_trade(request, {});
+    if (booked.result.outcome != ores::utility::domain::outcome::ok)
+        throw std::runtime_error("booking " + held.trade_type +
+                                 " failed: " + booked.result.message);
+    return {request.anchor.id,
+            ores::trading::service::trade_export_service(f.ctx).instruments_of(
+                {boost::uuids::to_string(request.anchor.id)})};
+}
+
+}
+
+TEST_CASE("every_routed_table_has_a_held_type", "[service]") {
+    std::set<instrument_table> covered;
+    for (const auto& held : held_types()) {
+        INFO(held.trade_type);
+        const auto table = ores::trading::domain::instrument_table_for(held.trade_type);
+        REQUIRE(table.has_value());
+        covered.insert(*table);
+    }
+    const auto tables = every_instrument_table();
+    CHECK(covered == std::set<instrument_table>(tables.begin(), tables.end()));
+}
+
+TEST_CASE("a_trade_of_every_held_type_reads_back_its_instrument", "[service]") {
+    fixture f;
+    for (const auto& held : held_types()) {
+        INFO(held.trade_type);
+        try {
+            const auto read = book_and_read_back(f, held);
+            const auto table = *ores::trading::domain::instrument_table_for(held.trade_type);
+            CHECK(holds_row(read.instruments, table, read.trade_id));
+        } catch (const std::exception& e) {
+            FAIL_CHECK(e.what());
+        }
+    }
+}
+
+/*
+ * Hidden: it writes the trade page's fixture rather than checking anything. Run
+ * it by name with ORES_TRADE_TERMS_FIXTURE naming the web package's
+ * src/trading/instrumentTermsFixture.json.
+ */
+TEST_CASE("write_the_terms_of_every_held_type_for_the_trade_page", "[.fixture]") {
+    const auto path =
+        ores::platform::environment::environment::get_value("ORES_TRADE_TERMS_FIXTURE");
+    REQUIRE(path.has_value());
+    fixture f;
+    std::string out = "{";
+    for (const auto& held : held_types()) {
+        const auto read = book_and_read_back(f, held);
+        const auto table = *ores::trading::domain::instrument_table_for(held.trade_type);
+        if (out.size() > 1)
+            out += ',';
+        out += '"';
+        out += held.trade_type;
+        out += R"(":{)";
+        out += ores::trading::domain::instrument_terms_json(read.instruments, table, read.trade_id);
+        out += '}';
+    }
+    out += '}';
+    std::ofstream(*path) << out;
 }

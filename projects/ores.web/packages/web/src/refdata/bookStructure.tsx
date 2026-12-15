@@ -86,6 +86,11 @@ export const BOOK_FIELDS: readonly FieldSpec[] = [
         history: 'Ledger Feed Type',
         kind: { kind: 'classification', list: 'ledger-feed-type' },
     },
+    {
+        field: 'valuation_route',
+        history: 'Valuation Route',
+        kind: { kind: 'classification', list: 'valuation-route' },
+    },
     { field: 'gl_account_ref', history: 'Gl Account Ref', kind: { kind: 'text' }, blank: true },
     { field: 'cost_center', history: 'Cost Center', kind: { kind: 'text' }, blank: true },
     {

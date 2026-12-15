@@ -2413,3 +2413,7 @@ tangled into the runnable script library
 * Surface Resolution Operation
 
 - [[id:7344BA76-3C2F-50E8-A0C4-07E4E0981085][How do I run the surface_resolution_operation commands from the shell?]]
+
+* Valuation Routes
+
+- [[id:770462C6-4DEA-5CE2-A273-F494AD4F1502][How do I run the valuation_routes commands from the shell?]]

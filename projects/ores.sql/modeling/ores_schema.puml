@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-887 tables in 23 groups.
+888 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -307,6 +307,7 @@ entity "refdata" as refdata {
   ores_refdata_tenor_units_tbl
   ores_refdata_tenors_tbl
   ores_refdata_trading_account_types_tbl
+  ores_refdata_valuation_routes_tbl
   ores_refdata_yield_curve_configs_tbl
   ores_refdata_yield_volatility_configs_tbl
   ores_refdata_zero_conventions_tbl
@@ -314,7 +315,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-228 tables — ores_schema.refdata.puml
+229 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {

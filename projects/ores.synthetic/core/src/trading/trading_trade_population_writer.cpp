@@ -175,11 +175,35 @@ trading_trade_population_writer::book_approvals(const std::vector<boost::uuids::
     request.book_ids = book_ids;
     const auto answer = read_from(nats_, ores::nats::default_wire_codec(), request);
 
+    /*
+     * What a book may draw follows from how it is valued, which the planner
+     * reads from the approval because it decides per book. A test book carries
+     * no risk and a book routed None is not valued, so either draws from every
+     * candidate. Only the scope's books are read, so no page of the tenant's
+     * books can leave one out.
+     */
+    ores::refdata::messaging::list_books_request books_req;
+    books_req.limit = static_cast<std::uint32_t>(book_ids.size());
+    books_req.filter = ores::refdata::messaging::books_filter{.id_one_of = book_ids};
+    const auto books = read_from(nats_, ores::nats::default_wire_codec(), books_req).books;
+    const auto draw_of = [&](const boost::uuids::uuid& book_id) {
+        const auto book = std::ranges::find(books, book_id, [](const auto& b) { return b.id; });
+        if (book == books.end())
+            return domain::book_draw::valued;
+        if (book->book_purpose_type == "Test" || book->valuation_route == "None")
+            return domain::book_draw::every_candidate;
+        if (book->valuation_route == "Manual")
+            return domain::book_draw::unvaluable_remainder;
+        return domain::book_draw::valued;
+    };
+
     std::vector<domain::book_approval> approvals;
     approvals.reserve(answer.approvals.size());
     for (const auto& approval : answer.approvals)
-        approvals.push_back(domain::book_approval{
-            .book_id = approval.book_id, .allowed_product_types = approval.allowed_product_types});
+        approvals.push_back(
+            domain::book_approval{.book_id = approval.book_id,
+                                  .allowed_product_types = approval.allowed_product_types,
+                                  .draw = draw_of(approval.book_id)});
     return approvals;
 }
 

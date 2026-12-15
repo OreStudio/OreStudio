@@ -835,6 +835,13 @@ trade_export_service::export_books(const std::vector<std::string>& book_ids,
                          instruments);
 }
 
+domain::instrument_batch
+trade_export_service::instruments_of(const std::vector<std::string>& trade_ids) const {
+    domain::instrument_batch instruments;
+    export_trades(trade_ids, instruments);
+    return instruments;
+}
+
 std::vector<messaging::book_trade_ids>
 trade_export_service::book_trade_ids_of_books(const std::vector<std::string>& book_ids) const {
     if (book_ids.empty())

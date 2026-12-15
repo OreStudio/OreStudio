@@ -123,8 +123,10 @@ export interface TradePageRecord {
     readonly routed: boolean;
     /** Whether the read of those terms was refused, so the tab can say so. */
     readonly refused: boolean;
-    /** The terms, with the issue they belong to; null when the table has no row. */
+    /** The row of the table the trade's type routes to; null when the table has no row. */
     readonly terms: Readonly<Record<string, unknown>> | null;
+    /** Every other row the trade's instrument holds, such as its legs, one array per table. */
+    readonly parts: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>>;
     readonly identifiers: readonly TradeIdentifier[];
     readonly roles: readonly TradePartyRole[];
     readonly booking: TradeBooking | null;
@@ -164,6 +166,7 @@ const tradePageRecordSchema = z.object({
     routed: z.boolean().default(false),
     refused: z.boolean().default(false),
     terms: z.looseObject({}).nullable().default(null),
+    parts: z.record(z.string(), z.array(z.looseObject({}))).default({}),
     identifiers: z.array(
         z.looseObject({
             id: z.string().default(''),

@@ -57,6 +57,7 @@ ores::refdata::messaging::book_write write_of(const ores::refdata::domain::book_
             .regulatory_book_type = l.regulatory_book_type,
             .book_purpose_type = l.book_purpose_type,
             .ledger_feed_type = l.ledger_feed_type,
+            .valuation_route = l.valuation_route,
             .is_sweepable = l.is_sweepable,
             .rates_centre_code = l.rates_centre_code,
             .sandbox_id = l.sandbox_id};

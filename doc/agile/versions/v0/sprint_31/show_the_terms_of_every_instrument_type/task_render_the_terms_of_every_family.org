@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/render-the-terms-of-every-family
+#+pr: 5664
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-14
@@ -26,11 +26,11 @@ The instrument tab reads well for every family: FX, rates, equity, credit, commo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-14                               |
 
 * Acceptance
@@ -42,9 +42,17 @@ The instrument tab reads well for every family: FX, rates, equity, credit, commo
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+One reading serves every family, so the tab holds no per-family code. Every
+family's row is a flat record of its terms beside its keys and its audit; a
+bond's row nests its instrument, its issue and its legs one level down. A scalar
+member is a term, a nested record is a group, and an array of records is a
+table, as are the parts the route answers. Keys, versions and audit are not
+terms. =security_id= is the one identifier a person reads whatever its form.
+
+The fixture is the trading service's own answer: a hidden core case books one
+trade of every held type, reads it back and writes the route's answer with the
+same =instrument_terms_json= the route calls. Generated rows carry no child
+rows, so the legs are checked on a bond row trimmed from the live answer.
 
 * Measurements
 
@@ -77,7 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5664][#5664]] | [web] Render the terms of every family on the instrument tab |
 
 * Review
 
@@ -86,3 +94,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The instrument tab renders the terms of every family the route serves.
+
+- Every family: one render per family, 44 in all, from
+  =instrumentTermsFixture.json=; each states every term its row holds and every
+  table with its columns.
+- Size: a size shows only where the family states a notional, a quantity or two
+  amounts; an FX trade states each amount in its currency, and the members the
+  size reads are not stated again.
+- Legs: a bond's legs show as a table, one row each, with payer, type,
+  currency, convention and day counter.
+- The fixture is rewritten by running the core case
+  =write_the_terms_of_every_held_type_for_the_trade_page= with
+  =ORES_TRADE_TERMS_FIXTURE= naming the file.
+
+Limitation: the page tests render statically, and a record table loads its rows
+after the first render, so the page tests check each table and its columns and
+the =instrumentTermsOf= tests check the rows the table draws.
+
+Evidence: the web suite passes, 3402 tests in 269 files; the format check is
+clean.

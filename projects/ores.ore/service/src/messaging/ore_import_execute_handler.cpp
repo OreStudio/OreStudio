@@ -173,6 +173,7 @@ ore_import_execute_handler_to_write(const ores::refdata::domain::book& b) {
             .regulatory_book_type = b.regulatory_book_type,
             .book_purpose_type = b.book_purpose_type,
             .ledger_feed_type = b.ledger_feed_type,
+            .valuation_route = b.valuation_route,
             .is_sweepable = b.is_sweepable,
             .rates_centre_code = b.rates_centre_code,
             .sandbox_id = b.sandbox_id};

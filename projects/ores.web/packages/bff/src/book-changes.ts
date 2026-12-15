@@ -55,6 +55,7 @@ const lineSchema = z.object({
     regulatoryBookType: z.string().trim().max(100),
     bookPurposeType: z.string().trim().max(100),
     ledgerFeedType: z.string().trim().max(100),
+    valuationRoute: z.string().trim().max(100),
     isSweepable: z.boolean(),
     restrictsProductTypes: z.boolean(),
     ratesCentreCode: textSchema,

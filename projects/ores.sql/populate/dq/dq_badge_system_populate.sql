@@ -487,6 +487,16 @@ BEGIN
         '#6b7280', '#ffffff', 'secondary', 'badge bg-secondary', 85);
 
     PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route_grid', 'Grid', 'The engine values the book.',
+        '#3b82f6', '#ffffff', 'info', 'badge bg-info', 142);
+    PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route_manual', 'Manual Mark', 'The book is valued from an external mark.',
+        '#f59e0b', '#ffffff', 'warning', 'badge bg-warning', 143);
+    PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route_none', 'Not Valued', 'The book is not valued.',
+        '#6b7280', '#ffffff', 'secondary', 'badge bg-secondary', 144);
+
+    PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
         'leg_type_asset_swap', 'Asset Swap', 'An asset swap trade leg.',
         '#3b82f6', '#ffffff', 'info', 'badge bg-info', 86);
     PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
@@ -751,6 +761,10 @@ BEGIN
     PERFORM ores_dq_code_domains_upsert_fn(ores_utility_system_tenant_id_fn(),
         'ledger_feed_type', 'Ledger Feed Type',
         'Feed automation classification for ledger records (automatic, manual, none).', 64);
+
+    PERFORM ores_dq_code_domains_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route', 'Valuation Route',
+        'How a book is valued (grid, manual, none).', 77);
 
     PERFORM ores_dq_code_domains_upsert_fn(ores_utility_system_tenant_id_fn(),
         'leg_type', 'Leg Type',
@@ -1161,6 +1175,14 @@ BEGIN
         'ledger_feed_type', 'Manual', 'ledger_feed_type_manual');
     PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
         'ledger_feed_type', 'None', 'ledger_feed_type_none');
+
+    -- valuation_route: shown on book's Valuation Route column.
+    PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route', 'Grid', 'valuation_route_grid');
+    PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route', 'Manual', 'valuation_route_manual');
+    PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'valuation_route', 'None', 'valuation_route_none');
 
     -- leg_type: shown on trade leg's Type column.
     PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),

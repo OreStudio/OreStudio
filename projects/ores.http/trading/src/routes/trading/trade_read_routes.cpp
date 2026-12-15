@@ -23,13 +23,14 @@
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
-#include "ores.trading.api/messaging/bond_instrument_protocol.hpp"
-#include "ores.trading.api/messaging/bond_issue_protocol.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
+#include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "ores.trading.api/messaging/structure_identifier_protocol.hpp"
 #include "ores.trading.api/messaging/structure_member_protocol.hpp"
 #include "ores.trading.api/messaging/trade_booking_protocol.hpp"
 #include "ores.trading.api/messaging/trade_identifier_protocol.hpp"
 #include "ores.trading.api/messaging/trade_link_protocol.hpp"
+#include "ores.trading.api/messaging/trade_operations_protocol.hpp"
 #include "ores.trading.api/messaging/trade_party_role_protocol.hpp"
 #include "ores.trading.api/messaging/trade_protocol.hpp"
 #include "ores.trading.api/messaging/trade_summary_protocol.hpp"
@@ -245,45 +246,29 @@ boost::uuids::uuid trade_of(const http_request& req) {
 }
 
 /**
- * One trade's instrument terms: whether its type has a table, whether the read
- * was refused, and the terms with their issue, or null.
+ * One trade's instrument: whether its type routes to a table, whether the read
+ * was refused, and the terms and their parts, or null terms.
  */
 std::string instrument_members(const http_request& req,
                                nats_client& session,
                                const std::string& instrument_type,
                                const boost::uuids::uuid& id) {
-    if (instrument_type != "Bond")
-        return R"("routed":false,"refused":false,"terms":null)";
-    std::vector<trading_domain::bond_instrument> rows;
+    const auto table = trading_domain::instrument_table_for(instrument_type);
+    if (!table)
+        return R"("routed":false,"refused":false,"terms":null,"parts":{})";
+    constexpr std::string_view refused = R"("routed":true,"refused":true,"terms":null,"parts":{})";
+    trading_messaging::get_trade_instruments_response reply;
     try {
-        trading_messaging::list_bond_instruments_request msg;
-        msg.filter.emplace();
-        msg.filter->trade_id_one_of = std::vector{id};
-        rows = forwarding::forward_all(
-            req,
-            session,
-            msg,
-            &trading_messaging::list_bond_instruments_response::bond_instruments);
-    } catch (const rr::refusal&) {
-        return R"("routed":true,"refused":true,"terms":null)";
+        trading_messaging::get_trade_instruments_request msg;
+        msg.trade_ids = {boost::uuids::to_string(id)};
+        reply = forwarding::forward(req, session, msg);
     } catch (const std::exception&) {
-        return R"("routed":true,"refused":true,"terms":null)";
+        return std::string(refused);
     }
-    if (rows.empty())
-        return R"("routed":true,"refused":false,"terms":null)";
-    const auto& terms = rows.front();
-    std::string issue = "null";
-    if (!terms.issue_id.is_nil()) {
-        trading_messaging::list_bond_issues_request msg;
-        msg.filter.emplace();
-        msg.filter->issue_id_one_of = std::vector{terms.issue_id};
-        const auto issues =
-            optional_all(req, session, msg, &trading_messaging::list_bond_issues_response::issues);
-        if (!issues.empty())
-            issue = json::write(issues.front());
-    }
-    return R"("routed":true,"refused":false,"terms":)" +
-           rr::object_with_members(json::write(terms), {{"issue", issue}});
+    if (!reply.success)
+        return std::string(refused);
+    return R"("routed":true,"refused":false,)" +
+           trading_domain::instrument_terms_json(reply.instruments, *table, id);
 }
 
 }

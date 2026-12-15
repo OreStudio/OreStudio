@@ -122,12 +122,12 @@ function send(
 const reason = { reasonCode: 'common.rectification', commentary: 'Tidy up' };
 
 describe('GET /api/classifications', () => {
-    it('answers the 28 lists without their subjects', async () => {
+    it('answers the 29 lists without their subjects', async () => {
         const { server, sessionId } = buildTestServer({});
         const response = await send(server, sessionId, 'GET', '/api/classifications');
         expect(response.statusCode).toBe(200);
         const lists = (response.json() as { lists: Record<string, unknown>[] }).lists;
-        expect(lists).toHaveLength(28);
+        expect(lists).toHaveLength(29);
         expect(lists[0]).toEqual({
             key: 'monetary-nature',
             entityType: 'ores.refdata.monetary_nature',

@@ -4052,13 +4052,36 @@ void refuse_products_the_books_do_not_permit(const domain::trade_population_plan
     }
 }
 
+namespace {
+
+/// Why the planner refuses one type of a scope, or nothing when it plans it.
+std::optional<std::string> refusal(const trade_planner& planner,
+                                   domain::trade_generation_scope scope,
+                                   const std::string& code) {
+    scope.trade_type_codes = {code};
+    scope.trades_per_book = 1;
+    try {
+        static_cast<void>(planner.plan(scope));
+        return std::nullopt;
+    } catch (const trade_population_error& e) {
+        return std::string(e.what());
+    }
+}
+
+}
+
 /*
  * The population one book's scope states. The planner is asked once per book,
  * because a book states its own approval and the answer is therefore the book's.
+ * What the book draws follows from how it is valued: a Grid book only the
+ * candidates whose market data the party expects, a Manual book only the types
+ * that market data cannot value, and a book nobody values every candidate.
  */
-domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope) {
+domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope,
+                                             domain::book_draw draw) {
     const auto& planner = planner_for(scope.asset_class_code);
-    const auto candidates = expected_candidates(scope);
+    const auto expected = expected_candidates(scope);
+    const auto& candidates = draw == domain::book_draw::valued ? expected : scope;
 
     std::vector<std::string> booked;
     for (const auto& code : planner.codes())
@@ -4069,30 +4092,23 @@ domain::trade_population_plan plan_for_scope(const domain::trade_generation_scop
     std::vector<domain::trade_type_outcome> outcomes;
     std::vector<std::string> drawable_types;
     for (const auto& code : booked) {
-        auto probe = candidates;
-        probe.trade_type_codes = {code};
-        probe.trades_per_book = 1;
-        try {
-            static_cast<void>(planner.plan(probe));
-            drawable_types.push_back(code);
-            outcomes.push_back({.trade_type_code = code});
-        } catch (const trade_population_error& e) {
-            // A type the full scope plans is refused only because the party expects none of
-            // its candidates, which is what the reason must say, rather than that the tenant
-            // holds none.
-            auto unfiltered = scope;
-            unfiltered.trade_type_codes = {code};
-            unfiltered.trades_per_book = 1;
-            std::string reason = e.what();
-            try {
-                static_cast<void>(planner.plan(unfiltered));
+        const auto anywhere = refusal(planner, scope, code);
+        std::optional<std::string> reason = anywhere;
+        if (!anywhere && draw != domain::book_draw::every_candidate) {
+            const auto on_expected = refusal(planner, expected, code);
+            if (draw == domain::book_draw::valued && on_expected)
                 reason = "the party expects none of the market data that " + code +
                          " trades would name: no generator it is routed to publishes it";
-            } catch (const trade_population_error&) {
-                // The full scope refuses the type too, so the planner's own refusal stands.
-            }
-            outcomes.push_back({.trade_type_code = code, .planned = 0, .reason = reason});
+            else if (draw == domain::book_draw::unvaluable_remainder && !on_expected)
+                reason = "the party's market data values " + code +
+                         " trades, so they belong in a book the engine values";
         }
+        if (reason) {
+            outcomes.push_back({.trade_type_code = code, .planned = 0, .reason = *reason});
+            continue;
+        }
+        drawable_types.push_back(code);
+        outcomes.push_back({.trade_type_code = code});
     }
 
     domain::trade_population_plan plan;
@@ -4103,6 +4119,13 @@ domain::trade_population_plan plan_for_scope(const domain::trade_generation_scop
     } else {
         auto planned = candidates;
         planned.trade_type_codes = drawable_types;
+        /*
+         * A manual valuation book exists so that each type the engine cannot
+         * value is booked and can live its lifecycle, not to carry volume: one
+         * trade of each keeps the run near the total its knobs state.
+         */
+        if (draw == domain::book_draw::unvaluable_remainder)
+            planned.trades_per_book = static_cast<std::uint32_t>(drawable_types.size());
         plan = planner.plan(planned);
     }
     for (auto& outcome : outcomes)
@@ -4143,11 +4166,20 @@ plan_on_expected_market_data(const domain::trade_generation_scope& scope,
          */
         std::map<std::string, domain::trade_type_outcome> planned_by_type;
         if (!book_scope.trade_type_codes.empty()) {
-            auto book_plan = plan_for_scope(book_scope);
+            const auto& approval = *approval_of(approvals, book_id);
+            auto book_plan = plan_for_scope(book_scope, approval.draw);
             for (const auto& outcome : book_plan.type_outcomes)
                 planned_by_type.emplace(outcome.trade_type_code, outcome);
+            /*
+             * The planner adds a scripted twin beside some native trades, of a type
+             * the book was never asked about. The twin lands only where the book's
+             * matrix permits it, because a population must not widen a matrix.
+             */
             for (auto& slot : book_plan.slots)
-                plan.slots.push_back(std::move(slot));
+                if (permits(approval, slot.trade_type_code))
+                    plan.slots.push_back(std::move(slot));
+            for (auto& structure : book_plan.structures)
+                plan.structures.push_back(std::move(structure));
         }
 
         /*

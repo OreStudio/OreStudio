@@ -39,6 +39,30 @@ of Refinitiv, ICE Data Services and Tradeweb, so no restart of the
 services is needed. No repeated per-party logins, no
 client-side orchestration.
 
+The starting point also gives the UK entity an =Instrument Display= book,
+under an =Instrument Display Portfolio= root of its own, and books one
+trade of every held trade type into it, so each type's terms can be
+opened on the trade page in =ores.web=. The book's purpose is =Test=: it
+carries no risk, so no run values it and the trade generator draws its
+trades whatever market data the party expects; and it is outside the
+=Global Portfolio= whose subtree every report reads. The trades come
+from the =ACME ACCOUK display= configs of the =acme_demo= starting point's
+=generate_trades= step, one per asset class, each stating its class's
+whole cycle; a tenant that should not carry the book is provisioned from
+a starting point without those configs.
+
+Eight of the books the configs name also have a sibling named
+=<book> Manual Valuation=, in the same portfolio and permitting the same
+products, with the valuation route =Manual=. These are the UK, US and HK
+=Liquidity Buffer Bonds= books, and the UK =GBP Inflation Swaps=,
+=Cross Asset Solutions=, =GBP Equity Derivatives=, =USD Commodity
+Derivatives= and =IG CDS EMEA= books. A config that names one of these
+books also scopes its sibling. The trade generator books into the sibling
+one trade of each type that the party's market data cannot value, so every
+type the book permits exists in the tenant. The sibling carries real risk,
+but no report run sends it to the engine, because its value is an external
+mark.
+
 Expectations: the services are up (=compass services start=) and the
 database is fresh (=compass db recreate -y -k= → bootstrap mode).
 =connect= takes the endpoint from =$ORES_NATS_URL= and inherits the

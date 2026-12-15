@@ -1,0 +1,21 @@
+One trade of each type the provisioned acme_demo tenant holds, read through
+GET /api/trades/{id} on the running ores.http, 2026-12-14, at branch
+feature/serve-the-terms-of-every-held-trade-type (7785be1a38).
+
+Bond                   routed=True refused=False terms=row parts={'structure_members': 1}
+BondFuture             routed=True refused=False terms=row parts={'structure_members': 1}
+BondFutureOption       routed=True refused=False terms=row parts={}
+BondOption             routed=True refused=False terms=row parts={'structure_members': 1}
+BondPosition           routed=True refused=False terms=row parts={}
+BondRepo               routed=True refused=False terms=row parts={}
+BondTRS                routed=True refused=False terms=row parts={}
+CapFloor               routed=True refused=False terms=row parts={'cap_floor_instruments': 1, 'instrument_schedules': 1, 'instrument_strikes': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+CrossCurrencySwap      routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'vanilla_swap_instruments': 1}
+ForwardBond            routed=True refused=False terms=row parts={'structure_members': 1}
+ForwardRateAgreement   routed=True refused=False terms=row parts={'fra_instruments': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+FxAverageForward       routed=True refused=False terms=row parts={'instrument_schedules': 1}
+FxForward              routed=True refused=False terms=row parts={}
+FxSwap                 routed=True refused=False terms=row parts={}
+Package                routed=False refused=False terms=null parts={}
+Swap                   routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'vanilla_swap_instruments': 1}
+Swaption               routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 3, 'instrument_schedule_dates': 1, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'swaption_instruments': 1}

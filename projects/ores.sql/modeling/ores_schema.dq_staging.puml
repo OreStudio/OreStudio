@@ -364,6 +364,7 @@ package "dq_staging" #F3E5F5 {
         * regulatory_book_type : text
         * book_purpose_type : text
         * ledger_feed_type : text
+        * valuation_route : text
         * is_sweepable : boolean
           rates_centre_code : text
     }

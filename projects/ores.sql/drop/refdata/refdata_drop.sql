@@ -383,6 +383,8 @@
 \ir ./refdata_regulatory_book_types_drop.sql
 \ir ./refdata_book_purpose_types_notify_trigger_drop.sql
 \ir ./refdata_book_purpose_types_drop.sql
+\ir ./refdata_valuation_routes_notify_trigger_drop.sql
+\ir ./refdata_valuation_routes_drop.sql
 \ir ./refdata_ledger_feed_types_notify_trigger_drop.sql
 \ir ./refdata_ledger_feed_types_drop.sql
 \ir ./refdata_sub_periods_coupon_types_notify_trigger_drop.sql

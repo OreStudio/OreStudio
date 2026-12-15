@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: 94E53727-05BB-40EC-A5E4-7F4EB7133FCE
+:END:
+#+title: Task: Say the bootstrap accepts the terms
+#+description: Make compass vault provision say that bootstrap setup accepts the public sources' terms on a database awaiting its bootstrap, and name the manual route only for a bootstrapped database still missing acceptances.
+#+type: task
+#+level: s1
+#+filetags: :vault_provision_asks_for_terms_the_bootstrap_accepts:sprint_31:v0:
+#+owner: marco
+#+branch: feature/vault-provision-asks-for-terms-the-bootstrap-accepts
+#+pr: 5672
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB7C85-E2C0-4554-859E-247D7DED7535][Vault provision asks for terms the bootstrap accepts]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=compass vault provision= reports the publishers whose terms nobody accepted.
+On a database awaiting its bootstrap, which is every database straight after a
+recreate, it says that =bootstrap setup= accepts those terms, instead of asking
+for sixteen manual acceptances. The manual route is named only for a bootstrapped
+database that still misses acceptances.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:07CB7C85-E2C0-4554-859E-247D7DED7535][Vault provision asks for terms the bootstrap accepts]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- On a database whose =system.bootstrap_mode= is =true=, the report names the count
+  of publishers, says that =bootstrap setup= accepts them unless run with
+  =--no-accept-terms=, prints no manual command, and does not write to stderr.
+- On a bootstrapped database still missing acceptances, the report lists each
+  publisher and its terms page, and names =accept-provider-terms <publisher>= and
+  =accept-all= as the manual route.
+- The report no longer names =build/bootstrap_admin.ores=, which does not exist.
+
+* Plan
+
+Split the report in =projects/ores.compass/src/vault_provision.py= into a pure
+=acceptance_advice(missing, awaiting_bootstrap)=, which chooses the lines and
+whether they warn, and the reader, which runs the two queries: the publishers
+missing an acceptance and the system tenant's =system.bootstrap_mode=. The
+advice is tested on its own; the reader is proven by a recreate.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Vault provision tests | 20 pass, 5 of them new | =venv/bin/python -m pytest projects/ores.compass/tests/test_vault_provision.py= | da5623a889 + this change |
+| Report after a recreate | 16 publishers, the bootstrap message, no manual command | =compass db recreate -y -k=, then =compass vault provision= | da5623a889 + this change |
+| Acceptances after Acme provisioning | 16 of 16 | the provisioning script's step 3 of 4 | da5623a889 + this change |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5672][#5672]] | [compass] Say the bootstrap accepts the terms vault provision reports |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A failed bootstrap flag query is dropped silently | =vault_provision.py= | Accept | The failure is named on stderr; the manual route follows. |
+| 2 | The flag compare to "true" is case-sensitive | =vault_provision.py= | Accept | Compared lowercased. The seed stores =true=. |
+| 3 | "step 3 of 4" goes stale if the bootstrap changes | =vault_provision.py= | Accept | Step number dropped. |
+| 4 | The =accepts= prefix reads oddly before a sentence | =vault_provision.py= | Decline | It is the label column every line of the vault report uses. |
+| 5 | The reader and its stream choice are untested | =test_vault_provision.py= | Accept | Two tests stub psql: the bootstrap note on stdout, an unreadable flag on stderr. |
+| 6 | Two psql calls per run | =vault_provision.py= | Decline | Runs once per provision; two short queries cost nothing here. |
+
+* Result
+
+=compass vault provision= now tells a database awaiting its bootstrap that
+=bootstrap setup= accepts the public sources' terms, and keeps the manual route,
+with =accept-all= added and the missing =build/bootstrap_admin.ores= removed, for
+a bootstrapped database still missing acceptances. Proven on a recreated database:
+the report printed the bootstrap message for 16 publishers, and the Acme
+provisioning that followed accepted 16 of 16.

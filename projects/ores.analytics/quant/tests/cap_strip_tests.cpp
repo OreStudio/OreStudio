@@ -44,9 +44,10 @@ std::vector<fx_curve_point> flat_cap_curve(double rate, int years) {
     return curve;
 }
 
-std::vector<caplet_period> strip_of(double maturity, double index, double rate = 0.04) {
-    std::vector<caplet_period> strip(caplet_count(maturity, index));
-    REQUIRE(fill_cap_strip(flat_cap_curve(rate, 30), cap_spot_date, maturity, index, strip)
+std::vector<caplet_period>
+strip_of(double maturity, double index, double rate = 0.04, caplet_rate kind = caplet_rate::term) {
+    std::vector<caplet_period> strip(caplet_count(maturity, index, kind));
+    REQUIRE(fill_cap_strip(flat_cap_curve(rate, 30), cap_spot_date, maturity, index, kind, strip)
                 .has_value());
     return strip;
 }
@@ -65,10 +66,26 @@ double bachelier_put(double forward, double strike, double total_variance) {
 
 }
 
-TEST_CASE("a cap holds every period of its index but the first", "[cap_strip]") {
-    CHECK(caplet_count(1.0, 0.25) == 3);
-    CHECK(caplet_count(5.0, 0.5) == 9);
-    CHECK(caplet_count(0.25, 0.25) == 0);
+TEST_CASE("a term rate's cap holds every period of its index but the first", "[cap_strip]") {
+    CHECK(caplet_count(1.0, 0.25, caplet_rate::term) == 3);
+    CHECK(caplet_count(5.0, 0.5, caplet_rate::term) == 9);
+    CHECK(caplet_count(0.25, 0.25, caplet_rate::term) == 0);
+}
+
+TEST_CASE("a compounded overnight cap holds every period, the first included", "[cap_strip]") {
+    CHECK(caplet_count(1.0, 0.25, caplet_rate::compounded_overnight) == 4);
+    CHECK(caplet_count(0.25, 0.25, caplet_rate::compounded_overnight) == 1);
+}
+
+TEST_CASE("a compounded overnight caplet's variance runs to a third of the way through its period",
+          "[cap_strip]") {
+    const auto strip = strip_of(1.0, 0.25, 0.04, caplet_rate::compounded_overnight);
+    REQUIRE(strip.size() == 4);
+    for (std::size_t i = 0; i < strip.size(); ++i)
+        CHECK(strip[i].fixing_years == Catch::Approx(0.25 * static_cast<double>(i) + 0.25 / 3.0));
+    const auto term = strip_of(1.0, 0.25);
+    CHECK(strip[1].forward == Catch::Approx(term[0].forward).epsilon(1e-12));
+    CHECK(strip[1].weight == Catch::Approx(term[0].weight).epsilon(1e-12));
 }
 
 TEST_CASE("a caplet's forward is the simple rate between its discount factors", "[cap_strip]") {
@@ -167,9 +184,11 @@ TEST_CASE("a cap too far from the money to strip is not quoted, and a nearer one
 TEST_CASE("a strip of the wrong length, or a cap of no caplet, is refused", "[cap_strip]") {
     const auto curve = flat_cap_curve(0.04, 5);
     std::vector<caplet_period> wrong(2);
-    CHECK_FALSE(fill_cap_strip(curve, cap_spot_date, 1.0, 0.25, wrong).has_value());
+    CHECK_FALSE(
+        fill_cap_strip(curve, cap_spot_date, 1.0, 0.25, caplet_rate::term, wrong).has_value());
     std::vector<caplet_period> none;
-    CHECK_FALSE(fill_cap_strip(curve, cap_spot_date, 0.25, 0.25, none).has_value());
+    CHECK_FALSE(
+        fill_cap_strip(curve, cap_spot_date, 0.25, 0.25, caplet_rate::term, none).has_value());
     const auto strip = strip_of(1.0, 0.25);
     const std::vector<double> short_variances(strip.size() - 1, 1e-4);
     CHECK_FALSE(cap_flat_normal_volatility(strip, short_variances, 0.04).has_value());

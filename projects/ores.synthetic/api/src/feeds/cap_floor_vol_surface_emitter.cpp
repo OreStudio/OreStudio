@@ -54,6 +54,7 @@ std::expected<cap_floor_vol_surface_emitter, std::string>
 cap_floor_vol_surface_emitter::make(std::vector<cap_maturity> maturities,
                                     std::vector<cap_strike> strikes,
                                     double index_years,
+                                    ores::analytics::quant::math::caplet_rate rate,
                                     std::vector<latent_contributor_spec> contributors) {
     if (!(index_years > 0.0) || !std::isfinite(index_years))
         return std::unexpected(
@@ -63,7 +64,7 @@ cap_floor_vol_surface_emitter::make(std::vector<cap_maturity> maturities,
     std::set<std::string> seen;
     for (const auto& m : maturities) {
         if (!(m.years > 0.0) || !std::isfinite(m.years) ||
-            ores::analytics::quant::math::caplet_count(m.years, index_years) == 0)
+            ores::analytics::quant::math::caplet_count(m.years, index_years, rate) == 0)
             return std::unexpected(
                 std::format("The cap maturity '{}' of {} years holds no caplet of a {}Y index.",
                             m.maturity_id,
@@ -98,9 +99,10 @@ cap_floor_vol_surface_emitter::make(std::vector<cap_maturity> maturities,
 
     cap_floor_vol_surface_emitter emitter;
     emitter.index_years_ = index_years;
+    emitter.rate_ = rate;
     std::size_t longest = 0;
     for (const auto& m : maturities) {
-        const auto count = ores::analytics::quant::math::caplet_count(m.years, index_years);
+        const auto count = ores::analytics::quant::math::caplet_count(m.years, index_years, rate);
         emitter.strips_.emplace_back(count);
         longest = std::max(longest, count);
     }
@@ -203,7 +205,7 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
     for (std::size_t m = 0; m < maturities_.size(); ++m) {
         auto& strip = strips_[m];
         if (auto filled = ores::analytics::quant::math::fill_cap_strip(
-                market.curve, market.spot_date, maturities_[m].years, index_years_, strip);
+                market.curve, market.spot_date, maturities_[m].years, index_years_, rate_, strip);
             !filled)
             return std::unexpected(filled.error());
         const std::span<double> variances(variances_.data(), strip.size());

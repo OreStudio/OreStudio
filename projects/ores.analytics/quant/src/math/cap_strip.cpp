@@ -50,8 +50,10 @@ double flat_time_value(std::span<const caplet_period> strip, double volatility, 
 
 }
 
-std::size_t caplet_count(double maturity_years, double index_years) noexcept {
+std::size_t caplet_count(double maturity_years, double index_years, caplet_rate rate) noexcept {
     const auto periods = std::lround(maturity_years / index_years);
+    if (rate == caplet_rate::compounded_overnight)
+        return periods > 0 ? static_cast<std::size_t>(periods) : 0;
     return periods > 1 ? static_cast<std::size_t>(periods - 1) : 0;
 }
 
@@ -59,6 +61,7 @@ std::expected<void, std::string> fill_cap_strip(std::span<const fx_curve_point> 
                                                 std::chrono::year_month_day spot_date,
                                                 double maturity_years,
                                                 double index_years,
+                                                caplet_rate rate,
                                                 std::span<caplet_period> out) {
     if (!(index_years > 0.0) || !std::isfinite(index_years))
         return std::unexpected(
@@ -66,25 +69,29 @@ std::expected<void, std::string> fill_cap_strip(std::span<const fx_curve_point> 
     if (!(maturity_years > 0.0) || !std::isfinite(maturity_years))
         return std::unexpected(
             std::format("A cap of {} years is not positive and finite.", maturity_years));
-    const auto count = caplet_count(maturity_years, index_years);
+    const bool overnight = rate == caplet_rate::compounded_overnight;
+    const auto count = caplet_count(maturity_years, index_years, rate);
     if (count == 0)
         return std::unexpected(
             std::format("A {}Y cap on a {}Y index holds no caplet: its maturity "
-                        "rounds to {} period(s) of the index, and a cap needs two.",
+                        "rounds to {} period(s) of the index, and a cap needs {}.",
                         maturity_years,
                         index_years,
-                        std::lround(maturity_years / index_years)));
+                        std::lround(maturity_years / index_years),
+                        overnight ? "one" : "two"));
     if (out.size() != count)
         return std::unexpected(std::format(
             "A {}Y cap holds {} caplet(s), not {}.", maturity_years, count, out.size()));
     const auto context = std::format("the {}Y cap", maturity_years);
-    auto start = date_after_spot(spot_date, index_years);
+    const std::size_t first = overnight ? 0 : 1;
+    auto start = date_after_spot(spot_date, index_years * static_cast<double>(first));
     auto opening = held_discount_factor(curve, spot_date, start, context);
     if (!opening)
         return std::unexpected(opening.error());
     for (std::size_t i = 0; i < count; ++i) {
-        const double fixing = index_years * static_cast<double>(i + 1);
-        const auto end = date_after_spot(spot_date, fixing + index_years);
+        const double begins = index_years * static_cast<double>(i + first);
+        const double fixing = overnight ? begins + index_years / 3.0 : begins;
+        const auto end = date_after_spot(spot_date, begins + index_years);
         const auto closing = held_discount_factor(curve, spot_date, end, context);
         if (!closing)
             return std::unexpected(closing.error());

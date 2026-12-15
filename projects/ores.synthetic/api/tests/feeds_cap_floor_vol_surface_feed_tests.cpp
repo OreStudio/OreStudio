@@ -109,6 +109,7 @@ TEST_CASE("a cap surface's grid reads its maturities by length and its strikes a
     const auto grid = cap_floor_vol_grid_of(cap_feed_row());
     REQUIRE(grid);
     CHECK(grid->index_years == 0.5);
+    CHECK(grid->rate == ores::analytics::quant::math::caplet_rate::term);
     REQUIRE(grid->maturities.size() == 2);
     CHECK(grid->maturities[0].maturity_id == "1Y");
     CHECK(grid->maturities[1].years == 5.0);
@@ -137,6 +138,7 @@ TEST_CASE("an overnight cap's caplets span its rate computation period and its q
     const auto grid = cap_floor_vol_grid_of(row);
     REQUIRE(grid);
     CHECK(grid->index_years == 0.25);
+    CHECK(grid->rate == ores::analytics::quant::math::caplet_rate::compounded_overnight);
     CHECK(cap_floor_quote_uri(
               row, {.maturity_id = "1Y", .years = 1.0}, {.strike_id = "0.03", .rate = 0.03}) ==
           "oresmd://ir/USD?type=quote&instrument=capfloor&quote=rate_nvol&index_name=USD-SOFR"

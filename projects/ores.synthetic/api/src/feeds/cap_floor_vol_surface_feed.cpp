@@ -88,6 +88,15 @@ cap_floor_vol_grid_of(const domain::cap_floor_vol_surface_feed& row) {
                                            "unit.",
                                            row.rate_computation_period));
     grid.index_years = *period;
+    // An overnight index's tenor is a day, and only an overnight index compounds its fixings over
+    // the caplet's period: a term index fixes once, at the period's start.
+    const auto index = derived_ir_tenor_years(row.index_tenor);
+    if (!index || !(*index > 0.0))
+        return std::unexpected(
+            std::format("The index tenor '{}' is not a count and a unit.", row.index_tenor));
+    grid.rate = row.index_tenor.ends_with('D') ?
+                    ores::analytics::quant::math::caplet_rate::compounded_overnight :
+                    ores::analytics::quant::math::caplet_rate::term;
 
     for (auto& label : cap_labels_of(row.maturities)) {
         const auto years = derived_ir_tenor_years(label);
@@ -153,6 +162,7 @@ make_cap_floor_vol_surface_emitter(const cap_floor_vol_surface_feed_build_input&
     return cap_floor_vol_surface_emitter::make(std::move(grid->maturities),
                                                std::move(grid->strikes),
                                                grid->index_years,
+                                               grid->rate,
                                                std::move(contributors));
 }
 

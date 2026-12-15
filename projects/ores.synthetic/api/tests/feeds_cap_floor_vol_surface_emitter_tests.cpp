@@ -111,7 +111,7 @@ make_cap_emitter(std::vector<latent_contributor_spec> contributors = {}) {
     if (contributors.empty())
         contributors.push_back(cap_contributor("reference", 0.0, 1));
     return cap_floor_vol_surface_emitter::make(
-        cap_maturities, cap_strikes, cap_index, std::move(contributors));
+        cap_maturities, cap_strikes, cap_index, qmath::caplet_rate::term, std::move(contributors));
 }
 
 }
@@ -131,8 +131,10 @@ TEST_CASE("a cap surface draws no normals and quotes every maturity at every str
     CHECK(points[0].strike_id == "ATM");
     CHECK(points[1].strike == 0.02);
     CHECK(points[3].maturity_id == "5Y");
-    std::vector<qmath::caplet_period> strip(qmath::caplet_count(1.0, cap_index));
-    REQUIRE(qmath::fill_cap_strip(curve, cap_spot, 1.0, cap_index, strip));
+    std::vector<qmath::caplet_period> strip(
+        qmath::caplet_count(1.0, cap_index, qmath::caplet_rate::term));
+    REQUIRE(
+        qmath::fill_cap_strip(curve, cap_spot, 1.0, cap_index, qmath::caplet_rate::term, strip));
     CHECK(points[0].strike == Catch::Approx(qmath::cap_atm_strike(strip)).epsilon(1e-14));
 }
 
@@ -154,8 +156,10 @@ TEST_CASE("a clean contributor quotes the flat volatility of the mapped caplet s
                            .slice = caplet_law[e]});
     std::size_t index = 0;
     for (const auto& m : cap_maturities) {
-        std::vector<qmath::caplet_period> strip(qmath::caplet_count(m.years, cap_index));
-        REQUIRE(qmath::fill_cap_strip(curve, cap_spot, m.years, cap_index, strip));
+        std::vector<qmath::caplet_period> strip(
+            qmath::caplet_count(m.years, cap_index, qmath::caplet_rate::term));
+        REQUIRE(qmath::fill_cap_strip(
+            curve, cap_spot, m.years, cap_index, qmath::caplet_rate::term, strip));
         for (const auto& k : cap_strikes) {
             const double strike = k.rate.value_or(qmath::cap_atm_strike(strip));
             std::vector<double> variances;
@@ -218,13 +222,16 @@ TEST_CASE("a cap surface refuses what it cannot quote", "[cap_floor_vol_surface_
     CHECK_FALSE(cap_floor_vol_surface_emitter::make({{.maturity_id = "3M", .years = 0.25}},
                                                     cap_strikes,
                                                     cap_index,
+                                                    qmath::caplet_rate::term,
                                                     {cap_contributor("a", 0.0, 1)}));
     CHECK_FALSE(cap_floor_vol_surface_emitter::make(
         cap_maturities,
         {{.strike_id = "ATM", .rate = std::nullopt}, {.strike_id = "ATM", .rate = 0.01}},
         cap_index,
+        qmath::caplet_rate::term,
         {cap_contributor("a", 0.0, 1)}));
-    CHECK_FALSE(cap_floor_vol_surface_emitter::make(cap_maturities, cap_strikes, cap_index, {}));
+    CHECK_FALSE(cap_floor_vol_surface_emitter::make(
+        cap_maturities, cap_strikes, cap_index, qmath::caplet_rate::term, {}));
 
     auto emitter = make_cap_emitter();
     REQUIRE(emitter);

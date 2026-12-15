@@ -91,6 +91,11 @@ via its "Verifies task" field.
 | 1 | =valuation_routes_of= asks once per book. | =projects/ores.reporting/modeling/ores.reporting.risk_report_config.org= | Declined | A run's scope holds tens of books and the readiness read already works per book; one array query is the change if scopes grow. |
 | 2 | The manual count goes through the full readiness read, which also asks the market. | =projects/ores.reporting/core/src/messaging/report_execution_handler.cpp= | Declined | One extra read per run, only when the scope holds a manual book; a count read of its own would add a path the readiness read already covers. |
 | 3 | The gate fails =pgtap=, =subject-coverage= and =answer-shapes= outside this change. | marketdata and synthetic SQL; =marketdata.v1.ops.store_market_state=; six routes the change does not touch | Declined | None names a file of this stack. |
+| 4 | PR review: a scope of only None books fails with "0 manual valuation book(s) hold 0 trade(s)". | =projects/ores.reporting/core/src/messaging/report_execution_handler.cpp= | Accepted | That scope now fails with its own reason, and a mixed scope names its None books too. |
+| 5 | PR review: one route query per book. | =risk_report_config_repository= | Declined | As row 1. |
+| 6 | PR review: the count goes through the full readiness read; it might record gaps. | =report_execution_handler.cpp= | Declined | The read service only reads; the recorder is a separate step that receives the Grid readiness alone, and no readiness row names a Manual book live. |
+| 7 | PR review: the result's wording assumes no marks exist. | =report_execution_handler.cpp= | Declined | True until the external marks capture lands, which owns the change. |
+| 8 | PR review: no handler-level test of the new branches. | =report_execution_handler.cpp= | Declined | The handler needs the bus and a run token; the split has a unit test and the live runs cover the branches. |
 
 * Result
 

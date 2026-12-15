@@ -33,7 +33,7 @@ This follows the practice of off-system or manual valuation. Some trades, such a
 * Acceptance
 
 - A book has exactly one valuation route, Grid, Manual or None, and a new book is Grid.
-- For each Acme book whose market data leaves a remainder, the dataset holds a sibling named "<book> Manual Valuation", with the same portfolio and permitted products, purpose Trading and route Manual. The generator books into it one trade of each type the market data cannot value.
+- For each Acme book whose market data leaves a remainder, the dataset holds a sibling named "<book> Manual Valuation", with the same portfolio, permitted products and purpose as its book, and route Manual. The generator books into it one trade of each type the market data cannot value.
 - A report run sends no trade of a Manual book to the engine, and writes no market data gap for one. Its result states how many such trades the scope holds.
 - After provisioning Acme, every held type is present across each party's books, and the readiness gaps name only Grid books.
 

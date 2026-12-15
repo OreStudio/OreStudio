@@ -316,10 +316,17 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
         const auto manual_trades =
             scope.manual_books.empty() ? 0 : read.read(scope.manual_books, as_of_date).booked;
         if (scope.engine_books.empty()) {
-            fail(std::format("The run's scope holds no book the engine values: {} manual "
-                             "valuation book(s) hold {} trade(s), valued from external marks.",
-                             scope.manual_books.size(),
-                             manual_trades));
+            const auto not_valued = book_ids.size() - scope.manual_books.size();
+            fail(scope.manual_books.empty() ?
+                     std::format("The run's scope holds no book the engine values: all {} "
+                                 "book(s) in scope are routed None, so none is valued.",
+                                 not_valued) :
+                     std::format("The run's scope holds no book the engine values: {} manual "
+                                 "valuation book(s) hold {} trade(s), valued from external "
+                                 "marks, and {} book(s) are routed None.",
+                                 scope.manual_books.size(),
+                                 manual_trades,
+                                 not_valued));
             return;
         }
         const auto readiness = read.read(scope.engine_books, as_of_date);

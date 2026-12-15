@@ -173,6 +173,24 @@ begin
 end;
 $$ language plpgsql stable security definer set search_path = public, pg_temp;
 
+-- The valuation route of a book, null when the book is not found. A run sends
+-- only the trades of a Grid book to the engine. Security definer for the same
+-- reason as the checks above.
+create or replace function ores_reporting_book_valuation_route_fn(
+    p_tenant_id uuid,
+    p_book_id   uuid
+)
+returns text as $$
+begin
+    return (
+        select valuation_route from ores_refdata_books_tbl
+        where tenant_id = p_tenant_id
+          and id = p_book_id
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    );
+end;
+$$ language plpgsql stable security definer set search_path = public, pg_temp;
+
 -- The regulatory book type a definition is limited to, null when the definition
 -- reads any book or cannot be found.
 create or replace function ores_reporting_definition_regulatory_type_fn(

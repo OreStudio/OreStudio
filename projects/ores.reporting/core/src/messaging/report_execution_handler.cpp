@@ -303,7 +303,33 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
                     ORES_LOG_SEV(lg(), warn) << "Could not renew the run token: " << renew_error;
                 return renewed;
             });
-        const auto readiness = read.read(book_ids, as_of_date);
+        /*
+         * Only the engine values a Grid book. A Manual book's value is an external
+         * mark, so its trades reach neither readiness nor the engine, and an
+         * address they name and the market lacks is not a gap: the run states how
+         * many such trades it holds, and that none carries a mark yet.
+         */
+        std::vector<service::book_route> routes;
+        for (auto& [book_id, route] : config_repo.valuation_routes_of(tenant_ctx, book_ids))
+            routes.push_back({.book_id = std::move(book_id), .valuation_route = std::move(route)});
+        const auto scope = service::split_by_valuation_route(routes);
+        const auto manual_trades =
+            scope.manual_books.empty() ? 0 : read.read(scope.manual_books, as_of_date).booked;
+        if (scope.engine_books.empty()) {
+            const auto not_valued = book_ids.size() - scope.manual_books.size();
+            fail(scope.manual_books.empty() ?
+                     std::format("The run's scope holds no book the engine values: all {} "
+                                 "book(s) in scope are routed None, so none is valued.",
+                                 not_valued) :
+                     std::format("The run's scope holds no book the engine values: {} manual "
+                                 "valuation book(s) hold {} trade(s), valued from external "
+                                 "marks, and {} book(s) are routed None.",
+                                 scope.manual_books.size(),
+                                 manual_trades,
+                                 not_valued));
+            return;
+        }
+        const auto readiness = read.read(scope.engine_books, as_of_date);
         if (readiness.booked == 0) {
             fail("The run's scope holds no trade: the books in scope hold none.");
             return;
@@ -347,7 +373,7 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
 
         resolve_market_readiness_result result;
         result.success = true;
-        result.book_ids = book_ids;
+        result.book_ids = scope.engine_books;
         result.trade_ids = readiness.survivors;
         result.booked_count = static_cast<int>(readiness.booked);
         result.complete_count = static_cast<int>(readiness.complete);
@@ -356,6 +382,11 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
                                      readiness.complete,
                                      readiness.booked,
                                      readiness.excluded);
+        if (!scope.manual_books.empty())
+            result.message += std::format("; {} trade(s) in {} manual valuation book(s) carry no "
+                                          "mark and were not valued",
+                                          manual_trades,
+                                          scope.manual_books.size());
         ORES_LOG_SEV(lg(), info) << "resolve_market_readiness complete | instance="
                                  << req.report_instance_id << " " << result.message;
 

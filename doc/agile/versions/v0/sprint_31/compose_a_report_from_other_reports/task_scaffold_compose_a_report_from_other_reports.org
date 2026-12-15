@@ -89,7 +89,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The Plan of the integration task is a placeholder | task_integrate_ore_1_8_18.org | Declined | The Plan is written when the work starts, as the template says. |
+| 2 | Move the straddle premium check to its own capture or task | task_integrate_ore_1_8_18.org | Declined | The v18 breaking change arrives with the integration and the check is a read of the import path, so it stays an acceptance bullet of that task. |
+| 3 | Say what a user sees when the diff refuses unequal inputs | story.org | Accepted | The acceptance states a failure in post-processing whose cause names each input that differs. |
+| 4 | Say what a composite does when a child fails or is abandoned | story.org, task_run_a_composites_members_as_child_runs.org | Accepted | Decision 6 and the task state that the composite fails and names the child; it never combines a partial set. |
+| 5 | The PR table lists the environment with no ID | (PR body) | Declined | The Environment trailer names the environment by convention; it has no ID. |
 
 * Result
 

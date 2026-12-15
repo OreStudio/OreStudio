@@ -691,7 +691,8 @@ def generate_books_populate(company, books, portfolios):
             f"{sql_bool(b.get('is_sweepable', False))}, "
             f"{sql_str(b.get('rates_centre_code'))}, "
             f"{sql_str(book_purpose_type(b))}, "
-            f"{sql_str(ledger_feed_type(b))})"
+            f"{sql_str(ledger_feed_type(b))}, "
+            f"{sql_str(b.get('valuation_route', 'Grid'))})"
         )
     values = ",\n".join(rows)
     affinity_rows = []
@@ -740,7 +741,7 @@ begin
         dataset_id, tenant_id, id, version, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, is_sweepable, rates_centre_code,
-        book_purpose_type, ledger_feed_type
+        book_purpose_type, ledger_feed_type, valuation_route
     )
     values
 {values};

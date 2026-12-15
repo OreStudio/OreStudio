@@ -777,9 +777,14 @@ private:
     }
 
     /// Records the scope the entry describes: the party's book of that name,
-    /// and every counterparty the party may face. A row that is already there
-    /// is left alone, so the step is re-runnable and a scope that grew between
-    /// two runs gains only what it gained.
+    /// its manual valuation sibling when the party holds one, and every
+    /// counterparty the party may face. A row that is already there is left
+    /// alone, so the step is re-runnable and a scope that grew between two runs
+    /// gains only what it gained.
+    ///
+    /// The sibling is the book named "<book> Manual Valuation" with the Manual
+    /// route. It takes the types the book's market data cannot value, so a
+    /// config that names the book books every type it states across the two.
     static void
     record_trade_generation_scope(ores::nats::service::nats_client& client,
                                   const boost::uuids::uuid& config_id,
@@ -790,18 +795,26 @@ private:
             throw std::runtime_error("The party holds no book named '" + entry.book +
                                      "', so the population has nowhere to land.");
 
+        std::vector<boost::uuids::uuid> scoped_books{book->id};
+        const auto sibling = find_party_book(client, party_id, entry.book + " Manual Valuation");
+        if (sibling && sibling->valuation_route == "Manual")
+            scoped_books.push_back(sibling->id);
+
         ores::synthetic::messaging::put_many_trade_generation_books_request book_request;
-        ores::synthetic::messaging::trade_generation_book_change book_change;
-        book_change.write.id = ores::synthetic::service::book_scope_id_for(config_id, book->id);
-        book_change.write.config_id = config_id;
-        book_change.write.book_id = book->id;
-        book_change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,
-                                    std::nullopt};
-        book_request.changes.push_back(book_change);
         book_request.intent.reason_code = "system.initial_load";
         book_request.intent.commentary = "Book scope of the population.";
-
-        if (!book_is_scoped(client, config_id, book->id))
+        for (const auto& book_id : scoped_books) {
+            if (book_is_scoped(client, config_id, book_id))
+                continue;
+            ores::synthetic::messaging::trade_generation_book_change book_change;
+            book_change.write.id = ores::synthetic::service::book_scope_id_for(config_id, book_id);
+            book_change.write.config_id = config_id;
+            book_change.write.book_id = book_id;
+            book_change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,
+                                        std::nullopt};
+            book_request.changes.push_back(book_change);
+        }
+        if (!book_request.changes.empty())
             require_recorded(ask(client, book_request).result,
                              "the book scope of '" + entry.name + "'");
 

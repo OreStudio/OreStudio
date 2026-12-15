@@ -33,6 +33,7 @@
 #include <charconv>
 #include <chrono>
 #include <format>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -2828,7 +2829,7 @@ TEST_CASE("a_test_book_draws_every_type_whatever_market_data_the_party_expects",
     auto approvals = no_matrix(scope);
     REQUIRE(plan_on_expected_market_data(scope, approvals).slots.empty());
     for (auto& approval : approvals)
-        approval.carries_risk = false;
+        approval.draw = domain::book_draw::every_candidate;
 
     const auto plan = plan_on_expected_market_data(scope, approvals);
 
@@ -2842,13 +2843,74 @@ TEST_CASE("a_test_book_draws_every_type_whatever_market_data_the_party_expects",
     CHECK(planned == scope.trades_per_book * scope.book_ids.size());
 }
 
+namespace {
+
+/// The types one book of a plan books at least one trade of.
+std::set<std::string> types_booked_by(const domain::trade_population_plan& plan,
+                                      const boost::uuids::uuid& book_id) {
+    std::set<std::string> booked;
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == book_id)
+            for (const auto& outcome : book.type_outcomes)
+                if (outcome.planned > 0)
+                    booked.insert(outcome.trade_type_code);
+    return booked;
+}
+
+}
+
+TEST_CASE("a_manual_book_draws_only_the_types_the_market_cannot_value_and_loses_none",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    const std::string eur_usd = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD";
+    auto scope = fx_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("fx"));
+    scope.expected_market_data.insert(eur_usd);
+    REQUIRE(scope.book_ids.size() == 2);
+    const auto grid_book = scope.book_ids.front();
+    const auto manual_book = scope.book_ids.back();
+
+    auto every = no_matrix(scope);
+    for (auto& approval : every)
+        approval.draw = domain::book_draw::every_candidate;
+    const auto held = types_booked_by(plan_on_expected_market_data(scope, every), grid_book);
+
+    auto split = no_matrix(scope);
+    split.back().draw = domain::book_draw::unvaluable_remainder;
+    const auto plan = plan_on_expected_market_data(scope, split);
+    const auto valued = types_booked_by(plan, grid_book);
+    const auto remainder = types_booked_by(plan, manual_book);
+
+    REQUIRE_FALSE(valued.empty());
+    REQUIRE_FALSE(remainder.empty());
+    std::vector<std::string> both;
+    std::ranges::set_intersection(valued, remainder, std::back_inserter(both));
+    CHECK(both.empty());
+    std::set<std::string> either = valued;
+    either.insert(remainder.begin(), remainder.end());
+    CHECK(either == held);
+
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == manual_book)
+            CHECK(book.planned == remainder.size());
+
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == manual_book)
+            for (const auto& outcome : book.type_outcomes)
+                if (valued.contains(outcome.trade_type_code)) {
+                    INFO(outcome.trade_type_code);
+                    CHECK(outcome.reason.find("belong in a book the engine values") !=
+                          std::string::npos);
+                }
+}
+
 TEST_CASE("every_structure_a_book_plan_names_is_one_the_population_writes", "[trade_population]") {
     using namespace ores::synthetic::service;
     auto scope = equity_scope();
     scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("equity"));
     auto approvals = no_matrix(scope);
     for (auto& approval : approvals)
-        approval.carries_risk = false;
+        approval.draw = domain::book_draw::every_candidate;
 
     const auto plan = plan_on_expected_market_data(scope, approvals);
 
@@ -3021,4 +3083,36 @@ TEST_CASE("a_book_that_permits_none_of_a_configs_types_books_nothing", "[trade_p
         CHECK(outcome.planned == 0);
         CHECK(outcome.reason.find("approval matrix does not permit") != std::string::npos);
     }
+}
+
+TEST_CASE("a_scripted_twin_lands_only_in_a_book_whose_matrix_permits_it", "[trade_population]") {
+    using namespace ores::synthetic::service;
+    auto scope = equity_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("equity"));
+    auto open = no_matrix(scope);
+    for (auto& approval : open)
+        approval.draw = domain::book_draw::every_candidate;
+
+    std::vector<std::string> natives;
+    for (const auto& slot : plan_on_expected_market_data(scope, open).slots)
+        if (!is_scripted_twin(slot) &&
+            std::ranges::find(natives, slot.trade_type_code) == natives.end())
+            natives.push_back(slot.trade_type_code);
+    REQUIRE(std::ranges::find(natives, "ScriptedTrade") == natives.end());
+
+    auto approvals = narrow_matrix(scope, natives);
+    for (auto& approval : approvals)
+        approval.draw = domain::book_draw::every_candidate;
+    const auto plan = plan_on_expected_market_data(scope, approvals);
+
+    const auto narrow_book = scope.book_ids.front();
+    std::size_t twins_in_open_book = 0;
+    for (const auto& slot : plan.slots) {
+        if (!is_scripted_twin(slot))
+            continue;
+        CHECK(slot.book_id != narrow_book);
+        ++twins_in_open_book;
+    }
+    CHECK(twins_in_open_book > 0);
+    CHECK_NOTHROW(refuse_products_the_books_do_not_permit(plan, approvals));
 }

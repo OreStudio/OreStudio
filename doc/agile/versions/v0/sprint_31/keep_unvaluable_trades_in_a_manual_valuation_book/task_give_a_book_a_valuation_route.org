@@ -8,7 +8,7 @@
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-a-book-a-valuation-route
-#+pr:
+#+pr: 5667
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5667][#5667]] | [refdata,sql,http,web] Give a book a valuation route |
 
 * Review
 

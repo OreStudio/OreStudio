@@ -241,6 +241,7 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     scope.seed = config.seed;
     scope.trades_per_book = config.trades_per_book;
     scope.structures_per_book = static_cast<std::uint32_t>(config.structures_per_book);
+    scope.ibor_share = config.ibor_share;
     scope.reference_curve_id = config.reference_curve_id;
 
     synthetic::list_trade_generation_books_request book_scope_req;

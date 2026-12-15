@@ -442,6 +442,10 @@ struct swap_choice final {
 struct swap_choices final {
     std::vector<swap_choice> domestic;
     std::vector<swap_choice> foreign;
+    /// The overnight swaps, one per index an OIS convention states, which only the rate family
+    /// draws.
+    std::vector<swap_choice> overnight_domestic;
+    std::vector<swap_choice> overnight_foreign;
 };
 
 swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
@@ -484,6 +488,26 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.domestic : out.foreign;
         pool.push_back(swap_choice{std::move(*index), swap->id, floats_on_an_ibor(swap->index)});
+    }
+    /*
+     * An overnight swap is named by its index alone, so conventions that state
+     * one index under several ids are one swap, drawn by the least id.
+     */
+    std::map<std::string, const ores::refdata::domain::ois_convention*> overnight;
+    for (const auto& ois : scope.conventions.ois_swaps) {
+        if (!ois.oresmd_uri || !scope.expected_market_data.contains(*ois.oresmd_uri))
+            continue;
+        auto [it, added] = overnight.emplace(*ois.oresmd_uri, &ois);
+        if (!added && ois.id < it->second->id)
+            it->second = &ois;
+    }
+    for (const auto& [uri, ois] : overnight) {
+        auto index = md::market_reference::parse(uri);
+        if (!index || index->index() == nullptr)
+            continue;
+        auto& pool = index->index()->subject() == scope.currency_code ? out.overnight_domestic :
+                                                                        out.overnight_foreign;
+        pool.push_back(swap_choice{std::move(*index), ois->id, false});
     }
     return out;
 }
@@ -1686,15 +1710,29 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         if (choice.ibor)
             ibor_swaps.push_back(&choice);
 
+    /*
+     * A swap, a cap and a swaption float on an overnight index, save for the
+     * share the scope states as Ibor; a currency with no overnight swap draws
+     * Ibor. The exotic types stay on the Ibor pool.
+     */
+    const bool on_ibor = draw(name, 3) < scope.ibor_share;
+    const auto modern = [&](const std::vector<swap_choice>& ibor,
+                            const std::vector<swap_choice>& overnight) -> const swap_choice& {
+        const auto& pool = on_ibor || overnight.empty() ? ibor : overnight;
+        return pool[slot % pool.size()];
+    };
+    const auto& vanilla = modern(domestic, swaps.overnight_domestic);
+
     const auto start = add_months(scope.as_of_date, -static_cast<int>(slot % 6));
     const auto swap = terms_with(
         domestic[slot % domestic.size()], start, add_years(start, static_cast<int>(years)));
+    const auto modern_swap = terms_with(vanilla, start, add_years(start, static_cast<int>(years)));
     const auto built = [&](auto result) {
         return swap_batch_of(std::move(result), type, "Generated interest rate trade.");
     };
 
     if (type == "Swap")
-        return built(tb::vanilla_swap_builder(conventions, swap).build());
+        return built(tb::vanilla_swap_builder(conventions, modern_swap).build());
     if (type == "CrossCurrencySwap") {
         const auto& foreign = swaps.foreign;
         if (foreign.empty())
@@ -1702,10 +1740,10 @@ build_rate_trade(const domain::trade_generation_scope& scope,
                 "No swap convention of the tenant names an index a curve serves "
                 "outside " +
                 scope.currency_code + ", so no cross currency swap can state its foreign leg.");
-        const auto& chosen = foreign[slot % foreign.size()];
+        const auto& chosen = modern(foreign, swaps.overnight_foreign);
         return built(
             tb::cross_currency_swap_builder(conventions,
-                                            {.domestic = swap,
+                                            {.domestic = modern_swap,
                                              .foreign_notional = money(entry.notional),
                                              .foreign_currency = chosen.index.index()->subject(),
                                              .foreign_index = chosen.index,
@@ -1731,7 +1769,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
     }
     if (type == "CapFloor")
         return built(tb::cap_floor_builder(conventions,
-                                           {.swap = swap,
+                                           {.swap = modern_swap,
                                             .kind = first_way(entry, 2) ? tb::cap_floor_kind::cap :
                                                                           tb::cap_floor_kind::floor,
                                             .position = position})
@@ -1744,9 +1782,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         const auto expiry = add_years(scope.as_of_date, 1);
         const auto swap_start = year_month_day{sys_days{expiry} + days{2}};
         const tb::swaption_terms terms{
-            .swap = terms_with(domestic[slot % domestic.size()],
-                               swap_start,
-                               add_years(swap_start, static_cast<int>(years))),
+            .swap = terms_with(vanilla, swap_start, add_years(swap_start, static_cast<int>(years))),
             .expiry = expiry,
             .position = position,
             .settles = tb::settlement::cash};

@@ -177,6 +177,15 @@ struct trade_generation_config final {
     int structures_per_book = 2;
 
     /**
+     * @brief The share of interest rate trades that float on an Ibor index rather than an overnight
+     * one, from zero to one. Most Ibor indices have ceased, so a modern book is mostly overnight; a
+     * small share stays Ibor so a person can see how an Ibor trade is booked, fixed and priced. A
+     * forward rate agreement fixes on an Ibor index whatever the share, and a currency whose
+     * conventions state no overnight swap draws Ibor.
+     */
+    double ibor_share = 0.1;
+
+    /**
      * @brief Whether the configuration is active and eligible for generation.
      */
     bool enabled = false;

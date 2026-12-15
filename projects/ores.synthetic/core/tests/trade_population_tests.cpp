@@ -871,6 +871,116 @@ TEST_CASE("a_forward_rate_agreement_draws_an_ibor_index_not_an_overnight_one",
     CHECK(saw_agreement);
 }
 
+namespace {
+
+constexpr auto estr = "oresmd://ir/EUR?type=fixing&index=ibor&name=ESTR";
+
+// A rate scope whose tenant states an overnight swap the market serves, beside the Ibor ones.
+domain::trade_generation_scope overnight_rate_scope(double ibor_share) {
+    auto scope = rate_scope();
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "EUR-ESTR";
+    index.fixing_calendar = "TARGET";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = estr;
+    scope.conventions.overnight_indices.push_back(index);
+    ores::refdata::domain::ois_convention ois;
+    ois.id = "EUR-ESTR-OIS";
+    ois.index = "EUR-ESTR";
+    ois.spot_lag = 2;
+    ois.fixed_day_count_fraction = "A360";
+    ois.fixed_frequency = "Annual";
+    ois.payment_lag = 1;
+    ois.oresmd_uri = estr;
+    scope.conventions.ois_swaps.push_back(ois);
+    scope.expected_market_data.insert(estr);
+    scope.ibor_share = ibor_share;
+    scope.trades_per_book = 40;
+    return scope;
+}
+
+// How many of the plan's trades of the vanilla types float on the overnight index, of how many.
+std::pair<std::size_t, std::size_t> overnight_count(const domain::trade_population_plan& plan) {
+    std::size_t overnight = 0;
+    std::size_t vanilla = 0;
+    for (const auto& slot : plan.slots) {
+        const auto& type = slot.trade_type_code;
+        if (type != "Swap" && type != "CapFloor" && type != "Swaption" &&
+            type != "SwaptionStraddle")
+            continue;
+        ++vanilla;
+        if (slot.instruments.swap_legs.back().floating_index_code == estr)
+            ++overnight;
+    }
+    return {overnight, vanilla};
+}
+
+}
+
+TEST_CASE("a_rate_population_draws_its_vanilla_trades_overnight_save_for_the_ibor_share",
+          "[trade_population]") {
+    const auto [none_overnight, none_vanilla] = overnight_count(plan_of(overnight_rate_scope(1.0)));
+    REQUIRE(none_vanilla > 0u);
+    CHECK(none_overnight == 0u);
+
+    const auto [all_overnight, all_vanilla] = overnight_count(plan_of(overnight_rate_scope(0.0)));
+    CHECK(all_overnight == all_vanilla);
+
+    // Large enough that a tenth of the vanilla trades is a count, not a chance.
+    auto tenth = overnight_rate_scope(0.1);
+    tenth.trades_per_book = 200;
+    const auto [some_overnight, some_vanilla] = overnight_count(plan_of(tenth));
+    CHECK(some_overnight < some_vanilla);
+    CHECK(some_overnight * 10 >= some_vanilla * 7);
+}
+
+TEST_CASE("an_overnight_rate_population_still_fixes_its_agreements_on_an_ibor_index",
+          "[trade_population]") {
+    const auto plan = plan_of(overnight_rate_scope(0.0));
+    bool saw_agreement = false;
+    for (const auto& slot : plan.slots) {
+        if (slot.trade_type_code != "ForwardRateAgreement")
+            continue;
+        saw_agreement = true;
+        CHECK(slot.instruments.swap_legs.back().floating_index_code != estr);
+    }
+    CHECK(saw_agreement);
+}
+
+TEST_CASE("an_overnight_index_with_two_ois_conventions_draws_on_the_least_id",
+          "[trade_population]") {
+    auto scope = overnight_rate_scope(0.0);
+    auto quarterly = scope.conventions.ois_swaps.back();
+    quarterly.id = "EUR-ESTR-OIS-QUARTERLY";
+    quarterly.fixed_frequency = "Quarterly";
+    scope.conventions.ois_swaps.push_back(quarterly);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        if (slot.trade_type_code == "Swap")
+            CHECK(slot.instruments.swap_legs.back().payment_frequency_code == "Annual");
+}
+
+TEST_CASE("an_overnight_index_the_party_does_not_expect_is_never_drawn", "[trade_population]") {
+    constexpr auto sonia = "oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA";
+    auto scope = overnight_rate_scope(0.0);
+    auto unexpected = scope.conventions.ois_swaps.back();
+    unexpected.id = "GBP-SONIA-OIS";
+    unexpected.oresmd_uri = sonia;
+    scope.conventions.ois_swaps.push_back(unexpected);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        for (const auto& leg : slot.instruments.swap_legs)
+            CHECK(leg.floating_index_code != sonia);
+}
+
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {
     const auto scope = rate_scope();
     const auto plan = plan_of(scope);

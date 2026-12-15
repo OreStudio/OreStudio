@@ -39,6 +39,7 @@
 #include "ores.refdata.api/messaging/party_protocol.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/messaging/workflow_helpers.hpp"
+#include "ores.synthetic.api/domain/trade_population_plan.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_book_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_counterparty_protocol.hpp"
@@ -691,6 +692,8 @@ private:
         request.change.write.seed = *entry.seed;
         request.change.write.trades_per_book = entry.trades_per_book.value_or(8);
         request.change.write.structures_per_book = entry.structures_per_book.value_or(2);
+        request.change.write.ibor_share =
+            entry.ibor_share.value_or(ores::synthetic::domain::default_ibor_share);
         request.change.write.enabled = true;
         request.change.write.reference_curve_id = reference_curve_id;
         request.change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,

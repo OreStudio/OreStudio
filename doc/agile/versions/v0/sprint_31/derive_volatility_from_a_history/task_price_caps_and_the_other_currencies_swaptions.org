@@ -68,6 +68,7 @@ task and name that file in the Command column.
 - Cap volatility is a separate object with its own blueprint, calibration and export, not a reuse of the swaption set.
 - [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] built the USD swaption path, which a second currency reuses by adding a blueprint and a =SWAPTION_SURFACES= entry in the seeder.
 - Every one of these trades floats on an Ibor index. [[id:98C2C418-31A0-4D41-9820-C61B9841EE86][Draw most rate trades on overnight indices]] would move most of them onto overnight indices, which changes the keys this task maps. Decide that first.
+- That task landed. The failing keys at 17:00 on 2026-12-14: caps on USD-SOFR (29), GBP-SONIA (27), HKD-HONIA (29), GBP-LIBOR-3M (3) and HKD-HIBOR-3M (1); swaptions on GBP-SONIA (30), HKD-HONIA (28), HKD-HIBOR-2W and 3M (1 each). No USD swaption fails, because its surface is mapped under USD-SOFR. The overnight keys are the market this task serves; the few Ibor trades take the overnight surface only where the mapping says so.
 
 * Test Scenarios
 

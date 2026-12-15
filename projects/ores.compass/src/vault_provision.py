@@ -481,6 +481,53 @@ def restart_pooler(env: dict) -> None:
               "resolve at start", file=sys.stderr)
 
 
+def acceptance_advice(missing: list[str], awaiting_bootstrap: bool) -> tuple[list[str], bool]:
+    """The lines that report the publishers whose terms nobody has accepted.
+
+    Each entry of missing is a publisher code and its terms page, separated by
+    a tab. A database awaiting its bootstrap has no administrator yet, so no
+    acceptance can be recorded, and bootstrap setup records one for every public
+    source unless given --no-accept-terms: the advice says so instead of asking
+    for a manual step. A bootstrapped database still missing acceptances was set
+    up with --no-accept-terms, or a publisher was added later, so the advice
+    names the manual route. The flag returned says whether the lines warn.
+    """
+    if not missing:
+        return ["  accepts every publisher whose terms are stated has accepted them"], False
+
+    if awaiting_bootstrap:
+        return [
+            f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted yet;",
+            "          the database awaits its bootstrap, which accepts them:",
+            "          bootstrap setup accepts every public source's terms as the",
+            "          new administrator, step 3 of 4, unless run with",
+            "          --no-accept-terms. Nothing is left to do by hand.",
+        ], False
+
+    lines = [f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted:"]
+    for line in missing:
+        code, _, url = line.partition("\t")
+        lines.append(f"          {code:<20} {url}")
+    lines += [
+        "          The database was bootstrapped with --no-accept-terms, or these",
+        "          publishers were added later. A read of a cache dataset carrying",
+        "          one of these licences is refused until its terms are accepted.",
+        "          A person reads each page first, then records the acceptance in",
+        "          the shell, signed in as an administrator, with one of:",
+        "",
+        "            provider_terms_operations accept-provider-terms <publisher>",
+        "            provider_terms_operations accept-all",
+        "",
+        "          Accept the terms this way, not with an update of your own: the",
+        "          digest covers the terms page, the credit the terms require and",
+        "          whether they allow the values to be stored, so a digest written",
+        "          by hand matches nothing and the read goes on refusing.",
+        "          An agent accepts a publisher only where a person states that",
+        "          its terms were read, and records that person, never itself.",
+    ]
+    return lines, True
+
+
 def report_missing_acceptances(env: dict) -> None:
     """Names the publishers whose terms nobody has accepted.
 
@@ -490,8 +537,8 @@ def report_missing_acceptances(env: dict) -> None:
     is wanted. Naming them together, at provisioning, turns a run of refusals
     into one instruction.
 
-    The acceptance is a person's act. This reports what is missing and the
-    statement that records it; it accepts nothing itself, and it says so.
+    The acceptance is a person's act. This reports what is missing and how it is
+    recorded; it accepts nothing itself.
     """
     host = env.get("ORES_DB_HOST", "localhost")
     database = env.get("ORES_TEST_DB_DATABASE", "")
@@ -502,58 +549,32 @@ def report_missing_acceptances(env: dict) -> None:
               file=sys.stderr)
         return
 
-    query = ("select code || E'\\t' || terms_url "
-             "from ores_marketdata_providers_tbl "
-             "where tenant_id = ores_utility_system_tenant_id_fn() "
-             "and valid_to = ores_utility_infinity_timestamp_fn() "
-             "and terms_url <> '' and terms_accepted_digest = '' "
-             "order by code")
-    done = subprocess.run(
-        ["psql", "-h", host, "-U", "postgres", "-d", database,
-         "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", query],
-        text=True, capture_output=True, env=child)
+    def read(query: str):
+        return subprocess.run(
+            ["psql", "-h", host, "-U", "postgres", "-d", database,
+             "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", query],
+            text=True, capture_output=True, env=child)
+
+    done = read("select code || E'\\t' || terms_url "
+                "from ores_marketdata_providers_tbl "
+                "where tenant_id = ores_utility_system_tenant_id_fn() "
+                "and valid_to = ores_utility_infinity_timestamp_fn() "
+                "and terms_url <> '' and terms_accepted_digest = '' "
+                "order by code")
     if done.returncode != 0:
         print(f"  accepts the publishers could not be read: {done.stderr.strip()}",
               file=sys.stderr)
         return
-
     missing = [line for line in done.stdout.splitlines() if line.strip()]
-    if not missing:
-        print("  accepts every publisher whose terms are stated has accepted them")
-        return
 
-    print(f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted:",
-          file=sys.stderr)
-    for line in missing:
-        code, _, url = line.partition("\t")
-        print(f"          {code:<20} {url}", file=sys.stderr)
-    print(
-        "          A read of a cache dataset carrying one of these licences is\n"
-        "          refused until its terms are accepted, and the refusal names the\n"
-        "          licence and its page.\n"
-        "          A person reads the page first. The acceptance is then recorded\n"
-        "          through the operation that owns it, one command per publisher:\n"
-        "\n"
-        "            provider_terms_operations accept-provider-terms <publisher>\n"
-        "\n"
-        "          Run them in the shell, signed in as the account that read the\n"
-        "          terms:\n"
-        "\n"
-        "            compass shell -u <account> -l <a script holding those lines>\n"
-        "\n"
-        "          Accept the terms this way, not with an update of your own: the\n"
-        "          digest is computed over the terms page, the credit the terms\n"
-        "          require and whether they allow the values to be stored, and a\n"
-        "          digest written by hand over a part of that matches nothing, so\n"
-        "          the read goes on refusing while the record says accepted.\n"
-        "          The operation needs an account holding\n"
-        "          marketdata::providers:accept_terms, which the administrator\n"
-        "          roles hold and no service role does. A database that has not\n"
-        "          been bootstrapped has no such account yet: bootstrap it first\n"
-        "          (compass shell --no-login -l build/bootstrap_admin.ores).\n"
-        "          An agent accepts a publisher only where a person states that\n"
-        "          its terms were read, and records that person, never itself.",
-        file=sys.stderr)
+    mode = read("select value from ores_variability_system_settings_tbl "
+                "where tenant_id = ores_utility_system_tenant_id_fn() "
+                "and name = 'system.bootstrap_mode' "
+                "and valid_to = ores_utility_infinity_timestamp_fn()")
+    awaiting_bootstrap = mode.returncode == 0 and mode.stdout.strip() == "true"
+
+    lines, warns = acceptance_advice(missing, awaiting_bootstrap)
+    print("\n".join(lines), file=sys.stderr if warns else sys.stdout)
 
 
 def run(argv, project_root: Path, env_file: Path | None = None) -> int:

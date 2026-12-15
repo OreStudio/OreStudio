@@ -12,17 +12,22 @@
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
-
-(One paragraph: the idea.)
+A freshly recreated database had no account able to accept a publisher's terms,
+so the operator had to bootstrap an administrator, sign in as it, and accept each
+publisher by hand before any public-history cache would install.
 
 * Why
-
-(Motivation, problem being solved, related context.)
+Superseded. =bootstrap setup= in
+=projects/ores.shell/application/src/app/commands/provision_commands.cpp= now
+creates the system administrator, signs in as it, and accepts every public
+source's terms at step 3 of 4, unless given =--no-accept-terms=. The Acme
+provisioning script runs it, so a recreate followed by provisioning leaves no
+manual acceptance: on 2026-12-15 it accepted 16 of 16 publishers. The message of
+=compass vault provision= that still asked for manual acceptances is corrected by
+the story [[id:07CB7C85-E2C0-4554-859E-247D7DED7535][Vault provision asks for terms the bootstrap accepts]].
 
 * References
-
--
+- =projects/ores.shell/application/src/app/commands/provision_commands.cpp=, the bootstrap's step 3.
 
 * See also
-
--
+- [[id:07CB7C85-E2C0-4554-859E-247D7DED7535][Vault provision asks for terms the bootstrap accepts]]

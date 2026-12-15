@@ -47,6 +47,7 @@ export interface BookWrite {
     regulatory_book_type: string;
     book_purpose_type: string;
     ledger_feed_type: string;
+    valuation_route: string;
     is_sweepable: boolean;
     restricts_product_types: boolean;
     rates_centre_code: string;

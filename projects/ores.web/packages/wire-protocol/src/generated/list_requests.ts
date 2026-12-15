@@ -4982,6 +4982,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.valuation_routes.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['types'],
+    },
+    'refdata.v1.valuation_routes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.yield_curve_configs.list': {
         asOf: true,
         filter: ['id_one_of'],

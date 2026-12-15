@@ -50,6 +50,7 @@ import { subjects as contactTypeSubjects } from './generated/refdata/protocol/co
 import { subjects as bookStatusSubjects } from './generated/refdata/protocol/book_status_protocol.js';
 import { subjects as bookPurposeTypeSubjects } from './generated/refdata/protocol/book_purpose_type_protocol.js';
 import { subjects as ledgerFeedTypeSubjects } from './generated/refdata/protocol/ledger_feed_type_protocol.js';
+import { subjects as valuationRouteSubjects } from './generated/refdata/protocol/valuation_route_protocol.js';
 import { subjects as regulatoryBookTypeSubjects } from './generated/refdata/protocol/regulatory_book_type_protocol.js';
 import { subjects as purposeTypeSubjects } from './generated/refdata/protocol/purpose_type_protocol.js';
 import { subjects as assetClassCodeSubjects } from './generated/refdata/protocol/asset_class_code_protocol.js';
@@ -317,6 +318,21 @@ export const CLASSIFICATION_LISTS: readonly ClassificationDescriptor[] = [
             put: ledgerFeedTypeSubjects.put_ledger_feed_type_request,
             putMany: ledgerFeedTypeSubjects.put_many_ledger_feed_types_request,
             remove: ledgerFeedTypeSubjects.delete_ledger_feed_type_request,
+        },
+    },
+    {
+        key: 'valuation-route',
+        entityType: 'ores.refdata.valuation_route',
+        topic: 'books',
+        shape: 'named',
+        editable: true,
+        rows: 'types',
+        asOf: true,
+        subjects: {
+            list: valuationRouteSubjects.list_valuation_routes_request,
+            put: valuationRouteSubjects.put_valuation_route_request,
+            putMany: valuationRouteSubjects.put_many_valuation_routes_request,
+            remove: valuationRouteSubjects.delete_valuation_route_request,
         },
     },
     {

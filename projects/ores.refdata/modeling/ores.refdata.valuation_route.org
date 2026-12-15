@@ -1,0 +1,200 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: F3C1AB0A-9C35-4801-9BAA-274FC35EEB9A
+:ores.cpp.http-route.web_classification_header.enabled: true
+:ores.cpp.http-route.web_classification_implementation.enabled: true
+:ores.cpp.http-route.web_classification_tests.enabled: true
+:END:
+#+title: ores.refdata.valuation_route
+#+description: Codegen entity model for the refdata =valuation_route= table. Drives the C++ domain class, mapper, repository, service, generator, and SQL schema generation from a single literate source.
+#+type: ores.codegen.entity
+#+web_classification: valuation-route
+#+web_classification_topic: books
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+brief: How a book's trades are valued: by the engine, from an external mark, or not at all.
+#+entity_singular: valuation_route
+#+entity_plural: valuation_routes
+#+entity_title: Valuation Route
+#+coding_scheme: none
+#+image_id: false
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+Reference data table defining how a book's trades are valued --
+independent of its risk role (see =book_purpose_type=) and of how its
+ledger is fed (see =ledger_feed_type=). Values: 'Grid' (a report run sends
+the book's trades to the engine), 'Manual' (the book carries real risk, but
+its value is an external mark, so a report run does not send it to the
+engine and does not count a missing market address as a gap), and 'None'
+(the book is not valued).
+
+The route is not a book purpose. A purpose such as 'Test' says the book
+never carries real risk, while a manually valued trade carries real risk
+and only its value comes from outside the engine. A book has exactly one
+route at a time, and the system tenant manages the set. See
+[[id:74AA46EB-64ED-4FD7-B212-AEC164648B84][Book classification]] for why a book attribute of this kind is a
+lookup entity rather than booleans.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: refdata
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:END:
+
+Unique valuation route code.
+
+Examples: 'Grid', 'Manual', 'None'.
+
+#+begin_src cpp :name generator
+std::string("ValuationRoute")
+#+end_src
+
+** name
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:natural_key: true
+:END:
+
+Human-readable name for the valuation route.
+
+#+begin_src cpp :name generator
+std::string(faker::word::adjective()) + " Route"
+#+end_src
+
+** description
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Detailed description of the valuation route and how a report run treats
+a book that has it.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** display_order
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:default:  0
+:END:
+
+Order for UI display purposes.
+
+#+begin_src cpp :name generator
+faker::number::integer(1, 100)
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_valuation_routes_tbl
+:rls_tenant_isolation: true
+:rls_own_or_system_tenant_rows: true
+:END:
+
+* Validation function
+:PROPERTIES:
+:tenant_scope: system
+:order_by:     display_order
+:END:
+
+* Insert trigger
+** Validations
+
+| column             | validation_function               |
+|--------------------+-----------------------------------|
+| change_reason_code | ores_dq_validate_change_reason_fn |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:       api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: type
+:entity_plural_short:   types
+:entity_singular_words: valuation route
+:entity_plural_words:   valuation routes
+:system_tenant_visible: true
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: vr
+:END:
+
+** Table display
+
+| column        | header        |
+|---------------+---------------|
+| code          | Code          |
+| name          | Name          |
+| description   | Description   |
+| display_order | Display Order |
+| modified_by   | Modified By   |
+| version       | Version       |
+
+** Presentation
+:PROPERTIES:
+:domain_include:         ores.refdata.api/domain/valuation_route.hpp
+:domain_class:           refdata::domain::valuation_route
+:protocol_include:       ores.refdata.api/messaging/valuation_route_protocol.hpp
+:collection_name:        types
+:key_field:              code
+:has_export_macro:       true
+:END:
+
+*** Columns
+
+| enum_name    | field         | header        | type      | width | is_badge | badge_key        |
+|--------------+---------------+---------------+-----------+-------+----------+------------------|
+| Code         | code          | Code          | string    | auto  | true     | valuation_route |
+| Name         | name          | Name          | string    | auto  |          |                  |
+| Description  | description   | Description   | string    | auto  |          |                  |
+| DisplayOrder | display_order | Display Order | int       | 70    |          |                  |
+| Version      | version       | Version       | int       | 70    |          |                  |
+| ModifiedBy   | modified_by   | Modified By   | string    | auto  |          |                  |
+| RecordedAt   | recorded_at   | Recorded At   | timestamp | auto  |          |                  |
+
+** Custom repository methods
+
+* See also
+
+- [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] — component group overview.
+- [[id:74AA46EB-64ED-4FD7-B212-AEC164648B84][Book classification]] — the domain analysis this entity codifies.
+- [[id:3C284FE3-1DFC-46BA-A242-33F9A9A634C1][ores.refdata.ledger_feed_type]] — the sibling entity this model
+  mirrors.

@@ -252,6 +252,7 @@ describe('book structure routes', () => {
             'refdata.v1.regulatory_book_types.list': rows('types'),
             'refdata.v1.book_purpose_types.list': rows('types'),
             'refdata.v1.ledger_feed_types.list': rows('types'),
+            'refdata.v1.valuation_routes.list': rows('types'),
             'refdata.v1.purpose_types.list': rows('types'),
             'refdata.v1.currencies.list': rows('currencies'),
             'refdata.v1.business_centres.list': rows('centres'),
@@ -267,6 +268,7 @@ describe('book structure routes', () => {
             'ledgerFeedTypes',
             'purposeTypes',
             'regulatoryBookTypes',
+            'valuationRoutes',
         ]);
     });
 

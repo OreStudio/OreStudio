@@ -367,6 +367,7 @@ export interface BookLineInput {
     readonly regulatoryBookType: string;
     readonly bookPurposeType: string;
     readonly ledgerFeedType: string;
+    readonly valuationRoute: string;
     readonly isSweepable: boolean;
     readonly restrictsProductTypes: boolean;
     readonly ratesCentreCode: string;
@@ -446,6 +447,7 @@ function wireLine(
         regulatory_book_type: line.regulatoryBookType,
         book_purpose_type: line.bookPurposeType,
         ledger_feed_type: line.ledgerFeedType,
+        valuation_route: line.valuationRoute,
         is_sweepable: line.isSweepable,
         restricts_product_types: line.restrictsProductTypes,
         rates_centre_code: line.ratesCentreCode,

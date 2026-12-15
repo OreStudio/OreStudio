@@ -576,6 +576,7 @@ const pt: SourceCatalogue = {
                 regulatory_book_type: 'Tipo regulamentar',
                 book_purpose_type: 'Finalidade',
                 ledger_feed_type: 'Fonte contabilística',
+                valuation_route: 'Via de avaliação',
                 is_sweepable: 'Varrível',
                 rates_centre_code: 'Centro de taxas',
                 sandbox_id: 'Ambiente de testes',
@@ -4424,6 +4425,7 @@ const pt: SourceCatalogue = {
                 regulatory: 'Tipo de livro regulamentar',
                 purpose: 'Finalidade do livro',
                 ledgerFeed: 'Alimentação do razão',
+                valuationRoute: 'Via de avaliação',
                 sweepable: 'Varrível',
                 choose: 'Escolher um valor',
                 closeUnchecked:
@@ -5246,6 +5248,7 @@ const pt: SourceCatalogue = {
                 'book-status': 'Estados de livro',
                 'book-purpose-type': 'Finalidades de livro',
                 'ledger-feed-type': 'Tipos de alimentação do razão',
+                'valuation-route': 'Vias de avaliação',
                 'regulatory-book-type': 'Tipos de livro regulamentar',
                 'purpose-type': 'Finalidades de carteira',
                 'asset-class-code': 'Classes de ativos',
@@ -5280,6 +5283,8 @@ const pt: SourceCatalogue = {
                 'book-purpose-type':
                     'O papel de um livro: negociação, financiamento, destino de varrimento, etc.',
                 'ledger-feed-type': 'Como é alimentado o saldo contabilístico de um livro.',
+                'valuation-route':
+                    'Como são avaliadas as operações de um livro: pelo motor, por uma marca externa, ou não são avaliadas.',
                 'regulatory-book-type': 'Se um livro é de negociação ou bancário segundo a FRTB.',
                 'purpose-type': 'A finalidade de uma carteira.',
                 'asset-class-code': 'O primeiro nível da taxonomia de produtos.',
@@ -5601,6 +5606,7 @@ const pt: SourceCatalogue = {
             book_status: 'Estado',
             book_purpose_type: 'Finalidade',
             ledger_feed_type: 'Alimentação do razão',
+            valuation_route: 'Via de avaliação',
             is_sweepable: 'Varrível',
             rates_centre_code: 'Praça das taxas',
             purpose_type: 'Finalidade',

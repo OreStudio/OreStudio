@@ -496,6 +496,8 @@ set(files
     "tenor_unit_protocol_codec_roundtrip_tests.cpp"
     "trading_account_type_codec_roundtrip_tests.cpp"
     "trading_account_type_protocol_codec_roundtrip_tests.cpp"
+    "valuation_route_codec_roundtrip_tests.cpp"
+    "valuation_route_protocol_codec_roundtrip_tests.cpp"
     "yield_curve_config_codec_roundtrip_tests.cpp"
     "yield_curve_config_protocol_codec_roundtrip_tests.cpp"
     "yield_volatility_config_codec_roundtrip_tests.cpp"

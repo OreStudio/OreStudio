@@ -142,6 +142,8 @@
 \ir ./refdata_book_purpose_types_notify_trigger_create.sql
 \ir ./refdata_ledger_feed_types_create.sql
 \ir ./refdata_ledger_feed_types_notify_trigger_create.sql
+\ir ./refdata_valuation_routes_create.sql
+\ir ./refdata_valuation_routes_notify_trigger_create.sql
 \ir ./refdata_sub_periods_coupon_types_create.sql
 \ir ./refdata_sub_periods_coupon_types_notify_trigger_create.sql
 -- Product family codes: the shapes a product type carries.

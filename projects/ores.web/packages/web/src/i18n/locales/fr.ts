@@ -576,6 +576,7 @@ const fr: SourceCatalogue = {
                 regulatory_book_type: 'Type réglementaire',
                 book_purpose_type: 'Objet',
                 ledger_feed_type: 'Flux comptable',
+                valuation_route: 'Mode de valorisation',
                 is_sweepable: 'Balayable',
                 rates_centre_code: 'Centre de taux',
                 sandbox_id: 'Bac à sable',
@@ -4435,6 +4436,7 @@ const fr: SourceCatalogue = {
                 regulatory: 'Type de livre réglementaire',
                 purpose: 'Finalité du livre',
                 ledgerFeed: 'Flux comptable',
+                valuationRoute: 'Mode de valorisation',
                 sweepable: 'Balayable',
                 choose: 'Choisir une valeur',
                 closeUnchecked:
@@ -5282,6 +5284,7 @@ const fr: SourceCatalogue = {
                 'book-status': 'Statuts de livre',
                 'book-purpose-type': 'Objets de livre',
                 'ledger-feed-type': "Types d'alimentation du grand livre",
+                'valuation-route': 'Modes de valorisation',
                 'regulatory-book-type': 'Types de livre réglementaire',
                 'purpose-type': 'Objets de portefeuille',
                 'asset-class-code': "Classes d'actifs",
@@ -5316,6 +5319,8 @@ const fr: SourceCatalogue = {
                 'book-purpose-type':
                     "Le rôle d'un livre : négociation, financement, cible de balayage, etc.",
                 'ledger-feed-type': "La façon dont le solde comptable d'un livre est alimenté.",
+                'valuation-route':
+                    "La façon dont les opérations d'un livre sont valorisées : par le moteur, par une marque externe, ou pas du tout.",
                 'regulatory-book-type':
                     'Si un livre relève du portefeuille de négociation ou bancaire selon la FRTB.',
                 'purpose-type': "L'objet d'un portefeuille.",
@@ -5645,6 +5650,7 @@ const fr: SourceCatalogue = {
             book_status: 'Statut',
             book_purpose_type: 'Finalité',
             ledger_feed_type: 'Alimentation du grand livre',
+            valuation_route: 'Mode de valorisation',
             is_sweepable: 'Balayable',
             rates_centre_code: 'Place des taux',
             purpose_type: 'Finalité',

@@ -114,6 +114,7 @@ std::string book_web_with_defaults(const std::string& body) {
             rr::write_default{"regulatory_book_type", R"json("Trading")json"},
             rr::write_default{"book_purpose_type", R"json("Trading")json"},
             rr::write_default{"ledger_feed_type", R"json("None")json"},
+            rr::write_default{"valuation_route", R"json("Grid")json"},
             rr::write_default{"is_sweepable", R"json(false)json"},
             rr::write_default{"restricts_product_types", R"json(false)json"},
             rr::write_default{"rates_centre_code", R"json("WRLD")json"},

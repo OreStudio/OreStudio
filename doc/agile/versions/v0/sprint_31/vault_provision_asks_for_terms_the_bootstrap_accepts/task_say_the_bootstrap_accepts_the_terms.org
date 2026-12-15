@@ -8,7 +8,7 @@
 #+filetags: :vault_provision_asks_for_terms_the_bootstrap_accepts:sprint_31:v0:
 #+owner: marco
 #+branch: feature/vault-provision-asks-for-terms-the-bootstrap-accepts
-#+pr:
+#+pr: 5672
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5672][#5672]] | [compass] Say the bootstrap accepts the terms vault provision reports |
 
 * Review
 

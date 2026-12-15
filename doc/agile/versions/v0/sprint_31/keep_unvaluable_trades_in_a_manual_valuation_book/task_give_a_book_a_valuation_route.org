@@ -80,6 +80,7 @@ task and name that file in the Command column.
 | Shell refdata tests | 3847 test cases pass | =ores.shell.refdata.tests= | 5246aede2c |
 | New ratchet findings | 0 | =compass-ng check --ratchet origin/main= | 7c2ef72849 |
 | pgTAP files failing | 2 of 154, neither touching books | =projects/ores.sql/test/run_tests.sh= | 5246aede2c |
+| A proposal line naming no route, stored | valuation_route Grid | =POST /api/book-changes=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
 
 * Notes
 

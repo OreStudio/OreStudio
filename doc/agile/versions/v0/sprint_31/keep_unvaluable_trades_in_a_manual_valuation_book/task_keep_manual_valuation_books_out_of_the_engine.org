@@ -64,6 +64,7 @@ task and name that file in the Command column.
 | Report runs that state manual trades | 34 of 39 | =evidence/report_runs_readiness.txt= | 7c2ef72849 |
 | Manual trades a UK run states | 69 in 6 books, equal to the 69 provisioned | =evidence/report_runs_readiness.txt=; =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
 | Readiness rows and gaps naming a Manual book | 0 of 8290 rows, 0 of 408 gaps | =evidence/readiness_by_route.sql=; =evidence/live_answers.txt= | 7c2ef72849 |
+| Readiness rows and gaps naming a Manual book, on main after the review fixes | 0 of 10393 rows, 0 of 1134 gaps, over 48 runs | =evidence/readiness_by_route.sql=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
 
 * Notes
 

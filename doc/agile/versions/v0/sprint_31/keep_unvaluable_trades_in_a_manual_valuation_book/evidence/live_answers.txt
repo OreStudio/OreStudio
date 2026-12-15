@@ -1,6 +1,9 @@
 # Live answers after provisioning acme_demo on a recreated database, 2026-12-15.
 # Queries: book_pairs.sql and readiness_by_route.sql beside this file,
 # run with ./compass.sh sql -- -f <file>.
+# Measured before the PR review fixes, when the three Liquidity Buffer Bonds
+# siblings carried the purpose Trading; live_answers_after_review_fixes.txt
+# holds the answers on main after them.
 
 == Each pair: types in both books (expect none) and permitted types in neither
            name            | in_both |                          in_neither

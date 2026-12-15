@@ -8,7 +8,7 @@
 #+filetags: :compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/integrate-ore-1-8-18-and-compare-engine-versions
-#+pr:
+#+pr: 5681
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -83,7 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5681][#5681]] | [agile] Scaffold the engine selection and composite report stories |
 
 * Review
 

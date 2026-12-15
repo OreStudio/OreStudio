@@ -20,7 +20,6 @@
 #ifndef ORES_SYNTHETIC_SERVICE_DERIVED_IR_PROJECTION_HANDLER_HPP
 #define ORES_SYNTHETIC_SERVICE_DERIVED_IR_PROJECTION_HANDLER_HPP
 
-#include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -37,6 +36,10 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+namespace ores::database {
+class context;
+}
 
 namespace ores::synthetic::service {
 

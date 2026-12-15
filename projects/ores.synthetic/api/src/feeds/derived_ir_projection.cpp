@@ -17,8 +17,8 @@
  *
  */
 #include "ores.synthetic.api/feeds/derived_ir_projection.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
-#include <format>
 #include <map>
 #include <string>
 #include <tuple>
@@ -30,10 +30,6 @@ namespace {
 
 namespace qm = ores::analytics::quant::math;
 
-std::string day_text(std::chrono::year_month_day day) {
-    return std::format("{:%F}", std::chrono::sys_days{day});
-}
-
 }
 
 messaging::get_derived_ir_projection_response
@@ -41,7 +37,7 @@ derived_ir_projection_of(const derived_ir_explanation& explanation) {
     const auto& run = explanation.run;
     messaging::get_derived_ir_projection_response out;
     out.success = true;
-    out.as_of = day_text(run.as_of);
+    out.as_of = ores::platform::time::datetime::to_iso8601_date(run.as_of);
     out.method_version = run.method_version;
     out.model = std::string(qm::name_of(explanation.model.model));
     out.mean_reversion = explanation.model.mean_reversion;

@@ -234,7 +234,18 @@ SETUP_CHOICES = {
 
 # The engine settings every ACME run states. A report that asks for a simulation
 # of the exposure profiles runs on the simulation settings, which add threads.
-ENGINE_FIXINGS = {"imply_todays_fixings": False}
+#
+# An overnight index publishes its fixing on the next business day, and the feeds
+# deliver it later still, so an end-of-day run often lacks the fixing of the day
+# before. ORE fills such a gap with the last fixing before it, the fallback for a
+# rate that was not published, but only within a week, so a feed that stops still
+# fails the trades that read it.
+ENGINE_FIXINGS = {
+    "imply_todays_fixings": False,
+    "enrich_index_fixings": True,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7,
+}
 ENGINE_BUILDING = {"observation_model": "Disable", "continue_on_error": False}
 ENGINE_EXECUTION = {"log_mask": 31}
 

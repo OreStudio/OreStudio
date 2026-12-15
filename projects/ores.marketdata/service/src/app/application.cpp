@@ -206,7 +206,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ingest->set_delivery_meter(meter);
     supervisor->set_catalogue_listener(
         [usage](const demand_catalogue& catalogue, std::chrono::system_clock::time_point now) {
-            usage->sync(catalogue, now);
+            usage->post(catalogue, now);
         });
 
     namespace ev = ores::eventing;

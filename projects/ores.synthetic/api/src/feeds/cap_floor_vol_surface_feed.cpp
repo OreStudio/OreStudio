@@ -80,11 +80,14 @@ std::string lower_dotted(std::string_view s) {
 std::expected<cap_floor_vol_grid, std::string>
 cap_floor_vol_grid_of(const domain::cap_floor_vol_surface_feed& row) {
     cap_floor_vol_grid grid;
-    const auto index = derived_ir_tenor_years(row.index_tenor);
-    if (!index || !(*index > 0.0))
-        return std::unexpected(
-            std::format("The index tenor '{}' is not a count and a unit.", row.index_tenor));
-    grid.index_years = *index;
+    // A caplet's period is the rate computation period: an overnight index's tenor is a day,
+    // and its caplet compounds the fixings of the whole period.
+    const auto period = derived_ir_tenor_years(row.rate_computation_period);
+    if (!period || !(*period > 0.0))
+        return std::unexpected(std::format("The rate computation period '{}' is not a count and a "
+                                           "unit.",
+                                           row.rate_computation_period));
+    grid.index_years = *period;
 
     for (auto& label : cap_labels_of(row.maturities)) {
         const auto years = derived_ir_tenor_years(label);

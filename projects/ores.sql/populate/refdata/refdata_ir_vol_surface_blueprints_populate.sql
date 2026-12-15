@@ -118,10 +118,11 @@ where not exists (
       and (b.id = x.id or b.output_series_id = out.id));
 
 -- A cap and floor surface for each index the Headline Position's caps reference: the
--- USD LIBOR indices, the overnight indices of USD, GBP and HKD, and GBP LIBOR 3M. An
--- overnight index's term is the three months its caplets compound over. Its quotes are flat volatilities at absolute strikes, so the blueprint
--- passes them through: the grid is the cap maturities, the index tenor as the single
--- term, and the strikes the latent surface quotes, at-the-money left out. The quotes
+-- USD LIBOR indices, the overnight indices of USD, GBP and HKD, and GBP LIBOR 3M. Its
+-- quotes are flat volatilities at absolute strikes, so the blueprint passes them through:
+-- the grid is the cap maturities, the index tenor as the single term, and the strikes the
+-- latent surface quotes, at-the-money left out. An overnight index's tenor is 1D, as ORE
+-- keys its cap quotes. The quotes
 -- series and the surface series share a URI and differ by provider, as
 -- marketdata_cap_floor_surface_series_populate.sql states.
 insert into ores_refdata_ir_vol_surface_blueprints_tbl (
@@ -147,12 +148,12 @@ from (values
      'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M&index_tenor=1M&atm=0&relative=0'),
     ('b4e2d3c5-6c7f-4a89-8b1c-2d3e4f5a6b72'::uuid, 'USD-LIBOR-6M-CAP', 'USD', '6M',
      'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-6M&index_tenor=6M&atm=0&relative=0'),
-    ('fa320403-ad37-45f6-b3e4-79d6f3e9c426'::uuid, 'USD-SOFR-CAP', 'USD', '3M',
-     'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-SOFR&index_tenor=3M&atm=0&relative=0'),
-    ('849fb468-b5ab-4850-ba31-ec2b6fa74531'::uuid, 'GBP-SONIA-CAP', 'GBP', '3M',
-     'oresmd://ir/GBP?type=series&instrument=capfloor&quote=rate_nvol&index_name=GBP-SONIA&index_tenor=3M&atm=0&relative=0'),
-    ('81506706-c61b-4e5c-96cc-cd2ee1f4a7e4'::uuid, 'HKD-HONIA-CAP', 'HKD', '3M',
-     'oresmd://ir/HKD?type=series&instrument=capfloor&quote=rate_nvol&index_name=HKD-HONIA&index_tenor=3M&atm=0&relative=0'),
+    ('fa320403-ad37-45f6-b3e4-79d6f3e9c426'::uuid, 'USD-SOFR-CAP', 'USD', '1D',
+     'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-SOFR&index_tenor=1D&atm=0&relative=0'),
+    ('849fb468-b5ab-4850-ba31-ec2b6fa74531'::uuid, 'GBP-SONIA-CAP', 'GBP', '1D',
+     'oresmd://ir/GBP?type=series&instrument=capfloor&quote=rate_nvol&index_name=GBP-SONIA&index_tenor=1D&atm=0&relative=0'),
+    ('81506706-c61b-4e5c-96cc-cd2ee1f4a7e4'::uuid, 'HKD-HONIA-CAP', 'HKD', '1D',
+     'oresmd://ir/HKD?type=series&instrument=capfloor&quote=rate_nvol&index_name=HKD-HONIA&index_tenor=1D&atm=0&relative=0'),
     ('50e41c39-51d1-4d41-aad8-e1b3e9578486'::uuid, 'GBP-LIBOR-3M-CAP', 'GBP', '3M',
      'oresmd://ir/GBP?type=series&instrument=capfloor&quote=rate_nvol&index_name=GBP-LIBOR-3M&index_tenor=3M&atm=0&relative=0')
 ) as x(id, name, ccy, tenor, uri)

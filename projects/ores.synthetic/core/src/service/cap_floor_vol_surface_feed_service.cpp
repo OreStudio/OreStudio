@@ -159,6 +159,7 @@ cap_floor_vol_surface_feed_to_domain(const messaging::cap_floor_vol_surface_feed
     v.decay = write.decay;
     v.sensitivity = write.sensitivity;
     v.index_tenor = write.index_tenor;
+    v.rate_computation_period = write.rate_computation_period;
     v.maturities = write.maturities;
     v.strikes = write.strikes;
     v.curve_name = write.curve_name;

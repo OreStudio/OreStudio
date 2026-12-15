@@ -73,6 +73,7 @@ struct cap_floor_vol_surface_feed_entity {
     double decay = 1.0;
     double sensitivity = 1.0;
     std::string index_tenor;
+    std::string rate_computation_period;
     std::string maturities;
     std::string strikes;
     std::string curve_name;
@@ -108,6 +109,7 @@ struct cap_floor_vol_surface_feed_entity {
                query_builder::bind("decay", &e::decay) |
                query_builder::bind("sensitivity", &e::sensitivity) |
                query_builder::bind("index_tenor", &e::index_tenor) |
+               query_builder::bind("rate_computation_period", &e::rate_computation_period) |
                query_builder::bind("maturities", &e::maturities) |
                query_builder::bind("strikes", &e::strikes) |
                query_builder::bind("curve_name", &e::curve_name) |

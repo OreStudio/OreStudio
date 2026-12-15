@@ -49,6 +49,7 @@ ores::synthetic::domain::cap_floor_vol_surface_feed cap_feed_row() {
     row.index_name = "USD-LIBOR-6M";
     row.currency_code = "USD";
     row.index_tenor = "6M";
+    row.rate_computation_period = "6M";
     row.source_name = "synthetic.latent.ir.cap_floor_vol_surface.usd.libor.6m";
     row.ticks_per_hour = 12;
     row.arrival_mode = "periodic";
@@ -122,8 +123,24 @@ TEST_CASE("a cap surface's grid reads its maturities by length and its strikes a
     bad.maturities = "1Y,12M";
     CHECK_FALSE(cap_floor_vol_grid_of(bad));
     bad = cap_feed_row();
-    bad.index_tenor = "six months";
+    bad.rate_computation_period = "six months";
     CHECK_FALSE(cap_floor_vol_grid_of(bad));
+}
+
+TEST_CASE("an overnight cap's caplets span its rate computation period and its quotes name the "
+          "index's day",
+          "[cap_floor_vol_surface_feed]") {
+    auto row = cap_feed_row();
+    row.index_name = "USD-SOFR";
+    row.index_tenor = "1D";
+    row.rate_computation_period = "3M";
+    const auto grid = cap_floor_vol_grid_of(row);
+    REQUIRE(grid);
+    CHECK(grid->index_years == 0.25);
+    CHECK(cap_floor_quote_uri(
+              row, {.maturity_id = "1Y", .years = 1.0}, {.strike_id = "0.03", .rate = 0.03}) ==
+          "oresmd://ir/USD?type=quote&instrument=capfloor&quote=rate_nvol&index_name=USD-SOFR"
+          "&term=1Y&index_tenor=1D&atm=0&relative=0&strike_level=0.03");
 }
 
 TEST_CASE("a cap point is named as an ORE CAPFLOOR key names it, and a view in its vendor's "

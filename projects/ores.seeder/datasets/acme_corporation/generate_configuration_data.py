@@ -402,8 +402,8 @@ CAP_FLOOR_SURFACES = {
     },
 }
 
-# The period an overnight cap's caplets compound over, which the surface's quotes name as their
-# index tenor. A LIBOR cap's period is its index's tenor and states none.
+# The period an overnight cap's caplets compound over. Its quotes name the index's own tenor, 1D,
+# as ORE keys them. A LIBOR cap's period is its index's tenor and states none.
 CAP_FLOOR_RATE_COMPUTATION_PERIOD = {"USD-SOFR": "3M", "GBP-SONIA": "3M", "HKD-HONIA": "3M"}
 
 # The inflation index each currency's curve is written on, named as the refdata

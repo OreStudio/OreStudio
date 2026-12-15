@@ -359,28 +359,29 @@ begin
 
     -- Each index shares the swaption state of its currency, so it follows the curve the
     -- currency's swaption surface follows, and is projected on a vendor's curve of the
-    -- index: ICE's for a LIBOR index, and Bloomberg's overnight curve for an overnight one,
-    -- whose caplets compound over three months.
+    -- index: ICE's for a LIBOR index, and Bloomberg's overnight curve for an overnight one.
+    -- A LIBOR caplet's period is its index's tenor. An overnight index's tenor is 1D, which is
+    -- what ORE keys its cap quotes by, and its caplets compound over three months.
     create temporary table t_cap_wanted (
-        index_name text, currency text, family text, tenor text,
+        index_name text, currency text, family text, tenor text, period text,
         curve_provider text, curve_dataset text, curve_tenor text
     ) on commit drop;
 
     insert into t_cap_wanted values
-        ('USD-LIBOR-1M', 'USD', 'libor', '1M', 'ice', 'synthetic.feeds.ice', '1M'),
-        ('USD-LIBOR-6M', 'USD', 'libor', '6M', 'ice', 'synthetic.feeds.ice', '6M'),
-        ('GBP-LIBOR-3M', 'GBP', 'libor', '3M', 'ice', 'synthetic.feeds.ice', '3M'),
-        ('USD-SOFR', 'USD', 'sofr', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
-        ('GBP-SONIA', 'GBP', 'sonia', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
-        ('HKD-HONIA', 'HKD', 'honia', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', '');
+        ('USD-LIBOR-1M', 'USD', 'libor', '1M', '1M', 'ice', 'synthetic.feeds.ice', '1M'),
+        ('USD-LIBOR-6M', 'USD', 'libor', '6M', '6M', 'ice', 'synthetic.feeds.ice', '6M'),
+        ('GBP-LIBOR-3M', 'GBP', 'libor', '3M', '3M', 'ice', 'synthetic.feeds.ice', '3M'),
+        ('USD-SOFR', 'USD', 'sofr', '1D', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
+        ('GBP-SONIA', 'GBP', 'sonia', '1D', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
+        ('HKD-HONIA', 'HKD', 'honia', '1D', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', '');
 
     create temporary table t_cap_indices (
-        index_name text, currency text, family text, tenor text, feed_id uuid,
+        index_name text, currency text, family text, tenor text, period text, feed_id uuid,
         curve_name text, index_curve_name text
     ) on commit drop;
 
     insert into t_cap_indices
-    select i.index_name, i.currency, i.family, i.tenor,
+    select i.index_name, i.currency, i.family, i.tenor, i.period,
            md5('synthetic.feeds.latent|cap_floor_vol_surface_feed|' || i.index_name)::uuid,
            s.curve_name,
            ores_synthetic_yield_curve_name_fn(i.curve_provider, i.family, i.currency, i.curve_tenor)
@@ -409,11 +410,11 @@ begin
     insert into ores_dq_cap_floor_vol_surface_feeds_artefact_tbl (
         dataset_id, tenant_id, id, version, index_name, currency_code, provider_code,
         ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,
-        index_tenor, maturities, strikes, curve_name, index_curve_name
+        index_tenor, rate_computation_period, maturities, strikes, curve_name, index_curve_name
     )
     select v_dataset_id, v_tenant_id, i.feed_id, 0, i.index_name, i.currency, 'latent',
            12, true, true, 'periodic', 0.0, 1.0, 1.0,
-           i.tenor, '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y',
+           i.tenor, i.period, '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y',
            'ATM,0.01,0.02,0.03,0.04,0.05,0.06,0.07',
            i.curve_name, i.index_curve_name
     from t_cap_indices i;

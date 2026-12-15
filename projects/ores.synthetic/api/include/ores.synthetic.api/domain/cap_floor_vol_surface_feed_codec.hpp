@@ -65,6 +65,8 @@ namespace ores::synthetic::domain {
         utility::codec::field{"decay", &cap_floor_vol_surface_feed::decay},
         utility::codec::field{"sensitivity", &cap_floor_vol_surface_feed::sensitivity},
         utility::codec::field{"index_tenor", &cap_floor_vol_surface_feed::index_tenor},
+        utility::codec::field{"rate_computation_period",
+                              &cap_floor_vol_surface_feed::rate_computation_period},
         utility::codec::field{"maturities", &cap_floor_vol_surface_feed::maturities},
         utility::codec::field{"strikes", &cap_floor_vol_surface_feed::strikes},
         utility::codec::field{"curve_name", &cap_floor_vol_surface_feed::curve_name},

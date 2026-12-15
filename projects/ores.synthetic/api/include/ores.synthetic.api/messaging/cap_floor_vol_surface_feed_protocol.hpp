@@ -65,6 +65,7 @@ struct cap_floor_vol_surface_feed_write {
     double decay{};
     double sensitivity{};
     std::string index_tenor;
+    std::string rate_computation_period;
     std::string maturities;
     std::string strikes;
     std::string curve_name;
@@ -426,6 +427,8 @@ inline constexpr std::string_view deleted =
         utility::codec::field{"decay", &cap_floor_vol_surface_feed_write::decay},
         utility::codec::field{"sensitivity", &cap_floor_vol_surface_feed_write::sensitivity},
         utility::codec::field{"index_tenor", &cap_floor_vol_surface_feed_write::index_tenor},
+        utility::codec::field{"rate_computation_period",
+                              &cap_floor_vol_surface_feed_write::rate_computation_period},
         utility::codec::field{"maturities", &cap_floor_vol_surface_feed_write::maturities},
         utility::codec::field{"strikes", &cap_floor_vol_surface_feed_write::strikes},
         utility::codec::field{"curve_name", &cap_floor_vol_surface_feed_write::curve_name},

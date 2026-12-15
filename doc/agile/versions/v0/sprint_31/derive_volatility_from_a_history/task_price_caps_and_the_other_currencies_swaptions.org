@@ -8,7 +8,7 @@
 #+filetags: :ir:volatility:ore:derive_volatility_from_a_history:sprint_31:v0:
 #+owner: marco
 #+branch: feature/price-caps-and-the-other-currencies-swaptions
-#+pr:
+#+pr: 5671
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -121,7 +121,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5671][#5671]] | [analytics] Price the caps and the other currencies' swaptions |
 
 * Review
 

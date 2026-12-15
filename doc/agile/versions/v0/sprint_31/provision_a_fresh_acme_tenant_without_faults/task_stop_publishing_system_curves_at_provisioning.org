@@ -8,7 +8,7 @@
 #+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/stop-publishing-system-curves-at-provisioning
-#+pr:
+#+pr: 5680
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -115,7 +115,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5680][#5680]] | [iam] Stop publishing system curves at provisioning |
 
 * Review
 

@@ -20,6 +20,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api, type DerivedIrCell, type DerivedIrProjection } from '../api/client.js';
+import { quotes, type Quote } from '../api/quotes.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Fact } from '../ui/Primitives.js';
 
@@ -62,6 +63,63 @@ export function cellAt(
     return projection.cells.find((cell) => cell.expiry === expiry && cell.term === term);
 }
 
+/** The provider the derived quotes are published under, which is not a vendor. */
+const DERIVED_PROVIDER = 'orestudio';
+
+/** Each vendor's ATM normal volatility, by provider and then by `expiry×term`. */
+export type VendorAtms = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+function cellKey(expiry: string, term: string): string {
+    return `${expiry}×${term}`;
+}
+
+/**
+ * The newest ATM quote of each vendor for each swaption cell of a currency, read
+ * from the quote board. The derived quotes are left out, so the map holds only
+ * the market the derivation is set against.
+ */
+export function vendorAtms(board: readonly Quote[], ccy: string): VendorAtms {
+    const out = new Map<string, Map<string, number>>();
+    for (const quote of board) {
+        if (quote.provider === DERIVED_PROVIDER) continue;
+        const target = projectionTarget(quote.uri);
+        if (target?.ccy !== ccy || target.expiry === '' || target.term === '') continue;
+        const query = new URLSearchParams(quote.uri.slice(quote.uri.indexOf('?') + 1));
+        if (query.get('quote') !== 'rate_nvol' || query.get('dimension') !== 'ATM') continue;
+        const value = Number(quote.value);
+        if (!Number.isFinite(value)) continue;
+        const cells = out.get(quote.provider) ?? new Map<string, number>();
+        cells.set(cellKey(target.expiry, target.term), value);
+        out.set(quote.provider, cells);
+    }
+    return out;
+}
+
+/** A difference of two volatilities in basis points, signed. */
+export function signedBp(value: number): string {
+    const text = bp(Math.abs(value));
+    return value < 0 ? `−${text}` : `+${text}`;
+}
+
+/**
+ * The mean of the derived risk-neutral ATM less a vendor's ATM, over the cells
+ * both state.
+ */
+export function meanGap(
+    projection: DerivedIrProjection,
+    vendor: ReadonlyMap<string, number>,
+): { readonly cells: number; readonly mean: number } {
+    let cells = 0;
+    let total = 0;
+    for (const cell of projection.cells) {
+        const quoted = vendor.get(cellKey(cell.expiry, cell.term));
+        if (quoted === undefined) continue;
+        cells += 1;
+        total += cell.implied_atm - quoted;
+    }
+    return { cells, mean: cells === 0 ? 0 : total / cells };
+}
+
 /**
  * How a derived swaption surface was made, beside its quotes: the cube as an
  * expiry by term grid of risk-neutral at-the-money volatilities, the chain of
@@ -76,10 +134,21 @@ export function ProjectionPanel({ target }: { readonly target: ProjectionTarget 
     const [picked, setPicked] = useState<{ expiry: string; term: string } | undefined>(
         target.expiry === '' ? undefined : { expiry: target.expiry, term: target.term },
     );
+    const [compare, setCompare] = useState('');
     const read = useQuery({
         queryKey: ['derived-ir-projection', target.ccy, asOf],
         queryFn: () => api.derivedIrProjection(target.ccy, asOf),
     });
+    // The board holds the vendors' newest quotes, so it is set only against the newest day.
+    const board = useQuery({
+        queryKey: ['quote-board'],
+        queryFn: () => quotes.board(0),
+        enabled: asOf === '' && read.data?.success === true,
+    });
+    const vendors =
+        asOf === '' && board.data !== undefined
+            ? vendorAtms(board.data.quotes, target.ccy)
+            : undefined;
     return (
         <section className="card space-y-4 p-6" aria-label={t(`${FIELD}.title`)}>
             <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -99,7 +168,15 @@ export function ProjectionPanel({ target }: { readonly target: ProjectionTarget 
             ) : read.isError ? (
                 <p className="text-sm text-ink-muted">{t(`${FIELD}.unread`)}</p>
             ) : (
-                <ProjectionBody projection={read.data} picked={picked} pick={setPicked} />
+                <ProjectionBody
+                    projection={read.data}
+                    picked={picked}
+                    pick={setPicked}
+                    vendors={vendors}
+                    compare={compare}
+                    onCompare={setCompare}
+                    replayed={asOf !== ''}
+                />
             )}
         </section>
     );
@@ -109,10 +186,20 @@ export function ProjectionBody({
     projection,
     picked,
     pick,
+    vendors,
+    compare = '',
+    onCompare = () => undefined,
+    replayed = false,
 }: {
     readonly projection: DerivedIrProjection;
     readonly picked: { expiry: string; term: string } | undefined;
     readonly pick: (cell: { expiry: string; term: string }) => void;
+    /** The vendors' ATM quotes; none while they are read, or when the day is replayed. */
+    readonly vendors?: VendorAtms | undefined;
+    /** The vendor the grid states the difference to; empty states the derived ATM. */
+    readonly compare?: string;
+    readonly onCompare?: (provider: string) => void;
+    readonly replayed?: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     if (!projection.success) {
@@ -124,6 +211,8 @@ export function ProjectionBody({
     }
     const selected =
         picked === undefined ? undefined : cellAt(projection, picked.expiry, picked.term);
+    const providers = vendors === undefined ? [] : [...vendors.keys()].sort();
+    const against = vendors?.get(compare);
     return (
         <div className="space-y-4">
             <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
@@ -136,10 +225,21 @@ export function ProjectionBody({
                 />
             </dl>
 
+            <VendorComparison
+                projection={projection}
+                vendors={vendors}
+                providers={providers}
+                compare={compare}
+                onCompare={onCompare}
+                replayed={replayed}
+            />
+
             <div className="overflow-x-auto">
                 <table className="text-xs tabular-nums" aria-label={t(`${FIELD}.grid`)}>
                     <caption className="pb-2 text-left text-ink-muted">
-                        {t(`${FIELD}.grid`)}
+                        {against === undefined
+                            ? t(`${FIELD}.grid`)
+                            : t(`${FIELD}.vendors.gridGap`, { vendor: compare })}
                     </caption>
                     <thead>
                         <tr>
@@ -159,6 +259,7 @@ export function ProjectionBody({
                                     const cell = cellAt(projection, expiry, term);
                                     const isPicked =
                                         picked?.expiry === expiry && picked.term === term;
+                                    const quoted = against?.get(cellKey(expiry, term));
                                     return (
                                         <td key={term} className="px-1 py-0.5 text-right">
                                             {cell === undefined ? (
@@ -179,7 +280,11 @@ export function ProjectionBody({
                                                     })}
                                                     onClick={() => pick({ expiry, term })}
                                                 >
-                                                    {bp(cell.implied_atm)}
+                                                    {against === undefined
+                                                        ? bp(cell.implied_atm)
+                                                        : quoted === undefined
+                                                          ? '·'
+                                                          : signedBp(cell.implied_atm - quoted)}
                                                 </button>
                                             )}
                                         </td>
@@ -194,7 +299,16 @@ export function ProjectionBody({
             {selected === undefined ? (
                 <p className="text-sm text-ink-muted">{t(`${FIELD}.pick`)}</p>
             ) : (
-                <CellChain cell={selected} version={projection.method_version} />
+                <CellChain
+                    cell={selected}
+                    version={projection.method_version}
+                    vendors={providers.flatMap((provider) => {
+                        const quoted = vendors
+                            ?.get(provider)
+                            ?.get(cellKey(selected.expiry, selected.term));
+                        return quoted === undefined ? [] : [{ provider, quoted }];
+                    })}
+                />
             )}
 
             {projection.refusals.length > 0 && (
@@ -235,13 +349,82 @@ export function ProjectionBody({
     );
 }
 
+/**
+ * Each vendor's mean difference to the derived ATM, and the choice of the vendor
+ * the grid states the difference to. A replayed day is not set against the
+ * vendors, since the board holds only their newest quotes.
+ */
+function VendorComparison({
+    projection,
+    vendors,
+    providers,
+    compare,
+    onCompare,
+    replayed,
+}: {
+    readonly projection: DerivedIrProjection;
+    readonly vendors: VendorAtms | undefined;
+    readonly providers: readonly string[];
+    readonly compare: string;
+    readonly onCompare: (provider: string) => void;
+    readonly replayed: boolean;
+}): ReactNode {
+    const { t } = useTranslation();
+    if (replayed) return <p className="text-xs text-ink-muted">{t(`${FIELD}.vendors.replayed`)}</p>;
+    if (vendors === undefined) return null;
+    if (providers.length === 0)
+        return <p className="text-xs text-ink-muted">{t(`${FIELD}.vendors.none`)}</p>;
+    return (
+        <div className="space-y-2">
+            <table className="text-xs tabular-nums" aria-label={t(`${FIELD}.vendors.title`)}>
+                <caption className="pb-1 text-left text-ink-muted">
+                    {t(`${FIELD}.vendors.title`)}
+                </caption>
+                <tbody>
+                    {providers.map((provider) => {
+                        const gap = meanGap(projection, vendors.get(provider) ?? new Map());
+                        return (
+                            <tr key={provider}>
+                                <th className="px-2 py-0.5 text-left">{provider}</th>
+                                <td className="px-2 py-0.5 text-right">
+                                    {gap.cells === 0 ? '—' : signedBp(gap.mean)}
+                                </td>
+                                <td className="px-2 py-0.5 text-ink-muted">
+                                    {t(`${FIELD}.vendors.cells`, { count: gap.cells })}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+            <label className="flex items-center gap-2 text-xs text-ink-muted">
+                {t(`${FIELD}.vendors.show`)}
+                <select
+                    className="rounded-control border border-line bg-surface px-2 py-1 text-xs"
+                    value={compare}
+                    onChange={(event) => onCompare(event.target.value)}
+                >
+                    <option value="">{t(`${FIELD}.vendors.derived`)}</option>
+                    {providers.map((provider) => (
+                        <option key={provider} value={provider}>
+                            {t(`${FIELD}.vendors.gapTo`, { vendor: provider })}
+                        </option>
+                    ))}
+                </select>
+            </label>
+        </div>
+    );
+}
+
 /** One cell's chain, in the order the derivation takes its steps. */
 function CellChain({
     cell,
     version,
+    vendors,
 }: {
     readonly cell: DerivedIrCell;
     readonly version: number;
+    readonly vendors: readonly { readonly provider: string; readonly quoted: number }[];
 }): ReactNode {
     const { t } = useTranslation();
     return (
@@ -267,6 +450,17 @@ function CellChain({
                     value={`α ${bp(cell.alpha)} · ρ ${cell.rho.toFixed(2)} · ν ${cell.nu.toFixed(2)}`}
                 />
             </ol>
+            {vendors.length > 0 && (
+                <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                    {vendors.map(({ provider, quoted }) => (
+                        <Step
+                            key={provider}
+                            label={t(`${FIELD}.vendors.atm`, { vendor: provider })}
+                            value={`${bp(quoted)} (${signedBp(cell.implied_atm - quoted)})`}
+                        />
+                    ))}
+                </ul>
+            )}
             <table className="text-xs tabular-nums" aria-label={t(`${FIELD}.smile`)}>
                 <caption className="pb-1 text-left text-ink-muted">{t(`${FIELD}.smile`)}</caption>
                 <tbody>

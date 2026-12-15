@@ -7693,6 +7693,19 @@ export const en: SourceCatalogue = {
             refusals: 'Refused',
             coTerminals: 'Co-terminal residuals (bp), measured and not enforced',
             triple: '{long} against {first} and {second}',
+            vendors: {
+                title: 'Derived risk-neutral ATM less each vendor ATM, mean over the cells both quote (bp)',
+                cells: 'cells compared: {count}',
+                show: 'The grid shows',
+                derived: 'Derived risk-neutral ATM',
+                gapTo: 'Difference to {vendor}',
+                gridGap:
+                    'Derived risk-neutral ATM less the ATM of {vendor}, in basis points; a dot marks a cell {vendor} does not quote',
+                atm: 'ATM of {vendor} (bp), and the difference',
+                none: 'No vendor quotes an ATM swaption of this currency now.',
+                replayed:
+                    'An earlier day is not set against the vendors: the board holds only their newest quotes.',
+            },
         },
         notSetUp: {
             title: 'Not set up',

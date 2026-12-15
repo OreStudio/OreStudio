@@ -7790,6 +7790,19 @@ const fr: SourceCatalogue = {
             refusals: 'Refusées',
             coTerminals: 'Résidus co-terminaux (pb), mesurés et non imposés',
             triple: '{long} contre {first} et {second}',
+            vendors: {
+                title: "ATM risque-neutre dérivée moins l'ATM de chaque fournisseur, moyenne sur les cellules cotées par les deux (pb)",
+                cells: 'cellules comparées : {count}',
+                show: 'La grille montre',
+                derived: 'ATM risque-neutre dérivée',
+                gapTo: 'Écart à {vendor}',
+                gridGap:
+                    "ATM risque-neutre dérivée moins l'ATM de {vendor}, en points de base ; un point marque une cellule que {vendor} ne cote pas",
+                atm: 'ATM de {vendor} (pb), et l’écart',
+                none: 'Aucun fournisseur ne cote maintenant de swaption ATM dans cette devise.',
+                replayed:
+                    "Un jour antérieur n'est pas comparé aux fournisseurs : le tableau ne garde que leurs cotations les plus récentes.",
+            },
         },
         notSetUp: {
             title: 'Non configuré',

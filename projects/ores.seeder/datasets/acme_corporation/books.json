@@ -759,7 +759,7 @@
     "regulatory_book_type": "Banking",
     "is_sweepable": false,
     "rates_centre_code": "GBLO",
-    "book_purpose_type": "Trading",
+    "book_purpose_type": "Funding",
     "product_types": [
       "Bond",
       "BondFuture",
@@ -1109,7 +1109,7 @@
     "regulatory_book_type": "Banking",
     "is_sweepable": false,
     "rates_centre_code": "USNY",
-    "book_purpose_type": "Trading",
+    "book_purpose_type": "Funding",
     "product_types": [
       "Bond",
       "BondFuture",
@@ -1302,7 +1302,7 @@
     "regulatory_book_type": "Banking",
     "is_sweepable": false,
     "rates_centre_code": "HKHK",
-    "book_purpose_type": "Trading",
+    "book_purpose_type": "Funding",
     "product_types": [
       "Bond",
       "BondFuture",

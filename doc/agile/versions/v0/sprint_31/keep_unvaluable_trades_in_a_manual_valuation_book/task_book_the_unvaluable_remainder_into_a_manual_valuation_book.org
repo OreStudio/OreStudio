@@ -37,7 +37,7 @@ The trade generator books every held type it is asked for. The types a risk book
 
 - For a book routed Manual, the planner draws only the types that the party's expected market data cannot value, one trade of each. It refuses a type that the market data values, and says why.
 - A Grid book and its Manual sibling together book every type that the books permit. The two share no type.
-- The Acme dataset holds a sibling named "<book> Manual Valuation" for each book whose market data leaves a remainder. The sibling has the same portfolio and permitted products, purpose Trading and route Manual. Provisioning scopes the sibling with its book.
+- The Acme dataset holds a sibling named "<book> Manual Valuation" for each book whose market data leaves a remainder. The sibling has the same portfolio, permitted products and purpose as its book, and route Manual. Provisioning scopes the sibling with its book.
 - A scripted twin lands only in a book whose approval matrix permits its type.
 - A Test book, or a book routed None, still takes every type its settings permit.
 
@@ -94,6 +94,11 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | The gate's =format= check names the =book_draw= enum. | =projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_population_plan.hpp= | Accepted | Formatted with clang-format. |
 | 2 | The route names "Manual" and "None" are string literals in the writer and the provisioning step. | =trading_trade_population_writer.cpp=, =provisioning_step_handler.hpp= | Declined | The route is a lookup with no generated enum, as the ledger feed type is; the book purpose is read the same way. |
+| 3 | PR review: the sibling forces purpose Trading, so the three Funding bond books' siblings change classification. | =projects/ores.seeder/datasets/acme_corporation/generate_data.py= | Accepted | The sibling keeps its book's purpose; the route sets it apart, and a Funding book routed Manual still draws the remainder. |
+| 4 | PR review: a structure could reference a dropped twin. | =trade_population_planner.cpp= | Declined | =slot_of= clears a twin's structure id, role and sequence, so no structure names a twin. |
+| 5 | PR review: assert the exact trade count of a Manual book. | =trade_population_tests.cpp= | Declined | The manual book test checks the book's planned count equals the number of remainder types. |
+| 6 | PR review: =draw_of= falls back to valued for a book it cannot find. | =trading_trade_population_writer.cpp= | Declined | Unchanged from =carries_risk=, and =types_the_book_permits= refuses a missing approval first. |
+| 7 | PR review: the hand-kept list of manual books can go stale. | =generate_data.py= | Declined | A stale list shows in the provisioning record as a "party expects none" refusal in a Grid book with no sibling. |
 
 * Result
 

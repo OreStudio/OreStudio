@@ -69,7 +69,7 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1ae4ac0e-418a-5d9a-a701-17bdacb7b2ad', 0, 'LatAm NDF', '002482e9-6e12-5951-8f34-2b5d58c31ec4', 'USD', 'GL-FX-003', 'CC-US-FX', 'Active', 'Trading', false, 'USNY', 'Trading', 'Automatic', 'Grid'),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'b6019678-726e-5ca1-a4bb-036507a3f78b', 0, 'Liquidity Buffer Bonds', 'e2b428ce-6d29-533e-adcd-e14f1ccced5a', 'USD', 'GL-TREAS-001', 'CC-US-TREAS', 'Active', 'Banking', false, 'USNY', 'Funding', 'Automatic', 'Grid'),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '7b7fa530-b86f-5fb3-b10c-4ff4fb88154b', 0, 'USD Cash Management Sweep', '9d6c24e0-750e-5fcd-a1a9-05501c1e1469', 'USD', 'GL-TREAS-002', 'CC-US-TREAS', 'Active', 'Banking', true, 'USNY', 'SweepTarget', 'Automatic', 'Grid'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'e8487c89-4ec6-523f-96c7-258e6e8e0048', 0, 'Liquidity Buffer Bonds Manual Valuation', 'e2b428ce-6d29-533e-adcd-e14f1ccced5a', 'USD', 'GL-TREAS-001', 'CC-US-TREAS', 'Active', 'Banking', false, 'USNY', 'Trading', 'Automatic', 'Manual');
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'e8487c89-4ec6-523f-96c7-258e6e8e0048', 0, 'Liquidity Buffer Bonds Manual Valuation', 'e2b428ce-6d29-533e-adcd-e14f1ccced5a', 'USD', 'GL-TREAS-001', 'CC-US-TREAS', 'Active', 'Banking', false, 'USNY', 'Funding', 'Automatic', 'Manual');
 
     delete from ores_dq_book_product_types_artefact_tbl
     where dataset_id = v_dataset_id;

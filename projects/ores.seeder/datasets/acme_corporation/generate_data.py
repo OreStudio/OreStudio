@@ -797,13 +797,13 @@ MANUAL_VALUATION_BOOKS = {
 def manual_valuation_sibling(book):
     """The sibling of a book whose types the party's market data cannot all
     value. It sits beside the book, in the same portfolio and permitting the same
-    products, and is valued from external marks rather than by the engine: the
-    trade generator books into it the types its book cannot value, so every type
-    exists and no report run sends it to the engine."""
+    products, with the same purpose, and is valued from external marks rather
+    than by the engine: the trade generator books into it the types its book
+    cannot value, so every type exists and no report run sends it to the
+    engine. The route, not the purpose, is what sets it apart."""
     sibling = dict(book)
     sibling["name"] = f"{book['name']} Manual Valuation"
     sibling["id"] = new_uuid(f"book:{book['portfolio_code']}.{sibling['name']}")
-    sibling["book_purpose_type"] = "Trading"
     sibling["valuation_route"] = "Manual"
     return sibling
 

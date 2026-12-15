@@ -273,6 +273,27 @@ convention_lookup::ois_convention_of(const market_reference& index) const {
     return the_one_at(ois_swaps_, *named, index, "OIS convention");
 }
 
+std::expected<refdata::domain::ois_convention, lookup_error>
+convention_lookup::ois_convention_by_id(std::string_view id, const market_reference& index) const {
+    const auto* named = index.index();
+    if (named == nullptr)
+        return refuse(lookup_refusal_kind::addresses_no_index,
+                      index,
+                      "the address names a datum, not an index");
+    for (const auto& candidate : ois_swaps_.readable) {
+        if (candidate.convention.id != id)
+            continue;
+        const auto* stated = candidate.reference.index();
+        if (stated == nullptr || !(*stated == *named))
+            return refuse(lookup_refusal_kind::no_match,
+                          index,
+                          std::format("the OIS convention {} names another index", id));
+        return candidate.convention;
+    }
+    return refuse(
+        lookup_refusal_kind::no_match, index, std::format("no OIS convention has the id {}", id));
+}
+
 std::expected<refdata::domain::cds_convention, lookup_error>
 convention_lookup::cds_convention_of(std::string_view id) const {
     const refdata::domain::cds_convention* found = nullptr;

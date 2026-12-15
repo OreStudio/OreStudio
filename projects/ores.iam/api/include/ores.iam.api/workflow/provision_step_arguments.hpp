@@ -612,15 +612,6 @@ struct trade_generation_assignment {
     /// The share of rate trades on an Ibor index; the synthetic default where unstated.
     std::optional<double> ibor_share = {};
     std::vector<std::string> trade_type_codes = {};
-    /**
-     * @brief Whether the config books its stated count whatever population the
-     * run states.
-     *
-     * A display config books one trade of every type its class holds; a share
-     * of the run's total would book a different book, so the population knobs
-     * leave it out of its class's share.
-     */
-    bool keeps_count = false;
 };
 
 /**
@@ -643,8 +634,7 @@ struct trade_generation_assignment {
         field{"trades_per_book", &trade_generation_assignment::trades_per_book},
         field{"structures_per_book", &trade_generation_assignment::structures_per_book},
         field{"ibor_share", &trade_generation_assignment::ibor_share},
-        field{"trade_type_codes", &trade_generation_assignment::trade_type_codes},
-        field{"keeps_count", &trade_generation_assignment::keeps_count}};
+        field{"trade_type_codes", &trade_generation_assignment::trade_type_codes}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<trade_generation_assignment>(),
@@ -653,6 +643,15 @@ static_assert(::ores::utility::codec::names_every_member<trade_generation_assign
 /// The configs a generate_trades step records, in the order it records them.
 struct trade_generation_step_arguments {
     std::vector<trade_generation_assignment> configs = {};
+    /**
+     * @brief The configs that book their stated count whatever population the
+     * run states.
+     *
+     * A display config books one trade of every type its class holds; a share
+     * of the run's total would book a different book, so the population knobs
+     * leave these configs out of every class's share.
+     */
+    std::vector<trade_generation_assignment> kept_configs = {};
 };
 
 /**
@@ -661,7 +660,8 @@ struct trade_generation_step_arguments {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<trade_generation_step_arguments>) {
     using ::ores::utility::codec::field;
     return ::ores::utility::codec::field_list{
-        field{"configs", &trade_generation_step_arguments::configs}};
+        field{"configs", &trade_generation_step_arguments::configs},
+        field{"kept_configs", &trade_generation_step_arguments::kept_configs}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<trade_generation_step_arguments>(),
@@ -674,8 +674,8 @@ static_assert(::ores::utility::codec::names_every_member<trade_generation_step_a
  * out, so a profile row that is half-written is refused before a config is
  * recorded against it rather than after.
  */
-[[nodiscard]] inline std::vector<trade_generation_assignment>
-parse_trade_generation_assignments(const std::string& arguments_json) {
+[[nodiscard]] inline trade_generation_step_arguments
+parse_trade_generation_step(const std::string& arguments_json) {
     /*
      * A field an entry leaves out takes the default the entry states, so the
      * checks below name the one that is missing rather than reporting a
@@ -687,31 +687,31 @@ parse_trade_generation_assignments(const std::string& arguments_json) {
         throw std::runtime_error("The step's arguments are not a trade generation recipe: " +
                                  parsed.error());
 
-    auto result = std::move(parsed->configs);
-    if (result.empty())
+    if (parsed->configs.empty())
         throw std::runtime_error("The step names no config in its 'configs' argument.");
-    for (const auto& entry : result) {
-        const auto require = [&entry](const std::string& value, const char* field) {
-            if (value.empty())
-                throw std::runtime_error("The step's config '" + entry.party + "' names no '" +
-                                         field + "' argument.");
-        };
-        require(entry.party, "party");
-        require(entry.name, "name");
-        require(entry.asset_class_code, "asset_class_code");
-        require(entry.book, "book");
-        require(entry.min_tenor_code, "min_tenor_code");
-        require(entry.max_tenor_code, "max_tenor_code");
-        if (!entry.min_notional || !entry.max_notional)
-            throw std::runtime_error("The step's config '" + entry.name +
-                                     "' states no notional band.");
-        if (!entry.seed)
-            throw std::runtime_error("The step's config '" + entry.name + "' states no seed.");
-        if (entry.trades_per_book && *entry.trades_per_book == 0)
-            throw std::runtime_error("The step's config '" + entry.name +
-                                     "' states a trades_per_book of 0.");
-    }
-    return result;
+    for (const auto* list : {&parsed->configs, &parsed->kept_configs})
+        for (const auto& entry : *list) {
+            const auto require = [&entry](const std::string& value, const char* field) {
+                if (value.empty())
+                    throw std::runtime_error("The step's config '" + entry.party + "' names no '" +
+                                             field + "' argument.");
+            };
+            require(entry.party, "party");
+            require(entry.name, "name");
+            require(entry.asset_class_code, "asset_class_code");
+            require(entry.book, "book");
+            require(entry.min_tenor_code, "min_tenor_code");
+            require(entry.max_tenor_code, "max_tenor_code");
+            if (!entry.min_notional || !entry.max_notional)
+                throw std::runtime_error("The step's config '" + entry.name +
+                                         "' states no notional band.");
+            if (!entry.seed)
+                throw std::runtime_error("The step's config '" + entry.name + "' states no seed.");
+            if (entry.trades_per_book && *entry.trades_per_book == 0)
+                throw std::runtime_error("The step's config '" + entry.name +
+                                         "' states a trades_per_book of 0.");
+        }
+    return std::move(*parsed);
 }
 
 /**

@@ -120,8 +120,10 @@ first:
   market-data filter refused every equity type.
 - A run that states a population spread the display configs into their
   class's share, and the bond share could not hold five configs, so the
-  demonstration run refused its whole population. A config can now
-  state =keeps_count=.
+  demonstration run refused its whole population. A step now lists such
+  configs as =kept_configs=, which book the count they state. The list
+  sits on the step's arguments rather than as a member of each config,
+  because the config record is at its width ceiling.
 
 Limitation: the live check reads one trade of each type; it does not
 check that every family's children render, which the instrument tab's

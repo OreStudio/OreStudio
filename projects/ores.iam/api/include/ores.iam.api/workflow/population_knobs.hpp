@@ -181,19 +181,9 @@ apply_population_knobs(std::vector<trade_generation_assignment>& assignments,
         return;
     }
 
-    /*
-     * A config that keeps its count is no part of its class's share: it books
-     * what it states, and only the floor of its codes is asked of it.
-     */
-    std::vector<trade_generation_assignment> kept;
     std::map<std::string, std::vector<trade_generation_assignment*>> by_class;
-    for (auto& assignment : assignments) {
-        if (assignment.keeps_count)
-            kept.push_back(assignment);
-        else
-            by_class[assignment.asset_class_code].push_back(&assignment);
-    }
-    detail::require_every_config_holds_its_codes(kept, code_count);
+    for (auto& assignment : assignments)
+        by_class[assignment.asset_class_code].push_back(&assignment);
 
     std::uint32_t stated = 0;
     for (const auto& [asset_class, percent] : knobs.percent)
@@ -306,6 +296,21 @@ apply_population_knobs(std::vector<trade_generation_assignment>& assignments,
             configs[i]->trades_per_book = base + static_cast<std::uint32_t>(extra);
         }
     }
+}
+
+/**
+ * @brief States the counts of a step's configs from the knobs.
+ *
+ * The configs share the population the knobs state. A kept config is no part of
+ * any class's share: it books what it states, and only the floor of its codes
+ * is asked of it.
+ */
+inline void
+apply_population_knobs(trade_generation_step_arguments& step,
+                       const population_knobs& knobs,
+                       const std::function<std::size_t(const std::string&)>& code_count) {
+    apply_population_knobs(step.configs, knobs, code_count);
+    detail::require_every_config_holds_its_codes(step.kept_configs, code_count);
 }
 
 }

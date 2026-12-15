@@ -36,32 +36,31 @@ Log in as =super_admin= and provision =smokehouse= from the =smokehouse=
 starting point. Then log in as its administrator and set the party the account
 works in.
 
-The starting point runs fifteen steps on the server:
+The starting point runs fourteen steps on the server:
 
 1. =system_provision= publishes the installation's own data.
-2. =publish_system_curves= publishes the system's curve blueprints.
-3. =start_auto_approval= lets the run publish without a person approving each
+2. =start_auto_approval= lets the run publish without a person approving each
    object, because the run has no person watching it.
-4. =publish_bundle= publishes the base reference data and the GLEIF
+3. =publish_bundle= publishes the base reference data and the GLEIF
    counterparties.
-5. =build_calendars= builds the calendars the curves and the trades date with.
-6. =import_lei_hierarchy= creates the tenant's party from its synthetic LEI.
-7. =provision_party= publishes the party's conventions and CRM topology.
-8. =load_staff= publishes the party's own datasets: its desk, portfolio, books,
+4. =build_calendars= builds the calendars the curves and the trades date with.
+5. =import_lei_hierarchy= creates the tenant's party from its synthetic LEI.
+6. =provision_party= publishes the party's conventions and CRM topology.
+7. =load_staff= publishes the party's own datasets: its desk, portfolio, books,
    their approval matrix and its counterparties. No staff accounts are involved.
-9. =subscribe_market_data= gives the party the vendors whose quotes its curves
+8. =subscribe_market_data= gives the party the vendors whose quotes its curves
    and its surface read.
-10. =give_party_surface_blueprints= copies the surface blueprint of the one pair
-    the tenant trades.
-11. =publish_party_curves= bootstraps the three curves the profile names, in
+9. =give_party_surface_blueprints= copies the surface blueprint of the one pair
+   the tenant trades.
+10. =publish_party_curves= bootstraps the three curves the profile names, in
     dependency order: the funding curves first, then the projection curve that
     discounts off one of them.
-12. =publish_party_forwards= builds the forward sets the party's spots and
+11. =publish_party_forwards= builds the forward sets the party's spots and
     funding curves support.
-13. =publish_party_surfaces= calibrates the surface from the forward set and the
+12. =publish_party_surfaces= calibrates the surface from the forward set and the
     volatility quotes.
-14. =generate_trades= books one trade per book: a forward, an option and a swap.
-15. =end_auto_approval= turns automatic approval off, so the tenant is left in
+13. =generate_trades= books one trade per book: a forward, an option and a swap.
+14. =end_auto_approval= turns automatic approval off, so the tenant is left in
     the state a person works in.
 
 Expectations:

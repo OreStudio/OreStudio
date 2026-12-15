@@ -204,7 +204,6 @@ select gen_random_uuid(), ores_utility_system_tenant_id_fn(), p.id,
 from ores_iam_seed_profiles_tbl p
 cross join (values
     ('empty_operational', 'system_provision', 5, '{}'::jsonb),
-    ('empty_operational', 'publish_system_curves', 6, '{}'::jsonb),
     ('empty_operational', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}"]}'::jsonb),
     ('empty_operational', 'build_calendars', 15, '{}'::jsonb),
     ('empty_operational', 'import_lei_hierarchy', 20, '{"bundles": ["lei_hierarchy"]}'::jsonb),
@@ -226,7 +225,6 @@ cross join (values
     ]}'::jsonb),
     ('empty_operational', 'end_auto_approval', 70, '{}'::jsonb),
     ('gleif_entity', 'system_provision', 5, '{}'::jsonb),
-    ('gleif_entity', 'publish_system_curves', 6, '{}'::jsonb),
     ('gleif_entity', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}"]}'::jsonb),
     ('gleif_entity', 'build_calendars', 15, '{}'::jsonb),
     ('gleif_entity', 'import_lei_hierarchy', 20, '{"bundles": ["lei_hierarchy"]}'::jsonb),
@@ -237,7 +235,6 @@ cross join (values
     -- curves, build the forward sets, calibrate the surfaces. The trades come
     -- last because each one reads the data published above it.
     ('smokehouse', 'system_provision', 5, '{}'::jsonb),
-    ('smokehouse', 'publish_system_curves', 6, '{}'::jsonb),
     ('smokehouse', 'start_auto_approval', 8, '{}'::jsonb),
     ('smokehouse', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny"]}'::jsonb),
     ('smokehouse', 'build_calendars', 15, '{}'::jsonb),
@@ -312,7 +309,6 @@ cross join (values
     ]}'::jsonb),
     ('smokehouse', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_demo', 'system_provision', 5, '{}'::jsonb),
-    ('acme_demo', 'publish_system_curves', 6, '{}'::jsonb),
     ('acme_demo', 'start_auto_approval', 8, '{}'::jsonb),
     ('acme_demo', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_demo', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties", "marketdata.reference_vintage_2026_05_05"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}", "ore.counterparty_aliases"]}'::jsonb),
@@ -615,7 +611,6 @@ cross join (values
     -- the group's books needs. The group party's bundle carries its books, and
     -- the ORE samples bundle the counterparties the ORE examples name.
     ('acme_minimal', 'system_provision', 5, '{}'::jsonb),
-    ('acme_minimal', 'publish_system_curves', 6, '{}'::jsonb),
     ('acme_minimal', 'start_auto_approval', 8, '{}'::jsonb),
     ('acme_minimal', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_minimal', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny", "ore.counterparty_aliases"]}'::jsonb),
@@ -626,7 +621,6 @@ cross join (values
         {"name": "Acme Corporation Plc", "bundles": ["acme_group", "ore_samples"], "default": true}
     ]}'::jsonb),
     ('northwind', 'system_provision', 5, '{}'::jsonb),
-    ('northwind', 'publish_system_curves', 6, '{}'::jsonb),
     ('northwind', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny"]}'::jsonb),
     ('northwind', 'build_calendars', 15, '{}'::jsonb),
     ('northwind', 'import_lei_hierarchy', 20, '{"bundles": ["northwind_lei_import"], "root_lei": "9695NORTHWIND0000065"}'::jsonb),

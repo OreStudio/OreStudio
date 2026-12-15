@@ -2520,6 +2520,606 @@
     "position": 11
   },
   {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3fa8d72a-ed39-5e38-b73a-ca3da68bb472",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d37e868e-dd27-5ace-8ea3-5314fe4b2e11",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32d7cb39-ca94-5b2a-9d0e-2a0b33d13e87",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1d03c421-80b8-517c-9962-714a6c3f8e43",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "09e1e41a-d8da-5b9d-a3b6-b43a6c5f5edc",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6f403fd3-facd-5f99-a474-a9359a2c4371",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ee9e7ad4-2cd9-5572-b5e1-44e2a74ad5db",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3de29938-cb6a-5984-a59f-a920a1ddd424",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a904178b-1851-50cc-b851-3cf32f0eed8f",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d18aa448-6628-55ab-bd28-e646a2a231ab",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cfd899f3-d01b-5ce2-a6ff-bb4dbd99e813",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f5e84f94-6eca-581c-852e-257941919f46",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "curve_segment_id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c4492a5b-4046-5993-a585-c169c291d1e2",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "95d6c2ef-c54d-59a3-bb24-a3c71a6218e2",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "92aeca1b-0b7a-51b5-b668-aab26afd645f",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b33702a5-dc2b-5c50-8fba-4f63e2feb9a8",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fb49eccd-770d-520a-96de-06781ad732b9",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e436c315-2749-5c86-afe4-b8657ad15c1a",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "27d5602c-f574-5ea2-8ba7-10d91ad1d4c1",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e6ceecac-96ca-5dab-8de2-ee7b8b960ecb",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ecba1e77-65c1-5161-bd11-dce228add003",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "06b6517e-5f2a-5816-be2b-fb74eefd43fe",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b78dd6c7-8af9-5ea6-9e15-ebf22ced2b62",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3204bb83-8f34-5c1b-b3d7-863d9765acf7",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "curve_segment_id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8dc18df8-7a83-56d5-8cfd-a64dba236fe9",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "392a2956-d39a-5703-b452-0c76aae1d945",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "462d2476-9f96-535c-bbea-61e34b83aa67",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eb223221-0adb-587e-8c4b-39a8997a2bb0",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "741d1562-dd41-5558-a1b3-563d0d68779c",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "aac69573-3a70-5a8e-aab3-297d32a2b156",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "57bb51ab-cf15-585b-92eb-21da08576dfb",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0b1f8ce7-a758-58e9-825d-7f2c21028595",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3631c40c-075c-51d1-9d90-de5e4ba37aa4",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ab984568-3d98-58f8-942f-a81e3086d735",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4bfb145c-e81f-54f1-ab4d-f33b137518b6",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7d7219f1-0694-5f27-af73-d23227f0e80d",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "curve_segment_id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ee21af56-50fa-5e9f-bbe7-1e68eed90936",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8e12ff85-ad5b-5db6-bc6c-4314d5c2660d",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b01b3fd4-ef9e-5ab8-ae72-18d51935c5f6",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9a17ceda-5e0f-5936-bada-56822b183554",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d977252d-e55d-5010-a7e0-e8ac56947342",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e51a1cde-017b-5b70-9568-879b9b1edebe",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "77f4b2b8-7c9e-56ed-bd8a-e4c26f00c5f5",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b1b4690b-d8a4-5732-8c3f-50aed7c14064",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "83a7e411-4a78-5ce1-a92e-ed38a9508fa0",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "745112ad-f6b0-5c55-9d11-c42f592e41f2",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "848ae85d-e14a-5145-bbfc-7a9ae95b6293",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7fa8c2d6-9d8c-5d5b-83c3-bdf2d9dd3305",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "curve_segment_id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fd9ce32e-690e-5a37-87b5-51d3785fd9d8",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bb47ad8c-f99d-57f2-95e8-7865bf66fc5c",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6f390b3b-f11b-53f1-940b-2490ac7d8acd",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "06c7c70f-2c51-5d0e-8ed6-35a17e650ac2",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b84fc214-d9a7-57f3-ba75-24bc7007c33c",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3dcbc336-2f2f-5afb-8dc4-5a88fa4888c0",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "24418998-3319-5416-b732-a2af2a0d0f28",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e0dcdd84-210f-5508-b0e0-7da75a37605b",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b0423723-8253-53fe-aa36-a9469e94b488",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3a6bc4f8-2126-5db5-8412-5e66cdb135bc",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bee79d2c-49d6-5296-aafb-f780d4dad124",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c771b8d6-a79b-5125-98e1-bffccbf62b93",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "curve_segment_id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/30Y",
+    "position": 11
+  },
+  {
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -3360,6 +3960,1806 @@
     "position": 11
   },
   {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "646afc9b-bacc-5e21-b7ea-33396b6a810c",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6c60b524-0c12-5109-a321-0947ea7959f9",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "07cef401-41b6-558c-9ce8-f09ffd104081",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "57d11866-a030-57be-957d-3e7d1e3bf674",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "dd0f57e0-a544-5b99-ae1c-795562f24b08",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "21994af8-6ef5-577f-9a79-e4d6ef970774",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "320bcf9d-d950-506a-97bb-9d148fc65839",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d75753c4-d702-547e-a79a-1168ccc00a2c",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0e5c3895-3d4c-5c7a-9ee7-61860df08970",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eaa0bacb-b822-5860-8b54-457ca6cf7359",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f3fb7e0d-21cd-579b-b45a-60f1c1304d43",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2a16d1bd-40e7-5923-9c13-411593dffee6",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "curve_segment_id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "56f8bb2b-d387-5732-8831-3b4b34a83cdb",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ad274ab4-ba79-5572-b8e0-e12c851682fa",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "02f48c31-3cd4-5222-9f1f-df4caf9b43a5",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9371f25c-f30f-53e2-89c3-c3fde87a042a",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "313aad6a-0a15-503b-a0a5-4e8d64c22d7a",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "93e74f74-f222-5f62-8fa3-db09d2124154",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bf871005-529e-5121-a672-b4e89c13ef53",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "309e7ce2-d18a-5890-a0e6-e92d582bb8a7",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0c77ae74-c3c1-5ac6-9f23-3e93826d23e2",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6135ea72-292c-54db-b2f1-d7574b9c2bd3",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c6abc770-686e-5959-abaa-225add13350d",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "df9ab711-de24-58bb-bb57-0fcca6203d29",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "curve_segment_id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "quote_text": "IR_SWAP/RATE/AUD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1a2b52a4-d948-5037-87a3-6ec17dc650e5",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7985ad22-6726-59a6-9416-d11b3efd7a9b",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "219f1203-23c5-5939-a0b0-101ee2c8c7fa",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3e92c499-0c55-548a-851d-321f45cba55a",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e64e669f-1d6a-5ff6-814a-ebcedc8c7928",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e35f757d-91b7-5c8f-8fb1-02c4dbaa8551",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "10ea0ec8-bed5-56ad-8015-d0162dc2ce9d",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "021952b6-5202-5d8d-b4e9-87744c84ced3",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1539fa7a-096e-52b3-b32e-b79457af7684",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "40e4b809-ffd9-5d48-8bf7-130c3ba0d07a",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "41ef84e1-6f9b-5149-ba04-efc9d783d74b",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7f411afa-22d0-5ea1-8e54-6c2e2dfb44ea",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "curve_segment_id": "bc32268d-3e11-5994-868b-27a381531426",
+    "quote_text": "IR_SWAP/RATE/NZD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "94fdf4ad-6532-56c6-aa6a-135fdbfa2887",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "518c368e-acd4-5a74-9a76-7fd9a6f3b9d3",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "05a1c9f7-d8ea-5ea4-b400-3cafd5ad540a",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8de4cb1d-7543-5623-b59b-db202e5baf9f",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d4b00ec0-c359-5630-9a72-ae6dc58cf4de",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8b5d5492-dd3f-56df-a394-5d731f013c39",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "17c01f00-b57a-5d1c-a8d2-72b6e628db21",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3253ef29-3685-52be-b5af-f05095385b72",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "beecde70-3da6-5757-b373-93fa083fdd7a",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "639f28f7-b87a-5c37-bfa1-5c67c9f025ea",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "81bdedfc-fddf-565f-9802-990e213c968f",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8e043c20-27bb-5412-b703-b30d4b543fba",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "curve_segment_id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32019592-8720-5f19-8753-7e577e69723b",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fd46bed3-1102-5989-835c-ae1b6fb7bf51",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e61cf760-ae9b-5163-a220-1ff8883148b7",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cf0e6f17-61c5-538f-886c-89ca12188615",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "285a3782-1fed-5505-ba56-5a016f52ddbf",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b74a59b6-c67b-5608-b377-fee00feee176",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "74ae1819-4e5e-5444-a397-cca1cd9d53fa",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eb55a435-e4e7-5d17-a724-22ed42204293",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "52ca183b-6b2e-51f6-85fe-cec6eee4fa68",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3b6cc7aa-8a25-5f78-b5a7-f7ebb0492739",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "78fe8b22-db64-570b-ba60-56bc7b3ed10b",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "47f7cd2b-24a2-55e4-8642-ed27d767bf99",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "curve_segment_id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "277d2e91-26ef-5435-b29f-99bd208bb371",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fb49ae8f-7ca1-54bc-8d25-c4ef1a9ac765",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3945bf0c-6dc2-5ead-b784-3cf77419750d",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32ce11cf-0a6c-5475-972f-1446cef341c0",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f6c884db-252e-569b-b889-deceed67cc4e",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "af3edf37-e3ff-56b3-bdca-e9eed3e4edde",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e893387a-796c-5669-94d0-50bf1c57c18c",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e34cfe06-6628-5685-86db-e03a796f965e",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "93223543-b8c1-58dd-b2a0-a749f1fab838",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f3d47858-7b5a-55a5-9eb7-fd039d55b601",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9bf9f2f8-2a45-5374-8b8f-c7c69aeb539b",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cf74c2be-a339-5436-8f86-2872dbba9e44",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "curve_segment_id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "83db16d6-da48-50e2-a6a8-b9486eaf0367",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "37c58fbe-64c4-53fd-9fc1-072c93d82139",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bf07cb64-b46f-5b1c-b8ec-f78012eedc35",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6a7c11eb-c060-5d42-9cbf-b8ae06cd8d5d",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0289c010-8953-5301-bd63-2be173809d1a",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "026e007a-e851-5880-b864-a3c651cfcba8",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a7e5440c-4377-5aa5-a761-9e3c1853ebba",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2419eb45-ac2d-5958-80a6-3ad5b1cd43a0",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5e6584c2-7c83-5cf7-b194-f13618b05fac",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b3558e5c-ab63-5fb2-a4ad-d5ad6fa81bf5",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "73c8a16e-5bc5-561b-bab9-46097993f30e",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "88aee962-dc95-5c54-9e1e-45b0291b3e4d",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "curve_segment_id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "42a6f537-dc0c-50e6-8d5f-2543af6a0019",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4d117d94-4018-58b6-a4d7-d739be668b70",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1bc18870-b206-5515-9555-c8e8c57e77a8",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "03e0ee46-0ff6-5b46-963e-7dd3c65a0740",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "674734cb-ac8f-56b1-be21-66ce52f18095",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d09f4a6e-677f-537b-bc41-22885627fc8a",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "43b69cee-7019-5045-b9c1-ec37ea6973b7",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1d787f34-438b-571c-8443-022370aac1d2",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "45959237-3118-51cb-905b-56a35704028d",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3466061e-2b1b-5213-b958-859f38f1703b",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c47ab766-334d-5126-b393-87091b785a30",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0fcad0eb-f075-5032-84aa-c7e1ed49679e",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "curve_segment_id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e07cf0d2-7f8a-5f52-ac07-66fe6d7b4a99",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "487692c0-8ae8-5d3b-a7eb-b0d67d3a6c13",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e31723f6-414c-5856-a4ad-34493c0655df",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ec11401d-c973-5b19-b985-ef92507ad00d",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "961bb01b-8b85-56fe-9da4-cb97c4b689d0",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9f31edb0-c55f-552b-94ee-c94c63662358",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "75ad0502-e6f8-547f-912c-34458fdd2969",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "410f551d-6275-59f6-986f-f3a466a5f576",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1a0f2bfd-3c41-512f-9511-63228eed772d",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "52b2e56d-e6c6-5bb8-b1a8-39aa416d0ab7",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "707b8d18-e178-5e2a-8bd9-3e3d282606b8",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "169c73a6-9fe7-59f8-86e4-db7d403213f5",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "curve_segment_id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9ddbcf2e-16a0-5cec-90de-f5d2847fae5e",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8472477a-ec10-55a1-ad07-2e8fae8acacc",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "be4f6c91-2eb0-55f2-ad32-5bc8c2fdc3c1",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b9096be3-b52f-5d90-83b5-1aa2c7138ba4",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8e07e6e4-c37f-5f55-a836-f6b53a31e730",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7a368f6b-0a13-5994-ba96-3056aa3bc16d",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "78c3d2cc-dda7-5589-9a17-da7338e71d02",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6eb3c840-9b78-555c-8c2e-c658737f01b3",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d6111467-735c-5493-b40b-4c2fb3b12911",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "637b6d93-fd69-5cf0-9705-655c19710d60",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e2e0c6e1-1522-5fbc-b40b-be97a2e8fa5f",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b42838df-7d78-51a8-8333-0a981aecb3ee",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "curve_segment_id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c26fd629-04c3-5ade-80f7-e50a9b855442",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "788995b9-084f-5bf1-ae55-3e3b7843cd9e",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "19290529-4bf2-50f6-97f6-3ec80b258cb9",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e474df12-9128-5eea-8415-71bc5aa7ec4e",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ccac2e86-8892-5b65-87d8-3ea1eb3ea87b",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5914dc03-eefa-5366-bd39-ae71bc61b5ba",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4220b5ec-a7e6-507d-b3eb-5206168c2f87",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "789218f0-68f7-5ce3-8f81-329ebd7125bc",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "72aec43d-88be-557c-ba1d-962ae5288828",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e86fc937-5d8a-54bf-8cf2-ebc703773cd7",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5d79043f-3c90-59bc-aa28-f3d20371e309",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ee287992-7f40-540c-a57e-164a781c7148",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "curve_segment_id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "56eca5b9-b5a2-5473-8578-aa900f2b32e6",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3761ec31-eeef-57e4-9243-f212f108c3e5",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "44c2d480-bea6-5b89-af41-23a9e2f58711",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "248c0435-6143-59bc-82b8-0032b5a29f4d",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b06817b8-a180-5f61-b3aa-2a0a94a3b864",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "82b2c204-0559-5759-996c-117a44c37063",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fbe58d25-1c5a-50b0-b090-1037acd891c2",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f0aade93-be8f-59a7-80e5-bc96f5ca96f3",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0462dd3b-bb11-5585-bb25-e9496b60fede",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "70113904-2c37-535d-88a2-41631a4aeee4",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f0633c8f-d00d-54df-8ccd-6665d392d22b",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "947d6e4e-d631-5b13-b597-7605f0717efb",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "curve_segment_id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6fab9b52-3cdc-5155-aadf-bb13deff9b12",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1e228fcb-28df-5e81-a451-83226053f5b6",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fb6738ea-8f52-5683-afdc-8a58807b01d2",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ce375125-e0e8-549e-b043-04670b5f94dc",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a266e6bf-eaf5-5995-a40a-4daf403beb9f",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6d63907b-a6fc-5b78-b703-64471a58c608",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32aed482-d2fa-5ac5-8946-8259ae02b2b2",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "61b3e192-815b-516a-a34f-9adb10f6aec6",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "84c8fd1d-c73d-5dde-a2b3-bdb935a56f62",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f2a3d3f4-8fe5-5a49-8c41-2c98dbfeafc9",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f8a1deab-7937-52da-a237-4fce168dab7f",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1df3e746-560e-575c-a306-d72d2b3af64e",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "curve_segment_id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "quote_text": "IR_SWAP/RATE/HKD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6da19c0b-3c51-5bcf-b528-da8d35a8c899",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b5283c89-2bf2-5180-8ead-ea52b2e8e409",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7a5e9293-cf19-5c2d-a092-026ada61de3e",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bd954567-cde4-55f7-805f-5030335377ea",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f459d393-1f07-5b75-8173-96134ded3b7b",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c4b67179-fa0f-5700-bdfe-115f3afc4c57",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5ff02ae6-e459-50b9-8736-f7670f1b374e",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "953e4961-f54c-52af-be5a-ce790fa23607",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c034b3ec-5006-5443-a95e-c3c3906091ac",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32b4e3ee-41e2-562f-a544-ffbd3cdfbf0a",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "83d0a05c-0609-5057-904c-87388449a033",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d440c77b-dd32-5444-8d9a-7d06580cb07e",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "curve_segment_id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "quote_text": "IR_SWAP/RATE/SGD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "73b528cc-5e53-5685-888e-6b289b23df51",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "136cdffd-342a-5822-8029-ac87959f53a1",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1e0c5a76-44bf-5cd1-97ff-0ee5c89ad699",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "81d55f00-8bba-54a1-8b24-562c6de8bedc",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "98410691-3ce9-51a5-bd44-c190643b13df",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fbd9798a-6a0a-5f3f-8cb5-72fdb1ed0cf2",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c2c33e6a-fa1b-5459-afa8-8136cf2df9de",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "312b8020-2d7f-570d-ab95-c2a7fd846c4d",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9a6ca1d4-a365-5254-aebd-a07617007b6c",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5eb538b3-d8b2-55f7-a08e-d6a243cc45e7",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ce18f008-3c74-579b-b042-07b5dc6ed263",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "dde44b78-8c2d-59a0-b584-0176585f2efc",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "curve_segment_id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "quote_text": "IR_SWAP/RATE/INR/0D/1D/30Y",
+    "position": 11
+  },
+  {
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -4197,6 +6597,1806 @@
     "curve_definition_id": "5b4636ac-ca81-5234-b5be-75c0890c968f",
     "curve_segment_id": "6006c831-598a-5108-ae18-3a9520a2dc55",
     "quote_text": "IR_SWAP/RATE/INR/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "284ab369-dddc-5d2e-934f-2f3016db248c",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6496f978-f9c9-503e-8d1f-1fb4d8801c1f",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "48404c0a-e92a-5cf3-9984-5140674dd4cb",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "304378ec-067f-5d13-ac66-b25b3eb50d99",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f993fd73-43c6-585b-96b6-3bb201724e6b",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "71cae122-acae-5f60-8754-bd030493b421",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8f4a626f-308c-5e8f-9b80-8e1e89f3b160",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "391acecf-0e62-5ce0-801d-173f63637bcd",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "677621d8-9ff2-5d2e-abc8-3f0690dc1308",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c252498b-f2d7-54bb-9fe1-dc13a3f77a11",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2800c573-d9f4-5444-8b37-5868f799e72b",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "767331a5-c2af-5c5f-939e-f4ed911b21f1",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "curve_segment_id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "quote_text": "IR_SWAP/RATE/GBP/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "575510e6-cb31-57d7-b804-474de395cbc2",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7e876680-8973-5079-8427-c7b589353ff1",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "44e01d22-603c-58f4-afdc-783e97a33a7f",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "528669f9-e260-58d3-b531-b66ff0da8bf7",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d8bb60d5-b2a8-5f77-86b7-c5db1ce86b67",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a573c649-1368-5060-ad01-eaa5b4a6bb0f",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3ac7dc03-dee6-52f2-8494-4a02d5a91e7a",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "027abca1-bc16-5b24-b315-9d0add485fa3",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8d952400-6109-5279-bcce-937f6bed79cc",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "25a74528-db9b-56f5-80fb-a6a2681d5cd4",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f56561ad-19b8-5178-8081-e23588685701",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7f56be26-a21a-5e20-86bf-bc62664845f9",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "curve_segment_id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "quote_text": "IR_SWAP/RATE/EUR/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3076ef54-abee-5779-a7d8-5725cbb719e8",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f63afe83-e04b-5344-b2db-54a3ac4ad453",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ba2d5cca-2382-5b5f-8822-f4ab6615524d",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9cd40a07-e803-5079-bf85-6b8b76ae7638",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b66c67ef-9a74-5846-a9d8-1605509a01b0",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0bc38bab-dd7d-515e-88a7-617771f46078",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "af6aaf05-a110-50b5-ad36-4733305bc3b4",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1f4953fe-22a4-55ce-81da-f14fd4d58355",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "05ecadec-b6b0-5e33-96fe-214fb1029779",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0fb83bc0-aa1d-5bef-a5fe-23d4af27f83b",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2fe4ca56-4128-57c6-aec0-e20f4dbffc3e",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ad859c11-92d7-5d2e-b357-8238c781c596",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "curve_segment_id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "quote_text": "IR_SWAP/RATE/CHF/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2e728d6f-125a-5fc5-8caa-7897ee9f53b1",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fe9edd0f-e2cf-58d2-9b61-03e5a90f514a",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4eea3602-9853-5d09-9da0-6b1a251899d4",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d01a65d0-1698-57cd-8082-4abc39b997d6",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0564764f-0671-52bc-86ac-2a4964fa431f",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c1e77fe9-ddf5-5b8c-b56c-3c13594fa71a",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "452ba020-08ee-5394-aad3-3a1cec726ea8",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d330940b-c3b9-505a-bb9d-eb257a3cab45",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "20b29e99-99ec-54fd-9390-3a8785a585a6",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d84bbc31-afe4-5a75-acff-91b5403a985c",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a3f914c9-a1d8-5eff-8c10-5699f7a7787e",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d2d75378-db18-5fa5-bf66-46ba8f651437",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "curve_segment_id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "quote_text": "IR_SWAP/RATE/CAD/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3ce3a5cb-3dcd-5fae-97c0-e9ea99109484",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "78f40ce0-c1fb-5ff8-b0cc-d158f84aec55",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a8c3a6e8-d14e-5a42-9345-67dd500da2be",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7ebfad24-0618-50be-a259-df9a02d4907c",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "17772b86-9104-5ad5-bdef-352fec184f2d",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6dbed6e6-6282-5172-9b82-08d9d75696ce",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e98be6a1-6451-5802-b3df-d66719589c85",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "396ddf8f-3ecc-5d6d-9f3a-d37c4f50f293",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e35c522d-25ad-5fc2-a7c8-85ca08d68b1a",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2b431782-5dda-5138-87ac-29035e89b316",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "707e75d2-47b8-5d9c-ab38-66baf7e18582",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "04cb9540-26b5-57e3-811a-235cc387c212",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "curve_segment_id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "quote_text": "IR_SWAP/RATE/SEK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fa7dc50c-c08f-57c4-b455-16e7e4ad12eb",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8bd7cd01-ba74-599c-9447-bb758a6792ad",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "272f8052-0b9f-5576-9ede-9129428ec0c9",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ec52eafc-260b-5eb8-a398-07b125f8bdea",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "65b7b87b-9137-5b37-bbf5-308e0e521dd9",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "05e4bd4f-3454-5c3d-a429-83372170144e",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "31db20d6-06da-5e55-8cca-7c511ebd7752",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f9e3687a-e1ac-5df7-91f4-3b0584300bc9",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7bbb987c-b24d-5d43-9487-46858b6dc440",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "21f48cbd-4738-586b-bb58-ff55c653b44a",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "40fefe1c-725c-5852-b39f-4f244ab9b87c",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "492a7674-b7a0-5a44-a0f1-b04ca8a07fd5",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "curve_segment_id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "quote_text": "IR_SWAP/RATE/NOK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "343bda72-50ae-5fd4-94cb-449d7ac364e0",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3cc75cd9-2c8d-5232-a391-a1161c0086ef",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "40bcd037-bffe-58ec-87be-d80debccc6c6",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7b8df270-aa94-552f-ac31-47c3f6ae0955",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3232c87f-de21-553d-96f4-e94e67f67d88",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e96d321b-5dde-5683-a784-c8afb26b0808",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9a61cec0-db23-5549-8362-1f0fd1f8ab46",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "55aa7ce6-cb23-5011-ba7b-9ad49a23c2de",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "435e190f-8eee-54dd-8aae-94eba5a88f6b",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eaacaa93-d3b9-5fff-baf5-f7e300adfd9d",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e1fffeff-d523-5df9-bdab-97a1f4f05edd",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1b89e600-211d-5f67-886a-9140fa7d0d19",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "curve_segment_id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "quote_text": "IR_SWAP/RATE/DKK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7e06b9b2-e4a9-5d75-b268-7298b7953a8a",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "560ace5f-0d62-5f06-8fe6-644347df3fce",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7e5a597c-a4a7-511f-a303-05feb5b4f8eb",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a15a0617-2b61-5bbe-808a-2fc6ae12446b",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "27f54c4f-28fd-562f-ae93-ddd9f9ad54da",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "46e480e3-fdcf-54da-b861-692868b1c47e",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0ba6998c-4d29-5f8e-a273-41c265cce962",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "818b7536-3b1d-5184-b123-ade9d38ba011",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f376dda5-4dab-5d97-b9da-ee90bcb6ac2e",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6a6c7fb4-4765-5f1a-bfa9-6a3a0dd517ef",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "839150bb-2392-55a2-a657-35d01b94aeb3",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ac011e80-a421-5af6-8fc7-a375317ae181",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "curve_segment_id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "quote_text": "IR_SWAP/RATE/ZAR/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bac9779b-0f69-5832-a3b3-d789ca78114a",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "73535c4e-10ad-5c62-bbe8-ed5d60347032",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fd8c6537-3f41-59c7-ac2e-5d1ad16b3a80",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "486078dd-5861-5e99-9514-10197f0141f8",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8f056964-45a9-5632-9794-088cb44d8140",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3824f19d-09f3-5776-97fe-b8862a1d4e03",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "72a97701-41c8-5106-a461-91a906d07caa",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "861410e8-a2b6-5bcb-b283-323836976473",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0de93e41-98e3-5632-9dd1-2fca05c5af28",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ec1f5d2c-6a1d-535b-ab0a-e79dc4300d09",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3d9aaf62-e021-563a-96ca-4468e13b2434",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0ba2af71-7183-504a-8226-e48ba6f8732a",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "curve_segment_id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "quote_text": "IR_SWAP/RATE/TRY/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6d04d4c6-19e0-5cc3-869d-12411073f73d",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "03815561-b0fa-5794-ae68-118e75422ff6",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9ce4fcb0-a494-5c5a-b1fd-b2930aafe947",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "13da8006-229b-53e3-bf52-7ec4c4c2ef78",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b08b98e9-e01f-5c03-9661-21bc66e19340",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "34eaa575-de52-548a-8a48-6be1d44e63f1",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "702209a8-b8ab-59f4-92ab-bbccbc6b2fa9",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d054f818-f71d-5894-941e-57b613342867",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3cd58168-ffd2-5f6c-b505-6b9e04f10d72",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f6a27435-ab4d-55d0-b4d0-df5556cf9d14",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e036db98-72cb-5ccb-a9b1-d7d75bcdf3c9",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cd69a5ef-1d3d-5c3b-8198-8d6a956ce1e9",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "curve_segment_id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "quote_text": "IR_SWAP/RATE/PLN/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a181cf16-64e1-5066-97c1-24f76232c42a",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3d7bfe92-b1e0-5bbc-a846-4adf22e07f18",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6633a5a6-cf25-5337-ad2b-d747e7cf8d26",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cfadda34-afd8-5e79-abe9-10a24772e676",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b6dcff0c-f55f-5a2a-b7ef-18855e7da6db",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "66b16422-dd3b-50c6-9720-ba841925156c",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "57430c44-6097-5f7d-bb7b-3c6d3eafe26e",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6660b5eb-346c-5e2c-a2b4-70ff92bd5a87",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7074d77c-ccfd-509f-ac02-254aa6f3f805",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "61a47687-fbea-55a8-bc24-3be43d15bf45",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f9e0baf8-a8d2-5308-affe-afde31ab21ab",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b40ff9cb-8e15-5152-af15-a160212e7a05",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "curve_segment_id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "quote_text": "IR_SWAP/RATE/CZK/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "faa5df89-5a82-59b2-bc55-a2d7222ac4b8",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8e5df596-2363-5317-8162-ec3c8f599d8b",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "08f18082-6362-5369-83c8-6cfdc007ffd3",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "94101cfe-7bdf-5704-a921-a37d59c586b7",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0dae0223-52cd-5065-8214-066aa102d8a5",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0d157e56-dab9-5fee-820d-f3f3cebe7f3a",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "03330140-d310-5b69-ac0f-5c531d91ac69",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "45712bcf-ea35-5593-bdba-5501e4a0985e",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3850e328-2014-52f4-a556-5aa8dde9689f",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ab481942-6fb1-5e34-953f-fa90dda38b4e",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3e598f1c-2132-546f-b3fb-95791673d611",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a75c9c25-5696-5928-b261-2ffd33af76fd",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "curve_segment_id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "quote_text": "IR_SWAP/RATE/HUF/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c3118918-269e-5b67-9159-217931917160",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2b9238b4-5610-503d-8c53-3774d84163b6",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6fe0efa8-7041-5393-b6bb-3ca525eb7edf",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "73ff8fa9-1927-5cdd-820f-2726d809510a",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a39ecd15-9500-5630-8923-0702a94a0d53",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7417fdc0-d999-54e8-81a2-eff871f73b63",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4406188e-c8a9-534e-adcf-a08f40c35648",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c23a4438-b6da-5448-ac6c-7892ab56ca7c",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b309abf2-3002-59b1-bb7a-202d6f2bbd46",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8522e00d-9734-5527-9a58-d959a80e67c9",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9b55690c-6197-56e0-ac2d-5924d9b86453",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5c815f5f-81e3-5fcc-9ee4-a9e57f5e3920",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "curve_segment_id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "quote_text": "IR_SWAP/RATE/ILS/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8a4e1a7c-403f-5ba0-b888-d3c6f75b60c4",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8df97c3a-a0c0-554e-91a3-a9bae2fe6509",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "53187363-3e30-543e-9a9f-a913f86f7f98",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "78311a24-2a40-5dd9-a8ed-f6812eedb821",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9d900f50-530e-5eb6-a6b6-15583abf1c6c",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6bc79351-13e4-583f-aab7-4fa787a868d1",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "032218f0-9ee5-55a6-8645-1e6f1d6a451a",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "170a4c8c-875c-5c00-b13a-116b8fcb392f",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eddeb5a4-459d-5a35-925f-7ea139d59389",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "010434ac-9218-56e0-92f4-a3a6273588f8",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "847508e2-f46b-5eb0-90f3-ed42028dfa93",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4dc75cdf-6e58-5f38-8457-fd9680ca9b3e",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "curve_segment_id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "quote_text": "IR_SWAP/RATE/MXN/0D/1D/30Y",
+    "position": 11
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9ae74e0f-2eda-5620-8a3a-269659e40048",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/1M",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9898e95a-3f24-5a89-92a9-479a90e85c8f",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/3M",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c1d805fb-ffa7-52fb-ab9a-c2126941183f",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/6M",
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b3d136cc-c5ee-5a6a-bd97-dcd78e00722d",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/12M",
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "36336cd7-5895-5d1c-a3b6-f0e2a5a6cf58",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/2Y",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "340a56ce-bc0b-502b-9598-3cafedf6b557",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/3Y",
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "56a744b4-9e20-5f1c-9313-466518e47867",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/5Y",
+    "position": 6
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6b26dacb-54af-5e2f-994c-9a82a7d6cadd",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/7Y",
+    "position": 7
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d22ac947-f690-5c7d-a5d5-be8f0f329a4b",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/10Y",
+    "position": 8
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5063b499-9da5-5088-8896-919a767b6bfd",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/15Y",
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a76320ee-de07-5a57-bd0a-1e7a669cb4f5",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/20Y",
+    "position": 10
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bb01fde7-456d-51d0-944b-decb90063e9d",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
+    "curve_segment_id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "quote_text": "IR_SWAP/RATE/BRL/0D/1D/30Y",
     "position": 11
   }
 ]

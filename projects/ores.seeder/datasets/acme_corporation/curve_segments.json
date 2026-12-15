@@ -189,6 +189,51 @@
     "position": 0
   },
   {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a2e3c7d9-1698-578a-bdac-f25a3f3010ee",
+    "curve_definition_id": "10a6a2fd-ab7c-5cb1-9668-f4054db77d1e",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bf3bba84-6b6e-5b21-925e-9c2e6f98239e",
+    "curve_definition_id": "8957d8ea-b3a2-5dbe-ba80-e4617575fa28",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6fa1d3db-7c34-546c-bd5e-d0a6ee7d21a0",
+    "curve_definition_id": "8d21db57-5b8d-5302-a174-5eb3df33d411",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "65fa7931-e33b-5b17-be40-c77298fffaa4",
+    "curve_definition_id": "466fc880-1f4d-5fea-9106-5204edd31ba6",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "55a849bd-92f0-520f-ad53-e85b7e268230",
+    "curve_definition_id": "67b46f7f-d403-5f66-a7c2-794d7e2b78ce",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -252,6 +297,141 @@
     "position": 0
   },
   {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "beea7ccf-62ae-51f8-b063-6ae654de77ca",
+    "curve_definition_id": "9d8ef918-d39a-5bff-b88d-13337b89b023",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "de66f25b-f292-5a09-bbbd-5b13feb04d2a",
+    "curve_definition_id": "d08474db-405d-56eb-8081-2cc5f3e0a6a7",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bc32268d-3e11-5994-868b-27a381531426",
+    "curve_definition_id": "15fb95b5-1509-59eb-8894-b7b340b90e25",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d4c39033-1da2-5f46-b877-1b85f8315653",
+    "curve_definition_id": "c80913eb-5723-5ded-840d-962af6e9e3d5",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "91f92796-f10b-57d0-a919-e1f4b2beca96",
+    "curve_definition_id": "23fcd28d-2fe2-50e6-8a79-c1384219aa54",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6fc0ccd7-c42e-560c-85d9-a748818094c9",
+    "curve_definition_id": "77520167-5ed4-5a12-b036-5016ede5903e",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "307fbe0f-3bd3-5d20-a675-ed3bef4705ae",
+    "curve_definition_id": "1720c525-a1ed-5e57-bf36-6c40768ab1ea",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eee6f27c-220c-5a7f-ba67-c68334f12a27",
+    "curve_definition_id": "92840ba7-e811-5269-b4ff-3f855ff4e0ab",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a5f5aa7f-5d0d-57fa-b115-9bcd5af91681",
+    "curve_definition_id": "deb3563c-3169-5978-ad0f-dda7f6b36021",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3294e1a4-ec11-58cc-ab68-9d00cdba4b12",
+    "curve_definition_id": "cb5a852d-bb1d-590b-9cbb-4d790d62e0ff",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b73b6732-a11b-54a3-b4b2-1cbf2b741eb3",
+    "curve_definition_id": "0892e5d4-0da8-5571-b1c6-bb8b66eec14a",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cb9a5520-0f01-5b79-b9fb-4375370569c2",
+    "curve_definition_id": "a8d6f52e-b999-5d1e-9650-3cd20b978f5d",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8d7fcff9-46e6-5488-a7ea-5031c484f885",
+    "curve_definition_id": "1a92272a-c655-551c-a11e-421ad1f13254",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eccaccdc-281a-5770-ac5d-81ed89da4f39",
+    "curve_definition_id": "0a6801af-9741-5dda-ad05-22ba24a4b9f3",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "432264e2-7cad-5301-873b-712f20ba0b05",
+    "curve_definition_id": "1081c038-fbef-5593-80fe-49a5864f7182",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -311,6 +491,141 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "6006c831-598a-5108-ae18-3a9520a2dc55",
     "curve_definition_id": "5b4636ac-ca81-5234-b5be-75c0890c968f",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6d9b4d6d-1b50-51ed-82be-b8a7ea16e6eb",
+    "curve_definition_id": "ad45b211-6991-5ec2-849f-0e9fe716002e",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f9a422cf-03ae-51a9-9931-4c742887eb88",
+    "curve_definition_id": "b6844326-e76c-5817-9425-51885c294b1e",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3c68227d-2f73-570c-9009-55f3fae16ed2",
+    "curve_definition_id": "98d35de3-e793-521b-871c-8cd57ef448f4",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "722af46d-0707-5713-a309-2d59865fa23b",
+    "curve_definition_id": "15347546-f676-5cb0-91d3-90796212f52f",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "41c51cc1-967a-541f-aab6-0138f730e8d6",
+    "curve_definition_id": "a7a00569-3ce9-5780-af90-980645b81bc6",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "478d033f-df05-52e0-9355-ac58922ad279",
+    "curve_definition_id": "0b978bfd-4b11-5248-826a-1709482ccde8",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bc437b38-136d-540a-8cc1-a7fc43a22ed6",
+    "curve_definition_id": "7da97ec7-59f9-5435-842f-1e96a9394967",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "153e95fd-2c78-529c-90b6-8ecb8d61b1c5",
+    "curve_definition_id": "a3ca082d-9b1c-59de-810d-6ba072835bac",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c4983514-3114-589c-96b3-3645dba484c4",
+    "curve_definition_id": "ca607cde-e361-509b-b177-b2d7fd551a67",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "830a5005-43cf-558d-a022-709986c67a7f",
+    "curve_definition_id": "22bd43f6-131e-58aa-b6f9-7df4ffb1c20b",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "26380213-598c-5a9e-8764-c1b426ad3145",
+    "curve_definition_id": "2d38bfbd-5257-5afc-aa2e-f341b2f20e54",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "8bdd9012-8647-5091-8d01-d670cb10783f",
+    "curve_definition_id": "154515e4-f60b-5b48-8483-f2e94204b8c9",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "22ee02b1-0b4c-5f1c-8d7a-36e5fd761609",
+    "curve_definition_id": "3b8808cb-c144-55c0-89df-9f932ea3193f",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "18ce5596-e288-5128-878c-b5b1780b648a",
+    "curve_definition_id": "068593ac-d1b7-505b-901a-d5ffc0e9a8d1",
+    "segment_type": "OIS",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "96c8e410-7a0e-5128-869c-75e3ff9b17bf",
+    "curve_definition_id": "72ec14eb-f9d1-5576-a6a7-ac440c91d0a0",
     "segment_type": "OIS",
     "position": 0
   }

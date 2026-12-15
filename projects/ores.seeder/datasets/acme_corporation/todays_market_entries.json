@@ -198,6 +198,32 @@
     "company_code": "acme_group",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "281d9e38-0ee6-579c-9e4f-d3b0a3f47f74",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "GBP",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4cacee6b-79f0-5b7e-b18a-97349a934cbb",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "3ae57cd7-6c7a-586f-96d9-86a561ac2a5e",
     "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
     "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
@@ -205,7 +231,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_group",
@@ -218,7 +244,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 1
+    "position": 3
   },
   {
     "company_code": "acme_group",
@@ -231,7 +257,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 2
+    "position": 4
   },
   {
     "company_code": "acme_group",
@@ -244,7 +270,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 3
+    "position": 5
   },
   {
     "company_code": "acme_group",
@@ -257,7 +283,98 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 4
+    "position": 6
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4d103e34-2727-5b9b-8ef1-24a902f26c94",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "HKD",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 7
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1b468da8-a9b2-5399-824d-042252e15fd3",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "HKD-HONIA",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 8
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "458e5f73-b601-5cc4-b331-ffcbbb7c480e",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "HKD-HIBOR-1M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 9
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f4f57efb-9879-58b9-af91-5d67cc5bd18c",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "HKD-HIBOR-2W",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 10
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cd3941fb-e71c-5eb8-b0f0-bd7db0d88adb",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "HKD-HIBOR-3M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 11
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0cdbf011-1c8f-5590-abf3-8932360385db",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "GBP-CMS-SONIA-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 0
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a0b79af3-a624-5964-81db-1d92f27d325c",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "GBP-CMS-SONIA-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 1
   },
   {
     "company_code": "acme_group",
@@ -270,7 +387,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_group",
@@ -283,6 +400,58 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
+    "position": 3
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fd18ec92-10d0-539a-8362-cffbd2802e15",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "HKD-CMS-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "HKD-HONIA",
+    "position": 4
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bce57937-03f5-5410-9521-dbf9ff304933",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "HKD-CMS-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "HKD-HONIA",
+    "position": 5
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b401601f-3cbd-5628-8a60-a3db56a14934",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_SONIA_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1d5f80a2-c670-5e49-85b0-811c844cc5f2",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "GBP-LIBOR-3M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_LIBOR_3M_CF_N",
+    "discounting": null,
     "position": 1
   },
   {
@@ -296,7 +465,7 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
     "discounting": null,
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_group",
@@ -309,7 +478,46 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
     "discounting": null,
-    "position": 1
+    "position": 3
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6857252f-6f22-52e3-a936-038797c39b9b",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "USD-SOFR",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_SOFR_CF_N",
+    "discounting": null,
+    "position": 4
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "290cd681-9f1c-5e79-b048-2101c97d69a0",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "HKD-HONIA",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 5
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ad7c9cb2-b177-59d4-8a36-8b1b58f5b157",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "HKD-HIBOR-3M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 6
   },
   {
     "company_code": "acme_uk",
@@ -1355,6 +1563,32 @@
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0684f307-7f76-5bf1-a09f-793462e32b19",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "GBP",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b22ac1e9-a594-5839-8ec9-311dc1b624af",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "5944dc94-40d4-5d42-88eb-00f08096a9af",
     "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
     "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
@@ -1362,7 +1596,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_uk",
@@ -1375,7 +1609,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 1
+    "position": 3
   },
   {
     "company_code": "acme_uk",
@@ -1388,7 +1622,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 2
+    "position": 4
   },
   {
     "company_code": "acme_uk",
@@ -1401,7 +1635,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 3
+    "position": 5
   },
   {
     "company_code": "acme_uk",
@@ -1414,7 +1648,33 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 4
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "be58159e-e7c6-52cd-8d3f-b7a36b96031f",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "c16952bc-af2c-5a70-853b-a63daf3251fd",
+    "key_value": "GBP-CMS-SONIA-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "32754973-e172-57f3-9d22-a43ffc06944c",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "c16952bc-af2c-5a70-853b-a63daf3251fd",
+    "key_value": "GBP-CMS-SONIA-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 1
   },
   {
     "company_code": "acme_uk",
@@ -1427,7 +1687,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_uk",
@@ -1440,6 +1700,32 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9ed01615-0793-544c-87db-a63e4b4f59b5",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "3d7dd87f-b9fd-5538-9d7e-f616c2356588",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_SONIA_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "aa6eab1f-96ab-5289-93b0-b3f4a09f6ede",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "3d7dd87f-b9fd-5538-9d7e-f616c2356588",
+    "key_value": "GBP-LIBOR-3M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_LIBOR_3M_CF_N",
+    "discounting": null,
     "position": 1
   },
   {
@@ -1453,7 +1739,7 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
     "discounting": null,
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_uk",
@@ -1466,7 +1752,20 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
     "discounting": null,
-    "position": 1
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d74a0c9d-2ff4-557e-a5bb-e05c05a8829f",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "3d7dd87f-b9fd-5538-9d7e-f616c2356588",
+    "key_value": "USD-SOFR",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_SOFR_CF_N",
+    "discounting": null,
+    "position": 4
   },
   {
     "company_code": "acme_us",
@@ -1940,6 +2239,32 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e410df5d-bc1a-5f1f-ab48-0d053500e428",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "GBP",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "dd69a179-2f6a-5601-8060-4a13b71a13bd",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/GBP/GBP_SW_N",
+    "discounting": null,
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "e489ac62-ecb9-5c9e-ae32-df942e93f617",
     "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
     "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
@@ -1966,6 +2291,32 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4b228a0a-23c5-51b0-aa6f-77ff1e20c88d",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
+    "key_value": "GBP-CMS-SONIA-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a1c1f03d-71cb-571b-b142-599808f957a3",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
+    "key_value": "GBP-CMS-SONIA-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "GBP-SONIA",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "eac72f38-aec6-5e7c-9b27-980e1059144c",
     "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
     "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
@@ -1987,6 +2338,45 @@
     "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
     "discounting": null,
     "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9e4df5c9-ed63-5bc6-8c59-730af00826d2",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
+    "key_value": "USD-SOFR",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_SOFR_CF_N",
+    "discounting": null,
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4601e993-dab0-51c3-b09d-ba85157ee037",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
+    "key_value": "GBP-SONIA",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_SONIA_CF_N",
+    "discounting": null,
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "19fd2404-7e07-5d2c-8d29-a0c0e2bf787e",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
+    "key_value": "GBP-LIBOR-3M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/GBP/GBP_LIBOR_3M_CF_N",
+    "discounting": null,
+    "position": 4
   },
   {
     "company_code": "acme_hk",
@@ -2369,6 +2759,71 @@
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "0b64b88c-8714-5e37-891a-e4644fa2c514",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
+    "key_value": "HKD",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c4f65229-64dd-5701-899b-f76a150df4fe",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
+    "key_value": "HKD-HONIA",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "31cf659f-4062-5257-adbc-2339d32a4e5f",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
+    "key_value": "HKD-HIBOR-1M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4301e30e-40bd-5920-8411-f0f89bfcb847",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
+    "key_value": "HKD-HIBOR-2W",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "822731c9-c2e4-5184-9b34-793405406d7a",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
+    "key_value": "HKD-HIBOR-3M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/HKD/HKD_SW_N",
+    "discounting": null,
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "534d7d81-d7d6-5515-83cb-3735d449e407",
     "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
     "todays_market_collection_id": "0017d783-3b23-5999-9f71-f8e43aa2dc71",
@@ -2376,7 +2831,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 0
+    "position": 5
   },
   {
     "company_code": "acme_hk",
@@ -2389,7 +2844,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 1
+    "position": 6
   },
   {
     "company_code": "acme_hk",
@@ -2402,7 +2857,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 2
+    "position": 7
   },
   {
     "company_code": "acme_hk",
@@ -2415,7 +2870,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 3
+    "position": 8
   },
   {
     "company_code": "acme_hk",
@@ -2428,7 +2883,33 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 4
+    "position": 9
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4f5a0409-d1ec-505a-b1c2-537e05d6d92d",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "ad4ab997-e945-5a4e-bdd1-d65a63feb17a",
+    "key_value": "HKD-CMS-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "HKD-HONIA",
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9f80158c-8fb0-557a-9985-27ac4668c2c6",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "ad4ab997-e945-5a4e-bdd1-d65a63feb17a",
+    "key_value": "HKD-CMS-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "HKD-HONIA",
+    "position": 1
   },
   {
     "company_code": "acme_hk",
@@ -2441,7 +2922,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 0
+    "position": 2
   },
   {
     "company_code": "acme_hk",
@@ -2454,7 +2935,20 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 1
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "57b93dcb-a60b-51e8-99df-556cca0ffe80",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "HKD-HONIA",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 0
   },
   {
     "company_code": "acme_hk",
@@ -2467,7 +2961,7 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
     "discounting": null,
-    "position": 0
+    "position": 1
   },
   {
     "company_code": "acme_hk",
@@ -2480,6 +2974,32 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
     "discounting": null,
-    "position": 1
+    "position": 2
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d3be0981-3f91-53a6-8472-a858bf11a834",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "USD-SOFR",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_SOFR_CF_N",
+    "discounting": null,
+    "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fb83a9b3-261d-5744-a16f-9b39dd337f10",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "HKD-HIBOR-3M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 4
   }
 ]

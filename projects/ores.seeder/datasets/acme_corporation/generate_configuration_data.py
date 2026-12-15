@@ -346,6 +346,29 @@ SWAPTION_SURFACES = {
         "swap_index_base": "USD-CMS-SOFR-30Y",
         "keys": ["USD", "USD-SOFR", "USD-LIBOR-1M", "USD-LIBOR-3M", "USD-LIBOR-6M"],
     },
+    "GBP": {
+        "curve_id": "GBP_SW_N",
+        "quote_tag": "SURFACE-GBP",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "UK",
+        "short_swap_index_base": "GBP-CMS-SONIA-1Y",
+        "swap_index_base": "GBP-CMS-SONIA-30Y",
+        "keys": ["GBP", "GBP-SONIA"],
+    },
+    # No vendor curve projects HIBOR, so an HKD-HIBOR swaption takes the HONIA surface and is
+    # priced without the basis between the two. The convention catalogue holds no HONIA swap
+    # index, so the bases are its HIBOR ones.
+    "HKD": {
+        "curve_id": "HKD_SW_N",
+        "quote_tag": "SURFACE-HKD",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "HK",
+        "short_swap_index_base": "HKD-CMS-1Y",
+        "swap_index_base": "HKD-CMS-30Y",
+        "keys": ["HKD", "HKD-HONIA", "HKD-HIBOR-1M", "HKD-HIBOR-2W", "HKD-HIBOR-3M"],
+    },
 }
 
 # The cap and floor volatility each index a cap may reference is priced on, read from the surface
@@ -358,9 +381,29 @@ CAP_FLOOR_SURFACES = {
         "calendar": "US",
         "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
         "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
-        "indices": {"USD-LIBOR-1M": "USD_LIBOR_1M_CF_N", "USD-LIBOR-6M": "USD_LIBOR_6M_CF_N"},
+        "indices": {"USD-LIBOR-1M": "USD_LIBOR_1M_CF_N", "USD-LIBOR-6M": "USD_LIBOR_6M_CF_N",
+                    "USD-SOFR": "USD_SOFR_CF_N"},
+    },
+    "GBP": {
+        "calendar": "UK",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"GBP-SONIA": "GBP_SONIA_CF_N", "GBP-LIBOR-3M": "GBP_LIBOR_3M_CF_N"},
+    },
+    # No vendor curve projects HIBOR, so an HKD-HIBOR cap takes the HONIA surface and is priced
+    # without the basis between the two.
+    "HKD": {
+        "calendar": "HK",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"HKD-HONIA": "HKD_HONIA_CF_N"},
+        "aliases": {"HKD-HIBOR-3M": "HKD-HONIA"},
     },
 }
+
+# The period an overnight cap's caplets compound over, which the surface's quotes name as their
+# index tenor. A LIBOR cap's period is its index's tenor and states none.
+CAP_FLOOR_RATE_COMPUTATION_PERIOD = {"USD-SOFR": "3M", "GBP-SONIA": "3M", "HKD-HONIA": "3M"}
 
 # The inflation index each currency's curve is written on, named as the refdata
 # zero inflation index conventions name it. A currency the catalogue carries no
@@ -563,6 +606,9 @@ def todays_market():
             kinds += [("SwaptionVolatilities", "default"), ("SwapIndexCurves", "default")]
         caps_of = [(c, index, curve_id) for c in cap_floor_currencies(company)
                    for index, curve_id in CAP_FLOOR_SURFACES[c]["indices"].items()]
+        caps_of += [(c, alias, CAP_FLOOR_SURFACES[c]["indices"][target])
+                    for c in cap_floor_currencies(company)
+                    for alias, target in CAP_FLOOR_SURFACES[c].get("aliases", {}).items()]
         if caps_of:
             collection(6, "CapFloorVolatilities", "default",
                        [(index, f"CapFloorVolatility/{c}/{curve_id}")
@@ -758,7 +804,8 @@ def cap_floor_volatility_configuration():
                     include_atm="false", day_counter="A365", calendar=v["calendar"],
                     business_day_convention="ModifiedFollowing", tenors=v["tenors"],
                     strikes=v["strikes"], optional_quotes="true", ibor_index=None, index=index,
-                    rate_computation_period=None, on_cap_settlement_days=None,
+                    rate_computation_period=CAP_FLOOR_RATE_COMPUTATION_PERIOD.get(index),
+                    on_cap_settlement_days=None,
                     discount_curve=f"Yield/{ccy}/{ccy}1D", atm_tenors=None,
                     settlement_days=None, interpolate_on=None, time_interpolation=None,
                     strike_interpolation=None, input_type=None,

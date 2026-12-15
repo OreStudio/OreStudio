@@ -59,10 +59,11 @@
  * own. The same four contributors quote it, their noise scaled into normal
  * volatility by the surface's noise scale.
  *
- * Each USD LIBOR index the Headline Position's caps reference has one latent
- * cap and floor surface. It shares the state of the USD swaption surface, so it
+ * Each index the Headline Position's caps reference has one latent cap and
+ * floor surface. It shares the state of its currency's swaption surface, so it
  * is staged after that surface, and it is projected on ICE's LIBOR curve of its
- * tenor, so it runs after the ICE dataset; the block refuses either missing.
+ * tenor or on Bloomberg's overnight curve, so it runs after those datasets; the
+ * block refuses either missing.
  * The same four contributors quote it, with cap and floor noise profiles.
  *
  * Ids are derived from names, so the publish writes new versions of the same
@@ -357,14 +358,21 @@ begin
     end if;
 
     -- Each index shares the swaption state of its currency, so it follows the curve the
-    -- currency's swaption surface follows, and is projected on ICE's curve of the index.
+    -- currency's swaption surface follows, and is projected on a vendor's curve of the
+    -- index: ICE's for a LIBOR index, and Bloomberg's overnight curve for an overnight one,
+    -- whose caplets compound over three months.
     create temporary table t_cap_wanted (
-        index_name text, currency text, family text, tenor text
+        index_name text, currency text, family text, tenor text,
+        curve_provider text, curve_dataset text, curve_tenor text
     ) on commit drop;
 
     insert into t_cap_wanted values
-        ('USD-LIBOR-1M', 'USD', 'libor', '1M'),
-        ('USD-LIBOR-6M', 'USD', 'libor', '6M');
+        ('USD-LIBOR-1M', 'USD', 'libor', '1M', 'ice', 'synthetic.feeds.ice', '1M'),
+        ('USD-LIBOR-6M', 'USD', 'libor', '6M', 'ice', 'synthetic.feeds.ice', '6M'),
+        ('GBP-LIBOR-3M', 'GBP', 'libor', '3M', 'ice', 'synthetic.feeds.ice', '3M'),
+        ('USD-SOFR', 'USD', 'sofr', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
+        ('GBP-SONIA', 'GBP', 'sonia', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', ''),
+        ('HKD-HONIA', 'HKD', 'honia', '3M', 'bloomberg', 'synthetic.feeds.bloomberg', '');
 
     create temporary table t_cap_indices (
         index_name text, currency text, family text, tenor text, feed_id uuid,
@@ -375,7 +383,7 @@ begin
     select i.index_name, i.currency, i.family, i.tenor,
            md5('synthetic.feeds.latent|cap_floor_vol_surface_feed|' || i.index_name)::uuid,
            s.curve_name,
-           ores_synthetic_yield_curve_name_fn('ice', i.family, i.currency, i.tenor)
+           ores_synthetic_yield_curve_name_fn(i.curve_provider, i.family, i.currency, i.curve_tenor)
     from t_cap_wanted i
     join ores_dq_swaption_vol_surface_feeds_artefact_tbl s
       on s.dataset_id = v_dataset_id and s.currency_code = i.currency;
@@ -385,18 +393,19 @@ begin
     end if;
 
     if exists (
-        select 1 from t_cap_indices i
+        select 1 from t_cap_wanted i
         where not exists (
             select 1 from ores_dq_ir_curve_generation_configs_artefact_tbl c
-            join ores_dq_datasets_tbl d on d.id = c.dataset_id and d.code = 'synthetic.feeds.ice'
+            join ores_dq_datasets_tbl d on d.id = c.dataset_id and d.code = i.curve_dataset
              and d.valid_to = ores_utility_infinity_timestamp_fn()
-            where c.currency_code = i.currency and c.index_family = i.family and c.tenor = i.tenor)
+            where c.currency_code = i.currency and c.index_family = i.family
+              and c.tenor = i.curve_tenor)
     ) then
-        raise exception 'A cap index has no ICE curve to project it: the ICE dataset must be staged first.';
+        raise exception 'A cap index has no vendor curve to project it: the ICE and Bloomberg datasets must be staged first.';
     end if;
 
-    -- The maturities and strikes of a broker's USD cap screen: caps to twenty years, and
-    -- strikes either side of where the LIBOR curves sit.
+    -- The maturities and strikes of a broker's cap screen: caps to twenty years, and
+    -- strikes either side of where the curves sit.
     insert into ores_dq_cap_floor_vol_surface_feeds_artefact_tbl (
         dataset_id, tenant_id, id, version, index_name, currency_code, provider_code,
         ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,

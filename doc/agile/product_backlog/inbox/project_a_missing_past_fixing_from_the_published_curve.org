@@ -37,6 +37,7 @@ second.
 
 - [[id:A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C][Find why the overnight fixings of the day before are missing]], the task that chose the
   carry-forward stop-gap and found the ORE bug.
+- [[https://github.com/OpenSourceRisk/Engine/issues/390][OpenSourceRisk/Engine issue 390]] and [[https://github.com/OpenSourceRisk/Engine/pull/391][pull request 391]], the upstream report and fix.
 
 * See also
 

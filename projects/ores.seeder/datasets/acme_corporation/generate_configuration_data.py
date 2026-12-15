@@ -329,6 +329,20 @@ ENTITY_CURRENCIES = {
     "acme_hk": [c for c in parties.CURRENCIES["acme_hk"] if c in OVERNIGHT],
 }
 
+# The currencies an entity's market builds an overnight curve and a dollar spot for. A
+# subsidiary's cross currency swap may float on the overnight index of any currency the group
+# trades, because the trade generator draws a foreign leg from every index the market data
+# serves, so each subsidiary builds a curve for each of them. The surfaces stay on the entity's
+# own currencies, the ones it calibrates and publishes.
+GROUP_OVERNIGHT_CURRENCIES = list(dict.fromkeys(
+    c for company, currencies in ENTITY_CURRENCIES.items() if company != "acme_group"
+    for c in currencies))
+MARKET_CURRENCIES = {
+    company: (currencies if company == "acme_group" else
+              currencies + [c for c in GROUP_OVERNIGHT_CURRENCIES if c not in currencies])
+    for company, currencies in ENTITY_CURRENCIES.items()
+}
+
 # The swaption volatility each currency is priced on, read from the surface its blueprint
 # publishes. The grid is the blueprint's, in refdata_ir_vol_surface_blueprints_populate.sql,
 # and the quote tag is the one its output series carries. Only the money is written to the
@@ -528,9 +542,10 @@ def row(company, **values):
 
 
 def fx_pairs(company):
-    """The pairs against the dollar of the entity's currencies, in market convention."""
+    """The pairs against the dollar of the currencies the entity's market builds, in market
+    convention."""
     pairs = []
-    for currency in ENTITY_CURRENCIES[company]:
+    for currency in MARKET_CURRENCIES[company]:
         if currency == "USD":
             continue
         pairs.append((currency, "USD") if currency in DOLLAR_QUOTED else ("USD", currency))
@@ -583,7 +598,7 @@ def todays_market():
                     discounting=discounting[0] if discounting else None,
                     position=index))
 
-        currencies = ENTITY_CURRENCIES[company]
+        currencies = MARKET_CURRENCIES[company]
         collection(0, "DiscountingCurves", "ois",
                    [(c, f"Yield/{c}/{c}1D") for c in currencies])
         collection(1, "IndexForwardingCurves", "default",
@@ -632,7 +647,7 @@ def curve_configuration():
     """An overnight discount curve for each currency of the entity, built from the
     overnight swap ladder the synthetic feeds publish."""
     headers, definitions, yields, segments, conventions, quotes = [], [], [], [], [], []
-    for company, currencies in ENTITY_CURRENCIES.items():
+    for company, currencies in MARKET_CURRENCIES.items():
         header_id = new_uuid(f"curve_configuration:{company}")
         headers.append(row(
             company, id=header_id, name=document_name(company, "curve_configuration"),

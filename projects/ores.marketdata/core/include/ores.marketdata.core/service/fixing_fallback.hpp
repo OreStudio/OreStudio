@@ -57,7 +57,9 @@ struct fixing_fallback_fill final {
  *
  * This is the fallback ORE's enrichIndexFixings states, done before ORE reads the file: in
  * ORE 1.8.17 and 1.8.18 that parameter runs before the fixings are loaded and fills nothing.
- * The function goes when a released ORE carries the fix.
+ * The function goes when a released ORE carries the fix: OpenSourceRisk/Engine issue 390,
+ * pull request 391. ORE's fill also takes the next fixing within ignoreFixingLead when no
+ * earlier one is within the lag, so after the switch such a gap prices where it failed here.
  *
  * A filled weekday may be a holiday of the index; ORE reads a fixing only on a fixing date of
  * the index, so such a fill is never read. No generated coupon accrues over more than a year,

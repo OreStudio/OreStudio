@@ -127,7 +127,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Any tenor in days reads as overnight | cap_floor_vol_surface_feed.cpp | Accept | Only "1D" compounds; a test holds a 7D index to a term rate. |
+| 2 | index_tenor parsed only to validate it | cap_floor_vol_surface_feed.cpp | Decline | The parse is the validation: a malformed tenor would break the quote keys. |
+| 3 | least_time_value drops caps of every currency | cap_strip.cpp | Decline | Intended; the fresh cycle published every cap blueprint for every party. |
+| 4 | Is the quote deadline per party or global? | provisioning_step_handler.hpp | Accept | It is the step's, shared by every party and surface; the comment now says so. |
+| 5 | Check the Lyashenko–Mercurio section | cap_strip.hpp | Decline | Section 6.3, as QuantExt's BlackOvernightIndexedCouponPricer cites it. |
+| 6 | New not-null column needs a recreate | synthetic_cap_floor_vol_surface_feeds_create.sql | Decline | The dev databases recreate; there is no migration path to keep. |
+| 7 | Fixing and pgtap failures out of scope | — | Decline | Filed as a capture; the pgtap failures are on main. |
 
 * Result
 

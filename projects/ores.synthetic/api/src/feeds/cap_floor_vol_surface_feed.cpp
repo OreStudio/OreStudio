@@ -94,7 +94,7 @@ cap_floor_vol_grid_of(const domain::cap_floor_vol_surface_feed& row) {
     if (!index || !(*index > 0.0))
         return std::unexpected(
             std::format("The index tenor '{}' is not a count and a unit.", row.index_tenor));
-    grid.rate = row.index_tenor.ends_with('D') ?
+    grid.rate = row.index_tenor == "1D" ?
                     ores::analytics::quant::math::caplet_rate::compounded_overnight :
                     ores::analytics::quant::math::caplet_rate::term;
 

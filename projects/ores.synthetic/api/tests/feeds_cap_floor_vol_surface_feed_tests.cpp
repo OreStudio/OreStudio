@@ -145,6 +145,16 @@ TEST_CASE("an overnight cap's caplets span its rate computation period and its q
           "&term=1Y&index_tenor=1D&atm=0&relative=0&strike_level=0.03");
 }
 
+TEST_CASE("only an index of one day compounds its fixings; a term index of days fixes once",
+          "[cap_floor_vol_surface_feed]") {
+    auto row = cap_feed_row();
+    row.index_tenor = "7D";
+    row.rate_computation_period = "1M";
+    const auto grid = cap_floor_vol_grid_of(row);
+    REQUIRE(grid);
+    CHECK(grid->rate == ores::analytics::quant::math::caplet_rate::term);
+}
+
 TEST_CASE("a cap point is named as an ORE CAPFLOOR key names it, and a view in its vendor's "
           "namespace",
           "[cap_floor_vol_surface_feed]") {

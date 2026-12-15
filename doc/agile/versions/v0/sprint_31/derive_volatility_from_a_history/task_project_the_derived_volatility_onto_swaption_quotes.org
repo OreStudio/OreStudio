@@ -7,12 +7,13 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:interest_rates:
 #+owner: marco
-#+branch:
+#+branch: feature/project-the-derived-volatility-onto-swaption-quotes
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-03
+#+environment: clever_dijkstra
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
 
@@ -35,7 +36,7 @@ swaption quotes from a rate history]], and this task implements it.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started. |
 | Waiting on   | A rate history deep enough for the longest expiry, acquired through the official adapter. |

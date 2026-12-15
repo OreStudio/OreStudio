@@ -472,8 +472,10 @@ cross join (values
     -- terms. The book's purpose is Test: no run values it, so its trades are
     -- drawn whatever market data the party expects, and it sits outside the
     -- Global Portfolio every report reads. Each config states its class's whole
-    -- cycle, one trade per type, and no structures, and keeps that count
-    -- whatever population the run states.
+    -- cycle, one trade per type, and keeps that count whatever population the
+    -- run states. It groups no trades into structures of its own; a container
+    -- type still writes the structure its legs need. A class that gains a type
+    -- refuses the run until its count holds the new type.
     ('acme_demo', 'generate_trades', 80, '{"configs": [
         {"party": "Acme Corporation Plc", "name": "ACME ACMCOR bonds",
          "description": "The bonds the group books, in its intercompany book.",

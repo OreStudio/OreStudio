@@ -693,7 +693,7 @@ TEST_CASE("a config that keeps its count stays out of its class's share", "[popu
     auto assignments = all_configs();
     auto display = four_configs("bond").front();
     display.name = "bond display";
-    display.trades_per_book = 11;
+    display.trades_per_book = 23;
     display.keeps_count = true;
     assignments.push_back(display);
 
@@ -701,12 +701,13 @@ TEST_CASE("a config that keeps its count stays out of its class's share", "[popu
         assignments, read_population_knobs(page_mix(1100, "population_fx_percent", 25)), codes_of);
 
     // The four bond configs share the class's forty-four trades as they did
-    // before the display config joined, and the display config books its own.
+    // before the display config joined, and the display config books its own
+    // count, which no share of the class would give it.
     const auto bond = counts_of(assignments, "bond");
     REQUIRE(bond.size() == 5);
     for (std::size_t i = 0; i < 4; ++i)
         CHECK(bond[i] == 11);
-    CHECK(bond[4] == 11);
+    CHECK(bond[4] == 23);
 }
 
 TEST_CASE("a config that keeps a count shorter than its codes is refused", "[population_knobs]") {

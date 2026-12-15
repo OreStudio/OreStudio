@@ -177,10 +177,13 @@ trading_trade_population_writer::book_approvals(const std::vector<boost::uuids::
 
     /*
      * A test book carries no risk, so no run values it; the planner reads that
-     * from the approval, because it decides per book what a book may draw.
+     * from the approval, because it decides per book what a book may draw. Only
+     * the scope's books are read, so no page of the tenant's books can leave
+     * one out.
      */
     ores::refdata::messaging::list_books_request books_req;
-    books_req.limit = page;
+    books_req.limit = static_cast<std::uint32_t>(book_ids.size());
+    books_req.filter = ores::refdata::messaging::books_filter{.id_one_of = book_ids};
     const auto books = read_from(nats_, ores::nats::default_wire_codec(), books_req).books;
     const auto carries_risk = [&](const boost::uuids::uuid& book_id) {
         const auto book = std::ranges::find(books, book_id, [](const auto& b) { return b.id; });

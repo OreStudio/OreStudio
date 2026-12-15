@@ -2427,9 +2427,11 @@ private:
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.
         const auto ir_catalogue = read_ir_surface_catalogue();
-        // A cap feed ticks every five minutes, so six minutes sees its first tick once the feed
-        // runs, and stays inside the step's budget beside the FX pass.
-        constexpr auto ir_quote_patience = std::chrono::minutes{6};
+        // A cap feed and the swaption surface whose state it reads each tick every five minutes
+        // from a random phase, and a cap that ticks before that state publishes quotes on its
+        // next tick: ten minutes in the worst case. Eleven sees it, and stays inside the step's
+        // twenty minute budget beside the FX pass.
+        constexpr auto ir_quote_patience = std::chrono::minutes{11};
         const auto ir_quote_deadline = std::chrono::steady_clock::now() + ir_quote_patience;
 
         provision_step_result result;

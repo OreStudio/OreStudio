@@ -8,7 +8,7 @@
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
 #+branch: feature/keep-unvaluable-trades-in-a-manual-valuation-book
-#+pr:
+#+pr: 5666
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5666][#5666]] | [agile] Scaffold story: Keep unvaluable trades in a manual valuation book |
 
 * Review
 

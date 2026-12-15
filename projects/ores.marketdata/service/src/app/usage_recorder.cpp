@@ -48,8 +48,8 @@ usage_recorder::usage_recorder(const ores::database::context& ctx,
 usage_recorder::~usage_recorder() {
     stop_.store(true, std::memory_order_relaxed);
     wake_.notify_all();
-    if (flusher_.joinable())
-        flusher_.join();
+    if (worker_.joinable())
+        worker_.join();
     flush(std::chrono::system_clock::now());
     if (meter_ && meter_->pending() > 0)
         ORES_LOG_SEV(lg(), warn) << meter_->pending()
@@ -57,7 +57,15 @@ usage_recorder::~usage_recorder() {
 }
 
 void usage_recorder::start() {
-    flusher_ = std::thread(&usage_recorder::flush_loop, this);
+    worker_ = std::thread(&usage_recorder::work_loop, this);
+}
+
+void usage_recorder::post(demand_catalogue catalogue, std::chrono::system_clock::time_point now) {
+    {
+        std::lock_guard lock(wait_mu_);
+        posted_.emplace(std::move(catalogue), now);
+    }
+    wake_.notify_all();
 }
 
 void usage_recorder::sync(const demand_catalogue& catalogue,
@@ -187,15 +195,23 @@ void usage_recorder::flush(std::chrono::system_clock::time_point now) {
     }
 }
 
-void usage_recorder::flush_loop() {
+void usage_recorder::work_loop() {
+    auto next_flush = std::chrono::steady_clock::now() + flush_interval;
     std::unique_lock lock(wait_mu_);
     while (!stop_.load(std::memory_order_relaxed)) {
-        wake_.wait_for(
-            lock, flush_interval, [this] { return stop_.load(std::memory_order_relaxed); });
+        wake_.wait_until(lock, next_flush, [this] {
+            return stop_.load(std::memory_order_relaxed) || posted_.has_value();
+        });
         if (stop_.load(std::memory_order_relaxed))
             break;
+        auto posted = std::exchange(posted_, std::nullopt);
         lock.unlock();
-        flush(std::chrono::system_clock::now());
+        if (posted)
+            sync(posted->first, posted->second);
+        if (std::chrono::steady_clock::now() >= next_flush) {
+            next_flush = std::chrono::steady_clock::now() + flush_interval;
+            flush(std::chrono::system_clock::now());
+        }
         lock.lock();
     }
 }

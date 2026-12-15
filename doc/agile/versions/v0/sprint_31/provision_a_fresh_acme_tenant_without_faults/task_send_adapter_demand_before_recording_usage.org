@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C
+:END:
+#+title: Task: Send adapter demand before recording usage
+#+description: The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed.
+#+type: task
+#+level: s1
+#+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/send-adapter-demand-before-recording-usage
+#+pr: 5675
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's new subscriptions reach the adapters within the supervisor's next pass,
+whatever the usage recorder has to write. Recording the usage intervals moves off
+the supervisor's monitor thread onto the recorder's own, so the provisioning's first
+party no longer waits for its curve quotes past its patience.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- After the Acme subscriptions, each subscribed adapter is sent its demand within
+  seconds, not after the usage sync of the new intervals.
+- On a fresh Acme provisioning, publish_party_curves publishes the curves of
+  Acme Corporation Plc, the first party it reads.
+- The usage intervals are still written, by the recorder's own thread.
+
+* Plan
+
+The diagnosis, from the 2026-12-15 18:16 provisioning:
+
+- publish_party_curves waits three minutes for each party in turn. Acme
+  Corporation Plc is read first: it waited from 18:17:07 to 18:20:07 and found
+  no series, so 64 curves were not published, and with them no forward set and no
+  FX surface.
+- The series of every party were created at 18:20:25, as the first ticks arrived.
+  The parties read after Plc waited from later starts and saw them.
+- The subscriptions landed at 18:17:03 to 18:17:07, and the supervisor refreshed
+  its catalogue. The refresh calls its catalogue listener, the usage recorder's
+  sync, on the monitor thread before the thread sends any demand. That sync opened
+  37,628 demand intervals, one row at a time, and logged its end at 18:20:22.
+- The monitor thread sent no demand from 18:17:06 to 18:20:31. The ice adapter
+  was then sent 2014 ids, the first since the subscriptions.
+
+The change: the listener posts the catalogue to the recorder, whose thread syncs
+the latest catalogue posted beside its flush of the delivery counts. A posted
+catalogue replaces one still waiting, because a sync matches the open intervals to
+the catalogue it is given. The supervisor's thread goes straight on to send demand.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Usage sync blocking the monitor thread, before | 37,628 demand intervals, 18:17:06 to 18:20:22 | =grep "Usage intervals:"= in the marketdata service log | da5623a889 |
+| Subscriptions to ice demand, before | 3m24s (18:17:07 to 18:20:31) | the step timings and =grep "Adapter 'ice-a' accepted"= | da5623a889 |
+| Subscriptions to ice demand, after | 10s (20:01:44 to 20:01:54) | the same | 8ef7db5bf6 + this change |
+| Tenant steps ending with warnings, before | 3 of 17 (party curves, forwards, surfaces) | the provisioning script's summary | da5623a889 |
+| Tenant steps ending with warnings, after | 0 of 17 | the same | 8ef7db5bf6 + this change |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5675][#5675]] | [marketdata] Send adapter demand before recording usage |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A catalogue posted just before stop is never synced | =usage_recorder.hpp= | Accept | Stated on =post()=: the next start reconciles from the stored open intervals. |
+| 2 | A long sync delays the delivery count flush | =usage_recorder.cpp= | Decline | The meter keeps the counts and the flush catches up; nothing is lost, and the demand path no longer waits. |
+| 3 | post() before start() is untested | =usage_recorder.cpp= | Decline | Covered with 4. |
+| 4 | No unit test covers post() | =usage_recorder.cpp= | Decline | Every sync reads and writes the database, so a test would need a seam that exists only for it. The observable effect, demand 10s after the subscriptions instead of 3m24s, is measured on a fresh provisioning. |
+| 5 | Two feed ingest timing tests fail beside the live services | =app_feed_ingest_loop_tests.cpp= | Decline | Not touched here, and they pass as the gate runs them, with those services stopped. |
+
+* Result
+
+The supervisor's catalogue listener now posts the catalogue to the usage recorder,
+whose own thread syncs the latest one beside its flush of the delivery counts, so
+demand is sent as soon as the catalogue is read. On a fresh Acme provisioning the
+ice adapter received its demand 10s after the subscriptions instead of 3m24s, and
+all 17 tenant steps completed with no warning. Two faults remain for the story:
+the system curves step, and the refdata start window, each a task of its own.

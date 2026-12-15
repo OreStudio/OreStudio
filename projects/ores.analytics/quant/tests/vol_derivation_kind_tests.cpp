@@ -73,15 +73,13 @@ TEST_CASE("each class states the transform its series needs", "[vol_derivation_k
 TEST_CASE("a kind states the measure its values are in, and no kind claims a change of measure "
           "it does not apply",
           "[vol_derivation_kind]") {
-    // The derivation measures a level over a window and projects it to an expiry. Nothing in the
-    // engine changes the measure, so every kind's values are a physical forecast, and a series
-    // stamped risk_neutral while no premium is applied would be a claim the data cannot support.
+    // A kind that applies no premium states a physical forecast, and one that applies a premium
+    // states a risk-neutral level: the stamp follows the step, so neither claims what it did not
+    // do.
     for (const auto& kind : vol_derivation_kinds())
-        CHECK(kind.probability_measure == "physical");
-
-    // The measure is the identity's, not the supplier's, so it is stated once per kind and
-    // travels with the series the kind's adapter creates.
-    CHECK(fx_vol_derivation().probability_measure == ir_vol_derivation().probability_measure);
+        CHECK(kind.probability_measure == (kind.risk_premium == 0.0 ? "physical" : "risk_neutral"));
+    CHECK(fx_vol_derivation().probability_measure == "physical");
+    CHECK(ir_vol_derivation().probability_measure == "risk_neutral");
 }
 
 TEST_CASE("a kind is found by the code a stored value states", "[vol_derivation_kind]") {

@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(6);
+select plan(7);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -101,10 +101,21 @@ select is(
     (select count(*)
      from ores_marketdata_market_series_tbl s
      where s.valid_to = ores_utility_infinity_timestamp_fn()
-       and s.derivation_kind in ('FX_VOL_DERIVATION', 'IR_VOL_DERIVATION')
+       and s.derivation_kind = 'FX_VOL_DERIVATION'
        and s.probability_measure <> 'physical'),
     0::bigint,
-    'no derived volatility series states a measure other than physical');
+    'no derived FX volatility series states a measure other than physical');
+
+-- The interest rate derivation lifts its level by the volatility risk premium, so its values
+-- are risk-neutral levels.
+select is(
+    (select count(*)
+     from ores_marketdata_market_series_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and s.derivation_kind = 'IR_VOL_DERIVATION'
+       and s.probability_measure <> 'risk_neutral'),
+    0::bigint,
+    'no derived interest rate volatility series states a measure other than risk_neutral');
 
 -- The series is created in one statement and read in the next, because a statement does not
 -- see the rows a function it calls inserts.

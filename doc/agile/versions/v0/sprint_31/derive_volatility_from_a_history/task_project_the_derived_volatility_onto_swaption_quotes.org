@@ -7,12 +7,13 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:interest_rates:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/project-the-derived-volatility-onto-swaption-quotes
+#+pr: 5673
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
 
@@ -35,12 +36,12 @@ swaption quotes from a rate history]], and this task implements it.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started. |
-| Waiting on   | A rate history deep enough for the longest expiry, acquired through the official adapter. |
-| Next         | Settle the method's three open questions, then implement the premium table and the smile placement. |
-| Last touched | 2026-12-03 |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-15 |
 
 * Acceptance
 
@@ -84,7 +85,34 @@ whether the short end reads from the reference rates and the long end from the p
 source throughout, and whether the cube's third, co-terminal relation is enforced now or measured.
 Each is a decision for the driver, not a choice this task should quietly make.
 
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Derived USD 1Y ATM by term, risk-neutral | 37bp (1M) to 90bp (3Y), 70bp (30Y) | =select ... from ores_marketdata_market_observations_tbl ... derivation_kind = 'IR_VOL_DERIVATION'= after a fresh recreate and Acme provision | 28a60e02cb |
+| Derived USD 1Y x 2Y smile, -2 / -1 / ATM / +1 / +2 | 102.4 / 94.1 / 88.6 / 87.4 / 90.7bp | the same query | 28a60e02cb |
+| Cells refused as butterfly or calendar | 0 | =grep -E "butterfly\|(calendar)"= on the synthetic service log | 28a60e02cb |
+| Co-terminal triples measured | 8 logged; 6 with a residual, the short tenors largest (6Mx1Y 0.0028) | =grep co-terminal= on the synthetic service log | 28a60e02cb |
+| Derived IR series' measure | risk_neutral, system and tenant | =select provider_code, probability_measure, derivation_kind ... from ores_marketdata_market_series_tbl= | 28a60e02cb |
+| Surfaces published, per blueprint | 9 blueprints, 4 parties each | =select b.name, count(distinct u.party_id) from ores_marketdata_ir_vol_surface_publishes_tbl ...= | 28a60e02cb |
+| SABR tests | 8 cases, 27 assertions | =ores.analytics.quant.tests "[normal_sabr]"= | 28a60e02cb |
+| Synthetic API suite | 1370 cases, 22072 assertions | =ores.synthetic.api.tests= | 28a60e02cb |
+
 * Notes
+
+- The derived feed already quoted every expiry, term and standardised strike from each term's own
+  history, so the term axis was not flat when this task started: the gap was the premium, the
+  smile and the checks.
+- Decisions of 2026-12-15, by the driver: the projection is built and USD's system blueprint keeps
+  reading the derived quotes; λ is one scalar for the class; the co-terminal relation is measured,
+  not enforced; λ, ρ and ν live in the derivation kind in code; the smile is plain normal SABR
+  with a butterfly refusal rather than the arbitrage-free density PDE. The history keeps its one
+  source per currency, as the feed's term selection already chose.
+- The level stays the shared engine's window estimate. The exponentially weighted estimate with
+  the window as its guard is filed as
+  [[id:D4ED7383-D15C-449F-900A-249E214D4B20][Guard a derived level with an exponentially weighted estimate]].
+- The Acme parties' USD blueprints read the Bloomberg latent cube; only the system party's reads
+  the derived quotes, and no provision calibrates the system party.
 
 ** Why the seed is not the answer
 
@@ -99,6 +127,44 @@ premium the market charges, evidenced by Carr and Wu (2009) and, for the cube, b
 Schwartz (2014). Making that premium an authored input rather than a fitted one is what keeps the
 values honest: the construction never claims to have recovered a price it never saw.
 
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A NaN price would pass the density check | normal_sabr.cpp | Accept | A non-finite price or a non-positive vol is refused. |
+| 2 | The density grid reads past the ladder | normal_sabr.cpp | Accept | Intended; a comment says so. |
+| 3 | Co-terminal loop re-parses tenors | derived_ir_vol.cpp | Accept | Years are read once per cell. |
+| 4 | Test the premium against the calendar | normal_sabr_tests.cpp | Accept | A test shows a common lift neither makes nor clears a breach. |
+| 5 | Say when co-terminal becomes a gate | method page | Decline | The driver decided to measure it; the page states that. |
+| 6 | Run full CI before merge | — | Decline | GitHub runs no checks; the local checks and suites ran. |
+| 7 | Migration and physical readers | seeds, pgtap | Decline | Dev databases recreate; the one physical reader, the pgtap test, is updated. |
+
 * Result
 
-Not yet started.
+The derived interest rate quotes are now risk-neutral levels with a smile. The feed carries each
+term's measured level to the swaption, lifts it by the class's volatility risk premium λ = 0.10,
+and places a normal SABR smile (β = 0, ρ = -0.2, ν = 0.4, α pinned to the ATM) at every
+standardised distance of the blueprint's ladder. A cell with a negative density is refused as a
+butterfly, and a cell whose total variance falls below the term's previous expiry is refused as a
+calendar breach; each refusal costs that cell alone. Every co-terminal triple is measured against
+the Johnson and Nonas triangle and logged with its residual. The IR kind is at version 5 and
+states risk_neutral, as do the seeded IR volatility series.
+
+Acceptance:
+
+- Met: every cell carries a quote at each level of the ladder, from SABR, not one level repeated.
+- Partly met: the level is the shared engine's rolling-window estimate, and the window is on every
+  value's log line. The exponentially weighted estimate is filed as a capture, because it belongs
+  to the engine every class shares.
+- Met, as decided: λ is one authored scalar in the kind, versioned with the method and logged on
+  every value.
+- Met, as decided: normal SABR at β = 0 with α pinned and ρ, ν authored; a negative density is
+  refused rather than corrected.
+- Met: butterfly and calendar breaches are refused alone with the reason.
+- Met: each value's log line states the window, the level, the physical ATM, λ, the implied ATM,
+  ρ and ν; the series names the method version and the measure.
+- Met on the quotes, not on a calibrated surface: the derived 1Y quotes differ by term in level
+  (37bp to 90bp) and in skew. The system party's surface, the only one reading them, is not
+  calibrated by any provision, and the calibrate command needs a login this run did not have.
+- Met: the arithmetic is pure functions, and the tests assert the constraints on constructed
+  smiles and cubes.

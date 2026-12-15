@@ -47,7 +47,7 @@ insert into ores_marketdata_market_series_tbl (
 )
 select x.id, ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'physical', x.uri, x.provider, x.kind, x.blueprint, x.blueprint_version,
+       'volatility', 'risk_neutral', x.uri, x.provider, x.kind, x.blueprint, x.blueprint_version,
        current_user, current_user, 'system.initial_load', x.commentary
 from (values
     ('0c6e6a0e-6a39-4f2b-9d5e-3b7f0c1a2d41'::uuid, 'bloomberg', 'OBSERVED',

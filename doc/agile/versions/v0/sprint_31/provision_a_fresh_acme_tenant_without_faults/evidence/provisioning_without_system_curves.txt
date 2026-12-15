@@ -1,0 +1,36 @@
+# Acme provisioning on a fresh database, branch feature/stop-publishing-system-curves-at-provisioning,
+# 2026-12-15 22:17, after removing publish_system_curves. Lines filtered from the shell transcript of
+# how_do_i_provision_the_system_with_acme_corporation_holding_group.ores: terms, step outcomes, summaries,
+# and the manual valuation books booked.
+
+  Accepted the terms of 16 of 16 provider(s).
+  [1/2] system_provision: completed
+  [2/2] start_tenant_setup: completed
+✓ All 2 step(s) completed.
+  [1/17] start_auto_approval: completed
+  [2/17] publish_bundle: completed
+  [3/17] build_calendars: completed
+  [4/17] import_lei_hierarchy: completed
+  [5/17] provision_party: completed
+  [9/17] subscribe_market_data: completed
+  [11/17] give_party_surface_blueprints: completed
+  [6/17] load_staff: completed
+  [7/17] set_staff_passwords: completed
+  [8/17] attach_photos: completed
+  [14/17] schedule_reports: completed
+  [10/17] publish_party_curves: completed
+  [15/17] generate_trades: completed
+      info: ACME ACCOUK bonds for ACME Corporation UK plc, book Liquidity Buffer Bonds Manual Valuation: 2 written, 0 present, of 2, booked CallableBond 1, ConvertibleBond 1, left out Bond (the party's market data values Bond trades, so they belong in a book the engine values), BondOption (the party's market data values BondOption trades, so they belong in a book the engine values), ForwardBond (the party's market data values ForwardBond trades, so they belong in a book the engine values), BondFuture (the party's market data values BondFuture trades, so they belong in a book the engine values), BondRepo (the party's market data values BondRepo trades, so they belong in a book the engine values), BondTRS (the party's market data values BondTRS trades, so they belong in a book the engine values), BondPosition (the party's market data values BondPosition trades, so they belong in a book the engine values), Ascot (the book's approval matrix does not permit the product type), BondFutureOption (the party's market data values BondFutureOption trades, so they belong in a book the engine values)
+      info: ACME ACCOUK inflation for ACME Corporation UK plc, book GBP Inflation Swaps Manual Valuation: 1 written, 0 present, of 1, booked InflationSwap 1
+      info: ACME ACCOUK scripted for ACME Corporation UK plc, book Cross Asset Solutions Manual Valuation: 4 written, 0 present, of 4, booked ScriptedTrade 1, DoubleDigitalOption 1, PerformanceOption_01 1, Autocallable_01 1, left out EuropeanOptionBarrier (the book's approval matrix does not permit the product type)
+      info: ACME ACCOUK equity for ACME Corporation UK plc, book GBP Equity Derivatives Manual Valuation: 31 written, 0 present, of 31, booked EquityAccumulator 1, EquityAsianOption 1, EquityBarrierOption 1, EquityCliquetOption 1, EquityDigitalOption 1, EquityDoubleBarrierOption 1, EquityEuropeanBarrierOption 1, EquityForward 1, EquityOption 1, EquityOptionPosition 1, EquityPosition 2, EquitySwap 1, EquityTaRF 1, EquityTouchOption 1, EquityVarianceSwap 1, EquityWorstOfBasketSwap 1, TotalReturnSwap 1, EquityOutperformanceOption 1, EquityBasketOption 1, EquityRainbowOption 1, EquityBestEntryOption 1, EquityStrikeResettableOption 1, EquityWindowBarrierOption 1, EquityGenericBarrierOption 1, EquityBasketVarianceSwap 1, EquityPairwiseVarianceSwap 1, EquityForwardVolatilityAgreement 1, EquityFutureOption 1, EquityDoubleTouchOption 1, EquityAutoDeltaHedgedOption 1, left out CompositeTrade (the book's approval matrix does not permit the product type), ContractForDifference (the book's approval matrix does not permit the product type), CashPosition (the book's approval matrix does not permit the product type)
+      info: ACME ACCOUK commodity for ACME Corporation UK plc, book USD Commodity Derivatives Manual Valuation: 24 written, 0 present, of 24, booked CommodityForward 1, IntradayPowerForward 1, CommodityForwardVolatilityAgreement 1, CommodityOption 1, CommodityDigitalOption 1, CommodityAsianOption 1, CommodityStrikeResettableOption 1, CommodityPosition 1, CommodityAveragePriceOption 1, CommodityDigitalAveragePriceOption 1, CommodityOptionStrip 1, CommodityGenericBarrierOption 1, CommodityWindowBarrierOption 1, CommodityAccumulator 1, CommodityTaRF 1, CommoditySpreadOption 1, CommodityVarianceSwap 1, CommodityBasketVarianceSwap 1, CommoditySwap 1, CommodityWorstOfBasketSwap 1, CommoditySwaption 1, CommodityBasketOption 1, CommodityRainbowOption 1, CommodityBestEntryOption 1
+      info: ACME ACCOUK credit for ACME Corporation UK plc, book IG CDS EMEA Manual Valuation: 7 written, 0 present, of 7, booked CreditDefaultSwap 1, IndexCreditDefaultSwap 1, IndexCreditDefaultSwapOption 1, CreditLinkedSwap 1, SyntheticCDO 1, CreditDefaultSwapOption 1, CBO 1, left out RiskParticipationAgreement (the book's approval matrix does not permit the product type)
+      info: ACME ACCOUS bonds for ACME Corporation US Inc, book Liquidity Buffer Bonds Manual Valuation: 2 written, 0 present, of 2, booked CallableBond 1, ConvertibleBond 1, left out Bond (the party's market data values Bond trades, so they belong in a book the engine values), BondOption (the party's market data values BondOption trades, so they belong in a book the engine values), ForwardBond (the party's market data values ForwardBond trades, so they belong in a book the engine values), BondFuture (the party's market data values BondFuture trades, so they belong in a book the engine values), BondRepo (the party's market data values BondRepo trades, so they belong in a book the engine values), BondTRS (the party's market data values BondTRS trades, so they belong in a book the engine values), BondPosition (the party's market data values BondPosition trades, so they belong in a book the engine values), Ascot (the book's approval matrix does not permit the product type), BondFutureOption (the party's market data values BondFutureOption trades, so they belong in a book the engine values)
+      info: ACME ACCOHK bonds for ACME Corporation HK Ltd, book Liquidity Buffer Bonds Manual Valuation: 2 written, 0 present, of 2, booked CallableBond 1, ConvertibleBond 1, left out Bond (the party's market data values Bond trades, so they belong in a book the engine values), BondOption (the party's market data values BondOption trades, so they belong in a book the engine values), ForwardBond (the party's market data values ForwardBond trades, so they belong in a book the engine values), BondFuture (the party's market data values BondFuture trades, so they belong in a book the engine values), BondRepo (the party's market data values BondRepo trades, so they belong in a book the engine values), BondTRS (the party's market data values BondTRS trades, so they belong in a book the engine values), BondPosition (the party's market data values BondPosition trades, so they belong in a book the engine values), Ascot (the book's approval matrix does not permit the product type), BondFutureOption (the party's market data values BondFutureOption trades, so they belong in a book the engine values)
+  [12/17] publish_party_forwards: completed
+  [13/17] publish_party_surfaces: completed
+  [16/17] end_auto_approval: completed
+  [17/17] complete_provisioning: completed
+✓ All 17 step(s) completed.
+Script complete: 6 commands executed.

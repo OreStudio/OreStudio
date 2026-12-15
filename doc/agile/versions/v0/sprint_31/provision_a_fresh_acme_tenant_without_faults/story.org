@@ -23,9 +23,9 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | On a fresh Acme provisioning all 17 tenant steps complete with no warning. The system curves step and the refdata start window remain. |
+| Now           | On a fresh Acme provisioning the system run and all 17 tenant steps complete with no warning. The refdata start window remains. |
 | Waiting on    | Nothing. |
-| Next          | Quote the system curves before a tenant subscribes, then start refdata within its start window. |
+| Next          | Start refdata within its start window, then recheck a report run's market data export. |
 | Last touched  | 2026-12-15                               |
 
 * Acceptance
@@ -44,10 +44,16 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:2CC9A815-8FDB-4650-AC2A-9C72EFF8210C][Copy a staff photo into the tenant]] | DONE | 2026-12-06 | 2026-12-06 | ensure_image read the tenant's and the system tenant's images by code, took the system template for the tenant's own copy and answered its id, so the first Acme staff account refused it and attach_photos left 73 of 74 staff without a picture. |
 | [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] | DONE | 2026-12-06 | 2026-12-07 | give_party_surface_blueprints gives none of the 140 FX blueprints, because the derived FX vol source leaves out every pair: a fresh store holds three or four days of the highest-ranked publisher's fixings and the derivation needs at least four returns. The history snapshot of PR 5453 supplies the days. |
 | [[id:7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C][Send adapter demand before recording usage]] | DONE | 2026-12-15 | 2026-12-15 | The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed. |
-| [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Quote the system curves before a tenant subscribes]] | BACKLOG | | | publish_system_curves waits 120s for quotes that ice and tradeweb send only once a tenant party subscribes, because the system party subscribes to bloomberg alone, so a fresh provisioning defers all 64 system curves. |
+| [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Stop publishing system curves at provisioning]] | DONE | 2026-12-15 | 2026-12-15 | The system run's publish_system_curves step waits 120s for quotes the system party no longer takes, since the system tenant stopped building a market on 2026-12-09, so every fresh provisioning ends the step with warnings for all 64 curves. Remove the step. |
 | [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | BACKLOG | | | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
 
 * Decisions
+
+- *The system tenant publishes no curve.* Decided on 2026-12-15. The system
+  party takes no vendor quote since [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]],
+  and its curve configurations are blueprints a party copies. A provisioning
+  warning about system curves is fixed by removing the step that publishes them,
+  not by giving the system party demand.
 
 * Out of scope
 

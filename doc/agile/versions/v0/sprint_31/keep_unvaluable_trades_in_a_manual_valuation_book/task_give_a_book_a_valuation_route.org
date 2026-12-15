@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 1E6DD0B5-5219-4811-83A9-277A15DEED91
+:END:
+#+title: Task: Give a book a valuation route
+#+description: A book says nothing about how it is valued, so a report run sends every risk book to the engine. Add a valuation route lookup, Grid, Manual or None, modelled like the ledger feed type, and give each book one, Grid by default.
+#+type: task
+#+level: s1
+#+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A book states how it is valued. Code that needs to know, the trade generator and the report run, reads one field and does not infer the answer from the book's purpose.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A refdata lookup of valuation routes holds Grid, Manual and None, managed by the system tenant, with a description of each.
+- A book has a valuation route, and a book created without one is Grid.
+- The book's wire form, its ores.http answer and its ores.web page show the route.
+- The width check of the book table passes, or the owner approves its new ceiling.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

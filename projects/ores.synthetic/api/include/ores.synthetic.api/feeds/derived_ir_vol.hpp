@@ -49,8 +49,8 @@ namespace ores::synthetic::feed {
  *
  * The strike axis is the smile's own: a standardised distance from the money, in units of the
  * risk-neutral ATM. The level at the money is that ATM, and a wing is the kind's normal SABR smile
- * placed on it at a round distance. A strike named in money would need a forward, which this source has
- * no business stating: the calibration task reads these quotes and fits its own strikes.
+ * placed on it at a round distance. A strike named in money would need a forward, which this source
+ * has no business stating: the calibration task reads these quotes and fits its own strikes.
  *
  * A currency's surface is one series, and the expiry, the term and the strike level are the
  * coordinates of its points. The datum grammar states which fields identify a series and which

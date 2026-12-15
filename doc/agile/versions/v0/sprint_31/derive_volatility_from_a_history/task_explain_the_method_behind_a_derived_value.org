@@ -115,6 +115,12 @@ via its "Verifies task" field.
 | 1 | Local: the generated entity has 16 fields, over the ceiling of 15 | derivation_method_note_entity.hpp | Declined | Ratchet warning only, exit 0. The four note texts are the point of the row; an exception needs the owner as approver. |
 | 2 | Local: the many-row save route the template generates assumes a one-field key and does not compile for a two-part key | ores.cpp.http-route.web_records_implementation | Worked around | The note is read-only on screens, so the model takes the single-row write. The template gap is recorded under Notes. |
 | 3 | Local: the published set pages pass version 0, not the set's own stamp | Published*Page.tsx | Accepted as is | A set stamps its blueprint's version, which a config-versioned kind's note at 0 explains; the curve and surface replies carry no config version. |
+| 4 | PR 5674 review: the guard runs on insert only | market_series insert trigger | Declined | A series is bitemporal: a new version is an insert, which the trigger checks and which closes the old row. The table has no update trigger and no write updates the stamp in place. |
+| 5 | PR 5674 review: a database migrated with unnoted series is not re-validated | refdata_derivation_method_note_validate_fn_create.sql | Declined | Environments are recreated, not migrated. The pgTAP test checks that every series the seed holds has a note. |
+| 6 | PR 5674 review: a row that fails the schema is dropped and reads as a missing note | MethodNote.tsx | Accepted | The read now fails, so a mismatch shows as an unread note rather than a missing one. |
+| 7 | PR 5674 review: record the plan for the 16-field entity | derivation_method_note_entity.hpp | Declined | Recorded in row 1; an exception needs the owner as approver. |
+| 8 | PR 5674 review: the site address is a literal | MethodNote.tsx | Declined | The web has no build-time configuration for it, and the published site is this project's own. A fork changes one constant. |
+| 9 | PR 5674 review: pin the version-0 fallback in a render test | methodNote.test.tsx | Accepted | Added: a curve bootstrap at config version 12 shows its note at 0. |
 
 * Result
 

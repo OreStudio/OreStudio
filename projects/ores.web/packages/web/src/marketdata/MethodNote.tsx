@@ -65,11 +65,12 @@ export function pageAddress(path: string): string {
     return SITE + path.replace(/\.org$/, '.html');
 }
 
+/**
+ * A row this screen cannot read is a disagreement between the screen and the
+ * server, so the read fails rather than showing the value as one with no note.
+ */
 function parseNotes(rows: readonly RecordRow[]): readonly MethodNoteRow[] {
-    return rows.flatMap((row) => {
-        const note = noteSchema.safeParse(row);
-        return note.success ? [note.data] : [];
-    });
+    return rows.map((row) => noteSchema.parse(row));
 }
 
 /**
@@ -89,8 +90,7 @@ export function MethodNote({
     const derived = kind !== '' && kind !== 'OBSERVED';
     const notes = useQuery({
         queryKey: ['records', 'derivation-method-notes'],
-        queryFn: () => api.records('derivation-method-notes'),
-        select: parseNotes,
+        queryFn: async () => parseNotes(await api.records('derivation-method-notes')),
         enabled: derived,
     });
     if (!derived) {

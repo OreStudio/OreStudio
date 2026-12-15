@@ -44,10 +44,7 @@ const NOTES: readonly MethodNoteRow[] = [
 
 function render(kind: string, version: number): string {
     const client = new QueryClient();
-    client.setQueryData(
-        ['records', 'derivation-method-notes'],
-        NOTES.map((row) => ({ ...row, version: 1 })),
-    );
+    client.setQueryData(['records', 'derivation-method-notes'], NOTES);
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
@@ -84,6 +81,10 @@ describe('the note beside a derived value', () => {
         expect(html).toContain('Swaption v4 starts');
         expect(html).not.toContain('Swaption v5');
         expect(html).toContain('doc/knowledge/domain/a_method.html');
+    });
+
+    it('shows the config-wide note for any version of a config-versioned kind', () => {
+        expect(render('IR_CURVE_BOOTSTRAP', 12)).toContain('Bootstrap does not fit');
     });
 
     it('says so when no note explains the value', () => {

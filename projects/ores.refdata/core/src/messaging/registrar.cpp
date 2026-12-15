@@ -346,6 +346,8 @@
 #include "ores.refdata.core/messaging/deposit_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/derivation_kind_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/derivation_kind_registrar.hpp"
+#include "ores.refdata.core/messaging/derivation_method_note_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/derivation_method_note_registrar.hpp"
 #include "ores.refdata.core/messaging/diary_entry_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/entity_classification_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/equity_curve_config_history_provider_registrar.hpp"
@@ -629,6 +631,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_calendar_exception_handlers(nats, ctx, verifier));
     append(register_calendar_rule_handlers(nats, ctx, verifier));
     append(register_derivation_kind_handlers(nats, ctx, verifier));
+    append(register_derivation_method_note_handlers(nats, ctx, verifier));
     append(register_producer_kind_handlers(nats, ctx, verifier));
     append(register_source_kind_handlers(nats, ctx, verifier));
     append(register_average_ois_convention_handlers(nats, ctx, verifier));
@@ -882,6 +885,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_csa_history_provider(hist_registry);
         register_csa_eligible_currency_history_provider(hist_registry);
         register_derivation_kind_history_provider(hist_registry);
+        register_derivation_method_note_history_provider(hist_registry);
         register_producer_kind_history_provider(hist_registry);
         register_source_kind_history_provider(hist_registry);
         register_instrument_code_history_provider(hist_registry);

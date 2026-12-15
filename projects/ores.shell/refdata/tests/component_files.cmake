@@ -149,6 +149,7 @@ set(files
     "default_curve_yield_reinterpretation_commands_tests.cpp"
     "deposit_convention_commands_tests.cpp"
     "derivation_kind_commands_tests.cpp"
+    "derivation_method_note_commands_tests.cpp"
     "diary_entry_type_commands_tests.cpp"
     "entity_classification_commands_tests.cpp"
     "equity_curve_config_commands_tests.cpp"

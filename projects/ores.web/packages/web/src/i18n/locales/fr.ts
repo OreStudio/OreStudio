@@ -7750,6 +7750,17 @@ const fr: SourceCatalogue = {
             unread: "Les sources de cette série n'ont pas été lues.",
             points: { one: 'Lue par {count} point', other: 'Lue par {count} points' },
         },
+        methodNote: {
+            title: 'Comment cette valeur a été faite',
+            loading: 'Lecture de la note de méthode…',
+            unread: "La note de méthode n'a pas été lue.",
+            missing: "Aucune note n'explique {kind} à la version {version}.",
+            assumptions: 'Hypothèses',
+            initialisation: 'Initialisation',
+            fits: 'À utiliser pour',
+            doesNotFit: 'Ne pas s’y fier pour',
+            method: 'Lire la méthode',
+        },
         notSetUp: {
             title: 'Non configuré',
             lead: "Les objets jamais construits parce que la partie ne détient aucune donnée d'entrée pour eux. Ce ne sont pas des défauts : une partie ne traite pas toutes les paires. Chaque ligne est une donnée manquante et les objets qu'elle bloque.",

@@ -50,6 +50,7 @@ import {
     useProducedObject,
 } from './objectTabs.js';
 import { methodOf } from './derivationKind.js';
+import { MethodNote } from './MethodNote.js';
 import { PersonCell } from '../access/PersonRef.js';
 import {
     DEFAULT_OVERLAY_SETS,
@@ -331,6 +332,9 @@ function DetailsTab({
                     </Fact>
                 </dl>
             </section>
+
+            {/* A curve set stamps its blueprint's version, which the kind's note at 0 explains. */}
+            <MethodNote kind={record.derivation.kind} version={0} />
 
             <section className="rounded-md border border-line p-4">
                 <h2 className="mb-3 text-xs font-semibold tracking-wide uppercase">

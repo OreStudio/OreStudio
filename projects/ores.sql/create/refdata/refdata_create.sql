@@ -162,6 +162,7 @@
 -- Derivation kinds, producer kinds and series subclass codes: before
 -- marketdata's market_series (FK via validation function).
 \ir ./refdata_derivation_kinds_create.sql
+\ir ./refdata_derivation_method_notes_create.sql
 \ir ./refdata_producer_kinds_create.sql
 \ir ./refdata_source_kinds_create.sql
 \ir ./refdata_producer_kinds_notify_trigger_create.sql
@@ -200,6 +201,8 @@
 \ir ./refdata_ir_vol_surface_blueprints_create.sql
 \ir ./refdata_ir_vol_surface_blueprints_notify_trigger_create.sql
 \ir ./refdata_derivation_kinds_notify_trigger_create.sql
+\ir ./refdata_derivation_method_notes_notify_trigger_create.sql
+\ir ./refdata_derivation_method_note_validate_fn_create.sql
 
 -- Party and counterparty tables
 \ir ./refdata_parties_create.sql

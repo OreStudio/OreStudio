@@ -3856,6 +3856,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.derivation_method_notes.list': {
+        asOf: true,
+        filter: [],
+        rows: ['notes'],
+    },
+    'refdata.v1.derivation_method_notes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.diary_entry_types.list': {
         asOf: true,
         filter: ['code_one_of'],

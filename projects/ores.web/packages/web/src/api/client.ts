@@ -6800,6 +6800,7 @@ const fixingSeriesSchema = z.object({
             provider_code: z.string(),
             version: z.number(),
             derivation_kind: z.string().default('OBSERVED'),
+            derivation_config_version: z.int().default(0),
         })
         .nullable(),
     publisher: z.object({ code: z.string(), name: z.string() }).nullable().optional(),

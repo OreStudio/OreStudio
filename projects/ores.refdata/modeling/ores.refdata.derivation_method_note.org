@@ -1,0 +1,235 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 9C3E7A51-2B84-4D6F-8E19-5A0C7F3B2D64
+:ores.cpp.http-route.web_records_header.enabled: true
+:ores.cpp.http-route.web_records_implementation.enabled: true
+:ores.cpp.http-route.web_records_tests.enabled: true
+:END:
+#+title: ores.refdata.derivation_method_note
+#+description: Codegen entity model for the refdata derivation_method_note table: the note a person reads beside a derived value, stating how the method made it and what it cannot be trusted for, keyed by derivation kind and version.
+#+type: ores.codegen.entity
+#+web_resource: derivation-method-notes
+#+web_area: refdata
+#+web_read_only_because: A note is versioned with the method that writes the values it explains, so it is seeded with the method and never edited on a screen.
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+entity_singular: derivation_method_note
+#+entity_plural: derivation_method_notes
+#+entity_title: Derivation Method Note
+#+brief: How a derivation method made a value, and what the value cannot be trusted for.
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+The human half of the stamp a derived =market_series= carries. A series states
+its =derivation_kind= and =derivation_config_version=; the note for that pair
+states, in a few sentences, the assumptions the method rests on, what it fits,
+what it does not fit, and how the generated market data it reads was
+initialised, and it names the knowledge page that owns the method.
+
+The version means what the series' =derivation_config_version= means for the
+kind. For a kind whose configuration is the method itself, such as
+=IR_VOL_DERIVATION=, it is the method's version, and a note is written for each
+version a value can carry. For a kind whose configuration is a blueprint or a
+curve config, such as =IR_VOL_SURFACE_CALIBRATION=, the stamped version is the
+config's, which says nothing about the method, so the note is written once at
+version 0 and stands for every config version of the kind.
+
+A derived series whose kind and version have no note is refused at write, so no
+value exists whose limits nobody can read. =OBSERVED= is not a derivation and
+needs no note. Managed by the system tenant, like other refdata code tables.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: refdata
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** derivation_kind
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:is_text:     true
+:primary_key: true
+:no_generator_suffix: true
+:END:
+
+The derivation kind the note explains, a code of the derivation kind table.
+
+#+begin_src cpp :name generator
+std::string("IR_VOL_DERIVATION")
+#+end_src
+
+** method_version
+:PROPERTIES:
+:type:        integer
+:cpp_type:    int
+:primary_key: true
+:END:
+
+The version a derived series stamps as its =derivation_config_version=, or 0
+for a note that stands for every version of a kind whose stamped version is a
+config's rather than the method's.
+
+#+begin_src cpp :name generator
+faker::number::integer(1, 1000000)
+#+end_src
+
+** name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The method's name as a page shows it.
+
+#+begin_src cpp :name generator
+std::string(faker::word::adjective()) + " method"
+#+end_src
+
+** assumptions
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the method rests on: the model, the authored numbers and the inputs it
+takes as given.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** fits
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the method's values can be used for.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** does_not_fit
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the method's values cannot be trusted for.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** initialisation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+How the market data the method reads was initialised, so a simulated value's
+limits follow from its start.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** knowledge_page
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The repository path of the knowledge page that owns the method, such as
+=doc/knowledge/architecture/synthetic_generation_of_fixings.org=. The note links
+to it for everything it does not say; the published site keeps the repository's
+paths, so a screen turns the path into the page's address.
+
+#+begin_src cpp :name generator
+std::string("doc/knowledge/architecture/synthetic_generation_of_fixings.org")
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_derivation_method_notes_tbl
+:rls_tenant_isolation: true
+:rls_own_or_system_tenant_rows: true
+:END:
+
+** Extra drops
+
+#+begin_src sql :name body :implements 5E47F108-1350-4540-B3C2-E83DD5379B2D
+drop function if exists ores_refdata_validate_derivation_method_note_fn;
+#+end_src
+
+* Insert trigger
+** Validations
+
+| column             | validation_function                     |
+|--------------------+-----------------------------------------|
+| derivation_kind    | ores_refdata_validate_derivation_kind_fn |
+| change_reason_code | ores_dq_validate_change_reason_fn        |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:       api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: note
+:entity_plural_short:   notes
+:entity_singular_words: derivation method note
+:entity_plural_words:   derivation method notes
+:system_tenant_visible: true
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: n
+:END:
+
+** Table display
+
+| column            | header          |
+|-------------------+-----------------|
+| derivation_kind   | Derivation Kind |
+| method_version    | Method Version  |
+| name              | Name            |
+| modified_by       | Modified By     |
+| version           | Version         |
+
+** Custom repository methods
+
+* See also
+
+- [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] — component group overview.
+- [[id:6FA21D8B-F95A-47BE-BD16-26048798A164][ores.refdata.derivation_kind]] — the kinds a note explains.

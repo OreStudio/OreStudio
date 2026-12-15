@@ -34,6 +34,7 @@ const SERIES: FixingSeries = {
         provider_code: 'ecb',
         version: 1,
         derivation_kind: 'OBSERVED',
+        derivation_config_version: 0,
     },
     publisher: { code: 'ecb', name: 'European Central Bank' },
     values: {

@@ -422,6 +422,9 @@
 \ir ./refdata_series_subclass_codes_drop.sql
 \ir ./refdata_probability_measure_codes_notify_trigger_drop.sql
 \ir ./refdata_probability_measure_codes_drop.sql
+\ir ./refdata_derivation_method_note_validate_fn_drop.sql
+\ir ./refdata_derivation_method_notes_notify_trigger_drop.sql
+\ir ./refdata_derivation_method_notes_drop.sql
 \ir ./refdata_derivation_kinds_notify_trigger_drop.sql
 \ir ./refdata_derivation_kinds_drop.sql
 \ir ./refdata_producer_kinds_notify_trigger_drop.sql

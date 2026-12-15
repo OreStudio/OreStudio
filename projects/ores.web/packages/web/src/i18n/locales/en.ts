@@ -7653,6 +7653,17 @@ export const en: SourceCatalogue = {
             unread: 'The sources of this series were not read.',
             points: { one: 'Read by {count} point', other: 'Read by {count} points' },
         },
+        methodNote: {
+            title: 'How this was made',
+            loading: 'Reading the method note…',
+            unread: 'The method note was not read.',
+            missing: 'No note explains {kind} at version {version}.',
+            assumptions: 'Assumptions',
+            initialisation: 'Initialisation',
+            fits: 'Use it for',
+            doesNotFit: 'Do not trust it for',
+            method: 'Read the method',
+        },
         notSetUp: {
             title: 'Not set up',
             lead: 'Objects that were never built because the party holds no input for them. They are not faults: a party does not trade every pair. Each line is one missing input and the objects it stops.',

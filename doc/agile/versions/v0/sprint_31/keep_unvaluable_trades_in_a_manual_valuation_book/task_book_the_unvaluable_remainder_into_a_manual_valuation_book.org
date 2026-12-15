@@ -8,7 +8,7 @@
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
 #+branch: feature/book-the-unvaluable-remainder-into-a-manual-valuation-book
-#+pr:
+#+pr: 5668
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -86,7 +86,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5668][#5668]] | [synthetic,seeder,sql] Book the unvaluable remainder into a manual valuation book |
 
 * Review
 

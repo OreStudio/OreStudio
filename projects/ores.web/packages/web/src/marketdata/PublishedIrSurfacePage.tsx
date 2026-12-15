@@ -44,6 +44,7 @@ import {
 import { CubeReading, LadderReading, SkewReading, SurfaceReading } from './IrReadings.js';
 import { cubeOf } from './irSurfacePlot.js';
 import { marksOf } from './cellMarks.js';
+import { MethodNote } from './MethodNote.js';
 
 /**
  * One published interest rate surface, read four ways.
@@ -152,6 +153,8 @@ export function PublishedIrSurfacePage(): ReactNode {
             {tab === DASHBOARD_TAB && <DashboardTab found={object} />}
             {tab === BUILDING_TAB && <BuildingTab found={object} />}
             {tab === MADE_FROM_TAB && <MadeFromTab found={object} />}
+            {/* A surface set stamps its blueprint's version, which the kind's note at 0 explains. */}
+            {tab === 'details' && <MethodNote kind="IR_VOL_SURFACE_CALIBRATION" version={0} />}
             {tab === 'details' && (
                 <section className="card space-y-3 p-6">
                     <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">

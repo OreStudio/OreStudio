@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 229
+Tables: 230
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -4760,6 +4760,49 @@ package "refdata" #FFF3E0 {
     letting any published point answer "was this observed or computed, and
     by what" without guessing from the source string. Managed by the
     system tenant, like other refdata code tables.
+    end note
+
+    entity ores_refdata_derivation_method_notes_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * derivation_kind : text <<PK>>
+        * method_version : integer <<PK>>
+        --
+        * version : integer
+        * name : text
+        * assumptions : text
+        * fits : text
+        * does_not_fit : text
+        * initialisation : text
+        * knowledge_page : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_derivation_method_notes_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Derivation Method Note Table
+    The human half of the stamp a derived market_series carries. A series states
+    its derivation_kind and derivation_config_version; the note for that pair
+    states, in a few sentences, the assumptions the method rests on, what it fits,
+    what it does not fit, and how the generated market data it reads was
+    initialised, and it names the knowledge page that owns the method.
+    The version means what the series' derivation_config_version means for the
+    kind. For a kind whose configuration is the method itself, such as
+    IR_VOL_DERIVATION, it is the method's version, and a note is written for each
+    version a value can carry. For a kind whose configuration is a blueprint or a
+    curve config, such as IR_VOL_SURFACE_CALIBRATION, the stamped version is the
+    config's, which says nothing about the method, so the note is written once at
+    version 0 and stands for every config version of the kind.
+    A derived series whose kind and version have no note is refused at write, so no
+    value exists whose limits nobody can read. OBSERVED is not a derivation and
+    needs no note. Managed by the system tenant, like other refdata code tables.
     end note
 
     entity ores_refdata_diary_entry_types_tbl <<temporal>> #C6F0D8 {

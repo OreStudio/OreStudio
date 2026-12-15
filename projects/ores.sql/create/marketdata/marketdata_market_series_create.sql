@@ -121,8 +121,8 @@ begin
     -- Validate provider_code
     NEW.provider_code := ores_marketdata_validate_provider_fn(NEW.tenant_id, NEW.provider_code);
 
-    -- Validate derivation_kind
-    NEW.derivation_kind := ores_refdata_validate_derivation_kind_fn(NEW.tenant_id, NEW.derivation_kind);
+    -- Validate derivation_kind with derivation_config_version
+    NEW.derivation_kind := ores_refdata_validate_noted_derivation_kind_fn(NEW.tenant_id, NEW.derivation_kind, NEW.derivation_config_version);
 
     -- Validate oresmd_uri
     NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);

@@ -295,6 +295,8 @@ set(files
     "deposit_convention_protocol_codec_roundtrip_tests.cpp"
     "derivation_kind_codec_roundtrip_tests.cpp"
     "derivation_kind_protocol_codec_roundtrip_tests.cpp"
+    "derivation_method_note_codec_roundtrip_tests.cpp"
+    "derivation_method_note_protocol_codec_roundtrip_tests.cpp"
     "diary_entry_type_codec_roundtrip_tests.cpp"
     "diary_entry_type_protocol_codec_roundtrip_tests.cpp"
     "domain_currency_tests.cpp"

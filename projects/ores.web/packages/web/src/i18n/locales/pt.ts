@@ -7693,6 +7693,17 @@ const pt: SourceCatalogue = {
             unread: 'As fontes desta série não foram lidas.',
             points: { one: 'Lida por {count} ponto', other: 'Lida por {count} pontos' },
         },
+        methodNote: {
+            title: 'Como este valor foi feito',
+            loading: 'A ler a nota de método…',
+            unread: 'A nota de método não foi lida.',
+            missing: 'Nenhuma nota explica {kind} na versão {version}.',
+            assumptions: 'Pressupostos',
+            initialisation: 'Inicialização',
+            fits: 'Usar para',
+            doesNotFit: 'Não confiar para',
+            method: 'Ler o método',
+        },
         notSetUp: {
             title: 'Não configurado',
             lead: 'Os objetos que nunca foram construídos porque a parte não detém nenhum dado de entrada para eles. Não são falhas: uma parte não negoceia todos os pares. Cada linha é um dado em falta e os objetos que ele bloqueia.',

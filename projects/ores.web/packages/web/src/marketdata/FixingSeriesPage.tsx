@@ -48,6 +48,7 @@ import {
 } from '../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
+import { MethodNote } from './MethodNote.js';
 import { SeriesGenerator } from './seriesGenerator.js';
 import { SeriesSources } from './seriesSources.js';
 
@@ -370,6 +371,10 @@ export function FixingSeriesPage(): ReactNode {
                         )}
                     </section>
                     <StateDay uri={uri} />
+                    <MethodNote
+                        kind={data.series.derivation_kind}
+                        version={data.series.derivation_config_version}
+                    />
                     <SeriesSources
                         sources={data.sources}
                         asOf={data.sources_as_of}

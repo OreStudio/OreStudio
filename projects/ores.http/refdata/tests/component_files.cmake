@@ -84,6 +84,7 @@ set(files
     "day_count_fraction_type_classification_routes_tests.cpp"
     "day_counter_classification_routes_tests.cpp"
     "derivation_kind_classification_routes_tests.cpp"
+    "derivation_method_note_web_routes_tests.cpp"
     "diary_entry_type_classification_routes_tests.cpp"
     "floating_index_type_classification_routes_tests.cpp"
     "instrument_code_web_routes_tests.cpp"

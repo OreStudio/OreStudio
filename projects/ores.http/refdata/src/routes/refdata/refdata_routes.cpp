@@ -66,6 +66,7 @@
 #include "ores.http/routes/refdata/currency_routes.hpp"
 #include "ores.http/routes/refdata/currency_web_routes.hpp"
 #include "ores.http/routes/refdata/curve_configuration_screen_routes.hpp"
+#include "ores.http/routes/refdata/derivation_method_note_web_routes.hpp"
 #include "ores.http/routes/refdata/instrument_code_web_routes.hpp"
 #include "ores.http/routes/refdata/ir_curve_bootstrap_config_routes.hpp"
 #include "ores.http/routes/refdata/ir_curve_bootstrap_config_web_routes.hpp"
@@ -115,6 +116,7 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
         calendar_exception_web_routes::catalogue_entry(req),
         calendar_rule_web_routes::catalogue_entry(req),
         counterparty_web_routes::catalogue_entry(req),
+        derivation_method_note_web_routes::catalogue_entry(req),
         country_web_routes::catalogue_entry(req),
         currency_web_routes::catalogue_entry(req),
         currency_calendar_web_routes::catalogue_entry(req),
@@ -235,6 +237,7 @@ void refdata_routes::register_routes(
     // The reference data lookups the synthetic screens read, under /api/synthetic.
     tenor_web_routes::register_routes(router, registry, session);
     instrument_code_web_routes::register_routes(router, registry, session);
+    derivation_method_note_web_routes::register_routes(router, registry, session);
     payment_frequency_web_routes::register_routes(router, registry, session);
 
     // The screens read which resources they may name, and what each states,

@@ -27,8 +27,10 @@ namespace ores::analytics::quant::math {
 
 namespace {
 
-/// A time value below this, per unit of weight, holds too little volatility to solve for.
-constexpr double least_time_value = 1e-14;
+/// A time value below this, per unit of weight, is not quoted: a hundredth of a basis point of
+/// running premium. A cap or floor that far from the money carries too little volatility for a
+/// pricer to strip back from its price, and no market quotes it.
+constexpr double least_time_value = 1e-6;
 /// Where the flat volatility search stops: a bracket narrower than this part of its upper end.
 constexpr double volatility_tolerance = 1e-12;
 constexpr int most_bisections = 200;

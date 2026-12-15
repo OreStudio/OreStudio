@@ -154,6 +154,16 @@ TEST_CASE("a cap with no time value has no flat volatility", "[cap_strip]") {
     CHECK_FALSE(cap_flat_normal_volatility(strip, none, 0.04).has_value());
 }
 
+TEST_CASE("a cap too far from the money to strip is not quoted, and a nearer one is",
+          "[cap_strip]") {
+    const auto strip = strip_of(2.0, 0.25, 0.045);
+    const auto variances = at_volatility(strip, 0.0045);
+    CHECK_FALSE(cap_flat_normal_volatility(strip, variances, 0.01).has_value());
+    const auto nearer = cap_flat_normal_volatility(strip, variances, 0.035);
+    REQUIRE(nearer.has_value());
+    CHECK(*nearer == Catch::Approx(0.0045).epsilon(1e-9));
+}
+
 TEST_CASE("a strip of the wrong length, or a cap of no caplet, is refused", "[cap_strip]") {
     const auto curve = flat_cap_curve(0.04, 5);
     std::vector<caplet_period> wrong(2);

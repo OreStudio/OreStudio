@@ -64,7 +64,7 @@ method note, because the volatility production page does not exist yet.
   the selected cell with physical and risk-neutral side by side, the smile across the ladder, the
   refusals, the co-terminal residuals and a day picker that replays the surface.
 - The vendor comparison and the calibrated surface's residuals move to
-  [[id:4CACB209-FA62-4F98-AA72-39CABF091B54][Compare a derived cube with its vendor and its fit]].
+  [[id:4CACB209-FA62-4F98-AA72-39CABF091B54][Compare a derived cube with its vendors]].
 
 * Measurements
 

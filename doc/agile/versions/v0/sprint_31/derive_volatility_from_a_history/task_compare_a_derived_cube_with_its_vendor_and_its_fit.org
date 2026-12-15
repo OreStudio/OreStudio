@@ -1,13 +1,13 @@
 :PROPERTIES:
 :ID: 4CACB209-FA62-4F98-AA72-39CABF091B54
 :END:
-#+title: Task: Compare a derived cube with its vendor and its fit
+#+title: Task: Compare a derived cube with its vendors
 #+description: Set the derived ATM beside a vendor cube of the same currency, and link the surface calibrated from the derived quotes with its residuals and state.
 #+type: task
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/compare-a-derived-cube-with-its-vendor-and-its-fit
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,35 +20,40 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A person reading a derived swaption cube can set it against a vendor's cube of the same currency,
-and can follow it on to the surface a party calibrated from it, so the construction is checked
-against a market and against the use it was made for.
+A person reading a derived swaption cube can set it against each vendor's cube of the same
+currency, so the construction is checked against a market.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
 
-- Where a vendor cube exists for the currency, the projection view sets the derived risk-neutral ATM
-  beside the vendor's at each expiry and term, and states the difference.
-- The surface calibrated from the derived quotes is linked from the cube, with its fit residual per
-  cell and whether it was published, held back or withdrawn.
-- Split from [[id:2EF20FB4-04E1-4869-AD47-92B0E6D6A75E][Show how a derived quote was projected]], which
-  shows the chain, the grid, the smile, the refusals, the co-terminal residuals and the replay.
+- Where a vendor quotes ATM swaptions of the currency, the projection view sets the derived
+  risk-neutral ATM beside the vendor's at each expiry and term, and states the difference.
+- The surface calibrated from the derived quotes moved to
+  [[id:46EDCBA7-0CA3-42D9-833C-8FA0B10A6C51][Follow a derived cube to the surface fitted from it]].
+- Split from [[id:2EF20FB4-04E1-4869-AD47-92B0E6D6A75E][Show how a derived quote was projected]].
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The vendors' swaption quotes are live ticks, and the quote board already serves the newest quote
+  of each datum on the feeds a session may watch. The panel reads that board, keeps the ATM normal
+  volatilities of the currency that a vendor (not the derived source) quotes, and sets each against
+  the derived risk-neutral ATM of the same cell. No new server read is needed.
+- The vendor and the derived quotes share a unit, a fraction a year: on 2026-12-15 USD 1Y×5Y read
+  0.0089 derived against 0.0110, 0.0111 and 0.0111 from bloomberg, ice and tradeweb.
+- The view states each vendor's mean difference over the cells both quote, lets the grid show the
+  difference to one vendor, and lists every vendor's ATM and difference in the selected cell's
+  chain. A replayed day is not set against the vendors, because the board holds only their newest
+  quotes.
 
 * Measurements
 
@@ -62,7 +67,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | projectionPanel 13 (5 new: vendor reading, signed and mean difference, difference grid, the cell against each vendor, no comparison on a replayed day); marketdata 781 | =npx vitest run packages/web/src/marketdata= | this branch |
+| Typecheck | clean | =npx tsc -b packages/web= | this branch |
+| Data the view reads | USD 1Y×5Y ATM on 2026-12-15: derived 0.0089; bloomberg 0.0110, ice 0.0111, tradeweb 0.0111 | =psql= over the ticks | this branch |
 
 * Notes
 
@@ -87,6 +94,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local: the fit half of the acceptance has nothing to show | task acceptance | Split | The derived blueprint was never calibrated, no web read serves a blueprint's source, and stored cell fits are served only by the calibrate act. Moved to Follow a derived cube to the surface fitted from it. |
+| 2 | Local: the board is read whole to keep one currency's ATM quotes | ProjectionPanel.tsx | Accepted as is | The board is the read the market board already makes; a filtered read would be a new route for one panel. |
+| 3 | Local: the view was not driven in a browser | ProjectionPanel.tsx | Limitation | An authenticated read needs a person's login. The tests render the comparison from a board shaped as the server answers it. |
 
 * Result
+
+Shipped, with the fit split to its own task. The projection view of a derived swaption series now
+sets the derived risk-neutral ATM against each vendor's newest ATM quote of the same currency: each
+vendor's mean difference over the cells both quote, a grid of the difference to the vendor chosen,
+and every vendor's ATM and difference in the selected cell's chain. A replayed day is not compared,
+since the board holds only the vendors' newest quotes.

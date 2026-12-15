@@ -125,7 +125,6 @@ where s.tenant_id = ores_utility_system_tenant_id_fn()
 -- swaption vendor has a provider to wait on. The surface series is the platform's own,
 -- under the surface's tag, and its config is the blueprint that fits it
 -- (refdata_ir_vol_surface_blueprints_populate.sql).
--- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
@@ -162,7 +161,6 @@ where not exists (
       and s.oresmd_uri = x.uri
       and s.provider_code = x.provider);
 
--- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_asset_classes_tbl (
     market_series_id, tenant_id, asset_class_code, version,
     modified_by, performed_by, change_reason_code, change_commentary

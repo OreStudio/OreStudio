@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: A6B0654A-7081-4990-BD43-9B28EA993E9B
+:END:
+#+title: Task: Run a composite's members as child runs
+#+description: A composite run is an instance of kind composite. Its workflow starts one child instance per launched member on the composite's cut, waits for each to finish, and then dispatches the combine step of its group type.
+#+type: task
+#+level: s1
+#+filetags: :reporting:composite:workflow:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Register the composite workflow. It starts one child instance per =launch= member on the composite's cut with the member's engine pin, defers each step until its child finishes, reads the newest finished run of each =latest= member, and then runs the combine step of its group type.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A composite run creates one child instance per launched member, with the composite's cut and the member's role and pin.
+- The member step completes when its child reaches a final state, through a link like =workflow_batch_link=, and fails the composite, naming the child, when its child fails or is abandoned.
+- The combine step reads every member step and dispatches on the group type.
+- A child run is an ordinary report instance, and its own results, errors and history read as they do today.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

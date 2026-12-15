@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 9BDC5CDA-02BD-4354-9745-1B4FBDDE0B31
+:END:
+#+title: Overlay a slow report's newest run on a fast report
+#+description: A composite of type overlay starts a fast report and reads the newest finished run of a slow report, such as scripted trades with many simulations, within a maximum age, and adds the two by key with the age of each part stated.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:composite:scheduling:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A composite report of type =overlay= starts a fast report, reads the newest finished run of a slow report within a maximum age, and adds the two by key. The slow report values the trades that take long to value, such as scripted trades with many simulations, every 30 minutes; the fast one values the rest more often. The composite states the age of each part.
+
+* Why
+
+Some trades cannot be valued at the frequency the rest of the book needs. The composite of [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] holds the =latest= mode for this case, and this capture is the group type that uses it.
+
+* References
+
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]]
+
+* See also
+
+- [[id:9BB77286-3F53-45C3-9975-1779F57180ED][Partition a report across two engines and add the parts]]

@@ -8,7 +8,7 @@
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/explain-the-method-behind-a-derived-value
-#+pr:
+#+pr: 5674
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -106,7 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5674][#5674]] | [refdata] Explain the method behind every derived value |
 
 * Review
 

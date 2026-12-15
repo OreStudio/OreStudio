@@ -48,6 +48,7 @@ export interface CapFloorVolSurfaceFeedWrite {
     decay: number;
     sensitivity: number;
     index_tenor: string;
+    rate_computation_period: string;
     maturities: string;
     strikes: string;
     curve_name: string;

@@ -99,7 +99,8 @@ struct cap_floor_market final {
 class ORES_SYNTHETIC_API_EXPORT cap_floor_vol_surface_emitter final {
 public:
     /**
-     * @brief A surface of these maturities and strikes on an index of @p index_years.
+     * @brief A surface of these maturities and strikes on an index of @p index_years, whose
+     * caplets set their rates as @p rate says.
      *
      * Refuses an index that is not positive and finite, no maturity, a maturity that holds no
      * caplet or is named twice, no strike or one named twice, a strike rate that is not finite,
@@ -109,6 +110,7 @@ public:
     make(std::vector<cap_maturity> maturities,
          std::vector<cap_strike> strikes,
          double index_years,
+         ores::analytics::quant::math::caplet_rate rate,
          std::vector<latent_contributor_spec> contributors);
 
     /**
@@ -200,6 +202,8 @@ private:
     std::vector<cap_maturity> maturities_;
     std::vector<cap_strike> strikes_;
     double index_years_ = 0.0;
+    ores::analytics::quant::math::caplet_rate rate_ =
+        ores::analytics::quant::math::caplet_rate::term;
     std::vector<std::vector<ores::analytics::quant::math::caplet_period>> strips_;
     std::vector<double> variances_;
     std::vector<double> forwards_;

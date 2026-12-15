@@ -27,9 +27,10 @@
  * A synthetic cap and floor volatility surface of one index, such as USD-LIBOR-1M. It has no
  * state of its own: it shares the state of the swaption surface that follows the curve
  * curve_name names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the
- * curve's law at the index's tenor. Each cap of maturities is a strip of caplets on the index,
- * projected and discounted on the curve index_curve_name names, and is quoted at each strike of
- * strikes as one flat normal volatility. The surface is quoted by the vendors whose
+ * curve's law at the caplet's period. Each cap of maturities is a strip of caplets of
+ * rate_computation_period on the index, projected and discounted on the curve
+ * index_curve_name names, and is quoted at each strike of strikes as one flat normal
+ * volatility. The surface is quoted by the vendors whose
  * cap_floor_vol_view rows name it.
  */
 
@@ -52,6 +53,7 @@ create table if not exists "ores_synthetic_cap_floor_vol_surface_feeds_tbl" (
     "decay" double precision not null default 1.0,
     "sensitivity" double precision not null default 1.0,
     "index_tenor" text not null,
+    "rate_computation_period" text not null,
     "maturities" text not null,
     "strikes" text not null,
     "curve_name" text not null,
@@ -79,6 +81,7 @@ create table if not exists "ores_synthetic_cap_floor_vol_surface_feeds_tbl" (
     check ("sensitivity" > 0 and "sensitivity" < 'Infinity'),
     check ("index_name" <> ''),
     check ("index_tenor" ~ '^[0-9]+[DWMY]$'),
+    check ("rate_computation_period" ~ '^[0-9]+[WMY]$'),
     check ("maturities" <> ''),
     check ("strikes" <> ''),
     check ("curve_name" like 'synthetic.%'),

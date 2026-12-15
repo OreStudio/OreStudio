@@ -56,6 +56,7 @@ render_cap_floor_vol_surface_feed_fields(const domain::cap_floor_vol_surface_fee
     fields.push_back({.name = "Decay", .value = std::to_string(v.decay)});
     fields.push_back({.name = "Sensitivity", .value = std::to_string(v.sensitivity)});
     fields.push_back({.name = "Index Tenor", .value = v.index_tenor});
+    fields.push_back({.name = "Rate Computation Period", .value = v.rate_computation_period});
     fields.push_back({.name = "Maturities", .value = v.maturities});
     fields.push_back({.name = "Strikes", .value = v.strikes});
     fields.push_back({.name = "Curve Name", .value = v.curve_name});

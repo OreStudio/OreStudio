@@ -26,11 +26,11 @@ A book states how it is valued. Code that needs to know, the trade generator and
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -72,7 +72,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web unit tests | 3402 tests in 269 files pass | =npm run test= in =projects/ores.web/packages/web= | 1ba472f28a |
+| BFF unit tests | 1394 tests in 100 files pass | =npm run test= in =projects/ores.web/packages/bff= | 1ba472f28a |
+| refdata API tests | 7295 test cases pass | =ores.refdata.api.tests= | 5246aede2c |
+| HTTP refdata tests | 599 test cases pass | =ores.http.refdata.tests= | 5246aede2c |
+| HTTP trading tests | 32 test cases pass | =ores.http.trading.tests= | 5246aede2c |
+| Shell refdata tests | 3847 test cases pass | =ores.shell.refdata.tests= | 5246aede2c |
+| New ratchet findings | 0 | =compass-ng check --ratchet origin/main= | 7c2ef72849 |
+| pgTAP files failing | 2 of 154, neither touching books | =projects/ores.sql/test/run_tests.sh= | 5246aede2c |
 
 * Notes
 
@@ -97,6 +104,27 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The gate's =format= check names =pick_list_routes.cpp=. | =projects/ores.http/refdata/src/routes/refdata/pick_list_routes.cpp= | Accepted | Formatted with clang-format. |
+| 2 | The wire-protocol catalogue test still counts 28 lists. | =projects/ores.web/packages/wire-protocol/src/classifications.test.ts= | Accepted | Now 29, the valuation route list included. |
+| 3 | The history served-types count reads 91; main already serves 95 and this change adds one. | =projects/ores.http/core/tests/history_routes_tests.cpp= | Accepted | Now 96. The check failed on main before this change. |
+| 4 | The answer corpus lacks the route's members, so the gateway's answers differ from the recorded BFF shapes. | =build/scripts/answer_shapes.json= | Accepted | Added the three members by hand, as an earlier corpus change did; the BFF answers them too. |
+| 5 | Six type widths rise by one. | =compass/checks/wide_types.org= | Asked | The owner approves the rise before merge. |
+| 6 | =misspell-fixer= on the changed files. | (change set) | Clean | Exit 0. |
 
 * Result
+
+A book now has a valuation route, Grid, Manual or None, held as a lookup
+modelled on the ledger feed type. A new book is Grid, both through the model's
+default and through a SQL column default, so an insert that names no route
+still lands. The route travels through the domain, the repository, the HTTP
+book routes, the book change proposals, the inbox approval policy, the shell,
+the classification page and the web book screens, in three languages.
+
+The first database recreate failed on a badge named Manual, which the ledger
+feed type already holds; the route's badge is named "Manual Mark". The pgTAP
+suite then showed that a book insert naming no route was refused, because the
+table column had no default; the model now gives it one.
+
+Six type widths rise by one, with a reason in =compass/checks/wide_types.org=.
+That rise needs the owner's approval before this task's PR merges.
+

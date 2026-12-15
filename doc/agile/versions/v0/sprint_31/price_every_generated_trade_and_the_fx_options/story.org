@@ -37,6 +37,8 @@ Every trade the generated books hold values in the Headline round, and the books
 - A Headline round on a fresh Acme provision fails no trade for a missing fixing, a missing index or a curve that cannot build.
 - An overnight fixing published the next business day is in the store when the end-of-day round runs, or the round projects it, and the choice is written down.
 - The books hold FX options, and each one prices off its party's published FX surface.
+- A Headline round on a fresh Acme provision values every trade the books hold, whatever the cause
+  of a failure.
 
 * Tasks
 

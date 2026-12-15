@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 770462C6-4DEA-5CE2-A273-F494AD4F1502
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the valuation_routes commands from the shell?
+#+description: Every command the valuation_routes submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:valuation_routes:
+
+This file documents the valuation_routes resource at the shell, one section per command. Every command is a subcommand of =valuation_routes=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: B80507A2-7E0C-5708-9093-2DA6B4D88C19
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.list=.
+
+#+name: valuation_routes-list
+#+begin_src ores-shell :tangle valuation_routes-list.ores :exports none
+valuation_routes list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 4C3B5F98-E1AB-5CDF-9C62-4802F6FC542E
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes get <code>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.get=.
+
+#+name: valuation_routes-get
+#+begin_src ores-shell :tangle valuation_routes-get.ores :exports none
+valuation_routes get __none__
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 5D710AD8-8566-5E3B-8403-0E0FAD82E502
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes get-many <code>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.get_many=.
+
+#+name: valuation_routes-get-many
+#+begin_src ores-shell :tangle valuation_routes-get-many.ores :exports none
+valuation_routes get-many __none__
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: B0BB5F86-53B7-5604-88EB-755DE51799A1
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes add <code> <name> <description> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.put=.
+
+#+name: valuation_routes-add
+#+begin_src ores-shell :tangle valuation_routes-add.ores :exports none
+valuation_routes add __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: CAA4D256-4029-5597-BE27-5BC2D4224BC7
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes set <code> <name> <description> <display_order> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.put=.
+
+#+name: valuation_routes-set
+#+begin_src ores-shell :tangle valuation_routes-set.ores :exports none
+valuation_routes set __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: E07DEE7C-833D-560D-BAA8-9C9F8AFE2BAA
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes put-many --count <n> <code> <name> <description> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.put_many=.
+
+#+name: valuation_routes-put-many
+#+begin_src ores-shell :tangle valuation_routes-put-many.ores :exports none
+valuation_routes put-many --count 1 __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 2E1F6A1E-6C76-5B8C-823D-2ABE5498DB5D
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes delete <code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.delete=.
+
+#+name: valuation_routes-delete
+#+begin_src ores-shell :tangle valuation_routes-delete.ores :exports none
+valuation_routes delete __none__ system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: AD44696D-AD82-5EF5-BA4D-CA4D2CC5AAC1
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes delete-many <code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes.delete_many=.
+
+#+name: valuation_routes-delete-many
+#+begin_src ores-shell :tangle valuation_routes-delete-many.ores :exports none
+valuation_routes delete-many __none__ system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 5D3426A0-BC78-5F8A-AEA2-0A632301D002
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes versions <code> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes_versions.list=.
+
+#+name: valuation_routes-versions
+#+begin_src ores-shell :tangle valuation_routes-versions.ores :exports none
+valuation_routes versions __none__ --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 392A12A1-19C2-5EB8-A4ED-AEDDEB02C97B
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+valuation_routes version <code> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.valuation_routes_versions.get=.
+
+#+name: valuation_routes-version
+#+begin_src ores-shell :tangle valuation_routes-version.ores :exports none
+valuation_routes version __none__ --version 1
+#+end_src
+

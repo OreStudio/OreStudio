@@ -110,6 +110,7 @@ constexpr std::string_view history_types[]{
     "ores.refdata.tenor_kind",
     "ores.refdata.tenor_resolution_algorithm",
     "ores.refdata.tenor_unit",
+    "ores.refdata.valuation_route",
     "ores.reporting.cut",
     "ores.reporting.cut_kind",
     "ores.reporting.report_definition",

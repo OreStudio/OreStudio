@@ -65,6 +65,16 @@ an Ibor index rather than an overnight one. The store checks it lies between nou
 the row is written, so it is a column of the record, and it is a parameter of the run beside
 the trade count and the structure count, with no group of its own to join.
 
+The book's types rose by one each on 2026-12-15, by =valuation_route=: =book= to
+twenty-five, =book_entity= to twenty-six, =book_write= to eighteen, =book_change= to
+thirty-one, =book_change_entity= to thirty-two, and the gateway's proposal =change_line=
+to twenty. The route says whether a report run sends the book's trades to the engine,
+values them from an external mark, or leaves them out. The store checks it against the
+valuation routes lookup as the row is written, so it is a column of the record. It is one
+fact about the book, beside the ledger feed type and the book purpose, which are flat
+columns of the same record; a classification group of the three is the alternative this
+rise declines, because it would regroup a record every writer states for one new field.
+
 * Why
 
 A type with many fields usually holds several concepts at once. Grouping the
@@ -131,11 +141,11 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.trading/core/include/ores.trading.core/repository/fx_barrier_option_instrument_entity.hpp | fx_barrier_option_instrument_entity | 32 |
 | projects/ores.trading/core/include/ores.trading.core/repository/fx_worst_of_basket_swap_instrument_entity.hpp | fx_worst_of_basket_swap_instrument_entity | 32 |
 | projects/ores.trading/core/include/ores.trading.core/repository/instrument_schedule_entity.hpp | instrument_schedule_entity | 32 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/book_change_entity.hpp | book_change_entity | 31 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/book_change_entity.hpp | book_change_entity | 32 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/csa_entity.hpp | csa_entity | 31 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/fx_vol_surface_feed.hpp | fx_vol_surface_feed | 34 |
 | projects/ores.trading/api/include/ores.trading.api/domain/instrument_schedule.hpp | instrument_schedule | 31 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/book_change.hpp | book_change | 30 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/book_change.hpp | book_change | 31 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/csa.hpp | csa | 30 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/cap_floor_volatility_config_protocol.hpp | cap_floor_volatility_config_write | 30 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/fx_spot_generation_config_entity.hpp | fx_spot_generation_config_entity | 30 |
@@ -208,7 +218,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | moving_max_yyiis_data | 25 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/curve_global_report.hpp | curve_global_report | 25 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/swaption_volatility_config.hpp | swaption_volatility_config | 25 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/book_entity.hpp | book_entity | 25 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/book_entity.hpp | book_entity | 26 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_correlation_config_entity.hpp | curve_correlation_config_entity | 25 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/inflation_curve_config_entity.hpp | inflation_curve_config_entity | 25 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/report_definition.hpp | report_definition | 25 |
@@ -229,7 +239,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | inflation_cap_floor_volatility | 24 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | swaption_volatility | 24 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | cbotranche | 24 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/book.hpp | book | 24 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/book.hpp | book | 25 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/curve_correlation_config.hpp | curve_correlation_config | 24 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/inflation_curve_config.hpp | inflation_curve_config | 24 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/commodity_future_option_expiry_entity.hpp | commodity_future_option_expiry_entity | 24 |
@@ -395,7 +405,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.compute/api/include/ores.compute.api/messaging/telemetry_protocol.hpp | get_grid_series_response | 19 |
 | projects/ores.compute/core/include/ores.compute.core/repository/result_entity.hpp | result_entity | 19 |
 | projects/ores.http/reporting/include/ores.http/routes/reporting/cut_kind_rows.hpp | kind_row | 19 |
-| projects/ores.http/trading/src/routes/trading/book_routes.cpp | change_line | 19 |
+| projects/ores.http/trading/src/routes/trading/book_routes.cpp | change_line | 20 |
 | projects/ores.iam/api/include/ores.iam.api/domain/account.hpp | account | 19 |
 | projects/ores.iam/core/include/ores.iam.core/repository/account_contact_information_entity.hpp | account_contact_information_entity | 19 |
 | projects/ores.iam/core/include/ores.iam.core/repository/run_grant_entity.hpp | run_grant_entity | 19 |
@@ -547,7 +557,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/fx_volatility_smile.hpp | fx_volatility_smile | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/netting_set.hpp | netting_set | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/swap_convention.hpp | swap_convention | 17 |
-| projects/ores.refdata/api/include/ores.refdata.api/messaging/book_protocol.hpp | book_write | 17 |
+| projects/ores.refdata/api/include/ores.refdata.api/messaging/book_protocol.hpp | book_write | 18 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/curve_global_report_protocol.hpp | curve_global_report_write | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/swaption_volatility_config_protocol.hpp | swaption_volatility_config_write | 17 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/bond_yield_convention_entity.hpp | bond_yield_convention_entity | 17 |

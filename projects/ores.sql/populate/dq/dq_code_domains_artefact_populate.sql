@@ -81,6 +81,7 @@ values
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'business_unit_type', 0, 'Business Unit Type', 'Classification codes for business unit records (branch, business area, cost centre, desk, division).', 62),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'contact_type', 0, 'Contact Type', 'Classification codes for party contact records (billing, legal, operations, settlement).', 63),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'ledger_feed_type', 0, 'Ledger Feed Type', 'Feed automation classification for ledger records (automatic, manual, none).', 64),
+    (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'valuation_route', 0, 'Valuation Route', 'How a book is valued (grid, manual, none).', 77),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'leg_type', 0, 'Leg Type', 'Classification codes for trade leg records (asset swap, CMS, CMS spread, CPI, digital CMS, fixed, floating, OIS, YoY, zero coupon).', 65),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'purpose_type', 0, 'Purpose Type', 'Purpose classification codes for portfolios (client reporting, internal, regulatory, risk).', 66),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'rounding_type', 0, 'Rounding Type', 'Rounding method classification codes for currencies (ceiling, closest, down, floor, up).', 67),

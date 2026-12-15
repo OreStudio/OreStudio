@@ -574,6 +574,7 @@ export const en: SourceCatalogue = {
                 regulatory_book_type: 'Regulatory type',
                 book_purpose_type: 'Purpose',
                 ledger_feed_type: 'Ledger feed',
+                valuation_route: 'Valuation route',
                 is_sweepable: 'Sweepable',
                 rates_centre_code: 'Rates centre',
                 sandbox_id: 'Sandbox',
@@ -4391,6 +4392,7 @@ export const en: SourceCatalogue = {
                 regulatory: 'Regulatory book type',
                 purpose: 'Book purpose',
                 ledgerFeed: 'Ledger feed',
+                valuationRoute: 'Valuation route',
                 sweepable: 'Sweepable',
                 choose: 'Choose a value',
                 closeUnchecked:
@@ -5219,6 +5221,7 @@ export const en: SourceCatalogue = {
                 'book-status': 'Book statuses',
                 'book-purpose-type': 'Book purposes',
                 'ledger-feed-type': 'Ledger feed types',
+                'valuation-route': 'Valuation routes',
                 'regulatory-book-type': 'Regulatory book types',
                 'purpose-type': 'Portfolio purposes',
                 'asset-class-code': 'Asset classes',
@@ -5253,6 +5256,8 @@ export const en: SourceCatalogue = {
                 'book-purpose-type':
                     'The role a book plays: trading, funding, a sweep target and so on.',
                 'ledger-feed-type': "How a book's ledger balance is fed.",
+                'valuation-route':
+                    "How a book's trades are valued: by the engine, from an external mark, or not at all.",
                 'regulatory-book-type':
                     'Whether a book is a trading book or a banking book under FRTB.',
                 'purpose-type': 'What a portfolio is for.',
@@ -5574,6 +5579,7 @@ export const en: SourceCatalogue = {
             book_status: 'Status',
             book_purpose_type: 'Purpose',
             ledger_feed_type: 'Ledger feed',
+            valuation_route: 'Valuation route',
             is_sweepable: 'Sweepable',
             rates_centre_code: 'Rates centre',
             purpose_type: 'Purpose',

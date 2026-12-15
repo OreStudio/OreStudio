@@ -74,10 +74,10 @@ function list(key: string): NonNullable<ReturnType<typeof classificationList>> {
 }
 
 describe('the classification catalogue', () => {
-    it('names 28 lists, each once', () => {
+    it('names 29 lists, each once', () => {
         const keys = CLASSIFICATION_LISTS.map((entry) => entry.key);
-        expect(keys).toHaveLength(28);
-        expect(new Set(keys).size).toBe(28);
+        expect(keys).toHaveLength(29);
+        expect(new Set(keys).size).toBe(29);
     });
 
     it('marks exactly the ORE spellings read-only', () => {

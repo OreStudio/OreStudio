@@ -540,6 +540,13 @@ function ClassificationStep({
                     empty={t('journey.books.classification.choose')}
                     onChange={(value) => state.setField('ledgerFeedType', value)}
                 />
+                <Picker
+                    label={t('journey.books.classification.valuationRoute')}
+                    value={state.fields.valuationRoute}
+                    options={optionsOf(pickLists?.valuationRoutes ?? [])}
+                    empty={t('journey.books.classification.choose')}
+                    onChange={(value) => state.setField('valuationRoute', value)}
+                />
                 <label className="flex items-center gap-2 self-end pb-2 text-sm">
                     <input
                         type="checkbox"

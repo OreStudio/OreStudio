@@ -154,6 +154,7 @@ domain::book book_to_domain(const messaging::book_write& write) {
     v.regulatory_book_type = write.regulatory_book_type;
     v.book_purpose_type = write.book_purpose_type;
     v.ledger_feed_type = write.ledger_feed_type;
+    v.valuation_route = write.valuation_route;
     v.is_sweepable = write.is_sweepable;
     v.restricts_product_types = write.restricts_product_types;
     v.rates_centre_code = write.rates_centre_code;
@@ -192,6 +193,7 @@ std::vector<std::string> book_columns_changed(const std::vector<domain::book>& l
          created || live.front().regulatory_book_type != next.regulatory_book_type);
     note("book_purpose_type", created || live.front().book_purpose_type != next.book_purpose_type);
     note("ledger_feed_type", created || live.front().ledger_feed_type != next.ledger_feed_type);
+    note("valuation_route", created || live.front().valuation_route != next.valuation_route);
     note("is_sweepable", created || live.front().is_sweepable != next.is_sweepable);
     note("restricts_product_types",
          created || live.front().restricts_product_types != next.restricts_product_types);

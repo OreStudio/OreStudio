@@ -153,6 +153,7 @@
 #include "ores.refdata.core/messaging/tenor_resolution_algorithm_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_schedule_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_unit_registrar.hpp"
+#include "ores.refdata.core/messaging/valuation_route_registrar.hpp"
 #include "ores.refdata.core/messaging/zero_convention_registrar.hpp"
 
 // Wired inline rather than through a generated sub-registrar:
@@ -453,6 +454,7 @@
 #include "ores.refdata.core/messaging/tenor_schedule_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_unit_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/trading_account_type_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/valuation_route_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_curve_config_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_curve_config_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_volatility_config_history_provider_registrar.hpp"
@@ -622,6 +624,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_tenor_unit_handlers(nats, ctx, verifier));
     append(register_tenor_resolution_algorithm_handlers(nats, ctx, verifier));
     append(register_tenor_schedule_handlers(nats, ctx, verifier));
+    append(register_valuation_route_handlers(nats, ctx, verifier));
     append(register_zero_convention_handlers(nats, ctx, verifier));
     append(register_calendar_exception_handlers(nats, ctx, verifier));
     append(register_calendar_rule_handlers(nats, ctx, verifier));
@@ -867,6 +870,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_tenor_resolution_algorithm_history_provider(hist_registry);
         register_tenor_schedule_history_provider(hist_registry);
         register_tenor_unit_history_provider(hist_registry);
+        register_valuation_route_history_provider(hist_registry);
         register_zero_convention_history_provider(hist_registry);
         register_calendar_exception_history_provider(hist_registry);
         register_calendar_rule_history_provider(hist_registry);

@@ -219,6 +219,7 @@
 #include "ores.shell/app/commands/refdata/tenor_schedule_commands.hpp"
 #include "ores.shell/app/commands/refdata/tenor_unit_commands.hpp"
 #include "ores.shell/app/commands/refdata/trading_account_type_commands.hpp"
+#include "ores.shell/app/commands/refdata/valuation_route_commands.hpp"
 #include "ores.shell/app/commands/refdata/yield_curve_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/yield_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/zero_convention_commands.hpp"
@@ -448,6 +449,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     tenor_resolution_algorithm_commands::register_commands(root_menu, session);
     tenor_schedule_commands::register_commands(root_menu, session);
     tenor_unit_commands::register_commands(root_menu, session);
+    valuation_route_commands::register_commands(root_menu, session);
     yield_curve_config_commands::register_commands(root_menu, session);
     yield_volatility_config_commands::register_commands(root_menu, session);
     zero_convention_commands::register_commands(root_menu, session);

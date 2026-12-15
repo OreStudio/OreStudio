@@ -57,6 +57,7 @@ domain::book book_mapper::map(const book_entity& v) {
     r.regulatory_book_type = v.regulatory_book_type;
     r.book_purpose_type = v.book_purpose_type;
     r.ledger_feed_type = v.ledger_feed_type;
+    r.valuation_route = v.valuation_route;
     r.is_sweepable = v.is_sweepable;
     r.restricts_product_types = v.restricts_product_types;
     r.rates_centre_code = v.rates_centre_code;
@@ -90,6 +91,7 @@ book_entity book_mapper::map(const domain::book& v) {
     r.regulatory_book_type = v.regulatory_book_type;
     r.book_purpose_type = v.book_purpose_type;
     r.ledger_feed_type = v.ledger_feed_type;
+    r.valuation_route = v.valuation_route;
     r.is_sweepable = v.is_sweepable;
     r.restricts_product_types = v.restricts_product_types;
     r.rates_centre_code = v.rates_centre_code;

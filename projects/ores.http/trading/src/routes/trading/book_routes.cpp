@@ -126,6 +126,7 @@ struct change_line final {
     std::string regulatoryBookType;
     std::string bookPurposeType;
     std::string ledgerFeedType;
+    std::string valuationRoute;
     bool isSweepable = false;
     bool restrictsProductTypes = false;
     std::string ratesCentreCode;
@@ -150,6 +151,7 @@ struct change_line final {
         field{"regulatoryBookType", &change_line::regulatoryBookType},
         field{"bookPurposeType", &change_line::bookPurposeType},
         field{"ledgerFeedType", &change_line::ledgerFeedType},
+        field{"valuationRoute", &change_line::valuationRoute},
         field{"isSweepable", &change_line::isSweepable},
         field{"restrictsProductTypes", &change_line::restrictsProductTypes},
         field{"ratesCentreCode", &change_line::ratesCentreCode},
@@ -335,6 +337,7 @@ refdata_domain::book_change line_of(const change_line& in, const std::string& se
     out.regulatory_book_type = rr::trimmed(in.regulatoryBookType);
     out.book_purpose_type = rr::trimmed(in.bookPurposeType);
     out.ledger_feed_type = rr::trimmed(in.ledgerFeedType);
+    out.valuation_route = rr::trimmed(in.valuationRoute);
     out.is_sweepable = in.isSweepable;
     out.restricts_product_types = in.restrictsProductTypes;
     out.rates_centre_code = in.ratesCentreCode;
@@ -449,7 +452,8 @@ Body proposal_of(const http_request& req, const std::string& sentence) {
                              rr::characters_of(line.bookStatus) <= 100 &&
                              rr::characters_of(line.regulatoryBookType) <= 100 &&
                              rr::characters_of(line.bookPurposeType) <= 100 &&
-                             rr::characters_of(line.ledgerFeedType) <= 100;
+                             rr::characters_of(line.ledgerFeedType) <= 100 &&
+                             rr::characters_of(line.valuationRoute) <= 100;
         if (!operation_ok || line.baseVersion < 0 || !text_ok)
             rr::invalid(sentence);
     }

@@ -245,6 +245,7 @@
 #include "ores.refdata.service/messaging/tenor_resolution_algorithm_event_registrar.hpp"
 #include "ores.refdata.service/messaging/tenor_schedule_event_registrar.hpp"
 #include "ores.refdata.service/messaging/tenor_unit_event_registrar.hpp"
+#include "ores.refdata.service/messaging/valuation_route_event_registrar.hpp"
 #include "ores.refdata.service/messaging/yield_curve_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/yield_volatility_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/zero_convention_event_registrar.hpp"
@@ -544,6 +545,7 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
         register_tenor_basis_swap_pay_receive_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_tenor_basis_two_swap_convention_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_valuation_route_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_yield_curve_config_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_yield_volatility_config_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_zero_convention_event_mapping(event_source, event_bus, nats));

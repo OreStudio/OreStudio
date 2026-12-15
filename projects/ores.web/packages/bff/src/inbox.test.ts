@@ -1283,6 +1283,7 @@ const bookLine = {
     regulatoryBookType: 'Trading',
     bookPurposeType: 'Trading',
     ledgerFeedType: 'None',
+    valuationRoute: 'Grid',
     isSweepable: false,
     restrictsProductTypes: false,
     ratesCentreCode: '',

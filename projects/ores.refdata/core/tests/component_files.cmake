@@ -251,6 +251,7 @@ set(files
     "tenor_schedule_eventing_integration_tests.cpp"
     "tenor_unit_eventing_integration_tests.cpp"
     "trading_account_type_eventing_integration_tests.cpp"
+    "valuation_route_eventing_integration_tests.cpp"
     "workflow_book_apply_workflow_tests.cpp"
     "workflow_counterparty_apply_workflow_tests.cpp"
     "workflow_curve_family_member_add_workflow_tests.cpp"

@@ -28,6 +28,7 @@ import { subjects as bookStatusSubjects } from '@ores/wire-protocol/generated/re
 import { subjects as bookSubjects } from '@ores/wire-protocol/generated/refdata/protocol/book_protocol';
 import { subjects as businessUnitSubjects } from '@ores/wire-protocol/generated/refdata/protocol/business_unit_protocol';
 import { subjects as ledgerFeedSubjects } from '@ores/wire-protocol/generated/refdata/protocol/ledger_feed_type_protocol';
+import { subjects as valuationRouteSubjects } from '@ores/wire-protocol/generated/refdata/protocol/valuation_route_protocol';
 import { subjects as portfolioRightSubjects } from '@ores/wire-protocol/generated/refdata/protocol/portfolio_right_protocol';
 import { subjects as portfolioSubjects } from '@ores/wire-protocol/generated/refdata/protocol/portfolio_protocol';
 import { subjects as approvalSubjects } from '@ores/wire-protocol/generated/refdata/protocol/product_approval_operations_protocol';
@@ -84,6 +85,11 @@ const PICK_LISTS = [
     {
         key: 'ledgerFeedTypes',
         subject: ledgerFeedSubjects.list_ledger_feed_types_request,
+        rows: 'types',
+    },
+    {
+        key: 'valuationRoutes',
+        subject: valuationRouteSubjects.list_valuation_routes_request,
         rows: 'types',
     },
     { key: 'purposeTypes', subject: purposeSubjects.list_purpose_types_request, rows: 'types' },

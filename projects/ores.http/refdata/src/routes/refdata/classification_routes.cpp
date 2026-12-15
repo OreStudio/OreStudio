@@ -53,6 +53,7 @@
 #include "ores.http/routes/refdata/tenor_kind_classification_routes.hpp"
 #include "ores.http/routes/refdata/tenor_resolution_algorithm_classification_routes.hpp"
 #include "ores.http/routes/refdata/tenor_unit_classification_routes.hpp"
+#include "ores.http/routes/refdata/valuation_route_classification_routes.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
@@ -129,6 +130,8 @@ const std::vector<catalogue_list>& catalogue_lists() {
          &book_purpose_type_classification_routes::count},
         {&ledger_feed_type_classification_routes::catalogue_entry,
          &ledger_feed_type_classification_routes::count},
+        {&valuation_route_classification_routes::catalogue_entry,
+         &valuation_route_classification_routes::count},
         {&regulatory_book_type_classification_routes::catalogue_entry,
          &regulatory_book_type_classification_routes::count},
         {&purpose_type_classification_routes::catalogue_entry,
@@ -328,6 +331,7 @@ void classification_routes::register_routes(
     book_status_classification_routes::register_routes(router, registry, session);
     book_purpose_type_classification_routes::register_routes(router, registry, session);
     ledger_feed_type_classification_routes::register_routes(router, registry, session);
+    valuation_route_classification_routes::register_routes(router, registry, session);
     regulatory_book_type_classification_routes::register_routes(router, registry, session);
     purpose_type_classification_routes::register_routes(router, registry, session);
     asset_class_code_classification_routes::register_routes(router, registry, session);

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/give-a-book-a-valuation-route
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
 #+updated: 2026-12-15
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A book states how it is valued. Code that needs to know, the trade generator and
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,23 @@ A book states how it is valued. Code that needs to know, the trade generator and
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The route is generated as the entity it is, from the model
+=ores.refdata.valuation_route=, which copies =ores.refdata.ledger_feed_type=:
+a simple lookup with a validation function, managed by the system tenant. The
+book and the book change gain a =valuation_route= column, default =Grid=, that
+the insert trigger validates against the lookup. =compass generate= writes the
+domain, protocol, repository, service, handlers, shell commands, classification
+routes, TypeScript and the create SQL.
+
+The hand-written places that name the ledger feed type are mirrored for the
+route: the SQL masters, the seed rows, the permissions and the Member grant,
+the DQ badges and code domain, the approval policy (market risk), the book
+publish from DQ, the refdata and shell registrars, the history types, the
+classification catalogue and pick lists of the gateway, the book proposal route
+and service, and the web book page, wizard, proposals and labels.
+
+The book's types gain one field each, so their width ceilings rise. The rise
+needs the owner's approval.
 
 * Measurements
 

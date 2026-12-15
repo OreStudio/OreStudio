@@ -3886,7 +3886,7 @@ begin
         tenant_id, id, version, party_id, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, book_purpose_type, ledger_feed_type,
-        is_sweepable, rates_centre_code, owner_unit_id,
+        valuation_route, is_sweepable, rates_centre_code, owner_unit_id,
         restricts_product_types,
         modified_by, performed_by, change_reason_code, change_commentary
     )
@@ -3894,7 +3894,7 @@ begin
         p_target_tenant_id, a.id, 0, v_root_party_id, a.name,
         pmap.published_id, a.functional_currency, a.gl_account_ref, a.cost_center,
         a.book_status, a.regulatory_book_type, a.book_purpose_type, a.ledger_feed_type,
-        a.is_sweepable,
+        a.valuation_route, a.is_sweepable,
         -- The artefact template can't know which party it will be
         -- published to, so a region-agnostic book (e.g. a group-level
         -- regulatory capital book) leaves rates_centre_code null in the

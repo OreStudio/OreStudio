@@ -241,6 +241,7 @@ set(files
     "tenor_schedule_commands_tests.cpp"
     "tenor_unit_commands_tests.cpp"
     "trading_account_type_commands_tests.cpp"
+    "valuation_route_commands_tests.cpp"
     "yield_curve_config_commands_tests.cpp"
     "yield_volatility_config_commands_tests.cpp"
     "zero_convention_commands_tests.cpp"

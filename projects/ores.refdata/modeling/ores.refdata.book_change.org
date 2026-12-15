@@ -315,6 +315,24 @@ ledger connection.
 std::string("None")
 #+end_src
 
+** valuation_route
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "Grid"
+:default:       'Grid'
+:END:
+
+How this book's trades are valued.
+
+References valuation_routes lookup (Grid, Manual, None). Defaults to =Grid=,
+the route of a book a report run sends to the engine.
+
+#+begin_src cpp :name generator
+std::string("Grid")
+#+end_src
+
 ** is_sweepable
 :PROPERTIES:
 :type:          boolean
@@ -508,6 +526,7 @@ the unit test would be refused its modified_by.
 | regulatory_book_type | ores_refdata_validate_regulatory_book_type_fn |
 | book_purpose_type    | ores_refdata_validate_book_purpose_type_fn |
 | ledger_feed_type     | ores_refdata_validate_ledger_feed_type_fn |
+| valuation_route      | ores_refdata_validate_valuation_route_fn  |
 | rates_centre_code    | ores_refdata_validate_business_centre_fn  |
 
 * C++

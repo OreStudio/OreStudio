@@ -76,6 +76,7 @@ ores::refdata::messaging::book_write to_write(const domain::book_change& l) {
             .regulatory_book_type = l.regulatory_book_type,
             .book_purpose_type = l.book_purpose_type,
             .ledger_feed_type = l.ledger_feed_type,
+            .valuation_route = l.valuation_route,
             .is_sweepable = l.is_sweepable,
             .restricts_product_types = l.restricts_product_types,
             .rates_centre_code = l.rates_centre_code,
@@ -318,6 +319,7 @@ std::vector<line_delta> book_proposal_service::deltas(const std::string& request
                     "book_purpose_type", live, &B::book_purpose_type, line, &L::book_purpose_type),
                 delta_of(
                     "ledger_feed_type", live, &B::ledger_feed_type, line, &L::ledger_feed_type),
+                delta_of("valuation_route", live, &B::valuation_route, line, &L::valuation_route),
                 delta_of("is_sweepable", live, &B::is_sweepable, line, &L::is_sweepable),
                 delta_of("restricts_product_types",
                          live,

@@ -23,6 +23,7 @@
 #include "ores.http.api/net/view_answer.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
+#include "ores.synthetic.api/messaging/derived_ir_projection_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_overview_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_selection_protocol.hpp"
@@ -490,6 +491,41 @@ void feed_operation_routes::register_routes(
                                        reply.message);
                     return http_response::json(json::write(latent_trace_view{
                         reply.as_of, std::move(reply.paths), std::move(reply.turn)}));
+                });
+            }));
+
+    add(router->get("/api/synthetic/derived-ir-projection")
+            .catalogue("web_get_synthetic_derived_ir_projection",
+                       "simulation",
+                       "derived_ir_projection",
+                       false)
+            .summary("How a currency's derived swaption surface was projected from its history")
+            .description("A composed view owned by the synthetic service: the derived source runs "
+                         "a currency's derivation again on the history up to a day and answers "
+                         "each cell's chain, from the window and the physical level to the "
+                         "premium, the normal SABR parameters and the quote at each strike, with "
+                         "the refused cells and the co-terminal residuals. A refused read answers "
+                         "its reason and no cells. Any session reads it.")
+            .response<synthetic_messaging::get_derived_ir_projection_response>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_derived_ir_projection_request>([&] {
+                    rr::refuse_unknown_params(req, {"ccy", "asOf"});
+                    synthetic_messaging::get_derived_ir_projection_request msg;
+                    msg.ccy = req.get_query_param("ccy");
+                    msg.as_of = req.get_query_param("asOf");
+                    if (msg.ccy.size() != 3)
+                        rr::invalid("A projection names one currency by its three-letter code.");
+                    const auto is_day = [](std::string_view day) {
+                        if (day.size() != 10 || day[4] != '-' || day[7] != '-')
+                            return false;
+                        for (std::size_t i = 0; i < day.size(); ++i)
+                            if (i != 4 && i != 7 && (day[i] < '0' || day[i] > '9'))
+                                return false;
+                        return true;
+                    };
+                    if (!msg.as_of.empty() && !is_day(msg.as_of))
+                        rr::invalid("A projection replays a day written as YYYY-MM-DD.");
+                    return http_response::json(json::write(forwarding::forward(req, session, msg)));
                 });
             }));
 

@@ -34,6 +34,7 @@ set(files
     "convert_fx_mixture_protocol_codec_roundtrip_tests.cpp"
     "convert_fx_simple_protocol_codec_roundtrip_tests.cpp"
     "convert_ir_parameters_protocol_codec_roundtrip_tests.cpp"
+    "derived_ir_projection_protocol_codec_roundtrip_tests.cpp"
     "domain_curve_template_validation_tests.cpp"
     "domain_generation_options_tests.cpp"
     "domain_synthetic_catalog_tests.cpp"

@@ -19,6 +19,7 @@
 #include "ores.analytics.quant/math/ir_vol_derivation.hpp"
 #include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.synthetic.api/feeds/derived_ir_projection.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -915,4 +916,108 @@ TEST_CASE("a_cell_goes_out_once_for_each_day_the_histories_reach",
     two_year = ir_wandering_rate(401, 7);
     CHECK(feed.refresh(today, publish) == 1);
     CHECK(sent.back().vendor_time > first_day);
+}
+
+TEST_CASE("an_explanation_replays_the_surface_as_it_stood_on_an_earlier_day",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    const auto two_year = ir_wandering_rate(400, 7);
+    const auto five_year = ir_wandering_rate(400, 8);
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string& ccy) {
+                 if (ccy != "USD")
+                     return std::expected<std::vector<derived_ir_history>, std::string>(
+                         std::unexpected("no history"));
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{{.term = "2Y", .levels = two_year},
+                                                     {.term = "5Y", .levels = five_year}});
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }},
+        {},
+        {});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
+
+    const auto latest = feed.explain("USD", std::nullopt);
+    REQUIRE(latest.has_value());
+    CHECK(latest->run.as_of == two_year.back().date);
+    CHECK(latest->model.mean_reversion == 0.05);
+    REQUIRE_FALSE(latest->run.quotes.empty());
+
+    // A day before the newest is the surface as it stood then: the history after it is not read,
+    // so its quotes differ from today's and the run says which day it states.
+    const auto earlier = two_year[300].date;
+    const auto replay = feed.explain("USD", earlier);
+    REQUIRE(replay.has_value());
+    CHECK(replay->run.as_of == earlier);
+    REQUIRE_FALSE(replay->run.quotes.empty());
+    CHECK(replay->run.quotes.front().level != latest->run.quotes.front().level);
+
+    // Nothing is a failure of the source, which still has none to report.
+    CHECK(feed.failures().empty());
+}
+
+TEST_CASE("an_explanation_of_a_currency_the_source_does_not_quote_is_refused_by_name",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::unexpected("no history"));
+             }},
+        {},
+        {});
+    feed.set_universe({"USD/3M/2Y/ATM"});
+
+    const auto refused = feed.explain("GBP", std::nullopt);
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error() == "the source quotes no GBP");
+    CHECK(feed.quotes("USD"));
+    CHECK_FALSE(feed.quotes("GBP"));
+}
+
+TEST_CASE("a_projection_states_each_cell_once_with_the_chain_its_strikes_share",
+          "[derived_ir_vol][derived_ir_projection]") {
+    const auto two_year = ir_wandering_rate(400, 7);
+    const auto five_year = ir_wandering_rate(400, 8);
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{{.term = "5Y", .levels = five_year},
+                                                     {.term = "2Y", .levels = two_year}});
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }},
+        {},
+        {});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM", "USD/1Y/2Y/ATM"});
+    const auto explanation = feed.explain("USD", std::nullopt);
+    REQUIRE(explanation.has_value());
+
+    const auto out = derived_ir_projection_of(*explanation);
+    CHECK(out.success);
+    CHECK(out.ccy == "USD");
+    CHECK(out.model == "hull_white");
+    CHECK(out.expiries == std::vector<std::string>{"3M", "1Y"});
+    // The terms are ordered by their length, whatever order the history arrived in.
+    CHECK(out.terms == std::vector<std::string>{"2Y", "5Y"});
+    CHECK(out.as_of == std::format("{:%F}", std::chrono::sys_days{two_year.back().date}));
+
+    // Five strikes of a cell are one cell, and the quotes are its ladder.
+    REQUIRE(out.cells.size() == explanation->run.quotes.size() / 5);
+    for (const auto& cell : out.cells) {
+        REQUIRE(cell.quotes.size() == 5);
+        CHECK(cell.quotes[2].strike == "ATM");
+        // The chain closes: the level carried by the factor is the physical ATM, the premium
+        // lifts it to the implied ATM, and alpha is pinned there.
+        CHECK(cell.level * cell.expiry_factor == Catch::Approx(cell.atm));
+        CHECK(cell.atm * (1.0 + cell.risk_premium) == Catch::Approx(cell.implied_atm));
+        CHECK(cell.alpha == cell.implied_atm);
+        CHECK(cell.quotes[2].volatility == Catch::Approx(cell.implied_atm));
+    }
 }

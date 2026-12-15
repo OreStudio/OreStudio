@@ -71,6 +71,16 @@ http_response latent_trace_of(std::vector<std::pair<std::string, std::string>> q
         http_method::get, "/api/synthetic/latent-trace", req, "/api/synthetic/latent-trace");
 }
 
+http_response projection_of(std::vector<std::pair<std::string, std::string>> query) {
+    http_request req;
+    for (auto& [name, value] : query)
+        req.query_params[name] = value;
+    return feed_answer(http_method::get,
+                       "/api/synthetic/derived-ir-projection",
+                       req,
+                       "/api/synthetic/derived-ir-projection");
+}
+
 http_response selected(const std::string& verb, const std::string& body) {
     http_request req;
     req.body = body;
@@ -105,6 +115,12 @@ TEST_CASE("feed_operations_refuse_a_malformed_request", "[feed_operation]") {
     CHECK(page_of({{"provider", std::string(65, 'p')}}).status == http_status::bad_request);
     CHECK(page_of({{"kind", std::string(65, 'k')}}).status == http_status::bad_request);
     CHECK(page_of({{"colour", "red"}}).status == http_status::bad_request);
+
+    CHECK(projection_of({}).status == http_status::bad_request);
+    CHECK(projection_of({{"ccy", "US"}}).status == http_status::bad_request);
+    CHECK(projection_of({{"ccy", "USD"}, {"asOf", "15/12/2026"}}).status ==
+          http_status::bad_request);
+    CHECK(projection_of({{"ccy", "USD"}, {"party", "acme"}}).status == http_status::bad_request);
 
     CHECK(latent_market_of({{"kind", "equity"}}).status == http_status::bad_request);
     CHECK(latent_market_of({{"party", "acme"}}).status == http_status::bad_request);

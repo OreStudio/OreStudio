@@ -19,6 +19,7 @@
  */
 #include "ores.synthetic.service/app/application.hpp"
 #include "../derived_fx_vol_adapter.hpp"
+#include "../derived_ir_projection_handler.hpp"
 #include "../derived_ir_vol_adapter.hpp"
 #include "../feed_kind_registry.hpp"
 #include "../feed_node_journal.hpp"
@@ -427,6 +428,32 @@ public:
         const auto derived = derived_sources();
         return ores::synthetic::service::node_of_series(
             build_graph(derived), derived, uri, provider_code);
+    }
+
+    // How a currency's derived swaption surface was projected, from the source that quotes it.
+    // The lock is held to list the sources and not while one reads its history; a source is never
+    // dropped, so the list outlives the lock.
+    [[nodiscard]] std::expected<ores::synthetic::feed::derived_ir_explanation, std::string>
+    explain_derived_ir(const std::string& ccy,
+                       std::optional<std::chrono::year_month_day> as_of) const {
+        std::vector<ores::synthetic::service::derived_ir_vol_adapter*> sources;
+        {
+            const std::lock_guard lock(derived_.mu);
+            for (const auto& one : derived_.ir)
+                sources.push_back(one.get());
+        }
+        std::optional<std::string> why;
+        for (auto* source : sources) {
+            if (!source->quotes(ccy))
+                continue;
+            auto found = source->explain(ccy, as_of);
+            if (found)
+                return found;
+            if (!why)
+                why = found.error();
+        }
+        return std::unexpected(
+            why.value_or(std::format("no derived interest rate source quotes {}", ccy)));
     }
 
 private:
@@ -1300,6 +1327,20 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     ores::synthetic::service::latent_market_handler h(
                         n, generators, c, v, registry, fleet);
                     h.trace(std::move(msg));
+                }));
+            // How a derived swaption surface was projected, from the source that quotes it.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_derived_ir_projection_request::nats_subject),
+                queue,
+                [&n, c, v, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::derived_ir_projection_handler(
+                        n,
+                        c,
+                        v,
+                        [&fleet](const std::string& ccy, auto as_of) {
+                            return fleet.explain_derived_ir(ccy, as_of);
+                        })
+                        .get(std::move(msg));
                 }));
             subs.push_back(n.queue_subscribe(
                 std::string(msgs::get_feed_graph_request::nats_subject),

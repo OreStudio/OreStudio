@@ -45,6 +45,17 @@ namespace ores::synthetic::feed {
  * adapter is wiring alone. That is the seam the FX source already uses.
  */
 
+/// One currency's derivation run again for a person to read: the run, and the model that carried
+/// each term's level to its swaptions.
+struct derived_ir_explanation final {
+    derived_ir_derivation run;
+    ores::analytics::quant::math::short_rate_projection model;
+    /// The expiry ladder the run was asked for, shortest first.
+    std::vector<std::string> expiries;
+    /// The terms the history held, shortest first.
+    std::vector<std::string> terms;
+};
+
 /// What the derived source reads, injected so the feed holds no connection.
 struct derived_ir_readers final {
     /// Every term history of a currency, as the store holds them. Only the terms the store holds
@@ -125,6 +136,11 @@ public:
     /// Takes the catalogue's vendor ids; an id outside the derived notation is left out.
     void set_universe(const std::vector<std::string>& external_ids);
 
+    /// Whether the universe names a quote in @p ccy.
+    [[nodiscard]] bool quotes(const std::string& ccy) const {
+        return ladders_.contains(ccy);
+    }
+
     [[nodiscard]] bool has_universe() const {
         return !universe_.empty();
     }
@@ -172,6 +188,20 @@ public:
      * run derives and keeps nothing, and says so in failures().
      */
     std::size_t persist();
+
+    /**
+     * @brief Runs a currency's derivation again on the history up to @p as_of, for a person.
+     *
+     * The run is the one the source publishes from, on the currency's own ladder, so every step a
+     * quote was made by can be read beside it. A day before the newest the history reaches
+     * replays the surface as it stood then. Nothing is kept and nothing is counted as a failure of
+     * the source. A caller that serves the read beside the source's own loop passes readers of
+     * its own, so the read shares no state with a refresh; without them the source's are used.
+     */
+    [[nodiscard]] std::expected<derived_ir_explanation, std::string>
+    explain(const std::string& ccy,
+            std::optional<std::chrono::year_month_day> as_of,
+            const derived_ir_readers* readers = nullptr) const;
 
     /**
      * @brief How many currencies the last run found the day already stated for.

@@ -88,6 +88,7 @@ set(files
     "series_identity_shape_eventing_integration_tests.cpp"
     "service_catalogue_read_tests.cpp"
     "service_corpus_import_tests.cpp"
+    "service_fixing_fallback_tests.cpp"
     "service_fixing_reader_tests.cpp"
     "service_import_party_series_tests.cpp"
     "service_import_service_tests.cpp"

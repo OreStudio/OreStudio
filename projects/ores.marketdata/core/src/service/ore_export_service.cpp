@@ -26,6 +26,7 @@
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.core/service/fixing_fallback.hpp"
 #include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.ore.core/market/market_data_serializer.hpp"
 #include "ores.platform/time/datetime.hpp"
@@ -493,6 +494,22 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             fixing_series_carried.insert(fixing_series_of.at(f.series_id));
         }
     }
+    // A run values at a date, and the feeds deliver an overnight fixing days late, so each gap
+    // before the date takes the last fixing within the fallback lag. The count is what a grep of
+    // the log finds.
+    int filled = 0;
+    if (date) {
+        for (const auto& fill : fill_fixing_gaps(fixings, *date)) {
+            filled += fill.count;
+            ORES_LOG_SEV(lg(), warn)
+                << "market data export: filled " << fill.count
+                << " missing weekday fixing(s), holidays included, of " << fill.index_name
+                << " from " << ores::platform::time::datetime::to_iso8601_date(fill.first) << " to "
+                << ores::platform::time::datetime::to_iso8601_date(fill.last)
+                << " with the last fixing before each, within " << fixing_fallback_lag_days
+                << " days";
+        }
+    }
     const auto replaced_by_surface = [&](const std::string& key) {
         return surface_keys.contains(key) ||
                (key.starts_with("FX_OPTION/") && surface_pairs.contains(pair_prefix_of(key)));
@@ -508,12 +525,14 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
         fixing_series_carried.begin(), fixing_series_carried.end());
     std::ranges::move(surface_points, std::back_inserter(data));
     ORES_LOG_SEV(lg(), info) << "market data export: built " << data.size() << " datum(s) and "
-                             << fixings.size() << " fixing(s) in " << lapped() << " ms";
+                             << fixings.size() << " fixing(s), " << filled << " of them filled, in "
+                             << lapped() << " ms";
 
     ore_export_result result;
     result.series_count = exported_series;
     result.observation_count = static_cast<int>(data.size());
     result.fixing_count = static_cast<int>(fixings.size());
+    result.filled_fixing_count = filled;
     result.carried_forward_count = carried_forward;
     result.stale_count = stale;
 

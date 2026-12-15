@@ -56,6 +56,9 @@ struct ore_export_result final {
     int carried_forward_count = 0;
     /// The datums left out of the valuation date because their latest value is too old.
     int stale_count = 0;
+    /// The fixings written in place of one the source did not publish, from the last fixing
+    /// before each gap; they are among fixing_count.
+    int filled_fixing_count = 0;
 };
 
 /**

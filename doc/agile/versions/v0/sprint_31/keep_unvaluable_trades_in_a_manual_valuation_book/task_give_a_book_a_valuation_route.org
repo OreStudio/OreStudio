@@ -108,8 +108,13 @@ via its "Verifies task" field.
 | 2 | The wire-protocol catalogue test still counts 28 lists. | =projects/ores.web/packages/wire-protocol/src/classifications.test.ts= | Accepted | Now 29, the valuation route list included. |
 | 3 | The history served-types count reads 91; main already serves 95 and this change adds one. | =projects/ores.http/core/tests/history_routes_tests.cpp= | Accepted | Now 96. The check failed on main before this change. |
 | 4 | The answer corpus lacks the route's members, so the gateway's answers differ from the recorded BFF shapes. | =build/scripts/answer_shapes.json= | Accepted | Added the three members by hand, as an earlier corpus change did; the BFF answers them too. |
-| 5 | Six type widths rise by one. | =compass/checks/wide_types.org= | Asked | The owner approves the rise before merge. |
+| 5 | Six type widths rise by one. | =compass/checks/wide_types.org= | Approved | See row 11. |
 | 6 | =misspell-fixer= on the changed files. | (change set) | Clean | Exit 0. |
+| 7 | PR review: a proposal line that names no route is refused at apply time, because only the direct write path defaults it. | =projects/ores.http/trading/src/routes/trading/book_routes.cpp= | Accepted | An empty route on a proposal line now maps to Grid. |
+| 8 | PR review: the lookup's validate function comment says it returns a default; it raises. | =projects/ores.sql/create/refdata/refdata_valuation_routes_create.sql= | Declined | The lookup template writes the comment, and every lookup built from it shares it; a template fix is its own change. |
+| 9 | PR review: the =pick_list_routes.cpp= pointer-to-member spacing is noise. | =projects/ores.http/refdata/src/routes/refdata/pick_list_routes.cpp= | Declined | The gate's clang-format check requires it. |
+| 10 | PR review: rerun the gate's remaining failures on main. | (gate) | Declined | The failing pgTAP files, the marketdata subject and the six answer-shape routes touch no file of the stack, which =git diff --name-only origin/main= shows. |
+| 11 | Owner decision on the six width rises. | =compass/checks/wide_types.org= | Approved | Approved by the owner on 2026-12-15, recorded on the PR. |
 
 * Result
 
@@ -126,5 +131,5 @@ suite then showed that a book insert naming no route was refused, because the
 table column had no default; the model now gives it one.
 
 Six type widths rise by one, with a reason in =compass/checks/wide_types.org=.
-That rise needs the owner's approval before this task's PR merges.
+The owner approved that rise on 2026-12-15.
 

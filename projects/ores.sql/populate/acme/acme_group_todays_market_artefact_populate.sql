@@ -116,7 +116,9 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'c5808c00-c0ec-5f5b-b995-96dcfc4eb5d2', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'USD-LIBOR-6M', null, 'CapFloorVolatility/USD/USD_LIBOR_6M_CF_N', null, 3),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '6857252f-6f22-52e3-a936-038797c39b9b', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'USD-SOFR', null, 'CapFloorVolatility/USD/USD_SOFR_CF_N', null, 4),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '290cd681-9f1c-5e79-b048-2101c97d69a0', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'HKD-HONIA', null, 'CapFloorVolatility/HKD/HKD_HONIA_CF_N', null, 5),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'ad7c9cb2-b177-59d4-8a36-8b1b58f5b157', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'HKD-HIBOR-3M', null, 'CapFloorVolatility/HKD/HKD_HONIA_CF_N', null, 6);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '785f87f1-99f3-51a3-b2cb-ecf87813c791', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'HKD-HIBOR-2W', null, 'CapFloorVolatility/HKD/HKD_HONIA_CF_N', null, 6),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '6b09296b-f2a0-5311-a73b-952fe6a4a529', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'HKD-HIBOR-1M', null, 'CapFloorVolatility/HKD/HKD_HONIA_CF_N', null, 7),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'ad7c9cb2-b177-59d4-8a36-8b1b58f5b157', 'f922f760-0d6b-5bf1-8f70-deac22c4f381', '4c7689b3-6191-5e85-b529-d27df197058c', 'HKD-HIBOR-3M', null, 'CapFloorVolatility/HKD/HKD_HONIA_CF_N', null, 8);
 
     delete from ores_dq_todays_market_configurations_artefact_tbl
     where dataset_id = v_dataset_id;

@@ -510,6 +510,32 @@
     "company_code": "acme_group",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "785f87f1-99f3-51a3-b2cb-ecf87813c791",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "HKD-HIBOR-2W",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 6
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6b09296b-f2a0-5311-a73b-952fe6a4a529",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "HKD-HIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 7
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "ad7c9cb2-b177-59d4-8a36-8b1b58f5b157",
     "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
     "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
@@ -517,7 +543,7 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
     "discounting": null,
-    "position": 6
+    "position": 8
   },
   {
     "company_code": "acme_uk",
@@ -2993,6 +3019,32 @@
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "913cb15d-b291-559a-a8f8-37ff35ea67a3",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "HKD-HIBOR-2W",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a5e33f21-6df3-5475-860f-14786d47db52",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "HKD-HIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
+    "discounting": null,
+    "position": 5
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "fb83a9b3-261d-5744-a16f-9b39dd337f10",
     "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
     "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
@@ -3000,6 +3052,6 @@
     "key_value_2": null,
     "target": "CapFloorVolatility/HKD/HKD_HONIA_CF_N",
     "discounting": null,
-    "position": 4
+    "position": 6
   }
 ]

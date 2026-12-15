@@ -397,7 +397,8 @@ CAP_FLOOR_SURFACES = {
         "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
         "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
         "indices": {"HKD-HONIA": "HKD_HONIA_CF_N"},
-        "aliases": {"HKD-HIBOR-3M": "HKD-HONIA"},
+        "aliases": {"HKD-HIBOR-2W": "HKD-HONIA", "HKD-HIBOR-1M": "HKD-HONIA",
+                    "HKD-HIBOR-3M": "HKD-HONIA"},
     },
 }
 

@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -83,3 +83,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The story, its three tasks and the sprint row are filed. The capture
+[[id:06C86914-7F05-4916-B1BC-950E38F80F7D][Value a manual valuation book from external marks]] is in the next bucket, and
+the backlog index is regenerated. The first task is
+[[id:1E6DD0B5-5219-4811-83A9-277A15DEED91][Give a book a valuation route]].

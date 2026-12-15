@@ -68,6 +68,7 @@ task and name that file in the Command column.
 | Manual valuation books booked | 8 of 8; 73 trades, none refused | provisioning acme_demo; =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
 | Types shared by a book and its sibling | 0 in every pair | =evidence/book_pairs.sql=; =evidence/live_answers.txt= | 7c2ef72849 |
 | Books losing a type to market data | 8, each with a sibling that books it | =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
+| Sibling purposes after the review fix | 8 of 8 equal their book's; 3 Funding, 5 Trading | =evidence/sibling_purposes.sql=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
 
 * Notes
 

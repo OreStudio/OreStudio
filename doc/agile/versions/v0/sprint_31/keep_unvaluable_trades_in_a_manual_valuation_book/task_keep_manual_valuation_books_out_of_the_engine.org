@@ -8,7 +8,7 @@
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
 #+branch: feature/keep-manual-valuation-books-out-of-the-engine
-#+pr: 5669
+#+pr: 5670
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -64,6 +64,7 @@ task and name that file in the Command column.
 | Report runs that state manual trades | 34 of 39 | =evidence/report_runs_readiness.txt= | 7c2ef72849 |
 | Manual trades a UK run states | 69 in 6 books, equal to the 69 provisioned | =evidence/report_runs_readiness.txt=; =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
 | Readiness rows and gaps naming a Manual book | 0 of 8290 rows, 0 of 408 gaps | =evidence/readiness_by_route.sql=; =evidence/live_answers.txt= | 7c2ef72849 |
+| Readiness rows and gaps naming a Manual book, on main after the review fixes | 0 of 10393 rows, 0 of 1134 gaps, over 48 runs | =evidence/readiness_by_route.sql=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
 
 * Notes
 
@@ -82,6 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5670][#5670]] | [agile] Keep the live answers after the manual valuation review fixes |
 | [[https://github.com/OreStudio/OreStudio/pull/5669][#5669]] | [reporting,sql] Keep manual valuation books out of the engine |
 
 * Review

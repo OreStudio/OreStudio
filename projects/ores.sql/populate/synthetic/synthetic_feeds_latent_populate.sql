@@ -306,6 +306,11 @@ begin
         raise exception 'A currency has more than one swaption blueprint or untenored Bloomberg curve, so its surface has no single grid or curve.';
     end if;
 
+    -- The volatility of variance moves a normal variance, in rate squared: a 90bp vol is a
+    -- variance near 8e-5, so 0.01 moves it by about 1.1 of itself per square root of a year, a
+    -- volatility of volatility near 55% a year. The FX surfaces' 0.08 moves a lognormal variance
+    -- near 0.02, and on a normal one it would move about ten times too far: a cell would fall to
+    -- its floor within a tick.
     insert into ores_dq_swaption_vol_surface_feeds_artefact_tbl (
         dataset_id, tenant_id, id, version, currency_code, provider_code,
         ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,
@@ -318,7 +323,7 @@ begin
            12, true, true, 'periodic', 0.0, 1.0, 1.0,
            3.0, 0.6, 3.0, 0.4,
            -0.3, 0.9,
-           2.0, 0.08,
+           2.0, 0.01,
            c.expiries, c.terms, c.curve_name
     from t_swaption_currencies c;
 

@@ -20,7 +20,7 @@
 #+entity_title: Swaption Volatility Surface Feed
 #+brief: A synthetic swaption volatility surface for one currency: the expiries and swap tenors it quotes and how its eSSVI state moves.
 #+created: 2026-12-10
-#+updated: 2026-12-10
+#+updated: 2026-12-15
 
 A synthetic swaption volatility surface of one currency, struck against the curve
 =curve_name= names and following its short rate's law. Each swap tenor of =terms= is
@@ -331,10 +331,11 @@ expiry and tenor.
 :END:
 
 The volatility of each expiry's variance, per square root of a year, the same for every
-expiry and tenor.
+expiry and tenor. The variance is a normal one, in rate squared, so the value is of the order
+of a normal volatility: 0.01 moves a 90bp cell's variance by about 1.1 of itself a year.
 
 #+begin_src cpp :name generator
-0.08
+0.01
 #+end_src
 
 ** expiries

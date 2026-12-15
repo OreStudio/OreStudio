@@ -67,7 +67,7 @@ generate_synthetic_swaption_vol_surface_feed(utility::generation::generation_con
     r.rate_skew_correlation = -0.3;
     r.segment_correlation = 0.9;
     r.variance_reversion = 2.0;
-    r.variance_volatility = 0.08;
+    r.variance_volatility = 0.01;
     r.expiries = std::string("1M,3M,6M,1Y,2Y,5Y,10Y");
     r.terms = std::string("2Y,5Y,10Y,30Y");
     r.curve_name = std::string("synthetic.bloomberg.ir.yield_curve.sofr.usd");

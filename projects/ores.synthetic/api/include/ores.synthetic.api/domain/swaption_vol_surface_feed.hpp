@@ -166,7 +166,9 @@ struct swaption_vol_surface_feed final {
 
     /**
      * @brief The volatility of each expiry's variance, per square root of a year, the same for
-     * every expiry and tenor.
+     * every expiry and tenor. The variance is a normal one, in rate squared, so the value is of the
+     * order of a normal volatility: 0.01 moves a 90bp cell's variance by about 1.1 of itself a
+     * year.
      */
     double variance_volatility{};
 

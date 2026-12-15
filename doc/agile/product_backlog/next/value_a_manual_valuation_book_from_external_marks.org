@@ -1,0 +1,29 @@
+:PROPERTIES:
+:ID: 06C86914-7F05-4916-B1BC-950E38F80F7D
+:END:
+#+title: Value a manual valuation book from external marks
+#+description: A book with the Manual valuation route holds real risk but has no PV, because nothing records a mark for its trades. Record an external mark per trade, uploaded or generated, and let report runs take it as the trade's value, so manual books add to portfolio PV.
+#+type: capture
+#+level: cross
+#+filetags: :valuation:reporting:synthetic:marks:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *next* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Record an external mark per trade, its PV, currency, as-of and source, for the trades of a book with the Manual valuation route. A mark is uploaded or, in a synthetic tenant, generated. A report run takes the latest mark at its as-of as the trade's value, states that the value is a mark, and adds it to portfolio PV. A trade with no mark at the as-of stays manual with no mark.
+
+* Why
+
+In production, a manually valued trade is real risk, and its mark feeds P&L and risk like an engine value, with independent price verification as the control. Without marks, a manual valuation book is counted but adds nothing to PV, so the portfolio total is short by those trades. The marks complete the analogy that the manual valuation story starts.
+
+* References
+
+- [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]]: the story that adds the Manual valuation route.
+
+* See also
+
+- [[id:68E6BDD5-0A2D-4D3A-82C8-96EA52E70571][Value a trade against a market snapshot]]: the engine valuation a mark stands in for.
+

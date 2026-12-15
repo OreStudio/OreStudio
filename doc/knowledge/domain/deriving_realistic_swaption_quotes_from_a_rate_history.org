@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:domain:volatility:interest_rates:method:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-15
 
 A note on method, belonging to the [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] cluster. It
 states how a volume of rate history is turned into the quotes a swaption surface calibrates
@@ -72,8 +72,12 @@ its change is not a ratio. Two estimators, and the disagreement between them is 
   and cheap to defend; shorter windows when the number drives exposure, as Fleming, Kirby and
   Ostdiek (2001) argue from realised utility.
 
-The design takes the exponentially weighted estimate as the level and the window as its guard: a
-level that moves faster than the window allows is refused rather than published. Overlapping
+The derivation reads the level from a rolling window as long as the pillar's expiry, never
+shorter than the engine's minimum, because the window is the measurement every asset class shares
+and the one the reach of a history is stated in. The exponentially weighted estimate is not built:
+taking it as the level, with the window as a guard that refuses a level moving faster than the
+window allows, is the refinement this section's two estimators support, and it belongs to the
+shared engine rather than to one class. Overlapping
 windows share observations, so any standard error reported beside them needs the Newey and West
 (1987) correction; the derivation reports none, which keeps that obligation out of scope.
 
@@ -86,9 +90,13 @@ Trolle and Schwartz (2014) show the gap between risk-neutral and physical swapti
 varies systematically by expiry and tenor — which is exactly why one λ for the whole cube would be
 wrong in a way that shows: it would preserve the flat term axis this work exists to remove.
 
-λ is held as a table by expiry bucket and term bucket, authored and versioned with the
-configuration, and defaulting to a value stated in one place. It is the parameter
-a reader is most entitled to challenge, and the one that must be visible on every emitted value.
+λ is held as one scalar for the class, authored in the class's derivation kind and versioned
+with it, and it multiplies the projected level by one plus itself. One scalar does not flatten the
+term axis here, because each term's level is measured from that term's own history: λ lifts every
+cell by the same factor and leaves the differences between terms as the histories state them. A
+term structure in λ itself, which Trolle and Schwartz (2014) document, is the refinement the
+evidence would support; the scalar is the smaller claim, and it is the parameter a reader is most
+entitled to challenge, so it is stated on every emitted value.
 
 * The smile
 
@@ -103,14 +111,18 @@ derivation, because it is the only parameter the measurement speaks to. ρ and �
 expiry and term bucket, from the asymmetry of the same returns: ρ the sign and size of their skew,
 ν how fast the wings leave the money.
 
-The 2014 λ-correction of Hagan et al. is applied so the wings admit no negative density. Where
-strikes reach far into negative territory the free-boundary form of Antonov, Konikov and Spector
-(2015) is the fallback, because a shifted model reintroduces an arbitrary lower bound.
+The closed form can admit a negative density in a far wing. The arbitrage-free form of Hagan,
+Kumar, Lesniewski and Woodward (2014) removes it by solving for the density; this construction
+instead checks the density across the ladder and refuses a cell whose smile fails, because a
+ladder of two standard deviations either side of the money rarely reaches the region where the
+closed form breaks. α is pinned so that the smile states the measured level at the money exactly.
+Where strikes reach far into negative territory the free-boundary form of Antonov, Konikov and
+Spector (2015) is the alternative, because a shifted model reintroduces an arbitrary lower bound.
 
 * The cube
 
-Three checks, in increasing cost, and the design asks for the first two before anything is
-emitted:
+Three checks, in increasing cost. The first two are refusals, applied before anything is
+emitted; the third relation is measured and reported, never enforced:
 
 - *Butterfly*, at each expiry and term, the smile has no negative density across the ladder.
   Fengler (2009) gives the constraint set and the tests.
@@ -127,22 +139,22 @@ interpolation of a whole surface — Andreasen and Huge (2010), or the constrain
 of Cousin, Deleplace and Misko (2022) — which is more machinery than this task needs and is named
 here so the choice is visible.
 
-* What the code has, and what it needs
+* What the code does
 
-The existing feed, =derived_ir_vol=, takes a per-term history and produces one quote carrying a
-volatility and the window it read. It is a *level*, not a cube.
+The derived feed, =derived_ir_vol=, measures each term's level over the window its expiry states,
+carries it to the swaption through the curve's short-rate model, multiplies it by one plus λ, and
+places the class's normal SABR smile on the result at each standardised distance of the strike
+ladder, which is the blueprint's =output_strike_levels=. ρ, ν and λ live in the interest rate
+derivation kind beside its method version, so a change to any of them is a new version, and every
+series the feed writes names that version.
 
-What the extension needs, in the feed's own vocabulary:
-
-- λ as data, keyed by expiry and term bucket, and stamped on every value;
-- a *smile* per cell: ρ and ν from the same data, α from the derivation, evaluated on the strike
-  ladder the blueprint declares;
-- the *ladder* itself: the levels the quotes are stated at are the blueprint's
-  =output_strike_levels=, so the derivation and the surface cannot disagree about what a level is;
-- the *checks* above, as refusals rather than warnings: a cell that breaks butterfly or calendar is
-  refused alone, as the derivation already refuses a pillar whose history is too short;
-- and the *stamp*: model, parameters, λ and window on every value, which the emitter already
-  carries.
+Each cell is checked before it is emitted. A smile whose density is negative between the ladder's
+outer distances is refused as a butterfly, and a cell whose total variance at a money strike falls
+below the term's previous quoted expiry is refused as a calendar breach; either refusal costs that
+cell alone, as a pillar whose history is too short does. Every co-terminal triple the quoted cells
+hold is measured against the triangle of Johnson and Nonas (2009) and logged with its residual.
+Every quote states, in the feed's log, the window, the measured level, the physical ATM, λ, the
+risk-neutral ATM and the smile's ρ and ν.
 
 * What this cannot be
 
@@ -154,15 +166,15 @@ What the extension needs, in the feed's own vocabulary:
   the constraints above, and it names what made it — which is the whole difference between realistic
   and invented.
 
-* Open questions to settle before building
+* Decisions
 
-- Whether λ varies by expiry and term as a table, or stays one scalar until there is
-  evidence to justify more. The table is more honest and more to defend.
-- Whether the derivation should read the short end from the NY Fed's reference rates and the long
-  end from the Treasury par curve, or one source throughout. Two sources means a splice, and a
-  splice is a place to hide a level.
-- Whether the cube's third relation is enforced now or measured and reported. Johnson and Nonas
-  state it; whether a construction that ignores it is worth shipping is a question for the driver.
+- λ is one scalar for the class rather than a table by expiry and term bucket, until there is
+  evidence to justify more.
+- The derivation reads one source of history per currency, as the feed's term selection already
+  does, so no splice between a short-end and a long-end source hides a level.
+- The co-terminal relation is measured and reported, not enforced.
+- λ, ρ and ν are authored in the derivation kind in code, versioned with the method, rather than in
+  a configuration entity a desk edits without a release.
 
 * See also
 

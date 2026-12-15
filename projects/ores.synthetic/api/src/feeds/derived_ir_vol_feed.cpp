@@ -247,13 +247,26 @@ std::size_t derived_ir_vol_feed::persist() {
         }
 
         // What every kept quote was read from and carried by: the returns of its window, the level
-        // they measured, and the ATM the model carried to the pillar. The series states the method
-        // and the version; these say what this run made of them, and the day says when.
+        // they measured, the ATM the model carried to the pillar, the premium that lifted it and
+        // the smile placed on it. The series states the method and the version; these say what
+        // this run made of them, and the day says when.
         for (const auto& quote : run->quotes)
             ORES_LOG_SEV(derived_ir_lg(), ores::logging::debug)
                 << ccy << ' ' << quote.id.expiry << ' ' << quote.id.term << ' ' << quote.id.strike
                 << " on " << run->as_of << ": " << quote.window << " return(s), level "
-                << quote.level << ", ATM " << quote.atm << ", volatility " << quote.volatility;
+                << quote.level << ", physical ATM " << quote.atm << ", premium "
+                << quote.risk_premium << ", implied ATM " << quote.implied_atm
+                << ", normal SABR rho " << quote.shape.rho << " nu " << quote.shape.nu
+                << ", volatility " << quote.volatility;
+        // The co-terminal triangle is measured, not enforced: a triple outside it is named, and
+        // the quotes still go out.
+        for (const auto& triple : run->co_terminals)
+            ORES_LOG_SEV(derived_ir_lg(),
+                         triple.residual > 0.0 ? ores::logging::warn : ores::logging::info)
+                << ccy << " co-terminal " << triple.expiry << 'x' << triple.term << " against "
+                << triple.expiry << 'x' << triple.first_term << " and " << triple.second_expiry
+                << 'x' << triple.second_term << " on " << run->as_of << ": residual "
+                << triple.residual;
 
         std::vector<derived_ir_observation> observations;
         observations.reserve(run->quotes.size());

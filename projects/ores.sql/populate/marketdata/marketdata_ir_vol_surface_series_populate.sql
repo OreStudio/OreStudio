@@ -57,8 +57,8 @@ insert into ores_marketdata_market_series_tbl (
 select '6862f2bb-fa64-473a-a895-cb17b4104c86'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'physical', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
-       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 2,
+       'volatility', 'risk_neutral', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
+       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 5,
        current_user, current_user, 'system.initial_load',
        'The USD swaption quotes the derived source states'
 where not exists (
@@ -78,7 +78,7 @@ insert into ores_marketdata_market_series_tbl (
 select 'b0c42819-d8da-4486-be9a-6051771394ce'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'physical',
+       'volatility', 'risk_neutral',
        'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD',
        'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
        'b2540879-be66-4c54-abb4-431132ced848'::uuid, 1,
@@ -132,7 +132,7 @@ insert into ores_marketdata_market_series_tbl (
 )
 select x.id, ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'physical', x.uri, x.provider, x.kind, x.blueprint, x.blueprint_version,
+       'volatility', 'risk_neutral', x.uri, x.provider, x.kind, x.blueprint, x.blueprint_version,
        current_user, current_user, 'system.initial_load', x.commentary
 from (values
     ('821c7022-5e7b-4528-9227-7edc9adae968'::uuid, 'bloomberg', 'OBSERVED',

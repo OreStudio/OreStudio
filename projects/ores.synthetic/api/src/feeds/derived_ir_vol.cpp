@@ -27,6 +27,7 @@
 #include <format>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <string_view>
 #include <tuple>
@@ -345,38 +346,95 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
     if (!projection)
         return std::unexpected(projection.error());
 
+    const double premium = ir_vol_derivation().risk_premium;
+    const auto shape = qm::ir_smile_shape();
+    std::vector<double> distances;
+    for (const auto& level : derived_ir_strike_levels)
+        distances.push_back(*derived_ir_strike_distance(level));
+
+    // The risk-neutral ATM of each quoted cell, keyed by term and expiry, for the co-terminal
+    // triangles once every row is placed.
+    std::map<std::pair<std::string, std::string>, double> implied_by_cell;
     for (std::size_t row = 0; row < series.size(); ++row) {
         const std::size_t first = measured->offset_of(row);
+        // The last expiry of the row that was quoted, which the next one's calendar is read
+        // against: a refused cell is not a smile, so the check skips over it.
+        std::optional<qm::sabr_expiry> previous;
         for (std::size_t cell = 0; cell < ladder.size(); ++cell) {
             const std::size_t at = first + cell;
+            const auto refuse = [&](std::string_view why) {
+                out.refusals.push_back(
+                    std::format("{} {} {}: {}", input.ccy, labels[row], ladder[cell], why));
+            };
             if (measured->states[at] != qm::vol_cell_state::quoted) {
                 const auto stated = measured->reason_at(row, cell);
-                out.refusals.push_back(
-                    std::format("{} {} {}: {}",
-                                input.ccy,
-                                labels[row],
-                                ladder[cell],
-                                stated.empty() ? "no reason was stated" : stated));
+                refuse(stated.empty() ? "no reason was stated" : stated);
                 continue;
             }
             const double atm = projection->atms[at];
-            const double slope = projection->smile_skewnesses[at];
-            const double root = atm * std::sqrt(years[cell]);
-            for (const auto& level : derived_ir_strike_levels) {
-                const double distance = *derived_ir_strike_distance(level);
-                // The smile is linear in the standardised strike, and the source states its
-                // strikes there rather than in money: a strike of the ladder is the money moved
-                // by the distance, over the ATM's own scale.
-                const double volatility = qm::smile_at(
-                    {.alpha = atm, .skewness = slope}, 0.0, distance * root, years[cell]);
+            const double implied = atm * (1.0 + premium);
+            const auto smile = qm::place_normal_sabr(implied, years[cell], shape, distances);
+            if (!smile) {
+                refuse(smile.error());
+                continue;
+            }
+            const qm::sabr_expiry here{.expiry_years = years[cell], .atm = implied};
+            if (previous) {
+                const auto breach = qm::calendar_breach(*previous, here, shape, distances);
+                if (!breach.empty()) {
+                    refuse(breach);
+                    continue;
+                }
+            }
+            previous = here;
+            implied_by_cell[{labels[row], ladder[cell]}] = implied;
+            for (std::size_t k = 0; k < distances.size(); ++k)
                 out.quotes.push_back({.id = {.ccy = input.ccy,
                                              .expiry = ladder[cell],
                                              .term = labels[row],
-                                             .strike = std::string(level)},
-                                      .volatility = volatility,
+                                             .strike = std::string(derived_ir_strike_levels[k])},
+                                      .volatility = (*smile)[k],
                                       .window = measured->window_returns[at],
                                       .level = measured->levels[at],
-                                      .atm = atm});
+                                      .atm = atm,
+                                      .risk_premium = premium,
+                                      .implied_atm = implied,
+                                      .shape = shape});
+        }
+    }
+
+    // A long swaption of term a + b from an expiry spans a swaption of term a from it and one of
+    // term b from its end: every triple the quoted cells hold is measured.
+    const auto expiry_label = [&](double target) -> std::optional<std::string> {
+        for (std::size_t i = 0; i < ladder.size(); ++i)
+            if (std::abs(years[i] - target) < 1e-9)
+                return ladder[i];
+        return std::nullopt;
+    };
+    for (const auto& [long_cell, long_vol] : implied_by_cell) {
+        const auto& [long_term, expiry] = long_cell;
+        const double whole = *derived_ir_tenor_years(long_term);
+        const double start = *derived_ir_tenor_years(expiry);
+        for (const auto& [first_cell, first_vol] : implied_by_cell) {
+            const auto& [first_term, first_expiry] = first_cell;
+            const double a = *derived_ir_tenor_years(first_term);
+            if (first_expiry != expiry || !(a < whole))
+                continue;
+            const auto second_expiry = expiry_label(start + a);
+            if (!second_expiry)
+                continue;
+            for (const auto& [second_cell, second_vol] : implied_by_cell) {
+                const auto& [second_term, at_expiry] = second_cell;
+                if (at_expiry != *second_expiry ||
+                    std::abs(*derived_ir_tenor_years(second_term) - (whole - a)) > 1e-9)
+                    continue;
+                out.co_terminals.push_back({.expiry = expiry,
+                                            .term = long_term,
+                                            .first_term = first_term,
+                                            .second_expiry = *second_expiry,
+                                            .second_term = second_term,
+                                            .residual = qm::co_terminal_residual(
+                                                long_vol, first_vol, a, second_vol, whole - a)});
             }
         }
     }

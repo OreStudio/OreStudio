@@ -20,6 +20,7 @@
 #define ORES_ANALYTICS_QUANT_MATH_VOL_DERIVATION_KIND_HPP
 
 #include "ores.analytics.quant/export.hpp"
+#include "ores.analytics.quant/math/normal_sabr.hpp"
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <optional>
@@ -71,6 +72,10 @@ struct vol_derivation_kind final {
     /// state =risk_neutral= while nothing applies a premium, because a series stamped that way
     /// with no premium is a claim the platform cannot keep.
     std::string_view probability_measure;
+    /// The volatility risk premium lambda: the projected level is multiplied by one plus it to
+    /// state a risk-neutral one. No source publishes it, so it is authored, one scalar for the
+    /// class, and changing it raises the version. Zero states the physical forecast.
+    double risk_premium = 0.0;
 };
 
 /// The FX kind: a pair's spot log returns, to a smile in delta.
@@ -78,6 +83,10 @@ ORES_ANALYTICS_QUANT_EXPORT const vol_derivation_kind& fx_vol_derivation();
 
 /// The interest rate kind: a term's rate differences, to a smile in strike.
 ORES_ANALYTICS_QUANT_EXPORT const vol_derivation_kind& ir_vol_derivation();
+
+/// The skew and volatility of volatility the interest rate kind's normal SABR smile is placed
+/// with. They are authored, as its premium is, and changing them raises the kind's version.
+ORES_ANALYTICS_QUANT_EXPORT normal_sabr_shape ir_smile_shape() noexcept;
 
 /**
  * @brief Every kind the platform derives, in one table.

@@ -138,15 +138,15 @@ TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derive
     // The declaration is the class's, and the source keeps no copy of it: the code, the version
     // and the identifier are read through.
     CHECK(ir_vol_derivation().code == "IR_VOL_DERIVATION");
-    CHECK(ir_vol_derivation().version == 4);
+    CHECK(ir_vol_derivation().version == 5);
     CHECK(ir_vol_derivation().asset_class == "interest_rates");
     CHECK(ir_vol_derivation().transform ==
           ores::analytics::quant::math::volatility_transform::difference);
 
-    // The derivation measures a level and projects it and stops there, so its values are a
-    // physical forecast. Stating a risk-neutral measure while nothing applies a premium would
-    // be a claim no reader could verify from the data.
-    CHECK(ir_vol_derivation().probability_measure == "physical");
+    // The derivation lifts the projected level by its premium, so its values are risk-neutral
+    // levels, and the premium that made them is the kind's.
+    CHECK(ir_vol_derivation().probability_measure == "risk_neutral");
+    CHECK(ir_vol_derivation().risk_premium > 0.0);
 
     // The identifier a stored series carries must not move, or the series it wrote become
     // unreadable as a statement of how they were made.
@@ -236,9 +236,84 @@ TEST_CASE("a_currency_terms_give_a_surface_over_the_ladder_at_the_newest_day", "
         CHECK(quote.level > 0.0);
         CHECK(quote.atm > 0.0);
         CHECK(quote.volatility > 0.0);
+        // The money is the projected ATM lifted by the kind's premium, and the risk-neutral ATM
+        // the smile is placed on.
+        CHECK(quote.implied_atm == Catch::Approx(quote.atm * (1.0 + quote.risk_premium)));
+        CHECK(quote.risk_premium == ir_vol_derivation().risk_premium);
         if (quote.id.strike == "ATM")
-            CHECK(quote.volatility == Catch::Approx(quote.atm).epsilon(1e-15));
+            CHECK(quote.volatility == Catch::Approx(quote.implied_atm).epsilon(1e-15));
     }
+}
+
+TEST_CASE("a_cell_is_a_normal_sabr_smile_on_its_implied_atm_and_two_terms_differ",
+          "[derived_ir_vol]") {
+    const auto two_year = ir_wandering_rate(400, 1);
+    const auto five_year = ir_wandering_rate(400, 2);
+    const std::vector<std::string> expiries{"3M", "1Y"};
+    const std::vector<derived_ir_history> histories{{.term = "2Y", .levels = two_year},
+                                                    {.term = "5Y", .levels = five_year}};
+    const auto run = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = histories,
+         .expiries = expiries,
+         .model = {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+                   .mean_reversion = 0.05},
+         .settings = {}});
+    REQUIRE(run);
+    REQUIRE(run->refusals.empty());
+
+    const auto vol_at =
+        [&](std::string_view term, std::string_view expiry, std::string_view strike) {
+            const auto found = std::ranges::find_if(run->quotes, [&](const auto& q) {
+                return q.id.term == term && q.id.expiry == expiry && q.id.strike == strike;
+            });
+            REQUIRE(found != run->quotes.end());
+            return *found;
+        };
+    const auto shape = ores::analytics::quant::math::ir_smile_shape();
+    for (const std::string_view term : {"2Y", "5Y"})
+        for (const auto& level : derived_ir_strike_levels) {
+            const auto q = vol_at(term, "1Y", level);
+            CHECK(q.volatility ==
+                  Catch::Approx(ores::analytics::quant::math::normal_sabr_vol(
+                      q.implied_atm, 1.0, shape, *derived_ir_strike_distance(level))));
+        }
+
+    // Each term reads its own history, so one expiry's two terms differ in level, and the skew
+    // the smile states is in units of each cell's own level, so they differ in skew too.
+    const double atm_two = vol_at("2Y", "1Y", "ATM").volatility;
+    const double atm_five = vol_at("5Y", "1Y", "ATM").volatility;
+    CHECK(atm_two != Catch::Approx(atm_five));
+    const double skew_two =
+        vol_at("2Y", "1Y", "-1").volatility - vol_at("2Y", "1Y", "+1").volatility;
+    const double skew_five =
+        vol_at("5Y", "1Y", "-1").volatility - vol_at("5Y", "1Y", "+1").volatility;
+    CHECK(skew_two > 0.0);
+    CHECK(skew_two != Catch::Approx(skew_five));
+}
+
+TEST_CASE("a_run_measures_every_co_terminal_triple_its_cells_hold", "[derived_ir_vol]") {
+    const std::vector<std::string> expiries{"5Y", "10Y"};
+    const std::vector<derived_ir_history> histories{
+        {.term = "5Y", .levels = ir_wandering_rate(4000, 1)},
+        {.term = "10Y", .levels = ir_wandering_rate(4000, 2)}};
+    const auto run = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = histories,
+         .expiries = expiries,
+         .model = {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+                   .mean_reversion = 0.05},
+         .settings = {}});
+    REQUIRE(run);
+    // 5Y x 10Y spans 5Y x 5Y and 10Y x 5Y, and the ladder holds no other triple.
+    REQUIRE(run->co_terminals.size() == 1);
+    const auto& triple = run->co_terminals.front();
+    CHECK(triple.expiry == "5Y");
+    CHECK(triple.term == "10Y");
+    CHECK(triple.first_term == "5Y");
+    CHECK(triple.second_expiry == "10Y");
+    CHECK(triple.second_term == "5Y");
+    CHECK(triple.residual >= 0.0);
 }
 
 TEST_CASE("a_term_the_run_cannot_derive_is_refused_by_name_and_the_rest_stands",
@@ -394,10 +469,7 @@ TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_noth
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
                                                      {.term = "5Y", .levels = held[1]}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }},
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM", "GBP/3M/2Y/ATM"});
@@ -435,10 +507,7 @@ TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }},
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
@@ -472,10 +541,7 @@ TEST_CASE("a_source_with_no_store_or_no_universe_keeps_nothing_and_says_why",
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
     CHECK(feed.persist() == 0);
     REQUIRE(feed.failures().size() == 1);
@@ -689,10 +755,7 @@ TEST_CASE("the_source_announces_the_catalogue_ids_it_writes_and_answers_demand_f
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     // An id outside the source's notation is not one it serves, so it never enters the universe.
     feed.set_universe({"USD/1Y/5Y/ATM", "GBP/10Y/30Y/-2", "EURUSD/1Y/25RR"});
 
@@ -729,10 +792,7 @@ TEST_CASE("a_refresh_sends_each_demanded_cell_once_a_day",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/2Y/+1", "USD/3M/5Y/ATM"});
 
     // A currency's surface is derived once, however many of its cells a party demands, and each
@@ -793,10 +853,7 @@ TEST_CASE("a_currency_the_store_holds_no_history_for_is_refused_by_name",
                      std::vector<derived_ir_history>{
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "GBP/3M/2Y/ATM"});
 
     // Only GBP is demanded, and the store holds no history for it, so the pass states that and
@@ -835,10 +892,7 @@ TEST_CASE("a_cell_goes_out_once_for_each_day_the_histories_reach",
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = two_year}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM"});
     feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
                           .external_id = "USD/3M/2Y/ATM",

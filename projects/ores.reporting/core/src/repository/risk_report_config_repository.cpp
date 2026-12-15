@@ -620,6 +620,27 @@ risk_report_config_repository::regulatory_book_type_of(const context& ctx,
     return *rows.front().front();
 }
 
+std::vector<std::pair<std::string, std::string>>
+risk_report_config_repository::valuation_routes_of(const context& ctx,
+                                                   const std::vector<std::string>& book_ids) {
+    std::vector<std::pair<std::string, std::string>> out;
+    out.reserve(book_ids.size());
+    const auto tid = ctx.tenant_id().to_string();
+    for (const auto& book_id : book_ids) {
+        const auto rows = query_builder::execute_parameterized_multi_column_query(
+            ctx,
+            "SELECT ores_reporting_book_valuation_route_fn($1::uuid, $2::uuid)",
+            {tid, book_id},
+            lg(),
+            "Reading the valuation route of a book");
+        std::string route;
+        if (!rows.empty() && !rows.front().empty() && rows.front().front())
+            route = *rows.front().front();
+        out.emplace_back(book_id, std::move(route));
+    }
+    return out;
+}
+
 std::vector<std::string>
 risk_report_config_repository::get_book_scope(const context& ctx, const std::string& config_id) {
 

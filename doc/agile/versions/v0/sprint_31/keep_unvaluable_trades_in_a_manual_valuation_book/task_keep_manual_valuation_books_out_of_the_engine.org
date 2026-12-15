@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/keep-manual-valuation-books-out-of-the-engine
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,13 +20,13 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A report run values only Grid books. A Manual book's trades are counted in the run's inventory as manual with no mark, and they do not show as market data gaps.
+A report run values only Grid books. The trades of a Manual book reach neither readiness nor the engine. The run states how many there are, and they do not show as market data gaps.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -36,15 +36,16 @@ A report run values only Grid books. A Manual book's trades are counted in the r
 * Acceptance
 
 - A report run sends no trade of a Manual or None book to the engine.
-- It writes no market data gap for such a trade, and it reports each Manual trade as manual with no mark.
+- It writes no readiness row or market data gap for such a trade. Its result states how many trades the Manual books hold and that none carries a mark.
+- A scope with no Grid book fails, and the reason names the manual books.
 - After provisioning Acme, every held type is present across each party's books, and every readiness gap names a Grid book.
 - The live answers are kept as evidence beside the task.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The run keeps resolving its scope as before. It then reads each book's route through a security definer function, =ores_reporting_book_valuation_route_fn=, and splits the books with =split_by_valuation_route=. Grid books, and books whose route cannot be read, go through readiness, the recorder and the engine. The run reads the Manual books only to count their trades, and adds the count to the result message.
+
+A row per manual trade, marked "manual, no mark", would need new readiness columns. The capture "Value a manual valuation book from external marks" owns the marks, so the record of each trade belongs there.
 
 * Measurements
 

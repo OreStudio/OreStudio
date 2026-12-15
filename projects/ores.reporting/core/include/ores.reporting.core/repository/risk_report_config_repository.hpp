@@ -229,6 +229,14 @@ public:
     std::optional<std::string> regulatory_book_type_of(const context& ctx,
                                                        const std::string& definition_id);
 
+    /**
+     * @brief Each book with its valuation route, in the order named.
+     *
+     * A book that cannot be found has an empty route.
+     */
+    std::vector<std::pair<std::string, std::string>>
+    valuation_routes_of(const context& ctx, const std::vector<std::string>& book_ids);
+
     std::vector<std::string> get_book_scope(const context& ctx, const std::string& config_id);
 
     std::vector<std::string> get_portfolio_scope(const context& ctx, const std::string& config_id);

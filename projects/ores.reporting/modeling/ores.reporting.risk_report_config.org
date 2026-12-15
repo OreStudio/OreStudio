@@ -421,7 +421,8 @@ to all tenant books. The fallback chain lives in SQL, so it cannot be
 templated. The definition the run belongs to is passed too: when it is
 typed, only the books of its regulatory book type are returned.
 =regulatory_book_type_of= reads that type, so a run can say why it has no
-books to read.
+books to read. =valuation_routes_of= reads each book's valuation route, so a
+run sends only the books the engine values.
 
 #+begin_src cpp :name declaration :implements DCA78C69-E508-48D9-9972-A9B8094D91FB
 /**
@@ -439,6 +440,14 @@ std::vector<std::string> resolve_book_ids(const context& ctx,
  */
 std::optional<std::string> regulatory_book_type_of(const context& ctx,
                                                    const std::string& definition_id);
+
+/**
+ * @brief Each book with its valuation route, in the order named.
+ *
+ * A book that cannot be found has an empty route.
+ */
+std::vector<std::pair<std::string, std::string>>
+valuation_routes_of(const context& ctx, const std::vector<std::string>& book_ids);
 #+end_src
 
 **** get_book_scope
@@ -632,6 +641,27 @@ risk_report_config_repository::regulatory_book_type_of(const context& ctx,
     if (rows.empty() || rows.front().empty() || !rows.front().front())
         return std::nullopt;
     return *rows.front().front();
+}
+
+std::vector<std::pair<std::string, std::string>>
+risk_report_config_repository::valuation_routes_of(const context& ctx,
+                                                   const std::vector<std::string>& book_ids) {
+    std::vector<std::pair<std::string, std::string>> out;
+    out.reserve(book_ids.size());
+    const auto tid = ctx.tenant_id().to_string();
+    for (const auto& book_id : book_ids) {
+        const auto rows = query_builder::execute_parameterized_multi_column_query(
+            ctx,
+            "SELECT ores_reporting_book_valuation_route_fn($1::uuid, $2::uuid)",
+            {tid, book_id},
+            lg(),
+            "Reading the valuation route of a book");
+        std::string route;
+        if (!rows.empty() && !rows.front().empty() && rows.front().front())
+            route = *rows.front().front();
+        out.emplace_back(book_id, std::move(route));
+    }
+    return out;
 }
 #+end_src
 

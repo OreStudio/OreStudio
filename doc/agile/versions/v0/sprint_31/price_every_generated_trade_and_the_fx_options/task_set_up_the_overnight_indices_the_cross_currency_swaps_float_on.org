@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: C8C3F0F4-81DC-44DD-BDC1-FFE6B981067D
+:END:
+#+title: Task: Set up the overnight indices the cross currency swaps float on
+#+description: ORE knows no MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI index, so the cross currency swaps that float on them fail. Set each one up, with its curve and its fixings.
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The cross currency swaps that float on MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI
+value, because ORE is given each index, its curve and its fixings.
+
+In the Headline round of 2026-12-15 21:40, 12 cross currency swaps failed with "did not find
+object '<index>' of type ibor index".
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- Each of the five indices is set up for ORE wherever the export states an index: its conventions,
+  its curve and its fixings.
+- A Headline round on a fresh Acme provision fails no trade for a missing index.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

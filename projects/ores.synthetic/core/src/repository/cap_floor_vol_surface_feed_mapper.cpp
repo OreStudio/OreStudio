@@ -61,6 +61,7 @@ cap_floor_vol_surface_feed_mapper::map(const cap_floor_vol_surface_feed_entity& 
     r.decay = v.decay;
     r.sensitivity = v.sensitivity;
     r.index_tenor = v.index_tenor;
+    r.rate_computation_period = v.rate_computation_period;
     r.maturities = v.maturities;
     r.strikes = v.strikes;
     r.curve_name = v.curve_name;
@@ -98,6 +99,7 @@ cap_floor_vol_surface_feed_mapper::map(const domain::cap_floor_vol_surface_feed&
     r.decay = v.decay;
     r.sensitivity = v.sensitivity;
     r.index_tenor = v.index_tenor;
+    r.rate_computation_period = v.rate_computation_period;
     r.maturities = v.maturities;
     r.strikes = v.strikes;
     r.curve_name = v.curve_name;

@@ -34,6 +34,8 @@ namespace ores::analytics::quant::math {
  * today of one unit of rate it pays.
  */
 struct caplet_period final {
+    /// When the caplet's variance stops building: a term rate's fixing, or a compounded
+    /// overnight rate's start plus a third of its accrual.
     double fixing_years = 0.0;
     double forward = 0.0;
     /// The period's accrual times the discount factor at its payment.
@@ -41,20 +43,38 @@ struct caplet_period final {
 };
 
 /**
+ * @brief How a caplet's rate is set, which decides the periods a cap holds and when each
+ * caplet's variance stops building.
+ */
+enum class caplet_rate {
+    /// A term rate, such as a LIBOR: it fixes at its period's start, so the first period's rate is
+    /// known today and a cap leaves it out, and a caplet's variance stops at its fixing.
+    term,
+    /// A rate compounded from the overnight fixings of its whole period: nothing of the first
+    /// period is known today, so a cap holds it, and a caplet's variance builds through its
+    /// period, to its start plus a third of its accrual (Lyashenko and Mercurio 2019, section 6.3),
+    /// as ORE's overnight caplet pricer reads it.
+    compounded_overnight
+};
+
+/**
  * @brief How many caplets a cap of @p maturity_years holds on an index of @p index_years.
  *
- * A cap covers the periods of its index from the spot date to its maturity, less the first,
- * whose rate is already known: a 1Y cap on a 3M index holds three caplets. A maturity that is not
- * a whole number of periods is rounded to the nearest.
+ * A cap covers the periods of its index from the spot date to its maturity: a term rate's cap
+ * leaves out the first, whose rate is already known, so a 1Y cap on a 3M index holds three
+ * caplets; a compounded overnight cap holds all four. A maturity that is not a whole number of
+ * periods is rounded to the nearest.
  */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::size_t caplet_count(double maturity_years,
-                                                                   double index_years) noexcept;
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::size_t
+caplet_count(double maturity_years, double index_years, caplet_rate rate) noexcept;
 
 /**
  * @brief The caplets of a cap, from one currency's curve.
  *
- * Caplet i covers [i delta, (i + 1) delta] after the spot date, for i from one to caplet_count,
- * each date the spot date plus the years in days of 365.25, rounded. Its forward is the simple
+ * A term rate's caplet i covers [i delta, (i + 1) delta] after the spot date, for i from one to
+ * caplet_count, and fixes at its start; a compounded overnight caplet i covers the same period for
+ * i from zero, and its variance stops at its start plus a third of delta. Each date is the spot
+ * date plus the years in days of 365.25, rounded. Its forward is the simple
  * rate between the two discount factors, accruing the days between them over 365; its weight is
  * that accrual times the discount factor at the period's end. A single-curve strip: the curve
  * both projects and discounts, as forward_swap_rate reads it, and is held flat past its end.
@@ -70,6 +90,7 @@ fill_cap_strip(std::span<const fx_curve_point> curve,
                std::chrono::year_month_day spot_date,
                double maturity_years,
                double index_years,
+               caplet_rate rate,
                std::span<caplet_period> out);
 
 /**

@@ -41,9 +41,10 @@ namespace ores::synthetic::domain {
  * A synthetic cap and floor volatility surface of one index, such as USD-LIBOR-1M. It has no
  * state of its own: it shares the state of the swaption surface that follows the curve
  * curve_name names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the
- * curve's law at the index's tenor. Each cap of maturities is a strip of caplets on the index,
- * projected and discounted on the curve index_curve_name names, and is quoted at each strike of
- * strikes as one flat normal volatility. The surface is quoted by the vendors whose
+ * curve's law at the caplet's period. Each cap of maturities is a strip of caplets of
+ * rate_computation_period on the index, projected and discounted on the curve
+ * index_curve_name names, and is quoted at each strike of strikes as one flat normal
+ * volatility. The surface is quoted by the vendors whose
  * cap_floor_vol_view rows name it.
  */
 struct cap_floor_vol_surface_feed final {
@@ -133,9 +134,17 @@ struct cap_floor_vol_surface_feed final {
     double sensitivity = 1.0;
 
     /**
-     * @brief The index's tenor, such as 1M: the period of each caplet.
+     * @brief The index's own tenor, such as 1M, and 1D for an overnight index: the tenor its quotes
+     * name, as ORE keys a cap quote by its index.
      */
     std::string index_tenor;
+
+    /**
+     * @brief The period of each caplet, such as 3M. A LIBOR caplet's period is its index's tenor;
+     * an overnight caplet compounds the index's fixings over this period, which ORE reads as the
+     * cap surface's rate computation period.
+     */
+    std::string rate_computation_period;
 
     /**
      * @brief The cap maturities the surface quotes, comma separated, such as 1Y,2Y,5Y,10Y.

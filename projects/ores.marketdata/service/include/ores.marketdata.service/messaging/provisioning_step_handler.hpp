@@ -2265,9 +2265,40 @@ private:
             ores::marketdata::messaging::calibrate_ir_vol_surface_request calibrate;
             calibrate.blueprint_id = boost::uuids::to_string(held.blueprint_id);
             calibrate.as_of = as_of;
-            const auto calibrated =
+            auto calibrated =
                 ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
                     party_ctx, calibrate);
+            // A contributor drops quotes at random, and a cell its first tick dropped arrives on
+            // the next. A pricer refuses a surface whose money is missing at a cell, so while the
+            // run's patience lasts the surface is fitted again after the next tick rather than
+            // published without it. A cap surface states no money, and its pricer reads the
+            // strikes it has.
+            const auto lacks_money = [](const auto& fitted) {
+                return std::ranges::any_of(fitted.missing, [](const auto& cell) {
+                    return std::ranges::find(cell.missing_levels, "ATM") !=
+                           cell.missing_levels.end();
+                });
+            };
+            std::size_t gaps = 0;
+            while (calibrated.success && lacks_money(calibrated) &&
+                   std::chrono::steady_clock::now() < quote_deadline) {
+                const auto wait = quote_backoff.after(++gaps);
+                ORES_LOG_SEV(lg(), ores::logging::info)
+                    << "publish_party_surfaces: " << party_name << ": " << held.name
+                    << " lacks the money at " << calibrated.missing.size()
+                    << " cell(s), fitting it again in "
+                    << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
+                std::this_thread::sleep_for(wait);
+                calibrate.as_of = std::chrono::system_clock::now();
+                calibrated =
+                    ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
+                        party_ctx, calibrate);
+            }
+            if (calibrated.success && lacks_money(calibrated))
+                pass.without_quotes.push_back(
+                    party_name + ": " + held.name + ": published without the money at " +
+                    std::to_string(calibrated.missing.size()) +
+                    " cell(s) its quotes never stated within the run's patience");
             if (!calibrated.success) {
                 outcomes.push_back({.how = surface_outcome::state::not_published,
                                     .name = held.name,
@@ -2427,9 +2458,12 @@ private:
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.
         const auto ir_catalogue = read_ir_surface_catalogue();
-        // A cap feed ticks every five minutes, so six minutes sees its first tick once the feed
-        // runs, and stays inside the step's budget beside the FX pass.
-        constexpr auto ir_quote_patience = std::chrono::minutes{6};
+        // A cap feed and the swaption surface whose state it reads each tick every five minutes
+        // from a random phase, and a cap that ticks before that state publishes quotes on its
+        // next tick: ten minutes in the worst case. Eleven sees it, and stays inside the step's
+        // twenty minute budget beside the FX pass. The deadline is the step's, shared by every
+        // party and surface, so the waits of all of them end together.
+        constexpr auto ir_quote_patience = std::chrono::minutes{11};
         const auto ir_quote_deadline = std::chrono::steady_clock::now() + ir_quote_patience;
 
         provision_step_result result;

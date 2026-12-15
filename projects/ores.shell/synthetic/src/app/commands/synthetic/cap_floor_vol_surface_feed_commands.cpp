@@ -144,8 +144,8 @@ void cap_floor_vol_surface_feed_commands::register_commands(cli::Menu& root_menu
         },
         "add <config_id> <index_name> <currency_code> <source_name> <ticks_per_hour> <enabled> "
         "<auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> "
-        "<sensitivity> <index_tenor> <maturities> <strikes> <curve_name> <index_curve_name> "
-        "<reason> <commentary>");
+        "<sensitivity> <index_tenor> <rate_computation_period> <maturities> <strikes> <curve_name> "
+        "<index_curve_name> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -154,8 +154,8 @@ void cap_floor_vol_surface_feed_commands::register_commands(cli::Menu& root_menu
         },
         "set <id> <config_id> <index_name> <currency_code> <source_name> <ticks_per_hour> "
         "<enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> "
-        "<decay> <sensitivity> <index_tenor> <maturities> <strikes> <curve_name> "
-        "<index_curve_name> <reason> <commentary> [--version <n>]");
+        "<decay> <sensitivity> <index_tenor> <rate_computation_period> <maturities> <strikes> "
+        "<curve_name> <index_curve_name> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -164,8 +164,8 @@ void cap_floor_vol_surface_feed_commands::register_commands(cli::Menu& root_menu
         },
         "put-many --count <n> <id> <config_id> <index_name> <currency_code> <source_name> "
         "<ticks_per_hour> <enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> "
-        "<branching_ratio> <decay> <sensitivity> <index_tenor> <maturities> <strikes> <curve_name> "
-        "<index_curve_name> <reason> <commentary>");
+        "<branching_ratio> <decay> <sensitivity> <index_tenor> <rate_computation_period> "
+        "<maturities> <strikes> <curve_name> <index_curve_name> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -366,8 +366,8 @@ void cap_floor_vol_surface_feed_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 18 + 2) {
-            fail(out) << "Expected " << (18 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 19 + 2) {
+            fail(out) << "Expected " << (19 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -400,6 +400,9 @@ void cap_floor_vol_surface_feed_commands::process_add(std::ostream& out,
             req.change.write.sensitivity, parsed->positionals[next++], "sensitivity");
         cap_floor_vol_surface_feed_read_token(
             req.change.write.index_tenor, parsed->positionals[next++], "index_tenor");
+        cap_floor_vol_surface_feed_read_token(req.change.write.rate_computation_period,
+                                              parsed->positionals[next++],
+                                              "rate_computation_period");
         cap_floor_vol_surface_feed_read_token(
             req.change.write.maturities, parsed->positionals[next++], "maturities");
         cap_floor_vol_surface_feed_read_token(
@@ -452,8 +455,8 @@ void cap_floor_vol_surface_feed_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 19 + 2) {
-            fail(out) << "Expected " << (19 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 20 + 2) {
+            fail(out) << "Expected " << (20 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -487,6 +490,9 @@ void cap_floor_vol_surface_feed_commands::process_set(std::ostream& out,
             req.change.write.sensitivity, parsed->positionals[next++], "sensitivity");
         cap_floor_vol_surface_feed_read_token(
             req.change.write.index_tenor, parsed->positionals[next++], "index_tenor");
+        cap_floor_vol_surface_feed_read_token(req.change.write.rate_computation_period,
+                                              parsed->positionals[next++],
+                                              "rate_computation_period");
         cap_floor_vol_surface_feed_read_token(
             req.change.write.maturities, parsed->positionals[next++], "maturities");
         cap_floor_vol_surface_feed_read_token(
@@ -551,8 +557,8 @@ void cap_floor_vol_surface_feed_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 19 + 2) {
-            fail(out) << "Expected " << (change_count * 19 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 20 + 2) {
+            fail(out) << "Expected " << (change_count * 20 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -588,6 +594,9 @@ void cap_floor_vol_surface_feed_commands::process_put_many(std::ostream& out,
                 change.write.sensitivity, parsed->positionals[next++], "sensitivity");
             cap_floor_vol_surface_feed_read_token(
                 change.write.index_tenor, parsed->positionals[next++], "index_tenor");
+            cap_floor_vol_surface_feed_read_token(change.write.rate_computation_period,
+                                                  parsed->positionals[next++],
+                                                  "rate_computation_period");
             cap_floor_vol_surface_feed_read_token(
                 change.write.maturities, parsed->positionals[next++], "maturities");
             cap_floor_vol_surface_feed_read_token(

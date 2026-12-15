@@ -62,11 +62,14 @@ struct cap_floor_vol_surface_feed_build_input final {
     std::vector<ores::analytics::quant::service::contributor_noise_profile> contributor_profiles;
 };
 
-/// The grid a row lists: its maturities, each rising, its strikes, and its index's tenor.
+/// The grid a row lists: its maturities, each rising, its strikes, its caplet period, and how
+/// its index sets a caplet's rate.
 struct cap_floor_vol_grid final {
     std::vector<cap_maturity> maturities;
     std::vector<cap_strike> strikes;
     double index_years = 0.0;
+    ores::analytics::quant::math::caplet_rate rate =
+        ores::analytics::quant::math::caplet_rate::term;
 };
 
 /**

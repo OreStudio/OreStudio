@@ -20,14 +20,15 @@
 #+entity_title: Cap and Floor Volatility Surface Feed
 #+brief: A synthetic cap and floor volatility surface for one index: the maturities and strikes it quotes and the swaption state it shares.
 #+created: 2026-12-11
-#+updated: 2026-12-11
+#+updated: 2026-12-15
 
 A synthetic cap and floor volatility surface of one index, such as =USD-LIBOR-1M=. It has no
 state of its own: it shares the state of the swaption surface that follows the curve
 =curve_name= names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the
-curve's law at the index's tenor. Each cap of =maturities= is a strip of caplets on the index,
-projected and discounted on the curve =index_curve_name= names, and is quoted at each strike of
-=strikes= as one flat normal volatility. The surface is quoted by the vendors whose
+curve's law at the caplet's period. Each cap of =maturities= is a strip of caplets of
+=rate_computation_period= on the index, projected and discounted on the curve
+=index_curve_name= names, and is quoted at each strike of =strikes= as one flat normal
+volatility. The surface is quoted by the vendors whose
 =cap_floor_vol_view= rows name it.
 
 * Flags
@@ -255,7 +256,24 @@ How strongly a market-wide regime moves this feed, where one is the average.
 :no_generator_suffix: true
 :END:
 
-The index's tenor, such as 1M: the period of each caplet.
+The index's own tenor, such as 1M, and 1D for an overnight index: the tenor its quotes
+name, as ORE keys a cap quote by its index.
+
+#+begin_src cpp :name generator
+std::string("1M")
+#+end_src
+
+** rate_computation_period
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The period of each caplet, such as 3M. A LIBOR caplet's period is its index's tenor; an
+overnight caplet compounds the index's fixings over this period, which ORE reads as the
+cap surface's rate computation period.
 
 #+begin_src cpp :name generator
 std::string("1M")
@@ -395,6 +413,11 @@ import carries the row's own id, which its vendor views name.
 :type: text
 :END:
 
+** rate_computation_period
+:PROPERTIES:
+:type: text
+:END:
+
 ** maturities
 :PROPERTIES:
 :type: text
@@ -441,6 +464,7 @@ import carries the row's own id, which its vendor views name.
 | "sensitivity" > 0 and "sensitivity" < 'Infinity' |
 | "index_name" <> '' |
 | "index_tenor" ~ '^[0-9]+[DWMY]$' |
+| "rate_computation_period" ~ '^[0-9]+[WMY]$' |
 | "maturities" <> '' |
 | "strikes" <> '' |
 | "curve_name" like 'synthetic.%' |

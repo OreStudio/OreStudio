@@ -1370,8 +1370,8 @@ begin
                 tenant_id, id, version, party_id, config_id, folder_id,
                 index_name, currency_code, source_name, ticks_per_hour, enabled, auto_start,
                 asset_class_code, arrival_mode, branching_ratio, decay, sensitivity,
-                index_tenor, maturities, strikes, curve_name, index_curve_name,
-                modified_by, performed_by, change_reason_code, change_commentary
+                index_tenor, rate_computation_period, maturities, strikes, curve_name,
+                index_curve_name, modified_by, performed_by, change_reason_code, change_commentary
             )
             select
                 p_target_tenant_id, r.id, coalesce(existing.version, 0), v_party_id,
@@ -1382,7 +1382,8 @@ begin
                     r.index_name),
                 r.ticks_per_hour, r.enabled, r.auto_start,
                 'interest_rates', r.arrival_mode, r.branching_ratio, r.decay, r.sensitivity,
-                r.index_tenor, r.maturities, r.strikes, r.curve_name, r.index_curve_name,
+                r.index_tenor, r.rate_computation_period, r.maturities, r.strikes, r.curve_name,
+                r.index_curve_name,
                 coalesce(ores_iam_current_service_fn(), current_user), current_user,
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
             from (select 1) as _feed

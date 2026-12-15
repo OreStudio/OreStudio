@@ -63,6 +63,7 @@ generate_synthetic_cap_floor_vol_surface_feed(utility::generation::generation_co
     r.decay = 1.0;
     r.sensitivity = 1.0;
     r.index_tenor = std::string("1M");
+    r.rate_computation_period = std::string("1M");
     r.maturities = std::string("1Y,2Y,3Y,5Y,7Y,10Y");
     r.strikes = std::string("ATM,0.02,0.04,0.06");
     r.curve_name = std::string("synthetic.bloomberg.ir.yield_curve.sofr.usd");

@@ -154,7 +154,12 @@ struct trade_generation_scope final {
      * the population it made rather than of the configuration.
      */
     std::uint32_t structures_per_book = 0;
-    /// The share of rate trades drawn on an Ibor index rather than an overnight one.
+    /**
+     * @brief The share of rate trades drawn on an Ibor index rather than an overnight one.
+     *
+     * A currency whose market serves no overnight swap draws Ibor whatever the
+     * share, so a share of nought still leaves Ibor trades in such a currency.
+     */
     double ibor_share = default_ibor_share;
     /**
      * @brief The commodities the tenant's catalogue holds.

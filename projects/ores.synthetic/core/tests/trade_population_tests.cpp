@@ -964,6 +964,23 @@ TEST_CASE("an_overnight_index_with_two_ois_conventions_draws_on_the_least_id",
             CHECK(slot.instruments.swap_legs.back().payment_frequency_code == "Annual");
 }
 
+TEST_CASE("an_overnight_index_the_party_does_not_expect_is_never_drawn", "[trade_population]") {
+    constexpr auto sonia = "oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA";
+    auto scope = overnight_rate_scope(0.0);
+    auto unexpected = scope.conventions.ois_swaps.back();
+    unexpected.id = "GBP-SONIA-OIS";
+    unexpected.oresmd_uri = sonia;
+    scope.conventions.ois_swaps.push_back(unexpected);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        for (const auto& leg : slot.instruments.swap_legs)
+            CHECK(leg.floating_index_code != sonia);
+}
+
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {
     const auto scope = rate_scope();
     const auto plan = plan_of(scope);

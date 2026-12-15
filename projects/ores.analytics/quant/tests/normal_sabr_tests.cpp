@@ -111,3 +111,15 @@ TEST_CASE("a co-terminal triple inside the triangle has no residual, and one out
     CHECK(co_terminal_residual(0.012, 0.010, 5.0, 0.008, 5.0) == Catch::Approx(0.003));
     CHECK(co_terminal_residual(0.0005, 0.010, 5.0, 0.008, 5.0) == Catch::Approx(0.0005));
 }
+
+TEST_CASE("a premium that lifts every level alike neither makes nor clears a calendar breach",
+          "[normal_sabr]") {
+    const normal_sabr_shape shape{.rho = -0.2, .nu = 0.4};
+    for (const double later_atm : {0.009, 0.006})
+        for (const double lift : {1.0, 1.1, 2.0})
+            CHECK(calendar_breach({.expiry_years = 1.0, .atm = 0.010 * lift},
+                                  {.expiry_years = 2.0, .atm = later_atm * lift},
+                                  shape,
+                                  sabr_ladder)
+                      .empty() == (later_atm == 0.009));
+}

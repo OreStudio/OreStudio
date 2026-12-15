@@ -81,6 +81,8 @@ std::expected<std::vector<double>, std::string> place_normal_sabr(double atm,
     if (ladder.empty())
         return std::vector<double>{};
 
+    // The grid rounds up past the ladder's outer distance, so it reads a little beyond the
+    // ladder rather than short of it.
     const auto [lo, hi] = std::ranges::minmax(ladder);
     const auto steps = static_cast<int>(std::ceil((hi - lo) / smile_density_step));
     for (int i = 1; i < steps; ++i) {
@@ -88,6 +90,9 @@ std::expected<std::vector<double>, std::string> place_normal_sabr(double atm,
         const double second = sabr_scaled_call(atm, expiry_years, shape, d - smile_density_step) -
                               2.0 * sabr_scaled_call(atm, expiry_years, shape, d) +
                               sabr_scaled_call(atm, expiry_years, shape, d + smile_density_step);
+        if (!std::isfinite(second))
+            return std::unexpected(
+                std::format("the smile states no finite price at distance {:.2f}", d));
         if (second < -smile_density_tolerance)
             return std::unexpected(
                 std::format("the smile's density is negative at distance {:.2f} (butterfly)", d));
@@ -95,8 +100,13 @@ std::expected<std::vector<double>, std::string> place_normal_sabr(double atm,
 
     std::vector<double> out;
     out.reserve(ladder.size());
-    for (const double d : ladder)
-        out.push_back(normal_sabr_vol(atm, expiry_years, shape, d));
+    for (const double d : ladder) {
+        const double vol = normal_sabr_vol(atm, expiry_years, shape, d);
+        if (!(vol > 0.0) || !std::isfinite(vol))
+            return std::unexpected(
+                std::format("the smile states no positive volatility at distance {}", d));
+        out.push_back(vol);
+    }
     return out;
 }
 

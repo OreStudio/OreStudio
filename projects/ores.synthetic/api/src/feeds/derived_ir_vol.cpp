@@ -405,39 +405,43 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
 
     // A long swaption of term a + b from an expiry spans a swaption of term a from it and one of
     // term b from its end: every triple the quoted cells hold is measured.
-    const auto expiry_label = [&](double target) -> std::optional<std::string> {
-        for (std::size_t i = 0; i < ladder.size(); ++i)
-            if (std::abs(years[i] - target) < 1e-9)
-                return ladder[i];
-        return std::nullopt;
+    struct quoted_cell final {
+        std::string term;
+        std::string expiry;
+        double term_years;
+        double expiry_years;
+        double vol;
     };
-    for (const auto& [long_cell, long_vol] : implied_by_cell) {
-        const auto& [long_term, expiry] = long_cell;
-        const double whole = *derived_ir_tenor_years(long_term);
-        const double start = *derived_ir_tenor_years(expiry);
-        for (const auto& [first_cell, first_vol] : implied_by_cell) {
-            const auto& [first_term, first_expiry] = first_cell;
-            const double a = *derived_ir_tenor_years(first_term);
-            if (first_expiry != expiry || !(a < whole))
+    std::vector<quoted_cell> cells;
+    cells.reserve(implied_by_cell.size());
+    for (const auto& [key, vol] : implied_by_cell)
+        cells.push_back({.term = key.first,
+                         .expiry = key.second,
+                         .term_years = *derived_ir_tenor_years(key.first),
+                         .expiry_years = *derived_ir_tenor_years(key.second),
+                         .vol = vol});
+    const auto same = [](double a, double b) {
+        return std::abs(a - b) < 1e-9;
+    };
+    for (const auto& whole : cells)
+        for (const auto& first : cells) {
+            if (first.expiry != whole.expiry || !(first.term_years < whole.term_years))
                 continue;
-            const auto second_expiry = expiry_label(start + a);
-            if (!second_expiry)
-                continue;
-            for (const auto& [second_cell, second_vol] : implied_by_cell) {
-                const auto& [second_term, at_expiry] = second_cell;
-                if (at_expiry != *second_expiry ||
-                    std::abs(*derived_ir_tenor_years(second_term) - (whole - a)) > 1e-9)
+            const double rest = whole.term_years - first.term_years;
+            for (const auto& second : cells) {
+                if (!same(second.expiry_years, whole.expiry_years + first.term_years) ||
+                    !same(second.term_years, rest))
                     continue;
-                out.co_terminals.push_back({.expiry = expiry,
-                                            .term = long_term,
-                                            .first_term = first_term,
-                                            .second_expiry = *second_expiry,
-                                            .second_term = second_term,
-                                            .residual = qm::co_terminal_residual(
-                                                long_vol, first_vol, a, second_vol, whole - a)});
+                out.co_terminals.push_back(
+                    {.expiry = whole.expiry,
+                     .term = whole.term,
+                     .first_term = first.term,
+                     .second_expiry = second.expiry,
+                     .second_term = second.term,
+                     .residual = qm::co_terminal_residual(
+                         whole.vol, first.vol, first.term_years, second.vol, rest)});
             }
         }
-    }
     return out;
 }
 

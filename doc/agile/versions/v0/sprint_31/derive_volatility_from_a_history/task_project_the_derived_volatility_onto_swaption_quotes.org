@@ -127,6 +127,18 @@ premium the market charges, evidenced by Carr and Wu (2009) and, for the cube, b
 Schwartz (2014). Making that premium an authored input rather than a fitted one is what keeps the
 values honest: the construction never claims to have recovered a price it never saw.
 
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A NaN price would pass the density check | normal_sabr.cpp | Accept | A non-finite price or a non-positive vol is refused. |
+| 2 | The density grid reads past the ladder | normal_sabr.cpp | Accept | Intended; a comment says so. |
+| 3 | Co-terminal loop re-parses tenors | derived_ir_vol.cpp | Accept | Years are read once per cell. |
+| 4 | Test the premium against the calendar | normal_sabr_tests.cpp | Accept | A test shows a common lift neither makes nor clears a breach. |
+| 5 | Say when co-terminal becomes a gate | method page | Decline | The driver decided to measure it; the page states that. |
+| 6 | Run full CI before merge | — | Decline | GitHub runs no checks; the local checks and suites ran. |
+| 7 | Migration and physical readers | seeds, pgtap | Decline | Dev databases recreate; the one physical reader, the pgtap test, is updated. |
+
 * Result
 
 The derived interest rate quotes are now risk-neutral levels with a smile. The feed carries each

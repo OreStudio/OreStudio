@@ -97,6 +97,13 @@ via its "Verifies task" field.
 | 1 | Local: the fit half of the acceptance has nothing to show | task acceptance | Split | The derived blueprint was never calibrated, no web read serves a blueprint's source, and stored cell fits are served only by the calibrate act. Moved to Follow a derived cube to the surface fitted from it. |
 | 2 | Local: the board is read whole to keep one currency's ATM quotes | ProjectionPanel.tsx | Accepted as is | The board is the read the market board already makes; a filtered read would be a new route for one panel. |
 | 3 | Local: the view was not driven in a browser | ProjectionPanel.tsx | Limitation | An authenticated read needs a person's login. The tests render the comparison from a board shaped as the server answers it. |
+| 4 | PR 5678: newest depends on board order | ProjectionPanel.tsx | Accepted | A vendor's two quotes of one cell keep the one with the later time; tested in both orders. |
+| 5 | PR 5678: the chosen vendor can vanish on a refetch | ProjectionPanel.tsx | Accepted | A choice the board no longer holds falls back to the derived grid and the select shows it; tested. |
+| 6 | PR 5678: a difference rounding to zero shows a sign | ProjectionPanel.tsx | Accepted | The sign follows the rounded value; tested. |
+| 7 | PR 5678: the board's query key and freshness | ProjectionPanel.tsx | Accepted | No other screen used the key; it is now the panel's own, with a 30 s stale time. |
+| 8 | PR 5678: share the cell key with the URI parser | ProjectionPanel.tsx | Declined | The key is the panel's own map key; the parser reads URIs and builds no key, so there is nothing to drift. |
+| 9 | PR 5678: the derived provider is hard-coded | ProjectionPanel.tsx | Declined | Provider codes are lower-case refdata codes, and the derived source publishes as orestudio, the platform's own provider; the web has no constant for it to share. |
+| 10 | PR 5678: vendor means cover different cells | ProjectionPanel.tsx | Declined | Each mean states its cell count beside it, which is the call-out asked for. |
 
 * Result
 

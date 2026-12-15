@@ -94,7 +94,7 @@ function render(
     );
 }
 
-function quote(provider: string, uri: string, value: string): Quote {
+function quote(provider: string, uri: string, value: string, at = ''): Quote {
     return {
         provider,
         feed: `${provider}-a`,
@@ -102,7 +102,7 @@ function quote(provider: string, uri: string, value: string): Quote {
         uri,
         value,
         previous: '',
-        at: '',
+        at,
         asset_class: 'ir',
         instrument_type: 'swaption',
         series_uri: '',
@@ -225,5 +225,27 @@ describe('the projection of a derived swaption surface', () => {
     it('does not set a replayed day against the vendors', () => {
         const html = render(PROJECTION, undefined, { replayed: true });
         expect(html).toContain('the board holds only their newest quotes');
+    });
+
+    it('keeps the newer of two quotes a vendor gives one cell, in either order', () => {
+        const uri = `${SWAPTION}&expiry=1Y&term=2Y&dimension=ATM`;
+        const older = quote('bloomberg', uri, '0.010', '2026-12-15T10:00:00Z');
+        const newer = quote('bloomberg', uri, '0.011', '2026-12-15T11:00:00Z');
+        expect(vendorAtms([older, newer], 'USD').get('bloomberg')?.get('1Y×2Y')).toBe(0.011);
+        expect(vendorAtms([newer, older], 'USD').get('bloomberg')?.get('1Y×2Y')).toBe(0.011);
+    });
+
+    it('states a difference that rounds to nothing with no sign', () => {
+        expect(signedBp(-0.00000001)).toBe('0.0');
+        expect(signedBp(0.00000001)).toBe('0.0');
+    });
+
+    it('falls back to the derived grid when the chosen vendor no longer quotes', () => {
+        const html = render(PROJECTION, undefined, {
+            vendors: vendorAtms(BOARD, 'USD'),
+            compare: 'tradeweb',
+        });
+        expect(html).toContain('Risk-neutral ATM normal volatility, in basis points');
+        expect(html).not.toContain('less the ATM of tradeweb');
     });
 });

@@ -80,6 +80,7 @@ function cellKey(expiry: string, term: string): string {
  */
 export function vendorAtms(board: readonly Quote[], ccy: string): VendorAtms {
     const out = new Map<string, Map<string, number>>();
+    const seenAt = new Map<string, string>();
     for (const quote of board) {
         if (quote.provider === DERIVED_PROVIDER) continue;
         const target = projectionTarget(quote.uri);
@@ -88,8 +89,13 @@ export function vendorAtms(board: readonly Quote[], ccy: string): VendorAtms {
         if (query.get('quote') !== 'rate_nvol' || query.get('dimension') !== 'ATM') continue;
         const value = Number(quote.value);
         if (!Number.isFinite(value)) continue;
+        const key = cellKey(target.expiry, target.term);
+        // A provider on two feeds quotes one cell twice; the newer quote stands.
+        const seen = seenAt.get(`${quote.provider} ${key}`);
+        if (seen !== undefined && seen > quote.at) continue;
+        seenAt.set(`${quote.provider} ${key}`, quote.at);
         const cells = out.get(quote.provider) ?? new Map<string, number>();
-        cells.set(cellKey(target.expiry, target.term), value);
+        cells.set(key, value);
         out.set(quote.provider, cells);
     }
     return out;
@@ -98,6 +104,7 @@ export function vendorAtms(board: readonly Quote[], ccy: string): VendorAtms {
 /** A difference of two volatilities in basis points, signed. */
 export function signedBp(value: number): string {
     const text = bp(Math.abs(value));
+    if (Number(text) === 0) return text;
     return value < 0 ? `−${text}` : `+${text}`;
 }
 
@@ -141,8 +148,9 @@ export function ProjectionPanel({ target }: { readonly target: ProjectionTarget 
     });
     // The board holds the vendors' newest quotes, so it is set only against the newest day.
     const board = useQuery({
-        queryKey: ['quote-board'],
+        queryKey: ['projection-quote-board'],
         queryFn: () => quotes.board(0),
+        staleTime: 30_000,
         enabled: asOf === '' && read.data?.success === true,
     });
     const vendors =
@@ -213,6 +221,7 @@ export function ProjectionBody({
         picked === undefined ? undefined : cellAt(projection, picked.expiry, picked.term);
     const providers = vendors === undefined ? [] : [...vendors.keys()].sort();
     const against = vendors?.get(compare);
+    const chosen = against === undefined ? '' : compare;
     return (
         <div className="space-y-4">
             <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
@@ -229,7 +238,7 @@ export function ProjectionBody({
                 projection={projection}
                 vendors={vendors}
                 providers={providers}
-                compare={compare}
+                compare={chosen}
                 onCompare={onCompare}
                 replayed={replayed}
             />

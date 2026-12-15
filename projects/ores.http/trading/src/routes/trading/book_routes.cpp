@@ -337,7 +337,13 @@ refdata_domain::book_change line_of(const change_line& in, const std::string& se
     out.regulatory_book_type = rr::trimmed(in.regulatoryBookType);
     out.book_purpose_type = rr::trimmed(in.bookPurposeType);
     out.ledger_feed_type = rr::trimmed(in.ledgerFeedType);
+    /*
+     * A line from a client that predates the route names none, and a book that
+     * states no route is valued by the engine, as the direct write path says.
+     */
     out.valuation_route = rr::trimmed(in.valuationRoute);
+    if (out.valuation_route.empty())
+        out.valuation_route = "Grid";
     out.is_sweepable = in.isSweepable;
     out.restricts_product_types = in.restrictsProductTypes;
     out.rates_centre_code = in.ratesCentreCode;

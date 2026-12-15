@@ -358,7 +358,9 @@ void fixing_series_routes::register_routes(
                             ",\"oresmd_uri\":" + json::write(series.oresmd_uri) +
                             ",\"provider_code\":" + json::write(series.provider_code) +
                             ",\"version\":" + std::to_string(series.version) +
-                            ",\"derivation_kind\":" + json::write(series.derivation_kind) + "}" +
+                            ",\"derivation_kind\":" + json::write(series.derivation_kind) +
+                            ",\"derivation_config_version\":" +
+                            std::to_string(series.derivation_config_version) + "}" +
                             ",\"publisher\":" + publisher_json + ",\"values\":{\"first\":" +
                             json::write(first) + ",\"last\":" + json::write(last) + ",\"count\":" +
                             std::to_string(values.size()) + ",\"rows\":" + rr::array_of(values) +

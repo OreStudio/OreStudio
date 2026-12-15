@@ -125,6 +125,7 @@ set(files
     "default_curve_yield_reinterpretation_eventing_integration_tests.cpp"
     "deposit_convention_eventing_integration_tests.cpp"
     "derivation_kind_eventing_integration_tests.cpp"
+    "derivation_method_note_eventing_integration_tests.cpp"
     "diary_entry_type_eventing_integration_tests.cpp"
     "entity_classification_eventing_integration_tests.cpp"
     "equity_curve_config_eventing_integration_tests.cpp"

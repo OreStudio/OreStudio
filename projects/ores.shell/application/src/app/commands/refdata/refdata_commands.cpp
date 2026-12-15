@@ -128,6 +128,7 @@
 #include "ores.shell/app/commands/refdata/default_curve_yield_reinterpretation_commands.hpp"
 #include "ores.shell/app/commands/refdata/deposit_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/derivation_kind_commands.hpp"
+#include "ores.shell/app/commands/refdata/derivation_method_note_commands.hpp"
 #include "ores.shell/app/commands/refdata/diary_entry_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/entity_classification_commands.hpp"
 #include "ores.shell/app/commands/refdata/equity_curve_config_commands.hpp"
@@ -367,6 +368,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     default_curve_yield_reinterpretation_commands::register_commands(root_menu, session);
     deposit_convention_commands::register_commands(root_menu, session);
     derivation_kind_commands::register_commands(root_menu, session);
+    derivation_method_note_commands::register_commands(root_menu, session);
     diary_entry_type_commands::register_commands(root_menu, session);
     entity_classification_commands::register_commands(root_menu, session);
     equity_curve_config_commands::register_commands(root_menu, session);

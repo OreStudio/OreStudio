@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: B9B30AD8-501E-5E73-9C02-21E2EE08DEC7
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the derivation_method_notes commands from the shell?
+#+description: Every command the derivation_method_notes submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:derivation_method_notes:
+
+This file documents the derivation_method_notes resource at the shell, one section per command. Every command is a subcommand of =derivation_method_notes=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: A92A800E-7371-5E36-AA0D-C664932036AB
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.list=.
+
+#+name: derivation_method_notes-list
+#+begin_src ores-shell :tangle derivation_method_notes-list.ores :exports none
+derivation_method_notes list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 62AF9820-3317-57F4-9CB8-D4447193E917
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes get <derivation_kind> <method_version>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.get=.
+
+#+name: derivation_method_notes-get
+#+begin_src ores-shell :tangle derivation_method_notes-get.ores :exports none
+derivation_method_notes get __none__ 0
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 9EB4AD10-1AC3-5088-8277-4304DE2C729A
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes get-many <derivation_kind> <method_version>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.get_many=.
+
+#+name: derivation_method_notes-get-many
+#+begin_src ores-shell :tangle derivation_method_notes-get-many.ores :exports none
+derivation_method_notes get-many __none__ 0
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 3BB90EE2-FA6A-57A5-BB7F-84460E2107C0
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes add <derivation_kind> <method_version> <name> <assumptions> <fits> <does_not_fit> <initialisation> <knowledge_page> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.put=.
+
+#+name: derivation_method_notes-add
+#+begin_src ores-shell :tangle derivation_method_notes-add.ores :exports none
+derivation_method_notes add __none__ 0 __none__ __none__ __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 391F5F97-3148-5319-BA99-C9FC6767E927
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes set <derivation_kind> <method_version> <name> <assumptions> <fits> <does_not_fit> <initialisation> <knowledge_page> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.put=.
+
+#+name: derivation_method_notes-set
+#+begin_src ores-shell :tangle derivation_method_notes-set.ores :exports none
+derivation_method_notes set __none__ 0 __none__ __none__ __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 8B451D02-72FB-5705-8A97-D6C5360BCFAC
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes put-many --count <n> <derivation_kind> <method_version> <name> <assumptions> <fits> <does_not_fit> <initialisation> <knowledge_page> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.put_many=.
+
+#+name: derivation_method_notes-put-many
+#+begin_src ores-shell :tangle derivation_method_notes-put-many.ores :exports none
+derivation_method_notes put-many --count 1 __none__ 0 __none__ __none__ __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: E8A705F5-C54E-5873-97B5-288F515F6E4E
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes delete <derivation_kind> <method_version> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.delete=.
+
+#+name: derivation_method_notes-delete
+#+begin_src ores-shell :tangle derivation_method_notes-delete.ores :exports none
+derivation_method_notes delete __none__ 0 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 0FB99D7C-3E06-5DCB-A201-C55B33F93AD2
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes delete-many <derivation_kind> <method_version> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes.delete_many=.
+
+#+name: derivation_method_notes-delete-many
+#+begin_src ores-shell :tangle derivation_method_notes-delete-many.ores :exports none
+derivation_method_notes delete-many __none__ 0 system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 099E8BBF-128A-5D24-90CD-ACFA937C74E9
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes versions <derivation_kind> <method_version> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes_versions.list=.
+
+#+name: derivation_method_notes-versions
+#+begin_src ores-shell :tangle derivation_method_notes-versions.ores :exports none
+derivation_method_notes versions __none__ 0 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 9B28F0D1-4E29-5500-8DA9-D46EB6AE7468
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+derivation_method_notes version <derivation_kind> <method_version> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.derivation_method_notes_versions.get=.
+
+#+name: derivation_method_notes-version
+#+begin_src ores-shell :tangle derivation_method_notes-version.ores :exports none
+derivation_method_notes version __none__ 0 --version 1
+#+end_src
+

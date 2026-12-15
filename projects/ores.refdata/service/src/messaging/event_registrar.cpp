@@ -165,6 +165,7 @@
 #include "ores.refdata.service/messaging/default_curve_yield_reinterpretation_event_registrar.hpp"
 #include "ores.refdata.service/messaging/deposit_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/derivation_kind_event_registrar.hpp"
+#include "ores.refdata.service/messaging/derivation_method_note_event_registrar.hpp"
 #include "ores.refdata.service/messaging/diary_entry_type_event_registrar.hpp"
 #include "ores.refdata.service/messaging/equity_curve_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/equity_underlying_event_registrar.hpp"
@@ -484,6 +485,7 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
         register_default_curve_yield_reinterpretation_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_deposit_convention_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_derivation_kind_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_derivation_method_note_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_equity_curve_config_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_equity_underlying_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_equity_volatility_config_event_mapping(event_source, event_bus, nats));

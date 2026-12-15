@@ -32,6 +32,7 @@ import { CellSign, marksOf, marksOfRow } from './cellMarks.js';
 import { SurfaceReading } from './IrReadings.js';
 import { cubeOfGrid, type IrCube } from './irSurfacePlot.js';
 import { SmileChart } from './SmileChart.js';
+import { MethodNote } from './MethodNote.js';
 import {
     BUILDING_TAB,
     BuildingTab,
@@ -256,6 +257,8 @@ export function PublishedSurfacePage(): ReactNode {
             {tab === DASHBOARD_TAB && <DashboardTab found={object} />}
             {tab === BUILDING_TAB && <BuildingTab found={object} />}
             {tab === MADE_FROM_TAB && <MadeFromTab found={object} />}
+            {/* A surface set stamps its blueprint's version, which the kind's note at 0 explains. */}
+            {tab === 'details' && <MethodNote kind="FX_VOL_SURFACE_CALIBRATION" version={0} />}
             {tab === 'details' && (
                 <section className="card space-y-3 p-6">
                     <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">

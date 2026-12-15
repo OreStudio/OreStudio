@@ -2417,3 +2417,7 @@ tangled into the runnable script library
 * Valuation Routes
 
 - [[id:770462C6-4DEA-5CE2-A273-F494AD4F1502][How do I run the valuation_routes commands from the shell?]]
+
+* Derivation Method Notes
+
+- [[id:B9B30AD8-501E-5E73-9C02-21E2EE08DEC7][How do I run the derivation_method_notes commands from the shell?]]

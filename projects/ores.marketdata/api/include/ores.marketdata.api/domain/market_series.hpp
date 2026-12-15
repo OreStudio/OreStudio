@@ -152,7 +152,10 @@ store keys its streams by the URI and keeps them between runs.
      * sentinel OBSERVED, the default) or derived by a named mechanism (IR_CURVE_BOOTSTRAP,
      * CRM_DERIVATION, ...). Paired with derivation_config_id/derivation_config_version: a row's own
      * derivation_kind is the discriminator that says whether those two fields are meaningful or
-     * hold their nil/zero sentinel.
+     * hold their nil/zero sentinel. A derived kind is accepted only when a derivation method note
+     * explains it at the series' derivation_config_version, so every derived value has limits a
+     * person can read; see
+     * [[id:9C3E7A51-2B84-4D6F-8E19-5A0C7F3B2D64][ores.refdata.derivation_method_note]].
      */
     std::string derivation_kind = "OBSERVED";
 

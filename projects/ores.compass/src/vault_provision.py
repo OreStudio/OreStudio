@@ -500,8 +500,8 @@ def acceptance_advice(missing: list[str], awaiting_bootstrap: bool) -> tuple[lis
             f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted yet;",
             "          the database awaits its bootstrap, which accepts them:",
             "          bootstrap setup accepts every public source's terms as the",
-            "          new administrator, step 3 of 4, unless run with",
-            "          --no-accept-terms. Nothing is left to do by hand.",
+            "          new administrator, unless run with --no-accept-terms.",
+            "          Nothing is left to do by hand.",
         ], False
 
     lines = [f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted:"]
@@ -571,7 +571,10 @@ def report_missing_acceptances(env: dict) -> None:
                 "where tenant_id = ores_utility_system_tenant_id_fn() "
                 "and name = 'system.bootstrap_mode' "
                 "and valid_to = ores_utility_infinity_timestamp_fn()")
-    awaiting_bootstrap = mode.returncode == 0 and mode.stdout.strip() == "true"
+    if mode.returncode != 0:
+        print(f"  accepts the bootstrap flag could not be read: {mode.stderr.strip()}",
+              file=sys.stderr)
+    awaiting_bootstrap = mode.returncode == 0 and mode.stdout.strip().lower() == "true"
 
     lines, warns = acceptance_advice(missing, awaiting_bootstrap)
     print("\n".join(lines), file=sys.stderr if warns else sys.stdout)

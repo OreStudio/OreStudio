@@ -312,3 +312,34 @@ def test_nothing_missing_reports_every_publisher_accepted():
 
     assert not warns
     assert lines == ["  accepts every publisher whose terms are stated has accepted them"]
+
+
+def answers(*replies):
+    """A stand-in for psql that gives each query, in turn, a reply of (code, out, err)."""
+    queue = list(replies)
+
+    def run(argv, **_):
+        code, out, err = queue.pop(0)
+        return vault_provision.subprocess.CompletedProcess(argv, code, out, err)
+    return run
+
+
+def test_the_reader_sends_the_bootstrap_note_to_stdout(monkeypatch, capsys):
+    monkeypatch.setattr(vault_provision.subprocess, "run",
+                        answers((0, "\n".join(MISSING) + "\n", ""), (0, "True\n", "")))
+
+    vault_provision.report_missing_acceptances({"ORES_TEST_DB_DATABASE": "db"})
+
+    said = capsys.readouterr()
+    assert "bootstrap setup" in said.out and said.err == ""
+
+
+def test_an_unreadable_flag_is_named_and_the_manual_route_given(monkeypatch, capsys):
+    monkeypatch.setattr(vault_provision.subprocess, "run",
+                        answers((0, "\n".join(MISSING) + "\n", ""), (1, "", "no such table")))
+
+    vault_provision.report_missing_acceptances({"ORES_TEST_DB_DATABASE": "db"})
+
+    said = capsys.readouterr()
+    assert "bootstrap flag could not be read: no such table" in said.err
+    assert "accept-all" in said.err and said.out == ""

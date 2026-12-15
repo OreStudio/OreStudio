@@ -2265,9 +2265,31 @@ private:
             ores::marketdata::messaging::calibrate_ir_vol_surface_request calibrate;
             calibrate.blueprint_id = boost::uuids::to_string(held.blueprint_id);
             calibrate.as_of = as_of;
-            const auto calibrated =
+            auto calibrated =
                 ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
                     party_ctx, calibrate);
+            // A contributor drops quotes at random, and a cell its first tick dropped arrives on
+            // the next. A pricer refuses a surface with a hole, so while the run's patience lasts
+            // the surface is fitted again after the next tick rather than published without it.
+            std::size_t gaps = 0;
+            while (calibrated.success && !calibrated.missing.empty() &&
+                   std::chrono::steady_clock::now() < quote_deadline) {
+                const auto wait = quote_backoff.after(++gaps);
+                ORES_LOG_SEV(lg(), ores::logging::info)
+                    << "publish_party_surfaces: " << party_name << ": " << held.name << " lacks "
+                    << calibrated.missing.size() << " cell(s), fitting it again in "
+                    << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
+                std::this_thread::sleep_for(wait);
+                calibrate.as_of = std::chrono::system_clock::now();
+                calibrated =
+                    ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
+                        party_ctx, calibrate);
+            }
+            if (calibrated.success && !calibrated.missing.empty())
+                pass.without_quotes.push_back(
+                    party_name + ": " + held.name + ": published without " +
+                    std::to_string(calibrated.missing.size()) +
+                    " cell(s) its quotes never stated within the run's patience");
             if (!calibrated.success) {
                 outcomes.push_back({.how = surface_outcome::state::not_published,
                                     .name = held.name,

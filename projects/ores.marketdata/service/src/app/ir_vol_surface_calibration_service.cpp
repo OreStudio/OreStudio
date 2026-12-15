@@ -910,6 +910,25 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                 datums.size(),
                 ores::platform::time::datetime::to_iso8601_utc(*built.rolled_from));
         ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::info) << out.message;
+        // A pricer reads every cell of the grid, so a cell the surface lacks fails each trade that
+        // reads it. The warning names each cell with one phrase, so a search of the log finds
+        // every surface that went out with a hole.
+        if (!out.missing.empty()) {
+            std::string cells;
+            for (const auto& cell : out.missing) {
+                std::string levels;
+                for (const auto& level : cell.missing_levels)
+                    levels += (levels.empty() ? "" : " ") + level;
+                cells += std::format(
+                    "{}{}x{} [{}]", cells.empty() ? "" : ", ", cell.expiry, cell.term, levels);
+            }
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << std::format("Surface {} lacks quotes for {} cell(s) at {}: {}",
+                               blueprint.name,
+                               out.missing.size(),
+                               ores::platform::time::datetime::to_iso8601_utc(as_of),
+                               cells);
+        }
     } catch (const std::exception& e) {
         out = {};
         out.success = false;

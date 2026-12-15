@@ -107,7 +107,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A catalogue posted just before stop is never synced | =usage_recorder.hpp= | Accept | Stated on =post()=: the next start reconciles from the stored open intervals. |
+| 2 | A long sync delays the delivery count flush | =usage_recorder.cpp= | Decline | The meter keeps the counts and the flush catches up; nothing is lost, and the demand path no longer waits. |
+| 3 | post() before start() is untested | =usage_recorder.cpp= | Decline | Covered with 4. |
+| 4 | No unit test covers post() | =usage_recorder.cpp= | Decline | Every sync reads and writes the database, so a test would need a seam that exists only for it. The observable effect, demand 10s after the subscriptions instead of 3m24s, is measured on a fresh provisioning. |
+| 5 | Two feed ingest timing tests fail beside the live services | =app_feed_ingest_loop_tests.cpp= | Decline | Not touched here, and they pass as the gate runs them, with those services stopped. |
 
 * Result
 

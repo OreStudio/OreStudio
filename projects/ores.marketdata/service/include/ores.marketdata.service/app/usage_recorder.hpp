@@ -77,7 +77,8 @@ public:
 
     /// Hands @p catalogue to the recorder's thread and returns at once. A catalogue posted while
     /// another waits replaces it: a sync matches the intervals to the catalogue it is given, so
-    /// the latest one is all that needs writing.
+    /// the latest one is all that needs writing. A catalogue still waiting at stop is not synced:
+    /// the next start matches the stored open intervals to its own first catalogue.
     void post(demand_catalogue catalogue, std::chrono::system_clock::time_point now);
 
     /// Opens and closes the subscription and demand intervals to match @p catalogue at @p now.

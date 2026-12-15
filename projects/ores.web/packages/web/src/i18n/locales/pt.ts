@@ -7733,6 +7733,19 @@ const pt: SourceCatalogue = {
             refusals: 'Recusadas',
             coTerminals: 'Resíduos co-terminais (pb), medidos e não impostos',
             triple: '{long} contra {first} e {second}',
+            vendors: {
+                title: 'ATM neutro ao risco derivado menos o ATM de cada fornecedor, média nas células que ambos cotam (pb)',
+                cells: 'células comparadas: {count}',
+                show: 'A grelha mostra',
+                derived: 'ATM neutro ao risco derivado',
+                gapTo: 'Diferença para {vendor}',
+                gridGap:
+                    'ATM neutro ao risco derivado menos o ATM de {vendor}, em pontos base; um ponto marca uma célula que {vendor} não cota',
+                atm: 'ATM de {vendor} (pb), e a diferença',
+                none: 'Nenhum fornecedor cota agora um swaption ATM nesta moeda.',
+                replayed:
+                    'Um dia anterior não é comparado com os fornecedores: o quadro guarda só as cotações mais recentes.',
+            },
         },
         notSetUp: {
             title: 'Não configurado',

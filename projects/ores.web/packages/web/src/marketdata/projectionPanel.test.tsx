@@ -21,7 +21,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { DerivedIrCell, DerivedIrProjection } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { ProjectionBody, bp, cellAt, projectionTarget } from './ProjectionPanel.js';
+import type { Quote } from '../api/quotes.js';
+import {
+    ProjectionBody,
+    bp,
+    cellAt,
+    meanGap,
+    projectionTarget,
+    signedBp,
+    vendorAtms,
+} from './ProjectionPanel.js';
 
 function cell(expiry: string, term: string, implied: number): DerivedIrCell {
     return {
@@ -68,13 +77,54 @@ const PROJECTION: DerivedIrProjection = {
     ],
 };
 
-function render(projection: DerivedIrProjection, picked?: { expiry: string; term: string }) {
+function render(
+    projection: DerivedIrProjection,
+    picked?: { expiry: string; term: string },
+    extra: Partial<Parameters<typeof ProjectionBody>[0]> = {},
+) {
     return renderToStaticMarkup(
         <TranslationProvider>
-            <ProjectionBody projection={projection} picked={picked} pick={() => undefined} />
+            <ProjectionBody
+                projection={projection}
+                picked={picked}
+                pick={() => undefined}
+                {...extra}
+            />
         </TranslationProvider>,
     );
 }
+
+function quote(provider: string, uri: string, value: string, at = ''): Quote {
+    return {
+        provider,
+        feed: `${provider}-a`,
+        source: '',
+        uri,
+        value,
+        previous: '',
+        at,
+        asset_class: 'ir',
+        instrument_type: 'swaption',
+        series_uri: '',
+        series: '',
+        point: '',
+    };
+}
+
+const SWAPTION = 'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol';
+
+const BOARD: Quote[] = [
+    quote('bloomberg', `${SWAPTION}&expiry=1Y&term=2Y&dimension=ATM`, '0.01068'),
+    quote('bloomberg', `${SWAPTION}&expiry=1Y&term=5Y&dimension=ATM`, '0.0101'),
+    quote('bloomberg', `${SWAPTION}&expiry=1Y&term=5Y&dimension=Smile&strike_level=1`, '0.02'),
+    quote('ice', `${SWAPTION}&expiry=1Y&term=2Y&dimension=ATM`, '0.00918'),
+    quote('orestudio', `${SWAPTION}&expiry=1Y&term=2Y&dimension=ATM`, '0.00968'),
+    quote(
+        'bloomberg',
+        'oresmd://ir/GBP?type=quote&instrument=swaption&quote=rate_nvol&expiry=1Y&term=2Y&dimension=ATM',
+        '0.5',
+    ),
+];
 
 describe('the projection of a derived swaption surface', () => {
     it('reads the currency of a series and the cell of a quote from the URI', () => {
@@ -132,5 +182,70 @@ describe('the projection of a derived swaption surface', () => {
         expect(
             render({ ...PROJECTION, success: false, message: 'the source quotes no GBP' }),
         ).toContain('the source quotes no GBP');
+    });
+
+    it('reads each vendor ATM for the currency, leaving out the smile and the derived quotes', () => {
+        const vendors = vendorAtms(BOARD, 'USD');
+        expect([...vendors.keys()].sort()).toEqual(['bloomberg', 'ice']);
+        expect(vendors.get('bloomberg')?.get('1Y×2Y')).toBe(0.01068);
+        expect(vendors.get('bloomberg')?.get('1Y×5Y')).toBe(0.0101);
+        expect(vendors.get('bloomberg')?.size).toBe(2);
+        expect(vendors.get('ice')?.size).toBe(1);
+    });
+
+    it('states a vendor difference signed, and its mean over the cells both quote', () => {
+        expect(signedBp(-0.001)).toBe('−10.0');
+        expect(signedBp(0.0005)).toBe('+5.0');
+        const gap = meanGap(PROJECTION, vendorAtms(BOARD, 'USD').get('bloomberg') ?? new Map());
+        expect(gap.cells).toBe(2);
+        expect(gap.mean).toBeCloseTo(-0.001, 10);
+    });
+
+    it('draws the grid as the difference to the vendor chosen', () => {
+        const html = render(PROJECTION, undefined, {
+            vendors: vendorAtms(BOARD, 'USD'),
+            compare: 'ice',
+        });
+        expect(html).toContain('Derived risk-neutral ATM less the ATM of ice');
+        expect(html).toContain('+5.0');
+        expect(html).toContain('·');
+    });
+
+    it('sets the selected cell against each vendor quoting it', () => {
+        const html = render(
+            PROJECTION,
+            { expiry: '1Y', term: '2Y' },
+            { vendors: vendorAtms(BOARD, 'USD') },
+        );
+        expect(html).toContain('ATM of bloomberg (bp), and the difference');
+        expect(html).toContain('106.8 (−10.0)');
+        expect(html).toContain('91.8 (+5.0)');
+    });
+
+    it('does not set a replayed day against the vendors', () => {
+        const html = render(PROJECTION, undefined, { replayed: true });
+        expect(html).toContain('the board holds only their newest quotes');
+    });
+
+    it('keeps the newer of two quotes a vendor gives one cell, in either order', () => {
+        const uri = `${SWAPTION}&expiry=1Y&term=2Y&dimension=ATM`;
+        const older = quote('bloomberg', uri, '0.010', '2026-12-15T10:00:00Z');
+        const newer = quote('bloomberg', uri, '0.011', '2026-12-15T11:00:00Z');
+        expect(vendorAtms([older, newer], 'USD').get('bloomberg')?.get('1Y×2Y')).toBe(0.011);
+        expect(vendorAtms([newer, older], 'USD').get('bloomberg')?.get('1Y×2Y')).toBe(0.011);
+    });
+
+    it('states a difference that rounds to nothing with no sign', () => {
+        expect(signedBp(-0.00000001)).toBe('0.0');
+        expect(signedBp(0.00000001)).toBe('0.0');
+    });
+
+    it('falls back to the derived grid when the chosen vendor no longer quotes', () => {
+        const html = render(PROJECTION, undefined, {
+            vendors: vendorAtms(BOARD, 'USD'),
+            compare: 'tradeweb',
+        });
+        expect(html).toContain('Risk-neutral ATM normal volatility, in basis points');
+        expect(html).not.toContain('less the ATM of tradeweb');
     });
 });

@@ -123,6 +123,9 @@ via its "Verifies task" field.
 |---+-------------------------------------------------------------------------+-------------------------------------------------+----------+----------------------------------------------------------|
 | 1 | Local review: the new test's comment narrated history ("no longer knows") | workflow_provision_tenant_workflow_tests.cpp   | Accept   | Reworded to state the rule.                              |
 | 2 | Local review: six includes and the marketdata link served only the step | tenant_provisioning_handler.hpp, CMakeLists.txt | Accept   | Removed, with the line in the component model.          |
+| 3 | PR #5680: a database still holding a publish_system_curves row would refuse the profile | iam_seed_profiles_populate.sql | Decline | The seed edit moves the schema fingerprint (6309f16f4b2dd070 to ef6c80a788bd5b5c), and services start refuses a database whose fingerprint does not match, so an old database is recreated, never upgraded in place. |
+| 4 | PR #5680: assert no seed profile names an undeclared kind | test | Decline | A run already refuses such a profile before it starts; a SQL check cannot read the C++ catalogue, so it would restate the list. |
+| 5 | PR #5680: removed includes may break other targets | tenant_provisioning_handler.hpp | Decline | Only registrar.cpp includes the header; ores.iam.core, ores.iam.service and ores.inbox.core built and linked. |
 
 * Result
 

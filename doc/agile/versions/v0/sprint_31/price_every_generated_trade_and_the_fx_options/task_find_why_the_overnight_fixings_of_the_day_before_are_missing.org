@@ -8,7 +8,7 @@
 #+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
 #+owner: marco
 #+branch: feature/find-why-the-overnight-fixings-of-the-day-before-are-missing
-#+pr:
+#+pr: 5682
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -129,7 +129,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5682][#5682]] | [marketdata] Fill a missing past fixing with the last one within a week |
 
 * Review
 

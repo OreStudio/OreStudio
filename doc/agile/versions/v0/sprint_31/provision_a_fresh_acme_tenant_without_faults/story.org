@@ -8,7 +8,7 @@
 #+filetags: :provisioning:acme:environment:sprint_31:v0:
 #+created: 2026-12-06
 #+updated: 2026-12-06
-#+environment: merry_newton
+#+environment: bright_faraday
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
@@ -23,10 +23,10 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Five faults are fixed: on a fresh Acme provisioning, 15 of 17 steps complete with no warning, every account holds a picture and every report run exports. The FX surface steps still warn. |
-| Waiting on    | PR 5453, whose history snapshot gives the derived FX vol source the days it needs. |
-| Next          | Once PR 5453 merges, provision a fresh Acme tenant and close the FX surface task. |
-| Last touched  | 2026-12-06                               |
+| Now           | On a fresh Acme provisioning all 17 tenant steps complete with no warning. The system curves step and the refdata start window remain. |
+| Waiting on    | Nothing. |
+| Next          | Quote the system curves before a tenant subscribes, then start refdata within its start window. |
+| Last touched  | 2026-12-15                               |
 
 * Acceptance
 
@@ -43,6 +43,9 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:2671F55F-60EE-48D1-92AD-B9EEA54DC67C][Count a followed run's steps against its plan]] | DONE | 2026-12-06 | 2026-12-06 | The shell printed each step of a followed run against the number of steps listed so far, so a run with steps in parallel showed [14/13] and [15/13]. |
 | [[id:2CC9A815-8FDB-4650-AC2A-9C72EFF8210C][Copy a staff photo into the tenant]] | DONE | 2026-12-06 | 2026-12-06 | ensure_image read the tenant's and the system tenant's images by code, took the system template for the tenant's own copy and answered its id, so the first Acme staff account refused it and attach_photos left 73 of 74 staff without a picture. |
 | [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] | DONE | 2026-12-06 | 2026-12-07 | give_party_surface_blueprints gives none of the 140 FX blueprints, because the derived FX vol source leaves out every pair: a fresh store holds three or four days of the highest-ranked publisher's fixings and the derivation needs at least four returns. The history snapshot of PR 5453 supplies the days. |
+| [[id:7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C][Send adapter demand before recording usage]] | DONE | 2026-12-15 | 2026-12-15 | The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed. |
+| [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Quote the system curves before a tenant subscribes]] | BACKLOG | | | publish_system_curves waits 120s for quotes that ice and tradeweb send only once a tenant party subscribes, because the system party subscribes to bloomberg alone, so a fresh provisioning defers all 64 system curves. |
+| [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | BACKLOG | | | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
 
 * Decisions
 

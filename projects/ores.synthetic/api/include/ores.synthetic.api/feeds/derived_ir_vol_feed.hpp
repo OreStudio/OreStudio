@@ -136,6 +136,11 @@ public:
     /// Takes the catalogue's vendor ids; an id outside the derived notation is left out.
     void set_universe(const std::vector<std::string>& external_ids);
 
+    /// Whether the universe names a quote in @p ccy.
+    [[nodiscard]] bool quotes(const std::string& ccy) const {
+        return ladders_.contains(ccy);
+    }
+
     [[nodiscard]] bool has_universe() const {
         return !universe_.empty();
     }

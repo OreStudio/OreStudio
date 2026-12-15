@@ -140,6 +140,13 @@ via its "Verifies task" field.
 | 1 | Local: the vendor comparison and the calibrated surface's residuals are not built | task acceptance | Split | Moved to Compare a derived cube with its vendor and its fit; this task shows the chain, the grid, the smile, the refusals, the residuals and the replay. |
 | 2 | Local: a refusal is reported as text, not placed on its cell | derived_ir_vol.cpp | Accepted as is | The derivation states refusals as sentences; the grid marks a cell it did not state, and the reasons list below it. Structured refusals would change the derivation's result type. |
 | 3 | Local: the read was not driven end to end | ProjectionPanel.tsx | Limitation | An authenticated read needs a person's login. The feed tests run the same derivation, and the route and handler are wired on the running service. |
+| 4 | PR 5677: a later source's error hides the real refusal | application.cpp | Accepted | The fleet asks only the sources whose universe quotes the currency, and keeps the first of their refusals; =quotes= is tested on the feed. |
+| 5 | PR 5677: the new explain comment orphans the inputs() comment | derived_ir_vol_adapter.hpp | Accepted | The inputs() comment is back above inputs(). |
+| 6 | PR 5677: each read is unbounded on the NATS callback; cache or rate limit | derived_ir_projection_handler.hpp | Declined | A read costs one derivation over the currency's term histories, the work of one refresh. The day picker fires on a change of day, and the queue subscription takes one request at a time. The read shares no state with the loop, so it cannot race a refresh; it only adds database load. A cache waits until a measured load asks for it. |
+| 7 | PR 5677: alpha duplicates implied_atm | derived_ir_projection.cpp | Declined | Intended: normal SABR alpha is pinned to the risk-neutral ATM, and the model's field documentation says so. The cell keeps both because the chain shows each step. |
+| 8 | PR 5677: a zero expiry factor reads as a value | ProjectionPanel.tsx | Accepted | The panel shows a dash for the factor of a cell whose level is zero; a test covers it. |
+| 9 | PR 5677: stray blank line before private: | application.cpp | Accepted | Removed. |
+| 10 | PR 5677: the route accepts 2026-13-45 | feed_operation_routes.cpp | Declined | The handler parses the day and answers a refusal with its reason, which the page shows in place. The route checks the shape only. |
 
 * Result
 

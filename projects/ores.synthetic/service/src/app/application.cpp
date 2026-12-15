@@ -132,7 +132,6 @@ public:
         runner_ = nullptr;
     }
 
-
 private:
     boost::asio::awaitable<void> retry() {
         using namespace std::chrono_literals;
@@ -443,14 +442,18 @@ public:
             for (const auto& one : derived_.ir)
                 sources.push_back(one.get());
         }
-        std::string why = std::format("no derived interest rate source quotes {}", ccy);
+        std::optional<std::string> why;
         for (auto* source : sources) {
+            if (!source->quotes(ccy))
+                continue;
             auto found = source->explain(ccy, as_of);
             if (found)
                 return found;
-            why = found.error();
+            if (!why)
+                why = found.error();
         }
-        return std::unexpected(why);
+        return std::unexpected(
+            why.value_or(std::format("no derived interest rate source quotes {}", ccy)));
     }
 
 private:

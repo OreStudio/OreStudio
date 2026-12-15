@@ -115,6 +115,13 @@ describe('the projection of a derived swaption surface', () => {
         expect(html).toContain('Risk premium, method version 5');
     });
 
+    it('states no expiry factor for a cell whose level is zero', () => {
+        const flat = { ...cell('1Y', '2Y', 0.0), level: 0, expiry_factor: 0, atm: 0 };
+        const html = render({ ...PROJECTION, cells: [flat] }, { expiry: '1Y', term: '2Y' });
+        expect(html).not.toContain('0.0000');
+        expect(html).toContain('—');
+    });
+
     it('shows the co-terminal residual as a measured number', () => {
         const html = render(PROJECTION);
         expect(html).toContain('1Y×5Y against 1Y×2Y and 3Y×3Y');

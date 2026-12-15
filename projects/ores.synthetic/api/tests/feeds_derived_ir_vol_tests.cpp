@@ -975,6 +975,8 @@ TEST_CASE("an_explanation_of_a_currency_the_source_does_not_quote_is_refused_by_
     const auto refused = feed.explain("GBP", std::nullopt);
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error() == "the source quotes no GBP");
+    CHECK(feed.quotes("USD"));
+    CHECK_FALSE(feed.quotes("GBP"));
 }
 
 TEST_CASE("a_projection_states_each_cell_once_with_the_chain_its_strikes_share",

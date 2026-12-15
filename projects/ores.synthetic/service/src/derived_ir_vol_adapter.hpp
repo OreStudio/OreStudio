@@ -129,7 +129,6 @@ public:
         std::vector<std::pair<std::string, std::string>> waiting;
     };
 
-    /// The term fixing series the source reads and the currencies that wait. Safe from any thread.
     /**
      * @brief How a currency's surface was projected, run again on the history up to @p as_of.
      *
@@ -138,6 +137,14 @@ public:
      */
     [[nodiscard]] std::expected<feed::derived_ir_explanation, std::string>
     explain(const std::string& ccy, std::optional<std::chrono::year_month_day> as_of);
+
+    /// Whether the source has read its universe and it names a quote in @p ccy. The universe is
+    /// set once, before the source is ready, so any thread may ask.
+    [[nodiscard]] bool quotes(const std::string& ccy) const {
+        return ready_.load(std::memory_order_acquire) && feed_.quotes(ccy);
+    }
+
+    /// The term fixing series the source reads and the currencies that wait. Safe from any thread.
 
     [[nodiscard]] store_inputs inputs() const {
         const std::lock_guard lock(terms_.shared_mu);

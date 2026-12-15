@@ -252,7 +252,10 @@ function CellChain({
             <ol className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <Step label={t(`${FIELD}.steps.window`)} value={String(cell.window)} />
                 <Step label={t(`${FIELD}.steps.level`)} value={bp(cell.level)} />
-                <Step label={t(`${FIELD}.steps.factor`)} value={cell.expiry_factor.toFixed(4)} />
+                <Step
+                    label={t(`${FIELD}.steps.factor`)}
+                    value={cell.level === 0 ? '—' : cell.expiry_factor.toFixed(4)}
+                />
                 <Step label={t(`${FIELD}.steps.atm`)} value={bp(cell.atm)} />
                 <Step
                     label={t(`${FIELD}.steps.premium`, { version })}

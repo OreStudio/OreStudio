@@ -8,7 +8,7 @@
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:interest_rates:
 #+owner: marco
 #+branch: feature/project-the-derived-volatility-onto-swaption-quotes
-#+pr:
+#+pr: 5673
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03

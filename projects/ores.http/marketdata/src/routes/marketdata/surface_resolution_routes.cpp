@@ -117,15 +117,14 @@ struct withdraw_body {
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<record_body>) {
     using ores::utility::codec::field;
-    return ores::utility::codec::field_list{
-        field{"surface_kind", &record_body::surface_kind},
-        field{"blueprint_id", &record_body::blueprint_id},
-        field{"as_of", &record_body::as_of},
-        field{"resolution_kind", &record_body::resolution_kind},
-        field{"target", &record_body::target},
-        field{"value", &record_body::value},
-        field{"reason_code", &record_body::reason_code},
-        field{"commentary", &record_body::commentary}};
+    return ores::utility::codec::field_list{field{"surface_kind", &record_body::surface_kind},
+                                            field{"blueprint_id", &record_body::blueprint_id},
+                                            field{"as_of", &record_body::as_of},
+                                            field{"resolution_kind", &record_body::resolution_kind},
+                                            field{"target", &record_body::target},
+                                            field{"value", &record_body::value},
+                                            field{"reason_code", &record_body::reason_code},
+                                            field{"commentary", &record_body::commentary}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<withdraw_body>) {
@@ -288,21 +287,23 @@ void surface_resolution_routes::register_routes(
                          "empty explanation are refused.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::record_surface_resolution_request>([&] {
-                    const auto body = rr::lenient_body_of<record_body>(req,
-                                                                       {"surface_kind",
-                                                                        "blueprint_id",
-                                                                        "as_of",
-                                                                        "resolution_kind",
-                                                                        "target",
-                                                                        "value",
-                                                                        "reason_code",
-                                                                        "commentary"},
-                                                                       std::string(record_malformed));
+                    const auto body =
+                        rr::lenient_body_of<record_body>(req,
+                                                         {"surface_kind",
+                                                          "blueprint_id",
+                                                          "as_of",
+                                                          "resolution_kind",
+                                                          "target",
+                                                          "value",
+                                                          "reason_code",
+                                                          "commentary"},
+                                                         std::string(record_malformed));
                     marketdata_messaging::record_surface_resolution_request msg;
                     msg.surface_kind = text_of(body.surface_kind, most_code, record_malformed);
                     msg.blueprint_id = id_of(body.blueprint_id, record_malformed);
                     msg.as_of = instant_of(body.as_of, record_malformed);
-                    msg.resolution_kind = text_of(body.resolution_kind, most_code, record_malformed);
+                    msg.resolution_kind =
+                        text_of(body.resolution_kind, most_code, record_malformed);
                     msg.target = optional_text_of(body.target, most_target, record_malformed);
                     if (!std::isfinite(body.value))
                         rr::invalid(std::string(record_malformed));

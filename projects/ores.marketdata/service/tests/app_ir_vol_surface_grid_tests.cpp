@@ -16,8 +16,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include <vector>
@@ -198,13 +198,12 @@ TEST_CASE("an_override_off_the_surface_is_refused", "[ir_vol_grid]") {
                               "&expiry=1Y&term=7Y&dimension=Smile&strike_level=-1",
                               "&expiry=1Y&term=5Y&dimension=Smile&strike_level=3"}) {
         INFO(point);
-        CHECK_FALSE(marked_point_of(
-                        "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol"
-                        "&quote_tag=SURFACE-USD" +
-                            std::string(point),
-                        output_series(),
-                        axes,
-                        0.01)
+        CHECK_FALSE(marked_point_of("oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol"
+                                    "&quote_tag=SURFACE-USD" +
+                                        std::string(point),
+                                    output_series(),
+                                    axes,
+                                    0.01)
                         .has_value());
     }
     CHECK_FALSE(marked_point_of("not an address", output_series(), axes, 0.01).has_value());

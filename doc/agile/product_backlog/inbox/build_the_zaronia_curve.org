@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: B6E97ABF-1C14-401C-A666-4674EB5D8877
 :END:
-#+title: Build the ZAR ZARONIA curve. On the Acme provision of 2026-1…
-#+description: Build the ZAR ZARONIA curve. On the Acme provision of 2026-12-14, Headline Position fails a trade per party with Cannot build all required curves for IndexCurve(ZAR-ZARONIA): one run reports Cannot convert SouthAfrica to calendar, another reports Unsupported enum value for StructuredMessage::Group while building Yield/ZAR/ZAR1D. The calendar name the ZAR conventions state is not one ORE parses (ORE names it ZAR or ZA). Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
+#+title: Build the ZAR ZARONIA curve
+#+description: On the Acme provision of 2026-12-14, Headline Position fails a trade per party with Cannot build all required curves for IndexCurve(ZAR-ZARONIA): one run reports Cannot convert SouthAfrica to calendar, another reports Unsupported enum value for StructuredMessage::Group while building Yield/ZAR/ZAR1D. The calendar name the ZAR conventions state is not one ORE parses (ORE names it ZAR or ZA). Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
 #+type: capture
 #+level: cross
 #+filetags: :capture:
@@ -13,11 +13,18 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+On the Acme provision of 2026-12-14, Headline Position fails a trade per party
+with Cannot build all required curves for IndexCurve(ZAR-ZARONIA): one run
+reports Cannot convert SouthAfrica to calendar, another reports Unsupported enum
+value for StructuredMessage::Group while building Yield/ZAR/ZAR1D. The calendar
+name the ZAR conventions state is not one ORE parses (ORE names it ZAR or ZA).
+Measured with evidence/headline_failures_by_key.sql of the Derive volatility
+from a history story.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+Found on the live check of Draw most rate trades on overnight indices, in the
+Derive volatility from a history story.
 
 * References
 

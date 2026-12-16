@@ -27,16 +27,12 @@ participant "ORE" as ore
 stored -> run : overnight and IBOR index entries\nreference curves as yield curves\ncap surfaces keyed by IBOR index
 portfolio -> run : the names its trades state
 run -> run : build each curve a stored entry targets\nfrom its published discount factors\n(name_forwarding_curves)
-run -> run : add an index entry for each further\npublished curve the portfolio names\n(name_forwarding_curves)
-note right of run
-  A further curve name becomes an "index".
-end note
+run -> run : forward each term rate the portfolio names\non its stored overnight index's curve\n(name_forwarding_curves)
 run -> run : rewrite oresmd references\nfrom the stored entries\n(curve_names_of)
 run -> ore : todaysmarket.xml, curveconfig.xml, portfolio
 alt npv analytic
   ore -> ore : builds what the trades need
 else empty analytics (MARKETDATA)
   ore -> ore : builds every configured object
-  ore --> run : a curve name that is no index\nfails the market
 end
 @enduml

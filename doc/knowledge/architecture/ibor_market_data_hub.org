@@ -52,7 +52,7 @@ anchor and once under the unsecured one.
 [[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]]
 is the centre of the cluster. It follows one index through its seven stages to
 the market ORE builds, states the invariant the stages rely on, and records
-where the current design breaks it. Read it after the curve pages, because its
+how the stored configuration keeps it. Read it after the curve pages, because its
 stages 3 and 4 assume them.
 
 ** What reads it

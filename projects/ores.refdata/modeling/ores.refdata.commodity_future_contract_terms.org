@@ -460,6 +460,33 @@ table must carry the same payload.
 
 * Foreign keys
 
+** balance_of_the_month_pricing_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid balance_of_the_month_pricing_calendar: %. It is not a platform calendar code.
+:END:
+
+** expiry_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid expiry_calendar: %. It is not a platform calendar code.
+:END:
+
+** calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        false
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid calendar: %. It is not a platform calendar code.
+:END:
+
 ** convention_id
 :PROPERTIES:
 :table:                ores_refdata_conventions_tbl

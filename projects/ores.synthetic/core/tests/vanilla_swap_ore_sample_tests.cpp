@@ -24,6 +24,8 @@
 #include "ores.ore.core/xml/value_differ.hpp"
 #include "ores.ore.core/xml/value_fingerprint.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
@@ -33,6 +35,24 @@
 #include <vector>
 
 namespace {
+
+ores::refdata::domain::ibor_index_convention_fixing_calendar
+fixing_member(const ores::refdata::domain::ibor_index_convention& c, std::string code) {
+    ores::refdata::domain::ibor_index_convention_fixing_calendar m;
+    m.id = c.id + "|" + code;
+    m.convention_id = c.id;
+    m.calendar_code = std::move(code);
+    return m;
+}
+
+ores::refdata::domain::swap_convention_fixed_calendar
+fixed_member(const ores::refdata::domain::swap_convention& c, std::string code) {
+    ores::refdata::domain::swap_convention_fixed_calendar m;
+    m.id = c.id + "|" + code;
+    m.convention_id = c.id;
+    m.calendar_code = std::move(code);
+    return m;
+}
 
 using namespace std::chrono_literals;
 using namespace ores::trading::builders;
@@ -47,20 +67,21 @@ constexpr auto euribor = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR";
 conv::convention_set ore_example_conventions() {
     ores::refdata::domain::ibor_index_convention index;
     index.id = "EUR-EURIBOR";
-    index.fixing_calendar = "TARGET";
     index.day_count_fraction = "A360";
     index.settlement_days = 2;
     index.business_day_convention = "MF";
     index.oresmd_uri = euribor;
     ores::refdata::domain::swap_convention swap;
     swap.id = "EUR-6M-SWAP-CONVENTIONS";
-    swap.fixed_calendar = "TARGET";
     swap.fixed_frequency = "Annual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "EUR-EURIBOR-6M";
     swap.oresmd_uri = euribor_6m;
-    return {.ibor_indices = {index}, .swaps = {swap}};
+    return {.ibor_indices = {index},
+            .swaps = {swap},
+            .ibor_fixing_calendars = {fixing_member(index, "TARGET")},
+            .swap_fixed_calendars = {fixed_member(swap, "TARGET")}};
 }
 
 /// ORE reads a date with or without hyphens; the sample writes it without.

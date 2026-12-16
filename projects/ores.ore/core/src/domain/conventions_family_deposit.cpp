@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -34,7 +35,7 @@ refdata::domain::deposit_convention conventions_mapper::map_deposit(const record
     r.id = text_of(v, "Id");
     r.index_based = flag_of(v, "IndexBased");
     assign(r.index, opt_text(v, "Index"));
-    assign(r.calendar, opt_text(v, "Calendar"));
+    assign(r.calendar, opt_calendar(v, "Calendar"));
     assign(r.convention, opt_bdc(v, "Convention"));
     assign(r.end_of_month, opt_flag(v, "EOM"));
     assign(r.day_count_fraction, opt_day_counter(v, "DayCounter"));
@@ -48,7 +49,7 @@ void conventions_mapper::reverse_deposit(const refdata::domain::deposit_conventi
     w.set_text("Id", v.id);
     w.set_flag("IndexBased", v.index_based);
     w.set_optional_text("Index", v.index);
-    w.set_optional_text("Calendar", v.calendar);
+    w.set_optional_text("Calendar", ore_calendar(v.calendar, "Calendar"));
     put_bdc(w, "Convention", v.convention);
     w.set_optional_flag("EOM", v.end_of_month);
     put_day_counter(w, "DayCounter", v.day_count_fraction);

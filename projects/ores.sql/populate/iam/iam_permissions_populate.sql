@@ -846,6 +846,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:read',              'View ibor index conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:write',             'Create and modify ibor index conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:delete',            'Delete ibor index conventions');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:read', 'View the fixing calendar members of an IBOR index convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:write', 'Create and modify the fixing calendar members of an IBOR index convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:delete', 'Delete the fixing calendar members of an IBOR index convention');
 
     -- Ir curve bootstrap configs permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ir_curve_bootstrap_configs:read',          'View ir curve bootstrap configs');
@@ -937,6 +940,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:read',                    'View swap conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:write',                   'Create and modify swap conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:delete',                  'Delete swap conventions');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:read', 'View the fixed calendar members of a swap convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:write', 'Create and modify the fixed calendar members of a swap convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:delete', 'Delete the fixed calendar members of a swap convention');
 
     -- Swap index conventions permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_index_conventions:read',              'View swap index conventions');

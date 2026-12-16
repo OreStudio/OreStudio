@@ -18,6 +18,7 @@
  *
  */
 #include "ores.synthetic.core/service/trade_population_planner.hpp"
+#include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.marketdata.api/datum/ore_index_codec.hpp"
@@ -450,10 +451,11 @@ struct swap_choices final {
 
 swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
     namespace md = ores::marketdata::datum;
-    const auto legs_of = [](const ores::refdata::domain::swap_convention& c) {
+    const auto legs_of = [&](const ores::refdata::domain::swap_convention& c) {
         return std::format("{}|{}|{}|{}|{}|{}|{}|{}",
                            *c.oresmd_uri,
-                           c.fixed_calendar.value_or(""),
+                           ores::marketdata::conventions::member_calendar(
+                               c, scope.conventions.swap_fixed_calendars),
                            c.fixed_frequency,
                            c.fixed_convention.value_or(""),
                            c.fixed_day_count_fraction,

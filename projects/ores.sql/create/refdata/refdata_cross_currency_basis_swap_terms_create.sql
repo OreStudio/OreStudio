@@ -88,6 +88,14 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate settlement_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.settlement_calendar is not null then
+        if not ores_refdata_calendar_code_exists_fn(NEW.settlement_calendar) then
+            raise exception 'Invalid settlement_calendar: %. It is not a platform calendar code.', NEW.settlement_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
     -- Validate convention_id (soft FK to ores_refdata_conventions_tbl)
     if not exists (
         select 1 from ores_refdata_conventions_tbl

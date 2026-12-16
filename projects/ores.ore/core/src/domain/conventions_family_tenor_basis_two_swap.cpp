@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -33,7 +34,7 @@ conventions_mapper::map_tenor_basis_two_swap(const record_reader& v) {
 
     refdata::domain::tenor_basis_two_swap_convention r;
     r.id = text_of(v, "Id");
-    r.calendar = text_of(v, "Calendar");
+    r.calendar = calendar_of(v, "Calendar");
     r.long_fixed_frequency = frequency_of(v, "LongFixedFrequency");
     r.long_fixed_convention = bdc_of(v, "LongFixedConvention");
     r.long_fixed_day_count_fraction = day_counter_of(v, "LongFixedDayCounter");
@@ -50,7 +51,7 @@ conventions_mapper::map_tenor_basis_two_swap(const record_reader& v) {
 void conventions_mapper::reverse_tenor_basis_two_swap(
     const refdata::domain::tenor_basis_two_swap_convention& v, record_writer w) {
     w.set_text("Id", v.id);
-    w.set_text("Calendar", v.calendar);
+    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
     put_enum(w, "LongFixedFrequency", v.long_fixed_frequency, "frequency type");
     put_bdc(w, "LongFixedConvention", v.long_fixed_convention);
     put_day_counter(w, "LongFixedDayCounter", v.long_fixed_day_count_fraction);

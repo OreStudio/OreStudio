@@ -43,8 +43,9 @@ of these kinds that holds exactly one candidate:
 Two candidates of one kind are a tie the rule does not break, and the script
 fails rather than choose. A calendar with no name in the map takes the name of
 another calendar only where SUBSTITUTES states why, and otherwise is listed in
-UNREAD with the reason ORE reads none. The script fails on a calendar in
-neither, on an entry of either that names no platform calendar, and on an entry
+UNREAD with the reason ORE reads none. A calendar ORE constructs only as an
+amended calendar takes that amended calendar's name where AMENDED_ONLY states
+why. The script fails on a calendar in none of these, on an entry of either that names no platform calendar, and on an entry
 of UNREAD that has gained a name.
 
 The header also holds the other direction, which reading an ORE document needs: every name
@@ -80,6 +81,11 @@ SUBSTITUTES = {
     "Indonesia.BEJ": (
         "Indonesia.IDX",
         "QuantLib constructs the BEJ, JSX and IDX markets from one implementation."),
+}
+
+AMENDED_ONLY = {
+    "Mauritius": "ORE constructs Mauritius only as the amended calendar MUR.",
+    "UnitedArabEmirates": "ORE constructs the UAE calendar only as the amended calendar AED.",
 }
 
 UNREAD = {
@@ -136,8 +142,10 @@ def seeded(path, pattern, what):
     return found
 
 
-def parser_names(entries):
-    """The names of the parser's static map, by the platform calendar each constructs."""
+def parser_names(entries, amended_only=AMENDED_ONLY):
+    """The names of the parser's static map, by the platform calendar each constructs.
+
+    An amended calendar's names count only for a calendar in amended_only."""
     names = collections.defaultdict(list)
     for entry in entries:
         expression = entry.get("expression")
@@ -145,7 +153,8 @@ def parser_names(entries):
             continue
         if not entry.get("source", "").startswith(PARSER):
             continue
-        if entry.get("construction", "").startswith("AmendedCalendar"):
+        amended = entry.get("construction", "").startswith("AmendedCalendar")
+        if amended and expression not in amended_only:
             continue
         names[expression].append(entry["name"])
     return names
@@ -166,6 +175,12 @@ def platform_calendar_codes():
     return sorted(set(seeded(CALENDAR_SEED, SEEDED_CODE, "calendar code")) | set(RESERVED))
 
 
+def ore_to_platform():
+    """Each ORE calendar name, by the platform calendar code it stands for."""
+    entries = json.loads(RESOLUTIONS.read_text())["names"]
+    return dict(platform_codes(entries, set(platform_calendar_codes())))
+
+
 def choose(code, candidates, currencies):
     """The one name the rule picks for a calendar, or raise naming the tie."""
     for kind, holds in KINDS:
@@ -181,11 +196,15 @@ def choose(code, candidates, currencies):
                     f"and no kind of the rule picks one")
 
 
-def table(codes, currencies, names, substitutes=SUBSTITUTES, unread=UNREAD):
+def table(codes, currencies, names, substitutes=SUBSTITUTES, unread=UNREAD,
+          amended_only=AMENDED_ONLY):
     """Each platform calendar ORE reads, with its name and why, in code order."""
     for both in sorted(set(substitutes) & set(unread)):
         raise RuleError(f"{both} is listed both as a substitute and as unread; keep one")
-    for listed in sorted(set(substitutes) | set(unread)):
+    for both in sorted(set(amended_only) & (set(substitutes) | set(unread))):
+        raise RuleError(f"{both} is listed as amended only and as a substitute or unread; "
+                        f"keep one")
+    for listed in sorted(set(substitutes) | set(unread) | set(amended_only)):
         if listed not in codes:
             raise RuleError(f"{listed} is listed in the script, and the platform defines no "
                             f"such calendar")
@@ -196,7 +215,11 @@ def table(codes, currencies, names, substitutes=SUBSTITUTES, unread=UNREAD):
                 raise RuleError(f"the calendar {code} is listed as unread, and ORE now reads "
                                 f"{', '.join(sorted(names[code]))}; remove it from UNREAD")
             continue
-        if names.get(code):
+        if code in amended_only:
+            if not names.get(code):
+                raise RuleError(f"{code} is listed as amended only, and ORE reads no name for it")
+            rows.append((code, choose(code, names[code], currencies), amended_only[code]))
+        elif names.get(code):
             rows.append((code, choose(code, names[code], currencies), None))
         elif code in substitutes:
             target, reason = substitutes[code]
@@ -213,7 +236,7 @@ def literal(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def header(rows, imports, unread=UNREAD):
+def header(rows, imports, unread=UNREAD, amended_only=AMENDED_ONLY):
     lines = [LICENCE, "#ifndef ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n"
              "#define ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n",
              "#include <array>", "#include <string_view>", "",
@@ -240,7 +263,9 @@ def header(rows, imports, unread=UNREAD):
               f"inline constexpr std::array<ore_calendar_name_entry, {len(rows)}> "
               "ore_calendar_names{{"]
     for code, name, reason in rows:
-        if reason:
+        if code in amended_only:
+            lines.append(f"    // Takes its amended calendar's name. {reason}")
+        elif reason:
             lines.append(f"    // Takes another calendar's name. {reason}")
         lines.append(f"    {{{literal(code)}, {literal(name)}}},")
     lines += ["}};", "",

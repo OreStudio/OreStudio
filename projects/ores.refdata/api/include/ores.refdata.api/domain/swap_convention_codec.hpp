@@ -51,7 +51,6 @@ namespace ores::refdata::domain {
         utility::codec::field{"tenant_id", &swap_convention::tenant_id},
         utility::codec::field{"id", &swap_convention::id},
         utility::codec::field{"party_id", &swap_convention::party_id},
-        utility::codec::field{"fixed_calendar", &swap_convention::fixed_calendar},
         utility::codec::field{"fixed_frequency", &swap_convention::fixed_frequency},
         utility::codec::field{"fixed_convention", &swap_convention::fixed_convention},
         utility::codec::field{"fixed_day_count_fraction",

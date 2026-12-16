@@ -17,9 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
-#include "ores.ore.core/domain/calendar_names.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include <cmath>
@@ -61,18 +62,8 @@ ores::refdata::messaging::fx_convention conventions_mapper::map_fx(const record_
     convention.decimal_places =
         points_factor > 0.0 ? static_cast<int>(std::lround(std::log10(points_factor))) : 0;
 
-    if (const auto joined = opt_text(v, "AdvanceCalendar")) {
-        std::size_t start = 0;
-        while (start <= joined->size()) {
-            const auto comma = joined->find(',', start);
-            const auto end = comma == std::string::npos ? joined->size() : comma;
-            if (end > start)
-                r.advance_calendars.push_back(joined->substr(start, end - start));
-            if (comma == std::string::npos)
-                break;
-            start = comma + 1;
-        }
-    }
+    if (const auto joined = opt_calendar(v, "AdvanceCalendar"))
+        r.advance_calendars = calendar_members(*joined);
 
     assign(convention.spot_relative, opt_flag(v, "SpotRelative"));
     assign(convention.end_of_month, opt_flag(v, "EOM"));
@@ -91,29 +82,9 @@ void conventions_mapper::reverse_fx(const ores::refdata::messaging::fx_conventio
     put_enum(w, "TargetCurrency", v.pair.quote_currency, "currency code");
     put_decimal(
         w, "PointsFactor", v.convention.pip_factor != 0.0 ? 1.0 / v.convention.pip_factor : 0.0);
-    if (!v.advance_calendars.empty()) {
-        // The reference data states a calendar by its platform code and ORE reads
-        // its own names, so the names are translated here, where the convention
-        // becomes the XML ORE parses. A calendar ORE reads no name for is written
-        // as its code: ORE then refuses the convention, and a curve that names it
-        // reports it not found, so the warning names the calendar to look for.
-        std::vector<std::string> calendars;
-        calendars.reserve(v.advance_calendars.size());
-        for (const auto& calendar : v.advance_calendars) {
-            if (const auto name = ore_calendar_name(calendar)) {
-                calendars.emplace_back(*name);
-                continue;
-            }
-            static auto lg =
-                ores::logging::make_logger("ores.ore.core.domain.conventions_fx_projection");
-            ORES_LOG_SEV(lg, warn)
-                << "The FX convention for " << v.pair.base_currency << "/" << v.pair.quote_currency
-                << " names the calendar " << calendar
-                << ", for which ORE reads no name, so ORE will refuse the convention.";
-            calendars.push_back(calendar);
-        }
-        w.set_text("AdvanceCalendar", join_with(calendars, ','));
-    }
+    if (!v.advance_calendars.empty())
+        w.set_text("AdvanceCalendar",
+                   ore_calendar(calendar_expression(v.advance_calendars), "AdvanceCalendar"));
     w.set_optional_flag("SpotRelative", v.convention.spot_relative);
     w.set_optional_flag("EOM", v.convention.end_of_month);
     put_bdc(w, "Convention", v.convention.business_day_convention);
@@ -134,8 +105,20 @@ std::vector<refdata::messaging::fx_convention> project_fx(const record_reader& r
 }
 
 void join_fx(const std::vector<refdata::messaging::fx_convention>& fx, record_writer& root) {
-    for (const auto& v : fx)
+    for (const auto& v : fx) {
+        // A convention is written into a scratch document first, so an advance
+        // calendar ORE reads no name for refuses this convention without
+        // leaving half of it in the document.
+        try {
+            conventions trial;
+            record_writer trial_root(root.type(), &trial);
+            conventions_mapper::reverse_fx(v, trial_root.append("FX"));
+        } catch (const calendar_refused& e) {
+            refuse_export("fx", v.pair.base_currency + "/" + v.pair.quote_currency, e);
+            continue;
+        }
         conventions_mapper::reverse_fx(v, root.append("FX"));
+    }
 }
 
 }

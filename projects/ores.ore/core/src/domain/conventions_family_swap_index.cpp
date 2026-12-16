@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -33,7 +34,7 @@ refdata::domain::swap_index_convention conventions_mapper::map_swap_index(const 
     refdata::domain::swap_index_convention r;
     r.id = text_of(v, "Id");
     r.conventions = text_of(v, "Conventions");
-    assign(r.fixing_calendar, opt_text(v, "FixingCalendar"));
+    assign(r.fixing_calendar, opt_calendar(v, "FixingCalendar"));
     set_audit(r);
     return r;
 }
@@ -42,7 +43,7 @@ void conventions_mapper::reverse_swap_index(const refdata::domain::swap_index_co
                                             record_writer w) {
     w.set_text("Id", v.id);
     w.set_text("Conventions", v.conventions);
-    w.set_optional_text("FixingCalendar", v.fixing_calendar);
+    w.set_optional_text("FixingCalendar", ore_calendar(v.fixing_calendar, "FixingCalendar"));
 }
 
 namespace conventions_family {

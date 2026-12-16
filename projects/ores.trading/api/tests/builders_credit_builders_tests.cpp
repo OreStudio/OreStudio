@@ -20,6 +20,9 @@
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/ore_key_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
+#include "convention_members.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/credit_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -34,6 +37,8 @@ namespace md = ores::marketdata::datum;
 using ores::utility::decimal::decimal;
 
 namespace {
+
+
 
 const auto credit_tags("[builders][credit]");
 constexpr auto credit_lei = "529900T8BM49AURSDO55";
@@ -52,20 +57,22 @@ conv::convention_set credit_conventions() {
     cds.pays_at_default_time = true;
     ores::refdata::domain::ibor_index_convention index;
     index.id = "EUR-EURIBOR";
-    index.fixing_calendar = "TARGET";
     index.settlement_days = 2;
     index.day_count_fraction = "A360";
     index.business_day_convention = "MF";
     index.oresmd_uri = credit_euribor;
     ores::refdata::domain::swap_convention swap;
     swap.id = "EUR-6M-SWAP";
-    swap.fixed_calendar = "TARGET";
     swap.fixed_frequency = "Annual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "EUR-EURIBOR-6M";
     swap.oresmd_uri = credit_euribor_6m;
-    return {.ibor_indices = {index}, .swaps = {swap}, .cds = {cds}};
+    return {.ibor_indices = {index},
+            .swaps = {swap},
+            .cds = {cds},
+            .ibor_fixing_calendars = {fixing_member(index, "TARGET")},
+            .swap_fixed_calendars = {fixed_member(swap, "TARGET")}};
 }
 
 md::market_reference credit_reference(const char* uri) {
@@ -403,7 +410,7 @@ TEST_CASE("a_cbo_that_states_its_structure_inline_states_its_rows", credit_tags)
         .start = std::chrono::year{2022} / 5 / 29,
         .end = std::chrono::year{2037} / 5 / 29,
         .tenor = std::string("3M"),
-        .calendar = std::string("US")};
+        .calendar = std::string("UnitedStates.Settlement")};
     const auto built = cbo_builder({.tranche_name = std::string("JuniorNote"),
                                     .notional = rate("1802750.20"),
                                     .structure_id = std::string("Pegasus"),

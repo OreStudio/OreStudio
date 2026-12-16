@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -39,7 +40,7 @@ conventions_mapper::map_average_ois(const record_reader& v) {
     // ORE makes the first three of these required, so every document in the
     // corpus carries them. Only the frequency is optional, and the corpus never
     // sets it.
-    r.fixed_calendar = text_of(v, "FixedCalendar");
+    r.fixed_calendar = calendar_of(v, "FixedCalendar");
     r.fixed_convention = bdc_of(v, "FixedConvention");
     r.fixed_payment_convention = bdc_of(v, "FixedPaymentConvention");
     assign(r.fixed_frequency, opt_frequency(v, "FixedFrequency"));
@@ -56,7 +57,7 @@ void conventions_mapper::reverse_average_ois(const refdata::domain::average_ois_
     w.set_integer("SpotLag", v.spot_lag);
     w.set_text("FixedTenor", v.fixed_tenor);
     put_day_counter(w, "FixedDayCounter", v.fixed_day_count_fraction);
-    w.set_optional_text("FixedCalendar", v.fixed_calendar);
+    w.set_optional_text("FixedCalendar", ore_calendar(v.fixed_calendar, "FixedCalendar"));
     put_bdc(w, "FixedConvention", v.fixed_convention);
     put_bdc(w, "FixedPaymentConvention", v.fixed_payment_convention);
     put_enum(w, "FixedFrequency", v.fixed_frequency, "frequency type");

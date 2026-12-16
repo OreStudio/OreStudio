@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 230
+Tables: 232
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -1677,7 +1677,7 @@ package "refdata" #FFF3E0 {
         * convention_id : uuid <<FK>>
         * averaging_commodity_name : text
         * averaging_period : text
-        * averaging_pricing_calendar : text
+        * averaging_pricing_calendar : text <<FK>>
         * averaging_conventions : text
           averaging_use_business_days : boolean
           averaging_delivery_roll_days : integer
@@ -1715,8 +1715,8 @@ package "refdata" #FFF3E0 {
         * version : integer
         * convention_id : uuid <<FK>>
         * contract_frequency : text
-        * calendar : text
-          expiry_calendar : text
+        * calendar : text <<FK>>
+          expiry_calendar : text <<FK>>
           expiry_month_lag : integer
           one_contract_month : text
           offset_days : integer
@@ -1729,7 +1729,7 @@ package "refdata" #FFF3E0 {
           savings_time : text
           delivery_location : text
           balance_of_the_month : boolean
-          balance_of_the_month_pricing_calendar : text
+          balance_of_the_month_pricing_calendar : text <<FK>>
           prohibited_expiries : text
           future_continuation_mappings : text
         * modified_by : text
@@ -1804,7 +1804,7 @@ package "refdata" #FFF3E0 {
         * off_peak_index : text
         * peak_index : text
         * off_peak_hours : double
-        * peak_calendar : text
+        * peak_calendar : text <<FK>>
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -2533,7 +2533,7 @@ package "refdata" #FFF3E0 {
         * version : integer
         * convention_id : uuid <<FK>>
         * settlement_days : integer
-          settlement_calendar : text
+          settlement_calendar : text <<FK>>
         * roll_convention : text
           eom : boolean
           is_resettable : boolean
@@ -2637,7 +2637,7 @@ package "refdata" #FFF3E0 {
         * version : integer
         * convention_id : uuid <<FK>>
         * settlement_days : integer
-        * settlement_calendar : text
+        * settlement_calendar : text <<FK>>
         * settlement_convention : text
           eom : boolean
           is_resettable : boolean
@@ -5473,12 +5473,43 @@ package "refdata" #FFF3E0 {
     read.
     end note
 
+    entity ores_refdata_ibor_index_convention_fixing_calendars_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : text <<PK>>
+        --
+        * version : integer
+        * convention_id : text <<FK>>
+        * calendar_code : text <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_ibor_index_convention_fixing_calendars_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Ibor Index Convention Fixing Calendar Table
+    One platform calendar of the calendar a ibor index convention states in ORE's
+    <FixingCalendar>. ORE writes a calendar there as one name or as several joined, and
+    a joint calendar's business days are those of every member. The platform holds
+    each member as a row of its own, so each is checked against
+    ores_refdata_calendars_tbl, as the advance calendars of a currency pair
+    convention are held. A convention with one calendar has one row.
+    An index convention belongs to the tenant, not to a party, so its members do
+    too. The conventions document adds a member the tenant does not hold and
+    leaves the rest, as it writes the index conventions themselves.
+    end note
+
     entity ores_refdata_ibor_index_conventions_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : text <<PK>>
         --
         * version : integer
-        * fixing_calendar : text
         * day_count_fraction : text
         * settlement_days : integer
         * business_day_convention : text
@@ -5498,9 +5529,11 @@ package "refdata" #FFF3E0 {
     Template: sql_schema_domain_entity_create.mustache
     To modify, update the template and regenerate.
     IBOR Index Convention Table
-    Defines the fixing calendar, day count, settlement lag, and business day
-    convention for a term IBOR index such as EURIBOR or USD LIBOR.
-    Corresponds to the <IborIndex> element in ORE conventions.xml.
+    Defines the day count, settlement lag, and business day convention for a term
+    IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element
+    in ORE conventions.xml. Its fixing calendar, which may join several calendars,
+    is held as one row per member in
+    [[id:23367F4D-72A6-409E-A686-1946A84BCC9A][ores.refdata.ibor_index_convention_fixing_calendar]].
     end note
 
     entity ores_refdata_inflation_cap_floor_volatility_configs_tbl <<temporal>> #C6F0D8 {
@@ -7506,13 +7539,47 @@ package "refdata" #FFF3E0 {
     a description. The rows arrive through DQ from the FpML codelists.
     end note
 
+    entity ores_refdata_swap_convention_fixed_calendars_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : text <<PK>>
+        * party_id : uuid <<PK, FK>>
+        --
+        * version : integer
+        * convention_id : text <<FK>>
+        * calendar_code : text <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_swap_convention_fixed_calendars_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Swap Convention Fixed Calendar Table
+    One platform calendar of the calendar a swap convention states in ORE's
+    <FixedCalendar>. ORE writes a calendar there as one name or as several joined, and
+    a joint calendar's business days are those of every member. The platform holds
+    each member as a row of its own, so each is checked against
+    ores_refdata_calendars_tbl, as the advance calendars of a currency pair
+    convention are held. A convention with one calendar has one row.
+    The rows of a convention are written whole: the conventions document states
+    every member, and the platform translates each to and from ORE's names at the
+    ORE boundary. A member a later document no longer states is not removed by
+    that document's import, as no family's import removes a row the document does
+    not name.
+    end note
+
     entity ores_refdata_swap_conventions_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : text <<PK>>
         * party_id : uuid <<PK, FK>>
         --
         * version : integer
-          fixed_calendar : text
         * fixed_frequency : text
           fixed_convention : text
         * fixed_day_count_fraction : text
@@ -7536,7 +7603,9 @@ package "refdata" #FFF3E0 {
     Swap Convention Table
     Defines the fixed-leg schedule and the floating-leg index for a standard
     interest rate swap. Used by ORE to bootstrap par swap rates off a yield
-    curve. Corresponds to the <Swap> element in ORE conventions.xml.
+    curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed
+    calendar, which may join several calendars, is held as one row per member in
+    [[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]].
     end note
 
     entity ores_refdata_swap_index_conventions_tbl <<temporal>> #C6F0D8 {
@@ -8376,9 +8445,12 @@ ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_cross_cur
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_directs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_interpolations_tbl : "has"
 ores_refdata_calendars_tbl ||--o{ ores_refdata_commodity_forward_conventions_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_commodity_future_averaging_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_averaging_terms_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_commodity_future_contract_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_contract_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_expiry_anchors_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_commodity_future_off_peak_indexes_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_off_peak_indexes_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_option_expiries_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_price_segments_tbl : "has"
@@ -8393,9 +8465,11 @@ ores_refdata_crm_topology_configs_tbl ||--o{ ores_refdata_crm_driver_pairs_tbl :
 ores_refdata_crm_topology_configs_tbl ||--o{ ores_refdata_crm_enabled_derived_pairs_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_flat_legs_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_spread_legs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_basis_swap_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_swap_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_fixed_legs_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_float_legs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_fix_float_swap_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_swap_terms_tbl : "has"
 ores_refdata_csas_tbl ||--o{ ores_refdata_csa_eligible_currencies_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_csas_tbl : "has"
@@ -8459,6 +8533,7 @@ ores_refdata_fx_vol_surface_pillars_tbl ||--o{ ores_refdata_fx_vol_surface_pilla
 ores_refdata_fx_vol_surface_blueprints_tbl ||--o{ ores_refdata_fx_vol_surface_pillars_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_fx_volatility_configs_tbl : "has"
 ores_refdata_fx_volatility_configs_tbl ||--o{ ores_refdata_fx_volatility_smiles_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_ibor_index_convention_fixing_calendars_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_inflation_cap_floor_volatility_configs_tbl : "has"
 ores_refdata_inflation_cap_floor_volatility_configs_tbl ||--o{ ores_refdata_inflation_cap_floor_volatility_strikes_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_inflation_curve_configs_tbl : "has"
@@ -8490,6 +8565,7 @@ ores_refdata_business_units_tbl ||--o{ ores_refdata_portfolios_tbl : "has"
 ores_refdata_sandboxes_tbl ||--o{ ores_refdata_portfolios_tbl : "has"
 ores_refdata_sandboxes_tbl ||--o{ ores_refdata_sandbox_members_tbl : "has"
 ores_refdata_portfolios_tbl ||--o{ ores_refdata_sandboxes_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_swap_convention_fixed_calendars_tbl : "has"
 ores_refdata_calendars_tbl ||--o{ ores_refdata_swap_index_conventions_tbl : "has"
 ores_refdata_swaption_volatility_configs_tbl ||--o{ ores_refdata_swaption_proxy_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_swaption_volatility_configs_tbl : "has"

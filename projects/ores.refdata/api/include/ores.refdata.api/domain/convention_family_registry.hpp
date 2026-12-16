@@ -199,6 +199,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "refdata.v1.ibor_index_conventions",
      false,
      convention_write_mode::world},
+    {"ibor_index_fixing_calendar",
+     "ibor_index_convention_fixing_calendar",
+     "ores::refdata::domain::ibor_index_convention_fixing_calendar",
+     "refdata.v1.ibor_index_convention_fixing_calendars",
+     false,
+     convention_write_mode::world},
     {"inflation_swap",
      "inflation_swap_convention",
      "ores::refdata::domain::inflation_swap_convention",
@@ -227,6 +233,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "swap_convention",
      "ores::refdata::domain::swap_convention",
      "refdata.v1.swap_conventions",
+     true,
+     convention_write_mode::party},
+    {"swap_fixed_calendar",
+     "swap_convention_fixed_calendar",
+     "ores::refdata::domain::swap_convention_fixed_calendar",
+     "refdata.v1.swap_convention_fixed_calendars",
      true,
      convention_write_mode::party},
     {"swap_index",
@@ -301,11 +313,13 @@ enum class convention_family_key : std::size_t {
     future,
     fx_option,
     ibor_index,
+    ibor_index_fixing_calendar,
     inflation_swap,
     intraday_power_load,
     ois,
     overnight_index,
     swap,
+    swap_fixed_calendar,
     swap_index,
     tenor_basis_swap_long_short,
     tenor_basis_swap_pay_receive,
@@ -373,6 +387,9 @@ static_assert(convention_families[static_cast<std::size_t>(convention_family_key
               "fx_option");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::ibor_index)]
                   .key == "ibor_index");
+static_assert(
+    convention_families[static_cast<std::size_t>(convention_family_key::ibor_index_fixing_calendar)]
+        .key == "ibor_index_fixing_calendar");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::inflation_swap)]
                   .key == "inflation_swap");
 static_assert(
@@ -384,6 +401,9 @@ static_assert(convention_families[static_cast<std::size_t>(convention_family_key
                   .key == "overnight_index");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::swap)].key ==
               "swap");
+static_assert(
+    convention_families[static_cast<std::size_t>(convention_family_key::swap_fixed_calendar)].key ==
+    "swap_fixed_calendar");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::swap_index)]
                   .key == "swap_index");
 static_assert(convention_families[static_cast<std::size_t>(

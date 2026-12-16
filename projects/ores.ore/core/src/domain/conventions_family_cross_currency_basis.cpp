@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -51,7 +52,7 @@ conventions_mapper::map_cross_currency_basis(const record_reader& v) {
     terms.id = provisional_uuid();
     terms.convention_id = central.identity.id;
     terms.settlement_days = integer_of(v, "SettlementDays");
-    assign(terms.settlement_calendar, opt_text(v, "SettlementCalendar"));
+    assign(terms.settlement_calendar, opt_calendar(v, "SettlementCalendar"));
     terms.roll_convention = bdc_of(v, "RollConvention");
     assign(terms.eom, opt_flag(v, "EOM"));
     assign(terms.is_resettable, opt_flag(v, "IsResettable"));
@@ -108,7 +109,8 @@ void conventions_mapper::reverse_cross_currency_basis(
     const auto& spread = v.spread_leg.front();
     w.set_text("Id", v.convention->payload.name);
     w.set_integer("SettlementDays", terms.settlement_days);
-    w.set_optional_text("SettlementCalendar", terms.settlement_calendar);
+    w.set_optional_text("SettlementCalendar",
+                        ore_calendar(terms.settlement_calendar, "SettlementCalendar"));
     put_bdc(w, "RollConvention", terms.roll_convention);
     w.set_text("FlatIndex", flat.flat_index);
     w.set_text("SpreadIndex", spread.spread_index);

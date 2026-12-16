@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -37,7 +38,7 @@ conventions_mapper::map_cms_spread_option(const record_reader& v) {
     r.spot_days = text_of(v, "SpotDays");
     r.swap_tenor = text_of(v, "SwapTenor");
     r.fixing_days = integer_of(v, "FixingDays");
-    r.calendar = text_of(v, "Calendar");
+    r.calendar = calendar_of(v, "Calendar");
     r.day_count_fraction = day_counter_of(v, "DayCounter");
     r.roll_convention = bdc_of(v, "RollConvention");
 
@@ -52,7 +53,7 @@ void conventions_mapper::reverse_cms_spread_option(
     w.set_text("SpotDays", v.spot_days);
     w.set_text("SwapTenor", v.swap_tenor);
     w.set_integer("FixingDays", v.fixing_days);
-    w.set_text("Calendar", v.calendar);
+    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     put_bdc(w, "RollConvention", v.roll_convention);
 }

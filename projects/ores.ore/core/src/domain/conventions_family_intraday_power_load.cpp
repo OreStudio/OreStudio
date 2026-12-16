@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include <optional>
 #include <string>
@@ -86,7 +87,7 @@ conventions_mapper::map_intraday_power_load(const record_reader& v) {
             for (const auto& rule : rules->children("LoadProfileBusinessDayRule")) {
                 if (!out.empty())
                     out += ";";
-                out += text_of(rule, "Date") + "|" + text_of(rule, "Calendar") + "|" +
+                out += text_of(rule, "Date") + "|" + calendar_of(rule, "Calendar") + "|" +
                        serialize_factors(rule.child("BusinessDayLoadFactors")) + "|" +
                        serialize_factors(rule.child("NonBusinessDayLoadFactors"));
             }
@@ -124,7 +125,8 @@ void conventions_mapper::reverse_intraday_power_load(
             const auto parts = split_fields(record, '|');
             auto rule = rules.append("LoadProfileBusinessDayRule");
             rule.set_text("Date", parts.empty() ? std::string() : parts[0]);
-            rule.set_text("Calendar", parts.size() > 1 ? parts[1] : std::string());
+            rule.set_text("Calendar",
+                          ore_calendar(parts.size() > 1 ? parts[1] : std::string(), "Calendar"));
             if (parts.size() > 2 && !parts[2].empty())
                 write_factors(parts[2], rule.child("BusinessDayLoadFactors"));
             if (parts.size() > 3 && !parts[3].empty())

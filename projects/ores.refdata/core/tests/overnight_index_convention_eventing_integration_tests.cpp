@@ -138,8 +138,8 @@ TEST_CASE("write_overnight_index_convention_publishes_an_event", "[eventing][int
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository fixing_calendar_cty_repo;
+    fixing_calendar_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
     ores::refdata::repository::calendar_repository fixing_calendar_repo;
     fixing_calendar_repo.write(party_ctx, fixing_calendar_parent);
     v.fixing_calendar = fixing_calendar_parent.code;

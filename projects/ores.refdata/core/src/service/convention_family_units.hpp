@@ -184,6 +184,13 @@ void apply_ibor_index(const ores::database::context& ctx,
 
 std::vector<std::string> read_ibor_index_payloads(const ores::database::context& ctx);
 
+void apply_ibor_index_fixing_calendar(const ores::database::context& ctx,
+                                      const std::string& payload,
+                                      conventions_apply_result& result);
+
+std::vector<std::string>
+read_ibor_index_fixing_calendar_payloads(const ores::database::context& ctx);
+
 void apply_inflation_swap(const ores::database::context& ctx,
                           const std::string& payload,
                           conventions_apply_result& result);
@@ -213,6 +220,12 @@ void apply_swap(const ores::database::context& ctx,
                 conventions_apply_result& result);
 
 std::vector<std::string> read_swap_payloads(const ores::database::context& ctx);
+
+void apply_swap_fixed_calendar(const ores::database::context& ctx,
+                               const std::string& payload,
+                               conventions_apply_result& result);
+
+std::vector<std::string> read_swap_fixed_calendar_payloads(const ores::database::context& ctx);
 
 void apply_swap_index(const ores::database::context& ctx,
                       const std::string& payload,

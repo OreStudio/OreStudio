@@ -21,6 +21,7 @@
 #define ORES_ORE_CORE_DOMAIN_CONVENTIONS_FAMILY_PACK_HPP
 
 #include "conventions_family_units.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.refdata.api/domain/average_ois_convention_codec.hpp"
 #include "ores.refdata.api/domain/bma_basis_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/bond_yield_convention_codec.hpp"
@@ -44,11 +45,13 @@
 #include "ores.refdata.api/domain/future_convention_codec.hpp"
 #include "ores.refdata.api/domain/fx_option_convention_codec.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar_codec.hpp"
 #include "ores.refdata.api/domain/inflation_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/intraday_power_load_convention_codec.hpp"
 #include "ores.refdata.api/domain/ois_convention_codec.hpp"
 #include "ores.refdata.api/domain/overnight_index_convention_codec.hpp"
 #include "ores.refdata.api/domain/swap_convention_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar_codec.hpp"
 #include "ores.refdata.api/domain/swap_index_convention_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_long_short_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
@@ -72,6 +75,23 @@
 namespace ores::ore::domain::conventions_family {
 
 /**
+ * @brief Logs a convention left out of the import because a calendar it names
+ * stands for no platform calendar.
+ *
+ * The rest of the document still loads; the warning names the convention and
+ * the calendar, so the loss is visible.
+ */
+void refuse_convention(std::string_view family,
+                       const xml::record_reader& row,
+                       const calendar_refused& refusal);
+
+/**
+ * @brief Logs a convention left out of the export because a calendar it names
+ * is one ORE reads no name for.
+ */
+void refuse_export(std::string_view family, std::string_view id, const calendar_refused& refusal);
+
+/**
  * @brief One family's elements, mapped and packed in document order.
  */
 template <typename Convert>
@@ -79,10 +99,16 @@ void pack_family(refdata::messaging::conventions_bundle& bundle,
                  std::string_view family,
                  const std::vector<xml::record_reader>& rows,
                  Convert convert) {
-    for (std::size_t i = 0; i < rows.size(); ++i)
-        bundle.rows.push_back({std::string(family),
-                               static_cast<int>(i),
-                               ores::utility::codec::json::write(convert(rows[i]))});
+    int sequence = 0;
+    for (const auto& row : rows) {
+        try {
+            bundle.rows.push_back(
+                {std::string(family), sequence, ores::utility::codec::json::write(convert(row))});
+            ++sequence;
+        } catch (const calendar_refused& e) {
+            refuse_convention(family, row, e);
+        }
+    }
 }
 
 template <typename Row>

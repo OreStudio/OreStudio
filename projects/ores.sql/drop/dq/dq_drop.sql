@@ -111,11 +111,13 @@
 \ir ./dq_fra_conventions_artefact_drop.sql
 \ir ./dq_future_conventions_artefact_drop.sql
 \ir ./dq_fx_option_conventions_artefact_drop.sql
+\ir ./dq_ibor_index_convention_fixing_calendars_artefact_drop.sql
 \ir ./dq_ibor_index_conventions_artefact_drop.sql
 \ir ./dq_inflation_swap_conventions_artefact_drop.sql
 \ir ./dq_intraday_power_load_conventions_artefact_drop.sql
 \ir ./dq_ois_conventions_artefact_drop.sql
 \ir ./dq_overnight_index_conventions_artefact_drop.sql
+\ir ./dq_swap_convention_fixed_calendars_artefact_drop.sql
 \ir ./dq_swap_conventions_artefact_drop.sql
 \ir ./dq_swap_index_conventions_artefact_drop.sql
 \ir ./dq_tenor_basis_swap_conventions_artefact_drop.sql

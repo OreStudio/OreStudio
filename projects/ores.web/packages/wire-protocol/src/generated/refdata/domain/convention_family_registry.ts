@@ -204,6 +204,13 @@ export const CONVENTION_FAMILY_ENTRIES: readonly ConventionFamilyEntry[] = [
         writeMode: 'world',
     },
     {
+        key: 'ibor_index_fixing_calendar',
+        entity: 'ibor_index_convention_fixing_calendar',
+        subjectStem: 'refdata.v1.ibor_index_convention_fixing_calendars',
+        partyScoped: false,
+        writeMode: 'world',
+    },
+    {
         key: 'inflation_swap',
         entity: 'inflation_swap_convention',
         subjectStem: 'refdata.v1.inflation_swap_conventions',
@@ -235,6 +242,13 @@ export const CONVENTION_FAMILY_ENTRIES: readonly ConventionFamilyEntry[] = [
         key: 'swap',
         entity: 'swap_convention',
         subjectStem: 'refdata.v1.swap_conventions',
+        partyScoped: true,
+        writeMode: 'party',
+    },
+    {
+        key: 'swap_fixed_calendar',
+        entity: 'swap_convention_fixed_calendar',
+        subjectStem: 'refdata.v1.swap_convention_fixed_calendars',
         partyScoped: true,
         writeMode: 'party',
     },

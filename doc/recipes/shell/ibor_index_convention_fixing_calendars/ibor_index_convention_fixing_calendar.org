@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 14AD8142-5643-5D14-8230-3D92E9CC6620
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the ibor_index_convention_fixing_calendars commands from the shell?
+#+description: Every command the ibor_index_convention_fixing_calendars submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:ibor_index_convention_fixing_calendars:
+
+This file documents the ibor_index_convention_fixing_calendars resource at the shell, one section per command. Every command is a subcommand of =ibor_index_convention_fixing_calendars=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 5DEFCB49-E302-5C2B-A5DC-F0E000E77428
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.list=.
+
+#+name: ibor_index_convention_fixing_calendars-list
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-list.ores :exports none
+ibor_index_convention_fixing_calendars list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: B5202C35-7F3A-5F1B-A7C9-69E8C99EA021
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars get <id>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.get=.
+
+#+name: ibor_index_convention_fixing_calendars-get
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-get.ores :exports none
+ibor_index_convention_fixing_calendars get __none__
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 57386AA5-2764-597C-8073-DDD71B0842E6
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars get-many <id>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.get_many=.
+
+#+name: ibor_index_convention_fixing_calendars-get-many
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-get-many.ores :exports none
+ibor_index_convention_fixing_calendars get-many __none__
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: F049C60E-195C-56E7-93C4-24BB4829F623
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars add <id> <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.put=.
+
+#+name: ibor_index_convention_fixing_calendars-add
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-add.ores :exports none
+ibor_index_convention_fixing_calendars add __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 2B3FF102-9727-5FFD-B5AF-480D13C1D354
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars set <id> <convention_id> <calendar_code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.put=.
+
+#+name: ibor_index_convention_fixing_calendars-set
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-set.ores :exports none
+ibor_index_convention_fixing_calendars set __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: CC407607-1704-5671-9B1E-12CA0403EFAF
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars put-many --count <n> <id> <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.put_many=.
+
+#+name: ibor_index_convention_fixing_calendars-put-many
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-put-many.ores :exports none
+ibor_index_convention_fixing_calendars put-many --count 1 __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 6F31F8CE-4346-5B5B-B762-569901E801FC
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.delete=.
+
+#+name: ibor_index_convention_fixing_calendars-delete
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-delete.ores :exports none
+ibor_index_convention_fixing_calendars delete __none__ system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: FC313233-5C23-5BBA-9E4C-33C7EC790976
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars.delete_many=.
+
+#+name: ibor_index_convention_fixing_calendars-delete-many
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-delete-many.ores :exports none
+ibor_index_convention_fixing_calendars delete-many __none__ system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: C5E11ED8-173E-5C2F-A2E4-E86E23AABECF
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars_versions.list=.
+
+#+name: ibor_index_convention_fixing_calendars-versions
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-versions.ores :exports none
+ibor_index_convention_fixing_calendars versions __none__ --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 15C3BB45-5774-51EE-90ED-D555A96DD3DA
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ibor_index_convention_fixing_calendars version <id> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.ibor_index_convention_fixing_calendars_versions.get=.
+
+#+name: ibor_index_convention_fixing_calendars-version
+#+begin_src ores-shell :tangle ibor_index_convention_fixing_calendars-version.ores :exports none
+ibor_index_convention_fixing_calendars version __none__ --version 1
+#+end_src
+

@@ -37,11 +37,13 @@
 #include "ores.refdata.api/domain/future_convention_codec.hpp"
 #include "ores.refdata.api/domain/fx_option_convention_codec.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/inflation_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/intraday_power_load_convention_codec.hpp"
 #include "ores.refdata.api/domain/ois_convention_codec.hpp"
 #include "ores.refdata.api/domain/overnight_index_convention_codec.hpp"
 #include "ores.refdata.api/domain/swap_convention_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.refdata.api/domain/swap_index_convention_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_two_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/zero_convention_codec.hpp"
@@ -53,6 +55,7 @@
 #include "ores.refdata.api/messaging/tenor_basis_swap_convention_protocol.hpp"
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -177,7 +180,30 @@ public:
 
     static refdata::domain::ibor_index_convention map_ibor_index(const xml::record_reader& v);
 
+    /**
+     * @brief The fixing calendar an IborIndex element states, read as one row
+     * before it is split into member rows.
+     *
+     * The swap and IBOR units reflect one family each, so they reach the
+     * member row through this holder rather than naming its type.
+     */
+    struct ibor_index_fixing_calendar_reading {
+        refdata::domain::ibor_index_convention_fixing_calendar fixing_calendar_member;
+    };
+
+    /// One row per member of a joint IBOR fixing calendar.
+    using ibor_index_fixing_calendar_rows =
+        std::vector<refdata::domain::ibor_index_convention_fixing_calendar>;
+
+    /// The members of the fixing calendar an IborIndex element states, as
+    /// platform calendar codes, for the convention @p convention_id.
+    static ibor_index_fixing_calendar_rows
+    map_ibor_index_fixing_calendar(const xml::record_reader& v, const std::string& convention_id);
+
+    /// Writes an IborIndex element with its fixing calendar already in ORE's
+    /// names.
     static void reverse_ibor_index(const refdata::domain::ibor_index_convention& v,
+                                   const std::string& fixing_calendar,
                                    xml::record_writer w);
 
     static refdata::domain::inflation_swap_convention
@@ -205,7 +231,26 @@ public:
 
     static refdata::domain::swap_convention map_swap(const xml::record_reader& v);
 
-    static void reverse_swap(const refdata::domain::swap_convention& v, xml::record_writer w);
+    /// The fixed calendar a Swap element states, read as one row before it is
+    /// split into member rows.
+    struct swap_fixed_calendar_reading {
+        refdata::domain::swap_convention_fixed_calendar fixed_calendar_member;
+    };
+
+    /// One row per member of a joint swap fixed calendar.
+    using swap_fixed_calendar_rows = std::vector<refdata::domain::swap_convention_fixed_calendar>;
+
+    /// The members of the fixed calendar a Swap element states, as platform
+    /// calendar codes, for the convention @p convention_id; none when it
+    /// states no fixed calendar.
+    static swap_fixed_calendar_rows map_swap_fixed_calendar(const xml::record_reader& v,
+                                                            const std::string& convention_id);
+
+    /// Writes a Swap element with its fixed calendar, if any, already in ORE's
+    /// names.
+    static void reverse_swap(const refdata::domain::swap_convention& v,
+                             const std::optional<std::string>& fixed_calendar,
+                             xml::record_writer w);
 
     static refdata::domain::swap_index_convention map_swap_index(const xml::record_reader& v);
 

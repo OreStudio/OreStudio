@@ -324,6 +324,8 @@
 \ir ./refdata_deposit_conventions_notify_trigger_create.sql
 \ir ./refdata_swap_conventions_create.sql
 \ir ./refdata_swap_conventions_notify_trigger_create.sql
+\ir ./refdata_swap_convention_fixed_calendars_create.sql
+\ir ./refdata_swap_convention_fixed_calendars_notify_trigger_create.sql
 \ir ./refdata_swap_index_conventions_create.sql
 \ir ./refdata_swap_index_conventions_notify_trigger_create.sql
 \ir ./refdata_future_conventions_create.sql
@@ -350,6 +352,8 @@
 \ir ./refdata_fra_conventions_notify_trigger_create.sql
 \ir ./refdata_ibor_index_conventions_create.sql
 \ir ./refdata_ibor_index_conventions_notify_trigger_create.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_create.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_notify_trigger_create.sql
 \ir ./refdata_zero_inflation_index_conventions_create.sql
 \ir ./refdata_zero_inflation_index_conventions_notify_trigger_create.sql
 \ir ./refdata_bma_basis_swap_conventions_create.sql

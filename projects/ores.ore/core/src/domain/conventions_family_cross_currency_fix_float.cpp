@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -52,7 +53,7 @@ conventions_mapper::map_cross_currency_fix_float(const record_reader& v) {
     terms.id = provisional_uuid();
     terms.convention_id = central.identity.id;
     terms.settlement_days = integer_of(v, "SettlementDays");
-    terms.settlement_calendar = text_of(v, "SettlementCalendar");
+    terms.settlement_calendar = calendar_of(v, "SettlementCalendar");
     terms.settlement_convention = bdc_of(v, "SettlementConvention");
     assign(terms.eom, opt_flag(v, "EOM"));
     assign(terms.is_resettable, opt_flag(v, "IsResettable"));
@@ -102,7 +103,7 @@ void conventions_mapper::reverse_cross_currency_fix_float(
     const auto& floating = v.float_leg.front();
     w.set_text("Id", v.convention->payload.name);
     w.set_integer("SettlementDays", terms.settlement_days);
-    w.set_text("SettlementCalendar", terms.settlement_calendar);
+    w.set_text("SettlementCalendar", ore_calendar(terms.settlement_calendar, "SettlementCalendar"));
     put_bdc(w, "SettlementConvention", terms.settlement_convention);
     put_enum(w, "FixedCurrency", fixed.fixed_currency, "currency code");
     put_enum(w, "FixedFrequency", fixed.fixed_frequency, "frequency type");

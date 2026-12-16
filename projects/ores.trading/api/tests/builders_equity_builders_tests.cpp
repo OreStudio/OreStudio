@@ -19,6 +19,9 @@
  */
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
+#include "convention_members.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -33,6 +36,8 @@ namespace md = ores::marketdata::datum;
 using ores::utility::decimal::decimal;
 
 namespace {
+
+
 
 const auto equity_tags("[builders][equity]");
 
@@ -61,12 +66,13 @@ const conv::convention_lookup& basket_conventions() {
     static const conv::convention_lookup lookup = [] {
         ores::refdata::domain::ibor_index_convention libor;
         libor.id = "USD-LIBOR";
-        libor.fixing_calendar = "US";
         libor.settlement_days = 2;
         libor.day_count_fraction = "A360";
         libor.business_day_convention = "MF";
         libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
-        return conv::convention_lookup(conv::convention_set{.ibor_indices = {libor}});
+        return conv::convention_lookup(conv::convention_set{
+            .ibor_indices = {libor},
+            .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement")}});
     }();
     return lookup;
 }
@@ -356,7 +362,7 @@ TEST_CASE("a_worst_of_basket_accrues_as_its_funding_index_defines", equity_tags)
     REQUIRE(row != nullptr);
     CHECK(row->floating_day_count_fraction == "A360");
     for (const auto& schedule : basket->schedules)
-        CHECK(schedule.calendar == "US");
+        CHECK(schedule.calendar == "UnitedStates.Settlement");
 }
 
 TEST_CASE("a_worst_of_basket_observing_after_maturity_fails", equity_tags) {
@@ -384,21 +390,22 @@ TEST_CASE("a_worst_of_basket_observing_after_maturity_fails", equity_tags) {
 TEST_CASE("an_equity_swap_pays_the_equity_against_a_floating_leg", equity_tags) {
     ores::refdata::domain::ibor_index_convention libor;
     libor.id = "USD-LIBOR";
-    libor.fixing_calendar = "US";
     libor.settlement_days = 2;
     libor.day_count_fraction = "A360";
     libor.business_day_convention = "MF";
     libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
     ores::refdata::domain::swap_convention swap;
     swap.id = "USD-3M-SWAP";
-    swap.fixed_calendar = "US";
     swap.fixed_frequency = "Semiannual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "USD-LIBOR-3M";
     swap.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
-    const conv::convention_lookup lookup(
-        conv::convention_set{.ibor_indices = {libor}, .swaps = {swap}});
+    const conv::convention_lookup lookup(conv::convention_set{
+        .ibor_indices = {libor},
+        .swaps = {swap},
+        .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement")},
+        .swap_fixed_calendars = {fixed_member(swap, "UnitedStates.Settlement")}});
     auto index = md::market_reference::parse(*swap.oresmd_uri);
     REQUIRE(index);
     const auto built = equity_swap_builder(lookup,

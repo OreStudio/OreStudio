@@ -163,8 +163,8 @@ TEST_CASE("write_cds_convention_publishes_an_event", "[eventing][integration]") 
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository calendar_cty_repo;
+    calendar_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
     ores::refdata::repository::calendar_repository calendar_repo;
     calendar_repo.write(party_ctx, calendar_parent);
     v.calendar = calendar_parent.code;

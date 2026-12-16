@@ -50,7 +50,6 @@ namespace ores::refdata::domain {
         utility::codec::field{"version", &ibor_index_convention::version},
         utility::codec::field{"tenant_id", &ibor_index_convention::tenant_id},
         utility::codec::field{"id", &ibor_index_convention::id},
-        utility::codec::field{"fixing_calendar", &ibor_index_convention::fixing_calendar},
         utility::codec::field{"day_count_fraction", &ibor_index_convention::day_count_fraction},
         utility::codec::field{"settlement_days", &ibor_index_convention::settlement_days},
         utility::codec::field{"business_day_convention",

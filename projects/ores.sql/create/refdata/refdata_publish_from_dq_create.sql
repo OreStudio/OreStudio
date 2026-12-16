@@ -5422,14 +5422,21 @@ declare
     v_atom_inserted bigint := 0;
     v_atom_skipped bigint := 0;
     v_atom_deleted bigint := 0;
+    -- The stem of each live table published by copying its artefact table, in
+    -- the order published. The calendar members of a swap or ibor index
+    -- convention are tables of their own, one row per member calendar.
     v_kinds text[] := array[
-        'average_ois', 'bma_basis_swap', 'bond_yield', 'cds',
-        'cms_spread_option', 'commodity_forward',
-        'deposit', 'fra',
-        'future', 'fx_option', 'ibor_index', 'inflation_swap',
-        'intraday_power_load', 'ois', 'overnight_index', 'swap', 'swap_index',
-        'tenor_basis_two_swap', 'zero',
-        'zero_inflation_index'];
+        'average_ois_conventions', 'bma_basis_swap_conventions',
+        'bond_yield_conventions', 'cds_conventions',
+        'cms_spread_option_conventions', 'commodity_forward_conventions',
+        'deposit_conventions', 'fra_conventions',
+        'future_conventions', 'fx_option_conventions', 'ibor_index_conventions',
+        'ibor_index_convention_fixing_calendars', 'inflation_swap_conventions',
+        'intraday_power_load_conventions', 'ois_conventions',
+        'overnight_index_conventions', 'swap_conventions',
+        'swap_convention_fixed_calendars', 'swap_index_conventions',
+        'tenor_basis_two_swap_conventions', 'zero_conventions',
+        'zero_inflation_index_conventions'];
 begin
     perform ores_utility_allow_version_replace_fn();
 
@@ -5451,8 +5458,8 @@ begin
     v_commentary := 'Imported from DQ dataset: ' || v_dataset_name;
 
     foreach v_kind in array v_kinds loop
-        v_artefact := format('ores_dq_%s_conventions_artefact_tbl', v_kind);
-        v_target := format('ores_refdata_%s_conventions_tbl', v_kind);
+        v_artefact := format('ores_dq_%s_artefact_tbl', v_kind);
+        v_target := format('ores_refdata_%s_tbl', v_kind);
 
         select exists (
             select 1 from information_schema.columns c

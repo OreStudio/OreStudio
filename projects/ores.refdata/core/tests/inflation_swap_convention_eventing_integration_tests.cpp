@@ -169,8 +169,8 @@ TEST_CASE("write_inflation_swap_convention_publishes_an_event", "[eventing][inte
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository inflation_calendar_cty_repo;
+    inflation_calendar_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
     ores::refdata::repository::calendar_repository inflation_calendar_repo;
     inflation_calendar_repo.write(party_ctx, inflation_calendar_parent);
     v.inflation_calendar = inflation_calendar_parent.code;
@@ -185,8 +185,8 @@ TEST_CASE("write_inflation_swap_convention_publishes_an_event", "[eventing][inte
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository fix_calendar_cty_repo;
+    fix_calendar_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
     ores::refdata::repository::calendar_repository fix_calendar_repo;
     fix_calendar_repo.write(party_ctx, fix_calendar_parent);
     v.fix_calendar = fix_calendar_parent.code;

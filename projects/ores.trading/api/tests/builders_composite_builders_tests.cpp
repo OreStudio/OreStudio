@@ -18,6 +18,9 @@
  *
  */
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
+#include "convention_members.hpp"
 #include "ores.trading.api/builders/composite_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -31,6 +34,8 @@ using ores::utility::decimal::decimal;
 
 namespace {
 
+
+
 const auto composite_tags("[builders][composite]");
 constexpr auto composite_euribor_6m =
     "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
@@ -38,20 +43,21 @@ constexpr auto composite_euribor_6m =
 conv::convention_set composite_conventions() {
     ores::refdata::domain::ibor_index_convention index;
     index.id = "EUR-EURIBOR";
-    index.fixing_calendar = "TARGET";
     index.settlement_days = 2;
     index.day_count_fraction = "A360";
     index.business_day_convention = "MF";
     index.oresmd_uri = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR";
     ores::refdata::domain::swap_convention swap;
     swap.id = "EUR-6M-SWAP";
-    swap.fixed_calendar = "TARGET";
     swap.fixed_frequency = "Annual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "EUR-EURIBOR-6M";
     swap.oresmd_uri = composite_euribor_6m;
-    return {.ibor_indices = {index}, .swaps = {swap}};
+    return {.ibor_indices = {index},
+            .swaps = {swap},
+            .ibor_fixing_calendars = {fixing_member(index, "TARGET")},
+            .swap_fixed_calendars = {fixed_member(swap, "TARGET")}};
 }
 
 total_return_terms returns(side who = side::receive) {

@@ -2,17 +2,15 @@
   "names": [
     {
       "name": "AE",
-      "expression": null,
+      "expression": "UnitedArabEmirates",
       "source": "OREData/ored/utilities/calendarparser.cpp:334",
-      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")"
     },
     {
       "name": "AED",
-      "expression": null,
+      "expression": "UnitedArabEmirates",
       "source": "OREData/ored/utilities/calendarparser.cpp:333",
-      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")"
     },
     {
       "name": "AFN",
@@ -48,10 +46,9 @@
     },
     {
       "name": "ARE",
-      "expression": null,
+      "expression": "UnitedArabEmirates",
       "source": "OREData/ored/utilities/calendarparser.cpp:335",
-      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")"
     },
     {
       "name": "ARG",
@@ -198,10 +195,9 @@
     },
     {
       "name": "BHD",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:342",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"BHD\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"BHD\")"
     },
     {
       "name": "BIF",
@@ -432,10 +428,9 @@
     },
     {
       "name": "CME",
-      "expression": null,
+      "expression": "CME",
       "source": "OREData/ored/utilities/calendarparser.cpp:426",
-      "construction": "CME()",
-      "reason": "the platform defines no such calendar"
+      "construction": "CME()"
     },
     {
       "name": "CME Group",
@@ -473,24 +468,21 @@
     },
     {
       "name": "CO",
-      "expression": null,
+      "expression": "Colombia",
       "source": "OREData/ored/utilities/calendarparser.cpp:176",
-      "construction": "Colombia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Colombia()"
     },
     {
       "name": "COL",
-      "expression": null,
+      "expression": "Colombia",
       "source": "OREData/ored/utilities/calendarparser.cpp:229",
-      "construction": "Colombia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Colombia()"
     },
     {
       "name": "COP",
-      "expression": null,
+      "expression": "Colombia",
       "source": "OREData/ored/utilities/calendarparser.cpp:283",
-      "construction": "Colombia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Colombia()"
     },
     {
       "name": "COU",
@@ -562,8 +554,8 @@
     },
     {
       "name": "Colombia Stock Exchange",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "Colombia",
+      "source": "QuantExt/qle/calendars/colombia.hpp"
     },
     {
       "name": "Cyprus",
@@ -642,10 +634,9 @@
     },
     {
       "name": "EGP",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:344",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"EGP\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"EGP\")"
     },
     {
       "name": "ERN",
@@ -1004,10 +995,9 @@
     },
     {
       "name": "ICE_FuturesEU",
-      "expression": null,
+      "expression": "ICE.FuturesEU",
       "source": "OREData/ored/utilities/calendarparser.cpp:418",
-      "construction": "ICE(ICE::FuturesEU)",
-      "reason": "the platform defines no such calendar"
+      "construction": "ICE(ICE::FuturesEU)"
     },
     {
       "name": "ICE_FuturesEU_1",
@@ -1025,17 +1015,15 @@
     },
     {
       "name": "ICE_FuturesUS",
-      "expression": null,
+      "expression": "ICE.FuturesUS",
       "source": "OREData/ored/utilities/calendarparser.cpp:415",
-      "construction": "ICE(ICE::FuturesUS)",
-      "reason": "the platform defines no such calendar"
+      "construction": "ICE(ICE::FuturesUS)"
     },
     {
       "name": "ICE_FuturesUS_1",
-      "expression": null,
+      "expression": "ICE.FuturesUS_1",
       "source": "OREData/ored/utilities/calendarparser.cpp:416",
-      "construction": "ICE(ICE::FuturesUS_1)",
-      "reason": "the platform defines no such calendar"
+      "construction": "ICE(ICE::FuturesUS_1)"
     },
     {
       "name": "ICE_FuturesUS_2",
@@ -1215,15 +1203,14 @@
     },
     {
       "name": "Islamic weekends only",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "IslamicWeekendsOnly",
+      "source": "QuantExt/qle/calendars/islamicweekendsonly.hpp"
     },
     {
       "name": "IslamicWeekendsOnly",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:430",
-      "construction": "IslamicWeekendsOnly()",
-      "reason": "the platform defines no such calendar"
+      "construction": "IslamicWeekendsOnly()"
     },
     {
       "name": "Israel Telbor Implementation",
@@ -1252,10 +1239,9 @@
     },
     {
       "name": "JOD",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:363",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"JOD\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"JOD\")"
     },
     {
       "name": "JP",
@@ -1343,10 +1329,9 @@
     },
     {
       "name": "KWD",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:345",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"KWD\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"KWD\")"
     },
     {
       "name": "KWf",
@@ -1521,24 +1506,21 @@
     },
     {
       "name": "MU",
-      "expression": null,
+      "expression": "Mauritius",
       "source": "OREData/ored/utilities/calendarparser.cpp:338",
-      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")"
     },
     {
       "name": "MUR",
-      "expression": null,
+      "expression": "Mauritius",
       "source": "OREData/ored/utilities/calendarparser.cpp:339",
-      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")"
     },
     {
       "name": "MUS",
-      "expression": null,
+      "expression": "Mauritius",
       "source": "OREData/ored/utilities/calendarparser.cpp:340",
-      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")"
     },
     {
       "name": "MVR",
@@ -1570,24 +1552,21 @@
     },
     {
       "name": "MY",
-      "expression": null,
+      "expression": "Malaysia",
       "source": "OREData/ored/utilities/calendarparser.cpp:194",
-      "construction": "Malaysia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Malaysia()"
     },
     {
       "name": "MYR",
-      "expression": null,
+      "expression": "Malaysia",
       "source": "OREData/ored/utilities/calendarparser.cpp:296",
-      "construction": "Malaysia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Malaysia()"
     },
     {
       "name": "MYS",
-      "expression": null,
+      "expression": "Malaysia",
       "source": "OREData/ored/utilities/calendarparser.cpp:248",
-      "construction": "Malaysia()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Malaysia()"
     },
     {
       "name": "MZN",
@@ -1596,8 +1575,8 @@
     },
     {
       "name": "Malaysia Stock Exchange",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "Malaysia",
+      "source": "QuantExt/qle/calendars/malaysia.hpp"
     },
     {
       "name": "Mexican stock exchange",
@@ -1740,10 +1719,9 @@
     },
     {
       "name": "OMR",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:350",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"OMR\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"OMR\")"
     },
     {
       "name": "PAB",
@@ -1778,24 +1756,21 @@
     },
     {
       "name": "PH",
-      "expression": null,
+      "expression": "Philippines",
       "source": "OREData/ored/utilities/calendarparser.cpp:199",
-      "construction": "Philippines()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Philippines()"
     },
     {
       "name": "PHL",
-      "expression": null,
+      "expression": "Philippines",
       "source": "OREData/ored/utilities/calendarparser.cpp:253",
-      "construction": "Philippines()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Philippines()"
     },
     {
       "name": "PHP",
-      "expression": null,
+      "expression": "Philippines",
       "source": "OREData/ored/utilities/calendarparser.cpp:300",
-      "construction": "Philippines()",
-      "reason": "the platform defines no such calendar"
+      "construction": "Philippines()"
     },
     {
       "name": "PKR",
@@ -1833,8 +1808,8 @@
     },
     {
       "name": "Philippine stock exchange",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "Philippines",
+      "source": "QuantExt/qle/calendars/philippines.hpp"
     },
     {
       "name": "Poland",
@@ -1848,10 +1823,9 @@
     },
     {
       "name": "QAR",
-      "expression": null,
+      "expression": "IslamicWeekendsOnly",
       "source": "OREData/ored/utilities/calendarparser.cpp:352",
-      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"QAR\")",
-      "reason": "the platform defines no such calendar"
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"QAR\")"
     },
     {
       "name": "RO",
@@ -1986,8 +1960,8 @@
     },
     {
       "name": "SIX Swiss Exchange",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "Switzerland",
+      "source": "QuantExt/qle/calendars/switzerland.hpp"
     },
     {
       "name": "SKK",
@@ -2250,10 +2224,9 @@
     },
     {
       "name": "Telbor",
-      "expression": null,
+      "expression": "Israel.Telbor",
       "source": "OREData/ored/utilities/calendarparser.cpp:395",
-      "construction": "QuantLib::Israel(QuantLib::Israel::Telbor)",
-      "reason": "the platform defines no such calendar"
+      "construction": "QuantLib::Israel(QuantLib::Israel::Telbor)"
     },
     {
       "name": "Thailand stock exchange",

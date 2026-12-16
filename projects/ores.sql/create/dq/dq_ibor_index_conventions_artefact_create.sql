@@ -24,7 +24,7 @@
  */
 
 -- =============================================================================
--- Defines the fixing calendar, day count, settlement lag, and business day convention for a term IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element in ORE conventions.xml. - Artefact Table
+-- Defines the day count, settlement lag, and business day convention for a term IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element in ORE conventions.xml. Its fixing calendar, which may join several calendars, is held as one row per member in [[id:23367F4D-72A6-409E-A686-1946A84BCC9A][ores.refdata.ibor_index_convention_fixing_calendar]]. - Artefact Table
 -- =============================================================================
 
 create table if not exists "ores_dq_ibor_index_conventions_artefact_tbl" (
@@ -33,7 +33,6 @@ create table if not exists "ores_dq_ibor_index_conventions_artefact_tbl" (
     "row_id" uuid not null default gen_random_uuid(),
     "id" text not null,
     "version" integer not null,
-    "fixing_calendar" text not null,
     "day_count_fraction" text not null,
     "settlement_days" integer not null,
     "business_day_convention" text not null,

@@ -128,6 +128,7 @@ public:
     std::optional<domain::cross_currency_fix_float_swap_terms>
     read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
 
+
     /**
      * @brief Reads latest cross currency fix float swap terms filtered by convention_id, with
      * pagination.

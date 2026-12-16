@@ -41,8 +41,8 @@ def entry(name, expression, source=PARSER, construction="Calendar()"):
             "construction": construction}
 
 
-def names(*entries):
-    return generator.parser_names(entries)
+def names(*entries, amended_only=None):
+    return generator.parser_names(entries, amended_only or {})
 
 
 class ChooseTests(unittest.TestCase):
@@ -50,12 +50,12 @@ class ChooseTests(unittest.TestCase):
     def test_currency_code_wins_over_country_codes(self):
         found = names(entry("ZA", "SouthAfrica"), entry("ZAF", "SouthAfrica"),
                       entry("ZAR", "SouthAfrica"), entry("SA", "SouthAfrica"))
-        rows = generator.table(["SouthAfrica"], CURRENCIES, found, {}, {})
+        rows = generator.table(["SouthAfrica"], CURRENCIES, found, {}, {}, {})
         self.assertEqual(rows, [("SouthAfrica", "ZAR", None)])
 
     def test_platform_code_wins_over_currency_code(self):
         found = names(entry("TARGET", "TARGET"), entry("EUR", "TARGET"))
-        rows = generator.table(["TARGET"], CURRENCIES | {"EUR"}, found, {}, {})
+        rows = generator.table(["TARGET"], CURRENCIES | {"EUR"}, found, {}, {}, {})
         self.assertEqual(rows, [("TARGET", "TARGET", None)])
 
     def test_two_names_of_one_kind_are_refused(self):
@@ -63,13 +63,13 @@ class ChooseTests(unittest.TestCase):
                       entry("USD", "UnitedKingdom.Settlement"))
         with self.assertRaisesRegex(generator.RuleError,
                                     "UnitedKingdom.Settlement has 2 names of the kind currency"):
-            generator.table(["UnitedKingdom.Settlement"], CURRENCIES, found, {}, {})
+            generator.table(["UnitedKingdom.Settlement"], CURRENCIES, found, {}, {}, {})
 
     def test_self_names_and_amended_calendars_are_not_candidates(self):
         found = names(entry("South Africa", "SouthAfrica", source="QuantLib/x.hpp"),
                       entry("ZAX", "SouthAfrica", construction='AmendedCalendar(x, "ZAX")'),
                       entry("ZA", "SouthAfrica"))
-        rows = generator.table(["SouthAfrica"], CURRENCIES, found, {}, {})
+        rows = generator.table(["SouthAfrica"], CURRENCIES, found, {}, {}, {})
         self.assertEqual(rows, [("SouthAfrica", "ZA", None)])
 
 
@@ -77,33 +77,44 @@ class GapTests(unittest.TestCase):
 
     def test_an_unlisted_gap_is_refused(self):
         with self.assertRaisesRegex(generator.RuleError, "no name for the calendar Slovakia"):
-            generator.table(["Slovakia"], CURRENCIES, names(), {}, {})
+            generator.table(["Slovakia"], CURRENCIES, names(), {}, {}, {})
 
     def test_a_listed_gap_is_left_out(self):
-        rows = generator.table(["Slovakia"], CURRENCIES, names(), {}, {"Slovakia": "none"})
+        rows = generator.table(["Slovakia"], CURRENCIES, names(), {}, {"Slovakia": "none"}, {})
         self.assertEqual(rows, [])
 
     def test_a_listed_gap_that_gained_a_name_is_refused(self):
         found = names(entry("SK", "Slovakia"))
         with self.assertRaisesRegex(generator.RuleError, "ORE now reads SK"):
-            generator.table(["Slovakia"], CURRENCIES, found, {}, {"Slovakia": "none"})
+            generator.table(["Slovakia"], CURRENCIES, found, {}, {"Slovakia": "none"}, {})
 
     def test_a_substitute_takes_its_targets_name(self):
         found = names(entry("ILS", "Israel.TASE"))
         rows = generator.table(["Israel.Settlement", "Israel.TASE"], CURRENCIES | {"ILS"}, found,
-                               {"Israel.Settlement": ("Israel.TASE", "why")}, {})
+                               {"Israel.Settlement": ("Israel.TASE", "why")}, {}, {})
         self.assertEqual(rows, [("Israel.Settlement", "ILS", "why"),
                                 ("Israel.TASE", "ILS", None)])
 
+    def test_an_amended_only_calendar_takes_its_amended_name(self):
+        amended = {"Mauritius": "why"}
+        found = names(entry("MUR", "Mauritius", construction='AmendedCalendar(x, "MUR")'),
+                      amended_only=amended)
+        rows = generator.table(["Mauritius"], CURRENCIES | {"MUR"}, found, {}, {}, amended)
+        self.assertEqual(rows, [("Mauritius", "MUR", "why")])
+
+    def test_an_amended_only_calendar_with_no_name_is_refused(self):
+        with self.assertRaisesRegex(generator.RuleError, "Mauritius is listed as amended only"):
+            generator.table(["Mauritius"], CURRENCIES, names(), {}, {}, {"Mauritius": "why"})
+
     def test_a_listing_of_an_undefined_calendar_is_refused(self):
         with self.assertRaisesRegex(generator.RuleError, "Mars is listed"):
-            generator.table([], CURRENCIES, names(), {}, {"Mars": "none"})
+            generator.table([], CURRENCIES, names(), {}, {"Mars": "none"}, {})
 
     def test_a_calendar_listed_as_substitute_and_unread_is_refused(self):
         with self.assertRaisesRegex(generator.RuleError, "both as a substitute and as unread"):
             generator.table(["Israel.Settlement", "Israel.TASE"], CURRENCIES, names(),
                             {"Israel.Settlement": ("Israel.TASE", "why")},
-                            {"Israel.Settlement": "none"})
+                            {"Israel.Settlement": "none"}, {})
 
 
 class PlatformCodeTests(unittest.TestCase):

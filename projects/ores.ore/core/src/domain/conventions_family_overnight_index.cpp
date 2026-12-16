@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -33,7 +34,7 @@ conventions_mapper::map_overnight_index(const record_reader& v) {
 
     refdata::domain::overnight_index_convention r;
     r.id = text_of(v, "Id");
-    r.fixing_calendar = text_of(v, "FixingCalendar");
+    r.fixing_calendar = calendar_of(v, "FixingCalendar");
     r.day_count_fraction = day_counter_of(v, "DayCounter");
     r.settlement_days = integer_of(v, "SettlementDays");
     set_audit(r);
@@ -43,7 +44,7 @@ conventions_mapper::map_overnight_index(const record_reader& v) {
 void conventions_mapper::reverse_overnight_index(
     const refdata::domain::overnight_index_convention& v, record_writer w) {
     w.set_text("Id", v.id);
-    w.set_text("FixingCalendar", v.fixing_calendar);
+    w.set_text("FixingCalendar", ore_calendar(v.fixing_calendar, "FixingCalendar"));
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     w.set_integer("SettlementDays", v.settlement_days);
 }

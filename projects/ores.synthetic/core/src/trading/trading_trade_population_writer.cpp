@@ -37,6 +37,7 @@
 #include "ores.refdata.api/messaging/equity_underlying_protocol.hpp"
 #include "ores.refdata.api/messaging/floating_index_type_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_volatility_config_protocol.hpp"
+#include "ores.refdata.api/messaging/ibor_index_convention_fixing_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/inflation_swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/legal_entity_protocol.hpp"
@@ -44,6 +45,7 @@
 #include "ores.refdata.api/messaging/ois_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/overnight_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/product_approval_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/swap_convention_fixed_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/yield_curve_config_protocol.hpp"
 #include "ores.synthetic.api/feeds/expected_market_data.hpp"
@@ -557,6 +559,13 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     ores::refdata::messaging::list_swap_conventions_request swap_req;
     swap_req.limit = page;
     scope.conventions.swaps = read(swap_req).swap_conventions;
+    ores::refdata::messaging::list_ibor_index_convention_fixing_calendars_request ibor_cal_req;
+    ibor_cal_req.limit = page;
+    scope.conventions.ibor_fixing_calendars =
+        read(ibor_cal_req).ibor_index_convention_fixing_calendars;
+    ores::refdata::messaging::list_swap_convention_fixed_calendars_request swap_cal_req;
+    swap_cal_req.limit = page;
+    scope.conventions.swap_fixed_calendars = read(swap_cal_req).swap_convention_fixed_calendars;
     ores::refdata::messaging::list_ois_conventions_request ois_req;
     ois_req.limit = page;
     scope.conventions.ois_swaps = read(ois_req).ois_conventions;

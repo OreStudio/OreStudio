@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -33,7 +34,7 @@ refdata::domain::cds_convention conventions_mapper::map_cds(const record_reader&
     refdata::domain::cds_convention r;
     r.id = text_of(v, "Id");
     assign(r.settlement_days, opt_integer(v, "SettlementDays"));
-    assign(r.calendar, opt_text(v, "Calendar"));
+    assign(r.calendar, opt_calendar(v, "Calendar"));
     assign(r.frequency, opt_frequency(v, "Frequency"));
     assign(r.payment_convention, opt_bdc(v, "PaymentConvention"));
     assign(r.rule, opt_date_rule(v, "Rule"));
@@ -50,7 +51,7 @@ refdata::domain::cds_convention conventions_mapper::map_cds(const record_reader&
 void conventions_mapper::reverse_cds(const refdata::domain::cds_convention& v, record_writer w) {
     w.set_text("Id", v.id);
     w.set_integer("SettlementDays", v.settlement_days);
-    w.set_text("Calendar", v.calendar);
+    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
     put_enum(w, "Frequency", v.frequency, "frequency type");
     put_bdc(w, "PaymentConvention", v.payment_convention);
     put_enum(w, "Rule", v.rule, "date rule");

@@ -223,6 +223,8 @@
 \ir ./refdata_cds_conventions_drop.sql
 \ir ./refdata_overnight_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_overnight_index_conventions_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_notify_trigger_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_drop.sql
 \ir ./refdata_ibor_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_ibor_index_conventions_drop.sql
 \ir ./refdata_zero_inflation_index_conventions_notify_trigger_drop.sql
@@ -259,6 +261,8 @@
 \ir ./refdata_fra_conventions_drop.sql
 \ir ./refdata_ois_conventions_notify_trigger_drop.sql
 \ir ./refdata_ois_conventions_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_notify_trigger_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_drop.sql
 \ir ./refdata_swap_conventions_notify_trigger_drop.sql
 \ir ./refdata_swap_conventions_drop.sql
 \ir ./refdata_swap_index_conventions_notify_trigger_drop.sql

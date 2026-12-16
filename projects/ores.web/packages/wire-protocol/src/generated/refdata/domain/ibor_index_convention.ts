@@ -34,7 +34,6 @@ export interface IborIndexConvention {
     version: number;
     tenant_id: string;
     id: string;
-    fixing_calendar: string;
     day_count_fraction: string;
     settlement_days: number;
     business_day_convention: string;

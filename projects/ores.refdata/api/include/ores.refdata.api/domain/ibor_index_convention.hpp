@@ -36,9 +36,11 @@ namespace ores::refdata::domain {
 /**
  * @brief Conventions for an interbank offered rate (IBOR) index.
  *
- * Defines the fixing calendar, day count, settlement lag, and business day
- * convention for a term IBOR index such as EURIBOR or USD LIBOR.
- * Corresponds to the <IborIndex> element in ORE conventions.xml.
+ * Defines the day count, settlement lag, and business day convention for a term
+ * IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element
+ * in ORE conventions.xml. Its fixing calendar, which may join several calendars,
+ * is held as one row per member in
+ * [[id:23367F4D-72A6-409E-A686-1946A84BCC9A][ores.refdata.ibor_index_convention_fixing_calendar]].
  */
 struct ibor_index_convention final {
     /**
@@ -57,11 +59,6 @@ struct ibor_index_convention final {
      * Examples: 'EUR-EURIBOR', 'USD-LIBOR'.
      */
     std::string id;
-
-    /**
-     * @brief Calendar used to determine valid fixing dates (e.g. 'TARGET').
-     */
-    std::string fixing_calendar;
 
     /**
      * @brief Day count fraction for accrual (canonical FpML, e.g. 'ACT/360').

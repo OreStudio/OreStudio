@@ -87,23 +87,23 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <id> <fixing_calendar> <day_count_fraction> <settlement_days>
-     * <business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary>
+     * @brief add <id> <day_count_fraction> <settlement_days> <business_day_convention>
+     * <end_of_month> <oresmd_uri> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <fixing_calendar> <day_count_fraction> <settlement_days>
-     * <business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary> [--version <n>]
+     * @brief set <id> <day_count_fraction> <settlement_days> <business_day_convention>
+     * <end_of_month> <oresmd_uri> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief put-many --count <n> <id> <fixing_calendar> <day_count_fraction> <settlement_days>
+     * @brief put-many --count <n> <id> <day_count_fraction> <settlement_days>
      * <business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,

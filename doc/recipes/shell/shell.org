@@ -2425,3 +2425,11 @@ tangled into the runnable script library
 * App Defaults
 
 - [[id:92C8CF7B-5EF4-5333-9587-5AF8B1A3D57E][How do I run the app_defaults commands from the shell?]]
+
+* Ibor Index Convention Fixing Calendars
+
+- [[id:14AD8142-5643-5D14-8230-3D92E9CC6620][How do I run the ibor_index_convention_fixing_calendars commands from the shell?]]
+
+* Swap Convention Fixed Calendars
+
+- [[id:723AE4BC-1821-5F79-A9DF-6BE912634E18][How do I run the swap_convention_fixed_calendars commands from the shell?]]

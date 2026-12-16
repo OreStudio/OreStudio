@@ -19,6 +19,7 @@
  */
 #include "conventions_fields.hpp"
 #include "conventions_renderings.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.utility/uuid/uuid_v7_generator.hpp"
 #include <format>
 #include <sstream>
@@ -32,6 +33,14 @@ std::string text_of(const record_reader& v, std::string_view name) {
 
 std::optional<std::string> opt_text(const record_reader& v, std::string_view name) {
     return v.text(name);
+}
+
+std::string calendar_of(const record_reader& v, std::string_view name) {
+    return platform_calendar(v.text(name).value_or(std::string()), name);
+}
+
+std::optional<std::string> opt_calendar(const record_reader& v, std::string_view name) {
+    return platform_calendar(v.text(name), name);
 }
 
 int integer_of(const record_reader& v, std::string_view name) {

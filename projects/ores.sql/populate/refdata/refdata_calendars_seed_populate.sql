@@ -176,6 +176,20 @@ begin
         -- Israel (Market enum)
         (v_dataset_id, v_tenant_id, 'Israel.Settlement', 0, 'Israel (Settlement)', 'public_holiday', 'IL'),
         (v_dataset_id, v_tenant_id, 'Israel.TASE', 0, 'Israel (Tel-Aviv Stock Exchange)', 'financial_centre', 'IL'),
+        (v_dataset_id, v_tenant_id, 'Israel.Telbor', 0, 'Israel (Telbor fixing)', 'financial_centre', 'IL'),
+        -- Calendars ORE builds from QuantExt or from its own amendments. The
+        -- platform seeds no holidays for them yet, so their holidays are the
+        -- ones ORE holds.
+        (v_dataset_id, v_tenant_id, 'CME', 0, 'CME Group exchanges', 'financial_centre', 'US'),
+        (v_dataset_id, v_tenant_id, 'ICE.FuturesUS', 0, 'ICE Futures U.S.', 'financial_centre', 'US'),
+        (v_dataset_id, v_tenant_id, 'ICE.FuturesUS_1', 0, 'ICE Futures U.S. (variant 1)', 'financial_centre', 'US'),
+        (v_dataset_id, v_tenant_id, 'ICE.FuturesEU', 0, 'ICE Futures Europe', 'financial_centre', 'GB'),
+        (v_dataset_id, v_tenant_id, 'Colombia', 0, 'Colombia', 'public_holiday', 'CO'),
+        (v_dataset_id, v_tenant_id, 'Malaysia', 0, 'Malaysia', 'public_holiday', 'MY'),
+        (v_dataset_id, v_tenant_id, 'Mauritius', 0, 'Mauritius', 'public_holiday', 'MU'),
+        (v_dataset_id, v_tenant_id, 'Philippines', 0, 'Philippines', 'public_holiday', 'PH'),
+        (v_dataset_id, v_tenant_id, 'UnitedArabEmirates', 0, 'United Arab Emirates', 'public_holiday', 'AE'),
+        (v_dataset_id, v_tenant_id, 'IslamicWeekendsOnly', 0, 'Islamic Weekends Only (Friday and Saturday)', 'public_holiday', 'ZZ'),
         -- ORE-native calendars: the FOMC meeting calendar, whose meeting
         -- dates the refdata.calendar_events dataset publishes
         (v_dataset_id, v_tenant_id, 'US.FOMC', 0, 'US Federal Reserve (FOMC meeting calendar)', 'central_bank_meeting', 'US');

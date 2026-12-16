@@ -210,6 +210,15 @@ table must carry the same payload.
 
 * Foreign keys
 
+** settlement_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        false
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid settlement_calendar: %. It is not a platform calendar code.
+:END:
+
 ** convention_id
 :PROPERTIES:
 :table:                ores_refdata_conventions_tbl

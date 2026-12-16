@@ -21,6 +21,8 @@
 #define ORES_ORE_CORE_DOMAIN_CONVENTIONS_FAMILY_UNITS_HPP
 
 #include "ores.ore.core/xml/record.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.refdata.api/messaging/configuration_document_protocol.hpp"
 #include "ores.refdata.api/messaging/conventions_bundle.hpp"
 #include <cstddef>
@@ -28,6 +30,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 /**
@@ -94,7 +97,15 @@ void join_fx_option(const package_row& row, xml::record_writer& root);
 
 void pack_ibor_index(const xml::record_reader& root,
                      refdata::messaging::conventions_bundle& bundle);
-void join_ibor_index(const package_row& row, xml::record_writer& root);
+void join_ibor_index(const std::vector<const package_row*>& rows, xml::record_writer& root);
+
+/// Packs the member rows of IBOR fixing calendars, one family row each.
+void pack_ibor_index_fixing_calendar(
+    const std::vector<refdata::domain::ibor_index_convention_fixing_calendar>& members,
+    refdata::messaging::conventions_bundle& bundle,
+    int& sequence);
+/// The convention id and the calendar code of one member row.
+std::pair<std::string, std::string> unpack_ibor_index_fixing_calendar(const package_row& row);
 
 void pack_inflation_swap(const xml::record_reader& root,
                          refdata::messaging::conventions_bundle& bundle);
@@ -112,7 +123,15 @@ void pack_overnight_index(const xml::record_reader& root,
 void join_overnight_index(const package_row& row, xml::record_writer& root);
 
 void pack_swap(const xml::record_reader& root, refdata::messaging::conventions_bundle& bundle);
-void join_swap(const package_row& row, xml::record_writer& root);
+void join_swap(const std::vector<const package_row*>& rows, xml::record_writer& root);
+
+/// Packs the member rows of swap fixed calendars, one family row each.
+void pack_swap_fixed_calendar(
+    const std::vector<refdata::domain::swap_convention_fixed_calendar>& members,
+    refdata::messaging::conventions_bundle& bundle,
+    int& sequence);
+/// The convention id and the calendar code of one member row.
+std::pair<std::string, std::string> unpack_swap_fixed_calendar(const package_row& row);
 
 void pack_swap_index(const xml::record_reader& root,
                      refdata::messaging::conventions_bundle& bundle);
@@ -209,6 +228,15 @@ inline constexpr std::string_view commodity_future_families[] = {"convention",
 /// Writes the elements of the rows that belong to the three tenor families.
 void join_tenor_basis_swap(const std::vector<const package_row*>& rows, xml::record_writer& root);
 
+/// The families that are one swap element: the convention and its fixed
+/// calendar's members.
+inline constexpr std::string_view swap_families[] = {"swap", "swap_fixed_calendar"};
+
+/// The families that are one ibor index element: the convention and its
+/// fixing calendar's members.
+inline constexpr std::string_view ibor_index_families[] = {"ibor_index",
+                                                           "ibor_index_fixing_calendar"};
+
 /// The kind of the central convention row of a tenor basis swap.
 inline constexpr std::string_view tenor_basis_swap_kind = "TENOR_BASIS_SWAP";
 
@@ -231,6 +259,8 @@ struct joined_kind {
 
 inline constexpr joined_kind joined_kinds[] = {
     {tenor_basis_swap_families, &pack_tenor_basis_swap, &join_tenor_basis_swap},
+    {swap_families, &pack_swap, &join_swap},
+    {ibor_index_families, &pack_ibor_index, &join_ibor_index},
     {cross_currency_fix_float_families,
      &pack_cross_currency_fix_float,
      &join_cross_currency_fix_float},

@@ -58,11 +58,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Runs failing with Failed to build market, fresh tenant before the IBOR story | 8 of 52 | =evidence/report_runs_after_a_clean_provisioning.txt= | before #5702 |
-| Runs failing with Failed to build market, fresh tenant after the IBOR story | 0 of 41 | =compass sql -- -f evidence/cap_floor_runs.sql=, output in =evidence/cap_floor_runs_after_the_ibor_indices.txt= | 3913fa8b02 with fd37f83398 |
-| Runs logging did not find object for USD-LIBOR-6M, USD-LIBOR-6M-UNSECURED, HKD-HIBOR-1M or GBP-LIBOR-3M | 0 of 41 | as above | 3913fa8b02 with fd37f83398 |
-| Cap floor runs (Spot Ladder, Trades Since Last In) started on demand at 21:29 that completed with no error | 6 of 6 | as above | 3913fa8b02 with fd37f83398 |
-| Runs logging Boost assertion px != 0 | 7 of 41 | =compass sql -- -f evidence/report_runs_and_errors.sql=, output in =evidence/report_runs_after_calendar_grant.txt= | 3913fa8b02 with fd37f83398 |
+| Runs failing with Failed to build market, fresh tenant before the IBOR story | 8 of 52 | =evidence/report_runs_after_a_clean_provisioning.txt= | 33e07cf26f |
+| Runs failing with Failed to build market, fresh tenant after the IBOR story | 0 of 41 | the 0 from =evidence/cap_floor_runs.sql= (output =evidence/cap_floor_runs_after_the_ibor_indices.txt=); the 41 from =evidence/report_runs_and_errors.sql= (output =evidence/report_runs_after_calendar_grant.txt=) | 3913fa8b02 built, fd37f83398 database |
+| Runs logging did not find object for USD-LIBOR-6M, USD-LIBOR-6M-UNSECURED, HKD-HIBOR-1M or GBP-LIBOR-3M | 0 of 41 | as above | 3913fa8b02 built, fd37f83398 database |
+| Cap floor runs (Spot Ladder, Trades Since Last In) started on demand at 21:29 that completed with no error | 6 of 6 | =evidence/cap_floor_runs.sql= | 3913fa8b02 built, fd37f83398 database |
+| Runs logging Boost assertion px != 0 | 7 of 41 | =compass sql -- -f evidence/report_runs_and_errors.sql=, output in =evidence/report_runs_after_calendar_grant.txt= | 3913fa8b02 built, fd37f83398 database |
 
 * PRs
 
@@ -74,7 +74,11 @@ task and name that file in the Command column.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: the evidence counts read the whole database | =evidence/cap_floor_runs.sql= | Accept | A header says the file is for a freshly recreated database. The database it ran on is gone, so the query and its output stay as run. |
+| 2 | PR review: the 41 is not computed by the cited file, and the count is of events | this task | Accept | The row names both files. The SQL header says the counts are of events, and zero events means zero runs. |
+| 3 | PR review: the before row names no commit | this task | Accept | The row names 33e07cf26f, the build the baseline file states. The file is on main and holds 52 finished runs, 8 failed. |
+| 4 | PR review: the story's Next cell says Nothing and then names a follow-up | =story.org= | Accept | The acceptance excludes key errors in the export, and the timeouts are not key errors. The cell now says so. |
+| 5 | PR review: removed sections, two hashes in a cell, psql whitespace | this task | Accept in part | lint passes without the removed sections. The cell now says which hash is the build and which built the database. The psql output stays as printed. |
 
 * Result
 

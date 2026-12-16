@@ -25,7 +25,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | On a fresh database all 17 Acme steps complete with no warning, no report run fails its market data export on a key error, and none fails to build its market: 0 of 41 runs, against 8 of 52 before the IBOR story. |
 | Waiting on    | Nothing. |
-| Next          | Nothing. Five runs in 41 timed out on their market data export under load; that is the capture Answer a market data export during a burst of series reads. |
+| Next          | No task. The acceptance asks for an export with no key error. Five runs in 41 timed out on the export under load, which is not a key error; the capture Answer a market data export during a burst of series reads owns them. |
 | Last touched  | 2026-12-16                               |
 
 * Acceptance

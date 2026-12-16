@@ -1,3 +1,6 @@
+-- Run on a freshly recreated and provisioned database: the counts below read
+-- every error event the database holds, with no tenant or time filter. Each
+-- count is of error events; zero events means zero runs.
 select i.name, s.name as state, i.started_at::time(0) as started, i.completed_at::time(0) as completed,
        (select count(*) from ores_reporting_report_error_events_tbl e
          where e.report_instance_id = i.id and e.severity = 'error') as errors

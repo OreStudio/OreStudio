@@ -31,6 +31,7 @@
 #include "ores.reporting.core/service/cut_authorisation_applier.hpp"
 #include "ores.reporting.core/service/report_scheduling_service.hpp"
 #include "ores.reporting.service/app/cut_authorisation_reconciler.hpp"
+#include "ores.reporting.service/messaging/comparison_signoff_raise_registrar.hpp"
 #include "ores.reporting.service/messaging/concurrency_policy_event_registrar.hpp"
 #include "ores.reporting.service/messaging/cut_event_registrar.hpp"
 #include "ores.reporting.service/messaging/cut_family_event_registrar.hpp"
@@ -174,6 +175,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             // the proposal registrar takes.
             auto takes = ores::reporting::messaging::cut_take_registrar::register_handlers(n, c, v);
             for (auto& sub : takes)
+                subs.push_back(std::move(sub));
+            // The sign-off of an engine comparison raises an approval request
+            // too, so it is registered beside the take.
+            for (auto& sub :
+                 ores::reporting::messaging::comparison_signoff_raise_registrar::register_handlers(
+                     n, c, v, svc_nats))
                 subs.push_back(std::move(sub));
             // The proposal operations raise approval requests, so they are
             // registered here and not with the entity handlers.

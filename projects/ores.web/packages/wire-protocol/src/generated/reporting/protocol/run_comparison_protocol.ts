@@ -53,6 +53,24 @@ export interface RunComparisonRow {
     candidate_only: number;
 }
 
+export interface ClassifiedDifference {
+    class_code: string;
+    expected_change_id: string | null;
+    difference: string;
+    family: string;
+    measure: string;
+    trade_type: string;
+    subject_id: string;
+    currency: string;
+    scenario: string;
+    factor: string;
+    detail: string;
+    baseline_value: number | null;
+    candidate_value: number | null;
+    change: number | null;
+    description: string;
+}
+
 export interface CompareRunsRequest {
     composite_instance_id: string;
     baseline_id: string;
@@ -61,6 +79,7 @@ export interface CompareRunsRequest {
     tolerance: number;
     only_moved: boolean;
     check_inputs: boolean;
+    classify: boolean;
 }
 
 export interface CompareRunsResponse {
@@ -69,10 +88,26 @@ export interface CompareRunsResponse {
     candidate_id: string;
     differences: RunInputDifference[];
     rows: RunComparisonRow[];
+    classified: ClassifiedDifference[];
+}
+
+export interface RaiseComparisonSignoffRequest {
+    composite_instance_id: string;
+    reason: string;
+    tolerance: number;
+}
+
+export interface RaiseComparisonSignoffResponse {
+    result: Result;
+    request_id: string;
+    expected_count: number;
+    unexpected_count: number;
+    missing_count: number;
 }
 
 export const subjects = {
     compare_runs_request: 'reporting.v1.ops.compare_runs',
+    raise_comparison_signoff_request: 'reporting.v1.ops.raise_comparison_signoff',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -81,4 +116,5 @@ export const subjects = {
  */
 export const requiresSession = {
     compare_runs_request: true,
+    raise_comparison_signoff_request: true,
 } as const;

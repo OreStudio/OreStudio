@@ -1,0 +1,245 @@
+:PROPERTIES:
+:ID: C8CC6B71-B75F-513B-AD58-4306ABC62EB5
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the app_version_expected_changes commands from the shell?
+#+description: Every command the app_version_expected_changes submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:app_version_expected_changes:
+
+This file documents the app_version_expected_changes resource at the shell, one section per command. Every command is a subcommand of =app_version_expected_changes=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: C167D579-A062-5A35-87AE-3ADD67022356
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.list=.
+
+#+name: app_version_expected_changes-list
+#+begin_src ores-shell :tangle app_version_expected_changes-list.ores :exports none
+app_version_expected_changes list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: CFB51EFA-8AD6-5437-954E-388A60B84B9B
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes get <id>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.get=.
+
+#+name: app_version_expected_changes-get
+#+begin_src ores-shell :tangle app_version_expected_changes-get.ores :exports none
+app_version_expected_changes get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: D42784D4-0A4B-51E4-ACDC-9F5D8553D328
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes get-many <id>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.get_many=.
+
+#+name: app_version_expected_changes-get-many
+#+begin_src ores-shell :tangle app_version_expected_changes-get-many.ores :exports none
+app_version_expected_changes get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 6811F9EE-2634-5085-AEF2-2E5EF27FCB17
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes add <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.put=.
+
+#+name: app_version_expected_changes-add
+#+begin_src ores-shell :tangle app_version_expected_changes-add.ores :exports none
+app_version_expected_changes add 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: B56ED98A-376D-562E-8EF8-A1382C9AE104
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.put=.
+
+#+name: app_version_expected_changes-set
+#+begin_src ores-shell :tangle app_version_expected_changes-set.ores :exports none
+app_version_expected_changes set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 43279EC2-6391-5100-A6BD-C49AE1DBCA22
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes put-many --count <n> <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.put_many=.
+
+#+name: app_version_expected_changes-put-many
+#+begin_src ores-shell :tangle app_version_expected_changes-put-many.ores :exports none
+app_version_expected_changes put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 3053157B-741F-55C0-BED6-FD57BFD82E85
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.delete=.
+
+#+name: app_version_expected_changes-delete
+#+begin_src ores-shell :tangle app_version_expected_changes-delete.ores :exports none
+app_version_expected_changes delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: AFC33DD0-4B97-5FFC-85B6-9B29BC56344D
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.delete_many=.
+
+#+name: app_version_expected_changes-delete-many
+#+begin_src ores-shell :tangle app_version_expected_changes-delete-many.ores :exports none
+app_version_expected_changes delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =by-app-version-id=
+:PROPERTIES:
+:ID: 005BC532-AF48-5A59-BC47-C51BEE2694E4
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes by-app-version-id <app_version_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes.list_by_app_version_id=.
+
+#+name: app_version_expected_changes-by-app-version-id
+#+begin_src ores-shell :tangle app_version_expected_changes-by-app-version-id.ores :exports none
+app_version_expected_changes by-app-version-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: D59067F7-3EB3-5783-BD08-DD4AB5A51FFF
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes_versions.list=.
+
+#+name: app_version_expected_changes-versions
+#+begin_src ores-shell :tangle app_version_expected_changes-versions.ores :exports none
+app_version_expected_changes versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 9D3B7552-0345-55BB-8813-9B74A5923DAF
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_version_expected_changes version <id> --version <n>
+#+end_example
+
+It is addressed at =compute.v1.app_version_expected_changes_versions.get=.
+
+#+name: app_version_expected_changes-version
+#+begin_src ores-shell :tangle app_version_expected_changes-version.ores :exports none
+app_version_expected_changes version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

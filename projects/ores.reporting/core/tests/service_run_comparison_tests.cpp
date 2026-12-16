@@ -329,3 +329,106 @@ TEST_CASE("two_runs_that_read_one_data_body_differ_in_nothing", "[run_comparison
     ORES_LOG_SEV(lg, debug) << "Differences: " << differences.size();
     CHECK(differences.empty());
 }
+
+namespace {
+
+using ores::reporting::messaging::classified_difference;
+
+std::vector<classified_difference> in_class(const std::vector<classified_difference>& rows,
+                                            const std::string& class_code) {
+    std::vector<classified_difference> out;
+    std::ranges::copy_if(
+        rows, std::back_inserter(out), [&](const auto& r) { return r.class_code == class_code; });
+    return out;
+}
+
+}
+
+TEST_CASE("a_difference_an_expected_change_names_is_expected_and_the_rest_unexpected",
+          "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+    const auto runs = two_compared_runs(ctx);
+
+    const auto rows = run_comparison_service(ctx).classified(
+        boost::uuids::to_string(runs.baseline),
+        boost::uuids::to_string(runs.candidate),
+        0,
+        R"([{"id":"e1","family":"npv_report","change_kind":"moved","description":"Moves"},)"
+        R"( {"id":"e2","family":"cashflow_report","change_kind":"new","description":"Flows"}])");
+    ORES_LOG_SEV(lg, debug) << "Sorted differences: " << rows.size();
+
+    // T1 moved and the expected move explains it; the key only one run holds
+    // is a difference no expected change names.
+    const auto expected = in_class(rows, "expected");
+    REQUIRE(expected.size() == 1);
+    CHECK(expected.at(0).subject_id == "T1");
+    CHECK(expected.at(0).family == "npv_report");
+    CHECK(expected.at(0).expected_change_id == std::optional<std::string>("e1"));
+    CHECK(expected.at(0).change == 10.0);
+
+    const auto unexpected = in_class(rows, "unexpected");
+    REQUIRE(unexpected.size() == 3);
+    CHECK(std::ranges::count(
+              unexpected, std::string("removed"), &classified_difference::difference) == 2);
+    CHECK(std::ranges::count(unexpected, std::string("new"), &classified_difference::difference) ==
+          1);
+
+    // The new cashflows were expected and no cashflow is in either run.
+    const auto missing = in_class(rows, "expected_missing");
+    REQUIRE(missing.size() == 1);
+    CHECK(missing.at(0).expected_change_id == std::optional<std::string>("e2"));
+    CHECK(missing.at(0).description == "Flows");
+
+    const auto counts = run_comparison_service::counts_of(rows);
+    CHECK(counts.expected == 1);
+    CHECK(counts.unexpected == 3);
+    CHECK(counts.missing == 1);
+}
+
+TEST_CASE("an_expected_change_for_one_trade_type_explains_only_that_type", "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+
+    comparison_runs runs;
+    auto baseline = a_compared_metric(ctx, runs.baseline, runs.definition, "npv_report", "S1", 100);
+    auto candidate =
+        a_compared_metric(ctx, runs.candidate, runs.definition, "npv_report", "S1", 200);
+    baseline.qualifiers = R"({"TradeType":"Swaption"})";
+    candidate.qualifiers = R"({"TradeType":"Swaption"})";
+    ores::reporting::repository::report_metric_repository().write(ctx,
+                                                                  std::vector{baseline, candidate});
+    const auto b = boost::uuids::to_string(runs.baseline);
+    const auto c = boost::uuids::to_string(runs.candidate);
+    run_comparison_service svc(ctx);
+
+    const auto swap =
+        svc.classified(b, c, 0, R"([{"id":"e1","trade_type":"Swap","change_kind":"moved"}])");
+    REQUIRE(in_class(swap, "unexpected").size() == 1);
+    CHECK(in_class(swap, "unexpected").at(0).trade_type == "Swaption");
+    CHECK(in_class(swap, "expected_missing").size() == 1);
+
+    const auto swaption =
+        svc.classified(b, c, 0, R"([{"id":"e1","trade_type":"Swaption","change_kind":"moved"}])");
+    REQUIRE(in_class(swaption, "expected").size() == 1);
+    CHECK(in_class(swaption, "unexpected").empty());
+    CHECK(in_class(swaption, "expected_missing").empty());
+}
+
+TEST_CASE("a_comparison_with_no_expected_changes_finds_every_difference_unexpected",
+          "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+    const auto runs = two_compared_runs(ctx);
+
+    const auto rows = run_comparison_service(ctx).classified(
+        boost::uuids::to_string(runs.baseline), boost::uuids::to_string(runs.candidate), 0, "");
+    CHECK(rows.size() == 4);
+    CHECK(in_class(rows, "unexpected").size() == 4);
+}

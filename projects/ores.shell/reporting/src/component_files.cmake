@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "app/commands/reporting/analytic_type_commands.cpp"
+    "app/commands/reporting/comparison_signoff_commands.cpp"
     "app/commands/reporting/concurrency_policy_commands.cpp"
     "app/commands/reporting/configuration_analytic_parameter_commands.cpp"
     "app/commands/reporting/configuration_commands.cpp"
@@ -59,6 +60,7 @@ set(files
 # The headers are listed for the install and IDE targets.
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/reporting/analytic_type_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/reporting/comparison_signoff_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/reporting/concurrency_policy_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/reporting/configuration_analytic_parameter_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/reporting/configuration_commands.hpp"

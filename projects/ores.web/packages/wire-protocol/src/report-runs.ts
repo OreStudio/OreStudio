@@ -405,6 +405,55 @@ export type RunInputDifferenceView = z.infer<typeof runInputDifferenceViewSchema
  * carries the code `inputs_differ`, `differences` names each one and there are
  * no rows. `names` maps a book or a counterparty id to its name at those levels.
  */
+/**
+ * One difference sorted against the changes the candidate's engine is expected
+ * to make, or one expected change no difference shows.
+ */
+export const classifiedDifferenceViewSchema = z.object({
+    class_code: z.enum(['expected', 'unexpected', 'expected_missing']),
+    expected_change_id: z.string().nullable().default(null),
+    difference: z.string(),
+    family: z.string().default(''),
+    measure: z.string().default(''),
+    trade_type: z.string().default(''),
+    subject_id: z.string().default(''),
+    currency: z.string().default(''),
+    scenario: z.string().default(''),
+    factor: z.string().default(''),
+    detail: z.string().default(''),
+    baseline_value: z.number().nullable().default(null),
+    candidate_value: z.number().nullable().default(null),
+    change: z.number().nullable().default(null),
+    description: z.string().default(''),
+});
+export type ClassifiedDifferenceView = z.infer<typeof classifiedDifferenceViewSchema>;
+
+/** One sign-off request raised for a diff composite's comparison. */
+export const comparisonSignoffViewSchema = z.object({
+    request_id: z.string(),
+    expected: z.number(),
+    unexpected: z.number(),
+    missing: z.number(),
+    raised_by: z.string().default(''),
+    raised_at: z.string().nullable().default(null),
+    state: z.string().nullable().default(null),
+    reason: z.string().nullable().default(null),
+});
+export type ComparisonSignoffView = z.infer<typeof comparisonSignoffViewSchema>;
+
+export const comparisonSignoffListSchema = z.object({
+    signoffs: z.array(comparisonSignoffViewSchema),
+});
+
+/** The answer to a sign-off raise: the request and the counts it carries. */
+export const comparisonSignoffRaisedSchema = z.object({
+    request_id: z.string(),
+    expected: z.number(),
+    unexpected: z.number(),
+    missing: z.number(),
+});
+export type ComparisonSignoffRaised = z.infer<typeof comparisonSignoffRaisedSchema>;
+
 export const runComparisonViewSchema = z.object({
     result: z.object({
         outcome: z.string(),
@@ -416,5 +465,6 @@ export const runComparisonViewSchema = z.object({
     differences: z.array(runInputDifferenceViewSchema).default([]),
     rows: z.array(runComparisonRowViewSchema).default([]),
     names: z.record(z.string(), z.string()).default({}),
+    classified: z.array(classifiedDifferenceViewSchema).default([]),
 });
 export type RunComparisonView = z.infer<typeof runComparisonViewSchema>;

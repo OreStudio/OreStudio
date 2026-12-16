@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :recipe:shell:run_comparison:
 
-This file documents declared operations at the shell. Its one command is =ores-shell> run_comparison compare-runs=, and the section below exports it as a script into =projects/ores.shell/scripts/library/=, which the shell can load.
+This file documents declared operations at the shell, one section per command. Every command is a subcommand of =run_comparison=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
 
 * Commands
 
@@ -23,7 +23,7 @@ Sends =compare_runs_request= and prints =compare_runs_response=, so the shape is
 The command is shaped like this:
 
 #+begin_example
-run_comparison compare-runs <composite_instance_id> <baseline_id> <candidate_id> [--level <v>] [--tolerance <v>] [--only_moved <v>] [--check_inputs <v>]
+run_comparison compare-runs <composite_instance_id> <baseline_id> <candidate_id> [--level <v>] [--tolerance <v>] [--only_moved <v>] [--check_inputs <v>] [--classify <v>]
 #+end_example
 
 It is addressed at =reporting.v1.ops.compare_runs=.
@@ -31,5 +31,26 @@ It is addressed at =reporting.v1.ops.compare_runs=.
 #+name: run_comparison-compare-runs
 #+begin_src ores-shell :tangle run_comparison-compare-runs.ores :exports none
 run_comparison compare-runs __none__ __none__ __none__
+#+end_src
+
+** =raise-comparison-signoff=
+:PROPERTIES:
+:ID: F05E43BE-0ACC-57A1-8659-A973F47C5C6E
+:END:
+
+Sends =raise_comparison_signoff_request= and prints =raise_comparison_signoff_response=, so the shape is the protocol's and the meaning is the service's. It reads =composite_instance_id=, =reason=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+run_comparison raise-comparison-signoff <composite_instance_id> <reason> [--tolerance <v>]
+#+end_example
+
+It is addressed at =reporting.v1.ops.raise_comparison_signoff=.
+
+#+name: run_comparison-raise-comparison-signoff
+#+begin_src ores-shell :tangle run_comparison-raise-comparison-signoff.ores :exports none
+run_comparison raise-comparison-signoff __none__ __none__
 #+end_src
 

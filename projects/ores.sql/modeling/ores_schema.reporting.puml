@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: reporting
-Tables: 45
+Tables: 46
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -88,6 +88,44 @@ package "reporting" #E0F7FA {
     thirty, and several types one flag. That is why each type owns a table for its
     parameters and this table names it, in parameter_entity, rather than every
     type sharing one wide row.
+    end note
+
+    entity ores_reporting_comparison_signoffs_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * composite_instance_id : uuid <<FK>>
+        * expected_count : integer
+        * unexpected_count : integer
+        * missing_count : integer
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_reporting_comparison_signoffs_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Comparison Signoff Table
+    The detail row of one reporting.engine_comparison_signoff approval request:
+    the diff composite whose comparison a person is asked to sign off, and the
+    counts of its differences when the request was raised. A request is a header.
+    What it is about lives here, keyed by the request's own id, as the body a cut
+    authorisation names lives in ores.reporting.cut_approval_detail.
+    The counts are the sorting of the comparison against the candidate engine's
+    expected changes: how many differences were expected, how many were not, and
+    how many expected changes did not happen. They travel beside the subject
+    because the decider reads them before answering, and the comparison itself is
+    computed when read, so the counts record what the person who asked was shown.
+    request_id is the natural key, so a request signs off one comparison. The row
+    is not a client's to write: the raise writes it with the request.
     end note
 
     entity ores_reporting_composite_awaits_tbl <<temporal>> #C6F0D8 {

@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-892 tables in 23 groups.
+894 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -806,6 +806,7 @@ end note
 
 entity "reporting" as reporting {
   ores_reporting_analytic_types_tbl
+  ores_reporting_comparison_signoffs_tbl
   ores_reporting_composite_awaits_tbl
   ores_reporting_concurrency_policies_tbl
   ores_reporting_configuration_analytic_parameters_tbl
@@ -853,11 +854,12 @@ entity "reporting" as reporting {
 }
 note bottom of reporting
 Reporting & Analytics
-45 tables — ores_schema.reporting.puml
+46 tables — ores_schema.reporting.puml
 end note
 
 entity "compute" as compute {
   ores_compute_app_defaults_tbl
+  ores_compute_app_version_expected_changes_tbl
   ores_compute_app_version_platforms_tbl
   ores_compute_app_versions_tbl
   ores_compute_apps_tbl
@@ -876,7 +878,7 @@ entity "compute" as compute {
 }
 note bottom of compute
 Distributed Compute Grid (BOINC)
-16 tables — ores_schema.compute.puml
+17 tables — ores_schema.compute.puml
 end note
 
 entity "workflow" as workflow {

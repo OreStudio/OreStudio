@@ -70,6 +70,27 @@ wire_traits<ores::reporting::messaging::run_comparison_row>::read_msgpack(
     return object::read_msgpack<ores::reporting::messaging::run_comparison_row>(data);
 }
 
+std::string wire_traits<ores::reporting::messaging::classified_difference>::write_json(
+    const ores::reporting::messaging::classified_difference& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::classified_difference
+wire_traits<ores::reporting::messaging::classified_difference>::read_json(std::string_view text) {
+    return object::read_json<ores::reporting::messaging::classified_difference>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::classified_difference>::write_msgpack(
+    const ores::reporting::messaging::classified_difference& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::classified_difference
+wire_traits<ores::reporting::messaging::classified_difference>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::classified_difference>(data);
+}
+
 std::string wire_traits<ores::reporting::messaging::compare_runs_request>::write_json(
     const ores::reporting::messaging::compare_runs_request& v) {
     return object::write_json(v);
@@ -110,6 +131,53 @@ ores::reporting::messaging::compare_runs_response
 wire_traits<ores::reporting::messaging::compare_runs_response>::read_msgpack(
     std::span<const std::byte> data) {
     return object::read_msgpack<ores::reporting::messaging::compare_runs_response>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::raise_comparison_signoff_request>::write_json(
+    const ores::reporting::messaging::raise_comparison_signoff_request& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::raise_comparison_signoff_request
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::reporting::messaging::raise_comparison_signoff_request>(text);
+}
+
+std::string
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_request>::write_msgpack(
+    const ores::reporting::messaging::raise_comparison_signoff_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::raise_comparison_signoff_request
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::raise_comparison_signoff_request>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::raise_comparison_signoff_response>::write_json(
+    const ores::reporting::messaging::raise_comparison_signoff_response& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::raise_comparison_signoff_response
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::reporting::messaging::raise_comparison_signoff_response>(text);
+}
+
+std::string
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_response>::write_msgpack(
+    const ores::reporting::messaging::raise_comparison_signoff_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::raise_comparison_signoff_response
+wire_traits<ores::reporting::messaging::raise_comparison_signoff_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::raise_comparison_signoff_response>(
+        data);
 }
 
 }

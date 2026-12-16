@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "analytic_type_commands_tests.cpp"
+    "comparison_signoff_commands_tests.cpp"
     "concurrency_policy_commands_tests.cpp"
     "configuration_analytic_parameter_commands_tests.cpp"
     "configuration_commands_tests.cpp"

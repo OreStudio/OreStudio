@@ -209,6 +209,114 @@ The keys of the row only the baseline holds.
 
 The keys of the row only the candidate holds.
 
+** classified_difference
+One difference of a comparison, sorted against the expected changes of the candidate's engine, or one expected change the comparison did not find.
+
+*** class_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=expected=, =unexpected= or =expected_missing=.
+
+*** expected_change_id
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+The expected change that explains the difference, or that the comparison did not find; empty for an unexpected difference.
+
+*** difference
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=new=, a key only the candidate holds; =removed=, a key only the baseline holds; or =moved=.
+
+*** family
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The output family of the key.
+
+*** measure
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The measure of the key, or the name of a text value.
+
+*** trade_type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The trade type of the key's trade, as its npv_report row names it; empty when the key is not a trade's.
+
+*** subject_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The subject of the key, such as a trade id.
+
+*** currency
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The currency of the key.
+
+*** scenario
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The scenario of the key.
+
+*** factor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The risk factor of the key.
+
+*** detail
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The rest of the key: a cashflow's number, leg, part and date.
+
+*** baseline_value
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The baseline's figure.
+
+*** candidate_value
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The candidate's figure.
+
+*** change
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The candidate's figure less the baseline's.
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What the expected change says, for an expected difference or a missing change.
+
 ** compare_runs_request
 :PROPERTIES:
 :subject: reporting.v1.ops.compare_runs
@@ -271,6 +379,14 @@ Whether rows that did not move are left out.
 
 Whether the runs must have read one data body. A comparison of a run with an earlier run of the same report reads two data bodies and does not check.
 
+*** classify
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+Whether each difference is sorted against the expected changes of the candidate's engine, at the trade level and with the tolerance.
+
 ** compare_runs_response
 
 *** result
@@ -307,3 +423,82 @@ The inputs the runs differ in; when the inputs were checked, any entry refuses t
 :END:
 
 The comparison, section by section, largest change first.
+
+*** classified
+:PROPERTIES:
+:cpp_type: std::vector<classified_difference>
+:END:
+
+Each difference sorted, and each expected change the comparison did not find, when the request asked.
+
+** raise_comparison_signoff_request
+:PROPERTIES:
+:subject: reporting.v1.ops.raise_comparison_signoff
+:response: raise_comparison_signoff_response
+:END:
+
+Asks a person who may decide it to sign off the comparison of a diff composite. Only the person who started the composite may ask, so the inbox's rule that the person who asks cannot decide keeps the person who started the comparison from signing it off.
+
+*** composite_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The diff composite run whose comparison is signed off.
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the person asks, in their words.
+
+*** tolerance
+:PROPERTIES:
+:cpp_type: double
+:default: 0
+:END:
+
+The change at or below which a key did not move, as the person read the comparison.
+
+** raise_comparison_signoff_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+The outcome; =not_a_diff=, =not_completed= or =not_the_starter= when the request is refused.
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The approval request raised.
+
+*** expected_count
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+How many differences an expected change explains.
+
+*** unexpected_count
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+How many differences no expected change explains.
+
+*** missing_count
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+How many expected changes the comparison did not find.
+
+

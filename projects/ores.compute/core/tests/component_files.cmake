@@ -23,6 +23,7 @@ set(files
     "app_default_eventing_integration_tests.cpp"
     "app_eventing_integration_tests.cpp"
     "app_version_eventing_integration_tests.cpp"
+    "app_version_expected_change_eventing_integration_tests.cpp"
     "batch_eventing_integration_tests.cpp"
     "host_eventing_integration_tests.cpp"
     "main.cpp"

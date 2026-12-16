@@ -1,0 +1,216 @@
+:PROPERTIES:
+:ID: D0A5B6D1-58E5-4FB0-A242-F94028F2EF88
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.reporting.comparison_signoff
+#+description: Codegen entity model for the reporting comparison_signoff table: the comparison an engine sign-off request asks a person to approve, with its counts.
+#+type: ores.codegen.entity
+#+component: reporting
+#+filetags: :model:entity:reporting:
+#+brief: The comparison an engine sign-off request names, with the counts of its differences.
+#+entity_singular: comparison_signoff
+#+entity_plural: comparison_signoffs
+#+entity_title: Comparison Signoff
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+The detail row of one =reporting.engine_comparison_signoff= approval request:
+the diff composite whose comparison a person is asked to sign off, and the
+counts of its differences when the request was raised. A request is a header.
+What it is about lives here, keyed by the request's own id, as the body a cut
+authorisation names lives in =ores.reporting.cut_approval_detail=.
+
+The counts are the sorting of the comparison against the candidate engine's
+expected changes: how many differences were expected, how many were not, and
+how many expected changes did not happen. They travel beside the subject
+because the decider reads them before answering, and the comparison itself is
+computed when read, so the counts record what the person who asked was shown.
+
+=request_id= is the natural key, so a request signs off one comparison. The row
+is not a client's to write: the raise writes it with the request.
+
+* Flags
+:PROPERTIES:
+:schema:            public
+:product:           ores
+:component:         reporting
+:profile:           uuid-identified-lookup
+:client_read_only:  true
+:END:
+
+The raise is the write: a client that could save this row could name a
+comparison as the subject of a request the comparison does not know about.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:          uuid
+:cpp_type:      boost::uuids::uuid
+:primary_key:   true
+:uuid_check_fn: ores_utility_nil_uuid_fn()
+:END:
+
+Surrogate UUID identifying this detail row.
+
+** request_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:natural_key: true
+:filterable:  true
+:END:
+
+The approval request this row is the subject of.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** composite_instance_id
+:PROPERTIES:
+:type:       uuid
+:cpp_type:   boost::uuids::uuid
+:nullable:   false
+:filterable: true
+:END:
+
+The diff composite run whose comparison the request signs off. The raise checks
+that the run is a completed diff, so the reference is not a foreign key: a run
+is a temporal row whose id the store keys with its version.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** expected_count
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many differences an expected change of the candidate's engine explains.
+
+#+begin_src cpp :name generator
+3
+#+end_src
+
+** unexpected_count
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many differences no expected change explains.
+
+#+begin_src cpp :name generator
+1
+#+end_src
+
+** missing_count
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many expected changes the comparison did not find.
+
+#+begin_src cpp :name generator
+0
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_reporting_comparison_signoffs_tbl
+:rls_tenant_isolation: true
+:END:
+
+The record is tenant-scoped: the decider of an engine sign-off is a tenant
+function, Market Risk, so the subject must be readable by a person who works
+for another party of the tenant.
+
+** Checks
+
+| expression             |
+|------------------------|
+| "expected_count" >= 0   |
+| "unexpected_count" >= 0 |
+| "missing_count" >= 0    |
+
+** Indexes
+
+| name                          | columns                          | unique | current_only |
+|-------------------------------+----------------------------------+--------+--------------|
+| comparison_signoffs_composite | tenant_id, composite_instance_id | false  | true         |
+
+The composite's comparison page reads the requests raised for it through this
+index.
+
+* Foreign keys
+
+** request_id
+:PROPERTIES:
+:table:         ores_inbox_approval_requests_tbl
+:target_column: id
+:nullable:      false
+:list_by:       true
+:error_message: Invalid request_id: %. No approval request found with this id.
+:END:
+
+The request the row is the subject of. The raise writes the request and this
+row in the same act.
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: signoff
+:entity_plural_short:   signoffs
+:entity_singular_words: comparison signoff
+:entity_plural_words:   comparison signoffs
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: so
+:END:
+
+** Table display
+
+| column                | header      |
+|-----------------------+-------------|
+| request_id            | Request     |
+| composite_instance_id | Composite   |
+| expected_count        | Expected    |
+| unexpected_count      | Unexpected  |
+| missing_count         | Missing     |
+
+* See also
+
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — the header this record is the detail of.
+- [[id:5E0C7A24-6B93-4F18-9D2A-7C4E1B8F3A61][ores.reporting.cut_approval_detail]] — the detail row this one is shaped after.
+- [[id:7ED7167F-9F89-410E-AF17-CE93DCC6D319][ores.compute.app_version_expected_change]] — the expected changes the counts sort against.

@@ -64,11 +64,18 @@ public:
 
     /**
      * @brief compare-runs <composite_instance_id> <baseline_id> <candidate_id> [--level <v>]
-     * [--tolerance <v>] [--only_moved <v>] [--check_inputs <v>]
+     * [--tolerance <v>] [--only_moved <v>] [--check_inputs <v>] [--classify <v>]
      */
     static void process_compare_runs(std::ostream& out,
                                      ores::nats::service::nats_client& session,
                                      const std::vector<std::string>& args);
+
+    /**
+     * @brief raise-comparison-signoff <composite_instance_id> <reason> [--tolerance <v>]
+     */
+    static void process_raise_comparison_signoff(std::ostream& out,
+                                                 ores::nats::service::nats_client& session,
+                                                 const std::vector<std::string>& args);
 };
 
 }

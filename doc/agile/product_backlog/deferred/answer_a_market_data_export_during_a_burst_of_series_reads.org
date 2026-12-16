@@ -9,7 +9,7 @@
 #+created: 2026-12-16
 #+updated: 2026-12-16
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *deferred* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
 
@@ -21,10 +21,37 @@ marketdata service logged each 20:50 request only at 20:53 and 20:55, so the
 requests waited in its queue. Its log shows bursts of slow reads from 20:46 to
 20:58 and from 21:18 to 21:26, about 80 a minute of =Reading latest market
 series by URI, provider and party=, against fewer than 12 a minute outside
-them. What drives the bursts is not yet known: they start a few minutes before
+them. What drives the bursts was not known when this was captured: they start a few minutes before
 the runs at 20:50 and 21:20, and the 08:00 to 17:00 schedules do not fire at
 that hour. Find what does the reads, and make the export answer within its
 deadline while they run.
+
+* Findings
+
+From the logs of the 2026-12-16 run and a live sample of the database and
+the host taken from 22:37 to 23:05 the same evening:
+
+- The export did not wait in a queue. The handler took the request of run
+  =4766a761= at 20:53:18, at once, and built the export in 116 s against
+  about 6 s at 20:20, 20:30 and 20:40. The run gave up at 20:53:49.
+- Every service of the environment slowed in the same minutes. Slow
+  statements from 20:46 to 20:57 and 21:18 to 21:25, against 20:30 to 20:39
+  and 21:00 to 21:09: marketdata 2,486 against 173, synthetic 5,361 against
+  210, compute 1,743 against 24.
+- The series lookup in the burst runs in 0.08 ms on its unique index, yet
+  logged 300 ms to 1,700 ms, so the time is spent outside the query.
+- No other environment ran services in those windows, and no scheduled job
+  fires before both bursts and not at other times.
+- The live sample showed almost no waiting in the database: at most one
+  autovacuum worker, three lightweight lock waits and two IO waits a sample.
+  The host load stayed between 20 and 50 on 8 cores, almost all of it clang
+  builds of other worktrees.
+
+The likely cause is CPU starvation of the shared host, not a defect of the
+marketdata service. It is not proven: no host load is recorded for the 20:46
+and 21:18 windows. It is deferred because the machine is always this busy.
+If it is taken up, the cheap mitigation is a longer deadline than 30 s on
+=export_market_data_to_storage=.
 
 * Why
 

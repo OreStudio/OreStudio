@@ -259,8 +259,11 @@ domain::written_portfolio exporter::export_portfolio_leaving_out(
     const trading::domain::instrument_batch& instruments,
     const domain::calendar_names& calendars,
     const ores::marketdata::projection::ore_projection& projection) {
-    const auto document = portfolio_projection::reverse(items, instruments, calendars, projection);
+    std::vector<domain::refused_trade> refused;
+    const auto document =
+        portfolio_projection::reverse(items, instruments, calendars, projection, &refused);
     auto result = portfolio_projection::write_leaving_out(document);
+    result.refused.insert(result.refused.begin(), refused.begin(), refused.end());
     for (const auto& refused : result.refused)
         ORES_LOG_SEV(lg(), warn) << "Left trade " << refused.trade_id << " (" << refused.trade_type
                                  << ") out of the portfolio: " << refused.message;

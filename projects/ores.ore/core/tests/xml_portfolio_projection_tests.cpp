@@ -851,12 +851,14 @@ auto exported(const ores::ore::xml::trade_import_item& item) -> portfolio_projec
     export_item.anchor.trade_type = item.anchor.trade_type;
     export_item.envelope = item.envelope;
 
-    return portfolio_projection::reverse({export_item}, batch, ores::testing::seeded_calendar_names());
+    return portfolio_projection::reverse(
+        {export_item}, batch, ores::testing::seeded_calendar_names());
 }
 
 /// The trade the batch rebuilds from its instrument, read back again.
 auto rebuild(const ores::ore::xml::trade_import_item& item) -> ores::ore::xml::trade_import_item {
-    const auto back = portfolio_projection::map(exported(item), ores::testing::seeded_calendar_names());
+    const auto back =
+        portfolio_projection::map(exported(item), ores::testing::seeded_calendar_names());
     if (back.empty())
         return {};
     return back.front();
@@ -1291,10 +1293,12 @@ TEST_CASE("a_portfolio_document_projects_an_inflation_swap_on_a_year_on_year_leg
         CHECK(swap->legs[0].observation_lag == std::optional<std::string>("3M"));
     };
 
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     check(items);
     const auto again = portfolio_projection::map(
-        portfolio_projection::read(portfolio_projection::write(exported(items[0]))), ores::testing::seeded_calendar_names());
+        portfolio_projection::read(portfolio_projection::write(exported(items[0]))),
+        ores::testing::seeded_calendar_names());
     check(again);
 }
 
@@ -1364,7 +1368,8 @@ TEST_CASE("a_portfolio_document_is_built_from_the_trades_and_their_instruments",
     ores::trading::domain::stamp_ids(instrument, trade_id);
     ores::trading::domain::append_instrument(batch, instrument);
 
-    const auto built = portfolio_projection::reverse({item}, batch, ores::testing::seeded_calendar_names());
+    const auto built =
+        portfolio_projection::reverse({item}, batch, ores::testing::seeded_calendar_names());
     REQUIRE(built.trade.size() == 1);
 
     const auto back = portfolio_projection::map(built, ores::testing::seeded_calendar_names());
@@ -1912,7 +1917,8 @@ TEST_CASE("a_portfolio_document_projects_a_callable_bond_and_its_call_dates",
     // The written document states the call block's required lists, so it binds
     // again and the call dates survive the document.
     const auto text_again = portfolio_projection::write(exported(items[0]));
-    const auto again = portfolio_projection::map(portfolio_projection::read(text_again), ores::testing::seeded_calendar_names());
+    const auto again = portfolio_projection::map(portfolio_projection::read(text_again),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(again.size() == 1);
     const auto* again_instrument =
         std::get_if<ores::trading::domain::bond_instrument_data>(&again[0].instrument);
@@ -1961,7 +1967,8 @@ TEST_CASE("a_callable_bond_whose_call_price_is_not_positive_maps_no_bond",
 
     // The table refuses a call price that is not positive, so the reading
     // refuses it first and the trade carries no bond a store would reject.
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     CHECK(std::holds_alternative<std::monostate>(items[0].instrument));
 }
@@ -3443,7 +3450,7 @@ TEST_CASE("a_window_and_a_generic_barrier_hold_their_barriers_schedule_and_kiko_
         CHECK_FALSE(row->settlement_date.has_value());
         CHECK(row->amount == std::optional(decimal_of("50000")));
         CHECK(row->settlement_lag == std::optional<std::string>("2D"));
-        CHECK(row->settlement_calendar == std::optional<std::string>("US"));
+        CHECK(row->settlement_calendar == std::optional<std::string>("UnitedStates.Settlement"));
         CHECK(row->settlement_convention == std::optional<std::string>("F"));
         CHECK(row->barrier_start_date == std::optional(std::chrono::year{2022} / 6 / 6));
         CHECK(row->barrier_end_date == std::optional(std::chrono::year{2023} / 6 / 6));
@@ -4475,7 +4482,8 @@ TEST_CASE("a_pairwise_variance_swap_with_a_term_ore_refuses_is_refused",
         };
     const auto two = "<Value>FX-ECB-EUR-USD</Value><Value>FX-ECB-GBP-USD</Value>";
     const auto mapped = [](const std::string& text) {
-        const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+        const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                     ores::testing::seeded_calendar_names());
         REQUIRE(items.size() == 1);
         return items[0];
     };
@@ -4543,7 +4551,8 @@ TEST_CASE("a_cbo_that_states_its_structure_inline_holds_it_as_rows",
       </CBOStructure>
     </CBOData>
   </Trade>
-</Portfolio>)"), ores::testing::seeded_calendar_names());
+</Portfolio>)"),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     const auto check = [](const ores::ore::xml::trade_import_item& item) {
         const auto* data =
@@ -4716,7 +4725,8 @@ TEST_CASE("a_cbo_structure_the_model_does_not_hold_is_refused",
       </CBOStructure>
     </CBOData>
   </Trade>
-</Portfolio>)"), ores::testing::seeded_calendar_names());
+</Portfolio>)"),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 3);
     for (const auto& item : items) {
         INFO("trade " << item.ore_id);
@@ -5281,7 +5291,8 @@ TEST_CASE("a_portfolio_document_projects_a_composite_trade_and_its_components",
     CHECK(round->instrument.description == "ACME-BASKET");
 
     const auto written = portfolio_projection::write(exported(items[0]));
-    const auto reread_items = portfolio_projection::map(portfolio_projection::read(written), ores::testing::seeded_calendar_names());
+    const auto reread_items = portfolio_projection::map(portfolio_projection::read(written),
+                                                        ores::testing::seeded_calendar_names());
     REQUIRE(reread_items.size() == 1);
     CHECK(reread_items[0].anchor.trade_type == "CompositeTrade");
     const auto* reread =
@@ -5331,7 +5342,8 @@ TEST_CASE("a_written_equity_position_states_the_type_of_its_underlying",
     auto lg(make_logger(test_suite));
 
     const auto items =
-        portfolio_projection::map(portfolio_projection::read(equity_position_document_text), ores::testing::seeded_calendar_names());
+        portfolio_projection::map(portfolio_projection::read(equity_position_document_text),
+                                  ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 2);
 
     // The schema requires a type on every underlying, so a position the row
@@ -5340,7 +5352,8 @@ TEST_CASE("a_written_equity_position_states_the_type_of_its_underlying",
         INFO("trade " << item.ore_id);
         const auto written = portfolio_projection::write(exported(item));
         CHECK(written.find("<Type>Equity</Type>") != std::string::npos);
-        const auto again = portfolio_projection::map(portfolio_projection::read(written), ores::testing::seeded_calendar_names());
+        const auto again = portfolio_projection::map(portfolio_projection::read(written),
+                                                     ores::testing::seeded_calendar_names());
         REQUIRE(again.size() == 1);
         CHECK(again.front().anchor.trade_type == item.anchor.trade_type);
     }
@@ -5360,7 +5373,8 @@ TEST_CASE("a_written_product_states_the_terms_the_schema_requires",
     for (const auto& item : items) {
         INFO("trade " << item.ore_id);
         const auto written = portfolio_projection::write(exported(item));
-        const auto again = portfolio_projection::map(portfolio_projection::read(written), ores::testing::seeded_calendar_names());
+        const auto again = portfolio_projection::map(portfolio_projection::read(written),
+                                                     ores::testing::seeded_calendar_names());
         REQUIRE(again.size() == 1);
         CHECK(again.front().ore_id == item.ore_id);
         CHECK(again.front().anchor.trade_type == item.anchor.trade_type);
@@ -5549,7 +5563,8 @@ TEST_CASE("a_collar_keeps_both_arms_of_its_strike_lists", "[ore][xml][portfolio]
   </Trade>
 </Portfolio>)";
 
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     const auto* instrument =
         std::get_if<ores::trading::domain::swap_instrument_data>(&items[0].instrument);
@@ -5596,7 +5611,8 @@ TEST_CASE("a_trade_type_the_schema_does_not_name_is_not_written",
     ores::trading::messaging::trade_export_item item;
     item.ore_id = "unknown-1";
     item.anchor.trade_type = "NotATradeType";
-    const auto document = portfolio_projection::reverse({item}, {}, ores::testing::seeded_calendar_names());
+    const auto document =
+        portfolio_projection::reverse({item}, {}, ores::testing::seeded_calendar_names());
     CHECK(document.trade.empty());
 }
 
@@ -5626,7 +5642,8 @@ TEST_CASE("a_trade_whose_product_cannot_be_read_still_imports",
   </Trade>
 </Portfolio>)";
 
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     CHECK(items[0].ore_id == "broken-1");
     CHECK(items[0].anchor.trade_type == "Swap");
@@ -5750,7 +5767,8 @@ TEST_CASE("a_named_product_names_its_index_variable_by_address",
   </Trade>
 </Portfolio>)";
 
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     const auto* basket = scripted_data_of(items[0].instrument);
     REQUIRE(basket != nullptr);
@@ -5800,7 +5818,8 @@ TEST_CASE("a_cms_spread_leg_holds_both_indices_as_addresses_and_writes_them_back
     const auto text =
         ores::platform::filesystem::file::read_content(ores::testing::project_root::resolve(
             "external/ore/examples/Products/Example_Trades/IR_Swap_CMS_Spread_Option.xml"));
-    const auto items = portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names());
+    const auto items = portfolio_projection::map(portfolio_projection::read(text),
+                                                 ores::testing::seeded_calendar_names());
     REQUIRE(!items.empty());
 
     const auto legs_of = [](const auto& item) {
@@ -5861,7 +5880,8 @@ TEST_CASE("every_converted_index_column_of_ores_product_portfolio_holds_an_addre
     const auto text = ores::platform::filesystem::file::read_content(
         ores::testing::project_root::resolve("external/ore/examples/Products/Input/portfolio.xml"));
     ores::trading::domain::instrument_batch batch;
-    for (const auto& item : portfolio_projection::map(portfolio_projection::read(text), ores::testing::seeded_calendar_names()))
+    for (const auto& item : portfolio_projection::map(portfolio_projection::read(text),
+                                                      ores::testing::seeded_calendar_names()))
         ores::trading::domain::append_instrument(batch, item.instrument);
 
     std::map<std::string, std::pair<int, std::vector<std::string>>> columns;

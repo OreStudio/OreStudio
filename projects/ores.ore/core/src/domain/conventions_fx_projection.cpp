@@ -100,8 +100,13 @@ std::vector<refdata::messaging::fx_convention> project_fx(const record_reader& r
     const auto fx = root.children("FX");
     std::vector<refdata::messaging::fx_convention> out;
     out.reserve(fx.size());
-    for (const auto& x : fx)
-        out.push_back(conventions_mapper::map_fx(x));
+    for (const auto& x : fx) {
+        try {
+            out.push_back(conventions_mapper::map_fx(x));
+        } catch (const calendar_refused& e) {
+            refuse_convention("fx", x, e);
+        }
+    }
     return out;
 }
 
@@ -112,7 +117,7 @@ void join_fx(const std::vector<refdata::messaging::fx_convention>& fx, record_wr
         // leaving half of it in the document.
         try {
             conventions trial;
-            record_writer trial_root(root.type(), &trial);
+            auto trial_root = record_writer(root.type(), &trial).with_calendars(root.calendars());
             conventions_mapper::reverse_fx(v, trial_root.append("FX"));
         } catch (const calendar_refused& e) {
             refuse_export("fx", v.pair.base_currency + "/" + v.pair.quote_currency, e);

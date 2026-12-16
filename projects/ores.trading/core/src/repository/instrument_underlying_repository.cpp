@@ -379,6 +379,7 @@ instrument_underlying_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 std::vector<domain::instrument_underlying>
 instrument_underlying_repository::read_latest_by_trade_id(
     const context& ctx,

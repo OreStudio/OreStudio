@@ -131,7 +131,8 @@ TEST_CASE("a_built_swap_writes_the_swap_data_of_ores_own_sample", "[builders][or
     item.anchor.trade_type = std::string(vanilla_swap_builder::trade_type);
     item.ore_id = "built";
 
-    const auto xml = ores::ore::xml::exporter::export_portfolio({item}, batch, ores::testing::seeded_calendar_names());
+    const auto xml = ores::ore::xml::exporter::export_portfolio(
+        {item}, batch, ores::testing::seeded_calendar_names());
     std::string differences;
     for (const auto& difference :
          ores::ore::xml::diff_values(swap_data_of(sample), swap_data_of(xml)))

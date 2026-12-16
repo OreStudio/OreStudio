@@ -17,11 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "convention_members.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
-#include "convention_members.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -36,7 +36,6 @@ namespace md = ores::marketdata::datum;
 using ores::utility::decimal::decimal;
 
 namespace {
-
 
 
 const auto equity_tags("[builders][equity]");

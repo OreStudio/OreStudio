@@ -362,7 +362,13 @@ void pack_commodity_future(const record_reader& root,
     int off_peak_seen = 0;
     int option_seen = 0;
     for (const auto& x : root.children("CommodityFuture")) {
-        auto item = conventions_mapper::map_commodity_future(x);
+        ores::refdata::messaging::commodity_future_convention_item item;
+        try {
+            item = conventions_mapper::map_commodity_future(x);
+        } catch (const calendar_refused& e) {
+            refuse_convention("commodity_future", x, e);
+            continue;
+        }
         if (item.convention)
             pack_row(bundle, "convention", conventions_seen++, *item.convention);
         for (const auto& part : item.averaging_terms)
@@ -478,8 +484,10 @@ void join_commodity_future(const std::vector<const package_row*>& rows, record_w
         return part;
     };
     for (const auto& c : central)
-        conventions_mapper::reverse_commodity_future(parts.item_of(c, as_is),
-                                                     root.append("CommodityFuture"));
+        join_or_refuse(root, "commodity_future", c.payload.name, [&](record_writer& into) {
+            conventions_mapper::reverse_commodity_future(parts.item_of(c, as_is),
+                                                         into.append("CommodityFuture"));
+        });
 }
 
 /// A commodity future's facts, keyed by the identity the mapper states, for the

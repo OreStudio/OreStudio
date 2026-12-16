@@ -30,6 +30,8 @@
 #include "ores.refdata.api/domain/cds_convention_codec.hpp"
 #include "ores.refdata.api/domain/cms_spread_option_convention_codec.hpp"
 #include "ores.refdata.api/domain/commodity_forward_convention_codec.hpp"
+#include "ores.refdata.api/domain/cross_currency_basis_calendar.hpp"
+#include "ores.refdata.api/domain/cross_currency_fix_float_calendar.hpp"
 #include "ores.refdata.api/domain/currency_pair_codec.hpp"
 #include "ores.refdata.api/domain/currency_pair_convention_codec.hpp"
 #include "ores.refdata.api/domain/deposit_convention_codec.hpp"
@@ -53,6 +55,7 @@
 #include "ores.refdata.api/messaging/cross_currency_basis_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/cross_currency_fix_float_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/tenor_basis_swap_convention_protocol.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <cstddef>
 #include <map>
 #include <optional>
@@ -146,15 +149,55 @@ public:
     static ores::refdata::messaging::cross_currency_basis_convention_item
     map_cross_currency_basis(const xml::record_reader& v);
 
+    /// The settlement calendar a CrossCurrencyBasis element states, read as one row
+    /// before it is split into member rows.
+    struct cross_currency_basis_calendar_reading {
+        refdata::domain::cross_currency_basis_calendar basis_settlement_member;
+    };
+
+    /// One row per member of a joint cross-currency basis settlement calendar.
+    using cross_currency_basis_calendar_rows =
+        std::vector<refdata::domain::cross_currency_basis_calendar>;
+
+    /// The members of the settlement calendar a CrossCurrencyBasis element states, as
+    /// platform calendar codes, for the convention @p convention_id; none when
+    /// it states no settlement calendar.
+    static cross_currency_basis_calendar_rows
+    map_cross_currency_basis_calendar(const xml::record_reader& v,
+                                      const boost::uuids::uuid& convention_id);
+
+    /// Writes the element with its settlement calendar, given as platform
+    /// codes, in ORE's names.
     static void reverse_cross_currency_basis(
         const ores::refdata::messaging::cross_currency_basis_convention_item& v,
+        const std::optional<std::string>& settlement_calendar,
         xml::record_writer w);
 
     static ores::refdata::messaging::cross_currency_fix_float_convention_item
     map_cross_currency_fix_float(const xml::record_reader& v);
 
+    /// The settlement calendar a CrossCurrencyFixFloat element states, read as one row
+    /// before it is split into member rows.
+    struct cross_currency_fix_float_calendar_reading {
+        refdata::domain::cross_currency_fix_float_calendar fix_float_settlement_member;
+    };
+
+    /// One row per member of a joint cross-currency fix-float settlement calendar.
+    using cross_currency_fix_float_calendar_rows =
+        std::vector<refdata::domain::cross_currency_fix_float_calendar>;
+
+    /// The members of the settlement calendar a CrossCurrencyFixFloat element states, as
+    /// platform calendar codes, for the convention @p convention_id; none when
+    /// it states no settlement calendar.
+    static cross_currency_fix_float_calendar_rows
+    map_cross_currency_fix_float_calendar(const xml::record_reader& v,
+                                          const boost::uuids::uuid& convention_id);
+
+    /// Writes the element with its settlement calendar, given as platform
+    /// codes, in ORE's names.
     static void reverse_cross_currency_fix_float(
         const ores::refdata::messaging::cross_currency_fix_float_convention_item& v,
+        const std::string& settlement_calendar,
         xml::record_writer w);
 
     static refdata::domain::deposit_convention map_deposit(const xml::record_reader& v);

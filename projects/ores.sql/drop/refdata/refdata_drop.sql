@@ -237,6 +237,8 @@
 \ir ./refdata_cross_currency_fix_float_fixed_legs_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_drop.sql
 \ir ./refdata_cms_spread_option_conventions_notify_trigger_drop.sql
@@ -277,6 +279,8 @@
 \ir ./refdata_cross_currency_basis_flat_legs_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_drop.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_notify_trigger_drop.sql

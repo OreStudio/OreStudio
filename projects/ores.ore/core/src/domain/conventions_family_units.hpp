@@ -151,12 +151,13 @@ void join_zero_inflation_index(const package_row& row, xml::record_writer& root)
 void pack_tenor_basis_swap(const xml::record_reader& root,
                            refdata::messaging::conventions_bundle& bundle);
 
-/// The four families a cross-currency fix-float element is: the central
-/// convention row, one part per leg and the swap terms both legs share.
+/// The five families a cross-currency fix-float element is: the central
+/// convention row, one part per leg, the swap terms both legs share and one
+/// row per member of its settlement calendar.
 void pack_cross_currency_fix_float(const xml::record_reader& root,
                                    refdata::messaging::conventions_bundle& bundle);
 
-/// Writes the elements of the rows that belong to the four fix-float families.
+/// Writes the elements of the rows that belong to the five fix-float families.
 void join_cross_currency_fix_float(const std::vector<const package_row*>& rows,
                                    xml::record_writer& root);
 
@@ -174,14 +175,16 @@ inline constexpr std::string_view cross_currency_fix_float_families[] = {
     "convention",
     "cross_currency_fix_float_fixed_leg",
     "cross_currency_fix_float_float_leg",
-    "cross_currency_fix_float_swap_terms"};
+    "cross_currency_fix_float_swap_terms",
+    "cross_currency_fix_float_calendar"};
 
-/// The four families a cross-currency basis element is: the central convention
-/// row, one part per leg and the swap terms both legs share.
+/// The five families a cross-currency basis element is: the central convention
+/// row, one part per leg, the swap terms both legs share and one row per
+/// member of its settlement calendar.
 void pack_cross_currency_basis(const xml::record_reader& root,
                                refdata::messaging::conventions_bundle& bundle);
 
-/// Writes the elements of the rows that belong to the four basis families.
+/// Writes the elements of the rows that belong to the five basis families.
 void join_cross_currency_basis(const std::vector<const package_row*>& rows,
                                xml::record_writer& root);
 
@@ -198,7 +201,8 @@ inline constexpr std::string_view cross_currency_basis_families[] = {
     "convention",
     "cross_currency_basis_flat_leg",
     "cross_currency_basis_spread_leg",
-    "cross_currency_basis_swap_terms"};
+    "cross_currency_basis_swap_terms",
+    "cross_currency_basis_calendar"};
 
 /// The six families a commodity future element is: the central convention row,
 /// the contract terms every convention fills, and four optional parts.

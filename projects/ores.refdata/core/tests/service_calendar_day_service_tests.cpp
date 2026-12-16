@@ -16,8 +16,8 @@
  * Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.refdata.api/generators/calendar_generator.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.refdata.api/generators/calendar_generator.hpp"
 #include "ores.refdata.api/generators/country_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
 #include "ores.refdata.core/repository/calendar_exception_repository.hpp"

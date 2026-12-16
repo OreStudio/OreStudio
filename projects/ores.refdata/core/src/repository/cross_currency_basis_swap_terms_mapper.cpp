@@ -48,7 +48,6 @@ cross_currency_basis_swap_terms_mapper::map(const cross_currency_basis_swap_term
     r.convention_id = v.convention_id;
     r.party_id = v.party_id;
     r.settlement_days = v.settlement_days;
-    r.settlement_calendar = v.settlement_calendar;
     r.roll_convention = v.roll_convention;
     r.eom = v.eom;
     r.is_resettable = v.is_resettable;
@@ -73,7 +72,6 @@ cross_currency_basis_swap_terms_mapper::map(const domain::cross_currency_basis_s
     r.convention_id = v.convention_id;
     r.party_id = v.party_id;
     r.settlement_days = v.settlement_days;
-    r.settlement_calendar = v.settlement_calendar;
     r.roll_convention = v.roll_convention;
     r.eom = v.eom;
     r.is_resettable = v.is_resettable;

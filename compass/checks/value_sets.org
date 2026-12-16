@@ -427,6 +427,8 @@ entity through an alias, as the FX mapper reaches the currency pair. This was
 | =convention=             | =currency_pair_convention=              |
 | =fixed_calendar_member=  | =swap_convention_fixed_calendar=        |
 | =fixing_calendar_member= | =ibor_index_convention_fixing_calendar= |
+| =basis_settlement_member= | =cross_currency_basis_calendar= |
+| =fix_float_settlement_member= | =cross_currency_fix_float_calendar= |
 
 * Value set entities
 

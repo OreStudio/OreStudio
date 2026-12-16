@@ -2711,7 +2711,7 @@ build_credit_trade(const domain::trade_generation_scope& scope,
             .start = scope.as_of_date,
             .end = add_years(scope.as_of_date, 15),
             .tenor = std::string("3M"),
-            .calendar = std::string("US")};
+            .calendar = std::string("UnitedStates.Settlement")};
         return batch_of(tb::cbo_builder({.tranche_name = std::string("JuniorNote"),
                                          .notional = money(entry.notional),
                                          .structure_id = std::string("Pegasus"),

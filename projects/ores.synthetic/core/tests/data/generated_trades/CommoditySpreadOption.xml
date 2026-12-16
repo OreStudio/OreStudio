@@ -9,7 +9,7 @@
         <Currency>USD</Currency>
         <PaymentConvention>Following</PaymentConvention>
         <PaymentLag>5</PaymentLag>
-        <PaymentCalendar>US-NYSE</PaymentCalendar>
+        <PaymentCalendar>XNYS</PaymentCalendar>
         <ScheduleData>
           <Rules>
             <StartDate>2025-10-02</StartDate>
@@ -34,7 +34,7 @@
         <Currency>USD</Currency>
         <PaymentConvention>Following</PaymentConvention>
         <PaymentLag>5</PaymentLag>
-        <PaymentCalendar>US-NYSE</PaymentCalendar>
+        <PaymentCalendar>XNYS</PaymentCalendar>
         <ScheduleData>
           <Rules>
             <StartDate>2025-10-02</StartDate>
@@ -71,7 +71,7 @@
         <Currency>USD</Currency>
         <PaymentConvention>Following</PaymentConvention>
         <PaymentLag>5</PaymentLag>
-        <PaymentCalendar>US-NYSE</PaymentCalendar>
+        <PaymentCalendar>XNYS</PaymentCalendar>
         <ScheduleData>
           <Rules>
             <StartDate>2025-10-02</StartDate>
@@ -96,7 +96,7 @@
         <Currency>USD</Currency>
         <PaymentConvention>Following</PaymentConvention>
         <PaymentLag>5</PaymentLag>
-        <PaymentCalendar>US-NYSE</PaymentCalendar>
+        <PaymentCalendar>XNYS</PaymentCalendar>
         <ScheduleData>
           <Rules>
             <StartDate>2025-10-02</StartDate>

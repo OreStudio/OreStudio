@@ -175,7 +175,8 @@ TEST_CASE("plan_skips_existing_iso_codes_when_mode_is_missing_only",
             if (idx++ % 2 == 0)
                 half_codes.insert(c.iso_code);
         }
-        ore_import_planner planner_half(sr, half_codes, choices, ores::testing::seeded_calendar_names());
+        ore_import_planner planner_half(
+            sr, half_codes, choices, ores::testing::seeded_calendar_names());
         const auto plan_half = planner_half.plan();
         ORES_LOG_SEV(lg, info) << "Currencies with half filtered: " << plan_half.currencies.size();
         CHECK(plan_half.currencies.size() < total);
@@ -254,8 +255,10 @@ TEST_CASE("the_same_import_planned_twice_names_the_same_trades", "[ore][planner]
     choices.create_parent_portfolio = true;
     choices.parent_portfolio_name = "Example1";
 
-    const auto first = ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
-    const auto second = ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
+    const auto first =
+        ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
+    const auto second =
+        ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
 
     REQUIRE(!first.trades.empty());
     REQUIRE(first.trades.size() == second.trades.size());
@@ -399,7 +402,8 @@ TEST_CASE("plan_instrument_trade_id_matches_minted_trade_id", "[ore][planner][im
     }
 
     auto choices = default_choices(root);
-    ores::ore::planner::ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
+    ores::ore::planner::ore_import_planner planner(
+        sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     if (plan.trades.empty()) {
@@ -568,7 +572,8 @@ TEST_CASE("plan_without_a_sandbox_creates_official_portfolios_and_books",
     const auto root = stage_document(source, "Books/portfolio_nested.xml");
     const auto sr = scan_one_portfolio(root, "Books/portfolio_nested.xml");
 
-    ore_import_planner planner(sr, {}, default_choices(root), ores::testing::seeded_calendar_names());
+    ore_import_planner planner(
+        sr, {}, default_choices(root), ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     REQUIRE(!plan.books.empty());

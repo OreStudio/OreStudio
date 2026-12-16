@@ -46,18 +46,18 @@ inline const ores::ore::domain::calendar_names& seeded_calendar_names() {
     static const auto names = [] {
         const auto rows_of = [](const char* relative, std::size_t min_columns) {
             const auto path = project_root::resolve(relative);
-            const auto sql = std::regex_replace(ores::platform::filesystem::file::read_content(path),
-                                                std::regex(R"(\n[ \t]+values\n)"),
-                                                "\nvalues\n");
+            const auto sql =
+                std::regex_replace(ores::platform::filesystem::file::read_content(path),
+                                   std::regex(R"(\n[ \t]+values\n)"),
+                                   "\nvalues\n");
             auto rows = sql_values_rows(sql, path.string());
             if (rows.empty())
                 throw std::invalid_argument("no rows in " + path.string());
             for (const auto& columns : rows)
                 if (columns.size() < min_columns)
-                    throw std::invalid_argument("row with " + std::to_string(columns.size()) +
-                                                " columns in " + path.string() +
-                                                ", expected at least " +
-                                                std::to_string(min_columns));
+                    throw std::invalid_argument(
+                        "row with " + std::to_string(columns.size()) + " columns in " +
+                        path.string() + ", expected at least " + std::to_string(min_columns));
             return rows;
         };
         const auto nullable = [](const std::string& column) {

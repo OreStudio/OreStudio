@@ -190,7 +190,7 @@ The version of the pair's =currency_pair_convention= the set read its spot lag, 
 The calendars the dates roll on, comma separated, in the order the convention names them.
 
 #+begin_src cpp :name generator
-std::string("TARGET,US")
+std::string("TARGET,UnitedStates.Settlement")
 #+end_src
 
 ** method_code

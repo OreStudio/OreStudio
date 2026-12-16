@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/leg_block_projection.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
@@ -114,10 +115,12 @@ void read_total_return(composite_instrument_data& r, const xml::record_reader& d
         row.return_currency = spelling_if(*ret, "Currency");
         row.return_observation_lag = text_if(*ret, "ObservationLag");
         row.return_observation_convention = spelling_if(*ret, "ObservationConvention");
-        row.return_observation_calendar = text_if(*ret, "ObservationCalendar");
+        row.return_observation_calendar = platform_calendar(
+            ret->calendars(), text_if(*ret, "ObservationCalendar"), "ObservationCalendar");
         row.return_payment_lag = text_if(*ret, "PaymentLag");
         row.return_payment_convention = spelling_if(*ret, "PaymentConvention");
-        row.return_payment_calendar = text_if(*ret, "PaymentCalendar");
+        row.return_payment_calendar = platform_calendar(
+            ret->calendars(), text_if(*ret, "PaymentCalendar"), "PaymentCalendar");
         row.return_initial_price = ret->decimal("InitialPrice");
         row.return_initial_price_currency = text_if(*ret, "InitialPriceCurrency");
         row.return_pay_underlying_cash_flows_immediately =
@@ -178,10 +181,14 @@ void write_total_return(xml::record_writer& trade,
     option_block::write_stored_schedule(ret.child("ScheduleData"), v, "trs", 1, "return_schedule");
     text(ret, "ObservationLag", row.return_observation_lag);
     spelled(ret, "ObservationConvention", row.return_observation_convention);
-    text(ret, "ObservationCalendar", row.return_observation_calendar);
+    text(ret,
+         "ObservationCalendar",
+         ore_calendar(ret.calendars(), row.return_observation_calendar, "ObservationCalendar"));
     text(ret, "PaymentLag", row.return_payment_lag);
     spelled(ret, "PaymentConvention", row.return_payment_convention);
-    text(ret, "PaymentCalendar", row.return_payment_calendar);
+    text(ret,
+         "PaymentCalendar",
+         ore_calendar(ret.calendars(), row.return_payment_calendar, "PaymentCalendar"));
     option_block::write_date_list(
         ret, "PaymentDates", "PaymentDate", v, "trs", 1, "return_payment_dates");
     if (row.return_initial_price)

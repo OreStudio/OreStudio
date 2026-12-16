@@ -729,7 +729,8 @@ TEST_CASE("every recorded trade reads back and writes the same values",
     for (const auto& entry : fs::directory_iterator(recorded_directory())) {
         if (entry.path().extension() != ".xml")
             continue;
-        const auto items = xml::importer::import_portfolio_with_context(entry.path(), ores::testing::seeded_calendar_names());
+        const auto items = xml::importer::import_portfolio_with_context(
+            entry.path(), ores::testing::seeded_calendar_names());
         std::vector<ores::trading::messaging::trade_export_item> exports;
         ores::trading::domain::instrument_batch batch;
         for (const auto& item : items) {
@@ -782,7 +783,8 @@ TEST_CASE("every recorded trade reads back and writes the same values",
             join(i, membership->role, membership->sequence_number, structure->second);
         }
         const auto recorded = document::read(file::read_content(entry.path()));
-        const auto written = document::read(xml::exporter::export_portfolio(exports, batch, ores::testing::seeded_calendar_names()));
+        const auto written = document::read(xml::exporter::export_portfolio(
+            exports, batch, ores::testing::seeded_calendar_names()));
         REQUIRE(recorded.has_value());
         REQUIRE(written.has_value());
         const auto before = xml::value_fingerprints_of(*recorded, "Trade", "id");

@@ -68,7 +68,7 @@
             <StartDate>2026-01-02</StartDate>
             <EndDate>2041-01-02</EndDate>
             <Tenor>3M</Tenor>
-            <Calendar>US</Calendar>
+            <Calendar>USD</Calendar>
             <Convention>F</Convention>
             <TermConvention>F</TermConvention>
             <Rule>Forward</Rule>
@@ -145,7 +145,7 @@
             <StartDate>2026-01-02</StartDate>
             <EndDate>2041-01-02</EndDate>
             <Tenor>3M</Tenor>
-            <Calendar>US</Calendar>
+            <Calendar>USD</Calendar>
             <Convention>F</Convention>
             <TermConvention>F</TermConvention>
             <Rule>Forward</Rule>

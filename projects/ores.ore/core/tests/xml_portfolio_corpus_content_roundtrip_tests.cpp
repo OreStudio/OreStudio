@@ -112,6 +112,13 @@ std::string ore_equivalent(std::string_view path, const std::string& value) {
         if (const auto found = conventions.find(value); found != conventions.end())
             return found->second;
     }
+    // ORE reads each of its names for a calendar as that calendar, and the
+    // export writes the one name the platform chose, so a calendar compares
+    // as the platform calendar it stands for.
+    if (leaf.ends_with("Calendar")) {
+        if (const auto code = ores::testing::seeded_calendar_names().to_platform(value))
+            return *code;
+    }
     if (leaf.ends_with("Date") && value.size() == 8 &&
         std::ranges::all_of(value, [](unsigned char c) { return std::isdigit(c) != 0; }))
         return value.substr(0, 4) + "-" + value.substr(4, 2) + "-" + value.substr(6, 2);
@@ -188,7 +195,8 @@ TEST_CASE("every trade in the ORE example corpus comes back as it was read",
 
         const auto relative = fs::relative(entry.path(), input).generic_string();
         const auto text = file::read_content(entry.path());
-        const auto written = roundtrip_portfolio(text, ores::testing::seeded_calendar_names(), relative);
+        const auto written =
+            roundtrip_portfolio(text, ores::testing::seeded_calendar_names(), relative);
         for (const auto& type : written.passthrough_types)
             unmapped.insert(type);
 

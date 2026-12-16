@@ -127,6 +127,13 @@ export const CONVENTION_FAMILY_ENTRIES: readonly ConventionFamilyEntry[] = [
         writeMode: 'by_id',
     },
     {
+        key: 'cross_currency_basis_calendar',
+        entity: 'cross_currency_basis_calendar',
+        subjectStem: 'refdata.v1.cross_currency_basis_calendars',
+        partyScoped: true,
+        writeMode: 'by_id',
+    },
+    {
         key: 'cross_currency_basis_flat_leg',
         entity: 'cross_currency_basis_flat_leg',
         subjectStem: 'refdata.v1.cross_currency_basis_flat_legs',
@@ -144,6 +151,13 @@ export const CONVENTION_FAMILY_ENTRIES: readonly ConventionFamilyEntry[] = [
         key: 'cross_currency_basis_swap_terms',
         entity: 'cross_currency_basis_swap_terms',
         subjectStem: 'refdata.v1.cross_currency_basis_swap_terms',
+        partyScoped: true,
+        writeMode: 'by_id',
+    },
+    {
+        key: 'cross_currency_fix_float_calendar',
+        entity: 'cross_currency_fix_float_calendar',
+        subjectStem: 'refdata.v1.cross_currency_fix_float_calendars',
         partyScoped: true,
         writeMode: 'by_id',
     },

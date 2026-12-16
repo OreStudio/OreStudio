@@ -104,9 +104,8 @@ struct portfolio_roundtrip {
  * @param origin Where the text came from, named in a failure.
  * @throws std::invalid_argument when the document does not bind.
  */
-ORES_ORE_CORE_EXPORT portfolio_roundtrip roundtrip_portfolio(std::string_view text,
-                                                             const domain::calendar_names& calendars,
-                                                             std::string_view origin = {});
+ORES_ORE_CORE_EXPORT portfolio_roundtrip roundtrip_portfolio(
+    std::string_view text, const domain::calendar_names& calendars, std::string_view origin = {});
 
 }
 

@@ -153,7 +153,8 @@ TEST_CASE("every credit trade in the corpus comes back as the same family rows",
 
         std::vector<trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(entry.path(), ores::testing::seeded_calendar_names());
+            items = importer::import_portfolio_with_context(entry.path(),
+                                                            ores::testing::seeded_calendar_names());
         } catch (const std::exception&) {
             continue;
         }
@@ -176,7 +177,8 @@ TEST_CASE("every credit trade in the corpus comes back as the same family rows",
             CHECK(before.find("swap_legs []") == std::string::npos);
             const auto copy = scratch / (std::to_string(trades) + ".xml");
             ores::platform::filesystem::file::write_content(copy, export_one(item));
-            const auto again = importer::import_portfolio_with_context(copy, ores::testing::seeded_calendar_names());
+            const auto again = importer::import_portfolio_with_context(
+                copy, ores::testing::seeded_calendar_names());
             REQUIRE(again.size() == 1);
             const auto after = family_rows(again.front());
             if (before != after) {
@@ -203,7 +205,8 @@ TEST_CASE("the credit family rows change when a stored field changes",
           "[ore][xml][roundtrip][credit][corpus][external]") {
     const auto dir =
         ores::testing::project_root::resolve("external/ore/examples/Products/Example_Trades");
-    auto items = importer::import_portfolio_with_context(dir / "Credit_Default_Swap.xml", ores::testing::seeded_calendar_names());
+    auto items = importer::import_portfolio_with_context(dir / "Credit_Default_Swap.xml",
+                                                         ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
     REQUIRE(is_credit(items.front()));
 

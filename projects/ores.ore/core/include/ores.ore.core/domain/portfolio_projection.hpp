@@ -138,11 +138,16 @@ public:
      *
      * A trade whose type the schema does not name is dropped with a warning:
      * there is no element to write it as.
+     *
+     * A calendar ORE reads no name for throws calendar_refused, which refuses
+     * the whole document. Given @p refused, that trade is left out and named
+     * there instead, and the rest of the document is written.
      */
     static document reverse(const std::vector<trading::messaging::trade_export_item>& items,
                             const trading::domain::instrument_batch& instruments,
                             const calendar_names& calendars,
-                            const ores::marketdata::projection::ore_projection& projection = {});
+                            const ores::marketdata::projection::ore_projection& projection = {},
+                            std::vector<refused_trade>* refused = nullptr);
 };
 
 }

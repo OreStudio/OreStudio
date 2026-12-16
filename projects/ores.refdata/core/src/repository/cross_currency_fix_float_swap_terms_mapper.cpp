@@ -48,7 +48,6 @@ domain::cross_currency_fix_float_swap_terms cross_currency_fix_float_swap_terms_
     r.convention_id = v.convention_id;
     r.party_id = v.party_id;
     r.settlement_days = v.settlement_days;
-    r.settlement_calendar = v.settlement_calendar;
     r.settlement_convention = v.settlement_convention;
     r.eom = v.eom;
     r.is_resettable = v.is_resettable;
@@ -73,7 +72,6 @@ cross_currency_fix_float_swap_terms_entity cross_currency_fix_float_swap_terms_m
     r.convention_id = v.convention_id;
     r.party_id = v.party_id;
     r.settlement_days = v.settlement_days;
-    r.settlement_calendar = v.settlement_calendar;
     r.settlement_convention = v.settlement_convention;
     r.eom = v.eom;
     r.is_resettable = v.is_resettable;

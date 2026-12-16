@@ -71,7 +71,11 @@ select is_empty(
 );
 
 select results_eq(
-    $$select a.id || ' ' || a.fixing_calendar || ' ' || a.day_count_fraction
+    $$select a.id || ' '
+          || (select string_agg(m.calendar_code, ',' order by m.calendar_code)
+              from ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl m
+              where m.dataset_id = a.dataset_id and m.convention_id = a.id)
+          || ' ' || a.day_count_fraction
       from ores_dq_ibor_index_conventions_artefact_tbl a
       join ores_dq_datasets_tbl d
         on d.id = a.dataset_id
@@ -79,10 +83,10 @@ select results_eq(
        and d.valid_to = ores_utility_infinity_timestamp_fn()
       where a.id in ('EUR-EURIBOR', 'GBP-LIBOR', 'AED-EIBOR-3M')
       order by 1$$,
-    $$values ('AED-EIBOR-3M AED ACT/360'),
+    $$values ('AED-EIBOR-3M UnitedArabEmirates ACT/360'),
              ('EUR-EURIBOR TARGET ACT/360'),
-             ('GBP-LIBOR London stock exchange ACT/365.FIXED')$$,
-    'the dataset holds the Ibor conventions of the ORE engine and of the ORE examples'
+             ('GBP-LIBOR UnitedKingdom.Exchange ACT/365.FIXED')$$,
+    'the dataset holds the Ibor conventions of the ORE engine and of the ORE examples, with their fixing calendars as platform codes'
 );
 
 select results_eq(

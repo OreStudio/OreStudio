@@ -171,8 +171,9 @@ conventions join_conventions(const conventions_package& p, const calendar_names&
         // it in the document.
         try {
             conventions trial;
-            xml::record_writer trial_root(*xml::generated::conventions::conventions_document().root,
-                                          &trial);
+            auto trial_root = xml::record_writer(
+                                  *xml::generated::conventions::conventions_document().root, &trial)
+                                  .with_calendars(calendars);
             codec->join(row, trial_root);
         } catch (const calendar_refused& e) {
             ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)

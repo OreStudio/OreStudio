@@ -293,7 +293,8 @@ TEST_CASE("every bond in the corpus comes back whole from its rows",
 
         std::vector<ores::ore::xml::trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(entry.path(), ores::testing::seeded_calendar_names());
+            items = importer::import_portfolio_with_context(entry.path(),
+                                                            ores::testing::seeded_calendar_names());
         } catch (const std::exception&) {
             continue;
         }

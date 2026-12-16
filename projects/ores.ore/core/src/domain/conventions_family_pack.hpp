@@ -22,6 +22,7 @@
 
 #include "conventions_family_units.hpp"
 #include "ores.ore.core/domain/calendar_fields.hpp"
+#include "ores.ore.core/xml/generated/conventions.hpp"
 #include "ores.refdata.api/domain/average_ois_convention_codec.hpp"
 #include "ores.refdata.api/domain/bma_basis_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/bond_yield_convention_codec.hpp"
@@ -34,9 +35,11 @@
 #include "ores.refdata.api/domain/commodity_future_off_peak_index_codec.hpp"
 #include "ores.refdata.api/domain/commodity_future_option_expiry_codec.hpp"
 #include "ores.refdata.api/domain/convention_codec.hpp"
+#include "ores.refdata.api/domain/cross_currency_basis_calendar_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_basis_flat_leg_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_basis_spread_leg_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_basis_swap_terms_codec.hpp"
+#include "ores.refdata.api/domain/cross_currency_fix_float_calendar_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_fix_float_fixed_leg_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_fix_float_float_leg_codec.hpp"
 #include "ores.refdata.api/domain/cross_currency_fix_float_swap_terms_codec.hpp"
@@ -90,6 +93,27 @@ void refuse_convention(std::string_view family,
  * is one ORE reads no name for.
  */
 void refuse_export(std::string_view family, std::string_view id, const calendar_refused& refusal);
+
+/**
+ * @brief Writes one convention with @p write, first into a scratch document,
+ * so a calendar ORE reads no name for leaves this convention out of the
+ * export, named, without leaving half of it in the document.
+ */
+template <typename Write>
+void join_or_refuse(xml::record_writer& root,
+                    std::string_view family,
+                    std::string_view id,
+                    Write write) {
+    try {
+        xml::generated::conventions::conventions trial;
+        auto trial_root = xml::record_writer(root.type(), &trial).with_calendars(root.calendars());
+        write(trial_root);
+    } catch (const calendar_refused& e) {
+        refuse_export(family, id, e);
+        return;
+    }
+    write(root);
+}
 
 /**
  * @brief One family's elements, mapped and packed in document order.

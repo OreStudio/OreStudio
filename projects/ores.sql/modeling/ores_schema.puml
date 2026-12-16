@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-894 tables in 23 groups.
+898 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -148,9 +148,11 @@ entity "refdata" as refdata {
   ores_refdata_crm_driver_pairs_tbl
   ores_refdata_crm_enabled_derived_pairs_tbl
   ores_refdata_crm_topology_configs_tbl
+  ores_refdata_cross_currency_basis_calendars_tbl
   ores_refdata_cross_currency_basis_flat_legs_tbl
   ores_refdata_cross_currency_basis_spread_legs_tbl
   ores_refdata_cross_currency_basis_swap_terms_tbl
+  ores_refdata_cross_currency_fix_float_calendars_tbl
   ores_refdata_cross_currency_fix_float_fixed_legs_tbl
   ores_refdata_cross_currency_fix_float_float_legs_tbl
   ores_refdata_cross_currency_fix_float_swap_terms_tbl
@@ -318,7 +320,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-232 tables — ores_schema.refdata.puml
+234 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {
@@ -371,9 +373,11 @@ entity "dq_staging" as dq_staging {
   ores_dq_counterparty_identifiers_artefact_tbl
   ores_dq_countries_artefact_tbl
   ores_dq_crm_topology_configs_artefact_tbl
+  ores_dq_cross_currency_basis_calendars_artefact_tbl
   ores_dq_cross_currency_basis_flat_legs_artefact_tbl
   ores_dq_cross_currency_basis_spread_legs_artefact_tbl
   ores_dq_cross_currency_basis_swap_terms_artefact_tbl
+  ores_dq_cross_currency_fix_float_calendars_artefact_tbl
   ores_dq_cross_currency_fix_float_fixed_legs_artefact_tbl
   ores_dq_cross_currency_fix_float_float_legs_artefact_tbl
   ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl
@@ -524,7 +528,7 @@ entity "dq_staging" as dq_staging {
 }
 note bottom of dq_staging
 Data Staging
-199 tables — ores_schema.dq_staging.puml
+201 tables — ores_schema.dq_staging.puml
 end note
 
 entity "dq_datasets" as dq_datasets {

@@ -24,7 +24,7 @@
  */
 
 -- =============================================================================
--- The terms a cross-currency basis swap states once for both legs, as ORE's SettlementDays, SettlementCalendar, RollConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the roll convention and the end of month rule roll the schedules of both legs, and the resettable flag resets the notional of the swap. The flat and spread legs beside it hold none of them. - Artefact Table
+-- The terms a cross-currency basis swap states once for both legs, as ORE's SettlementDays, RollConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the roll convention and the end of month rule roll the schedules of both legs, and the resettable flag resets the notional of the swap. The flat and spread legs beside it hold none of them. - Artefact Table
 -- =============================================================================
 
 create table if not exists "ores_dq_cross_currency_basis_swap_terms_artefact_tbl" (
@@ -34,7 +34,6 @@ create table if not exists "ores_dq_cross_currency_basis_swap_terms_artefact_tbl
     "convention_name" text not null,
     "kind_code" text not null,
     "settlement_days" integer not null,
-    "settlement_calendar" text null,
     "roll_convention" text not null,
     "eom" boolean null,
     "is_resettable" boolean null

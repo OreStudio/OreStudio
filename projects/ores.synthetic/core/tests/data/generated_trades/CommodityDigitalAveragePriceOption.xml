@@ -19,10 +19,10 @@
       <PriceType>FutureSettlement</PriceType>
       <StartDate>2025-10-02</StartDate>
       <EndDate>2031-10-02</EndDate>
-      <PaymentCalendar>US-NYSE</PaymentCalendar>
+      <PaymentCalendar>XNYS</PaymentCalendar>
       <PaymentLag>5</PaymentLag>
       <PaymentConvention>Following</PaymentConvention>
-      <PricingCalendar>US-NYSE</PricingCalendar>
+      <PricingCalendar>XNYS</PricingCalendar>
     </CommodityDigitalAveragePriceOptionData>
   </Trade>
   <Trade id="f0c045e8-52b4-5121-b6ec-056dc60a2644">
@@ -44,10 +44,10 @@
       <PriceType>FutureSettlement</PriceType>
       <StartDate>2025-10-02</StartDate>
       <EndDate>2031-10-02</EndDate>
-      <PaymentCalendar>US-NYSE</PaymentCalendar>
+      <PaymentCalendar>XNYS</PaymentCalendar>
       <PaymentLag>5</PaymentLag>
       <PaymentConvention>Following</PaymentConvention>
-      <PricingCalendar>US-NYSE</PricingCalendar>
+      <PricingCalendar>XNYS</PricingCalendar>
     </CommodityDigitalAveragePriceOptionData>
   </Trade>
 </Portfolio>

@@ -350,6 +350,7 @@ scripted_parameter_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 std::vector<domain::scripted_parameter> scripted_parameter_repository::read_latest_by_trade_id(
     const context& ctx,
     const std::string& trade_id,

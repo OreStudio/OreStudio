@@ -27,8 +27,10 @@
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <fstream>
+#include <regex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 
 using ores::ore::xml::exporter;
 using ores::ore::xml::trade_import_item;
@@ -83,6 +85,60 @@ inline const std::set<std::string>& known_row_differences() {
 inline ores::ore::domain::conventions load(const std::filesystem::path& path) {
     return ores::ore::domain::conventions_mapper::read(ores::testing::read_file(path),
                                                        path.string());
+}
+
+/**
+ * @brief The conventions of a document that cross into the platform.
+ *
+ * A convention that names a calendar the platform defines no code for is left
+ * out of the import, so this is the document the import keeps. It is built
+ * from the document's text rather than by the mapper, so a comparison against
+ * it checks the mapper rather than restating it. The writer puts each
+ * convention on lines of its own, indented one level under the root.
+ */
+inline ores::ore::domain::conventions
+crossing_conventions(const ores::ore::domain::conventions& document) {
+    const auto& names = ores::testing::seeded_calendar_names();
+    static const std::regex opening(R"(^(\s+)<(\w+)>\s*$)");
+    static const std::regex calendar(R"(<(\w*Calendar)>([^<]*)</\w*Calendar>)");
+
+    std::istringstream in(ores::ore::domain::conventions_mapper::write(document));
+    std::string out;
+    std::string block;
+    std::string closing;
+    std::string indent;
+    bool refused = false;
+    std::string line;
+    while (std::getline(in, line)) {
+        std::smatch m;
+        if (closing.empty()) {
+            if (std::regex_match(line, m, opening) && (indent.empty() || m[1] == indent)) {
+                indent = m[1];
+                closing = indent + "</" + m[2].str() + ">";
+                block = line + "\n";
+                refused = false;
+            } else {
+                out += line + "\n";
+            }
+            continue;
+        }
+        block += line + "\n";
+        for (auto it = std::sregex_iterator(line.begin(), line.end(), calendar);
+             it != std::sregex_iterator();
+             ++it) {
+            const auto text = (*it)[2].str();
+            if (!text.empty() && !names.to_platform(text))
+                refused = true;
+        }
+        if (line == closing) {
+            if (!refused)
+                out += block;
+            closing.clear();
+        }
+    }
+    if (!closing.empty())
+        throw std::runtime_error("A convention does not close: " + closing);
+    return ores::ore::domain::conventions_mapper::read(out, "crossing conventions");
 }
 
 #endif

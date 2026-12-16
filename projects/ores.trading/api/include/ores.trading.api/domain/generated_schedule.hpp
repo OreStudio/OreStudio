@@ -120,9 +120,8 @@ struct generated_schedule final {
 
     /**
      * @brief The codes of the calendars the engine read, joined by commas, in order and each once.
-     * A name of ORE in the stated schedule gives the codes it stands for. The fixing dates of a leg
-     * also hold the codes of its period dates, because they are derived from them. Empty when the
-     * dates were read from no calendar.
+     * The fixing dates of a leg also hold the codes of its period dates, because they are derived
+     * from them. Empty when the dates were read from no calendar.
      *
      * A change to a materialised day of one of these calendars, inside the horizon, marks the
      * schedule stale. Refdata announces the change, and the trading service marks the rows.

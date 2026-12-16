@@ -42,7 +42,6 @@ std::vector<ores::diff::domain::field_value> render_cross_currency_fix_float_swa
     fields.push_back({.name = "Convention ID", .value = boost::uuids::to_string(v.convention_id)});
     fields.push_back({.name = "Party ID", .value = boost::uuids::to_string(v.party_id)});
     fields.push_back({.name = "Settlement Days", .value = std::to_string(v.settlement_days)});
-    fields.push_back({.name = "Settlement Calendar", .value = v.settlement_calendar});
     fields.push_back({.name = "Settlement Convention", .value = v.settlement_convention});
     fields.push_back({.name = "Eom", .value = v.eom ? (*v.eom ? "true" : "false") : std::string{}});
     fields.push_back(

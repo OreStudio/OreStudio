@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_SCALAR_TERMS_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_SCALAR_TERMS_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
 #include "ores.ore.core/xml/binding.hpp"
 #include "ores.utility/decimal/decimal.hpp"
@@ -51,11 +52,18 @@ using ores::utility::decimal::decimal;
 using xml::record_reader;
 using xml::record_writer;
 
+/// A text member holding a platform calendar expression, which ORE states by its own name.
+template <typename Row>
+struct calendar {
+    std::optional<std::string> Row::* member;
+};
+
 /// One term: the element the product states and the member that keeps it.
 template <typename Row>
 struct term {
     std::string_view element;
-    std::variant<std::optional<std::string> Row::*,
+    std::variant<calendar<Row>,
+                 std::optional<std::string> Row::*,
                  std::optional<int> Row::*,
                  std::optional<decimal> Row::*,
                  std::optional<double> Row::*,
@@ -65,8 +73,8 @@ struct term {
 };
 
 /// The element's value as written, whichever kind the record declares.
-inline auto read_text(const record_reader& product,
-                      std::string_view element) -> std::optional<std::string> {
+inline auto read_text(const record_reader& product, std::string_view element)
+    -> std::optional<std::string> {
     const auto* f = xml::find_field(product.type(), element, false);
     if (f == nullptr)
         return std::nullopt;
@@ -136,20 +144,26 @@ void read_terms(Row& row, const record_reader& product, const term<Row> (&terms)
             continue;
         std::visit(
             [&](auto member) {
-                using Value = typename std::remove_reference_t<decltype(row.*member)>::value_type;
-                if constexpr (std::is_same_v<Value, std::string>) {
-                    row.*member = *text;
-                } else if constexpr (std::is_same_v<Value, int>) {
-                    row.*member = std::stoi(*text);
-                } else if constexpr (std::is_same_v<Value, decimal>) {
-                    if (const auto parsed = decimal::from_string(*text))
-                        row.*member = *parsed;
-                } else if constexpr (std::is_same_v<Value, double>) {
-                    row.*member = std::stod(*text);
-                } else if constexpr (std::is_same_v<Value, bool>) {
-                    row.*member = option_block::is_flag_on(*text);
+                if constexpr (std::is_same_v<decltype(member), calendar<Row>>) {
+                    row.*member.member = platform_calendar(product.calendars(), *text, t.element);
+                    return;
                 } else {
-                    row.*member = option_block::to_optional_domain_date(*text);
+                    using Value =
+                        typename std::remove_reference_t<decltype(row.*member)>::value_type;
+                    if constexpr (std::is_same_v<Value, std::string>) {
+                        row.*member = *text;
+                    } else if constexpr (std::is_same_v<Value, int>) {
+                        row.*member = std::stoi(*text);
+                    } else if constexpr (std::is_same_v<Value, decimal>) {
+                        if (const auto parsed = decimal::from_string(*text))
+                            row.*member = *parsed;
+                    } else if constexpr (std::is_same_v<Value, double>) {
+                        row.*member = std::stod(*text);
+                    } else if constexpr (std::is_same_v<Value, bool>) {
+                        row.*member = option_block::is_flag_on(*text);
+                    } else {
+                        row.*member = option_block::to_optional_domain_date(*text);
+                    }
                 }
             },
             t.member);
@@ -163,22 +177,31 @@ void write_terms(record_writer& product, const Row& row, const term<Row> (&terms
             continue;
         std::visit(
             [&](auto member) {
-                const auto& value = row.*member;
-                if (!value)
+                if constexpr (std::is_same_v<decltype(member), calendar<Row>>) {
+                    if (const auto& value = row.*member.member)
+                        write_text(product,
+                                   t.element,
+                                   ore_calendar(product.calendars(), *value, t.element));
                     return;
-                using Value = typename std::remove_cvref_t<decltype(value)>::value_type;
-                if constexpr (std::is_same_v<Value, std::string>) {
-                    write_text(product, t.element, *value);
-                } else if constexpr (std::is_same_v<Value, int>) {
-                    write_text(product, t.element, std::to_string(*value));
-                } else if constexpr (std::is_same_v<Value, decimal>) {
-                    write_text(product, t.element, value->to_string());
-                } else if constexpr (std::is_same_v<Value, double>) {
-                    write_text(product, t.element, std::format("{}", *value));
-                } else if constexpr (std::is_same_v<Value, bool>) {
-                    write_text(product, t.element, std::string(option_block::flag_text(*value)));
                 } else {
-                    write_text(product, t.element, option_block::to_ore_date(*value));
+                    const auto& value = row.*member;
+                    if (!value)
+                        return;
+                    using Value = typename std::remove_cvref_t<decltype(value)>::value_type;
+                    if constexpr (std::is_same_v<Value, std::string>) {
+                        write_text(product, t.element, *value);
+                    } else if constexpr (std::is_same_v<Value, int>) {
+                        write_text(product, t.element, std::to_string(*value));
+                    } else if constexpr (std::is_same_v<Value, decimal>) {
+                        write_text(product, t.element, value->to_string());
+                    } else if constexpr (std::is_same_v<Value, double>) {
+                        write_text(product, t.element, std::format("{}", *value));
+                    } else if constexpr (std::is_same_v<Value, bool>) {
+                        write_text(
+                            product, t.element, std::string(option_block::flag_text(*value)));
+                    } else {
+                        write_text(product, t.element, option_block::to_ore_date(*value));
+                    }
                 }
             },
             t.member);

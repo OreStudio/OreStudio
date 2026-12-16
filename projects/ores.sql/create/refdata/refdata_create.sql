@@ -340,6 +340,8 @@
 \ir ./refdata_cross_currency_basis_spread_legs_notify_trigger_create.sql
 \ir ./refdata_cross_currency_basis_swap_terms_create.sql
 \ir ./refdata_cross_currency_basis_swap_terms_notify_trigger_create.sql
+\ir ./refdata_cross_currency_basis_calendars_create.sql
+\ir ./refdata_cross_currency_basis_calendars_notify_trigger_create.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_create.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_notify_trigger_create.sql
 \ir ./refdata_tenor_basis_swap_pay_receives_create.sql
@@ -366,6 +368,8 @@
 \ir ./refdata_cross_currency_fix_float_float_legs_notify_trigger_create.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_create.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_notify_trigger_create.sql
+\ir ./refdata_cross_currency_fix_float_calendars_create.sql
+\ir ./refdata_cross_currency_fix_float_calendars_notify_trigger_create.sql
 \ir ./refdata_cms_spread_option_conventions_create.sql
 \ir ./refdata_cms_spread_option_conventions_notify_trigger_create.sql
 \ir ./refdata_commodity_future_averaging_terms_create.sql

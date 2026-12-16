@@ -19,6 +19,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_OPTION_BLOCK_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_OPTION_BLOCK_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/portfolio_instrument_projection.hpp"
 #include "ores.ore.core/xml/record.hpp"
@@ -79,8 +80,8 @@ void stamp_row(Row& row) {
     row.change_commentary = std::string(block_change_commentary);
 }
 
-inline auto
-accepts_spelling(const record_writer& w, std::string_view name, std::string_view value) -> bool {
+inline auto accepts_spelling(const record_writer& w, std::string_view name, std::string_view value)
+    -> bool {
     const auto* f = xml::find_field(w.type(), name, false);
     if (f == nullptr || f->tokens == nullptr)
         return false;
@@ -120,8 +121,8 @@ inline auto to_ore_date(const std::optional<std::chrono::year_month_day>& d) -> 
     return d ? ores::platform::time::datetime::to_iso8601_date(*d) : std::string{};
 }
 
-inline auto
-to_optional_domain_date(const std::string& text) -> std::optional<std::chrono::year_month_day> {
+inline auto to_optional_domain_date(const std::string& text)
+    -> std::optional<std::chrono::year_month_day> {
     if (text.empty())
         return std::nullopt;
     return ores::platform::time::datetime::from_iso8601_date(text);
@@ -172,8 +173,8 @@ inline auto split_numbers(const std::string& text) -> std::vector<std::string> {
     return out;
 }
 
-inline auto optional_decimal_of(const record_reader& r,
-                                std::string_view name) -> std::optional<decimal> {
+inline auto optional_decimal_of(const record_reader& r, std::string_view name)
+    -> std::optional<decimal> {
     const auto value = decimal_as_double(r, name);
     if (!value)
         return std::nullopt;
@@ -199,8 +200,8 @@ inline auto decimal_from_text(const std::string& text) -> std::optional<decimal>
     return std::nullopt;
 }
 
-inline auto
-exercise_date_list(const std::optional<record_reader>& group) -> std::vector<std::string> {
+inline auto exercise_date_list(const std::optional<record_reader>& group)
+    -> std::vector<std::string> {
     if (!group)
         return {};
     return group->values("ExerciseDate");
@@ -215,7 +216,7 @@ inline void stamp_schedule_rule(instrument_schedule& row, const record_reader& r
         row.adjust_end_date_to_previous_month_end = *value;
     row.tenor = text_of(rule, "Tenor");
     if (rule.has("Calendar"))
-        row.calendar = text_of(rule, "Calendar");
+        row.calendar = platform_calendar(rule.calendars(), text_of(rule, "Calendar"), "Calendar");
     row.convention = spelling_of(rule, "Convention");
     if (rule.has("TermConvention"))
         row.term_convention = spelling_of(rule, "TermConvention");
@@ -239,7 +240,7 @@ inline void stamp_schedule_rule(instrument_schedule& row, const record_reader& r
 inline void stamp_schedule_dates(instrument_schedule& row, const record_reader& block) {
     row.schedule_kind = "dates";
     if (block.has("Calendar"))
-        row.calendar = text_of(block, "Calendar");
+        row.calendar = platform_calendar(block.calendars(), text_of(block, "Calendar"), "Calendar");
     if (block.has("Convention"))
         row.convention = spelling_of(block, "Convention");
     if (block.has("Tenor"))
@@ -258,7 +259,7 @@ inline void stamp_schedule_derived(instrument_schedule& row, const record_reader
     if (block.has("Shift"))
         row.shift = text_of(block, "Shift");
     if (block.has("Calendar"))
-        row.calendar = text_of(block, "Calendar");
+        row.calendar = platform_calendar(block.calendars(), text_of(block, "Calendar"), "Calendar");
     if (block.has("Convention"))
         row.convention = spelling_of(block, "Convention");
     stamp_row(row);
@@ -422,7 +423,8 @@ void read_option_block(Data& result, const record_reader& od) {
     if (od.has("NoticePeriod"))
         row.notice_period = text_of(od, "NoticePeriod");
     if (od.has("NoticeCalendar"))
-        row.notice_calendar = text_of(od, "NoticeCalendar");
+        row.notice_calendar =
+            platform_calendar(od.calendars(), text_of(od, "NoticeCalendar"), "NoticeCalendar");
     if (od.has("NoticeConvention"))
         row.notice_convention = text_of(od, "NoticeConvention");
     if (od.has("MidCouponExercise"))
@@ -442,7 +444,10 @@ void read_option_block(Data& result, const record_reader& od) {
     if (od.has("ExerciseFeeSettlementPeriod"))
         row.exercise_fee_settlement_period = text_of(od, "ExerciseFeeSettlementPeriod");
     if (od.has("ExerciseFeeSettlementCalendar"))
-        row.exercise_fee_settlement_calendar = text_of(od, "ExerciseFeeSettlementCalendar");
+        row.exercise_fee_settlement_calendar =
+            platform_calendar(od.calendars(),
+                              text_of(od, "ExerciseFeeSettlementCalendar"),
+                              "ExerciseFeeSettlementCalendar");
     if (od.has("ExerciseFeeSettlementConvention"))
         row.exercise_fee_settlement_convention = text_of(od, "ExerciseFeeSettlementConvention");
     if (od.has("AutomaticExercise"))
@@ -460,7 +465,8 @@ void read_option_block(Data& result, const record_reader& od) {
         if (const auto rules = payment->child("Rules")) {
             if (const auto lag = rules->integer("Lag"))
                 row.payment_lag = boost::numeric_cast<int>(*lag);
-            row.payment_calendar = text_of(*rules, "Calendar");
+            row.payment_calendar =
+                platform_calendar(rules->calendars(), text_of(*rules, "Calendar"), "Calendar");
             row.payment_convention = spelling_of(*rules, "Convention");
             if (rules->has("RelativeTo"))
                 row.payment_relative_to = spelling_of(*rules, "RelativeTo");
@@ -574,7 +580,8 @@ bool write_stored_schedule(record_writer schedule,
                                 "boolean");
             rule.set_text("Tenor", row->tenor.value_or(""));
             if (row->calendar)
-                rule.set_text("Calendar", *row->calendar);
+                rule.set_text("Calendar",
+                              ore_calendar(rule.calendars(), *row->calendar, "Calendar"));
             if (row->convention)
                 set_spelling_or(
                     rule, "Convention", *row->convention, "MF", "business day convention");
@@ -608,7 +615,8 @@ bool write_stored_schedule(record_writer schedule,
             if (row->shift)
                 derived.set_text("Shift", *row->shift);
             if (row->calendar)
-                derived.set_text("Calendar", *row->calendar);
+                derived.set_text("Calendar",
+                                 ore_calendar(derived.calendars(), *row->calendar, "Calendar"));
             if (row->convention)
                 set_spelling_or(
                     derived, "Convention", *row->convention, "MF", "business day convention");
@@ -617,7 +625,7 @@ bool write_stored_schedule(record_writer schedule,
 
         auto block = schedule.append("Dates");
         if (row->calendar)
-            block.set_text("Calendar", *row->calendar);
+            block.set_text("Calendar", ore_calendar(block.calendars(), *row->calendar, "Calendar"));
         if (row->convention)
             set_spelling_or(block, "Convention", *row->convention, "MF", "business day convention");
         if (row->tenor)
@@ -786,7 +794,8 @@ void write_option_block(record_writer& option, const Data& v) {
     option.set_optional_text("PayoffType2", row.payoff_type_2);
     option.set_optional_text("Style", row.style);
     option.set_optional_text("NoticePeriod", row.notice_period);
-    option.set_optional_text("NoticeCalendar", row.notice_calendar);
+    option.set_optional_text(
+        "NoticeCalendar", ore_calendar(option.calendars(), row.notice_calendar, "NoticeCalendar"));
     option.set_optional_text("NoticeConvention", row.notice_convention);
     option.set_optional_text("MidCouponExercise", row.mid_coupon_exercise);
     if (row.settlement)
@@ -800,7 +809,10 @@ void write_option_block(record_writer& option, const Data& v) {
     option.set_optional_text("PremiumCurrency", row.premium_currency);
     set_optional_date(option, "PremiumPayDate", row.premium_pay_date);
     option.set_optional_text("ExerciseFeeSettlementPeriod", row.exercise_fee_settlement_period);
-    option.set_optional_text("ExerciseFeeSettlementCalendar", row.exercise_fee_settlement_calendar);
+    option.set_optional_text("ExerciseFeeSettlementCalendar",
+                             ore_calendar(option.calendars(),
+                                          row.exercise_fee_settlement_calendar,
+                                          "ExerciseFeeSettlementCalendar"));
     option.set_optional_text("ExerciseFeeSettlementConvention",
                              row.exercise_fee_settlement_convention);
     if (row.automatic_exercise)
@@ -839,7 +851,9 @@ void write_option_block(record_writer& option, const Data& v) {
         if (row.payment_lag || row.payment_calendar || row.payment_convention) {
             auto rules = payment.append("Rules");
             rules.set_integer("Lag", std::max<std::int64_t>(row.payment_lag.value_or(0), 0));
-            rules.set_text("Calendar", row.payment_calendar.value_or(""));
+            rules.set_text(
+                "Calendar",
+                ore_calendar(rules.calendars(), row.payment_calendar.value_or(""), "Calendar"));
             set_spelling_or(rules,
                             "Convention",
                             row.payment_convention.value_or(""),

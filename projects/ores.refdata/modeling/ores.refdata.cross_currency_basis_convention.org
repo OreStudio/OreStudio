@@ -22,9 +22,10 @@ whether the spread is included in a leg's coupons. Corresponds to the
 
 The flat leg pays its index with no spread, and the spread leg pays its index
 plus the basis. Each states its own index, tenor, payment lag and fixing rules.
-The swap terms state what applies to both legs at once: the settlement days and
-calendar, the roll convention, whether the schedules roll to the end of the
-month, and whether the notional resets. ORE requires both indices, the
+The swap terms state what applies to both legs at once: the settlement days,
+the roll convention, whether the schedules roll to the end of the
+month, and whether the notional resets. The settlement calendar is held apart,
+one row per member calendar, by =cross_currency_basis_calendar=. ORE requires both indices, the
 settlement days and the roll convention, so a convention fills all three parts.
 
 The family's central row is the shared [[id:9477A085-0822-485F-BDF7-3C8F4A306E93][convention]], which names this kind

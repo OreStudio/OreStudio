@@ -43,7 +43,7 @@ platform_calendar(const calendar_names& names, const std::string& ore, std::stri
 std::optional<std::string> platform_calendar(const calendar_names& names,
                                              const std::optional<std::string>& ore,
                                              std::string_view element) {
-    if (!ore)
+    if (!ore || ore->empty())
         return std::nullopt;
     return platform_calendar(names, *ore, element);
 }

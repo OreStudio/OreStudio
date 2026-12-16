@@ -20,7 +20,7 @@
 #+updated: 2026-11-01
 
 The terms a cross-currency basis swap states once for both legs, as ORE's
-=SettlementDays=, =SettlementCalendar=, =RollConvention=, =EOM= and
+=SettlementDays=, =RollConvention=, =EOM= and
 =IsResettable=. It is a part because its fields hold one invariant: each
 applies to the whole swap at once, so neither leg can hold it alone. The
 settlement fields fix the settlement date, the roll convention and the end of
@@ -97,19 +97,6 @@ Number of business days between a trade and its settlement.
 2
 #+end_src
 
-** settlement_calendar
-:PROPERTIES:
-:type:     text
-:cpp_type: std::optional<std::string>
-:nullable: true
-:END:
-
-Calendar the settlement date rolls on, comma separated when there is more than one.
-
-#+begin_src cpp :name generator
-std::string("TARGET")
-#+end_src
-
 ** roll_convention
 :PROPERTIES:
 :type:     text
@@ -175,12 +162,6 @@ table must carry the same payload.
 :nullable: false
 :END:
 
-** settlement_calendar
-:PROPERTIES:
-:type:     text
-:nullable: true
-:END:
-
 ** roll_convention
 :PROPERTIES:
 :type:     text
@@ -209,15 +190,6 @@ table must carry the same payload.
 :END:
 
 * Foreign keys
-
-** settlement_calendar
-:PROPERTIES:
-:table:           ores_refdata_calendars_tbl
-:target_column:   code
-:nullable:        true
-:exists_function: ores_refdata_calendar_code_exists_fn
-:error_message:   Invalid settlement_calendar: %. It is not a platform calendar code.
-:END:
 
 ** convention_id
 :PROPERTIES:

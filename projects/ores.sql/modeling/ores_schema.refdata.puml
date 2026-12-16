@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 232
+Tables: 234
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -55,7 +55,30 @@ Keys this group states reach into:
 - ores_reporting_cut_approval_details_tbl (reporting)
 - ores_reporting_cuts_tbl (reporting)
 - ores_reporting_report_definitions_tbl (reporting)
+- ores_trading_bond_issue_leg_rates_tbl (trading)
+- ores_trading_bond_issue_leg_schedules_tbl (trading)
+- ores_trading_bond_issue_legs_tbl (trading)
+- ores_trading_bond_issues_tbl (trading)
+- ores_trading_bond_leg_rates_tbl (trading)
+- ores_trading_bond_legs_tbl (trading)
+- ores_trading_commodity_instruments_tbl (trading)
+- ores_trading_composite_instruments_tbl (trading)
+- ores_trading_equity_accumulator_instruments_tbl (trading)
+- ores_trading_equity_barrier_option_instruments_tbl (trading)
+- ores_trading_equity_digital_option_instruments_tbl (trading)
+- ores_trading_equity_generic_barrier_options_tbl (trading)
+- ores_trading_equity_variance_swap_instruments_tbl (trading)
+- ores_trading_fx_barrier_option_instruments_tbl (trading)
+- ores_trading_fx_digital_option_instruments_tbl (trading)
+- ores_trading_fx_forward_instruments_tbl (trading)
+- ores_trading_fx_variance_swap_instruments_tbl (trading)
+- ores_trading_instrument_options_tbl (trading)
+- ores_trading_instrument_schedules_tbl (trading)
+- ores_trading_instrument_underlyings_tbl (trading)
 - ores_trading_product_types_tbl (trading)
+- ores_trading_scripted_parameters_tbl (trading)
+- ores_trading_swap_leg_indexings_tbl (trading)
+- ores_trading_swap_legs_tbl (trading)
 - ores_trading_trade_activities_tbl (trading)
 - ores_trading_trade_bookings_tbl (trading)
 - ores_trading_trade_portfolios_tbl (trading)
@@ -2445,6 +2468,42 @@ package "refdata" #FFF3E0 {
     topologies and never share an engine.
     end note
 
+    entity ores_refdata_cross_currency_basis_calendars_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        * party_id : uuid <<PK, FK>>
+        --
+        * version : integer
+        * convention_id : uuid <<FK>>
+        * calendar_code : text <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_cross_currency_basis_calendars_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Cross Currency Basis Settlement Calendar Table
+    One platform calendar of the calendar a cross currency basis convention states in
+    ORE's <SettlementCalendar>. ORE writes a calendar there as one name or as
+    several joined, and a joint calendar's business days are those of every member.
+    The platform holds each member as a row of its own, so each is checked against
+    ores_refdata_calendars_tbl, as the fixed calendar of a swap convention is
+    held. A convention with one calendar has one row, and a convention that states
+    no settlement calendar has none.
+    The settlement calendar is the only calendar the convention states, so the
+    entity takes the convention's name and not the element's, which keeps the
+    names of its tables within the length PostgreSQL allows.
+    The rows belong to the convention's central row, as the swap terms do, so the
+    part names the convention by its id rather than by its ORE name.
+    end note
+
     entity ores_refdata_cross_currency_basis_flat_legs_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -2534,7 +2593,6 @@ package "refdata" #FFF3E0 {
         * version : integer
         * convention_id : uuid <<FK>>
         * settlement_days : integer
-          settlement_calendar : text <<FK>>
         * roll_convention : text
           eom : boolean
           is_resettable : boolean
@@ -2553,12 +2611,48 @@ package "refdata" #FFF3E0 {
     To modify, update the template and regenerate.
     Cross Currency Basis Swap Terms Table
     The terms a cross-currency basis swap states once for both legs, as ORE's
-    SettlementDays, SettlementCalendar, RollConvention, EOM and
+    SettlementDays, RollConvention, EOM and
     IsResettable. It is a part because its fields hold one invariant: each
     applies to the whole swap at once, so neither leg can hold it alone. The
     settlement fields fix the settlement date, the roll convention and the end of
     month rule roll the schedules of both legs, and the resettable flag resets the
     notional of the swap. The flat and spread legs beside it hold none of them.
+    end note
+
+    entity ores_refdata_cross_currency_fix_float_calendars_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        * party_id : uuid <<PK, FK>>
+        --
+        * version : integer
+        * convention_id : uuid <<FK>>
+        * calendar_code : text <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_cross_currency_fix_float_calendars_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Cross Currency Fix Float Settlement Calendar Table
+    One platform calendar of the calendar a cross currency fix float convention states in
+    ORE's <SettlementCalendar>. ORE writes a calendar there as one name or as
+    several joined, and a joint calendar's business days are those of every member.
+    The platform holds each member as a row of its own, so each is checked against
+    ores_refdata_calendars_tbl, as the fixed calendar of a swap convention is
+    held. A convention with one calendar has one row, and a convention that states
+    no settlement calendar has none.
+    The settlement calendar is the only calendar the convention states, so the
+    entity takes the convention's name and not the element's, which keeps the
+    names of its tables within the length PostgreSQL allows.
+    The rows belong to the convention's central row, as the swap terms do, so the
+    part names the convention by its id rather than by its ORE name.
     end note
 
     entity ores_refdata_cross_currency_fix_float_fixed_legs_tbl <<temporal>> #C6F0D8 {
@@ -2638,7 +2732,6 @@ package "refdata" #FFF3E0 {
         * version : integer
         * convention_id : uuid <<FK>>
         * settlement_days : integer
-        * settlement_calendar : text <<FK>>
         * settlement_convention : text
           eom : boolean
           is_resettable : boolean
@@ -2657,7 +2750,7 @@ package "refdata" #FFF3E0 {
     To modify, update the template and regenerate.
     Cross Currency Fix Float Swap Terms Table
     The terms a cross-currency fix-float swap states once for both legs, as ORE's
-    SettlementDays, SettlementCalendar, SettlementConvention, EOM and
+    SettlementDays, SettlementConvention, EOM and
     IsResettable. It is a part because its fields hold one invariant: each
     applies to the whole swap at once, so neither leg can hold it alone. The
     settlement fields fix the settlement date, the end of month rule rolls the
@@ -8464,13 +8557,15 @@ ores_refdata_parties_tbl ||--o{ ores_refdata_credit_limits_tbl : "has"
 ores_refdata_counterparties_tbl ||--o{ ores_refdata_credit_limits_tbl : "has"
 ores_refdata_crm_topology_configs_tbl ||--o{ ores_refdata_crm_driver_pairs_tbl : "has"
 ores_refdata_crm_topology_configs_tbl ||--o{ ores_refdata_crm_enabled_derived_pairs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_basis_calendars_tbl : "has"
+ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_calendars_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_flat_legs_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_spread_legs_tbl : "has"
-ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_basis_swap_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_basis_swap_terms_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_fix_float_calendars_tbl : "has"
+ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_calendars_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_fixed_legs_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_float_legs_tbl : "has"
-ores_refdata_calendars_tbl ||--o{ ores_refdata_cross_currency_fix_float_swap_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_cross_currency_fix_float_swap_terms_tbl : "has"
 ores_refdata_csas_tbl ||--o{ ores_refdata_csa_eligible_currencies_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_csas_tbl : "has"

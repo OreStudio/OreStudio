@@ -47,7 +47,8 @@ public:
  * @brief The platform calendar expression for a calendar ORE states in
  * @p element.
  *
- * An empty text names no calendar and stays empty. The text is a
+ * An empty text names no calendar: it stays empty, and the optional overload
+ * gives no value, so a nullable column holds null rather than an empty code. The text is a
  * std::string, not a view, because a view and an optional are both one
  * conversion away from a std::string, and the overloads would tie. The
  * names are the map the record was read with.

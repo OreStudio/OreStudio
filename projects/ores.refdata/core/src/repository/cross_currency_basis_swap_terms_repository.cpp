@@ -367,7 +367,6 @@ cross_currency_basis_swap_terms_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
-
 std::vector<domain::cross_currency_basis_swap_terms>
 cross_currency_basis_swap_terms_repository::read_latest_by_convention_id(
     const context& ctx,

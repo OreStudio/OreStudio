@@ -227,7 +227,6 @@ to_domain_swap_terms(const messaging::cross_currency_fix_float_swap_terms_write&
     v.id = write.id;
     v.convention_id = write.convention_id;
     v.settlement_days = write.settlement_days;
-    v.settlement_calendar = write.settlement_calendar;
     v.settlement_convention = write.settlement_convention;
     v.eom = write.eom;
     v.is_resettable = write.is_resettable;

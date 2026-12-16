@@ -43,6 +43,13 @@ A downstream project, Hedgr first, builds against an installed ORE Studio develo
 
 * Decisions
 
+- One module after the projects, not an edit per library. =cmake/ores_package.cmake= walks the directory tree for shared =ores.*.lib= targets and rewrites their interface include paths with =BUILD_INTERFACE= and =INSTALL_INTERFACE=. The roughly 110 component =CMakeLists.txt= files and their codegen templates stay as they are, and a new library joins the export by existing.
+- The export follows interface links. A static or interface ORE Studio target that a shared library's interface names joins the export too, because a consumer cannot link the shared library without it.
+- The config file's =find_dependency= list is generated from the links, against a table of known packages. An unknown namespace fails configure rather than producing a config that fails later in the consumer.
+- Targets are named for their component: =ores::iam.client=, not =ores::ores.iam.client.lib=. These are the names Hedgr's find module already uses.
+- The install RPATH is relative, so the unpacked package works under any prefix.
+- The version file asks for the exact version, because the headers must match the libraries.
+
 * Out of scope
 
 - The static libraries behind the shell and the HTTP server. They link into ORE Studio's own executables and are not an API.

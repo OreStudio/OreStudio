@@ -62,6 +62,7 @@ struct trigger_report_instance_request {
     std::string covered_date = "";
     std::string scope_code = "";
     std::string business_centre_code = "";
+    std::string app_version_id = "";
 
     friend bool operator==(const trigger_report_instance_request&,
                            const trigger_report_instance_request&) = default;
@@ -547,6 +548,7 @@ struct submit_compute_request {
     std::string run_grant_id;
     std::string correlation_id;
     std::vector<std::string> tarball_uris;
+    std::string app_version_id = "";
 
     friend bool operator==(const submit_compute_request&, const submit_compute_request&) = default;
 };
@@ -678,6 +680,7 @@ struct report_execution_request {
     std::string post_processing;
     std::optional<std::string> skipped_families;
     std::optional<std::string> kind;
+    std::string app_version_id = "";
 
     friend bool operator==(const report_execution_request&,
                            const report_execution_request&) = default;
@@ -1090,6 +1093,8 @@ struct get_market_readiness_response {
         ::ores::utility::codec::field{"scope_code", &trigger_report_instance_request::scope_code},
         ::ores::utility::codec::field{"business_centre_code",
                                       &trigger_report_instance_request::business_centre_code},
+        ::ores::utility::codec::field{"app_version_id",
+                                      &trigger_report_instance_request::app_version_id},
     };
 }
 
@@ -1504,6 +1509,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"run_grant_id", &submit_compute_request::run_grant_id},
         ::ores::utility::codec::field{"correlation_id", &submit_compute_request::correlation_id},
         ::ores::utility::codec::field{"tarball_uris", &submit_compute_request::tarball_uris},
+        ::ores::utility::codec::field{"app_version_id", &submit_compute_request::app_version_id},
     };
 }
 
@@ -1685,6 +1691,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"skipped_families",
                                       &report_execution_request::skipped_families},
         ::ores::utility::codec::field{"kind", &report_execution_request::kind},
+        ::ores::utility::codec::field{"app_version_id", &report_execution_request::app_version_id},
     };
 }
 

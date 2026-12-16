@@ -134,6 +134,11 @@ public:
         std::optional<std::string> cut_label;
         std::optional<std::string> cut_kind_code;
         std::optional<std::chrono::system_clock::time_point> cut_timepoint;
+
+        /**
+         * @brief The app version the run executes, resolved at admission.
+         */
+        std::optional<boost::uuids::uuid> app_version_id;
     };
 
     /**

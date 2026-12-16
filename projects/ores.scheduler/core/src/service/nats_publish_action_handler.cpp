@@ -124,7 +124,8 @@ nats_publish_action_handler::execute(const action_context& ctx) {
             .kind = "production",
             .covered_date = "",
             .scope_code = "",
-            .business_centre_code = ""};
+            .business_centre_code = "",
+            .app_version_id = ""};
 
         // A report trigger is a request: the reporting service answers, and a
         // refusal has to reach the job rather than being discarded. The reply

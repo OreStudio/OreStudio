@@ -51,6 +51,7 @@ export interface ReportDefinitionWrite {
     regulatory_book_type: string | null;
     cut_kind_code: string | null;
     cut_id: string | null;
+    app_version_id: string | null;
 }
 
 export interface ReportDefinitionChange {

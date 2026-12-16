@@ -319,10 +319,12 @@ set(files
     "service/report_type_service.cpp"
     "service/run_document_generator.cpp"
     "service/run_document_service.cpp"
+    "service/run_engine.cpp"
     "service/run_failure_message.cpp"
     "service/run_requirements.cpp"
     "service/run_result_service.cpp"
     "service/scheduling_plan.cpp"
+    "service/tenant_service_session.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -679,8 +681,10 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/report_type_service.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_document_generator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_document_service.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_engine.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_failure_message.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_requirements.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/run_result_service.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/scheduling_plan.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.core/service/tenant_service_session.hpp"
 )

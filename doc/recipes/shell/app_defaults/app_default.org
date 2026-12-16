@@ -1,0 +1,245 @@
+:PROPERTIES:
+:ID: 92C8CF7B-5EF4-5333-9587-5AF8B1A3D57E
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the app_defaults commands from the shell?
+#+description: Every command the app_defaults submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:app_defaults:
+
+This file documents the app_defaults resource at the shell, one section per command. Every command is a subcommand of =app_defaults=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: E4934A62-2608-5F1D-9C52-3E7F25AFEEA4
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.list=.
+
+#+name: app_defaults-list
+#+begin_src ores-shell :tangle app_defaults-list.ores :exports none
+app_defaults list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: E7D88248-034C-55C7-BC3C-31132445B44A
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults get <app_id>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.get=.
+
+#+name: app_defaults-get
+#+begin_src ores-shell :tangle app_defaults-get.ores :exports none
+app_defaults get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 6D0E3681-65B1-51AA-A250-268017F0A3D2
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults get-many <app_id>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.get_many=.
+
+#+name: app_defaults-get-many
+#+begin_src ores-shell :tangle app_defaults-get-many.ores :exports none
+app_defaults get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: A005894D-D50E-5AAC-8F7D-CA351FD81C81
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults add <app_id> <app_version_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.put=.
+
+#+name: app_defaults-add
+#+begin_src ores-shell :tangle app_defaults-add.ores :exports none
+app_defaults add 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: E08B3993-DED6-5651-A5A8-A0829052B33C
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults set <id> <app_id> <app_version_id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.put=.
+
+#+name: app_defaults-set
+#+begin_src ores-shell :tangle app_defaults-set.ores :exports none
+app_defaults set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: B1B196EF-AA34-5E59-BB9C-2A93DFBF7C4F
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults put-many --count <n> <id> <app_id> <app_version_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.put_many=.
+
+#+name: app_defaults-put-many
+#+begin_src ores-shell :tangle app_defaults-put-many.ores :exports none
+app_defaults put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 2D8FFA10-972B-517F-89E6-36E5CFA05038
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults delete <app_id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.delete=.
+
+#+name: app_defaults-delete
+#+begin_src ores-shell :tangle app_defaults-delete.ores :exports none
+app_defaults delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: D0386844-A1E9-5D2A-8E86-914D63F8DF2A
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults delete-many <app_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.delete_many=.
+
+#+name: app_defaults-delete-many
+#+begin_src ores-shell :tangle app_defaults-delete-many.ores :exports none
+app_defaults delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =by-app-id=
+:PROPERTIES:
+:ID: 0FA0AD60-80FD-500B-A792-98EE198B06BC
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults by-app-id <app_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_defaults.list_by_app_id=.
+
+#+name: app_defaults-by-app-id
+#+begin_src ores-shell :tangle app_defaults-by-app-id.ores :exports none
+app_defaults by-app-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 2CD7FABE-D2F9-573B-AE37-C53C9A88A4A9
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults versions <app_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =compute.v1.app_defaults_versions.list=.
+
+#+name: app_defaults-versions
+#+begin_src ores-shell :tangle app_defaults-versions.ores :exports none
+app_defaults versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 11F2A7A9-4AB0-54F1-A51D-3B3E470E2173
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+app_defaults version <app_id> --version <n>
+#+end_example
+
+It is addressed at =compute.v1.app_defaults_versions.get=.
+
+#+name: app_defaults-version
+#+begin_src ores-shell :tangle app_defaults-version.ores :exports none
+app_defaults version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

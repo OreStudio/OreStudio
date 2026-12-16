@@ -132,6 +132,8 @@ struct nats_trigger_body {
     std::string covered_date;
     std::string scope_code;
     std::string business_centre_code;
+    // A schedule pins no engine: its runs take the report's pin or the defaults.
+    std::string app_version_id;
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<nats_trigger_body>) {
@@ -142,7 +144,8 @@ struct nats_trigger_body {
         utility::codec::field{"kind", &nats_trigger_body::kind},
         utility::codec::field{"covered_date", &nats_trigger_body::covered_date},
         utility::codec::field{"scope_code", &nats_trigger_body::scope_code},
-        utility::codec::field{"business_centre_code", &nats_trigger_body::business_centre_code}};
+        utility::codec::field{"business_centre_code", &nats_trigger_body::business_centre_code},
+        utility::codec::field{"app_version_id", &nats_trigger_body::app_version_id}};
 }
 static_assert(utility::codec::names_every_member<nats_trigger_body>());
 

@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: 4C0FDE4B-1C6C-43FF-B7A7-4E903E043022
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.compute.app_default
+#+description: Codegen entity model for the compute =app_default= table: the app version a tenant runs for an app when nothing pins one.
+#+type: ores.codegen.entity
+#+component: compute
+#+filetags: :model:entity:compute:
+#+brief: The app version a tenant runs for an app unless a run or a report pins one.
+#+entity_singular: app_default
+#+entity_plural: app_defaults
+#+entity_title: App Default
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+The app version a tenant runs for an app when neither the run nor its report
+pins one. A run resolves its app version once, when it starts, in this order:
+the run's pin, the report's pin, the tenant's default for the app, and the
+platform's default for the app. The platform's default is the row the system
+tenant holds; a tenant's own row overrides it. Publishing a new app version
+writes no row here, so it moves no run until somebody moves a default.
+
+A tenant holds at most one default per app, which is why the app is the key.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: compute
+:profile:   uuid-identified-lookup
+:key_field: app_id
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:primary_key: true
+:END:
+
+UUID primary key for the default.
+
+** app_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:natural_key: true
+:END:
+
+The app this default answers for.
+
+** app_version_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:END:
+
+The app version a run of the app executes when nothing pins one. It must be a
+version of the app the row names.
+
+* Foreign keys
+
+** app_id
+:PROPERTIES:
+:table:         ores_compute_apps_tbl
+:target_column: id
+:nullable:      false
+:error_message: Invalid app_id: %. No active app found with this id.
+:list_by:       true
+:system_tenant_visible: true
+:END:
+
+** app_version_id
+:PROPERTIES:
+:table:         ores_compute_app_versions_tbl
+:target_column: id
+:nullable:      false
+:error_message: Invalid app_version_id: %. No active app version found with this id.
+:system_tenant_visible: true
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_compute_app_defaults_tbl
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: app_default
+:entity_plural_short:   app_defaults
+:entity_singular_words: app default
+:entity_plural_words:   app defaults
+:system_tenant_visible: true
+:END:
+
+The platform's defaults are rows of the system tenant, so every read sees the
+caller's own rows together with the system tenant's. The resolution prefers the
+caller's own row. Mutations stay own-tenant scoped.
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: ad
+:END:
+
+** Table display
+
+| column         | header         |
+|----------------+----------------|
+| id             | ID             |
+| app_id         | App ID         |
+| app_version_id | App Version ID |
+| modified_by    | Modified By    |
+| recorded_at    | Recorded At    |
+
+** Custom repository methods
+
+* See also
+
+- [[id:A8B7F2C9-D416-4E83-B527-9F814E62C1A5][ores.compute]] — component group overview.
+- [[id:1E563104-6F89-4858-9395-D869A7E817A6][ores.compute.app_version]] — the versions a default names.

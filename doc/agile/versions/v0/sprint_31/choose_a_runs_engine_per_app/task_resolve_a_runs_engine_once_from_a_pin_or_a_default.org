@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :compute:reporting:engine:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/resolve-a-runs-engine-once-from-a-pin-or-a-default
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Replace the two implicit engine choices with one explicit resolution. Today =rep
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Not yet started.                       |
+| Now          | Implementation written; building and testing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Run the suites, then raise the PR.     |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -45,9 +45,31 @@ Replace the two implicit engine choices with one explicit resolution. Today =rep
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Model =ores_compute_app_defaults_tbl= (=ores.compute.app_default.org=): a
+   uuid-identified lookup keyed by =app_id= that names one =app_version_id=.
+   The system tenant's row is the platform default. Row-level security lets a
+   tenant read its own rows and the system tenant's, and write only its own.
+2. Seed the platform default: ORE resolves to app version 1.8.17.0.
+3. Put the precedence in one pure function in compute core,
+   =choose_app_version=, which walks the four candidates in order. Wrap it in
+   =resolve_app_version=, which reads the defaults and the chosen version and
+   refuses a choice that names no version, or a default of another app.
+4. Expose it on =compute.v1.ops.resolve_app_version=
+   (=ores.compute.app_version_resolution.org=), so reporting asks compute and
+   holds no copy of the rule.
+5. Add a nullable =app_version_id= pin to the report definition, a run pin to
+   =trigger_report_instance_request=, and the resolved id to the report
+   instance, =report_execution_request= and =submit_compute_request=.
+6. In the trigger handler, resolve once before the cut. The call is the
+   reporting service's own session entered into the report's tenant, so a
+   scheduled run reads the same defaults as a person's. The tenant entry moves
+   out of =report_scheduling_service= into =enter_tenant_as_service=, which
+   both now call.
+7. The cut body reader states the run's engine. A take outside a run asks
+   compute for the defaults, as a run that pins nothing would.
+8. Delete the =max_element= in =report_submit_handler.cpp= and the row-version
+   loop in =nats_cut_body_reader.cpp=. Compute refuses a submit with no app
+   version.
 
 * Measurements
 
@@ -64,6 +86,20 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+- A pin names one app version, and the version implies its app. No column
+  names the app a definition needs: with no pin the run executes the default
+  of the app named =ORE=. The intraday task adds the app a report needs, when
+  there is a second app to need.
+- A run with no version to execute is refused at admission, with code
+  =engine_not_resolved=, before an instance exists. That is earlier than the
+  preprocessing the acceptance names. Nothing is left to clean up, and the
+  caller reads the cause in the trigger's reply.
+- A cut taken before the run states the engine it fixed. A run that resolves
+  a different engine is refused with code =cut_engine_mismatch=, and the
+  sentence names both engines and the source of the run's choice.
+- A run admitted before this change carries no app version in its submit
+  request. Compute refuses it and asks for the run to be run again.
 
 * Test Scenarios
 

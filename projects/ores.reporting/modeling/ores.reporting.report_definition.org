@@ -327,6 +327,26 @@ refusing the write.
 std::nullopt
 #+end_src
 
+** app_version_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The app version every run of the report executes, or null where the runs take
+the tenant's default or the platform's.
+
+A pin is how a report keeps an engine while the default moves, and how the
+candidate of an engine comparison names the engine it is the candidate for. A run
+may pin a version of its own, which outranks this one. The app version belongs to
+the compute component, so this column is not a checked foreign key: the run's
+refusal names a version that no longer resolves.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 * Foreign keys
 
 ** report_type

@@ -290,3 +290,52 @@ where not exists (
       and avp.tenant_id = ores_utility_system_tenant_id_fn()
       and avp.valid_to = ores_utility_infinity_timestamp_fn()
 );
+
+-- -------------------------------------------------------------------------
+-- ORE platform default: 1.8.17.0
+--
+-- A run executes the app version a pin names, or else its tenant's default
+-- for the app, or else this row. Publishing a new app version moves no run
+-- until this row, or a tenant's own, is moved to it.
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_defaults_tbl (
+    id,
+    tenant_id,
+    version,
+    app_id,
+    app_version_id,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    a.id,
+    av.id,
+    current_user,
+    current_user,
+    'system.new_record',
+    'Platform default for ORE',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_compute_apps_tbl a
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.17.0'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where a.name = 'ORE'
+  and a.tenant_id = ores_utility_system_tenant_id_fn()
+  and a.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+    select 1 from ores_compute_app_defaults_tbl d
+    where d.app_id = a.id
+      and d.tenant_id = ores_utility_system_tenant_id_fn()
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+  );

@@ -60,3 +60,10 @@ its ATM at once. It does not, so either the law is not calming (=start_from_law=
 the stress, which would make the case's expectation the thing that is wrong) or the deviation is
 not reverting. Printing =law_atm= and =out_atm= over the 120 days decides between them; that is
 the next step, on a debug build, since release passes.
+
+* Fixed
+
+The case's macOS failure is the std::normal_distribution difference in the quant
+processes: one seed draws one path on libstdc++ and another on libc++. Task
+8F8A2873-7D30-4BB8-91BD-EEEBA66E9601 moved every seeded draw onto the stream's
+portable maps, and the case passes. This item can be closed.

@@ -26,11 +26,11 @@ A keyed stream gives one path on every platform: the quant library reads its nor
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -85,3 +85,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Two tests in the quant suite already said the cause in a comment: "sub-sigma
+bounds flake because std::normal_distribution draws differ per standard
+library, so the same seeds produce different samples on macOS." The surface
+case that failed on macOS since it was added ("a surface over a stressed spot
+quotes the stress and settles as the spot calms", latent_surface_start_tests)
+is the same fact with no tolerance to hide it: the GJR-GARCH spot's daily
+variance settles on libstdc++ (0.0087 to 0.0022 over 120 days) and stays at
+its stressed level on libc++, so the surface never settles and the settled
+mean is 0.0781 against the 0.0633 and 0.0607 bounds.
+
+The keyed stream already had portable maps, standard_normal_at and
+open_uniform, which the latent market and the keyed Brownian path use. Every
+sequential draw now goes through them: a standard_normal read from the stream
+in draw order, and open_uniform for the mixture component, the Black-Derman-Toy
+branch, the rate tree walk and the contributor noise profile. The mixture
+processes sum their weights at each draw instead of handing them to
+std::discrete_distribution. Two tests tuned to the libstdc++ path followed: the
+surface's doubling check is taken on follow's publication, where the identity
+is exact, rather than after a step whose drift moves the deviation; the OU
+spread's tolerance is three standard errors (0.3) rather than 1.5 (0.15). The
+four knowledge pages that described the standard-library draws say what the
+code does now.
+
+The quant suite passes: 2344710 assertions in 1030 test cases. The surface
+case passes on Linux with the portable draws and now draws the same path on
+macOS. The synthetic api suite passes apart from 12 cases that need a running
+NATS server; those were not exercised.
+

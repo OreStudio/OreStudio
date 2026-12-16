@@ -8,7 +8,7 @@
 #+filetags: :compute:ore:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/take-up-the-macos-and-windows-ore-1-8-18-packages
-#+pr: 5697
+#+pr: 5701
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -106,6 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5701][#5701]] | [compute] Capture a tenant publish that copies a system compute version |
 | [[https://github.com/OreStudio/OreStudio/pull/5697][#5697]] | [compute] Take up the macOS and Windows ORE 1.8.18 packages |
 
 * Review

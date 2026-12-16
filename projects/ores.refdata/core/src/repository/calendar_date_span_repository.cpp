@@ -44,6 +44,15 @@ std::chrono::year_month_day parse_date(const std::string& text) {
     return date;
 }
 
+std::size_t parse_count(const std::string& text) {
+    std::size_t n = 0;
+    const auto* const end = text.data() + text.size();
+    const auto r = std::from_chars(text.data(), end, n);
+    if (r.ec != std::errc{} || r.ptr != end)
+        throw std::runtime_error("calendar_date_span_repository: not a count: " + text);
+    return n;
+}
+
 }
 
 bool calendar_date_span::is_whole() const {
@@ -70,7 +79,7 @@ std::vector<calendar_date_span> calendar_date_span_repository::read_own(const co
         out.push_back({.calendar_code = *row[0],
                        .first = parse_date(*row[1]),
                        .last = parse_date(*row[2]),
-                       .days = static_cast<std::size_t>(std::stoull(*row[3]))});
+                       .days = parse_count(*row[3])});
     }
     return out;
 }

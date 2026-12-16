@@ -46,6 +46,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
 struct calendar_date_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_refdata_calendar_dates_tbl";
+    constexpr static const char* write_function = "ores_refdata_calendar_dates_write_fn";
 
 
     std::string calendar_code;

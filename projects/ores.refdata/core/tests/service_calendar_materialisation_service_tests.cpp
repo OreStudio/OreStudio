@@ -639,11 +639,16 @@ TEST_CASE("a_calendar_date_batch_write_matches_a_live_day_by_its_date",
     const auto added = day_of(nth_monday_of_june(year, 2));
     date_repo.write(live);
 
-    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{live, added});
+    // The batch changes the live day, because a row the table holds unchanged
+    // is skipped and keeps its version.
+    auto changed = live;
+    changed.is_business_day = false;
+    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{changed, added});
 
     const auto live_rows = date_repo.read_latest(cal.code, live.date);
     REQUIRE(live_rows.size() == 1);
     CHECK(live_rows[0].version == 2);
+    CHECK_FALSE(live_rows[0].is_business_day);
     const auto added_rows = date_repo.read_latest(cal.code, added.date);
     REQUIRE(added_rows.size() == 1);
     CHECK(added_rows[0].version == 1);

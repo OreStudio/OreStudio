@@ -1,0 +1,21 @@
+# T5 live checks against ores.http on 2026-12-16, built from main 768124add5 plus this branch.
+# Signed in as the Acme tenant admin, party ACME Corporation UK plc; composite 8024e2b5 is the diff of 1.8.17.0 and 1.8.18.0.
+
+## GET /api/reporting/runs/{id}: the composite, then its baseline member
+{'id': '8024e2b5-dc1b-4278-81ef-8c4b28e0d590', 'report_type': 'diff', 'parent_id': None, 'member_role': None, 'engine_version': '1.8.18.0', 'cut_id': None, 'cut_label': None}
+{'id': '3d6c7515-ec70-40f4-bf58-d87e8824ae84', 'report_type': 'risk', 'parent_id': '8024e2b5-dc1b-4278-81ef-8c4b28e0d590', 'member_role': 'baseline', 'engine_version': '1.8.17.0', 'cut_id': None, 'cut_label': None}
+
+## GET /api/reporting/runs/8024e2b5.../comparison?by=book&tolerance=0.01&only_moved=true
+result: ok differences: 0 rows: 31
+rows by section: {'execution': 12, 'result': 19}
+  G10 Majors Options CHF -7509593.33 -7919830.65 -410237.32
+  G10 Majors Options USD -173854978.03 -174075319.71 -220341.68
+  G10 Majors Options CAD -12738747.23 -12858135.57 -119388.34
+  Cable Options USD 34587629.89 34674726.31 87096.42
+  GBP Vanilla Swaps GBP -1418545.83 -1353147.49 65398.34
+  Cable Spot Forward GBP -93395576.81 -93457067.88 -61491.07
+  Cable Spot Forward USD 56157939.84 56215807.99 57868.15
+  G10 Majors Options CZK 98519119.22 98518684.91 -434.31
+
+## The same route with tolerance=Infinity
+{"code":"invalid-request","message":"The tolerance is not a finite number at or above zero."}

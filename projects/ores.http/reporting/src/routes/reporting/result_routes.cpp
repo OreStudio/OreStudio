@@ -44,6 +44,7 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -425,6 +426,47 @@ level_answer compared_of_runs(const http_request& req,
     return current;
 }
 
+/**
+ * @brief The names of the groups a comparison answers at: its books or its
+ * counterparties, by id.
+ *
+ * The names annotate the figures, so a read that fails leaves the ids rather
+ * than failing the comparison.
+ */
+std::map<std::string, std::string>
+comparison_group_names(const http_request& req, nats_client& session, const std::string& level) {
+    std::map<std::string, std::string> names;
+    try {
+        // Each list is read a page at a time until a page comes back short, so
+        // a party with more groups than one page still has every one named.
+        if (level == "book") {
+            refdata_messaging::list_books_request msg;
+            msg.limit = page_limit;
+            for (;; msg.offset += page_limit) {
+                const auto books = forwarding::forward(req, session, msg);
+                for (const auto& book : books.books)
+                    names.emplace(boost::uuids::to_string(book.id), book.name);
+                if (books.books.size() < page_limit)
+                    break;
+            }
+        } else if (level == "counterparty") {
+            refdata_messaging::list_counterparties_request msg;
+            msg.limit = page_limit;
+            for (;; msg.offset += page_limit) {
+                const auto counterparties = forwarding::forward(req, session, msg);
+                for (const auto& person : counterparties.counterparties)
+                    names.emplace(boost::uuids::to_string(person.id), person.full_name);
+                if (counterparties.counterparties.size() < page_limit)
+                    break;
+            }
+        }
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(result_lg(), ores::logging::warn)
+            << "The names of the comparison's groups could not be read: " << e.what();
+    }
+    return names;
+}
+
 /// A row's figures as the screen reads them.
 std::string money_json(const std::vector<money>& figures) {
     std::vector<std::string> written;
@@ -591,7 +633,9 @@ void result_routes::register_routes(
                 "candidate children are compared; otherwise the named run is the baseline and "
                 "this one the candidate. Either way the two runs must have read one data body, "
                 "and when they did not the answer names each input that differs instead: a "
-                "200 whose result carries the code inputs_differ, the differences and no rows.")
+                "200 whose result carries the code inputs_differ, the differences and no rows. "
+                "At the book and the counterparty level, names maps each group's id to its "
+                "name.")
             .query_param("against",
                          "string",
                          "",
@@ -649,7 +693,15 @@ void result_routes::register_routes(
                     // shows, naming each input, and not a failure of the request.
                     if (reply.result.code != "inputs_differ")
                         rr::require_done(reply.result);
-                    return http_response::json(json::write(reply));
+                    // The names are the route's, not the service's, so they are
+                    // added to the reply's object rather than to its message.
+                    auto body = json::write(reply);
+                    if (body.size() < 2 || body.back() != '}')
+                        throw std::runtime_error("The comparison was not written as an object.");
+                    body.pop_back();
+                    body += ",\"names\":" +
+                            json::write(comparison_group_names(req, session, compare.level)) + "}";
+                    return http_response::json(body);
                 });
             }));
 }

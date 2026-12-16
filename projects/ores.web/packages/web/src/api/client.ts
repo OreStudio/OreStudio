@@ -157,7 +157,10 @@ import {
     reportingTreeSchema,
     type ReportNameChoice,
     reportNameChoicesSchema,
+    type ComparisonLevel,
     type ReportRunDetailView,
+    type RunComparisonView,
+    runComparisonViewSchema,
     reportRunDetailViewSchema,
     type ReportRunErrorView,
     reportRunErrorViewSchema,
@@ -5921,6 +5924,29 @@ export const api = {
             recordsComplete: reply.recordsComplete !== false,
             baseline: reply.baseline ?? null,
         };
+    },
+
+    /**
+     * The comparison of a diff composite's baseline and candidate, at a level.
+     * Two runs that read different inputs are an answer, naming each input.
+     */
+    async reportRunComparison(
+        id: string,
+        by: ComparisonLevel,
+        tolerance: number,
+        onlyMoved: boolean,
+    ): Promise<RunComparisonView> {
+        const query = new URLSearchParams({
+            by,
+            tolerance: String(tolerance),
+            only_moved: String(onlyMoved),
+        });
+        return runComparisonViewSchema.parse(
+            await request(
+                `/api/reporting/runs/${encodeURIComponent(id)}/comparison?${query.toString()}`,
+                { method: 'GET' },
+            ),
+        );
     },
 
     /** Every file a report run read and wrote, inputs first. */

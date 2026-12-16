@@ -326,6 +326,10 @@ export type {
 
 // The report run behind a batch, as the report run page reads it.
 export {
+    comparisonLevelSchema,
+    runComparisonRowViewSchema,
+    runComparisonViewSchema,
+    runInputDifferenceViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     oreFileParameterViewSchema,
@@ -362,6 +366,10 @@ export type {
     MarketReadinessBookView,
     MarketReadinessBreakView,
     MarketReadinessView,
+    ComparisonLevel,
+    RunComparisonRowView,
+    RunComparisonView,
+    RunInputDifferenceView,
 } from './report-runs.js';
 
 // The message bus the operations screen reads, as the BFF serves it: the NATS

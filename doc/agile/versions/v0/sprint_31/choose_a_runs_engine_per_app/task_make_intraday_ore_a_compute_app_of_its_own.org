@@ -8,7 +8,7 @@
 #+filetags: :compute:ore:intraday:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/make-intraday-ore-a-compute-app-of-its-own
-#+pr:
+#+pr: 5690
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5690][#5690]] | [compute] Make intraday ORE a compute app of its own |
 
 * Review
 

@@ -8,7 +8,7 @@
 #+filetags: :cmake:build:packaging:consume_ore_studio_as_a_cmake_package:sprint_31:v0:
 #+owner: marco
 #+branch: feature/consume-ore-studio-as-a-cmake-package
-#+pr:
+#+pr: 5699
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -82,7 +82,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5699][#5699]] | [build] Export ORE Studio as a CMake development package |
 
 * Review
 

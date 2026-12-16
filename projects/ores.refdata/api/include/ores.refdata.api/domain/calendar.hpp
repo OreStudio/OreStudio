@@ -126,6 +126,16 @@ struct calendar final {
     std::optional<std::string> base_calendar_code;
 
     /**
+     * @brief The one name ORE's calendar parser reads for this calendar, which an export to ORE
+     * writes in place of the code. Absent means ORE reads no name for the calendar, so an export of
+     * a value that names it refuses the element and logs the reason. Each name is one of the names
+     * ores_refdata_calendar_names_tbl resolves to this calendar's code, so an import of the
+     * exported name gives the code back. See [[id:336D1982-D88A-4F21-8F82-7BEFA8170074][End-to-end
+     * import and export of ORE documents]].
+     */
+    std::optional<std::string> ore_name;
+
+    /**
      * @brief Username of the person who last modified this calendar.
      */
     std::string modified_by;

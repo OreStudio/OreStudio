@@ -40,9 +40,27 @@ Each party's stored market configuration maps every IBOR index whose overnight-f
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Two changes, one per stage of the lifecycle.
+
+1. *Store the entries (stage 5).* The Acme configuration generator reads the
+   IBOR projection curves of the overnight family from
+   =refdata_ir_curve_bootstrap_ibor_configs_populate.sql=, the same list each
+   party's bootstrap configurations copy, and adds one =IndexForwardingCurves=
+   entry per curve whose currency the party's market builds:
+   =USD-LIBOR-6M= onto =Yield/USD/USD-LIBOR-6M=. A new projection curve in the
+   refdata brings its entry at the next regeneration.
+2. *Build the target curve (stage 7).* The stored curve configuration builds
+   only the =1D= curves, so a stored entry targets a curve the run does not
+   build. =name_forwarding_curves= now builds each curve the today's market
+   targets from the published discount factors, as it already does for a curve
+   the portfolio names. It adds no index entry for it, because the stored entry
+   is the entry. Reference resolution is unchanged: it maps only targets the
+   stored curve configuration builds, so bond references stay with
+   [[id:04A69FC2-CFD5-4E4C-BE62-31410EEE3B5B][Store the curves a bond references as yield curves]].
+
+The proof is an eager build: a saved UK and a saved US run package, given the
+stored entries and the built curves exactly as the two changes produce them,
+run through ORE with no analytic.
 
 * Measurements
 

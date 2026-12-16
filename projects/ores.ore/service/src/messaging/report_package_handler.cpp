@@ -392,10 +392,11 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // ORE builds only what an analytic asks for, so a gap in the configuration
         // fails one run and passes another; it is reported here, whatever the
         // trades and the analytic.
-        for (const auto& gap : ores::ore::xml::configuration_gaps(configured))
+        for (const auto& gap : ores::ore::xml::configuration_gaps(configured)) {
             ORES_LOG_SEV(lg(), warn)
                 << "Market configuration gap | instance=" << req.report_instance_id
                 << " object=" << gap.object << " missing=" << gap.missing;
+        }
         const auto input = ores::ore::xml::archive_layout(configured);
         for (const auto& [path, content] : input) {
             const auto target = stage_dir / path;

@@ -367,6 +367,21 @@ TEST_CASE("a_market_configuration_gap_names_the_object_and_what_it_lacks", forwa
         CHECK(gaps == std::vector<ores::ore::xml::configuration_gap>{
                           {"Index GBP-LIBOR-12M", "the yield curve GBP-LIBOR-12M"}});
     }
+    SECTION("a yield curve entry on a curve the configuration does not build") {
+        auto input = configured_package("", "");
+        auto& market = input["todaysmarket.xml"];
+        const std::string configuration = "<CapFloorVolatilitiesId>caps</CapFloorVolatilitiesId>";
+        const auto at = market.find(configuration);
+        REQUIRE(at != std::string::npos);
+        market.insert(at + configuration.size(), "<YieldCurvesId>refs</YieldCurvesId>");
+        const auto end = market.find("</TodaysMarket>");
+        market.insert(end,
+                      "<YieldCurves id=\"refs\"><YieldCurve name=\"GBP-BOND-REF\">"
+                      "Yield/GBP/GBP-BOND-REF</YieldCurve></YieldCurves>\n");
+        CHECK(ores::ore::xml::configuration_gaps(input) ==
+              std::vector<ores::ore::xml::configuration_gap>{
+                  {"YieldCurve GBP-BOND-REF", "the yield curve GBP-BOND-REF"}});
+    }
     SECTION("a currency discounted on a curve the configuration does not build") {
         auto input = configured_package("", "");
         auto& market = input["todaysmarket.xml"];
@@ -387,4 +402,17 @@ TEST_CASE("a_package_without_a_market_configuration_reports_no_gap", forwarding_
     input.erase("todaysmarket.xml");
 
     CHECK(ores::ore::xml::configuration_gaps(input).empty());
+}
+
+TEST_CASE("a_market_with_no_default_configuration_reads_the_collections_named_default",
+          forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    auto input = package();
+    input["todaysmarket.xml"] = R"(<TodaysMarket>
+  <CapFloorVolatilities id="default"><CapFloorVolatility key="GBP-LIBOR-6M">CapFloorVolatility/GBP/GBP_LIBOR_6M_CF</CapFloorVolatility></CapFloorVolatilities>
+</TodaysMarket>)";
+
+    CHECK(ores::ore::xml::configuration_gaps(input) ==
+          std::vector<ores::ore::xml::configuration_gap>{
+              {"CapFloorVolatility GBP-LIBOR-6M", "the forwarding entry of GBP-LIBOR-6M"}});
 }

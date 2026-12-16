@@ -162,9 +162,10 @@ public:
     }
 
 private:
-    /// The most rows one write of the days carries, the bound of the
-    /// calendar date write function.
-    static constexpr std::size_t bound_rows = 100000;
+    /// The most rows one write of the days carries. It stays well below the
+    /// bound of 100000 rows of the calendar date write function, so that one
+    /// write ends well within the minute each progress report gives systemd.
+    static constexpr std::size_t batch_rows = 20000;
 
     /**
      * @brief Builds the days the named calendars do not hold yet.
@@ -172,10 +173,12 @@ private:
      * Reads the calendars, the settings, the rules, the exceptions and the
      * span of days already held once; computes every chain's root in one
      * call of the rule engine; and writes the new days in sets of at most
-     * bound_rows. A calendar of another tenant is left to its owner.
+     * batch_rows. A calendar of another tenant is left to its owner.
      *
-     * @param stop_on_error Throw on a calendar that does not exist or whose
-     * base chain does not end, rather than log it and build the rest.
+     * @param stop_on_error Throw on a calendar that does not exist, whose
+     * base chain does not end or whose days the store refuses, rather than
+     * log it and build the rest. When a set is refused and this is false, the
+     * set is written again one calendar at a time.
      */
     std::size_t build(const std::vector<std::string>& codes,
                       std::optional<std::chrono::year> end_year,

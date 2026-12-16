@@ -653,3 +653,61 @@ TEST_CASE("a_calendar_date_batch_write_matches_a_live_day_by_its_date",
     REQUIRE(added_rows.size() == 1);
     CHECK(added_rows[0].version == 1);
 }
+
+TEST_CASE("regenerate_fills_the_gaps_between_the_days_a_calendar_holds",
+          "[service][calendar_materialisation]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    calendar_repository cal_repo;
+    calendar_date_repository date_repo(h.context());
+    calendar_materialisation_service service(h.context());
+
+    auto gctx = ores::testing::make_generation_context(h);
+    service_calendar_materialisation_service_write_zz_country_sentinel(h, gctx);
+
+    auto cal = generate_synthetic_calendar(gctx);
+    cal.source = "user";
+    cal.is_editable = true;
+    cal_repo.write(h.context(), {cal});
+
+    const auto next_year = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
+                                                           std::chrono::system_clock::now())}
+                               .year() +
+                           std::chrono::years{1};
+    const auto day_of = [&](std::chrono::year_month_day date) {
+        ores::refdata::domain::calendar_date d;
+        d.tenant_id = h.tenant_id().to_string();
+        d.calendar_code = cal.code;
+        d.date = date;
+        d.is_business_day = false;
+        d.modified_by = h.db_user();
+        d.performed_by = h.db_user();
+        d.change_reason_code = "system.test";
+        d.change_commentary = "Synthetic test data";
+        return d;
+    };
+    // Two held days with ten days between them: their span is not whole, so
+    // the build reads them rather than trusting the span.
+    const auto first_held = day_of(next_year / std::chrono::March / 2);
+    const auto second_held = day_of(next_year / std::chrono::March / 13);
+    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{first_held, second_held});
+
+    const auto range_start =
+        std::chrono::sys_days{(next_year - std::chrono::years{3}) / std::chrono::January / 1};
+    const auto range_end = std::chrono::sys_days{next_year / std::chrono::December / 31};
+    const auto range_days = static_cast<std::size_t>((range_end - range_start).count() + 1);
+
+    CHECK(service.regenerate(cal.code, next_year) == range_days - 2);
+
+    for (const auto& held : {first_held, second_held}) {
+        const auto rows = date_repo.read_latest(cal.code, held.date);
+        REQUIRE(rows.size() == 1);
+        CHECK(rows[0].version == 1);
+        CHECK_FALSE(rows[0].is_business_day);
+    }
+    const auto between = date_repo.read_latest(cal.code, next_year / std::chrono::March / 7);
+    REQUIRE(between.size() == 1);
+    CHECK(between[0].version == 1);
+    CHECK(between[0].source == "user_defined");
+}

@@ -340,6 +340,8 @@ std::size_t calendar_materialisation_service::build(const std::vector<std::strin
                  d += std::chrono::days{1})
                 mark(std::chrono::year_month_day{d});
         } else {
+            ORES_LOG_SEV(lg(), debug)
+                << "The days held of " << code << " leave gaps in their span, reading them";
             for (const auto& row : date_repo.read_latest_by_calendar(code))
                 if (row.tenant_id == tenant)
                     mark(row.date);
@@ -347,48 +349,75 @@ std::size_t calendar_materialisation_service::build(const std::vector<std::strin
         return held;
     };
 
-    struct pending_calendar final {
+    struct finished_calendar final {
         std::string code;
         std::size_t rows = 0;
     };
     std::vector<domain::calendar_date> batch;
-    std::vector<pending_calendar> in_batch;
+    std::vector<finished_calendar> finished;
     std::size_t written = 0;
     std::size_t done = 0;
     const auto total = buildable.size();
 
+    // The span read found none of these days, so each is claimed as new
+    // without a read of its own. A materialisation that ran since is refused
+    // with already_exists, and none of the set lands; a run that follows skips
+    // the days that exist.
+    const auto write_rows = [&](std::vector<domain::calendar_date> rows) {
+        const std::vector<ores::utility::domain::precondition> claims(
+            rows.size(), {ores::utility::domain::precondition_kind::must_not_exist, std::nullopt});
+        date_repo.write(rows, claims);
+        written += rows.size();
+        std::map<std::string, std::pair<std::chrono::year_month_day, std::chrono::year_month_day>>
+            spans;
+        for (const auto& row : rows) {
+            const auto [span, added] = spans.try_emplace(row.calendar_code, row.date, row.date);
+            span->second.first = std::min(span->second.first, row.date);
+            span->second.second = std::max(span->second.second, row.date);
+        }
+        for (const auto& [code, span] : spans)
+            record_change(code, span.first, span.second);
+    };
+
     const auto flush = [&] {
         if (!batch.empty()) {
-            // The span read found none of these days, so each is claimed as
-            // new without a read of its own. A materialisation that ran since
-            // is refused with already_exists, and none of this batch lands; a
-            // run that follows skips the days that exist.
-            const std::vector<ores::utility::domain::precondition> claims(
-                batch.size(),
-                {ores::utility::domain::precondition_kind::must_not_exist, std::nullopt});
-            date_repo.write(batch, claims);
-            written += batch.size();
-            std::map<std::string,
-                     std::pair<std::chrono::year_month_day, std::chrono::year_month_day>>
-                spans;
-            for (const auto& row : batch) {
-                const auto [span, added] = spans.try_emplace(row.calendar_code, row.date, row.date);
-                span->second.first = std::min(span->second.first, row.date);
-                span->second.second = std::max(span->second.second, row.date);
+            try {
+                write_rows(batch);
+            } catch (const std::exception& e) {
+                if (stop_on_error)
+                    throw;
+                // One calendar's refusal must not cost the others their days,
+                // so the set is written again one calendar at a time. The rows
+                // of a calendar sit together in the set.
+                ORES_LOG_SEV(lg(), warn) << "A set of " << batch.size()
+                                         << " calendar_date rows was refused, writing it one "
+                                            "calendar at a time: "
+                                         << e.what();
+                for (auto first = batch.begin(); first != batch.end();) {
+                    const auto last = std::find_if(first, batch.end(), [&](const auto& row) {
+                        return row.calendar_code != first->calendar_code;
+                    });
+                    try {
+                        write_rows({first, last});
+                    } catch (const std::exception& calendar_error) {
+                        ORES_LOG_SEV(lg(), error)
+                            << "Failed to materialise calendar " << first->calendar_code << ": "
+                            << calendar_error.what();
+                    }
+                    first = last;
+                }
             }
-            for (const auto& [code, span] : spans)
-                record_change(code, span.first, span.second);
         }
-        for (const auto& p : in_batch) {
+        for (const auto& c : finished) {
             ++done;
-            if (p.rows > 0)
+            if (c.rows > 0)
                 ORES_LOG_SEV(lg(), info)
-                    << "Materialised " << p.rows << " calendar_date rows for " << p.code;
+                    << "Materialised " << c.rows << " calendar_date rows for " << c.code;
             if (progress)
-                progress(done, total, p.code);
+                progress(done, total, c.code);
         }
         batch.clear();
-        in_batch.clear();
+        finished.clear();
     };
 
     for (const auto& code : buildable) {
@@ -413,13 +442,10 @@ std::size_t calendar_materialisation_service::build(const std::vector<std::strin
                               " + calendar_exception overlay";
         }
 
+        // A calendar's rows may span sets: each set stays within batch_rows,
+        // and a calendar counts as done once the set that ends it is written.
         const auto held = held_days(code);
         std::size_t rows = 0;
-        for (std::size_t d = 0; d < day_count; ++d)
-            rows += held[d] ? 0 : 1;
-        if (rows > 0 && batch.size() + rows > bound_rows)
-            flush();
-
         for (std::size_t d = 0; d < day_count; ++d) {
             if (held[d])
                 continue;
@@ -434,8 +460,13 @@ std::size_t calendar_materialisation_service::build(const std::vector<std::strin
             row.change_reason_code = "system.calendar_materialisation";
             row.change_commentary = days.commentary;
             batch.push_back(std::move(row));
+            ++rows;
+            if (batch.size() == batch_rows)
+                flush();
         }
-        in_batch.push_back({.code = code, .rows = rows});
+        finished.push_back({.code = code, .rows = rows});
+        if (rows > 0 && batch.empty())
+            flush();
     }
     flush();
     return written;

@@ -79,7 +79,7 @@ task and name that file in the Command column.
 | Tables whose schema changed | 1 (=refdata_calendar_date_create.sql=) | =compass generate=, =git status= | same |
 | Refdata first start after a full build, with the review fixes of PR 5685, fleet starting together | 44.7 s (11:32:41.57 to 11:33:26.29) | full =compass build=, then =db recreate=, =vault provision=, =services start=; journal Starting to Started | 33e07cf26f |
 | Acme provisioning after the full build | 17/17 steps completed, no warning, no core dump | =compass shell -f .../how_do_i_provision_the_system_with_acme_corporation_holding_group.ores= | 33e07cf26f |
-| pgTAP guard and write tests | 23/23 | =run_tests.sh= on both files, after the Acme bootstrap | same |
+| pgTAP guard and write tests | 23/23, then 26/26 after the review round | =run_tests.sh= on both files, after the Acme bootstrap | same |
 
 * Notes
 
@@ -116,6 +116,11 @@ via its "Verifies task" field.
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
 | 1 | A guard that refused only key and start changes would still allow an in-place edit of a current row | =junction_create= template | Accept | The guard allows only a close: =valid_to= and =closed_by= of a current row. |
+| 2 | PR review: the guard lets an update close a current row in the future, which overlaps the next row | =junction_create= template | Accept | The guard also refuses a =valid_to= later than =clock_timestamp()=; the knowledge page and the meta model say so, and a test proves it. |
+| 3 | PR review: no test of the guarantee under set-based writes | =refdata_calendar_dates_history_guard_test.sql= | Accept | Three write function sets over the same 30 days hold 90 rows, and a self-join finds no two ranges of a day that overlap. |
+| 4 | PR review: an existing database keeps the exclusion | =refdata_calendar_date_create.sql= | Decline | Environments here are recreated, not migrated, and the PR states it. An old database keeps a correct schema, with the guard beside the exclusion, and loses only the speed. |
+| 5 | PR review: the drop file names a write function the create diff does not add | =refdata_calendar_date_drop.sql= | No change | PR 5685 added =ores_refdata_calendar_dates_write_fn= to the create file; its drop was missing. |
+| 6 | PR review: the test needs an account row for its author | =refdata_calendar_dates_history_guard_test.sql= | Decline | A recreated database holds the service accounts before any bootstrap, and the write test takes its author the same way; the test passed on a fresh database before the Acme bootstrap. |
 
 * Result
 

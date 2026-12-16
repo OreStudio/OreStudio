@@ -1,0 +1,108 @@
+:PROPERTIES:
+:ID: DFE69668-32E3-4A42-93BC-AA823025D960
+:END:
+#+title: Task: Answer the cross-currency and logs histogram blames
+#+description: Take over the two blame reports whose owners, jolly_knuth and solid_dirac, have no live session: the cross-currency basis fixture, shape and labels, and the uncaptured logs histogram route.
+#+type: task
+#+level: s1
+#+filetags: :blame:agile:attribute_a_break_on_main_to_its_owner:sprint_31:v0:
+#+owner: marco
+#+branch: fix/answer-the-xccy-and-logs-histogram-blames
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+pgtap and answer-shapes no longer fail on the breaks the two reports name, and each report's Response says what changed.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- synthetic_feeds_publish_test and marketdata_series_identity_shape_test pass.
+- answer-shapes reports neither the bootstrap_curve_role labels nor the logs histogram route.
+- Both reports are closed DONE with a Response.
+
+* Plan
+
+1. Take each report's first proposed fix, since its owner has no live session.
+2. Read the xccy series on the database before stating their shape.
+3. Capture only the two corpus lines from the live BFF, not the whole corpus.
+4. Prove each fix with the gate's own checks on a rebuilt database.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+=jolly_knuth= and =solid_dirac= had no live session, so =prime_origin= answered
+both reports, and each is closed =DONE= with a =* Response=.
+
+- The cross-currency report: the publish suite's insert names
+  =xccy_basis_basis_points=; the =ir.xccy= shape and its four entries are seeded;
+  =GET /api/labels= is captured again from the BFF, which now answers both roles.
+- The logs histogram report: the route is captured from the BFF, and its status
+  difference (403 against 400) is excused for the cause the corpus already
+  excuses for =GET /api/operations/logs=.
+
+=synthetic_feeds_publish_test= and =marketdata_series_identity_shape_test= pass
+on a rebuilt database. answer-shapes reads =314 pairs; 111 compared, 203 skipped,
+30 excused= and names neither route; it still fails on the two differences in
+[[id:27688699-AF01-4E2E-B254-B2ACBC545E70][Two answer-shapes differences nobody has attributed]].
+
+The rebuilt database showed a new break that is not this task's:
+=refdata_calendar_dates_write_test= expects an unknown author refused, but the
+validator is in bootstrap mode on a fresh database. It is filed for
+=bright_faraday= as [[id:5C6F0B19-CA54-41F8-832A-65A259249443][Blame: the calendar write suite expects a refusal a fresh database never gives]].

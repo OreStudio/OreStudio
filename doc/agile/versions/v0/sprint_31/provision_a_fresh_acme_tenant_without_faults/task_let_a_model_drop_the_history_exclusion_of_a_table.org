@@ -8,7 +8,7 @@
 #+filetags: :codegen:sql:refdata:performance:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/let-a-model-drop-the-history-exclusion-of-a-table
-#+pr:
+#+pr: 5691
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -107,7 +107,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5691][#5691]] | [codegen] Let a junction model drop the exclusion on its history |
 
 * Review
 

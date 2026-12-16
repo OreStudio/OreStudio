@@ -8,7 +8,7 @@
 #+filetags: :marketdata:ore:ibor:doc:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
 #+branch: feature/describe-the-lifecycle-of-ibor-market-data
-#+pr:
+#+pr: 5700
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -80,7 +80,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5700][#5700]] | [doc] Describe the lifecycle of IBOR market data end to end |
 
 * Review
 

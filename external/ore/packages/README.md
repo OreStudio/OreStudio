@@ -49,8 +49,9 @@ with `size_as_utf8: The parameter is incorrect`; the native environment
 handoff in `ores.compute.wrapper` fixes this.
 
 Packages before 1.8.18.0 were built with scripts in this repository,
-which their provenance files name. Those scripts now live in the Engine
-fork under `Tools/Packaging/`.
+under `external/ore/tools/`, which their provenance files name. Commit
+`7ee31db9ba` is the last that holds them. The scripts now live in the
+Engine fork under `Tools/Packaging/`.
 
 ## Regenerating
 

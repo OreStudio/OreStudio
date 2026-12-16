@@ -8,7 +8,7 @@
 #+filetags: :reporting:comparison:sql:http:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/diff-two-runs-at-every-level
-#+pr:
+#+pr: 5718
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -93,7 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5718][#5718]] | [reporting] Diff two runs at every level |
 
 * Review
 

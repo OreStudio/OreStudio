@@ -1,0 +1,70 @@
+:PROPERTIES:
+:ID: 2A5949B1-B4C3-4FB9-BFA3-1EF9FECC3079
+:END:
+#+title: Blame: the FX volatility suite counts surfaces from curves the entities no longer limit
+#+description: Blame: efbbe67ef7 gives each subsidiary a curve for every group currency, and the suite now expects 106 surfaces where the seed states 54.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `clever_dijkstra` |
+| Found by     | `prime_origin` |
+| First red    | The gate run on the package branch, 2026-12-16 15:26, and again on the branch merged with main at 83976e6fc4, and alone with =compass check --only= |
+| Last touched | 2026-12-16 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `clever_dijkstra` |
+| Agent        | Claude Opus 5.5 |
+| Person       | Marco Craveiro |
+| Commit       | =efbbe67ef7=, Build each subsidiary a curve for every currency the group trades, 2026-12-15 |
+| Pull request | #5684, from =feature/set-up-the-overnight-indices-the-cross-currency-swaps-float-on= |
+| Story        | =A93A8244-A64D-4EC4-ACEF-41F88C7C7F93=, Price every generated trade, and the FX options |
+| Task         | =C8C3F0F4-81DC-44DD-BDC1-FFE6B981067D=, Set up the overnight indices the cross currency swaps float on |
+
+The branch that found the break, =feature/consume-ore-studio-as-a-cmake-package=,
+changes CMake configuration, documentation and a standalone consumer project, and
+no file the failing check reads.
+
+* What happened
+
+=acme_fx_volatility_configs_test.sql= derives the expected surfaces in its view =t_expected=: every blueprint pair whose two 1D yield curves the entity builds. That rule held while an entity built curves only for its own currencies.
+
+The commit gives each subsidiary an overnight curve for every currency the group trades. Its message states that the surfaces and the inflation curves stay on the entity's own currencies. The seed keeps 54 surfaces, but =t_expected= now finds a curve pair for 106 of them. Test 2 reports the 52 extra pairs as missing records, and test 3 counts 106 where it wants 54.
+
+The seed is right by the commit's own rule. The test still states the old rule.
+
+* Evidence
+
+The pgTAP result, from =./compass.sh check --only pgtap= on the package branch merged with main, 83976e6fc4:
+
+#+begin_src text
+$ grep -E -A2 'Failed test [23]: "(each entity|the entities read)' build/output/local_checks/logs/pgtap.log
+# Failed test 2: "each entity reads the surface of every quoted pair it builds both curves for, and no other"
+#     Missing records:
+#         (acme_hk,CADJPY)
+# Failed test 3: "the entities read 54 surfaces: group 4, UK 30, US 11, HK 9"
+#         have: 106
+#         want: 54
+#+end_src
+
+* Proposed fixes
+
+1. Restrict =t_expected= to pairs in the entity's own currencies, which is the rule the commit states.
+2. If the surfaces are meant to follow the new curves, generate the extra 52 surfaces and change test 3 to the new count.
+
+* Response

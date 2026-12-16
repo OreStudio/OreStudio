@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: 27688699-AF01-4E2E-B254-B2ACBC545E70
+:END:
+#+title: Two answer-shapes differences nobody has attributed
+#+description: The coverage route answers 504 on ores.http, and a new trade's issue names a credit curve the BFF left null; no commit explains either yet.
+#+type: capture
+#+level: cross
+#+filetags: :http:testing:capture:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The answer-shapes check reports two differences between ores.http and the
+answered BFF corpus that no commit explains yet. Both come back when the check
+runs alone, so they are not races.
+
+1. =GET /api/marketdata/public-rates/coverage= answers 504 with a =code= and a
+   =message= on ores.http, where the BFF answered 200. The route and its query
+   are unchanged since =62d61b7ce8= of 2026-11-24. The coverage statement takes
+   0.52 s for 235 series over 839,875 current fixings, measured with
+   =explain analyze= at load average about 34. The statement alone does not
+   explain a gateway timeout. The time the route spends in its other reads
+   (providers, series, feeds, scopes, sessions, pairs) is not measured.
+2. =GET /api/trades/new= answers =issues[].credit_curve_id= as a string on
+   ores.http, where the corpus holds null. No commit since 2026-12-01 in
+   ores.http, ores.trading, the seeder, ores.sql or ores.synthetic changes the
+   field. =7a67578524= only adds a web fixture with the field null. The likely
+   cause is data (the issues the environment now holds name a credit curve),
+   but this is a guess.
+
+* Why
+
+A difference nobody owns is rediscovered by every gate that runs answer-shapes.
+Until it is attributed, each environment that raises a pull request reads the
+same two lines and has to decide again that they are not its own.
+
+* References
+
+- The check log: =build/output/local_checks/logs/answer-shapes.log=, from
+  =./compass.sh check --only answer-shapes= on the package branch merged with
+  main, =83976e6fc4=.
+- The route: =projects/ores.http/marketdata/src/routes/marketdata/public_rates_views.cpp=.
+- The coverage statement: =fixing_read_repository::coverage= in ores.marketdata core.
+
+* See also
+
+- [[id:CBBE0AC6-358E-44ED-82FF-975CCF66452B][Blame: the cross-currency basis leaves a fixture, a shape and two labels behind]],
+  which owns the other answer-shapes differences from the same run.

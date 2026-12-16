@@ -1,0 +1,110 @@
+:PROPERTIES:
+:ID: 9925A408-E3DD-4354-9F6A-024896E71542
+:END:
+#+title: Task: Blame the breaks the package gate found on main
+#+description: The package branch's gate failed three checks on changes it did not make. Attribute each break, file a report per owning commit, and capture the differences nobody can attribute yet.
+#+type: task
+#+level: s1
+#+filetags: :blame:agile:attribute_a_break_on_main_to_its_owner:sprint_31:v0:
+#+owner: marco
+#+branch: doc/blame-the-breaks-the-package-gate-found
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every red the package branch's gate found on main is attributed to the environment whose commit caused it, in a blame report that environment can act on, and the break nobody can attribute yet is a capture.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- One blame report per owning commit, each with the reproduction verbatim.
+- The unattributed break is a capture in the inbox.
+
+* Plan
+
+1. Rerun each failing check alone with =compass check --only=, so a race leaves
+   the list.
+2. Attribute each break with =git log -S= on the string the failure names, and
+   read the owner from the commit's trailers.
+3. File one blame report per owning commit, in this sprint's =blame/= folder.
+4. File a capture for the break no commit explains.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The package branch's gate, merged with main at =83976e6fc4=, failed three
+checks it did not cause: pgtap, answer-shapes and ore-parameters-seed. All three
+failed again when run alone. subject-coverage failed on the first run and passed
+on the second, so it is a race and has no report.
+
+Four reports name three environments:
+
+| Report | Environment | Commit |
+|--------+-------------+--------|
+| [[id:CBBE0AC6-358E-44ED-82FF-975CCF66452B][The cross-currency basis leaves a fixture, a shape and two labels behind]] | =jolly_knuth= | =c9b3a30122=, #5614 |
+| [[id:2A5949B1-B4C3-4FB9-BFA3-1EF9FECC3079][The FX volatility suite counts surfaces from curves the entities no longer limit]] | =clever_dijkstra= | =efbbe67ef7=, #5684 |
+| [[id:1992DF7B-E558-434B-B44F-62B7DEE79575][The ORE parameters seed is stale after the pricing vocabulary changed]] | =clever_dijkstra= | =29af97abd0=, #5687 |
+| [[id:86DCF9A5-1376-4C3E-940D-F66A42572386][The logs histogram route is not in the answered corpus]] | =solid_dirac= | =0fd59c0445=, #5553 |
+
+Two answer-shapes differences, the coverage route's 504 and a new trade's
+=credit_curve_id=, have no commit that explains them, and are a capture in the
+inbox: [[id:27688699-AF01-4E2E-B254-B2ACBC545E70][Two answer-shapes differences nobody has attributed]].
+
+Every break is in another environment's schema, seed, test or corpus, so every
+one is handed back; none is fixed on the package branch.

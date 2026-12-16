@@ -1,0 +1,78 @@
+:PROPERTIES:
+:ID: 1992DF7B-E558-434B-B44F-62B7DEE79575
+:END:
+#+title: Blame: the ORE parameters seed is stale after the pricing vocabulary changed
+#+description: Blame: 29af97abd0 changes pricing_vocabulary.json, which the ORE parameters seed is generated from, and does not regenerate the seed.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `clever_dijkstra` |
+| Found by     | `prime_origin` |
+| First red    | The gate run on the package branch, 2026-12-16 15:26, and again on the branch merged with main at 83976e6fc4, and alone with =compass check --only= |
+| Last touched | 2026-12-16 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `clever_dijkstra` |
+| Agent        | Claude Opus 5.5 |
+| Person       | Marco Craveiro |
+| Commit       | =29af97abd0=, [analytics] Configure an engine ORE builds for every FX option, 2026-12-16 |
+| Pull request | #5687, Generate FX options on surfaced pairs and price every one |
+| Story        | =A93A8244-A64D-4EC4-ACEF-41F88C7C7F93=, Price every generated trade, and the FX options |
+| Task         | =6FFDB331-074A-4CED-B741-3F737979A7FB=, Generate FX options and price them |
+
+The branch that found the break, =feature/consume-ore-studio-as-a-cmake-package=,
+changes CMake configuration, documentation and a standalone consumer project, and
+no file the failing check reads.
+
+* What happened
+
+=generate_ore_parameters_dataset.py= writes =ore_ore_parameters_artefact_populate.sql=. One of its inputs is =pricing_parameter_rows.py=, which reads =projects/ores.seeder/datasets/ore_pricing_engines/pricing_vocabulary.json=. The ore-parameters-seed check runs the generator with =--check= and fails when the committed seed differs from what the inputs give.
+
+The commit changes =pricing_vocabulary.json= (275 lines) and regenerates the Acme pricing engine seeds. It does not regenerate the ORE parameters seed. It is the only commit since 2026-11-23 that changes the vocabulary. A regeneration on main changes 898 lines and removes 887, all of them =EngineParameters= rows.
+
+* Evidence
+
+The check, from =./compass.sh check --only ore-parameters-seed= on the package branch merged with main, 83976e6fc4:
+
+#+begin_src text
+$ grep -E 'no longer matches' build/output/local_checks/logs/ore-parameters-seed.log
+/home/marco/Development/OreStudio/ores_dev_prime_origin/projects/ores.sql/populate/ore/ore_ore_parameters_artefact_populate.sql no longer matches the texts; regenerate it.
+#+end_src
+
+The only commit since the seed was last written that changes the vocabulary:
+
+#+begin_src text
+$ git log --oneline --since=2026-11-23 -- projects/ores.seeder/datasets/ore_pricing_engines/pricing_vocabulary.json
+29af97abd0 [analytics] Configure an engine ORE builds for every FX option
+#+end_src
+
+The drift, when the generator runs on main:
+
+#+begin_src text
+$ python3 projects/ores.sql/utility/generate_ore_parameters_dataset.py; git diff --stat
+ .../ore/ore_ore_parameters_artefact_populate.sql   | 1785 ++++++++++----------
+ 1 file changed, 898 insertions(+), 887 deletions(-)
+#+end_src
+
+* Proposed fixes
+
+1. Run =python3 projects/ores.sql/utility/generate_ore_parameters_dataset.py=, read the changed =EngineParameters= rows, and commit the seed.
+2. Make the pricing vocabulary curation step run the ORE parameters generator too, so the next change to the vocabulary cannot leave the seed behind.
+
+* Response

@@ -20,7 +20,7 @@
 #include "ores.refdata.core/repository/calendar_date_span_repository.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
-#include <cstdio>
+#include <charconv>
 #include <stdexcept>
 
 namespace ores::refdata::repository {
@@ -31,9 +31,17 @@ std::chrono::year_month_day parse_date(const std::string& text) {
     int y = 0;
     unsigned m = 0;
     unsigned d = 0;
-    if (std::sscanf(text.c_str(), "%d-%u-%u", &y, &m, &d) != 3)
+    const auto* const end = text.data() + text.size();
+    auto r = std::from_chars(text.data(), end, y);
+    if (r.ec == std::errc{} && r.ptr != end && *r.ptr == '-')
+        r = std::from_chars(r.ptr + 1, end, m);
+    if (r.ec == std::errc{} && r.ptr != end && *r.ptr == '-')
+        r = std::from_chars(r.ptr + 1, end, d);
+    const std::chrono::year_month_day date{std::chrono::year{y} / std::chrono::month{m} /
+                                           std::chrono::day{d}};
+    if (r.ec != std::errc{} || r.ptr != end || !date.ok())
         throw std::runtime_error("calendar_date_span_repository: not a date: " + text);
-    return std::chrono::year{y} / std::chrono::month{m} / std::chrono::day{d};
+    return date;
 }
 
 }

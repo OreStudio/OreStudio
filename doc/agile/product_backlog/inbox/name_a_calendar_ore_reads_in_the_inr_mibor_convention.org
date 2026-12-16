@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 7FD2047D-C07A-481D-9A79-C5C03FE20D2E
+:END:
+#+title: Name a calendar ORE reads in the INR-MIBOR convention
+#+description: The INR-MIBOR overnight index convention names the calendar India, which ORE cannot convert, so a market that builds INR-MIBOR fails with Cannot convert India to calendar (observed in an eager build of a saved US package, 16 December 2026).
+#+type: capture
+#+level: cross
+#+filetags: :refdata:conventions:ore:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

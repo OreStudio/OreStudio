@@ -1,0 +1,51 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The await step of a composite run, moved by its children's terminal states
+
+hide empty description
+
+[*] --> waiting : launch_members admitted every child
+
+state "every child completed" as completed_all
+state waiting {
+  waiting : n children not yet terminal
+}
+
+waiting --> waiting : a child completes\nand others remain
+waiting --> completed_all : the last child completes
+waiting --> failing : a child fails, is skipped\nor is cancelled
+waiting --> failing : the step's deadline expires
+waiting --> cancelling : a person cancels the composite
+
+failing : cancel every child still in flight
+cancelling : cancel every child still in flight
+
+completed_all --> [*] : step completed;\ncombine runs next
+failing --> [*] : step failed, naming each child\nthat did not complete
+cancelling --> [*] : composite cancelled
+
+note left of waiting
+  The terminal transition of a child pushes the check.
+  A sweep at restart repeats it for every composite
+  still waiting, and the engine records a step's
+  completion once.
+end note
+
+@enduml

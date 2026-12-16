@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Add the member table and the composite report types: a row links a composite definition to a member definition with a role, a mode, a maximum age and an engine pin per app. Add =parent_instance_id= and =member_role= to report instances.
+Add the member table and the composite report types: a row links a composite definition to a member definition with a role, a mode and a maximum age. The member names no engine: a member's engine is its own definition's pin. Add =parent_instance_id= and =member_role= to report instances.
 
 * Status
 
@@ -36,8 +36,10 @@ Add the member table and the composite report types: a row links a composite def
 * Acceptance
 
 - A temporal member table exists with its domain type, repository, service, protocol and shell commands, scaffolded by codegen.
-- A composite definition refuses itself as a member and refuses a cycle.
-- A report type names the group type =composite.diff=, with its registered workflow.
+- A composite definition refuses itself as a member and refuses a cycle, with a sentence that names the cycle.
+- A definition that a current composite names as a member cannot be retired; the refusal names the composite.
+- A composite whose output is a comparison is refused as a member.
+- The report type table holds the group type =diff=, whose workflow type is the composite workflow, with the roles it requires and its output.
 - =ores_reporting_report_instances_tbl= carries =parent_instance_id= and =member_role=.
 
 * Plan

@@ -18,6 +18,7 @@
 #include "ores.ore.core/domain/calendar_names.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <optional>
+#include <string>
 #include <string_view>
 
 constexpr const char* calendar_name_tags = "[calendar_names]";
@@ -25,6 +26,9 @@ constexpr const char* calendar_name_tags = "[calendar_names]";
 namespace {
 
 using ores::ore::domain::ore_calendar_name;
+using ores::ore::domain::platform_calendar_code;
+using ores::ore::domain::to_ore_calendar;
+using ores::ore::domain::to_platform_calendar;
 
 }
 
@@ -75,4 +79,67 @@ TEST_CASE("a name that is not a platform code gives nothing", calendar_name_tags
     CHECK(ore_calendar_name("UK settlement") == std::nullopt);
     CHECK(ore_calendar_name("ZAR") == std::nullopt);
     CHECK(ore_calendar_name("") == std::nullopt);
+}
+
+TEST_CASE("every ORE name of a platform calendar gives its code", calendar_name_tags) {
+    CHECK(platform_calendar_code("US") == "UnitedStates.Settlement");
+    CHECK(platform_calendar_code("US settlement") == "UnitedStates.Settlement");
+    CHECK(platform_calendar_code("ZAR") == "SouthAfrica");
+    CHECK(platform_calendar_code("South Africa") == "SouthAfrica");
+    CHECK(platform_calendar_code("London stock exchange") == "UnitedKingdom.Exchange");
+    CHECK(platform_calendar_code("NullCalendar") == "NullCalendar");
+}
+
+TEST_CASE("a name of no platform calendar gives no code", calendar_name_tags) {
+    CHECK(platform_calendar_code("Telbor") == std::nullopt);
+    CHECK(platform_calendar_code("US,UK") == std::nullopt);
+    CHECK(platform_calendar_code("UnitedKingdom.Settlement") == std::nullopt);
+    CHECK(platform_calendar_code("") == std::nullopt);
+}
+
+TEST_CASE("a platform calendar expression is written in ORE's names, member by member",
+          calendar_name_tags) {
+    CHECK(to_ore_calendar("SouthAfrica") == "ZAR");
+    CHECK(to_ore_calendar("UnitedStates.Settlement,UnitedKingdom.Settlement") == "USD,GBP");
+    CHECK(to_ore_calendar("TARGET, Japan") == "TARGET,Japan");
+}
+
+TEST_CASE("a platform calendar ORE reads no name for is refused, naming it", calendar_name_tags) {
+    const auto r = to_ore_calendar("TARGET,France");
+    REQUIRE_FALSE(r);
+    CHECK(r.error().find("'France'") != std::string::npos);
+}
+
+TEST_CASE("an ORE calendar is read as platform codes in every form ORE writes",
+          calendar_name_tags) {
+    CHECK(to_platform_calendar("ZAR") == "SouthAfrica");
+    CHECK(to_platform_calendar("US,UK") == "UnitedStates.Settlement,UnitedKingdom.Settlement");
+    CHECK(to_platform_calendar("ZUB, UK") == "Switzerland,UnitedKingdom.Settlement");
+    CHECK(to_platform_calendar("JoinHolidays(London stock exchange, TARGET)") ==
+          "UnitedKingdom.Exchange,TARGET");
+    CHECK(to_platform_calendar("JoinBusinessDays(US,UK)") ==
+          "UnitedStates.Settlement,UnitedKingdom.Settlement");
+}
+
+TEST_CASE("an ORE calendar that stands for no platform calendar is refused, naming it",
+          calendar_name_tags) {
+    const auto r = to_platform_calendar("US,Telbor");
+    REQUIRE_FALSE(r);
+    CHECK(r.error().find("'Telbor'") != std::string::npos);
+}
+
+TEST_CASE("an ORE alias is written back as the calendar's chosen name", calendar_name_tags) {
+    const auto code = to_platform_calendar("US settlement");
+    REQUIRE(code);
+    CHECK(to_ore_calendar(*code) == "USD");
+}
+
+TEST_CASE("an ORE calendar read in and written out names the same calendars", calendar_name_tags) {
+    for (const std::string_view ore : {"ZAR", "US,UK", "TARGET", "JP,UK"}) {
+        const auto code = to_platform_calendar(ore);
+        REQUIRE(code);
+        const auto back = to_ore_calendar(*code);
+        REQUIRE(back);
+        CHECK(to_platform_calendar(*back) == code);
+    }
 }

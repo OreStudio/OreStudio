@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "domain/bond_instrument_projection.cpp"
+    "domain/calendar_names.cpp"
     "domain/commodity_instrument_projection.cpp"
     "domain/composite_instrument_projection.cpp"
     "domain/conventions_diff.cpp"

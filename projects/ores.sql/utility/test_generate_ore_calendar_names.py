@@ -106,13 +106,27 @@ class GapTests(unittest.TestCase):
                             {"Israel.Settlement": "none"})
 
 
+class PlatformCodeTests(unittest.TestCase):
+
+    def test_every_name_of_one_calendar_resolves_to_its_code(self):
+        found = generator.platform_codes(
+            [entry("ZAR", "SouthAfrica"), entry("South Africa", "SouthAfrica", source="x.hpp"),
+             entry("US,UK", "UnitedStates.Settlement,UnitedKingdom.Settlement"),
+             entry("AED", None), entry("ZZZ", "Mars")],
+            {"SouthAfrica", "UnitedStates.Settlement", "UnitedKingdom.Settlement"})
+        self.assertEqual(found, [("South Africa", "SouthAfrica"), ("ZAR", "SouthAfrica")])
+
+
 class CommittedDataTests(unittest.TestCase):
+
+    def test_the_null_calendar_is_a_platform_code(self):
+        self.assertIn("NullCalendar", generator.platform_calendar_codes())
 
     def test_every_output_name_comes_from_the_parsers_map(self):
         entries = json.loads(generator.RESOLUTIONS.read_text())["names"]
         read = {e["name"] for e in entries if e.get("source", "").startswith(generator.PARSER)}
         rows = generator.table(
-            generator.seeded(generator.CALENDAR_SEED, generator.SEEDED_CODE, "calendar code"),
+            generator.platform_calendar_codes(),
             set(generator.seeded(generator.CURRENCY_SEED, generator.SEEDED_CURRENCY, "currency")),
             generator.parser_names(entries))
         self.assertTrue(rows)

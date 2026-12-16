@@ -127,6 +127,7 @@ public:
     std::optional<domain::tenor_basis_two_swap_convention>
     read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
 
+
     /**
      * @brief Whether a list of two-tenor basis swap conventions can be ordered by a field.
      *

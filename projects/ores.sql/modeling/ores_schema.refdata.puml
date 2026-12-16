@@ -163,7 +163,7 @@ package "refdata" #FFF3E0 {
         * spot_lag : integer
         * fixed_tenor : text
         * fixed_day_count_fraction : text
-          fixed_calendar : text
+          fixed_calendar : text <<FK>>
           fixed_convention : text
           fixed_payment_convention : text
           fixed_frequency : text
@@ -271,10 +271,10 @@ package "refdata" #FFF3E0 {
         * version : integer
         * index : text
         * bma_index : text
-          bma_payment_calendar : text
+          bma_payment_calendar : text <<FK>>
           bma_payment_convention : text
           bma_payment_lag : integer
-          index_payment_calendar : text
+          index_payment_calendar : text <<FK>>
           index_payment_convention : text
           index_payment_lag : integer
           index_settlement_days : integer
@@ -1279,7 +1279,7 @@ package "refdata" #FFF3E0 {
         --
         * version : integer
         * settlement_days : integer
-        * calendar : text
+        * calendar : text <<FK>>
         * frequency : text
         * payment_convention : text
         * rule : text
@@ -1384,7 +1384,7 @@ package "refdata" #FFF3E0 {
         * spot_days : text
         * swap_tenor : text
         * fixing_days : integer
-        * calendar : text
+        * calendar : text <<FK>>
         * day_count_fraction : text
         * roll_convention : text
           oresmd_uri : text
@@ -1638,7 +1638,7 @@ package "refdata" #FFF3E0 {
         * version : integer
           spot_days : integer
           points_factor : double
-          advance_calendar : text
+          advance_calendar : text <<FK>>
           spot_relative : boolean
           delivery_location : text
           business_day_convention : text
@@ -4696,7 +4696,7 @@ package "refdata" #FFF3E0 {
         * version : integer
         * index_based : boolean
           index : text
-          calendar : text
+          calendar : text <<FK>>
           convention : text
           end_of_month : boolean
           day_count_fraction : text
@@ -5169,7 +5169,7 @@ package "refdata" #FFF3E0 {
         * index : text
           date_generation_rule : text
           netting_type : text
-          calendar : text
+          calendar : text <<FK>>
           overnight_index_tenor : text
           oresmd_uri : text
         * modified_by : text
@@ -5700,14 +5700,14 @@ package "refdata" #FFF3E0 {
         * party_id : uuid <<PK, FK>>
         --
         * version : integer
-        * fix_calendar : text
+        * fix_calendar : text <<FK>>
         * fix_convention : text
         * day_count_fraction : text
         * index : text
         * interpolated : boolean
         * observation_lag : text
         * adjust_inflation_observation_dates : boolean
-        * inflation_calendar : text
+        * inflation_calendar : text <<FK>>
         * inflation_convention : text
           publication_roll : text
           start_delay : text
@@ -6367,14 +6367,14 @@ package "refdata" #FFF3E0 {
         * spot_lag : integer
         * index : text
         * fixed_day_count_fraction : text
-          fixed_calendar : text
+          fixed_calendar : text <<FK>>
           payment_lag : integer
           end_of_month : boolean
           fixed_frequency : text
           fixed_convention : text
           fixed_payment_convention : text
           rule : text
-          payment_calendar : text
+          payment_calendar : text <<FK>>
           rate_cutoff : integer
           oresmd_uri : text
         * modified_by : text
@@ -6401,7 +6401,7 @@ package "refdata" #FFF3E0 {
         * id : text <<PK>>
         --
         * version : integer
-        * fixing_calendar : text
+        * fixing_calendar : text <<FK>>
         * day_count_fraction : text
         * settlement_days : integer
           oresmd_uri : text
@@ -7546,7 +7546,7 @@ package "refdata" #FFF3E0 {
         --
         * version : integer
         * conventions : text
-          fixing_calendar : text
+          fixing_calendar : text <<FK>>
           oresmd_uri : text
         * modified_by : text
         * performed_by : text
@@ -7816,7 +7816,7 @@ package "refdata" #FFF3E0 {
         * party_id : uuid <<PK, FK>>
         --
         * version : integer
-        * calendar : text
+        * calendar : text <<FK>>
         * long_fixed_frequency : text
         * long_fixed_convention : text
         * long_fixed_day_count_fraction : text
@@ -8271,9 +8271,9 @@ package "refdata" #FFF3E0 {
         * day_count_fraction : text
           compounding : text
           compounding_frequency : text
-          tenor_calendar : text
+          tenor_calendar : text <<FK>>
           spot_lag : integer
-          spot_calendar : text
+          spot_calendar : text <<FK>>
           roll_convention : text
           end_of_month : boolean
           oresmd_uri : text
@@ -8345,7 +8345,9 @@ package "refdata" #FFF3E0 {
 '
 ' ==================== Relationships ====================
 '
+ores_refdata_calendars_tbl ||--o{ ores_refdata_average_ois_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_base_correlation_configs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_bma_basis_swap_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_bond_future_volatility_configs_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
 ores_refdata_business_units_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
@@ -8364,13 +8366,16 @@ ores_refdata_calendars_tbl ||--o{ ores_refdata_calendar_exceptions_tbl : "has"
 ores_refdata_calendars_tbl ||--o{ ores_refdata_calendar_rules_tbl : "has"
 ores_refdata_cap_floor_volatility_configs_tbl ||--o{ ores_refdata_cap_floor_proxy_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_cap_floor_volatility_configs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cds_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_cds_volatility_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_cds_volatility_terms_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_cms_spread_option_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_bases_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_cross_currencies_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_directs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_commodity_curve_interpolations_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_commodity_forward_conventions_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_averaging_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_contract_terms_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_commodity_future_expiry_anchors_tbl : "has"
@@ -8444,10 +8449,12 @@ ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_default_curve_configurati
 ores_refdata_default_curve_configurations_tbl ||--o{ ores_refdata_default_curve_market_terms_tbl : "has"
 ores_refdata_default_curve_configurations_tbl ||--o{ ores_refdata_default_curve_transition_matrices_tbl : "has"
 ores_refdata_default_curve_configurations_tbl ||--o{ ores_refdata_default_curve_yield_reinterpretations_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_deposit_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_equity_curve_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_equity_volatility_configs_tbl : "has"
 ores_refdata_fixing_source_kinds_tbl ||--o{ ores_refdata_fixing_sources_tbl : "has"
 ores_refdata_fixing_source_statuses_tbl ||--o{ ores_refdata_fixing_sources_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_future_conventions_tbl : "has"
 ores_refdata_fx_vol_surface_pillars_tbl ||--o{ ores_refdata_fx_vol_surface_pillar_sources_tbl : "has"
 ores_refdata_fx_vol_surface_blueprints_tbl ||--o{ ores_refdata_fx_vol_surface_pillars_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_fx_volatility_configs_tbl : "has"
@@ -8457,6 +8464,7 @@ ores_refdata_inflation_cap_floor_volatility_configs_tbl ||--o{ ores_refdata_infl
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_inflation_curve_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_inflation_seasonalities_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_inflation_seasonality_factors_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_inflation_swap_conventions_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_intraday_power_curve_configs_tbl : "has"
 ores_refdata_ir_curve_bootstrap_configs_tbl ||--o{ ores_refdata_ir_curve_bootstrap_pillars_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_netting_agreements_tbl : "has"
@@ -8467,6 +8475,8 @@ ores_refdata_netting_agreements_tbl ||--o{ ores_refdata_netting_sets_tbl : "has"
 ores_refdata_credit_limits_tbl ||--o{ ores_refdata_netting_sets_tbl : "has"
 ores_refdata_counterparties_tbl ||--o{ ores_refdata_netting_sets_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_netting_sets_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_ois_conventions_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_overnight_index_conventions_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_contact_informations_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_identifiers_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_product_types_tbl : "has"
@@ -8480,16 +8490,19 @@ ores_refdata_business_units_tbl ||--o{ ores_refdata_portfolios_tbl : "has"
 ores_refdata_sandboxes_tbl ||--o{ ores_refdata_portfolios_tbl : "has"
 ores_refdata_sandboxes_tbl ||--o{ ores_refdata_sandbox_members_tbl : "has"
 ores_refdata_portfolios_tbl ||--o{ ores_refdata_sandboxes_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_swap_index_conventions_tbl : "has"
 ores_refdata_swaption_volatility_configs_tbl ||--o{ ores_refdata_swaption_proxy_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_swaption_volatility_configs_tbl : "has"
 ores_refdata_swaption_volatility_configs_tbl ||--o{ ores_refdata_swaption_volatility_smiles_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_tenor_basis_swap_long_shorts_tbl : "has"
 ores_refdata_conventions_tbl ||--o{ ores_refdata_tenor_basis_swap_pay_receives_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_tenor_basis_two_swap_conventions_tbl : "has"
 ores_refdata_tenor_schedules_tbl ||--o{ ores_refdata_tenor_convention_resolutions_tbl : "has"
 ores_refdata_calendars_tbl ||--o{ ores_refdata_tenor_schedules_tbl : "has"
 ores_refdata_diary_entry_types_tbl ||--o{ ores_refdata_tenor_schedules_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_yield_curve_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_yield_volatility_configs_tbl : "has"
+ores_refdata_calendars_tbl ||--o{ ores_refdata_zero_conventions_tbl : "has"
 
 ' Local Variables:
 ' compile-command: "java -Djava.awt.headless=true -DPLANTUML_LIMIT_SIZE=131072 -jar /usr/share/plantuml/plantuml.jar ores_schema.refdata.puml"

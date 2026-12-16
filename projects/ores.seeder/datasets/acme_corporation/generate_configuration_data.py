@@ -24,6 +24,7 @@ Usage:
 import importlib.util
 import json
 import os
+import re
 import uuid
 
 import generate_party_data as parties
@@ -324,6 +325,23 @@ OVERNIGHT = {
     "INR": ("INR-MIBOROIS", "INR-OIS"),
 }
 
+def load_ibor_projection_curves():
+    """The IBOR projection curves of the overnight family, as (name, currency) in the order the
+    system refdata states them. Each party bootstraps and publishes every one of them, discounted
+    on its currency's overnight curve, and the curve is named after the index it projects."""
+    path = os.path.join(SCRIPT_DIR, "..", "..", "..", "ores.sql", "populate", "refdata",
+                        "refdata_ir_curve_bootstrap_ibor_configs_populate.sql")
+    with open(path) as handle:
+        text = handle.read()
+    found = re.findall(r"'([A-Z]{3}-[A-Z]+-\d+[DWMY])', '([A-Z]{3})', '\d+[DWMY]',\s*"
+                       r"'PROJECTION',\s*'OIS'", text)
+    if not found:
+        raise ValueError(f"No IBOR projection curve found in {path}")
+    return found
+
+
+IBOR_PROJECTION_CURVES = load_ibor_projection_curves()
+
 # The holding company holds Group Treasury, whose intercompany loans and hedges
 # are in the currencies of its subsidiaries. A trading entity builds a curve for
 # each of its currencies that has an overnight convention.
@@ -606,8 +624,12 @@ def todays_market():
         currencies = MARKET_CURRENCIES[company]
         collection(0, "DiscountingCurves", "ois",
                    [(c, f"Yield/{c}/{c}1D") for c in currencies])
+        # An IBOR index projects on the curve the party publishes for it, so a cap surface
+        # quoted on the index finds it whichever trades a run holds.
         collection(1, "IndexForwardingCurves", "default",
-                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies])
+                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies]
+                   + [(name, f"Yield/{c}/{name}") for name, c in IBOR_PROJECTION_CURVES
+                      if c in currencies])
         collection(2, "FxSpots", "default",
                    [(f"{b}{q}", f"FX/{b}/{q}") for b, q in fx_pairs(company)])
         collection(3, "FxVolatilities", "default",

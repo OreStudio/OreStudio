@@ -144,11 +144,18 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-| 1 | =regenerate_all= now stops on a failed write instead of logging it and going on to the next calendar | =calendar_materialisation_service.cpp= | Accept | A write set is one statement, so a failure refuses every calendar in it; a calendar that does not exist or whose base chain does not end is still logged and skipped. |
+| 1 | =regenerate_all= now stops on a failed write instead of logging it and going on to the next calendar | =calendar_materialisation_service.cpp= | Accept | A write set is one statement, so a failure refuses every calendar in it; a calendar that does not exist or whose base chain does not end is still logged and skipped. Reversed in the PR review, row 6. |
 | 2 | A batch write of a calendar date equal to the current row no longer makes a new version | =service_calendar_materialisation_service_tests.cpp= | Accept | The set-based write contract skips an unchanged row. The test now changes the live day, so it still proves the batch matches a live day by its date. |
 | 3 | The GiST exclusion is about three quarters of each write set | =refdata_calendar_date_create.sql= | Defer | 11.5 s per 94,605 rows with it, 3.1 s without. Dropping it needs a model knob and a decision on the history guarantee, so it is raised with the user rather than made here. |
 | 4 | =sscanf= is deprecated under MSVC | =calendar_date_span_repository.cpp= | Accept | Parsed with =std::from_chars=. |
 | 5 | The web catalogues still translate the words of the removed system curves step | =locales/*.ts= | Accept | Left by PR 5680; the codegen suite refused them. |
+| 6 | PR review: a refused write set loses every calendar in it under =regenerate_all= | =calendar_materialisation_service.cpp= | Accept | When =stop_on_error= is false, a refused set is written again one calendar at a time, and only the calendars the store refuses are logged and skipped. |
+| 7 | PR review: one calendar can exceed the bound of the write function | =calendar_materialisation_service.cpp= | Accept | A calendar's rows now span write sets, each at most =batch_rows=. |
+| 8 | PR review: progress comes once per 100,000-row write, which can outlast the 60 s extension | =calendar_materialisation_service.cpp= | Accept | A set now holds at most 20,000 rows, about one calendar, so a report comes about once per calendar. |
+| 9 | PR review: a calendar whose days have gaps takes the slow read with no trace | =calendar_materialisation_service.cpp= | Accept | Logged at debug. |
+| 10 | PR review: the count is parsed with =std::stoull=, the dates with =std::from_chars= | =calendar_date_span_repository.cpp= | Accept | The count is parsed with =std::from_chars= too, with the same error. |
+| 11 | PR review: =p_performed_by= and =p_closed_by= of the write function are unused | =junction_create= template | Accept | The function takes an array for each column the repository binds; the template comment now says it stamps these two itself, as the trigger does. |
+| 12 | PR review: no test covers the batching of =build= | =service_calendar_materialisation_service_tests.cpp= | Accept | A new test holds two days with a gap between them and proves the build writes only the rest and keeps the held days at version 1. |
 
 * Result
 

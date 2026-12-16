@@ -62,6 +62,39 @@ struct published_curve {
 ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_view market_data);
 
 /**
+ * @brief An object a run's market configuration names, and what the
+ * configuration lacks for ORE to build it.
+ */
+struct configuration_gap {
+    /**
+     * @brief The object, such as =CapFloorVolatility USD-LIBOR-6M=.
+     */
+    std::string object;
+
+    /**
+     * @brief What the configuration lacks, such as the forwarding entry of
+     * =USD-LIBOR-6M=.
+     */
+    std::string missing;
+
+    bool operator==(const configuration_gap&) const = default;
+};
+
+/**
+ * @brief The gaps in the default configuration of a run's today's market.
+ *
+ * ORE builds only the objects an analytic asks for, so a gap one run never
+ * meets fails another that holds other trades or builds the whole market. The
+ * default configuration is closed when each cap surface keyed by an index
+ * finds that index's forwarding entry, and each =Yield/CCY/ID= curve an index
+ * forwarding, yield curve or discounting entry targets is a yield curve of the
+ * curve configuration. A cap surface keyed by its currency names no index and
+ * is not checked. A package without a today's market or a curve configuration
+ * has no configuration to check and reports no gap.
+ */
+ORES_ORE_CORE_EXPORT std::vector<configuration_gap> configuration_gaps(const input_files& files);
+
+/**
  * @brief The input files, with each published curve the today's market
  * forwards an index onto or names as a yield curve built in the curve
  * configuration, and each term rate the portfolio names forwarded on its

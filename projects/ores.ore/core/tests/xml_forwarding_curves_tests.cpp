@@ -171,8 +171,7 @@ TEST_CASE("a_published_curve_the_todays_market_forwards_is_built", forwarding_cu
     CHECK(forwarded(out) == std::vector<std::string>{"GBP-SONIA=Yield/GBP/GBP1D",
                                                      "GBP-LIBOR-3M=Yield/GBP/GBP-LIBOR-3M"});
     CHECK(curve_ids(out) == std::vector<std::string>{"GBP-LIBOR-3M"});
-    CHECK(out.at("curveconfig.xml").find("DISCOUNT/RATE/GBP/GBP-LIBOR-3M/2Y") !=
-          std::string::npos);
+    CHECK(out.at("curveconfig.xml").find("DISCOUNT/RATE/GBP/GBP-LIBOR-3M/2Y") != std::string::npos);
 
     SECTION("a portfolio that names the index adds no second entry or curve") {
         const auto named = ores::ore::xml::name_forwarding_curves(

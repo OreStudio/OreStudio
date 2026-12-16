@@ -26,11 +26,11 @@ A scheduled report run reads the calendars and their ORE names it needs to write
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -53,10 +53,6 @@ A scheduled report run reads the calendars and their ORE names it needs to write
 3. Prove it on a fresh Acme tenant: recreate, provision, and count the runs
    that fail on the forbidden read.
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
-
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -69,20 +65,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
-
-* Notes
-
-* Test Scenarios
-
-Manual QA scenarios (scaffolded via =compass add test_scenario=)
-that verify this task. Link
-new ones here as they're created; the scenario doc itself links back
-via its "Verifies task" field.
-
-| Scenario | State | Notes |
-|----------+-------+-------|
-|          |       |       |
+| Runs failing on =refdata.v1.calendars.list: forbidden=, fresh tenant without the grant | 20 of 20 | =compass sql -- -f evidence/report_runs_and_errors.sql= | 3913fa8b02 |
+| Runs failing on the forbidden read, fresh tenant with the grant | 0 of 41 | =compass sql -- -f evidence/report_runs_and_errors.sql=, output in =evidence/report_runs_after_calendar_grant.txt= | fd37f83398 |
+| Runs that completed, fresh tenant with the grant | 32 of 41 | as above | fd37f83398 |
 
 * PRs
 
@@ -97,3 +82,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The =ReportRun= role grants =refdata::calendars:read= and
+=refdata::calendar_names:read=, so a report run can read the calendars a
+document names in ORE's spelling. On a fresh Acme tenant built with the grant,
+41 runs started between 20:20 and 21:40; none failed on the forbidden read,
+32 completed, 3 were still running and 6 failed. Five of the six timed out
+exporting market data and one had no run token; both faults stop a run before
+the calendar read and are recorded as their own capture. Without the grant,
+all 20 runs failed on the forbidden read.

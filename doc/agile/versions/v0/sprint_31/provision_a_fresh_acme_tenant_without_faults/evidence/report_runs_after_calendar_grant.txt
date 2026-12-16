@@ -1,0 +1,26 @@
+              now              
+-------------------------------
+ 2026-12-16 21:41:09.524083+00
+
+                  report                   |   state   | runs |  first   |   last   
+-------------------------------------------+-----------+------+----------+----------
+ Bump and Reprice Surface Vega Ladder 2026 | completed |    4 | 21:00:00 | 21:00:00
+ Headline Position 2026                    | completed |   18 | 20:20:00 | 21:30:00
+ Headline Position 2026                    | failed    |    6 | 20:50:04 | 21:20:31
+ Headline Position 2026                    | running   |    3 | 21:40:00 | 21:40:00
+ Spot Ladder 2026                          | completed |    3 | 21:28:51 | 21:29:01
+ Trades Since Last In 2026                 | completed |    3 | 21:29:01 | 21:29:02
+ Triple Vol Spot Ladder 2026               | completed |    1 | 21:00:00 | 21:00:00
+
+                                                                        message                                                                         | runs | rows_ 
+--------------------------------------------------------------------------------------------------------------------------------------------------------+------+-------
+ Boost assertion failed: px != 0                                                                                                                        |    7 |    14
+ did not find object 'BondOptionVols-HKD' of type yield volatility curve under configuration 'default' or 'default'                                     |    7 |     7
+ did not find object of type yield curve / ibor index under configuration 'default' or 'default' in YieldCurves                                         |    7 |     7
+ export_market_data_to_storage failed: Exception calling marketdata.v1.ops.export_market_data_to_storage after 30000 ms: NATS request timed out: no rep |    1 |     1
+ export_market_data_to_storage failed: Exception calling marketdata.v1.ops.export_market_data_to_storage after 30002 ms: NATS request timed out: no rep |    1 |     1
+ export_market_data_to_storage failed: Exception calling marketdata.v1.ops.export_market_data_to_storage after 30015 ms: NATS request timed out: no rep |    1 |     1
+ export_market_data_to_storage failed: Exception calling marketdata.v1.ops.export_market_data_to_storage after 30035 ms: NATS request timed out: no rep |    1 |     1
+ export_market_data_to_storage failed: Exception calling marketdata.v1.ops.export_market_data_to_storage after 30089 ms: NATS request timed out: no rep |    1 |     1
+ export_trades_to_storage failed: No run token is available for this run.                                                                               |    1 |     1
+

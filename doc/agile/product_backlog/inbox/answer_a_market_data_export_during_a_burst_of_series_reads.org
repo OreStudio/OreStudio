@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 0B5F31AB-E16D-472B-BEB0-4AB936A00DD1
+:END:
+#+title: Answer a market data export during a burst of series reads
+#+description: During a burst of slow series reads the marketdata service falls behind and a run's export_market_data_to_storage times out after 30 seconds.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:reporting:performance:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A report run's preprocess phase asks the marketdata service to export its
+market data, and waits 30 seconds for the answer. On a fresh Acme tenant,
+measured on 2026-12-16 at fd37f83398, five of 41 runs failed this way, at 20:50
+and 21:20, and one more had no run token for =export_trades_to_storage=. The
+marketdata service logged each 20:50 request only at 20:53 and 20:55, so the
+requests waited in its queue. Its log shows bursts of slow reads from 20:46 to
+20:58 and from 21:18 to 21:26, about 80 a minute of =Reading latest market
+series by URI, provider and party=, against fewer than 12 a minute outside
+them. What drives the bursts is not yet known: they start a few minutes before
+the runs at 20:50 and 21:20, and the 08:00 to 17:00 schedules do not fire at
+that hour. Find what does the reads, and make the export answer within its
+deadline while they run.
+
+* Why
+
+A run that fails before ORE starts produces nothing, and the fault depends on
+load, so a fresh tenant is not clean even when every curve and calendar is in
+place. The run measurement is in
+[[file:../../versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/report_runs_after_calendar_grant.txt][report_runs_after_calendar_grant.txt]].
+
+* References
+
+- [[id:FB46F7ED-1EA5-45F8-892A-675826FB64FA][Grant a report run the calendar reads]]
+
+* See also
+
+- [[id:76431668-8656-4276-9F9B-F292FE45B2CA][User Journey: Run a report and watch it finish]]

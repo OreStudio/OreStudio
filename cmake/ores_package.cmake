@@ -38,32 +38,21 @@
 set(ORES_PACKAGE_INSTALL_CMAKEDIR lib/cmake/OreStudio)
 
 # One entry per third-party package an exported target may link, as
-# <key>=<find_dependency arguments>. The key is the namespace of a target such
+# <key>=<find_dependency arguments>, and no other: configure fails on a link
+# the table does not name and on an entry no link uses. The key is the namespace of a target such
 # as OpenSSL::SSL, or the whole name of a link with no namespace, such as
 # msgpack-c. Boost is not here: its components come from the targets
 # themselves.
 set(ores_package_dependencies
-    "OpenSSL=OpenSSL"
-    "Threads=Threads"
-    "magic_enum=magic_enum CONFIG"
-    "reflectcpp=reflectcpp CONFIG"
-    "jwt-cpp=jwt-cpp CONFIG"
-    "sqlgen=sqlgen CONFIG"
-    "faker-cxx=faker-cxx CONFIG"
-    "libfort=libfort CONFIG"
-    "pugixml=pugixml CONFIG"
-    "cnats=cnats CONFIG"
-    "yyjson=yyjson CONFIG"
-    "croncpp=croncpp CONFIG"
     "Eigen3=Eigen3 CONFIG"
-    "immer=Immer CONFIG"
-    "msgpack-cxx=msgpack-cxx CONFIG"
-    "unofficial=unofficial-sqlite3 CONFIG"
     "LibArchive=LibArchive"
+    "OpenSSL=OpenSSL"
     "PostgreSQL=PostgreSQL"
-    "Catch2=Catch2 CONFIG"
     "cli=cli CONFIG"
-    "msgpack-c=msgpack-c CONFIG")
+    "cnats=cnats CONFIG"
+    "magic_enum=magic_enum CONFIG"
+    "msgpack-c=msgpack-c CONFIG"
+    "yyjson=yyjson CONFIG")
 
 function(_ores_package_collect_targets directory out_var)
     get_property(targets DIRECTORY ${directory} PROPERTY BUILDSYSTEM_TARGETS)
@@ -154,6 +143,19 @@ function(ores_package_export)
     list(SORT boost_components)
     list(REMOVE_DUPLICATES dependency_keys)
     list(SORT dependency_keys)
+
+    # An entry no exported target links is a package the libraries no longer
+    # use publicly, or no longer use at all, and the config would find it for
+    # nothing.
+    foreach(entry IN LISTS ores_package_dependencies)
+        string(REGEX REPLACE "=.*$" "" key "${entry}")
+        if(NOT key IN_LIST dependency_keys)
+            message(FATAL_ERROR
+                "ores_package: no exported target links '${key}'. Remove its "
+                "entry from ores_package_dependencies in "
+                "${CMAKE_CURRENT_FUNCTION_LIST_FILE}.")
+        endif()
+    endforeach()
 
     set(find_dependencies "")
     foreach(key IN LISTS dependency_keys)

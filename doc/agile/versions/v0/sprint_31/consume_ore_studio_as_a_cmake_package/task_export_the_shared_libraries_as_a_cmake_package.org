@@ -108,6 +108,7 @@ Verified on the =linux-clang-release-ninja= build:
 Gotchas for the next reader:
 
 - A third-party imported target found in a subdirectory is not visible at the root, so the walk names a package by the link's namespace, or by its whole name when it has none (=msgpack-c=). The first consumer run failed to link on =-lmsgpack-c= before that was handled.
-- Headers a library includes without linking the package, such as reflectcpp's and jwt-cpp's, reach a consumer only through its own vcpkg include directory, as they reach ORE Studio's targets. The consumer's vcpkg manifest must install them.
+- Header-only packages a library includes without linking them, immer and Catch2, reach a consumer only through its own vcpkg include directory, as they reach ORE Studio's targets. The consumer's vcpkg manifest must install them.
+- The dependency table started as a copy of the packages Hedgr's find module named, which still listed reflectcpp and sqlgen after ORE Studio dropped them. Configure now also fails on a table entry no exported target links, so a dropped package cannot stay listed.
 - The unit test suites were not run: the change touches interface include properties and the install RPATH, neither of which a build-tree test exercises. The full build is the evidence.
 - The existing CPack TGZ and DEB group all components into one, so they also carry the =devel= files; =package_devel= is the archive with the =devel= component alone.

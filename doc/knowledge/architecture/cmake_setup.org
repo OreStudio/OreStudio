@@ -147,10 +147,11 @@ The =devel= install component holds the package:
 =OreStudioConfig.cmake= calls =find_dependency= for each third-party package
 the exported targets link. The module generates that list from the links. A
 link to a package the module's =ores_package_dependencies= table does not name
-fails configure, so the config file cannot drift from the libraries. Headers
-that a library includes without a link, such as reflectcpp's, reach a consumer
-through its own vcpkg include directory, as they reach ORE Studio's own
-targets.
+fails configure. A table entry that no link uses also fails configure. The
+config file therefore cannot drift from the libraries in either direction.
+Header-only packages that a library includes without a link, immer and
+Catch2 today, reach a consumer through its own vcpkg include directory, as
+they reach ORE Studio's own targets.
 
 The install RPATH is relative (=$ORIGIN= on Linux, =@loader_path= on macOS),
 so an installed tree works wherever it is unpacked.

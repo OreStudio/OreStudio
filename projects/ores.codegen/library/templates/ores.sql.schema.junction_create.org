@@ -345,7 +345,9 @@ with check (
     not repeat the work row by row; the role is set for the call alone. Its
     owner skips row-level security, so the function states the policy's tenant
     check itself. Junctions carry no notify trigger, so the set is not
-    announced. }}
+    announced. It takes an array for each column the repository binds, so
+    p_performed_by and p_closed_by arrive unused: the function stamps those
+    two itself, as the trigger does. }}
 create or replace function {{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn(
     p_{{junction.left.column}} {{junction.left.type}}[],
 {{#junction.has_tenant_id}}

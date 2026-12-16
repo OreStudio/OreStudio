@@ -26,11 +26,11 @@ A gap in a party's market configuration is found by the platform, not by ORE in 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -40,9 +40,22 @@ A gap in a party's market configuration is found by the platform, not by ORE in 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Name the gap as data: =configuration_gap= holds the object that cannot
+   build and what the configuration lacks for it, so a test compares gaps by
+   value and the run assembly logs them as they are.
+2. =configuration_gaps= in =ores.ore= reads the default configuration's
+   collections, defaulting an unset id to =default= as ORE does. It reports a
+   cap surface keyed by an index with no forwarding entry, and an index
+   forwarding, yield curve or discounting entry whose =Yield/CCY/ID= curve the
+   curve configuration does not build. A cap surface keyed by currency names no
+   index and is not checked.
+3. The run assembly calls it on the assembled package, after the published
+   curves are built, and logs each gap as a warning. It does not refuse the
+   package: a gap fails only the runs that build the object, and refusing every
+   run would turn one missing cap surface into a failed npv run.
+4. Prove the Acme acceptance with a driver that assembles a saved run package
+   the way the run assembly does and prints the gaps, before and after the
+   stored entries are applied.
 
 * Measurements
 
@@ -56,7 +69,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Gaps in the saved UK package (31f04e81) as saved | 1: CapFloorVolatility USD-LIBOR-6M lacks its forwarding entry; ORE's eager build failed on the same index | =evidence/report_configuration_gaps.cpp= | 7a686371c1 |
+| Gaps in the saved US package (1d204a63) as saved | 1: CapFloorVolatility GBP-LIBOR-3M lacks its forwarding entry; ORE's eager build failed on the same index | =evidence/report_configuration_gaps.cpp= | 7a686371c1 |
+| Gaps in both packages with the inference stripped and the stored entries applied | 0 | =strip_inferred_entries.py=, =apply_stored_ibor_entries.py=, =apply_stored_reference_curves.py=, then the driver | 7a686371c1 |
+| ores.ore.core and ores.ore.service suites | pass | =ctest -R 'ores.ore.(core\|service)'= | 7a686371c1 |
+| Mutations: no cap check and no curve check | the gap test case fails | rebuild with both mutations, run ores.ore.core.tests | 7a686371c1 |
 
 * Notes
 
@@ -84,3 +101,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The run assembly reports a market configuration that is not closed. Each gap
+names the object and what the configuration lacks, such as
+=CapFloorVolatility USD-LIBOR-6M= lacking the forwarding entry of
+=USD-LIBOR-6M=, and is logged whatever trades the run holds and whatever
+analytic it runs. On the saved UK and US packages the check finds, without
+running ORE, the one gap each eager ORE build failed on. With the stored
+entries applied, the Acme configurations report no gap.

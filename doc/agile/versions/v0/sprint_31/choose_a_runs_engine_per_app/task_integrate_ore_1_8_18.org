@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :compute:ore:packaging:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/integrate-ore-1-8-18
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,13 +20,13 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Take up the =ore-packages-1.8.18.0= release of the OreStudio/Engine fork: six packages, regular and intraday for x64-linux, x64-osx and x64-windows. The Engine packaging session states when the release is published. This task runs after the engine resolution, because publishing the intraday version before it would move every run onto that build.
+Take up the Linux half of ORE 1.8.18 from the OreStudio/Engine fork: the regular and intraday x64-linux packages, which the packaging run built before its macOS and Windows jobs finished. Linux is where the grid runs, so it does not wait for the release. This task runs after the engine resolution, because publishing the intraday version before it would move every run onto that build. The macOS and Windows packages, the release notes and the tooling clean-up are in [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]].
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -35,18 +35,22 @@ Take up the =ore-packages-1.8.18.0= release of the OreStudio/Engine fork: six pa
 
 * Acceptance
 
-- The release is downloaded with =gh release download ore-packages-1.8.18.0 -R OreStudio/Engine= and every file matches =SHA256SUMS=.
-- =external/ore/packages/manifest.json= holds the six packages from their =.provenance.json= files, and the 1.8.17.0 entries stay.
-- =compute_ore_app_seed.sql= holds 1.8.18.0 and 1.8.18.0-intraday on the three platforms, each with its release note from =ore-1.8.18.0.release-note.txt= and =ore-1.8.18.0-intraday.release-note.txt=.
-- =compute publish-package= takes a =--release-note= option with a file, and each of the six packages is published with it.
-- =external/ore/tools= packaging scripts and =.github/workflows/ore-engine-windows.yml= are removed, and =packages/README.md= and =methodology.txt= point at the Engine fork's =package-ore.yml=.
-- Whether ORE Studio books or sends a swaption straddle premium is checked, because v18 builds straddles with the full premium of the whole straddle; the synthetic builder writes none, and the import path is the one left to check.
+- The two x64-linux packages, =ore-1.8.18.0-x64-linux= and =ore-1.8.18.0-intraday-x64-linux=, are vendored from the Engine run's artifacts, and each matches the sha256 of its =.provenance.json=.
+- =external/ore/packages/manifest.json= holds both from their =.provenance.json= files, and the 1.8.17.0 entries stay.
+- =compute_ore_app_seed.sql= holds 1.8.18.0 under =ORE= and 1.8.18.0-intraday under =ORE-intraday=, each with its =x64-linux= package, and both platform defaults move to 1.8.18.
+- The Acme provisioning recipe publishes both packages.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Take the two x64-linux packages, with their provenance and diff reports,
+   from the artifacts of Engine run 49770971940, and check each sha256
+   against its provenance and the packaging session's values.
+2. Vendor them in =external/ore/packages=, and add their manifest entries
+   from the provenance files.
+3. Seed 1.8.18.0 under =ORE= and 1.8.18.0-intraday under =ORE-intraday=,
+   each with its =x64-linux= package, and move both platform defaults.
+4. Publish both in the Acme provisioning recipe, and make the build's
+   vendor glob see a new package without a manual reconfigure.
 
 * Measurements
 
@@ -63,6 +67,17 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+- Linux goes first because the user asked not to wait for every platform.
+  Moving the defaults before the macOS and Windows packages exist is safe:
+  a ledger entry carries the platforms its version has packages for, and a
+  node claims only entries for its own platform (=work_ledger_repository=,
+  =$2 = ANY (q.platforms)=). A Windows node therefore never takes a 1.8.18
+  job and fails it; the job waits for a Linux node.
+- The vendor glob ran at configure time only, so a new tarball was not
+  copied until CMake reconfigured. =CONFIGURE_DEPENDS= makes the build check
+  the glob again. The glob named =arm64-osx=, for which no package is
+  built; it now names =x64-osx=.
 
 The brief came from the Engine packaging session on 2026-12-15 and was corrected the same day from eight packages to six: arm64-osx is dropped. Upstream never tagged v1.8.17.0; the fork's tag of that name was provisional, as the manifest already says. The intraday build is tagged =v1.8.18.0-intraday= on the fork.
 

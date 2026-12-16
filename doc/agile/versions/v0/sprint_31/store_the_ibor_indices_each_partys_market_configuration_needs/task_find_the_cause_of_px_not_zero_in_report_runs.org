@@ -8,7 +8,7 @@
 #+filetags: :ore:reporting:investigation:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
 #+branch: feature/find-the-cause-of-px-not-zero-in-report-runs
-#+pr:
+#+pr: 5708
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5708][#5708]] | [agile] Find the cause of px != 0 in report runs |
 
 * Review
 

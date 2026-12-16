@@ -221,6 +221,65 @@ std::vector<published_curve> published_curves(std::string_view market_data) {
     return out;
 }
 
+std::vector<configuration_gap> configuration_gaps(const input_files& files) {
+    const auto market_file = named_file(files, "marketConfigFile");
+    const auto curve_file = named_file(files, "curveConfigFile");
+    const auto market_it = files.find(market_file);
+    const auto curve_it = files.find(curve_file);
+    if (market_it == files.end() || curve_it == files.end())
+        return {};
+
+    const auto market = domain::todays_market_projection::read(market_it->second, market_file);
+    const auto curves = domain::curve_configuration_projection::read(curve_it->second, curve_file);
+    std::set<std::string> built;
+    for (const auto& y : curves.yield_curves.yield_curve)
+        built.insert(y.curve_id);
+
+    using config = generated::todays_market::configuration_type;
+    const auto configured = [&](std::string config::* member) {
+        for (const auto& c : market.configuration)
+            if (c.id == "default" && !(c.*member).empty())
+                return c.*member;
+        return std::string("default");
+    };
+    const auto collection = [](const auto& collections, const std::string& id) {
+        const auto it =
+            std::ranges::find_if(collections, [&](const auto& c) { return c.id == id; });
+        return it == collections.end() ? nullptr : &*it;
+    };
+
+    std::vector<configuration_gap> out;
+    const auto check_curve = [&](std::string object, std::string_view target) {
+        if (!target.starts_with("Yield/"))
+            return;
+        const auto id = curve_id_of(target);
+        if (!built.contains(id))
+            out.push_back({std::move(object), std::format("the yield curve {}", id)});
+    };
+
+    std::set<std::string> forwarded;
+    if (const auto* c = collection(market.index_forwarding_curves,
+                                   configured(&config::index_forwarding_curves_id)))
+        for (const auto& i : c->index) {
+            forwarded.insert(i.name);
+            check_curve(std::format("Index {}", i.name), i.value);
+        }
+    if (const auto* c = collection(market.yield_curves, configured(&config::yield_curves_id)))
+        for (const auto& y : c->yield_curve)
+            check_curve(std::format("YieldCurve {}", y.name), y.value);
+    if (const auto* c =
+            collection(market.discounting_curves, configured(&config::discounting_curves_id)))
+        for (const auto& d : c->discounting_curve)
+            check_curve(std::format("DiscountingCurve {}", d.currency), d.value);
+    if (const auto* c = collection(market.cap_floor_volatilities,
+                                   configured(&config::cap_floor_volatilities_id)))
+        for (const auto& v : c->cap_floor_volatility)
+            if (!v.key.empty() && !forwarded.contains(v.key))
+                out.push_back({std::format("CapFloorVolatility {}", v.key),
+                               std::format("the forwarding entry of {}", v.key)});
+    return out;
+}
+
 input_files name_forwarding_curves(const input_files& files,
                                    std::string_view market_data,
                                    std::string_view portfolio) {

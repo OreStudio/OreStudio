@@ -28,7 +28,7 @@ The Boost assertion px != 0, logged by 24 of 52 report runs on a fresh Acme tena
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
-| Now          | Not yet started.                       |
+| Now          | Not yet started. The cause is unknown: the assertion is logged inside ORE in 24 of 52 runs measured on 16 December 2026, and no input has yet been tied to it. |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
 | Last touched | 2026-12-16                               |

@@ -25,7 +25,7 @@ component "1. Identity\n--\nindex convention\nindex family\nfixing source" as id
 component "2. Quotes\n--\npillar instruments\nfrom the vendor source" as quotes
 component "3. Curve construction\n--\nprojection curve per family\nOIS: CCY-NAME-TENOR\nUNSECURED: ...-UNSECURED" as build
 component "4. Publication\n--\ndiscount factors\nfixings\ncap and floor surfaces" as publish
-component "5. Market configuration\n--\nstored: overnight indices,\ncap surfaces keyed by index\nnot stored: IBOR indices" as config #FFE8C8
+component "5. Market configuration\n--\nstored: overnight and IBOR indices,\ncap surfaces keyed by index\nnot stored: unsecured curves" as config #FFE8C8
 component "6. Trades\n--\nswaps, caps, FRAs on an index\nbonds on a reference curve" as trades
 component "7. Run\n--\nexport, forwarding inference,\nreference resolution,\nfallbacks disabled" as run
 component "ORE market" as ore

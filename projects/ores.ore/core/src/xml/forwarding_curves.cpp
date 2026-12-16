@@ -18,9 +18,11 @@
  *
  */
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.ore.core/domain/curve_configuration_projection.hpp"
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <cctype>
 #include <format>
@@ -258,9 +260,14 @@ input_files name_forwarding_curves(const input_files& files,
         built.insert(y.curve_id);
 
     std::string forwarding_id = "default";
+    std::string yield_curves_id = "default";
     for (const auto& c : market.configuration)
-        if (c.id == "default" && !c.index_forwarding_curves_id.empty())
-            forwarding_id = c.index_forwarding_curves_id;
+        if (c.id == "default") {
+            if (!c.index_forwarding_curves_id.empty())
+                forwarding_id = c.index_forwarding_curves_id;
+            if (!c.yield_curves_id.empty())
+                yield_curves_id = c.yield_curves_id;
+        }
     const auto collection = std::ranges::find_if(
         market.index_forwarding_curves, [&](const auto& c) { return c.id == forwarding_id; });
     if (collection == market.index_forwarding_curves.end())
@@ -274,6 +281,10 @@ input_files name_forwarding_curves(const input_files& files,
         sources.emplace_back(i.name, i.value);
         targeted.insert(curve_id_of(i.value));
     }
+    for (const auto& c : market.yield_curves)
+        if (c.id == yield_curves_id)
+            for (const auto& y : c.yield_curve)
+                targeted.insert(curve_id_of(y.value));
     for (const auto& c : published_curves(market_data)) {
         if (built.contains(c.name))
             continue;
@@ -315,6 +326,52 @@ input_files name_forwarding_curves(const input_files& files,
     collection->present |= added_collection.present;
 
     out[market_file] = domain::todays_market_projection::write(market);
+    return out;
+}
+
+std::unordered_map<std::string, std::string>
+curve_names_of(const ores::analytics::messaging::todays_market_document& market,
+               const std::unordered_map<std::string, std::string>& zero_series) {
+    std::set<std::string> forwarding;
+    std::set<std::string> yield;
+    for (const auto& c : market.collections) {
+        if (c.collection == "IndexForwardingCurves")
+            forwarding.insert(boost::uuids::to_string(c.id));
+        else if (c.collection == "YieldCurves")
+            yield.insert(boost::uuids::to_string(c.id));
+    }
+
+    std::unordered_map<std::string, std::string> out;
+    for (const auto& e : market.entries) {
+        if (!e.key_value || e.key_value->empty())
+            continue;
+        const auto collection = boost::uuids::to_string(e.todays_market_collection_id);
+        const auto forwards = forwarding.contains(collection);
+        if (!forwards && !yield.contains(collection))
+            continue;
+        if (const auto zero = zero_series.find(e.target); zero != zero_series.end()) {
+            if (forwards)
+                out[zero->second] = *e.key_value;
+            continue;
+        }
+        const std::string_view target = e.target;
+        constexpr std::string_view section = "Yield/";
+        if (!target.starts_with(section))
+            continue;
+        const auto slash = target.find('/', section.size());
+        if (slash == std::string_view::npos)
+            continue;
+        const auto uri = ores::marketdata::datum::curve_series_uri(
+            target.substr(section.size(), slash - section.size()),
+            ores::marketdata::datum::instrument_type::discount,
+            target.substr(slash + 1));
+        if (!uri)
+            continue;
+        if (forwards)
+            out[*uri] = *e.key_value;
+        else
+            out.try_emplace(*uri, *e.key_value);
+    }
     return out;
 }
 

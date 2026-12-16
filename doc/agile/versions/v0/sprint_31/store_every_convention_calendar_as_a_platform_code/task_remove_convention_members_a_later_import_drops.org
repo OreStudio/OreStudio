@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: A886E2C3-717B-44B0-9250-F16694EE7D66
+:END:
+#+title: Task: Remove convention members a later import drops
+#+description: Make an import of a convention replace its member calendar rows, so a member the later document no longer names is removed.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's swap fixed calendar and IBOR fixing calendar members always equal what the last imported document states for that convention.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- Importing a swap convention with fixed calendar A,B and then with A leaves one member row, A, for that party; the same holds for an IBOR fixing calendar.
+- The removal is bitemporal: the dropped member's history remains readable.
+- The end-to-end import and export page no longer lists this as a shortfall.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

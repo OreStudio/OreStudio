@@ -96,6 +96,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5695][#5695]] | [inbox] Capture that a bump and reprice run prices in 2016 |
 | [[https://github.com/OreStudio/OreStudio/pull/5692][#5692]] | [compute] Integrate the ORE 1.8.18 Linux packages |
 
 * Review

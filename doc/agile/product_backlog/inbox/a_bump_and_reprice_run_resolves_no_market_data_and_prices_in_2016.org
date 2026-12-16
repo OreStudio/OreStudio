@@ -1,0 +1,67 @@
+:PROPERTIES:
+:ID: B5B77E06-57FA-4014-B0FD-3FA4A168F9F3
+:END:
+#+title: A bump and reprice run resolves no market data and prices in 2016
+#+description: A Bump and Reprice DV01 Ladder run resolves no market data requirements, so its gathered data ends on the ORE sample date 2016-12-30 and the engine fails to build every curve, on 1.8.17.0 and 1.8.18.0 alike.
+#+type: capture
+#+level: cross
+#+filetags: :capture:reporting:marketdata:bump_and_reprice:grid:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A run of the Acme Corporation Plc definition /Bump and Reprice DV01 Ladder/
+resolves no market data requirements for its 35 trades. Its gathered data
+therefore ends on 2016-12-30, the date of the ORE sample data, and the ORE
+service prices the run at that date instead of the date the run asked for.
+The engine builds almost no curve and the run fails. The fix is to make the
+market data step resolve the requirements of a bump and reprice run as it does
+for a pricing run, or to refuse a run whose requirements resolve to nothing
+rather than price it at an old date.
+
+* Why
+
+Observed 2026-12-16 on a database recreated at =b4a91fb9ea= in =brave_hopper=,
+while checking that reports run on ORE 1.8.18:
+
+| Run | Engine | Requirements | Result |
+|-----+--------+--------------+--------|
+| Bump and Reprice DV01 Ladder (instance =33f30083=) | 1.8.18.0 | 0 | failed |
+| Bump and Reprice DV01 Ladder, pinned (instance =57e2fb49=) | 1.8.17.0 | 0 | failed |
+| Group Consolidated Exposure (instance =68bc0747=) | 1.8.18.0 | 35 | completed, 31 trades priced |
+| Headline Position, scheduled, three parties | 1.8.18.0 | 35 | completed |
+
+The reporting log of the failed run states the chain:
+
+- =gather_market_data resolved the run's requirements ... trades=35 requirements=0=
+- =gather_market_data asking marketdata to export ... valuation_date=2026-12-15=
+- the ORE service: =The gathered market data ends on 2016-12-30 and the run
+  asked for 2026-12-15. The run prices at the data's date.=
+
+The engine's own log shows =asofDate = 2016-12-30= and a =marketdata.csv= with
+two quotes, EUR/USD and GBP/USD. It then reports 116 errors: the EUR and GBP
+discount curves, the swaption volatilities =USD_SW_N=, =HKD_SW_N= and
+=GBP_SW_N=, and the USD/HKD FX volatility, which has no HKD quote to
+triangulate from. The last errors name =USD_SW_N= and USD/HKD, which reads
+like a gap in two quotes; the cause is the date, not the quotes.
+
+The failure is the same on both engine versions, with the same 116 errors, so
+the engine upgrade did not cause it. Why the requirement resolution answers
+nothing for this report type, and whether the other bump and reprice ladders
+share it, was not checked; that they share it is a guess from the shared
+analytic.
+
+* References
+
+- Instances =33f30083-01c9-40f0-936c-7c5da7e78399= and
+  =57e2fb49-1f14-4804-879b-b6101fd97804=, definition
+  =7ebafc6a-2395-42a9-a6b1-192fd253caef= (only valid in that database).
+- The ORE service warning comes from =report_package_handler= in =ores.ore.service=.
+
+* See also
+
+- [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]] — the recipe the runs followed.
+- [[id:1A4E53C2-148C-437B-896B-74D19A7CAB32][Task: Integrate ORE 1.8.18.0 and its intraday build]] — the check that found it.

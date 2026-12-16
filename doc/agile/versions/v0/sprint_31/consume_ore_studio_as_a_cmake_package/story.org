@@ -21,17 +21,17 @@ A downstream project, Hedgr first, builds against an installed ORE Studio develo
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Export the shared libraries as a CMake package. |
+| Now           | Nothing.                               |
 | Waiting on    | Nothing.                               |
-| Next          | Point Hedgr at the installed package.  |
+| Next          | Nothing.                               |
 | Last touched  | 2026-12-16                               |
 
 * Acceptance
 
 - cmake --install of a configured build produces lib/, include/ and lib/cmake/OreStudio/ under the chosen prefix.
-- cpack produces a devel archive that holds the headers and the CMake package files.
+- The package_devel target produces a devel archive that holds the libraries, the headers and the CMake package files.
 - A minimal consumer project configures, builds and runs against the installed prefix with find_package(OreStudio CONFIG REQUIRED) alone.
 - A new ORE Studio library joins the export with no per-library CMake edit.
 
@@ -39,7 +39,7 @@ A downstream project, Hedgr first, builds against an installed ORE Studio develo
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:98840593-0833-494A-A78A-A0CB72745D21][Export the shared libraries as a CMake package]] | STARTED | 2026-12-16 | | Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and add a devel CPack component. |
+| [[id:98840593-0833-494A-A78A-A0CB72745D21][Export the shared libraries as a CMake package]] | DONE | 2026-12-16 | 2026-12-16 | Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and package the devel install component. |
 
 * Decisions
 

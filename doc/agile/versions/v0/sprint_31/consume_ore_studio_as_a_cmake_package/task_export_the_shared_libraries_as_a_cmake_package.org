@@ -2,7 +2,7 @@
 :ID: 98840593-0833-494A-A78A-A0CB72745D21
 :END:
 #+title: Task: Export the shared libraries as a CMake package
-#+description: Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and add a devel CPack component.
+#+description: Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and package the devel install component.
 #+type: task
 #+level: s1
 #+filetags: :cmake:build:packaging:consume_ore_studio_as_a_cmake_package:sprint_31:v0:
@@ -26,11 +26,11 @@ Every shared ORE Studio library installs with its public headers and joins one e
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:46673741-0060-4B80-A6AD-C61BACB5D226][Consume ORE Studio as a CMake package]] |
-| Now          | Write the export module.               |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Build a consumer against the prefix.   |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -60,7 +60,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Targets exported | 97 (82 shared, 14 static, 1 interface) | configure, =ores_package:= status line | 6e757a8ba2 |
+| Headers in the devel tarball | 13025 | =tar tzf packages/OreStudio-devel-0.0.31-Linux-x86_64.tar.gz \vert grep -c '\.hpp$'= | 6e757a8ba2 |
+| Devel tarball size | 271 MB | =ls -la packages/= | 6e757a8ba2 |
+| Third-party packages the config finds | 10 | =OreStudioConfig.cmake= =find_dependency= lines | 6e757a8ba2 |
 
 * Notes
 
@@ -88,3 +91,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every shared =ores.*.lib= library, with each ORE Studio target its interface links name, installs in the =devel= component as one exported target set, =ores::<component>=. =cmake/ores_package.cmake= does this in one place after the projects are added; no component =CMakeLists.txt= changed. =OreStudioConfig.cmake= finds the ten third-party packages the links name, from a table that fails configure on a link it does not know. The install RPATH is now relative.
+
+Verified on the =linux-clang-release-ninja= build:
+
+- =package_devel= writes =packages/OreStudio-devel-0.0.31-Linux-x86_64.tar.gz= with =lib/=, =include/= and =lib/cmake/OreStudio/=, and no executables.
+- =check_package_devel= installs into an empty prefix, then configures, builds and runs =cmake/package_consumer=. The consumer links =ores::utility= and =ores::iam.client=, prints the version and checks =tenant_session=; it exits 0. Its include paths name only the prefix and vcpkg.
+- =readelf= shows =RUNPATH [$ORIGIN:$ORIGIN/../lib]= on the installed libraries, and =ldd= resolves =libores.service.so= through =iam.client='s =$ORIGIN=.
+- Removing =msgpack-c= from the dependency table fails configure with the message that names it.
+- The full tree builds with the rewritten include paths.
+
+Gotchas for the next reader:
+
+- A third-party imported target found in a subdirectory is not visible at the root, so the walk names a package by the link's namespace, or by its whole name when it has none (=msgpack-c=). The first consumer run failed to link on =-lmsgpack-c= before that was handled.
+- Headers a library includes without linking the package, such as reflectcpp's and jwt-cpp's, reach a consumer only through its own vcpkg include directory, as they reach ORE Studio's targets. The consumer's vcpkg manifest must install them.
+- The unit test suites were not run: the change touches interface include properties and the install RPATH, neither of which a build-tree test exercises. The full build is the evidence.
+- The existing CPack TGZ and DEB group all components into one, so they also carry the =devel= files; =package_devel= is the archive with the =devel= component alone.

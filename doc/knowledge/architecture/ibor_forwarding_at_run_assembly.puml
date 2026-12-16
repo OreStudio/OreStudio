@@ -1,0 +1,42 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+participant "Party's stored\nmarket configuration" as stored
+participant "Run assembly\n(ores.ore)" as run
+participant "Portfolio" as portfolio
+participant "ORE" as ore
+
+stored -> run : overnight index entries\ncap surfaces keyed by IBOR index
+portfolio -> run : the names its trades state
+run -> run : add an index entry for each\npublished curve the portfolio names\n(name_forwarding_curves)
+note right of run
+  A curve the portfolio does not name gets no index.
+  An unsecured curve's name becomes an "index".
+end note
+run -> run : rewrite oresmd references\nfrom the stored entries only\n(ore_projection_of)
+run -> ore : todaysmarket.xml, curveconfig.xml, portfolio
+alt npv analytic
+  ore -> ore : builds what the trades need
+else empty analytics (MARKETDATA)
+  ore -> ore : builds every configured object
+  ore --> run : a cap surface whose index\nhas no entry fails the market
+end
+@enduml

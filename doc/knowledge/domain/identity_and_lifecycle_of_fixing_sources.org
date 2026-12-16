@@ -79,10 +79,8 @@ IBOR fallbacks for derivatives.
 
 A ceased source remains part of the record. Its past observations still settle
 the trades that fixed on them, and a historical valuation still reads them.
-ORE Studio also keeps ceased sources such as LIBOR as /legacy/ sources for
-teaching. A legacy source is a source whose status says it has ceased, not a
-source that has been removed. See
-[[id:2400E0FE-AEF0-4F9A-8392-F7D2E0E2A1E2][A data model for fixings]].
+How ORE Studio keeps the ceased LIBOR settings live is
+[[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]].
 
 ** In ORE Studio
 
@@ -95,6 +93,7 @@ explains. It does not yet hold the source's other attributes as data; see
 * See also
 
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note.
+- [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]] — exemplifies: a ceased source the platform keeps live.
 - [[id:7B09CA1B-606D-493F-A784-676BAE701FC8][The WM/Reuters 4pm fix as the dominant FX benchmark]] — exemplifies: one administrator and its method.
 - [[id:5DD9A309-91E0-4CAB-BD9D-6ECB3B5EB58E][Currency pairs]] — completes: the quote and inversion conventions of a pair.
 

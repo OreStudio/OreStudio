@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 0F01E961-1BD0-43D4-B3A2-84DC3077B19F
+:END:
+#+title: Ceased IBOR settings as legacy benchmarks
+#+description: Why the platform keeps ceased LIBOR settings live, and why a run prices them without the ISDA fallbacks.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:marketdata:ibor:fixings:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+* Summary
+
+A *legacy benchmark* is a ceased IBOR setting that the platform keeps live, with
+quotes, curves, fixings and volatilities, as though its administrator still
+published it. ORE Studio keeps the USD, GBP, CHF and JPY LIBOR settings this
+way, because the platform's teaching material uses them. This page argues that a legacy benchmark must be consistent in
+every stage of the lifecycle: if any stage treats the setting as ceased while
+another treats it as live, a run fails or prices against a market no stage
+states. The platform therefore marks the setting as ceased in its reference data
+only, and disables the ISDA fallbacks in every run.
+
+* Detail
+
+** A setting that ceased
+
+Following the Financial Conduct Authority's announcement of 5 March 2021, most
+LIBOR settings ceased after 31 December 2021 and the remaining US dollar
+settings after 30 June 2023 (Financial Conduct Authority, 2021). For a contract
+that incorporates the 2006 ISDA Definitions, the IBOR Fallbacks Supplement
+replaces a ceased setting with the compounded risk-free rate in arrears plus a
+fixed spread adjustment (ISDA, 2020). A ceased source still settles the coupons
+that fixed before it ceased, so it stays in the record; how a source can cease
+is stated in general in
+[[id:6E566C97-F2A4-4AE8-B509-BDE23568A0B8][Identity and lifecycle of fixing sources]].
+
+** What the platform keeps
+
+ORE Studio keeps the ceased LIBOR settings as /legacy/ sources. A legacy source
+is a source whose status says it has ceased, not a source that has been removed:
+the =LIBOR= fixing source names ICE Benchmark Administration as its
+administrator and holds the status =ceased=
+([[id:2400E0FE-AEF0-4F9A-8392-F7D2E0E2A1E2][A data model for fixings]]). Every
+other stage treats the setting as live:
+
+- a vendor source quotes the pillar instruments of eleven LIBOR curves;
+- each party bootstraps and publishes those curves in both of its families;
+- fixings continue past the cessation date;
+- cap surfaces are quoted on =USD-LIBOR-1M=, =USD-LIBOR-6M= and =GBP-LIBOR-3M=;
+- trades are drawn on LIBOR indices.
+
+A reader of the store therefore meets LIBOR values that do not exist in the
+market. That is the intent and not stale data, and the status of the source
+states it. How the fixings are produced past the cessation date is
+[[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]].
+
+** Why a run disables the fallbacks
+
+ORE applies the IBOR fallbacks when its =iborfallbackconfig.xml= enables them.
+It then projects a LIBOR coupon fixed after the cessation date off the
+risk-free rate's curve and fixings, plus the spread. A legacy benchmark makes
+that the wrong market: the platform states a LIBOR curve and LIBOR fixings for
+those dates, so a run that applied the fallbacks would price against a market
+the platform does not state, and would fail where the risk-free fixings it then
+needs are absent. Each run is therefore given an =iborfallbackconfig.xml= with
+=EnableIborFallbacks= false and both =UseRfrCurve= flags false, unless the run
+document names a fallback configuration of its own. In the Headline Position
+runs of 9 December 2026, this took the failed swaps of the three trading
+parties from 55 to none.
+
+The reference data holds a =curve_segment_ibor_fallback= entity, which states
+for an IBOR fallback curve segment the RFR curve, index and spread it falls back
+to. No row of it is held, so no curve of the platform is built on a fallback
+segment.
+
+** Limits
+
+A value computed on a legacy benchmark after its cessation date is a teaching
+value. It is consistent with the market the platform states, and it is not a
+value any market observed. A trade that must be valued as the market values it
+today has to reference the risk-free rate, or a run has to name a fallback
+configuration that enables the fallbacks together with the risk-free curves and
+fixings they need.
+
+* See also
+
+- [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]] — the structure note this page belongs to.
+- [[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]] — completes: the seven stages a legacy benchmark has to be live in.
+- [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]] — the benchmark type the fallbacks replace with the other.
+- [[id:6E566C97-F2A4-4AE8-B509-BDE23568A0B8][Identity and lifecycle of fixing sources]] — completes: how any source can cease.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — how the fixings of a legacy benchmark are produced.
+
+* Sources
+
+- Financial Conduct Authority (2021). /Announcement on the future cessation and loss of representativeness of the LIBOR benchmarks/, 5 March 2021. [[https://www.fca.org.uk/publication/documents/future-cessation-loss-representativeness-libor-benchmarks.pdf][fca.org.uk]]
+- ISDA (2020). /IBOR Fallbacks Supplement/, Supplement number 70 to the 2006 ISDA Definitions, published 23 October 2020, effective 25 January 2021. International Swaps and Derivatives Association. [[https://www.isda.org/2020/10/23/isda-launches-ibor-fallbacks-supplement-and-protocol][isda.org]]
+- [[https://github.com/OpenSourceRisk/Engine][Open Source Risk Engine]] — the engine whose =iborfallbackconfig.xml= the run writes.

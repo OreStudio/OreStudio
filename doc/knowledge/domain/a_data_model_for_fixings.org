@@ -49,8 +49,8 @@ without a publisher of its own: its observations are computed from its
 parents'.
 
 A ceased source, such as a LIBOR setting, keeps its definitions and its past
-observations. ORE Studio also keeps the LIBOR settings as legacy sources for
-teaching; their status records that they have ceased.
+observations. How ORE Studio keeps the LIBOR settings live is
+[[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]].
 
 ** What ORE Studio holds today
 
@@ -83,6 +83,7 @@ The supported sources are listed in
 
 - [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how the synthetic data generation produces observations.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note.
+- [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]] — exemplifies: the status of a source that has ceased.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: the market data components this model would extend.
 
 * Sources

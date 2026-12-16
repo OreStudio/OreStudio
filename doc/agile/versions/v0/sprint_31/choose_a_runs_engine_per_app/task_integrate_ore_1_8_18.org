@@ -26,11 +26,11 @@ Take up the Linux half of ORE 1.8.18 from the OreStudio/Engine fork: the regular
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -102,6 +102,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local check: =xml-benchmark-recorded= and =ore-parameters-seed= | various | Decline | Both fail on a clean checkout of main (19320266f9); this branch touches neither the XML code nor the parameter texts. |
 
 * Result
+
+ORE 1.8.18 runs on the Linux grid. The regular and intraday x64-linux
+packages are vendored from Engine run 49770971940, with their provenance and
+diff reports, and the manifest holds both. The seed registers 1.8.18.0 under
+=ORE= and 1.8.18.0-intraday under =ORE-intraday=, and both platform defaults
+moved to them. Both packaged engines ran the TA002 sample on this host with
+the expected NPV, 3257771.390727, exactly. Suites: compute.core 91 and
+reporting.core 308, all pass. The macOS and Windows packages follow in
+[[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]].

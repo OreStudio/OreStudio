@@ -1,0 +1,173 @@
+:PROPERTIES:
+:ID: 239BE995-606E-4821-AD45-6EA4E1078DFA
+:END:
+#+title: Composite reports: definitions composed of member reports
+#+description: A composite report is a definition whose members are other definitions, forming an acyclic dependency graph.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:reporting:composite:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+* Summary
+
+A composite report is a report definition whose members are other report
+definitions, and whose run combines the runs of those members by the rule its
+group type names. The page argues that the composite is best modelled as a
+report and not as an entity beside reports: a composite then inherits the
+schedule, the trigger, the run grant, the state machine, the history and the
+result pages that every report already has, and a composite can itself be a
+member of another. The member relation is the only coupling between reports,
+and it forms an acyclic graph whose edges say either that one report causes a
+run of another or that it reads another's newest result. The run of a composite
+is described in [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]], and the
+rules that combine the members in
+[[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]].
+
+* Detail
+
+** A composite is a report
+
+The alternative to a composite report is a group entity that holds several
+definitions and runs them. Such an entity needs its own schedule, its own
+trigger, its own permission to run, its own lifecycle and its own pages, each a
+copy of what a report definition already has. The composite design pattern of
+Gamma et al. (1995) states the same choice for objects: a whole that offers the
+interface of its parts lets a client treat the two alike and lets wholes nest.
+Here the client is every service and screen that handles a report, and the
+interface is the report definition and the report instance.
+
+A composite therefore adds two things to the model and changes nothing it
+already holds: a member relation between definitions, and a parent on the
+instance. The figure below draws them.
+
+#+caption: The composite report model: the report type classifies a definition, a member relates a composite definition to a member definition, and a child run is an ordinary instance of its member definition that names its parent and its role.
+[[proj:doc/knowledge/architecture/composite_report_model.png]]
+
+Source: [[./composite_report_model.puml][=composite_report_model.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/composite_report_model.puml=.
+
+** The member
+
+A member is one row that relates a composite definition to a member definition.
+It states three facts.
+
+#+ATTR_HTML: :class hug-leading
+| Fact | What it holds | Why the member states it |
+|------+---------------+--------------------------|
+| The role | The member's place in the group type, such as =baseline= and =candidate= for a diff, or =fast= and =slow= for an overlay | The group type combines members by role, and a role makes the combination independent of which definitions fill it |
+| The mode | =launch=, when the composite starts a run of the member on its own cut, or =latest=, when it reads the member's newest finished run | The two modes are two kinds of dependency, described below |
+| The maximum age | For a =latest= member, how old its newest finished run may be when the composite starts | A composite that read a run of any age would combine a figure nobody would sign |
+
+Two facts are deliberately absent from the member. The member names no engine:
+the engine a member's run executes is resolved from the member definition
+itself, under the precedence of a run's pin, the definition's pin, the tenant's
+default and the platform's default that
+[[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] settled. A candidate pinned to a new engine is
+therefore a definition with a pin, and it is the same definition whether a
+person runs it alone or a composite runs it. The member also names no cut: the
+data body of a composite's launched members, the market data, deal population
+and reference data of a cut without its engine, is the composite's, as the
+execution page describes, because a combination of runs that read different
+bodies would combine two different questions.
+
+** The group type is the report type
+
+A definition's report type is the classification that selects the workflow its
+run executes. The report type table already carries a workflow type, and every
+report seeded today is of type =risk=, whose workflow is the report execution
+workflow. A group type is a further row of the same table: =diff=, =partition=
+and =overlay= each name the composite workflow, state the roles a composite of
+that type requires, and state its output.
+
+This answers the first open decision of
+[[id:061CE0DF-F9DE-4AC7-9536-B2EB6C547531][Investigation: the target report configuration model]], which asked whether one
+axis can classify a report when the content of a composite is another kind of
+report. It can, because the content of a composite is not classified by the
+composite at all: it is held by its members, each of which carries its own
+report type. The composite's type says only how its members combine.
+
+A definition's instance kind is a different axis and keeps its meaning. It
+states how much of the pipeline a run executes, a full production run or a
+package that stops before the compute grid. A composite's children inherit its
+kind, and a group type whose combination reads results refuses a kind that
+produces none.
+
+** The output: metrics or a comparison
+
+A group type produces one of two outputs. A *metric* output is a set of rows in
+the same result stores an ordinary run writes, under the composite's own
+instance, so the composite reads as a report: its results page, its history and
+its counterparty view are those of any report. A *comparison* output is a set
+of differences between two runs, which is a different kind of thing: it has no
+value per trade and measure, only a pair of values and the change between them.
+
+The distinction decides what may be a member. A composite with metric output
+offers the interface of a report and can be a member of another composite. A
+composite whose output is a comparison does not, and a member that names one is
+refused.
+
+** The dependency graph
+
+The member relation makes the reports of a tenant a directed graph, whose nodes
+are definitions and whose edges run from a composite to each of its members.
+Each edge is one of two kinds of dependency.
+
+- A *launch* edge states that the composite causes a run. The composite starts
+  a run of the member on the composite's cut, and the member's result exists
+  because the composite ran.
+- A *latest* edge states that the composite consumes a result it did not cause.
+  The member runs on its own schedule, and the composite reads its newest
+  finished run, provided that run is younger than the member's maximum age.
+
+#+caption: A dependency graph of five reports and three composites: an engine comparison with two launch edges, a partition across two engines, and an overlay that launches the partition and reads the newest run of an end of day XVA report.
+[[proj:doc/knowledge/architecture/composite_report_dependency_graph.png]]
+
+Source: [[./composite_report_dependency_graph.puml][=composite_report_dependency_graph.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/composite_report_dependency_graph.puml=.
+
+The graph is acyclic, and the database keeps it so. A member row whose member
+definition reaches the composite through existing edges would make a run start
+itself, so its insert is refused with a sentence that names the cycle. A
+definition that a current composite names as a member cannot be retired, because
+the composite's next run would find a member that no longer exists; the refusal
+names the composite. Members belong to the composite's tenant. Whether a member
+may belong to another party of that tenant is a question of run permission, and
+the execution page settles it at admission, where the run grant is checked.
+
+The graph is the only mechanism by which one report depends on another. A
+member keeps its own schedule and its own run grant, and a composite run adds
+runs of its launched members to whatever their schedules already produce. There
+is no edge that says "run this report when that one completes": such an edge
+would hold a dependency outside the graph and outside any run that could report
+its failure. A report that must follow another reads it as a =latest= member.
+
+** Edits and the runs in flight
+
+A change to a composite's members affects the next run and no earlier one. The
+composite's workflow start message carries a copy of the member set, as the
+start message of every report carries what its run needs, for the reason
+[[id:D4938956-1A5E-4F67-BCE8-7A951CE957E9][Report definition and schedule]] gives: a definition edited while a run is in
+flight must not change the shape of that run.
+
+** What exists today
+
+No member table exists, report instances carry no parent, and the report type
+table holds the single row =risk=. The workflow selection by report type, the
+engine pin on the definition and its precedence, and the result stores a metric
+output writes to all exist. [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]]
+is the story that builds the remainder.
+
+* See also
+
+- [[id:01083101-A83A-4294-81A4-DDF3192CEB14][Report Processing]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — completes this page: how a run of the model above is admitted, waits on its members and combines them.
+- [[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]] — completes this page: the invariant and the output of each group type.
+- [[id:D4938956-1A5E-4F67-BCE8-7A951CE957E9][Report definition and schedule]] — the definition, its report type and the instance this page extends with a member and a parent.
+- [[id:061CE0DF-F9DE-4AC7-9536-B2EB6C547531][Investigation: the target report configuration model]] — answers its first open decision: one classification axis holds composites.
+- [[id:AF985F3D-6667-4AE7-B93C-37C0E3F664E8][Support multiple ORE "toolchains"]] — the need for one report under two engines that the diff group type meets.
+- [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]] — the data body that a composite holds fixed across its launched members.
+
+* Sources
+
+- Erich Gamma, Richard Helm, Ralph Johnson and John Vlissides, /Design Patterns: Elements of Reusable Object-Oriented Software/, Addison-Wesley, 1995, chapter 4, "Structural Patterns", Composite.

@@ -1,0 +1,57 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The combination of a diff: inputs first, then one join per result store
+
+start
+:read the baseline and the candidate runs;
+:compare the data bodies:
+the cut, or the three data part
+references of the two cuts;
+:compare the input bundles:
+trade versions and series;
+if (any input differs?) then (yes)
+  :refuse, naming each input
+  that differs;
+  stop
+else (no)
+endif
+fork
+  :metrics: join on measure, family,
+  subject, currency, scenario,
+  factor and qualifiers;
+fork again
+  :cashflows: join on family, subject,
+  scenario, cashflow, leg, part
+  and measure;
+fork again
+  :text values: join on family,
+  subject and name;
+end fork
+:classify each key: moved, unchanged
+or in one run only;
+:classify each trade valued by one run
+and excluded or failed by the other
+as failed in one run only;
+:list the families stored by one run only
+and the files neither run modelled;
+:write the comparison under the composite instance;
+stop
+
+@enduml

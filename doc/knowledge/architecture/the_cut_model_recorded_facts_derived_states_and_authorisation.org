@@ -535,6 +535,36 @@ Because LIVE cuts accumulate at the rate of runs, the cuts list's kind filter an
 date order are what make them readable, and a LIVE cut's label carries its instant
 to the second for the same reason.
 
+* A cut retaken under another engine
+
+A retake is a cut whose data body is another cut's and whose engine is not. It
+exists for one purpose: to let two runs on two engines read one body, which an
+engine comparison needs and the engine rule of a cut otherwise forbids, because
+the engine is part of the body and a run whose engine differs from its cut's is
+refused. [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] states
+when a composite takes one.
+
+**Its data parts are references to the source's.** A retake records the
+source's market data snapshot, deal population and reference data version
+unchanged, and replaces only the engine part with the engine of the run that
+will read it. It records the cut it was retaken from, so the equality of the two
+bodies is a recorded fact that a comparison reads rather than a claim it trusts.
+Its kind, scope and timepoint are the source's, and it is the next take of that
+occasion.
+
+**It never supersedes its source, and no selection resolves to it.** A later take
+of an occasion normally becomes the occasion's cut in use. A retake does not: it
+is excluded from supersession and from the resolution of a selection, so no
+report that selects the occasion is moved onto an engine nobody chose for it. It
+is reached only by the run that asked for it, by its identifier.
+
+**Its values are indicative, and it requires no authorisation.** A retake exists
+to be compared, and a comparison is read as evidence about an engine and never as
+the statement of record of the occasion. Its source carries the occasion's
+authorisation where the kind requires one, and the retake changes nothing a
+signer read except the engine, whose change is what the comparison's own sign-off
+decides. A result priced from it carries the indicative mark.
+
 * The role bindings retire
 
 The [[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][report binding decision]] made a run
@@ -709,3 +739,4 @@ claims of the cluster do rest on a public source, and this page adds none to tha
 - [[id:9123193E-352D-4F46-8174-7763FA0A44CD][Give a report its cut]] — the journey that selects one, and the run that resolves it.
 - [[id:8BD41683-EFA1-467A-B170-BE7041A745D7][Rerun and audit a cut]] — the journey that reproduces a result from one.
 - [[id:E9A7D292-593C-4E72-8C1B-109F3DE38241][Cuts journeys]] — the group these journeys belong to.
+- [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — the run that retakes a cut under each member's engine.

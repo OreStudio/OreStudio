@@ -24,6 +24,7 @@ Usage:
 import importlib.util
 import json
 import os
+import re
 import uuid
 
 import generate_party_data as parties
@@ -324,6 +325,59 @@ OVERNIGHT = {
     "INR": ("INR-MIBOROIS", "INR-OIS"),
 }
 
+def load_ibor_projection_curves():
+    """The IBOR projection curves of the overnight family, as (name, currency) in the order the
+    system refdata states them. Each party bootstraps and publishes every one of them, discounted
+    on its currency's overnight curve, and the curve is named after the index it projects."""
+    path = os.path.join(SCRIPT_DIR, "..", "..", "..", "ores.sql", "populate", "refdata",
+                        "refdata_ir_curve_bootstrap_ibor_configs_populate.sql")
+    with open(path) as handle:
+        text = handle.read()
+    found = re.findall(r"'([A-Z]{3}-[A-Z]+-\d+[DWMY])', '([A-Z]{3})', '\d+[DWMY]',\s*"
+                       r"'PROJECTION',\s*'OIS'", text)
+    stated = text.count("'PROJECTION',")
+    if not found or len(found) != stated:
+        raise ValueError(f"{path} states {stated} IBOR projection curves and the pattern "
+                         f"matched {len(found)}")
+    return found
+
+
+IBOR_PROJECTION_CURVES = load_ibor_projection_curves()
+
+
+def refdata_text(name):
+    path = os.path.join(SCRIPT_DIR, "..", "..", "..", "ores.sql", "populate", "refdata", name)
+    with open(path) as handle:
+        return path, handle.read()
+
+
+def load_reference_curves():
+    """The curves each party publishes that are not an index, as (name, currency): the
+    unsecured family of each IBOR projection curve whose currency has an anchor, and the
+    USD-collateral family of each overnight funding curve the system refdata names. A bond
+    names such a curve as its reference, and ORE reads a reference that is no index name as a
+    YieldCurves key."""
+    path, text = refdata_text("refdata_ir_curve_unsecured_families_populate.sql")
+    anchored = set(re.findall(r"\('([A-Z]{3})', '[A-Z]{3}-[A-Z]+-\d+[DWMY]'\)", text))
+    if not anchored:
+        raise ValueError(f"No unsecured anchor found in {path}")
+    unsecured = [(f"{name}-UNSECURED", c) for name, c in IBOR_PROJECTION_CURVES if c in anchored]
+
+    path, text = refdata_text("refdata_ir_curve_usd_collateral_families_populate.sql")
+    listed = re.search(r"currency_code in \(([^)]*)\)", text)
+    if not listed:
+        raise ValueError(f"No USD-collateral currency list found in {path}")
+    collateralised = set(re.findall(r"'([A-Z]{3})'", listed.group(1)))
+    path, text = refdata_text("refdata_ir_curve_overnight_configs_populate.sql")
+    funding = re.findall(r"'([A-Z]{3}-[A-Z]+)', '([A-Z]{3})', '1D',\s*'FUNDING', 'OIS'", text)
+    usd = [(f"{name}-USD", c) for name, c in funding if c in collateralised]
+    if len(usd) != len(collateralised):
+        raise ValueError(f"Expected one overnight funding curve per currency of {sorted(collateralised)}")
+    return unsecured + usd
+
+
+REFERENCE_CURVES = load_reference_curves()
+
 # The holding company holds Group Treasury, whose intercompany loans and hedges
 # are in the currencies of its subsidiaries. A trading entity builds a curve for
 # each of its currencies that has an overnight convention.
@@ -606,8 +660,12 @@ def todays_market():
         currencies = MARKET_CURRENCIES[company]
         collection(0, "DiscountingCurves", "ois",
                    [(c, f"Yield/{c}/{c}1D") for c in currencies])
+        # An IBOR index projects on the curve the party publishes for it, so a cap surface
+        # quoted on the index finds it whichever trades a run holds.
         collection(1, "IndexForwardingCurves", "default",
-                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies])
+                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies]
+                   + [(name, f"Yield/{c}/{name}") for name, c in IBOR_PROJECTION_CURVES
+                      if c in currencies])
         collection(2, "FxSpots", "default",
                    [(f"{b}{q}", f"FX/{b}/{q}") for b, q in fx_pairs(company)])
         collection(3, "FxVolatilities", "default",
@@ -615,6 +673,11 @@ def todays_market():
                     for b, q in fx_volatility_pairs(company)])
         kinds = [("DiscountingCurves", "ois"), ("IndexForwardingCurves", "default"),
                  ("FxSpots", "default"), ("FxVolatilities", "default")]
+        references = [(name, f"Yield/{c}/{name}") for name, c in REFERENCE_CURVES
+                      if c in currencies]
+        if references:
+            collection(7, "YieldCurves", "default", references)
+            kinds += [("YieldCurves", "default")]
         surfaces_of = [SWAPTION_SURFACES[c] | {"ccy": c} for c in swaption_currencies(company)]
         if surfaces_of:
             collection(4, "SwaptionVolatilities", "default",

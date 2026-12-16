@@ -18,15 +18,20 @@ instruments are quoted, each party bootstraps a projection curve from them, the
 party publishes the curve with the fixings and volatilities that belong to the
 index, the party's market configuration maps the index onto the curve, trades
 are drawn on the index, and a run assembles all of these into the market ORE
-builds. This page argues that the lifecycle is sound only while one invariant
-holds: the run's market configuration is closed, so every object it names, and
-every curve its trades reference, can be built from it. Six of the seven stages hold their data as
-stored, versioned records. The mapping in the fifth stage does not: the
-platform stores the overnight indices alone, and a run infers the IBOR indices
-from its own trades. A run whose trades do not name an index, but whose
-configuration holds a volatility surface on it, therefore fails. The page
-states each stage, the invariant, the places where the current design breaks
-it, and a target design that restores it.
+builds.
+
+This page argues that the lifecycle is sound only while one invariant holds:
+the run's market configuration is closed, so every object it names, and every
+curve its trades reference, can be built from it.
+
+Six of the seven stages hold their data as stored, versioned records. The
+mapping in the fifth stage does so only in part:
+the platform stores the overnight indices, the IBOR indices whose projection
+curves each party publishes and the curves a bond may reference, but a run
+still infers an index from each further curve name its trades state. A run
+whose trades name a published curve the configuration does not store therefore
+gains an index ORE may reject. The page states each stage, the invariant, the places where the
+current design breaks it, and a target design that restores it.
 
 * Detail
 
@@ -56,7 +61,7 @@ keeps them live on purpose, as
 [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]
 explains.
 
-#+caption: The seven stages of IBOR market data, the record each stage keeps, and the run that reads them; the shaded mapping is the one stage the platform does not store.
+#+caption: The seven stages of IBOR market data, the record each stage keeps, and the run that reads them; the shaded mapping is the one stage the platform stores only in part.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/architecture/ibor_market_data_lifecycle.png]]
 
@@ -163,15 +168,30 @@ The collections an IBOR index touches are:
 | =CapFloorVolatilities= | An index name | The cap surface quoted on the index |
 | =SwaptionVolatilities= | A currency or an index | The swaption surface |
 | =DiscountingCurves= | A currency | The curve that discounts it |
+| =YieldCurves= | A curve name | A curve that is no index, such as a bond's reference curve |
 
 Each stored entry is a versioned row, written when the tenant is provisioned.
-The stored =IndexForwardingCurves= collection holds the overnight indices
-alone: each trading party maps its 22 overnight indices onto their =1D= curves,
-and no row maps a term IBOR index. The stored =CapFloorVolatilities= collection
+The stored =IndexForwardingCurves= collection maps each overnight index onto its
+=1D= curve, and each IBOR index whose overnight-family projection curve the
+party publishes onto that curve, such as =USD-LIBOR-6M= onto
+=Yield/USD/USD-LIBOR-6M=. The IBOR entries derive from the IBOR bootstrap
+configurations of the system reference data, which each party copies, so a new
+projection curve brings its entry with it. Each trading party holds 22
+overnight and 18 IBOR entries; the holding company, whose market builds four
+currencies, holds 4 and 14. The stored =CapFloorVolatilities= collection
 holds 17 entries keyed by an IBOR index across the four Acme parties. Each
 party holds a cap surface entry for every surface its entity's currencies
 publish, so the UK party, for example, holds =USD-LIBOR-6M= and
 =GBP-LIBOR-3M= surfaces.
+
+A curve that is no index is stored in the =YieldCurves= collection, because
+ORE reads a bond's reference curve as an IBOR index name or, failing that, as a
+=YieldCurves= key (=MarketImpl::yieldCurve= in OREData). Each party stores the
+unsecured family of every IBOR projection curve, such as
+=USD-LIBOR-6M-UNSECURED=, and the USD-collateral family of every overnight
+funding curve that has one, such as =EUR-ESTR-USD=, in the currencies its
+market builds: 26 entries for a trading party. Both lists derive from the
+system reference data that defines the two families.
 
 ** Stage 6: trades on the index
 
@@ -200,15 +220,21 @@ Four steps of the assembly concern IBOR data.
    the run's market data and fixings files; the conventions, all 106 IBOR index
    conventions included, into =conventions.xml=; the party's stored market
    configuration into =todaysmarket.xml=.
-2. *Forwarding inference.* For each published curve whose name the portfolio
-   states as a whole word, the assembly adds the curve to the run's curve
+2. *Forwarding inference.* Each curve a stored index forwarding or yield
+   curve entry targets, and the stored curve configuration does not build, is
+   added to the run's curve configuration from its published discount factors.
+   For each further published curve whose name the portfolio states as a whole
+   word, the assembly adds the curve to the run's curve
    configuration and an =IndexForwardingCurves= entry that maps the curve's
    name, as an index name, onto it. It also forwards a term rate of an
    overnight index, such as =GBP-SONIA-3M=, on the overnight index's curve
    (=name_forwarding_curves= in =ores.ore=).
 3. *Reference resolution.* The =oresmd= addresses in the portfolio are
    rewritten to the curve names of the market configuration, using the stored
-   entries of the party (=ore_projection_of= in =ores.ore=).
+   entries of the party. An entry whose target is a curve of the stored curve
+   configuration names that curve's zero series; any other entry names the
+   published discount series of its target, as a bond's reference does
+   (=curve_names_of= in =ores.ore=).
 4. *Fallbacks.* The run is given an =iborfallbackconfig.xml= that disables the
    ISDA fallbacks, so ORE projects a LIBOR coupon on the LIBOR curve
    ([[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]).
@@ -221,7 +247,7 @@ ORE inserts its =MARKETDATA= analytic and forces =lazyMarketBuilding= to false,
 so the market builds every object the configuration names (=OREApp= and
 =InputParameters= in OREAnalytics, and =TodaysMarket= in OREData).
 
-#+caption: How a run's IBOR forwarding entries are assembled today: the stored configuration supplies the overnight indices, and the portfolio decides which IBOR indices are added.
+#+caption: How a run's IBOR forwarding entries are assembled today: the stored configuration supplies the overnight and IBOR indices, and the portfolio adds an index for each further curve name its trades state, and each reference names a stored curve.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/architecture/ibor_forwarding_at_run_assembly.png]]
 
@@ -240,32 +266,23 @@ applied to one configuration rather than to a set of trades. A closed
 configuration makes a run's success independent of which trades the run holds
 and of which analytic it runs.
 
-The current design does not keep the configuration closed, for three reasons,
-each a consequence of stage 5 storing no IBOR index.
-
-| Break | Cause | Effect observed on 16 December 2026 |
-|-------+-------+-------------------------------------|
-| A cap surface without its index | The cap surfaces are stored per entity currency; the IBOR indices are inferred per run from the trades | Every run that builds the whole market and lacks a trade on the surface's index fails: 8 of 52 runs, on =USD-LIBOR-6M= and =GBP-LIBOR-3M= |
-| A curve name taken for an index name | The inference maps a curve's name as an index name, and an unsecured curve's name is no index | A run whose bonds reference =USD-LIBOR-6M-UNSECURED= gains an index ORE rejects |
-| A reference left unresolved | Reference resolution reads the stored entries, which name no IBOR curve | A bond on =USD-LIBOR-6M-UNSECURED= or =HKD-HIBOR-1M= reaches ORE with its =oresmd= address, and fails while its run completes |
-
-The first break is invisible to a run under the =npv= analytic, which builds
-lazily and so only what its trades need. The second and third break single trades and leave
-the run completed, so a count of failed runs does not show them.
+Each cap surface finds its index, because the stored configuration maps every
+IBOR index a cap surface is quoted on, and each bond's reference curve resolves,
+because the stored configuration holds every curve a bond may reference. The
+current design still leaves one decision to the run: the forwarding inference
+maps the name of any further published curve a trade states as an index name.
+A curve whose name is no index, and which the configuration does not store,
+would then reach ORE as an index it rejects, and a run that builds the whole
+market would fail on it.
 
 A further error, =px != 0= raised inside ORE in 24 of the 52 runs, has no
 established cause and may or may not belong to this lifecycle.
 
 ** Target state
 
-The invariant is restored by storing what is today inferred. The party's market
-configuration holds an =IndexForwardingCurves= entry for every IBOR index whose
-overnight-family projection curve the party publishes, mapped onto that curve,
-=Yield/CCY/CCY-NAME-TENOR=. The entries derive from the party's bootstrap
-configurations, so a new projection curve brings its index entry with it. A
-curve of the unsecured family is configured as a yield curve the market builds,
-not as an index, and reference resolution finds it among the stored curves. The
-run-time inference then serves only the term rates of overnight indices. The
+The invariant is restored by storing what is today inferred. The IBOR indices
+and the curves a bond may reference are already stored. The run-time inference
+then serves only the term rates of overnight indices. The
 target leaves stages 1 to 4, 6 and the four assembly steps unchanged in kind;
 it moves one decision from the run into the record.
 

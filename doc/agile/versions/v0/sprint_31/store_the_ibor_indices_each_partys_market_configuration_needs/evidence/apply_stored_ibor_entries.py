@@ -2,10 +2,15 @@
 
 Apply the stored IBOR forwarding entries of a party to a run package, and build each
 target curve the curve configuration lacks from the published discount factors, as
-name_forwarding_curves does."""
-import json, re, sys
+name_forwarding_curves does. It restates that logic in Python as it stood on 16 December 2026, so it
+is a snapshot of the change it proves, not a second implementation to keep in step."""
+import json
+import os
+import re
+import subprocess
+import sys
+
 pkg, company = sys.argv[1], sys.argv[2]
-import os, subprocess
 root = os.path.join(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip(),
                     "projects/ores.seeder/datasets/acme_corporation/")
 cols = {c["id"]: c for c in json.load(open(root + "todays_market_collections.json"))}

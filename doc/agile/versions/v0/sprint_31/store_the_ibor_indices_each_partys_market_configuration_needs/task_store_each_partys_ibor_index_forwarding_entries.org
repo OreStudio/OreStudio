@@ -108,6 +108,10 @@ via its "Verifies task" field.
 | 1 | Local review: a stored target names its curve by the text after the last slash, so a target in another collection is not read | forwarding_curves.cpp | No change | Only the default forwarding collection is laid out, as for the inferred entries |
 | 2 | Local review: the generator parses hand-written SQL by pattern | generate_configuration_data.py | Accept as is | The generator raises when no curve matches, so a changed SQL shape fails the regeneration rather than silently dropping entries |
 | 3 | Local review: misspell-fixer on the changed files | (all) | No change | Exit 0 |
+| 4 | PR review: assert the count the generator's SQL pattern matches | generate_configuration_data.py | Accept | The generator now raises unless it matches every PROJECTION row the file states |
+| 5 | PR review: log a stored target skipped for want of a zero convention | forwarding_curves.cpp | Decline | The run's conventions always hold CCY-ZERO-CONVENTIONS-TENOR-BASED, so the skip is unreachable for a configured run; an unclosed configuration is reported by [[id:D2567D4F-6829-44BE-AFF0-560C80623F31][Report a market configuration that is not closed]] |
+| 6 | PR review: test the missing-convention skip | xml_forwarding_curves_tests.cpp | Decline | Same reason as 5 |
+| 7 | PR review: tidy the evidence script's imports and say it is a snapshot | evidence/apply_stored_ibor_entries.py | Accept | |
 
 * Result
 

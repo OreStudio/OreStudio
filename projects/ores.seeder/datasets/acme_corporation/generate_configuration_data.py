@@ -335,8 +335,10 @@ def load_ibor_projection_curves():
         text = handle.read()
     found = re.findall(r"'([A-Z]{3}-[A-Z]+-\d+[DWMY])', '([A-Z]{3})', '\d+[DWMY]',\s*"
                        r"'PROJECTION',\s*'OIS'", text)
-    if not found:
-        raise ValueError(f"No IBOR projection curve found in {path}")
+    stated = text.count("'PROJECTION',")
+    if not found or len(found) != stated:
+        raise ValueError(f"{path} states {stated} IBOR projection curves and the pattern "
+                         f"matched {len(found)}")
     return found
 
 

@@ -91,7 +91,7 @@ via its "Verifies task" field.
 both reports, and each is closed =DONE= with a =* Response=.
 
 - The cross-currency report: the publish suite's insert names
-  =xccy_basis_basis_points=; the =ir.xccy= shape and its four entries are seeded;
+  =xccy_basis_basis_points=; the =ir.xccy= shape and its three entries are seeded;
   =GET /api/labels= is captured again from the BFF, which now answers both roles.
 - The logs histogram report: the route is captured from the BFF, and its status
   difference (403 against 400) is excused for the cause the corpus already
@@ -102,7 +102,12 @@ on a rebuilt database. answer-shapes reads =314 pairs; 111 compared, 203 skipped
 30 excused= and names neither route; it still fails on the two differences in
 [[id:27688699-AF01-4E2E-B254-B2ACBC545E70][Two answer-shapes differences nobody has attributed]].
 
-The rebuilt database showed a new break that is not this task's:
+The first version required =ccy= of the shape, and =ores.marketdata.core.tests=
+refused a =cc_fix_float_swap= from the ORE examples corpus, which holds no =ccy=;
+the entry is gone and the suite passes.
+
+A rebuilt database showed a break that is not this task's:
 =refdata_calendar_dates_write_test= expects an unknown author refused, but the
-validator is in bootstrap mode on a fresh database. It is filed for
+validator is in bootstrap mode until a tenant is provisioned, so the suite fails
+whenever pgTAP runs before =ticks-smoke=. It is filed for
 =bright_faraday= as [[id:5C6F0B19-CA54-41F8-832A-65A259249443][Blame: the calendar write suite expects a refusal a fresh database never gives]].

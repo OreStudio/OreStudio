@@ -21,7 +21,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 | State        | STARTED |
 | Owner        | `bright_faraday` |
 | Found by     | `prime_origin` |
-| First red    | The gate on =fix/answer-the-xccy-and-logs-histogram-blames=, 2026-12-16 19:40, after =compass check --only db --only pgtap=, and again alone, twice |
+| First red    | The gate on =fix/answer-the-xccy-and-logs-histogram-blames=, 2026-12-16 19:40, after =compass check --only db --only pgtap=, and again alone after =compass check --only db=; it passes in the full gate, after =ticks-smoke= |
 | Last touched | 2026-12-16 |
 
 * Owner
@@ -44,9 +44,9 @@ corpus, and no file this suite or the write function reads.
 
 =refdata_calendar_dates_write_test.sql= test 9 calls =ores_refdata_calendar_dates_write_fn= with the author =pgtap-no-such-account= and expects the write refused with 23503. Test 12 then expects the refused set to leave four rows, and finds five because the write went through.
 
-The write function resolves each author through =ores_iam_validate_account_username_fn=. That validator accepts any name while the current tenant holds no account other than a service account: that is bootstrap mode, before the first administrator exists. The gate's =db= check rebuilds the database just before =pgtap= runs, and a rebuilt database holds only the 25 service accounts. So on the gate's own database the validator returns the unknown name, and the refusal the test asserts never happens.
+The write function resolves each author through =ores_iam_validate_account_username_fn=. That validator accepts any name while the current tenant holds no account other than a service account: that is bootstrap mode, before the first administrator exists. A rebuilt database holds only the 25 service accounts, so there the validator returns the unknown name, and the refusal the test asserts never happens.
 
-The suite fails on every gate run since #5685 reached main. It passes only on a database where a human account exists.
+The suite therefore reads state another check leaves behind. In the full gate, =ticks-smoke= runs between =db= and =pgtap= and provisions a tenant, which leaves one user account in the system tenant, and the suite passes. It fails whenever =pgtap= runs on a database nothing has provisioned yet: =compass check --only db --only pgtap=, or =run_tests.sh= straight after =compass db recreate=. The gate's own comment on =pgtap= states the rule this breaks: every suite writes the reference data it reads, which is what lets the corpus pass on a fresh database.
 
 * Evidence
 

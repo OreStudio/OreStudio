@@ -8,7 +8,7 @@
 #+filetags: :compute:ore:packaging:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/integrate-ore-1-8-18
-#+pr: 5692
+#+pr: 5695
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -96,6 +96,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5695][#5695]] | [inbox] Capture that a bump and reprice run prices in 2016 |
 | [[https://github.com/OreStudio/OreStudio/pull/5692][#5692]] | [compute] Integrate the ORE 1.8.18 Linux packages |
 
 * Review

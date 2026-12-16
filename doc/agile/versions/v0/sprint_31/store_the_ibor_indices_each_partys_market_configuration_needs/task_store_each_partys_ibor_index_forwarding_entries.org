@@ -8,7 +8,7 @@
 #+filetags: :marketdata:ore:ibor:acme:seeder:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-each-partys-ibor-index-forwarding-entries
-#+pr:
+#+pr: 5702
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -99,7 +99,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5702][#5702]] | [seeder] Store each party's IBOR index forwarding entries |
 
 * Review
 

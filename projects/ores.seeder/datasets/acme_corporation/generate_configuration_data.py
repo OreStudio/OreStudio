@@ -67,6 +67,11 @@ PRODUCTS = {
     "CreditDefaultSwap": ("DiscountedCashflows", {}, "MidPointCdsEngine", {}),
     "Bond": ("DiscountedCashflows", {}, "DiscountingRiskyBondEngine", {"TimestepPeriod": "6M"}),
     "FxOption": ("GarmanKohlhagen", {}, "AnalyticEuropeanEngine", {}),
+    # The Monte Carlo engine ORE lists first evolves the rate on the local volatility it
+    # derives from the surface, which fails where the surface is not smooth enough, and the
+    # Turnbull-Wakeman engine refuses an option whose averaging has begun. The script prices
+    # both, as the ORE MarketRisk example configuration prices this product.
+    "FxAsianOptionArithmeticPrice": ("ScriptedTrade", {}, "ScriptedTrade", {}),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),
 }

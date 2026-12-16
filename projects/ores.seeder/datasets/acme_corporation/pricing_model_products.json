@@ -831,8 +831,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9138636d-654a-5c60-8165-4a17e3128788",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -842,7 +842,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9138636d-654a-5c60-8165-4a17e3128788",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -853,7 +853,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9138636d-654a-5c60-8165-4a17e3128788",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -864,7 +864,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9138636d-654a-5c60-8165-4a17e3128788",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -991,6 +991,17 @@
   },
   {
     "company_code": "acme_group",
+    "id": "1935e75c-3a90-5e3b-82a4-fbd18a990723",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "9138636d-654a-5c60-8165-4a17e3128788",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_group",
     "id": "4e3ebdb8-642b-54c7-97e7-e0a378d167f7",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -998,7 +1009,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_group",
@@ -1009,7 +1020,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_group",
@@ -1020,7 +1031,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_group",
@@ -1031,7 +1042,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_group",
@@ -1042,7 +1053,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_group",
@@ -1053,7 +1064,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_group",
@@ -1064,7 +1075,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_group",
@@ -1075,7 +1086,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_group",
@@ -1086,7 +1097,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_group",
@@ -1097,7 +1108,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_group",
@@ -1108,7 +1119,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_group",
@@ -1119,7 +1130,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_group",
@@ -1130,7 +1141,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_group",
@@ -1141,7 +1152,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_group",
@@ -1152,7 +1163,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_group",
@@ -1163,7 +1174,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_group",
@@ -1997,8 +2008,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0c2031e5-e5cd-5829-996c-35d3fb1cc3ea",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -2008,7 +2019,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0c2031e5-e5cd-5829-996c-35d3fb1cc3ea",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -2019,7 +2030,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0c2031e5-e5cd-5829-996c-35d3fb1cc3ea",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -2030,7 +2041,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0c2031e5-e5cd-5829-996c-35d3fb1cc3ea",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -2157,6 +2168,17 @@
   },
   {
     "company_code": "acme_group",
+    "id": "469308be-e427-5164-a96e-e1f382d8dc0a",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "0c2031e5-e5cd-5829-996c-35d3fb1cc3ea",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_group",
     "id": "26c8adbe-3814-5d56-8c50-791c0d9f875d",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -2164,7 +2186,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_group",
@@ -2175,7 +2197,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_group",
@@ -2186,7 +2208,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_group",
@@ -2197,7 +2219,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_group",
@@ -2208,7 +2230,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_group",
@@ -2219,7 +2241,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_group",
@@ -2230,7 +2252,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_group",
@@ -2241,7 +2263,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_group",
@@ -2252,7 +2274,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_group",
@@ -2263,7 +2285,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_group",
@@ -2274,7 +2296,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_group",
@@ -2285,7 +2307,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_group",
@@ -2296,7 +2318,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_group",
@@ -2307,7 +2329,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "CrossAssetModel",
     "engine": "AMC",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_group",
@@ -2318,7 +2340,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_group",
@@ -2329,7 +2351,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -3163,8 +3185,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "8260f3f3-004e-527a-9aac-dcfb47616800",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -3174,7 +3196,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "8260f3f3-004e-527a-9aac-dcfb47616800",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -3185,7 +3207,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "8260f3f3-004e-527a-9aac-dcfb47616800",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -3196,7 +3218,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "8260f3f3-004e-527a-9aac-dcfb47616800",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -3323,6 +3345,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "2512ca04-a75e-5d37-ae7b-e258599938bd",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "8260f3f3-004e-527a-9aac-dcfb47616800",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "aa9608c4-081f-5626-9dab-0b3007e0a52b",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -3330,7 +3363,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -3341,7 +3374,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -3352,7 +3385,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -3363,7 +3396,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -3374,7 +3407,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -3385,7 +3418,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -3396,7 +3429,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -3407,7 +3440,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -3418,7 +3451,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -3429,7 +3462,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -3440,7 +3473,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -3451,7 +3484,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -3462,7 +3495,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -3473,7 +3506,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -3484,7 +3517,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -3495,7 +3528,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -4329,8 +4362,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "561c1184-a396-55dc-9770-40ee754ea520",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -4340,7 +4373,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "561c1184-a396-55dc-9770-40ee754ea520",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -4351,7 +4384,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "561c1184-a396-55dc-9770-40ee754ea520",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -4362,7 +4395,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "561c1184-a396-55dc-9770-40ee754ea520",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -4489,6 +4522,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "dd5bac98-d3ed-53b3-9f6d-4f89e54f977c",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "561c1184-a396-55dc-9770-40ee754ea520",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "0de8049e-0245-5de1-a120-b4e405fc5817",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -4496,7 +4540,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -4507,7 +4551,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -4518,7 +4562,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -4529,7 +4573,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -4540,7 +4584,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -4551,7 +4595,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -4562,7 +4606,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -4573,7 +4617,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -4584,7 +4628,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -4595,7 +4639,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -4606,7 +4650,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -4617,7 +4661,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -4628,7 +4672,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -4639,7 +4683,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -4650,7 +4694,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -4661,7 +4705,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -5495,8 +5539,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "eb6814d5-1d3f-5c34-9458-4f60ca5f961a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -5506,7 +5550,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "eb6814d5-1d3f-5c34-9458-4f60ca5f961a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -5517,7 +5561,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "eb6814d5-1d3f-5c34-9458-4f60ca5f961a",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -5528,7 +5572,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "eb6814d5-1d3f-5c34-9458-4f60ca5f961a",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -5655,6 +5699,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "a7559d19-907d-5f38-a38b-4cd6561c665e",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "eb6814d5-1d3f-5c34-9458-4f60ca5f961a",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "931bf6c8-134e-5e75-8632-82bb5da9d29a",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -5662,7 +5717,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -5673,7 +5728,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -5684,7 +5739,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -5695,7 +5750,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -5706,7 +5761,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -5717,7 +5772,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -5728,7 +5783,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -5739,7 +5794,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -5750,7 +5805,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -5761,7 +5816,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -5772,7 +5827,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -5783,7 +5838,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -5794,7 +5849,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -5805,7 +5860,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -5816,7 +5871,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -5827,7 +5882,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -6661,8 +6716,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0a320d9d-fdfc-5f5f-989f-e86d6d7f70f9",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -6672,7 +6727,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0a320d9d-fdfc-5f5f-989f-e86d6d7f70f9",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -6683,7 +6738,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0a320d9d-fdfc-5f5f-989f-e86d6d7f70f9",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -6694,7 +6749,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "0a320d9d-fdfc-5f5f-989f-e86d6d7f70f9",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -6821,6 +6876,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "6b7b2d70-7d24-5d96-85ab-c0cb7b93675a",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "0a320d9d-fdfc-5f5f-989f-e86d6d7f70f9",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "82c54798-3c29-590f-b210-dba3c373216e",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -6828,7 +6894,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -6839,7 +6905,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -6850,7 +6916,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -6861,7 +6927,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -6872,7 +6938,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -6883,7 +6949,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -6894,7 +6960,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -6905,7 +6971,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -6916,7 +6982,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -6927,7 +6993,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -6938,7 +7004,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -6949,7 +7015,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -6960,7 +7026,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -6971,7 +7037,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -6982,7 +7048,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -6993,7 +7059,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -7827,8 +7893,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b7d8c963-32fd-5eac-a4fe-f0adadbb0267",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -7838,7 +7904,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b7d8c963-32fd-5eac-a4fe-f0adadbb0267",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -7849,7 +7915,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b7d8c963-32fd-5eac-a4fe-f0adadbb0267",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -7860,7 +7926,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b7d8c963-32fd-5eac-a4fe-f0adadbb0267",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -7987,6 +8053,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "06d8b70d-de67-50d9-b407-131d0f7fd101",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "b7d8c963-32fd-5eac-a4fe-f0adadbb0267",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "692506b7-eb08-51a0-85e2-3949977f1eb8",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -7994,7 +8071,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -8005,7 +8082,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -8016,7 +8093,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -8027,7 +8104,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -8038,7 +8115,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -8049,7 +8126,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -8060,7 +8137,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -8071,7 +8148,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -8082,7 +8159,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -8093,7 +8170,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -8104,7 +8181,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -8115,7 +8192,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -8126,7 +8203,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -8137,7 +8214,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "CrossAssetModel",
     "engine": "AMC",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -8148,7 +8225,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -8159,7 +8236,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -8993,8 +9070,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b8d2d31a-5219-518c-a89d-88b5d82ecf96",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -9004,7 +9081,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b8d2d31a-5219-518c-a89d-88b5d82ecf96",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -9015,7 +9092,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b8d2d31a-5219-518c-a89d-88b5d82ecf96",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -9026,7 +9103,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "b8d2d31a-5219-518c-a89d-88b5d82ecf96",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -9153,6 +9230,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "fdf5d5d7-7cad-5a13-9357-9eeadec891a1",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "b8d2d31a-5219-518c-a89d-88b5d82ecf96",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "c9b07e2e-c08f-5602-8695-5c82ee753734",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -9160,7 +9248,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -9171,7 +9259,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -9182,7 +9270,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -9193,7 +9281,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -9204,7 +9292,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -9215,7 +9303,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -9226,7 +9314,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -9237,7 +9325,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -9248,7 +9336,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -9259,7 +9347,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -9270,7 +9358,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -9281,7 +9369,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -9292,7 +9380,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -9303,7 +9391,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -9314,7 +9402,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -9325,7 +9413,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -10159,8 +10247,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ed5bb931-8c68-51a7-badf-f21787132684",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -10170,7 +10258,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ed5bb931-8c68-51a7-badf-f21787132684",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -10181,7 +10269,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ed5bb931-8c68-51a7-badf-f21787132684",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -10192,7 +10280,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ed5bb931-8c68-51a7-badf-f21787132684",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -10319,6 +10407,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "f89879de-3bc0-5827-8443-1e022bbc11bb",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "ed5bb931-8c68-51a7-badf-f21787132684",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "7fc73c08-515d-5189-82ef-07760cb701a1",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -10326,7 +10425,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -10337,7 +10436,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -10348,7 +10447,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -10359,7 +10458,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -10370,7 +10469,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -10381,7 +10480,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -10392,7 +10491,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -10403,7 +10502,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -10414,7 +10513,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -10425,7 +10524,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -10436,7 +10535,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -10447,7 +10546,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -10458,7 +10557,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -10469,7 +10568,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -10480,7 +10579,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -10491,7 +10590,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -11325,8 +11424,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ef348959-5b53-5688-a877-c03df9a94a6a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -11336,7 +11435,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ef348959-5b53-5688-a877-c03df9a94a6a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -11347,7 +11446,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ef348959-5b53-5688-a877-c03df9a94a6a",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -11358,7 +11457,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "ef348959-5b53-5688-a877-c03df9a94a6a",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -11485,6 +11584,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "1c034fc3-0b15-5e08-90ee-a5447450c868",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "ef348959-5b53-5688-a877-c03df9a94a6a",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "7acf1779-8aaa-518d-a61e-7c102baa8f7b",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -11492,7 +11602,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -11503,7 +11613,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -11514,7 +11624,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -11525,7 +11635,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -11536,7 +11646,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -11547,7 +11657,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -11558,7 +11668,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -11569,7 +11679,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -11580,7 +11690,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -11591,7 +11701,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -11602,7 +11712,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -11613,7 +11723,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -11624,7 +11734,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -11635,7 +11745,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -11646,7 +11756,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -11657,7 +11767,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_uk",
@@ -12491,8 +12601,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "952507fb-5972-5c02-ae24-ebde30baa5af",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -12502,7 +12612,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "952507fb-5972-5c02-ae24-ebde30baa5af",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -12513,7 +12623,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "952507fb-5972-5c02-ae24-ebde30baa5af",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -12524,7 +12634,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "952507fb-5972-5c02-ae24-ebde30baa5af",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -12651,6 +12761,17 @@
   },
   {
     "company_code": "acme_uk",
+    "id": "88bd08ba-236a-5284-8d83-a9686a10d676",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "952507fb-5972-5c02-ae24-ebde30baa5af",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_uk",
     "id": "a853906e-2eec-59cf-b218-2937f3480104",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -12658,7 +12779,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_uk",
@@ -12669,7 +12790,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_uk",
@@ -12680,7 +12801,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_uk",
@@ -12691,7 +12812,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_uk",
@@ -12702,7 +12823,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_uk",
@@ -12713,7 +12834,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_uk",
@@ -12724,7 +12845,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_uk",
@@ -12735,7 +12856,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_uk",
@@ -12746,7 +12867,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_uk",
@@ -12757,7 +12878,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_uk",
@@ -12768,7 +12889,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_uk",
@@ -12779,7 +12900,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_uk",
@@ -12790,7 +12911,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_uk",
@@ -12801,7 +12922,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "CrossAssetModel",
     "engine": "AMC",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_uk",
@@ -12812,7 +12933,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_uk",
@@ -12823,7 +12944,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -13657,8 +13778,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "13f2fc89-3689-5ebe-84c7-0a7003eb023f",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -13668,7 +13789,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "13f2fc89-3689-5ebe-84c7-0a7003eb023f",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -13679,7 +13800,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "13f2fc89-3689-5ebe-84c7-0a7003eb023f",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -13690,7 +13811,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "13f2fc89-3689-5ebe-84c7-0a7003eb023f",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -13817,6 +13938,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "f7ce92e5-637f-540d-a913-8a8cae4bb7f9",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "13f2fc89-3689-5ebe-84c7-0a7003eb023f",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "62a1ea27-fda6-5cc1-ad31-f1224aba0a9e",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -13824,7 +13956,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -13835,7 +13967,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -13846,7 +13978,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -13857,7 +13989,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -13868,7 +14000,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -13879,7 +14011,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -13890,7 +14022,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -13901,7 +14033,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -13912,7 +14044,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -13923,7 +14055,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -13934,7 +14066,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -13945,7 +14077,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -13956,7 +14088,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -13967,7 +14099,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -13978,7 +14110,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -13989,7 +14121,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -14823,8 +14955,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5136a290-076b-51c5-81c9-2484a54914ac",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -14834,7 +14966,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5136a290-076b-51c5-81c9-2484a54914ac",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -14845,7 +14977,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5136a290-076b-51c5-81c9-2484a54914ac",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -14856,7 +14988,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5136a290-076b-51c5-81c9-2484a54914ac",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -14983,6 +15115,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "183470f2-1192-50b8-8090-eb6a67c2f5b4",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "5136a290-076b-51c5-81c9-2484a54914ac",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "59fbae9b-ad24-58b3-9525-a2b495b0059e",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -14990,7 +15133,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -15001,7 +15144,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -15012,7 +15155,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -15023,7 +15166,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -15034,7 +15177,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -15045,7 +15188,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -15056,7 +15199,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -15067,7 +15210,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -15078,7 +15221,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -15089,7 +15232,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -15100,7 +15243,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -15111,7 +15254,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -15122,7 +15265,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -15133,7 +15276,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -15144,7 +15287,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -15155,7 +15298,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -15989,8 +16132,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "1d2d54d3-3580-53fb-bf91-ad0938a27222",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -16000,7 +16143,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "1d2d54d3-3580-53fb-bf91-ad0938a27222",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -16011,7 +16154,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "1d2d54d3-3580-53fb-bf91-ad0938a27222",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -16022,7 +16165,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "1d2d54d3-3580-53fb-bf91-ad0938a27222",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -16149,6 +16292,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "20db317f-341c-5c68-ac13-3aaedcd19e25",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "1d2d54d3-3580-53fb-bf91-ad0938a27222",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "c014757e-e42e-5b2f-836d-5371601c692d",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -16156,7 +16310,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -16167,7 +16321,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -16178,7 +16332,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -16189,7 +16343,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -16200,7 +16354,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -16211,7 +16365,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -16222,7 +16376,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -16233,7 +16387,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -16244,7 +16398,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -16255,7 +16409,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -16266,7 +16420,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -16277,7 +16431,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -16288,7 +16442,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -16299,7 +16453,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -16310,7 +16464,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -16321,7 +16475,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -17155,8 +17309,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "f50def04-9a3c-5468-a097-85b836f21034",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -17166,7 +17320,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "f50def04-9a3c-5468-a097-85b836f21034",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -17177,7 +17331,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "f50def04-9a3c-5468-a097-85b836f21034",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -17188,7 +17342,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "f50def04-9a3c-5468-a097-85b836f21034",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -17315,6 +17469,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "1c0a8fc6-eb7c-5a80-aacc-18faf73c0e76",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "f50def04-9a3c-5468-a097-85b836f21034",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "4649f5e2-5297-5bf3-ad26-cdfe8060473c",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -17322,7 +17487,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -17333,7 +17498,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -17344,7 +17509,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -17355,7 +17520,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -17366,7 +17531,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -17377,7 +17542,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -17388,7 +17553,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -17399,7 +17564,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -17410,7 +17575,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -17421,7 +17586,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -17432,7 +17597,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -17443,7 +17608,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -17454,7 +17619,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -17465,7 +17630,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "CrossAssetModel",
     "engine": "AMC",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -17476,7 +17641,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -17487,7 +17652,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -18321,8 +18486,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "e98950cf-31bc-5f47-8e73-c1b45068206d",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -18332,7 +18497,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "e98950cf-31bc-5f47-8e73-c1b45068206d",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -18343,7 +18508,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "e98950cf-31bc-5f47-8e73-c1b45068206d",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -18354,7 +18519,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "e98950cf-31bc-5f47-8e73-c1b45068206d",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -18481,6 +18646,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "e82dc32a-db65-5905-b499-731cc01f88ca",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "e98950cf-31bc-5f47-8e73-c1b45068206d",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "e5beb90d-0b3f-5084-8f01-aa03ac50868f",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -18488,7 +18664,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -18499,7 +18675,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -18510,7 +18686,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -18521,7 +18697,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -18532,7 +18708,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -18543,7 +18719,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -18554,7 +18730,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -18565,7 +18741,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -18576,7 +18752,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -18587,7 +18763,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -18598,7 +18774,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -18609,7 +18785,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -18620,7 +18796,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -18631,7 +18807,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -18642,7 +18818,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -18653,7 +18829,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_us",
@@ -19487,8 +19663,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9678e19e-e222-50ef-ae31-7a0989b40939",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -19498,7 +19674,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9678e19e-e222-50ef-ae31-7a0989b40939",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -19509,7 +19685,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9678e19e-e222-50ef-ae31-7a0989b40939",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -19520,7 +19696,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "9678e19e-e222-50ef-ae31-7a0989b40939",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -19647,6 +19823,17 @@
   },
   {
     "company_code": "acme_us",
+    "id": "0802115e-c9b7-57c0-86d7-bb8f4caa1739",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "9678e19e-e222-50ef-ae31-7a0989b40939",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_us",
     "id": "1788ac95-21c6-505a-8f39-a8c71d60dbbb",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -19654,7 +19841,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_us",
@@ -19665,7 +19852,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_us",
@@ -19676,7 +19863,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_us",
@@ -19687,7 +19874,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_us",
@@ -19698,7 +19885,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_us",
@@ -19709,7 +19896,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_us",
@@ -19720,7 +19907,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_us",
@@ -19731,7 +19918,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_us",
@@ -19742,7 +19929,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_us",
@@ -19753,7 +19940,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_us",
@@ -19764,7 +19951,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_us",
@@ -19775,7 +19962,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_us",
@@ -19786,7 +19973,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_us",
@@ -19797,7 +19984,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_us",
@@ -19808,7 +19995,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_us",
@@ -19819,7 +20006,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -20653,8 +20840,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "58881c79-9c2a-57ec-9f51-8c3fdfd1c46f",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -20664,7 +20851,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "58881c79-9c2a-57ec-9f51-8c3fdfd1c46f",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -20675,7 +20862,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "58881c79-9c2a-57ec-9f51-8c3fdfd1c46f",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -20686,7 +20873,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "58881c79-9c2a-57ec-9f51-8c3fdfd1c46f",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -20813,6 +21000,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "885fc9d9-d491-564c-987c-a181b79ccede",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "58881c79-9c2a-57ec-9f51-8c3fdfd1c46f",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "aeea356f-6374-50fe-a3d4-99a7dac4482a",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -20820,7 +21018,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -20831,7 +21029,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -20842,7 +21040,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -20853,7 +21051,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -20864,7 +21062,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -20875,7 +21073,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -20886,7 +21084,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -20897,7 +21095,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -20908,7 +21106,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -20919,7 +21117,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -20930,7 +21128,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -20941,7 +21139,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -20952,7 +21150,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -20963,7 +21161,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -20974,7 +21172,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -20985,7 +21183,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -21819,8 +22017,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3a10608a-4fce-53c7-8063-6a800bc772ea",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -21830,7 +22028,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3a10608a-4fce-53c7-8063-6a800bc772ea",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -21841,7 +22039,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3a10608a-4fce-53c7-8063-6a800bc772ea",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -21852,7 +22050,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3a10608a-4fce-53c7-8063-6a800bc772ea",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -21979,6 +22177,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "316a1f43-bbdb-5e2a-b4e8-83c158e344be",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "3a10608a-4fce-53c7-8063-6a800bc772ea",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "89bbc86f-a196-5237-a2c3-c65b5899224e",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -21986,7 +22195,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -21997,7 +22206,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -22008,7 +22217,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -22019,7 +22228,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -22030,7 +22239,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -22041,7 +22250,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -22052,7 +22261,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -22063,7 +22272,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -22074,7 +22283,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -22085,7 +22294,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -22096,7 +22305,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -22107,7 +22316,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -22118,7 +22327,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -22129,7 +22338,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -22140,7 +22349,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -22151,7 +22360,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -22985,8 +23194,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "dd5310da-d34b-5f81-9d05-b35fb8f2951a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -22996,7 +23205,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "dd5310da-d34b-5f81-9d05-b35fb8f2951a",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -23007,7 +23216,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "dd5310da-d34b-5f81-9d05-b35fb8f2951a",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -23018,7 +23227,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "dd5310da-d34b-5f81-9d05-b35fb8f2951a",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -23145,6 +23354,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "b51f911d-e872-54f2-99f0-3f247a21c35f",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "dd5310da-d34b-5f81-9d05-b35fb8f2951a",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "b059b50d-4ac8-5e4b-a5bf-efe5c2057f95",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -23152,7 +23372,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -23163,7 +23383,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -23174,7 +23394,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -23185,7 +23405,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -23196,7 +23416,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -23207,7 +23427,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -23218,7 +23438,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -23229,7 +23449,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -23240,7 +23460,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -23251,7 +23471,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -23262,7 +23482,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -23273,7 +23493,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -23284,7 +23504,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -23295,7 +23515,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -23306,7 +23526,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -23317,7 +23537,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -24151,8 +24371,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3abe2287-d130-5a93-9a7f-1bdad30ccc66",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -24162,7 +24382,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3abe2287-d130-5a93-9a7f-1bdad30ccc66",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -24173,7 +24393,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3abe2287-d130-5a93-9a7f-1bdad30ccc66",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -24184,7 +24404,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "3abe2287-d130-5a93-9a7f-1bdad30ccc66",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -24311,6 +24531,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "4585e7a6-2508-5796-9e2c-518cca62c466",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "3abe2287-d130-5a93-9a7f-1bdad30ccc66",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "17301152-d770-58db-a878-f1f2f84e6bc7",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -24318,7 +24549,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -24329,7 +24560,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -24340,7 +24571,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -24351,7 +24582,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -24362,7 +24593,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -24373,7 +24604,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -24384,7 +24615,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -24395,7 +24626,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -24406,7 +24637,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -24417,7 +24648,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -24428,7 +24659,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -24439,7 +24670,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -24450,7 +24681,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -24461,7 +24692,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "CrossAssetModel",
     "engine": "AMC",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -24472,7 +24703,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -24483,7 +24714,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -25317,8 +25548,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "56b8f852-3d34-5b87-a4d3-bc44d03ad9fb",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -25328,7 +25559,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "56b8f852-3d34-5b87-a4d3-bc44d03ad9fb",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -25339,7 +25570,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "56b8f852-3d34-5b87-a4d3-bc44d03ad9fb",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -25350,7 +25581,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "56b8f852-3d34-5b87-a4d3-bc44d03ad9fb",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -25477,6 +25708,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "60736ebd-8634-54ae-a2b4-77745132018b",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "56b8f852-3d34-5b87-a4d3-bc44d03ad9fb",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "395a25f4-97c6-5b34-a31a-1fdad6efc5c4",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -25484,7 +25726,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -25495,7 +25737,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -25506,7 +25748,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -25517,7 +25759,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -25528,7 +25770,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -25539,7 +25781,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -25550,7 +25792,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -25561,7 +25803,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -25572,7 +25814,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -25583,7 +25825,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -25594,7 +25836,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -25605,7 +25847,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -25616,7 +25858,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -25627,7 +25869,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -25638,7 +25880,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -25649,7 +25891,7 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   },
   {
     "company_code": "acme_hk",
@@ -26483,8 +26725,8 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5f0ee6c3-f9ef-541f-8955-5339daca4e7d",
     "pricing_engine_type_code": "FxAsianOptionArithmeticPrice",
-    "model": "BlackScholesMerton",
-    "engine": "MCDiscreteArithmeticAPEngine",
+    "model": "ScriptedTrade",
+    "engine": "ScriptedTrade",
     "position": 75
   },
   {
@@ -26494,7 +26736,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5f0ee6c3-f9ef-541f-8955-5339daca4e7d",
     "pricing_engine_type_code": "FxAsianOptionArithmeticStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "position": 76
   },
@@ -26505,7 +26747,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5f0ee6c3-f9ef-541f-8955-5339daca4e7d",
     "pricing_engine_type_code": "FxAsianOptionGeometricPrice",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "position": 77
   },
@@ -26516,7 +26758,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "pricing_model_config_id": "5f0ee6c3-f9ef-541f-8955-5339daca4e7d",
     "pricing_engine_type_code": "FxAsianOptionGeometricStrike",
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "position": 78
   },
@@ -26643,6 +26885,17 @@
   },
   {
     "company_code": "acme_hk",
+    "id": "ef5fa6bb-ed42-5fb1-b732-4f7cad60e6c3",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "pricing_model_config_id": "5f0ee6c3-f9ef-541f-8955-5339daca4e7d",
+    "pricing_engine_type_code": "FxPairwiseVarianceSwap",
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "position": 90
+  },
+  {
+    "company_code": "acme_hk",
     "id": "30c0e923-ff99-5ac1-9440-c407c6891f55",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -26650,7 +26903,7 @@
     "pricing_engine_type_code": "FxTouchOption",
     "model": "GarmanKohlhagen",
     "engine": "AnalyticDigitalAmericanEngine",
-    "position": 90
+    "position": 91
   },
   {
     "company_code": "acme_hk",
@@ -26661,7 +26914,7 @@
     "pricing_engine_type_code": "FxVarianceSwap",
     "model": "BlackScholesMerton",
     "engine": "ReplicatingVarianceSwapEngine",
-    "position": 91
+    "position": 92
   },
   {
     "company_code": "acme_hk",
@@ -26672,7 +26925,7 @@
     "pricing_engine_type_code": "IborRangeAccrualLeg",
     "model": "BGM",
     "engine": "FloatingRateCouponPricer",
-    "position": 92
+    "position": 93
   },
   {
     "company_code": "acme_hk",
@@ -26683,7 +26936,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwap",
     "model": "DiscountedCashflows",
     "engine": "MidPointIndexCdsEngine",
-    "position": 93
+    "position": 94
   },
   {
     "company_code": "acme_hk",
@@ -26694,7 +26947,7 @@
     "pricing_engine_type_code": "IndexCreditDefaultSwapOption",
     "model": "Black",
     "engine": "BlackIndexCdsOptionEngine",
-    "position": 94
+    "position": 95
   },
   {
     "company_code": "acme_hk",
@@ -26705,7 +26958,7 @@
     "pricing_engine_type_code": "QuantoEquityOption",
     "model": "BlackScholes",
     "engine": "AnalyticEuropeanEngine",
-    "position": 95
+    "position": 96
   },
   {
     "company_code": "acme_hk",
@@ -26716,7 +26969,7 @@
     "pricing_engine_type_code": "QuantoEquityOptionAmerican",
     "model": "BlackScholesMerton",
     "engine": "FdBlackScholesVanillaEngine",
-    "position": 96
+    "position": 97
   },
   {
     "company_code": "acme_hk",
@@ -26727,7 +26980,7 @@
     "pricing_engine_type_code": "RateDigitalOption",
     "model": "Black",
     "engine": "CallSpreadEngine",
-    "position": 97
+    "position": 98
   },
   {
     "company_code": "acme_hk",
@@ -26738,7 +26991,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Structured",
     "model": "LGM",
     "engine": "Grid",
-    "position": 98
+    "position": 99
   },
   {
     "company_code": "acme_hk",
@@ -26749,7 +27002,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_TLock",
     "model": "LGM",
     "engine": "Grid",
-    "position": 99
+    "position": 100
   },
   {
     "company_code": "acme_hk",
@@ -26760,7 +27013,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla",
     "model": "Black",
     "engine": "Analytic",
-    "position": 100
+    "position": 101
   },
   {
     "company_code": "acme_hk",
@@ -26771,7 +27024,7 @@
     "pricing_engine_type_code": "RiskParticipationAgreement_Vanilla_XCcy",
     "model": "Black",
     "engine": "Analytic",
-    "position": 101
+    "position": 102
   },
   {
     "company_code": "acme_hk",
@@ -26782,7 +27035,7 @@
     "pricing_engine_type_code": "ScriptedTrade",
     "model": "Generic",
     "engine": "Generic",
-    "position": 102
+    "position": 103
   },
   {
     "company_code": "acme_hk",
@@ -26793,7 +27046,7 @@
     "pricing_engine_type_code": "Swap",
     "model": "DiscountedCashflows",
     "engine": "DiscountingSwapEngine",
-    "position": 103
+    "position": 104
   },
   {
     "company_code": "acme_hk",
@@ -26804,7 +27057,7 @@
     "pricing_engine_type_code": "SyntheticCDO",
     "model": "GaussCopula",
     "engine": "Bucketing",
-    "position": 104
+    "position": 105
   },
   {
     "company_code": "acme_hk",
@@ -26815,6 +27068,6 @@
     "pricing_engine_type_code": "YYCapFloor",
     "model": "YYCapModel",
     "engine": "YYCapEngine",
-    "position": 105
+    "position": 106
   }
 ]

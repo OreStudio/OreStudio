@@ -212,7 +212,10 @@ DESKS = [
 # Scandies and the emerging markets of the region. A book's currency is its
 # leaf's. A book name that contains "Sweep" is the sweep target.
 #
-# London alone holds option books and the XVA desk (design rules D8 and D13).
+# London alone holds rates and other option books and the XVA desk (design rules D8 and D13).
+# Each regional G10 FX desk also holds an FX options book, which draws the pairs its
+# entity builds a volatility surface for: USD crosses in New York, Asian and Pacific
+# pairs in Hong Kong.
 OFFICE_TREE = {
     "acme_uk": {
         "currency": "GBP",
@@ -269,7 +272,7 @@ OFFICE_TREE = {
             "commodity_derivatives": [],
             "scripted_derivatives": [],
             "fx_rates": [
-                ("g10_americas", "G10 FX Americas", "USD", "USNY", ["G10 Americas Spot Forward"]),
+                ("g10_americas", "G10 FX Americas", "USD", "USNY", ["G10 Americas Spot Forward", "G10 Americas Options"]),
                 ("latam_fx", "LatAm FX", "USD", "USNY", ["LatAm Spot Forward", "LatAm NDF"]),
             ],
         },
@@ -294,7 +297,7 @@ OFFICE_TREE = {
             "commodity_derivatives": [],
             "scripted_derivatives": [],
             "fx_rates": [
-                ("g10_apac", "G10 FX APAC", "USD", "HKHK", ["G10 APAC Spot Forward"]),
+                ("g10_apac", "G10 FX APAC", "USD", "HKHK", ["G10 APAC Spot Forward", "G10 APAC Options"]),
                 ("asia_em_fx", "Asia EM FX", "USD", "HKHK", ["Asia EM Spot Forward", "Asia EM NDF"]),
             ],
         },

@@ -36,6 +36,7 @@
 #include "ores.refdata.api/messaging/cut_code_protocol.hpp"
 #include "ores.refdata.api/messaging/equity_underlying_protocol.hpp"
 #include "ores.refdata.api/messaging/floating_index_type_protocol.hpp"
+#include "ores.refdata.api/messaging/fx_volatility_config_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/inflation_swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/legal_entity_protocol.hpp"
@@ -372,6 +373,28 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
             domain::currency_pair_reference{.base = pair.base_currency,
                                             .quote = pair.quote_currency,
                                             .fixing_source = source->second});
+    }
+
+    /*
+     * An FX option prices off the party's volatility surface for its pair, so the scope
+     * carries the pairs the party's market builds one for. A configuration names its pair
+     * by the spot it reads, FX/<base>/<quote>.
+     */
+    ores::refdata::messaging::list_fx_volatility_configs_request vol_req;
+    vol_req.limit = page;
+    for (const auto& vol : read(vol_req).fx_volatility_configs) {
+        if (vol.party_id != scope.party_id || !vol.fx_spot_id)
+            continue;
+        const std::string_view spot = *vol.fx_spot_id;
+        constexpr std::string_view prefix = "FX/";
+        if (!spot.starts_with(prefix))
+            continue;
+        const auto rest = spot.substr(prefix.size());
+        const auto slash = rest.find('/');
+        if (slash == std::string_view::npos)
+            continue;
+        scope.fx_volatility_pairs.emplace(std::string(rest.substr(0, slash)),
+                                          std::string(rest.substr(slash + 1)));
     }
 
     /*

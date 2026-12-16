@@ -3903,7 +3903,7 @@ TEST_CASE("the_multi_asset_products_and_an_fx_worst_of_hold_their_terms_as_rows"
         CHECK(row.quantity == 1000000.0);
         CHECK(row.initial_fixed_rate == std::optional(decimal_of("0.02")));
         CHECK(row.fixed_rate == decimal_of("0.05"));
-        CHECK(row.floating_index == "EUR-EURIBOR-3M");
+        CHECK(row.floating_index == "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M");
         CHECK(row.floating_spread == std::optional(decimal_of("0.0")));
         CHECK(row.floating_day_count_fraction == "Actual/360");
         CHECK(row.bermudan_knock_in == std::optional(false));

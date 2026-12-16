@@ -116,5 +116,33 @@
         "usual": "false"
       }
     ]
+  },
+  "GarmanKohlhagen/FdBlackScholesBarrierEngine": {
+    "reason": "The guide names the time grid of the finite difference barrier engine TimeStepsPerYear and gives it no value. The ORE code reads TimeGridPerYear for an FX, an FX digital and an equity barrier option alike, and refuses to price without it. The value is the one the ORE MarketRisk example configuration states.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxdigitalbarrieroption.hpp:69, fxbarrieroption.hpp:102, equitybarrieroption.hpp:103, and external/ore/examples/MarketRisk/Input/pricingengine.xml Product FxDigitalBarrierOption",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "settings": [
+      {
+        "scope": "engine",
+        "name": "TimeGridPerYear",
+        "usual": "100"
+      }
+    ]
+  },
+  "BlackScholesMerton/FdBlackScholesBarrierEngine": {
+    "reason": "The guide names the time grid of the finite difference barrier engine TimeStepsPerYear and gives it no value. The ORE code reads TimeGridPerYear for an FX, an FX digital and an equity barrier option alike, and refuses to price without it. The value is the one the ORE MarketRisk example configuration states.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxdigitalbarrieroption.hpp:69, fxbarrieroption.hpp:102, equitybarrieroption.hpp:103, and external/ore/examples/MarketRisk/Input/pricingengine.xml Product FxDigitalBarrierOption",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "settings": [
+      {
+        "scope": "engine",
+        "name": "TimeGridPerYear",
+        "usual": "100"
+      }
+    ]
   }
 }

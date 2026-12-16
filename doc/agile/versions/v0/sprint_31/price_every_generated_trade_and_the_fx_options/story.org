@@ -25,11 +25,11 @@ Every trade the generated books hold values in the Headline round, and the books
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Tasks filed; the fixing investigation is next. |
+| Now           | Nothing; every task is done. |
 | Waiting on    | Nothing.                               |
-| Next          | Find why the overnight fixings of the day before are missing. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-15                               |
 
 * Acceptance
@@ -48,7 +48,7 @@ Every trade the generated books hold values in the Headline round, and the books
 | [[id:A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C][Find why the overnight fixings of the day before are missing]] | DONE | 2026-12-15 | 2026-12-15 | An end-of-day round values every overnight trade, whichever day its index publishes a fixing on. |
 | [[id:C8C3F0F4-81DC-44DD-BDC1-FFE6B981067D][Set up the overnight indices the cross currency swaps float on]] | DONE | 2026-12-15 | 2026-12-15 | ORE knows no MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI index, so the cross currency swaps that float on them fail. Set each one up, with its curve and its fixings. |
 | [[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]] | DONE | 2026-12-15 | 2026-12-16 | ORE cannot read the calendar name SouthAfrica, so the ZAR-ZARONIA curve fails and the swaps that need it fail. Give the curve a calendar name ORE reads. |
-| [[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]] | BACKLOG | | | The FX volatility surfaces are calibrated and published, but the books hold no FX option, so nothing proves ORE prices off them. Draw FX options into the books and price each off its party's published surface. |
+| [[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]] | DONE | 2026-12-16 | 2026-12-16 | The FX volatility surfaces are calibrated and published, but the books hold no FX option, so nothing proves ORE prices off them. Draw FX options into the books and price each off its party's published surface. |
 
 * Decisions
 

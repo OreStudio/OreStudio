@@ -8,7 +8,7 @@
 #+filetags: :reporting:composite:workflow:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/run-a-composites-members-as-child-runs
-#+pr:
+#+pr: 5713
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5713][#5713]] | [reporting] Run a composite's members as child runs |
 
 * Review
 

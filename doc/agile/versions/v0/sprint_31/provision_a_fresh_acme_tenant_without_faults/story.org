@@ -23,7 +23,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | On a fresh database the services start, refdata is ready in 95 s of its 300 s, and all 17 Acme steps complete with no warning. |
+| Now           | On a fresh database the services start, refdata is ready in 50 s of its 300 s, and all 17 Acme steps complete. |
 | Waiting on    | Nothing. |
 | Next          | Recheck a report run's market data export. |
 | Last touched  | 2026-12-16                               |
@@ -46,6 +46,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C][Send adapter demand before recording usage]] | DONE | 2026-12-15 | 2026-12-15 | The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed. |
 | [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Stop publishing system curves at provisioning]] | DONE | 2026-12-15 | 2026-12-15 | The system run's publish_system_curves step waits 120s for quotes the system party no longer takes, since the system tenant stopped building a market on 2026-12-09, so every fresh provisioning ends the step with warnings for all 64 curves. Remove the step. |
 | [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | DONE | 2026-12-15 | 2026-12-16 | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
+| [[id:0F688C71-4F4F-4508-B410-28B84F1C4E04][Let a model drop the history exclusion of a table]] | DONE | 2026-12-16 | 2026-12-16 | A model setting that leaves out the GiST exclusion constraint on the history of a temporal table, set on the calendar dates, whose exclusion costs about 70 s of refdata's 95 s first start. |
 
 * Decisions
 
@@ -60,6 +61,13 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
   [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]. A long start reports its progress
   to systemd and extends its own timeout, so the start limit bounds a stall, not
   the size of the work.
+- *The calendar dates keep their history free of overlaps without an exclusion
+  constraint.* Decided on 2026-12-16. A junction model may set
+  =:no_history_exclusion:=; its table then drops the GiST exclusion and carries
+  a trigger that lets an update close a current row and nothing else. The write
+  paths stamp the validity range and the partial unique index keeps one current
+  row, so the history stays disjoint and append-only, and refdata's first start
+  falls from 95 s to 50 s.
 
 * Out of scope
 

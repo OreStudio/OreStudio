@@ -57,6 +57,10 @@ struct resolve_app_version_request {
      * @brief The app version the run's report pins, empty when it pins none.
      */
     std::string definition_pin_id = "";
+    /**
+     * @brief The app whose defaults a run that pins nothing takes, empty for ORE.
+     */
+    std::string app_id = "";
 
     friend bool operator==(const resolve_app_version_request&,
                            const resolve_app_version_request&) = default;
@@ -98,6 +102,7 @@ struct resolve_app_version_response {
         ::ores::utility::codec::field{"run_pin_id", &resolve_app_version_request::run_pin_id},
         ::ores::utility::codec::field{"definition_pin_id",
                                       &resolve_app_version_request::definition_pin_id},
+        ::ores::utility::codec::field{"app_id", &resolve_app_version_request::app_id},
     };
 }
 

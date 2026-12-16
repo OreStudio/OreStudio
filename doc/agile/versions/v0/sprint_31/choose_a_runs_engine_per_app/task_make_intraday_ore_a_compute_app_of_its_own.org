@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :compute:ore:intraday:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/make-intraday-ore-a-compute-app-of-its-own
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,9 +26,9 @@ Seed =ORE intraday= as a compute app beside =ORE=, move the intraday versions to
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Not yet started.                       |
+| Now          | Implementing.                          |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
 | Last touched | 2026-12-15                               |
@@ -41,9 +41,19 @@ Seed =ORE intraday= as a compute app beside =ORE=, move the intraday versions to
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Seed =ORE-intraday= in =compute_ore_app_seed.sql= beside =ORE=, with the
+   vendored =1.8.17.0-intraday= version, its =x64-linux= package row (the
+   manifest's sha256) and a platform default. Publish the package in the Acme
+   provisioning recipe.
+2. Add =app_id= to the resolution request. With no pin, the resolution reads
+   the defaults of the app the request names, or of =ORE= when it names none,
+   and refuses a default that is not a version of that app. The service takes
+   one =app_version_request= struct, so three optional ids cannot be swapped.
+3. Add a nullable =app_id= to =report_definition=. The trigger passes the
+   definition to =resolve_run_engine=, which sends its pin and its app.
+4. Tests: a named app's default is taken and a missing app is refused; the
+   seed resolves =ORE-intraday= to its own build; the trigger sends the
+   definition's app.
 
 * Measurements
 
@@ -60,6 +70,15 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+- The app is named =ORE-intraday=, not =ORE intraday=: the package's storage
+  key is =<app>-<version>=, and a key segment holds no space
+  (=object_keys::is_valid_segment=).
+- No intraday version was seeded before this task, so none moves; the vendored
+  =1.8.17.0-intraday= package is registered under the new app directly.
+- The workunit dispatcher needs no change. A claim reads the platform rows of
+  the workunit's =app_version_id= (=claim_handler.hpp=) and never the app, so an
+  intraday version dispatches as a regular one does.
 
 * Test Scenarios
 

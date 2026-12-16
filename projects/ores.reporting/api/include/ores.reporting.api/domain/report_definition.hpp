@@ -207,6 +207,18 @@ struct report_definition final {
     std::optional<boost::uuids::uuid> app_version_id;
 
     /**
+     * @brief The compute app whose default a run of the report executes when neither the run nor
+     * the report pins a version, or null for ORE.
+     *
+     * A report needs one build of the engine or another, and never chooses between them by version:
+     * a same day option needs the intraday build, whose dates carry a time of day. Naming the app
+     * lets the report follow that app's default as it moves, where a pin would hold one version.
+     * The app belongs to the compute component, so this column is not a checked foreign key: the
+     * run's refusal names an app that no longer resolves.
+     */
+    std::optional<boost::uuids::uuid> app_id;
+
+    /**
      * @brief Username of the person who last modified this report definition.
      */
     std::string modified_by;

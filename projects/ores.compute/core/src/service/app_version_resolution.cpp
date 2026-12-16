@@ -18,6 +18,7 @@
  *
  */
 #include "ores.compute.core/service/app_version_resolution.hpp"
+#include "ores.compute.api/domain/app.hpp"
 #include "ores.compute.core/repository/app_default_repository.hpp"
 #include "ores.compute.core/repository/app_repository.hpp"
 #include "ores.compute.core/repository/app_version_repository.hpp"
@@ -75,23 +76,40 @@ app_version_candidates defaults_of(const ores::database::context& ctx,
     return out;
 }
 
+/// The app a run that pins nothing takes: the one the request names, or ORE.
+std::expected<domain::app, std::string> default_app_of(const ores::database::context& ctx,
+                                                       const app_version_request& request) {
+    repository::app_repository apps;
+    if (request.app_id) {
+        const auto found = apps.read_latest(ctx, boost::uuids::to_string(*request.app_id));
+        if (found.empty())
+            return std::unexpected(std::format(
+                "No app version can be chosen: the run pins none and its report names app {}, "
+                "which does not exist.",
+                boost::uuids::to_string(*request.app_id)));
+        return found.front();
+    }
+    const auto found = apps.read_latest_by_name(ctx, std::string(default_app_name));
+    if (found.empty())
+        return std::unexpected(std::format(
+            "No app version can be chosen: the run pins none and no app named {} exists.",
+            default_app_name));
+    return found.front();
+}
+
 }
 
 std::expected<resolved_app_version, std::string>
-resolve_app_version(const ores::database::context& ctx,
-                    const std::optional<boost::uuids::uuid>& run_pin,
-                    const std::optional<boost::uuids::uuid>& definition_pin) {
-    std::optional<boost::uuids::uuid> default_app;
-    app_version_candidates candidates{.run_pin = run_pin, .definition_pin = definition_pin};
-    if (!run_pin && !definition_pin) {
-        repository::app_repository apps;
-        const auto found = apps.read_latest_by_name(ctx, std::string(default_app_name));
-        if (found.empty())
-            return std::unexpected(std::format(
-                "No app version can be chosen: the run pins none and no app named {} exists.",
-                default_app_name));
-        default_app = found.front().id;
-        const auto defaults = defaults_of(ctx, *default_app);
+resolve_app_version(const ores::database::context& ctx, const app_version_request& request) {
+    std::optional<domain::app> default_app;
+    app_version_candidates candidates{.run_pin = request.run_pin,
+                                      .definition_pin = request.definition_pin};
+    if (!request.run_pin && !request.definition_pin) {
+        auto app = default_app_of(ctx, request);
+        if (!app)
+            return std::unexpected(app.error());
+        default_app = std::move(*app);
+        const auto defaults = defaults_of(ctx, default_app->id);
         candidates.tenant_default = defaults.tenant_default;
         candidates.platform_default = defaults.platform_default;
     }
@@ -101,7 +119,7 @@ resolve_app_version(const ores::database::context& ctx,
         return std::unexpected(
             std::format("No app version can be chosen: the run and its report pin none, and "
                         "neither the tenant nor the platform holds a default for {}.",
-                        default_app_name));
+                        default_app ? default_app->name : std::string(default_app_name)));
 
     repository::app_version_repository versions;
     const auto read = versions.read_latest(ctx, boost::uuids::to_string(choice->app_version_id));
@@ -110,13 +128,13 @@ resolve_app_version(const ores::database::context& ctx,
                                            to_code(choice->source),
                                            boost::uuids::to_string(choice->app_version_id)));
 
-    // A pin chooses its app as well as its version, so only a default must be a version of ORE.
-    if (default_app && read.front().app_id != *default_app)
+    // A pin chooses its app as well as its version, so only a default must be a version of its app.
+    if (default_app && read.front().app_id != default_app->id)
         return std::unexpected(std::format("The {} names app version {}, which is not a version "
                                            "of {}.",
                                            to_code(choice->source),
                                            boost::uuids::to_string(choice->app_version_id),
-                                           default_app_name));
+                                           default_app->name));
 
     return resolved_app_version{.version = read.front(), .source = choice->source};
 }

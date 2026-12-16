@@ -21,6 +21,7 @@
 #include "ores.compute.api/messaging/app_version_resolution_protocol.hpp"
 #include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.reporting.api/domain/report_definition.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <format>
@@ -30,14 +31,16 @@ namespace ores::reporting::service {
 std::expected<run_engine, std::string>
 resolve_run_engine(ores::nats::service::nats_client session,
                    const std::string& run_pin,
-                   const std::optional<boost::uuids::uuid>& definition_pin) {
+                   const ores::reporting::domain::report_definition& def) {
     using ores::compute::messaging::resolve_app_version_request;
     using ores::compute::messaging::resolve_app_version_response;
 
     resolve_app_version_request request;
     request.run_pin_id = run_pin;
-    if (definition_pin)
-        request.definition_pin_id = boost::uuids::to_string(*definition_pin);
+    if (def.app_version_id)
+        request.definition_pin_id = boost::uuids::to_string(*def.app_version_id);
+    if (def.app_id)
+        request.app_id = boost::uuids::to_string(*def.app_id);
 
     const auto& codec = ores::nats::default_wire_codec();
     const auto reply = session.authenticated_request(resolve_app_version_request::nats_subject,

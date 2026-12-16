@@ -34,9 +34,8 @@ namespace ores::compute::service {
 /**
  * @brief The app a run executes when nothing pins a version.
  *
- * A pin names a version and so its app. A run that pins nothing runs this app,
- * which the platform seeds under this name. A report that needs another app,
- * such as intraday ORE, pins a version of it.
+ * A pin names a version and so its app. A run that pins nothing runs the app
+ * its report names, or this one, which the platform seeds under this name.
  */
 inline constexpr std::string_view default_app_name = "ORE";
 
@@ -78,6 +77,16 @@ struct app_version_choice final {
 choose_app_version(const app_version_candidates& candidates);
 
 /**
+ * @brief What a caller states about the version a run executes.
+ */
+struct app_version_request final {
+    /** @brief The app whose defaults a run that pins nothing takes; absent for ORE. */
+    std::optional<boost::uuids::uuid> app_id;
+    std::optional<boost::uuids::uuid> run_pin;
+    std::optional<boost::uuids::uuid> definition_pin;
+};
+
+/**
  * @brief The app version a run executes and what chose it.
  */
 struct resolved_app_version final {
@@ -89,17 +98,15 @@ struct resolved_app_version final {
  * @brief Resolves the app version a run executes from its pins and the
  * defaults the store holds.
  *
- * A pinned version is read as it is. Without a pin the run takes the default app,
- * reads the caller's own default for it and the system tenant's, and prefers the
- * caller's. A default whose version belongs to another app is refused rather
- * than run.
+ * A pinned version is read as it is. Without a pin the run takes the app the
+ * request names, or ORE, reads the caller's own default for it and the system
+ * tenant's, and prefers the caller's. A default whose version belongs to another
+ * app is refused rather than run.
  *
  * @return the version, or the sentence that says why none could be chosen.
  */
 [[nodiscard]] ORES_COMPUTE_CORE_EXPORT std::expected<resolved_app_version, std::string>
-resolve_app_version(const ores::database::context& ctx,
-                    const std::optional<boost::uuids::uuid>& run_pin,
-                    const std::optional<boost::uuids::uuid>& definition_pin);
+resolve_app_version(const ores::database::context& ctx, const app_version_request& request);
 
 }
 

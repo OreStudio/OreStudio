@@ -142,7 +142,8 @@ void report_definition_commands::register_commands(cli::Menu& root_menu, nats_cl
         "add <name> <party_id> <description> <report_type> <fsm_state_id> <schedule_expression> "
         "<concurrency_policy> <scheduler_job_id> <run_grant_id> <pre_processing> "
         "<prepared_input_key> <post_processing> <skipped_families> <is_official> "
-        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <reason> <commentary>");
+        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "set",
@@ -152,8 +153,8 @@ void report_definition_commands::register_commands(cli::Menu& root_menu, nats_cl
         "set <id> <name> <party_id> <description> <report_type> <fsm_state_id> "
         "<schedule_expression> <concurrency_policy> <scheduler_job_id> <run_grant_id> "
         "<pre_processing> <prepared_input_key> <post_processing> <skipped_families> <is_official> "
-        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <reason> <commentary> "
-        "[--version <n>]");
+        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason> "
+        "<commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -163,7 +164,8 @@ void report_definition_commands::register_commands(cli::Menu& root_menu, nats_cl
         "put-many --count <n> <id> <name> <party_id> <description> <report_type> <fsm_state_id> "
         "<schedule_expression> <concurrency_policy> <scheduler_job_id> <run_grant_id> "
         "<pre_processing> <prepared_input_key> <post_processing> <skipped_families> <is_official> "
-        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <reason> <commentary>");
+        "<regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "delete",
@@ -364,8 +366,8 @@ void report_definition_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 18 + 2) {
-            fail(out) << "Expected " << (18 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 19 + 2) {
+            fail(out) << "Expected " << (19 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -407,6 +409,8 @@ void report_definition_commands::process_add(std::ostream& out,
             req.change.write.cut_id, parsed->positionals[next++], "cut_id");
         report_definition_read_token(
             req.change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+        report_definition_read_token(
+            req.change.write.app_id, parsed->positionals[next++], "app_id");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -451,8 +455,8 @@ void report_definition_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 19 + 2) {
-            fail(out) << "Expected " << (19 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 20 + 2) {
+            fail(out) << "Expected " << (20 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -494,6 +498,8 @@ void report_definition_commands::process_set(std::ostream& out,
             req.change.write.cut_id, parsed->positionals[next++], "cut_id");
         report_definition_read_token(
             req.change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+        report_definition_read_token(
+            req.change.write.app_id, parsed->positionals[next++], "app_id");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -550,8 +556,8 @@ void report_definition_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 19 + 2) {
-            fail(out) << "Expected " << (change_count * 19 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 20 + 2) {
+            fail(out) << "Expected " << (change_count * 20 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -595,6 +601,8 @@ void report_definition_commands::process_put_many(std::ostream& out,
                 change.write.cut_id, parsed->positionals[next++], "cut_id");
             report_definition_read_token(
                 change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+            report_definition_read_token(
+                change.write.app_id, parsed->positionals[next++], "app_id");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

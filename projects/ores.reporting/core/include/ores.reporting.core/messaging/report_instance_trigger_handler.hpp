@@ -633,7 +633,7 @@ private:
         const auto session = service::enter_tenant_as_service(svc_nats_, def.tenant_id);
         if (!session)
             return std::unexpected(session.error());
-        return service::resolve_run_engine(*session, req.app_version_id, def.app_version_id);
+        return service::resolve_run_engine(*session, req.app_version_id, def);
     }
 
     /**

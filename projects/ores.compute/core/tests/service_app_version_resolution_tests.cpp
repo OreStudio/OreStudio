@@ -107,7 +107,7 @@ TEST_CASE("a run that pins nothing executes the platform default, not the newest
     const auto app_id = default_app_id(h);
     written_version(h, app_id, "9.9.99.0-newest");
 
-    const auto resolved = resolve_app_version(h.context(), std::nullopt, std::nullopt);
+    const auto resolved = resolve_app_version(h.context(), {});
 
     REQUIRE(resolved.has_value());
     CHECK(resolved->source == app_version_source::platform_default);
@@ -124,12 +124,14 @@ TEST_CASE("a pin outranks the defaults, and the run's pin outranks the report's"
     const auto pinned_by_report = written_version(h, app.id, "1.0-report");
     const auto pinned_by_run = written_version(h, app.id, "1.0-run");
 
-    const auto by_report = resolve_app_version(h.context(), std::nullopt, pinned_by_report.id);
+    const auto by_report =
+        resolve_app_version(h.context(), {.definition_pin = pinned_by_report.id});
     REQUIRE(by_report.has_value());
     CHECK(by_report->source == app_version_source::definition_pin);
     CHECK(by_report->version.id == pinned_by_report.id);
 
-    const auto by_run = resolve_app_version(h.context(), pinned_by_run.id, pinned_by_report.id);
+    const auto by_run = resolve_app_version(
+        h.context(), {.run_pin = pinned_by_run.id, .definition_pin = pinned_by_report.id});
     REQUIRE(by_run.has_value());
     CHECK(by_run->source == app_version_source::run_pin);
     CHECK(by_run->version.id == pinned_by_run.id);
@@ -140,7 +142,7 @@ TEST_CASE("a pin that names no version is refused with the version it names",
     database_helper h;
     const auto missing = boost::uuids::random_generator()();
 
-    const auto resolved = resolve_app_version(h.context(), missing, std::nullopt);
+    const auto resolved = resolve_app_version(h.context(), {.run_pin = missing});
 
     REQUIRE_FALSE(resolved.has_value());
     CHECK(resolved.error().find(boost::uuids::to_string(missing)) != std::string::npos);
@@ -161,7 +163,7 @@ TEST_CASE("a tenant's default outranks the platform's, and one of another app is
     row.change_reason_code = "system.test";
     defaults.write(h.context(), row);
 
-    const auto by_tenant = resolve_app_version(h.context(), std::nullopt, std::nullopt);
+    const auto by_tenant = resolve_app_version(h.context(), {});
 
     auto other = ores::compute::generators::generate_synthetic_app(gen_ctx);
     other.change_reason_code = "system.test";
@@ -170,7 +172,7 @@ TEST_CASE("a tenant's default outranks the platform's, and one of another app is
     row.version = 1;
     defaults.write(h.context(), row);
 
-    const auto foreign = resolve_app_version(h.context(), std::nullopt, std::nullopt);
+    const auto foreign = resolve_app_version(h.context(), {});
     defaults.remove(h.context(), boost::uuids::to_string(row.id));
 
     REQUIRE(by_tenant.has_value());
@@ -189,10 +191,54 @@ TEST_CASE("a pin may name a version of an app other than ORE",
     ores::compute::repository::app_repository{}.write(h.context(), intraday);
     const auto pinned = written_version(h, intraday.id, "1.0-intraday");
 
-    const auto resolved = resolve_app_version(h.context(), pinned.id, std::nullopt);
+    const auto resolved = resolve_app_version(h.context(), {.run_pin = pinned.id});
 
     REQUIRE(resolved.has_value());
     CHECK(resolved->source == app_version_source::run_pin);
     CHECK(resolved->version.app_id == intraday.id);
     CHECK(resolved->version.app_id != default_app_id(h));
+}
+
+TEST_CASE("a report that names an app takes that app's default, not ORE's",
+          "[service][app_version_resolution]") {
+    database_helper h;
+    auto gen_ctx = ores::testing::make_generation_context(h);
+    auto intraday = ores::compute::generators::generate_synthetic_app(gen_ctx);
+    intraday.change_reason_code = "system.test";
+    ores::compute::repository::app_repository{}.write(h.context(), intraday);
+    const auto own = written_version(h, intraday.id, "1.0-intraday");
+
+    const auto without_default = resolve_app_version(h.context(), {.app_id = intraday.id});
+
+    auto row = ores::compute::generators::generate_synthetic_app_default(gen_ctx);
+    row.app_id = intraday.id;
+    row.app_version_id = own.id;
+    row.change_reason_code = "system.test";
+    ores::compute::repository::app_default_repository{}.write(h.context(), row);
+
+    const auto with_default = resolve_app_version(h.context(), {.app_id = intraday.id});
+    const auto missing_app =
+        resolve_app_version(h.context(), {.app_id = boost::uuids::random_generator()()});
+
+    REQUIRE_FALSE(without_default.has_value());
+    CHECK(without_default.error().find(intraday.name) != std::string::npos);
+    REQUIRE(with_default.has_value());
+    CHECK(with_default->source == app_version_source::tenant_default);
+    CHECK(with_default->version.id == own.id);
+    REQUIRE_FALSE(missing_app.has_value());
+    CHECK(missing_app.error().find("does not exist") != std::string::npos);
+}
+
+TEST_CASE("the platform seeds ORE-intraday with a default of its own build",
+          "[service][app_version_resolution]") {
+    database_helper h;
+    const auto apps = ores::compute::repository::app_repository{}.read_latest_by_name(
+        h.context(), "ORE-intraday");
+    REQUIRE(apps.size() == 1);
+
+    const auto resolved = resolve_app_version(h.context(), {.app_id = apps.front().id});
+
+    REQUIRE(resolved.has_value());
+    CHECK(resolved->source == app_version_source::platform_default);
+    CHECK(resolved->version.engine_version == "1.8.17.0-intraday");
 }

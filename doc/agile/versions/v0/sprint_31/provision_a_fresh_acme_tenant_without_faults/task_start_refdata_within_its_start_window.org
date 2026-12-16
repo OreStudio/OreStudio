@@ -8,7 +8,7 @@
 #+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/start-refdata-within-its-start-window
-#+pr: 5685
+#+pr: 5716
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -138,6 +138,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5716][#5716]] | [sql] Leave bootstrap mode in the calendar write suite |
 | [[https://github.com/OreStudio/OreStudio/pull/5685][#5685]] | [refdata] Build the system calendars in one pass |
 
 * Review
@@ -156,6 +157,8 @@ via its "Verifies task" field.
 | 10 | PR review: the count is parsed with =std::stoull=, the dates with =std::from_chars= | =calendar_date_span_repository.cpp= | Accept | The count is parsed with =std::from_chars= too, with the same error. |
 | 11 | PR review: =p_performed_by= and =p_closed_by= of the write function are unused | =junction_create= template | Accept | The function takes an array for each column the repository binds; the template comment now says it stamps these two itself, as the trigger does. |
 | 12 | PR review: no test covers the batching of =build= | =service_calendar_materialisation_service_tests.cpp= | Accept | A new test holds two days with a gap between them and proves the build writes only the rest and keeps the held days at version 1. |
+| 13 | PR 5716 review: =#+pr:= moved from 5685 to 5716 | this task | Decline | =compass pr create= sets =#+pr:= to the latest PR; the PRs table keeps both. |
+| 14 | PR 5716 review: no suite asserts that bootstrap mode accepts any author | =iam_account_username_bootstrap_test.sql= | Accept | A new suite provisions a tenant in its transaction and asserts both modes: an unknown and an empty author pass with no person, and are refused once one exists. |
 
 * Result
 

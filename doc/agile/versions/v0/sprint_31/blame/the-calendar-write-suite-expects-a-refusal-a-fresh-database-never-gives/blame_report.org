@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `prime_origin` |
 | First red    | The gate on =fix/answer-the-xccy-and-logs-histogram-blames=, 2026-12-16 19:40, after =compass check --only db --only pgtap=, and again alone after =compass check --only db=; it passes in the full gate, after =ticks-smoke= |
@@ -83,3 +83,17 @@ $ ./compass.sh sql -- -c "select tenant_id = ores_utility_system_tenant_id_fn() 
 2. If bootstrap mode is meant to accept any author, test 9 states the wrong rule: assert the bootstrap acceptance on a fresh database and the refusal only after an account exists.
 
 * Response
+
+Proposed fix 1 is taken. Bootstrap mode is meant to accept any author while a
+tenant holds only service accounts, because the first provisioning step writes
+before any person exists, so the validator is right and the suite's
+precondition was wrong. Before test 9 the suite now inserts a person's account,
+=calendar_write_probe=, inside its transaction, so the validator judges the
+author and refuses =pgtap-no-such-account=. The suite rolls back, so the
+account does not outlive it.
+
+Verified on a database recreated from the fix with =compass check --only db
+--only pgtap=: =refdata_calendar_dates_write_test.sql= passes. The one suite
+that fails in that run, =acme_fx_volatility_configs_test.sql=, is
+[[file:../the-fx-volatility-suite-counts-surfaces-from-curves-the-entities-no-longer-limit/blame_report.org][its own blame]].
+

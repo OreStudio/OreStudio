@@ -20,10 +20,12 @@
 #ifndef ORES_ORE_CORE_XML_FORWARDING_CURVES_HPP
 #define ORES_ORE_CORE_XML_FORWARDING_CURVES_HPP
 
+#include "ores.analytics.api/messaging/configuration_document_protocol.hpp"
 #include "ores.ore.core/export.hpp"
 #include "ores.ore.core/xml/run_package.hpp"
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 /**
@@ -61,13 +63,15 @@ ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_v
 
 /**
  * @brief The input files, with each published curve the today's market
- * forwards an index onto built in the curve configuration, each published
- * curve the portfolio names forwarded and built, and each term rate the
- * portfolio names forwarded on its overnight index's curve.
+ * forwards an index onto or names as a yield curve built in the curve
+ * configuration, each published curve the portfolio names forwarded and
+ * built, and each term rate the portfolio names forwarded on its overnight
+ * index's curve.
  *
- * A curve the today's market targets is built when the curve configuration
- * holds no curve of that id; its forwarding entry is the one the today's
- * market stores. A curve the portfolio names is added only when the today's
+ * A curve the today's market targets, from its index forwarding or its yield
+ * curves collection, is built when the curve configuration holds no curve of
+ * that id; its entry is the one the today's market stores, and the portfolio
+ * naming it adds no index. A curve the portfolio names is added only when the today's
  * market forwards no curve for that index and the curve configuration holds no
  * curve of that id. Either curve needs a tenor-based zero convention in the
  * conventions to read its pillars with. A term rate is added only when the
@@ -91,6 +95,21 @@ ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files
  * convention to read its pillars with; the engine then names the missing
  * discount curve. Every other file is returned unchanged.
  */
+/**
+ * @brief The ORE name of each curve series a today's market names, by the
+ * series' URI.
+ *
+ * An index forwarding entry whose target is a curve of the curve
+ * configuration names that curve's zero series, given in @p zero_series by
+ * the curve's target, after the index. Any other index forwarding or yield
+ * curve entry, whose target =Yield/CCY/NAME= is a curve the party publishes,
+ * names the published discount series of NAME after its key: an index name,
+ * or the yield curve's name, which ORE resolves as a reference curve.
+ */
+ORES_ORE_CORE_EXPORT std::unordered_map<std::string, std::string>
+curve_names_of(const ores::analytics::messaging::todays_market_document& market,
+               const std::unordered_map<std::string, std::string>& zero_series);
+
 ORES_ORE_CORE_EXPORT input_files name_discounting_curves(const input_files& files,
                                                          std::string_view market_data,
                                                          std::string_view portfolio);

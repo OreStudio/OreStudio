@@ -21,6 +21,7 @@
 #include "ores.ore.core/domain/curve_configuration_projection.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include <boost/uuid/random_generator.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
@@ -285,4 +286,55 @@ TEST_CASE("a_currency_is_left_alone_when_no_overnight_curve_answers_it", forward
             input, discount_market_data, "<Currency>SEK</Currency>");
         CHECK(out == input);
     }
+}
+
+TEST_CASE("a_stored_curve_target_names_its_published_discount_series", forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    ores::analytics::messaging::todays_market_document market;
+    const auto add_collection = [&](std::string kind) {
+        ores::analytics::domain::todays_market_collection c;
+        c.id = boost::uuids::random_generator()();
+        c.collection = std::move(kind);
+        market.collections.push_back(c);
+        return c.id;
+    };
+    const auto forwarding = add_collection("IndexForwardingCurves");
+    const auto yield = add_collection("YieldCurves");
+    const auto caps = add_collection("CapFloorVolatilities");
+    const auto add_entry = [&](boost::uuids::uuid collection, std::string key, std::string target) {
+        ores::analytics::domain::todays_market_entry e;
+        e.todays_market_collection_id = collection;
+        e.key_value = std::move(key);
+        e.target = std::move(target);
+        market.entries.push_back(e);
+    };
+    add_entry(forwarding, "GBP-SONIA", "Yield/GBP/GBP1D");
+    add_entry(forwarding, "GBP-LIBOR-1M", "Yield/GBP/GBP-LIBOR-1M");
+    add_entry(yield, "USD-LIBOR-6M-UNSECURED", "Yield/USD/USD-LIBOR-6M-UNSECURED");
+    add_entry(caps, "USD-LIBOR-6M", "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N");
+
+    const auto names = ores::ore::xml::curve_names_of(market, {{"Yield/GBP/GBP1D", "zero:GBP1D"}});
+
+    CHECK(names.size() == 3);
+    CHECK(names.at("zero:GBP1D") == "GBP-SONIA");
+    CHECK(names.at("oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id="
+                   "USD-LIBOR-6M-UNSECURED") == "USD-LIBOR-6M-UNSECURED");
+    CHECK(names.at("oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id="
+                   "GBP-LIBOR-1M") == "GBP-LIBOR-1M");
+}
+
+TEST_CASE("a_published_curve_the_todays_market_names_as_a_yield_curve_is_built_not_forwarded",
+          forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    auto input = package();
+    input["todaysmarket.xml"] = R"(<TodaysMarket>
+  <Configuration id="default"><IndexForwardingCurvesId>default</IndexForwardingCurvesId><YieldCurvesId>default</YieldCurvesId></Configuration>
+  <YieldCurves id="default"><YieldCurve name="GBP-SARON">Yield/GBP/GBP-SARON</YieldCurve></YieldCurves>
+  <IndexForwardingCurves id="default"><Index name="GBP-SONIA">Yield/GBP/GBP1D</Index></IndexForwardingCurves>
+</TodaysMarket>)";
+
+    const auto out = ores::ore::xml::name_forwarding_curves(
+        input, market_data, "<ReferenceCurveId>GBP-SARON</ReferenceCurveId>");
+    CHECK(forwarded(out) == std::vector<std::string>{"GBP-SONIA=Yield/GBP/GBP1D"});
+    CHECK(curve_ids(out) == std::vector<std::string>{"GBP-SARON"});
 }

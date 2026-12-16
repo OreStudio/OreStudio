@@ -28,6 +28,7 @@
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
+#include "ores.ore.core/xml/forwarding_curves.hpp"
 #include "ores.ore.core/xml/run_document_files.hpp"
 #include "ores.ore.core/xml/run_package.hpp"
 #include "ores.ore.service/messaging/family_row_party.hpp"
@@ -55,7 +56,6 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -636,25 +636,9 @@ ore_projection_of(nats_client& owners, const std::string& report_definition_id) 
         }
     }
 
-    std::unordered_map<std::string, std::string> index_of_curve_uri;
-    if (market) {
-        std::unordered_set<std::string> forwarding_collections;
-        for (const auto& c : market->collections)
-            if (c.collection == "IndexForwardingCurves")
-                forwarding_collections.insert(boost::uuids::to_string(c.id));
-
-        for (const auto& e : market->entries) {
-            if (!e.key_value || e.key_value->empty())
-                continue;
-            if (!forwarding_collections.contains(
-                    boost::uuids::to_string(e.todays_market_collection_id)))
-                continue;
-            const auto it = curve_uri_of_curve_name.find(e.target);
-            if (it == curve_uri_of_curve_name.end())
-                continue;
-            index_of_curve_uri[it->second] = *e.key_value;
-        }
-    }
+    auto index_of_curve_uri = market ?
+                                  ores::ore::xml::curve_names_of(*market, curve_uri_of_curve_name) :
+                                  std::unordered_map<std::string, std::string>{};
 
     ORES_LOG_SEV(run_configuration_operations_lg(), ores::logging::debug)
         << "ore_projection_of: " << index_of_curve_uri.size() << " curve name(s) for definition "

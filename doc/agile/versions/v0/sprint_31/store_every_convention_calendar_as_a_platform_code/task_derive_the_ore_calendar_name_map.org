@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/derive-the-ore-calendar-name-map
 #+pr: 5688
 #+blocked_on:
 #+blocked_since:
@@ -31,7 +31,7 @@ is one.
 
 | Field        | Value                                              |
 |--------------+----------------------------------------------------|
-| State        | BACKLOG                                            |
+| State        | STARTED                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
 | Now          | Not yet started.                                   |
 | Waiting on   | Nothing.                                           |
@@ -53,9 +53,30 @@ is one.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- =projects/ores.sql/utility/generate_ore_calendar_names.py= writes
+  =projects/ores.ore/core/src/domain/ore_calendar_names.hpp= from
+  =calendar_name_resolutions.json=, the calendar seed and the ISO currency seed, after the
+  pattern of =generate_fixing_publishers.py=. Its =--check= mode and its tests run as the local
+  check =ore-calendar-names-table=.
+- Candidates are only the names of the static map of ORE's =CalendarParser=. Names a calendar
+  gives itself are left out, because ORE reads one only when its map constructs that calendar
+  (=Bratislava stock exchange=, which the hand map sent, is not read: ORE constructs no Slovak
+  calendar). Amended calendars are left out, because ORE may adjust them under their own name.
+- The rule takes the first kind with exactly one candidate: platform code, ISO 4217 currency
+  code, ISO 10383 market identifier, ORE's country-description form, ISO 3166 country code, the
+  only name. Two candidates of one kind fail the generator.
+- Two calendars ORE does not construct take another's name, with the reason stated in the
+  script: =Israel.Settlement= takes =ILS= (ORE has only the TASE calendar, as the hand map did),
+  and =Indonesia.BEJ= takes =IDR= (QuantLib builds BEJ, JSX and IDX from one implementation).
+- Three calendars ORE reads no name for are listed with the reason: =France= (QuantExt's French
+  calendar differs from the platform's), =Slovakia= and =US.FOMC= (ORE constructs neither).
+- =ore_calendar_name= returns =std::optional<std::string_view>=, empty for those and for any
+  string that is not a platform code. The FX projection logs a warning naming the convention and
+  the calendar, and writes the code, which ORE then refuses.
+- No test links ORE, so =CalendarParser= cannot be called. The generator's test instead requires
+  every output name to be one the data traces to a line of the parser's static map.
+- =compass generate= runs only compass-ng's codecs, which live outside this repository, so the
+  script regenerates the table and the local check catches a stale one.
 
 * Measurements
 

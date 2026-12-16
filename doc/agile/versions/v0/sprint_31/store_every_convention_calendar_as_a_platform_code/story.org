@@ -59,7 +59,7 @@ drift.
 
 | Field         | Value                                     |
 |---------------+-------------------------------------------|
-| State         | BACKLOG                                   |
+| State         | STARTED                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]                                 |
 | Now           | Not yet started.                          |
 | Waiting on    | Nothing.                                  |
@@ -98,7 +98,7 @@ drift.
 
 | Task                                                          | State   | Start | End | Description                                                                                                                                                                                                                                 |
 |---------------------------------------------------------------+---------+-------+-----+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | BACKLOG |       |     | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.                                              |
+| [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | STARTED | 2026-12-16 |     | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.                                              |
 | [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention calendars as platform codes]]                  | BACKLOG |       |     | Turn the 19 free-text convention calendar columns into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection. |
 | [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | BACKLOG |       |     | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                 |
 

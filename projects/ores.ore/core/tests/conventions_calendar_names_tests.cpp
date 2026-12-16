@@ -42,6 +42,9 @@ TEST_CASE("a calendar with no spelling ORE reads takes the code its parser regis
     CHECK(ore_calendar_name("Chile") == "CLP");
     CHECK(ore_calendar_name("China.SSE") == "CNY");
     CHECK(ore_calendar_name("Israel.Settlement") == "ILS");
+    CHECK(ore_calendar_name("Argentina") == "ARS");
+    CHECK(ore_calendar_name("Iceland") == "ISK");
+    CHECK(ore_calendar_name("Ukraine") == "UAH");
 }
 
 TEST_CASE("a calendar the two vocabularies spell alike is unchanged", calendar_name_tags) {

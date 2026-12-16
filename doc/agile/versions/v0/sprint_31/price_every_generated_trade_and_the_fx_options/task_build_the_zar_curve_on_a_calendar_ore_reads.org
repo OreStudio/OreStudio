@@ -103,7 +103,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The test leaves Argentina, Iceland and Ukraine unchecked | conventions_calendar_names_tests.cpp | Accepted | Three checks added; the suite passes. |
+| 2 | Israel.Settlement maps to the TASE calendar, whose holidays may differ | conventions_fields.cpp | Declined | ORE's parser registers Israel only as the TASE calendar (IL, ILS, ISR, XTAE), so no settlement calendar exists to map to. The comment states this. |
+| 3 | Does ORE read "South-Korean settlement"? | conventions_fields.cpp | No change | The Headline round of 2026-12-16 03:00 logged no calendar parse warning, where the 01:20 round logged one for each unread name. |
+| 4 | NZD-OCR uses "New Zealand" and NZD-NZONIA uses "NZD" | conventions.tsv | No change | calendarparser.cpp registers both (lines 149 and 298). |
+| 5 | The capture and task notes were not checked against house rules | doc | No change | The light checks, which include the audience and format checks, passed. |
 
 * Result
 

@@ -65,7 +65,7 @@ public:
     /**
      * @brief trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>]
      * [--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>]
-     * [--app_version_id <v>]
+     * [--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]
      */
     static void process_trigger_report_instance(std::ostream& out,
                                                 ores::nats::service::nats_client& session,

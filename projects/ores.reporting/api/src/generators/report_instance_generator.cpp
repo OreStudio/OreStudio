@@ -68,6 +68,8 @@ generate_synthetic_report_instance(utility::generation::generation_context& ctx)
     r.cut_kind_code = std::nullopt;
     r.cut_timepoint = std::nullopt;
     r.app_version_id = std::nullopt;
+    r.parent_instance_id = std::nullopt;
+    r.member_role = std::nullopt;
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

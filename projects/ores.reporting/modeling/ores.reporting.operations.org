@@ -153,6 +153,36 @@ The rates centre whose market data the scope's books revalue against, or empty.
 The app version this run executes, or empty to run the one its report pins or the
 default. A pin here outranks the report's pin and every default.
 
+*** parent_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The composite run this run is a member of, or empty for a run no composite
+started. A composite's launch step states it, and the run records it, so the
+composite's own children are the runs that name it.
+
+*** member_role
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The role this run fills in its parent, such as =baseline= or =candidate=, or
+empty when it has no parent.
+
+*** cut_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The cut this run prices from, or empty to resolve its definition's selection.
+A composite states the cut it resolved, or that cut retaken under this run's
+engine, so every member reads one body. The engine rule still applies: a cut
+whose engine is not the run's refuses the run.
+
 ** trigger_report_instance_response
 
 *** result
@@ -1283,6 +1313,17 @@ chain it had.
 
 The app version the run resolved when it was admitted, which the compute step
 submits. Empty only for a run admitted before the resolution existed.
+
+*** await_budget_seconds
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+How long a composite run's await step may wait for its children, in seconds.
+The trigger states it when it admits a composite: the largest sum of the step
+deadlines of a launched member's chain, plus a margin, so a child's own deadline
+fails before the wait runs out. Zero for a run that is not a composite.
 
 ** resolve_prepared_input_request
 :PROPERTIES:

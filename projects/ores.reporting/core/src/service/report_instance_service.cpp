@@ -163,6 +163,8 @@ domain::report_instance report_instance_to_domain(const messaging::report_instan
     v.cut_kind_code = write.cut_kind_code;
     v.cut_timepoint = write.cut_timepoint;
     v.app_version_id = write.app_version_id;
+    v.parent_instance_id = write.parent_instance_id;
+    v.member_role = write.member_role;
     return v;
 }
 
@@ -209,6 +211,13 @@ messaging::list_report_instances_response report_instance_service::list_report_i
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "app_version_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->parent_instance_id_one_of &&
+        request.filter->parent_instance_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "parent_instance_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     // A list narrows to kind unless the caller states one, so the default view is

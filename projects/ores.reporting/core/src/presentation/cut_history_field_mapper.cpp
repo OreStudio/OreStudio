@@ -85,6 +85,10 @@ std::vector<ores::diff::domain::field_value> render_cut_fields(const domain::cut
     fields.push_back({.name = "Legal Hold", .value = v.legal_hold ? "true" : "false"});
     fields.push_back(
         {.name = "Output Is Indicative", .value = v.output_is_indicative ? "true" : "false"});
+    fields.push_back({.name = "Retaken From Cut ID",
+                      .value = v.retaken_from_cut_id ?
+                                   boost::uuids::to_string(*v.retaken_from_cut_id) :
+                                   std::string{}});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

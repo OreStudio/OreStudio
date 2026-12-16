@@ -157,6 +157,51 @@ day_of(const std::chrono::system_clock::time_point& at);
 [[nodiscard]] ORES_REPORTING_CORE_EXPORT int
 next_take_ordinal(const std::vector<domain::cut>& same_occasion);
 
+/**
+ * @brief A cut that copies @p source's data body under another engine.
+ *
+ * The retake keeps the source's kind, party, scope, centre and timepoint, and
+ * references the source's market data snapshot, deal population and reference
+ * data version unchanged; it replaces only the engine. It names the source it
+ * was retaken from, so the equality of the two bodies is a recorded fact. Its
+ * values are indicative and it requires no authorisation: the source carries
+ * the occasion's authorisation, and the retake exists to be compared.
+ *
+ * @param source The cut whose body is copied.
+ * @param engine_version The engine the run that reads the retake executes.
+ * @param id The surrogate key to write.
+ * @param take_ordinal The next take of the source's occasion.
+ * @param taken_by Who takes it: the service account acting for the composite run.
+ * @param taken_at When it is taken.
+ */
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT domain::cut
+plan_retake(const domain::cut& source,
+            const std::string& engine_version,
+            boost::uuids::uuid id,
+            int take_ordinal,
+            const std::string& taken_by,
+            std::chrono::system_clock::time_point taken_at);
+
+/**
+ * @brief The retake of @p source under @p engine_version among @p same_occasion, if one exists.
+ *
+ * Two members on one engine read one retake, and a step delivered twice finds
+ * the retake it took the first time rather than taking another.
+ */
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT std::optional<domain::cut>
+find_retake(const std::vector<domain::cut>& same_occasion,
+            const domain::cut& source,
+            const std::string& engine_version);
+
+/**
+ * @brief The cuts a selection may resolve to: every cut but a retake.
+ *
+ * A retake is reached only by the run that asked for it, so no report that
+ * selects the occasion is moved onto an engine nobody chose for it.
+ */
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT std::vector<domain::cut>
+without_retakes(std::vector<domain::cut> cuts);
+
 }
 
 #endif

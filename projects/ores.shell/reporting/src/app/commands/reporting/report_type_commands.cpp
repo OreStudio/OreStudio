@@ -139,23 +139,24 @@ void report_type_commands::register_commands(cli::Menu& root_menu, nats_client& 
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <code> <name> <description> <display_order> <workflow_type> <reason> <commentary>");
+        "add <code> <name> <description> <display_order> <workflow_type> <output_kind> "
+        "<member_roles> <reason> <commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <code> <name> <description> <display_order> <workflow_type> <reason> <commentary> "
-        "[--version <n>]");
+        "set <code> <name> <description> <display_order> <workflow_type> <output_kind> "
+        "<member_roles> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
-        "put-many --count <n> <code> <name> <description> <display_order> <workflow_type> <reason> "
-        "<commentary>");
+        "put-many --count <n> <code> <name> <description> <display_order> <workflow_type> "
+        "<output_kind> <member_roles> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -356,8 +357,8 @@ void report_type_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 5 + 2) {
-            fail(out) << "Expected " << (5 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 7 + 2) {
+            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -369,6 +370,10 @@ void report_type_commands::process_add(std::ostream& out,
             req.change.write.display_order, parsed->positionals[next++], "display_order");
         report_type_read_token(
             req.change.write.workflow_type, parsed->positionals[next++], "workflow_type");
+        report_type_read_token(
+            req.change.write.output_kind, parsed->positionals[next++], "output_kind");
+        report_type_read_token(
+            req.change.write.member_roles, parsed->positionals[next++], "member_roles");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -413,8 +418,8 @@ void report_type_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 5 + 2) {
-            fail(out) << "Expected " << (5 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 7 + 2) {
+            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -426,6 +431,10 @@ void report_type_commands::process_set(std::ostream& out,
             req.change.write.display_order, parsed->positionals[next++], "display_order");
         report_type_read_token(
             req.change.write.workflow_type, parsed->positionals[next++], "workflow_type");
+        report_type_read_token(
+            req.change.write.output_kind, parsed->positionals[next++], "output_kind");
+        report_type_read_token(
+            req.change.write.member_roles, parsed->positionals[next++], "member_roles");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -482,8 +491,8 @@ void report_type_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 5 + 2) {
-            fail(out) << "Expected " << (change_count * 5 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 7 + 2) {
+            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -497,6 +506,10 @@ void report_type_commands::process_put_many(std::ostream& out,
                 change.write.display_order, parsed->positionals[next++], "display_order");
             report_type_read_token(
                 change.write.workflow_type, parsed->positionals[next++], "workflow_type");
+            report_type_read_token(
+                change.write.output_kind, parsed->positionals[next++], "output_kind");
+            report_type_read_token(
+                change.write.member_roles, parsed->positionals[next++], "member_roles");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

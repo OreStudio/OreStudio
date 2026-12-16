@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 16769846-803A-4F7A-B559-F8BED78817CD
+:END:
+#+title: A report configuration add conflicts on every new binding
+#+description: report_configurations add answers already_exists for a binding no row holds, so a definition cannot be bound to its configurations from the shell.
+#+type: capture
+#+level: cross
+#+filetags: :shell:reporting:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make =report_configurations add= create a new binding. On a freshly provisioned
+Acme tenant, each of twelve adds, each binding a different configuration to one
+of two new definitions, answered =conflict= / =already_exists= ("The
+report_configuration already exists for that id"), although no row held those
+bindings. The command probably sends a fixed or nil surrogate id rather than a
+new one.
+
+* Why
+
+A definition whose report type requires configuration types cannot run until it
+binds them, and the trigger refuses it by name. Without a working =add=, a
+definition created from the shell cannot be made runnable from the shell. Found
+while seeding a live composite check for
+[[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]]; the bindings were written in SQL.
+
+* References
+
+- =doc/recipes/shell/report_configurations/= — the generated =add= command.
+
+* See also
+
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports]]

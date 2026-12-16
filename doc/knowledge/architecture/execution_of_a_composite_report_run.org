@@ -141,7 +141,7 @@ left in flight it publishes the completion of the parent's =await_members=
 step. The bridge that waits on a compute batch polls instead; the composite does
 not copy it.
 
-#+caption: The await step of a composite run: each child's terminal state moves it, the last completed child lets the combination run, and any other terminal state of a child fails the step and cancels the children still in flight.
+#+caption: The await step of a composite run: each child's terminal state moves it, the last completed child lets the combination run, and any other terminal state of a child fails the step at once.
 [[proj:doc/knowledge/architecture/composite_report_await_states.png]]
 
 Source: [[./composite_report_await_states.puml][=composite_report_await_states.puml=]]. Regenerate with
@@ -160,14 +160,19 @@ composite whose children queue past it fails with that reason.
 
 ** Failure and cancellation
 
-A composite never combines a partial set of members. A child that fails, is
-skipped or is cancelled fails =await_members=, and the failure names each child
-that did not complete and the state it reached. The compensation of every
-composite step marks the composite failed and cancels each child still in
-flight, through the cancel path every run has. A person who cancels the
-composite reaches the same path. A child's results stay where they are; a
-failed composite deletes nothing its completed children produced, and each child
-remains readable as the run it was.
+A composite never combines a partial set of members. The first child that
+fails, is skipped or is cancelled fails =await_members= at once, without waiting
+for its siblings, and the failure names each child that did not complete and the
+reason it recorded. The compensation of every composite step marks the
+composite failed.
+
+The children still in flight run on to their own end. No report run can be
+cancelled today, neither by a person nor by a workflow, so a composite has no
+path by which to stop them; a later child that ends finds the wait already
+answered and changes nothing. A child's results stay where they are; a failed
+composite deletes nothing its completed children produced, and each child
+remains readable as the run it was. Cancelling a run, and with it the children
+of a failed composite, is recorded as missing rather than assumed.
 
 ** The two records
 
@@ -181,9 +186,10 @@ failing child from the composite in one step.
 ** What exists today
 
 The trigger, the admission rules, the state machine, the engine resolution, the
-cut resolution and the cancel path exist and are reused. The composite workflow,
-the parent and role on an instance, the retake of a cut, the push from a child's
-terminal transition and the sweep that repeats it at start do not exist yet.
+cut resolution, the composite workflow, the parent and role on an instance, the
+retake of a cut, the push from a child's terminal transition and the sweep that
+repeats it at start exist. The cancellation of a run does not exist, for a
+composite or for any other run.
 
 * Patterns used
 

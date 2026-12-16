@@ -140,6 +140,14 @@
       "description": "Build using Unix Make."
     },
     {
+      "name": "publish-devel-package",
+      "hidden": true,
+      "description": "Installs the devel component into a directory per checkout after every build, for a downstream project such as Hedgr to build against. A local stand-in until CI publishes the package.",
+      "cacheVariables": {
+        "ORES_DEVEL_PUBLISH_DIR": "$env{HOME}/.local/share/OreStudio/devel/${sourceDirName}"
+      }
+    },
+    {
       "name": "linux-clang-debug-ninja",
       "displayName": "Linux Clang Debug (Ninja)",
       "inherits": [
@@ -174,7 +182,8 @@
         "clang",
         "unix-compiler-cache-wrapper",
         "release-build",
-        "ninja"
+        "ninja",
+        "publish-devel-package"
       ],
       "description": "OreStudio release build for Linux Clang using Ninja."
     },
@@ -187,7 +196,8 @@
         "clang",
         "unix-compiler-cache-wrapper",
         "release-build",
-        "make"
+        "make",
+        "publish-devel-package"
       ],
       "description": "OreStudio release build for Linux Clang using Make."
     },

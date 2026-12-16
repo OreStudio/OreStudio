@@ -603,7 +603,7 @@ template <typename Command>
 } // namespace detail
 
 /**
- * @brief Registers the report_execution_workflow definition.
+ * @brief The chain a report execution runs, as a pure function of its request.
  *
  * The chain is a pure function of the run configuration carried in the start
  * message, because the engine rebuilds it on every dispatch and on recovery.
@@ -617,7 +617,86 @@ template <typename Command>
  * replaces collect_compute_results and post_process_results with
  * ignore_compute_results.
  *
+ * A composite that launches the run reads the same chain to budget its wait.
+ *
  * Compensation: fail_report marks the instance as failed on any step failure.
+ */
+[[nodiscard]] inline std::vector<ores::workflow::service::workflow_step_def>
+build_report_execution_steps(const ores::reporting::messaging::report_execution_request& req) {
+    using ores::workflow::service::workflow_step_def;
+    std::vector<workflow_step_def> steps;
+
+    std::string input_step;
+    if (req.pre_processing == pre_processing_substitute) {
+        // The substitute resolves an archive the definition names, so a run
+        // that names none has no chain to build. Refusing here fails the run
+        // before a step is dispatched rather than at the step that needs it.
+        if (req.prepared_input_key.empty())
+            throw std::runtime_error("report_execution_workflow: pre-processing is "
+                                     "substituted but no prepared input is named");
+        input_step = "resolve_prepared_input";
+        steps.push_back(detail::make_resolve_prepared_input());
+    } else if (req.pre_processing == pre_processing_execute) {
+        input_step = "prepare_ore_package";
+        steps.push_back(detail::make_resolve_market_readiness());
+        steps.push_back(detail::make_gather_trades());
+        steps.push_back(detail::make_gather_market_data());
+        steps.push_back(detail::make_assemble_bundle());
+        steps.push_back(detail::make_prepare_ore_package());
+    } else {
+        throw std::runtime_error("report_execution_workflow: unknown pre-processing '" +
+                                 req.pre_processing + "'");
+    }
+
+    // A package instance stops once the input is prepared: the packages are what it
+    // is for, and the grid never sees the run.
+    const auto kind = req.kind.value_or(std::string(instance_kind_production));
+    if (!is_known_instance_kind(kind))
+        throw std::runtime_error("report_execution_workflow: unknown instance kind '" + kind + "'");
+    if (kind == instance_kind_package) {
+        if (req.pre_processing != pre_processing_execute)
+            throw std::runtime_error(
+                "report_execution_workflow: a report that substitutes its input has no "
+                "packages to build, because the archive it names is its package");
+        steps.push_back(detail::make_finalise(std::move(input_step)));
+        return steps;
+    }
+
+    steps.push_back(detail::make_submit_compute(std::move(input_step)));
+
+    std::string results_step;
+    if (req.post_processing == post_processing_ignore) {
+        results_step = "ignore_compute_results";
+        steps.push_back(detail::make_ignore_compute_results());
+    } else if (req.post_processing == post_processing_execute) {
+        results_step = "post_process_results";
+        steps.push_back(detail::make_collect_compute_results());
+        steps.push_back(detail::make_post_process_results());
+    } else {
+        throw std::runtime_error("report_execution_workflow: unknown post-processing '" +
+                                 req.post_processing + "'");
+    }
+
+    steps.push_back(detail::make_finalise(std::move(results_step)));
+    return steps;
+}
+
+/**
+ * @brief The sum of the deadlines of a chain's steps.
+ *
+ * The steps of a chain run one after another, so the longest a chain can take
+ * before one of its own deadlines fails it is the sum of them all.
+ */
+[[nodiscard]] inline std::chrono::seconds
+chain_budget(const std::vector<ores::workflow::service::workflow_step_def>& steps) {
+    std::chrono::seconds total{0};
+    for (const auto& step : steps)
+        total += step.timeout;
+    return total;
+}
+
+/**
+ * @brief Registers the report_execution_workflow definition.
  */
 inline void
 register_report_execution_workflow(ores::workflow::service::workflow_registry& registry) {
@@ -633,63 +712,8 @@ register_report_execution_workflow(ores::workflow::service::workflow_registry& r
     def.build_steps = [](const std::string& request_json,
                          const std::string& /*tenant_id*/,
                          const std::string& /*correlation_id*/) -> std::vector<workflow_step_def> {
-        const auto req = detail::require_run_request(request_json, "build_steps");
-        std::vector<workflow_step_def> steps;
-
-        std::string input_step;
-        if (req.pre_processing == pre_processing_substitute) {
-            // The substitute resolves an archive the definition names, so a run
-            // that names none has no chain to build. Refusing here fails the run
-            // before a step is dispatched rather than at the step that needs it.
-            if (req.prepared_input_key.empty())
-                throw std::runtime_error("report_execution_workflow: pre-processing is "
-                                         "substituted but no prepared input is named");
-            input_step = "resolve_prepared_input";
-            steps.push_back(detail::make_resolve_prepared_input());
-        } else if (req.pre_processing == pre_processing_execute) {
-            input_step = "prepare_ore_package";
-            steps.push_back(detail::make_resolve_market_readiness());
-            steps.push_back(detail::make_gather_trades());
-            steps.push_back(detail::make_gather_market_data());
-            steps.push_back(detail::make_assemble_bundle());
-            steps.push_back(detail::make_prepare_ore_package());
-        } else {
-            throw std::runtime_error("report_execution_workflow: unknown pre-processing '" +
-                                     req.pre_processing + "'");
-        }
-
-        // A package instance stops once the input is prepared: the packages are what it
-        // is for, and the grid never sees the run.
-        const auto kind = req.kind.value_or(std::string(instance_kind_production));
-        if (!is_known_instance_kind(kind))
-            throw std::runtime_error("report_execution_workflow: unknown instance kind '" + kind +
-                                     "'");
-        if (kind == instance_kind_package) {
-            if (req.pre_processing != pre_processing_execute)
-                throw std::runtime_error(
-                    "report_execution_workflow: a report that substitutes its input has no "
-                    "packages to build, because the archive it names is its package");
-            steps.push_back(detail::make_finalise(std::move(input_step)));
-            return steps;
-        }
-
-        steps.push_back(detail::make_submit_compute(std::move(input_step)));
-
-        std::string results_step;
-        if (req.post_processing == post_processing_ignore) {
-            results_step = "ignore_compute_results";
-            steps.push_back(detail::make_ignore_compute_results());
-        } else if (req.post_processing == post_processing_execute) {
-            results_step = "post_process_results";
-            steps.push_back(detail::make_collect_compute_results());
-            steps.push_back(detail::make_post_process_results());
-        } else {
-            throw std::runtime_error("report_execution_workflow: unknown post-processing '" +
-                                     req.post_processing + "'");
-        }
-
-        steps.push_back(detail::make_finalise(std::move(results_step)));
-        return steps;
+        return build_report_execution_steps(
+            detail::require_run_request(request_json, "build_steps"));
     };
 
     registry.register_definition(std::move(def));

@@ -24,10 +24,12 @@
  * Seeds the report_types lookup for the system tenant. This script is
  * idempotent.
  *
- * A report type names the registered workflow a report of that type runs.
- * Only risk is seeded, because report_execution_workflow is the only report
- * workflow; a type no workflow can run is not seeded. A version of risk that
- * predates the workflow column has it filled in place.
+ * A report type names the registered workflow a report of that type runs; a
+ * type no workflow can run is not seeded. risk runs report_execution_workflow.
+ * diff is a group type: it runs composite_report_workflow over two members, a
+ * baseline and a candidate, and its output is a comparison, so no composite
+ * takes it as a member. A version of risk that predates the workflow column has
+ * it filled in place.
  */
 
 \echo '--- Report Types ---'
@@ -59,6 +61,29 @@ begin
         raise debug 'Created report type: risk';
     else
         raise debug 'Report type already exists: risk';
+    end if;
+
+    if not exists (
+        select 1 from ores_reporting_report_types_tbl
+        where tenant_id = v_sys_tenant and code = 'diff'
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        insert into ores_reporting_report_types_tbl (
+            code, tenant_id, version,
+            name, description, display_order, workflow_type,
+            output_kind, member_roles,
+            modified_by, change_reason_code, change_commentary
+        ) values (
+            'diff', v_sys_tenant, 0,
+            'Comparison',
+            'Two runs of one report compared at every level: a baseline and a candidate, which differ in one thing such as the engine.',
+            2, 'composite_report_workflow',
+            'comparison', 'baseline,candidate',
+            current_user, 'system.initial_load', 'Seed report type: diff'
+        );
+        raise debug 'Created report type: diff';
+    else
+        raise debug 'Report type already exists: diff';
     end if;
 end;
 $$;

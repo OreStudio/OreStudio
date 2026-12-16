@@ -73,6 +73,7 @@ domain::cut cut_mapper::map(const cut_entity& v) {
     r.retention_destination_code = v.retention_destination_code;
     r.legal_hold = v.legal_hold;
     r.output_is_indicative = v.output_is_indicative;
+    r.retaken_from_cut_id = v.retaken_from_cut_id;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -115,6 +116,7 @@ cut_entity cut_mapper::map(const domain::cut& v) {
     r.retention_destination_code = v.retention_destination_code;
     r.legal_hold = v.legal_hold;
     r.output_is_indicative = v.output_is_indicative;
+    r.retaken_from_cut_id = v.retaken_from_cut_id;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

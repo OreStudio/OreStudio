@@ -99,7 +99,7 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
         },
         "trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] "
         "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] "
-        "[--app_version_id <v>]");
+        "[--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]");
 
     menu->Insert(
         "get-run-health",
@@ -304,6 +304,9 @@ void report_operations_operations_commands::process_trigger_report_instance(
         {.name = "scope_code", .requires_value = true, .default_value = ""},
         {.name = "business_centre_code", .requires_value = true, .default_value = ""},
         {.name = "app_version_id", .requires_value = true, .default_value = ""},
+        {.name = "parent_instance_id", .requires_value = true, .default_value = ""},
+        {.name = "member_role", .requires_value = true, .default_value = ""},
+        {.name = "cut_id", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -347,6 +350,16 @@ void report_operations_operations_commands::process_trigger_report_instance(
         if (const auto& raw_app_version_id = parsed->flag("app_version_id");
             !raw_app_version_id.empty()) {
             req.app_version_id = raw_app_version_id;
+        }
+        if (const auto& raw_parent_instance_id = parsed->flag("parent_instance_id");
+            !raw_parent_instance_id.empty()) {
+            req.parent_instance_id = raw_parent_instance_id;
+        }
+        if (const auto& raw_member_role = parsed->flag("member_role"); !raw_member_role.empty()) {
+            req.member_role = raw_member_role;
+        }
+        if (const auto& raw_cut_id = parsed->flag("cut_id"); !raw_cut_id.empty()) {
+            req.cut_id = raw_cut_id;
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;

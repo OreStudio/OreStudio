@@ -146,6 +146,14 @@ public:
          * @brief The app version the run executes, resolved at admission.
          */
         std::optional<boost::uuids::uuid> app_version_id;
+
+        /**
+         * @brief The composite run that launched this one, and the role it fills there.
+         *
+         * Both are absent for a run no composite started.
+         */
+        std::optional<boost::uuids::uuid> parent_instance_id;
+        std::optional<std::string> member_role;
     };
 
     /**

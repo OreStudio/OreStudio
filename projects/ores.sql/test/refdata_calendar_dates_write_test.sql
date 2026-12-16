@@ -128,6 +128,17 @@ select throws_ok(
     null,
     'a set that holds a key twice is refused');
 
+-- A tenant that holds only service accounts is in bootstrap mode, where the
+-- validator accepts any author, so a person's account makes it judge one.
+insert into ores_iam_accounts_tbl (
+    id, tenant_id, version, account_type, username, email, shared,
+    modified_by, performed_by, change_reason_code, change_commentary
+) values (
+    'a2000000-0000-0000-0000-0000000000c1'::uuid, ores_utility_system_tenant_id_fn(), 0,
+    'user', 'calendar_write_probe', 'calendar_write_probe@system.ores', false,
+    current_user, current_user, 'system.test', 'Calendar write probe'
+);
+
 select throws_ok(
     $$select * from ores_refdata_calendar_dates_write_fn(
         p_calendar_code      => array[(select code from t_cal)],

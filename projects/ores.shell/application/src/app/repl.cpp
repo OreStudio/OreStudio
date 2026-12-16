@@ -114,6 +114,7 @@
 #include "ores.shell/app/commands/reporting/report_error_scope_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_instance_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_instance_kind_commands.hpp"
+#include "ores.shell/app/commands/reporting/report_member_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_operations_operations_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_trigger_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_commands.hpp"
@@ -195,6 +196,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     pricing_engines_commands::register_commands(*root, session_);
     report_instance_commands::register_commands(*root, session_);
     report_type_configuration_type_commands::register_commands(*root, session_);
+    report_member_commands::register_commands(*root, session_);
     report_trigger_type_commands::register_commands(*root, session_);
     report_instance_kind_commands::register_commands(*root, session_);
     report_configuration_commands::register_commands(*root, session_);

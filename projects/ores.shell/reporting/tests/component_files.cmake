@@ -49,6 +49,7 @@ set(files
     "report_error_scope_commands_tests.cpp"
     "report_instance_commands_tests.cpp"
     "report_instance_kind_commands_tests.cpp"
+    "report_member_commands_tests.cpp"
     "report_operations_operations_commands_tests.cpp"
     "report_trigger_type_commands_tests.cpp"
     "report_type_commands_tests.cpp"

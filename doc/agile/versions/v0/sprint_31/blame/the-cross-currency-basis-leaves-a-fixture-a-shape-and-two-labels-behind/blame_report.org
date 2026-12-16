@@ -1,0 +1,126 @@
+:PROPERTIES:
+:ID: CBBE0AC6-358E-44ED-82FF-975CCF66452B
+:END:
+#+title: Blame: the cross-currency basis leaves a fixture, a shape and two labels behind
+#+description: Blame: c9b3a30122 adds a not-null basis column, an xccy series family and two curve roles, and three gates go red.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `jolly_knuth` |
+| Found by     | `prime_origin` |
+| First red    | The gate run on the package branch, 2026-12-16 15:26, and again on the branch merged with main at 83976e6fc4, and alone with =compass check --only= |
+| Last touched | 2026-12-16 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `jolly_knuth` |
+| Agent        | Claude Opus 5.5 |
+| Person       | Marco Craveiro |
+| Commit       | =c9b3a30122=, [ore,synthetic] Quote the cross-currency basis against USD, 2026-12-10 |
+| Pull request | #5614, from =feature/xccy-basis-quotes= |
+| Story        | =53780124-E599-430D-B5AF-72FADE925E7C=, Build and publish a currency's curve families |
+| Task         | =630041C8-46E3-4CE7-820C-B665D1688461=, Seed and build the USD-collateral and onshore families |
+
+The branch that found the break, =feature/consume-ore-studio-as-a-cmake-package=,
+changes CMake configuration, documentation and a standalone consumer project, and
+no file the failing check reads.
+
+* What happened
+
+One commit changes three contracts, and each has a check that holds the old contract.
+
+1. The commit adds =xccy_basis_basis_points double precision not null= to =ores_synthetic_ir_curve_generation_configs_tbl= with no default. =synthetic_feeds_publish_test.sql= inserts a configuration by hand and names every other column, but not this one. The insert fails, the suite stops after nine of its ten planned tests, and pgTAP reports a bad plan.
+2. The classification rules for =cc_basis_swap= and =cc_fix_float_swap= give the subclass =xccy=, so the family =ir/xccy/= is now in use. =marketdata_series_identity_shapes_populate.sql= gives it no shape, and the shape suite lists no unguarded family for it. Tests 6, 7 and 8 of =marketdata_series_identity_shape_test.sql= fail.
+3. The commit adds the curve roles =XCCY_BASIS= and =FX_FORWARD=. =GET /api/labels= on ores.http answers both under =bootstrap_curve_role=. The answered BFF corpus does not hold them, so answer-shapes fails.
+
+* Evidence
+
+The column, as the create script now declares it:
+
+#+begin_src text
+$ grep -n xccy_basis_basis_points projects/ores.sql/create/synthetic/synthetic_ir_curve_generation_configs_create.sql
+67:    "xccy_basis_basis_points" double precision not null,
+#+end_src
+
+The pgTAP results, from =./compass.sh check --only pgtap= on the package branch merged with main, 83976e6fc4:
+
+#+begin_src text
+$ grep -E -A2 'Failed test [678]:|synthetic_feeds_publish_test.sql +\(' build/output/local_checks/logs/pgtap.log
+# Failed test 6: "every family in use has a shape or is unguarded on purpose"
+#         have: ir/xccy/
+#         want: NULL
+# Failed test 7: "a family in use whose shape is taken away is named"
+#         have: fx/index_fixing/fx, ir/xccy/
+#         want: fx/index_fixing/fx
+# Failed test 8: "a family listed as unguarded on purpose passes"
+#         have: 1
+#         want: 0
+/home/marco/Development/OreStudio/ores_dev_prime_origin/projects/ores.sql/test/synthetic_feeds_publish_test.sql                       (Wstat: 768 (exited 3) Tests: 9 Failed: 0)
+  Non-zero exit status: 3
+  Parse errors: Bad plan.  You planned 10 tests but ran 9.
+#+end_src
+
+The answer-shapes differences, from =./compass.sh check --only answer-shapes=:
+
+#+begin_src text
+$ grep -E 'bootstrap_curve_role' build/output/local_checks/logs/answer-shapes.log
+  GET /api/labels at mapped.bootstrap_curve_role.FX_FORWARD: the BFF None, the gateway ['string']
+  GET /api/labels at mapped.bootstrap_curve_role.XCCY_BASIS: the BFF None, the gateway ['string']
+#+end_src
+
+* Proposed fixes
+
+1. Give the insert in =synthetic_feeds_publish_test.sql= the column, with =0.0= as it does for =derived_spread_basis_points=. A default of =0.0= on the column is the other choice, if a configuration without a basis is legal.
+2. Add an =ir.xccy= shape (=ir=, =xccy=, empty qualifier) with its entries to =marketdata_series_identity_shapes_populate.sql=. If the family is unguarded on purpose, list it in the suite's =t_unguarded_on_purpose= with the reason.
+3. Capture =GET /api/labels= again into the answered corpus, or excuse the two roles in =build/scripts/answer_shapes_exceptions.json= if the BFF will never answer them.
+
+* Response
+
+Answered on 2026-12-16 by =prime_origin=, which took the report over because
+=jolly_knuth= had no live session. Each of the three breaks takes the report's
+first option.
+
+1. =synthetic_feeds_publish_test.sql= names =xccy_basis_basis_points= in its
+   insert and gives it =0.0=, as it does =derived_spread_basis_points=. The
+   column keeps no default: a configuration states its basis.
+2. =marketdata_series_identity_shapes_populate.sql= states the =ir.xccy= shape,
+   and its entries require =instrument_type= and =quote_type= and forbid
+   =unit_ccy=. The 53 =ir/xccy= series on the database were all =cc_basis_swap=
+   quotes, and each held =ccy=, =flat_ccy= and those two fields, and no
+   =unit_ccy=. The shape requires neither currency field, because a
+   =cc_fix_float_swap= also classifies as =xccy= and holds neither: the first
+   version of this fix required =ccy=, and =ores.marketdata.core.tests= refused
+   =oresmd://ir/TRY?type=series&instrument=cc_fix_float_swap&quote=rate&float_ccy=USD&float_tenor=3M&fixed_tenor=1Y=
+   from the ORE examples corpus with "field 'ccy' is required". Without it the
+   suite passes.
+3. =GET /api/labels= is captured again from the BFF, which now answers both
+   roles: the BFF and the gateway answer the same shape, and only that line of
+   =build/scripts/answer_shapes.json= changed. No excuse was needed.
+
+The answer-shapes check after the change no longer names =bootstrap_curve_role=.
+=synthetic_feeds_publish_test.sql= and =marketdata_series_identity_shape_test.sql=
+pass on a database the gate's =db= check rebuilt, and again alone, twice. Two
+other suites still fail there, and neither is this report's:
+=acme_fx_volatility_configs_test.sql=, which =clever_dijkstra= is fixing, and
+=refdata_calendar_dates_write_test.sql=, which fails on a database no tenant has
+been provisioned on yet, filed as
+[[id:5C6F0B19-CA54-41F8-832A-65A259249443][Blame: the calendar write suite expects a refusal a fresh database never gives]].
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

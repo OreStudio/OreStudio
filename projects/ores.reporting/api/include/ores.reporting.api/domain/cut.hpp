@@ -286,6 +286,20 @@ struct cut final {
     bool output_is_indicative = false;
 
     /**
+     * @brief The cut whose data body this one copies under another engine, or null for a cut taken
+     * from the market and the books.
+     *
+     * A composite that compares two engines needs one body read by both, and a cut states its
+     * engine, so the composite takes this cut: the source's market data snapshot, deal population
+     * and reference data version, and the engine of the run that reads it. It is the next take of
+     * its occasion, and it never supersedes the source nor answers a selection; it is reached only
+     * by the run that asked for it. Its values are indicative and it requires no authorisation. See
+     * [[id:F6362451-D569-4609-97A3-F1C785AAAF02][The cut model]], section "A cut retaken under
+     * another engine".
+     */
+    std::optional<boost::uuids::uuid> retaken_from_cut_id;
+
+    /**
      * @brief Username of the person who last modified this cut.
      */
     std::string modified_by;

@@ -63,6 +63,9 @@ struct trigger_report_instance_request {
     std::string scope_code = "";
     std::string business_centre_code = "";
     std::string app_version_id = "";
+    std::string parent_instance_id = "";
+    std::string member_role = "";
+    std::string cut_id = "";
 
     friend bool operator==(const trigger_report_instance_request&,
                            const trigger_report_instance_request&) = default;
@@ -681,6 +684,7 @@ struct report_execution_request {
     std::optional<std::string> skipped_families;
     std::optional<std::string> kind;
     std::string app_version_id = "";
+    int await_budget_seconds = 0;
 
     friend bool operator==(const report_execution_request&,
                            const report_execution_request&) = default;
@@ -1095,6 +1099,10 @@ struct get_market_readiness_response {
                                       &trigger_report_instance_request::business_centre_code},
         ::ores::utility::codec::field{"app_version_id",
                                       &trigger_report_instance_request::app_version_id},
+        ::ores::utility::codec::field{"parent_instance_id",
+                                      &trigger_report_instance_request::parent_instance_id},
+        ::ores::utility::codec::field{"member_role", &trigger_report_instance_request::member_role},
+        ::ores::utility::codec::field{"cut_id", &trigger_report_instance_request::cut_id},
     };
 }
 
@@ -1692,6 +1700,8 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
                                       &report_execution_request::skipped_families},
         ::ores::utility::codec::field{"kind", &report_execution_request::kind},
         ::ores::utility::codec::field{"app_version_id", &report_execution_request::app_version_id},
+        ::ores::utility::codec::field{"await_budget_seconds",
+                                      &report_execution_request::await_budget_seconds},
     };
 }
 

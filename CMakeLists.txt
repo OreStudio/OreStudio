@@ -106,17 +106,20 @@ if(UNIX)
     #
     set(CMAKE_INSTALL_PREFIX "/opt/OreStudio/${CMAKE_PROJECT_VERSION}")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/opt/OreStudio/${CMAKE_PROJECT_VERSION}")
-    set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
+
+    # The install RPATH is relative to the binary, so an installed tree works
+    # wherever it is unpacked: an executable in bin/ finds lib/, and a library
+    # in lib/ finds the libraries beside it. The development package depends on
+    # this, because its consumer chooses the prefix.
+    if(APPLE)
+        set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/../lib")
+    else()
+        set(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib")
+    endif()
 
     # add the automatically determined parts of the RPATH
     # which point to directories outside the build tree to the install RPATH
     set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-
-    # the RPATH to be used when installing, but only if it's not a system directory
-    list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
-    if("${isSystemDir}" STREQUAL "-1")
-        set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-    endif()
 endif()
 #
 # add our own modules
@@ -602,6 +605,16 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/assets)
 add_subdirectory(${CMAKE_SOURCE_DIR}/projects)
 if(ORES_UNITY_BUILD)
     include(${CMAKE_SOURCE_DIR}/cmake/unity_exclusions.cmake)
+endif()
+
+# Every library exists now, so the package can export them. See the module for
+# what it installs and how a downstream project consumes it. Windows builds
+# some of these libraries static and ships its DLLs another way, and nothing
+# has proven the export there yet, so it is left out rather than risk its
+# configure.
+if(NOT WIN32)
+    include(${CMAKE_SOURCE_DIR}/cmake/ores_package.cmake)
+    ores_package_export()
 endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/doc/llm/skills/modeling)
 

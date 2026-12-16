@@ -123,7 +123,7 @@ via its "Verifies task" field.
 | 6 | The worst-of refusal should name missing fixings | trade_population_planner.cpp | Accepted | The message now says the party receives fixings for none of the tenant's indices. |
 | 7 | The pgTAP regex | trading_market_references_test.sql | No change | The reviewer found it covers the columns. |
 | 8 | The round doubled in time | - | Accepted | Filed as a capture. |
-| 9 | fx_instrument_projection.cpp is reformatted | fx_instrument_projection.cpp | Accepted | The file is main's again apart from the two lines that change. |
+| 9 | fx_instrument_projection.cpp is reformatted | fx_instrument_projection.cpp | Declined | The format check runs clang-format over every changed C++ file whole, and main's copy of this file fails it in 16 places, so a change to the file must format it. |
 
 * Result
 

@@ -34,6 +34,16 @@ TEST_CASE("a calendar ORE reads under another name is renamed", calendar_name_ta
     CHECK(ore_calendar_name("UnitedStates.SOFR") == "SOFR fixing calendar");
 }
 
+TEST_CASE("a calendar with no spelling ORE reads takes the code its parser registers",
+          calendar_name_tags) {
+    CHECK(ore_calendar_name("NewZealand") == "New Zealand");
+    CHECK(ore_calendar_name("CzechRepublic") == "CZK");
+    CHECK(ore_calendar_name("Poland") == "PLN");
+    CHECK(ore_calendar_name("Chile") == "CLP");
+    CHECK(ore_calendar_name("China.SSE") == "CNY");
+    CHECK(ore_calendar_name("Israel.Settlement") == "ILS");
+}
+
 TEST_CASE("a calendar the two vocabularies spell alike is unchanged", calendar_name_tags) {
     CHECK(ore_calendar_name("TARGET") == "TARGET");
     CHECK(ore_calendar_name("Australia settlement") == "Australia settlement");

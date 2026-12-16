@@ -30,16 +30,20 @@ already timed out.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-15                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
 
 * Acceptance
 
--
+- =compass services start= succeeds on a fresh database, and refdata reports ready
+  well inside its 300 s start limit.
+- The calendar build reports its progress to systemd, and each calendar it
+  finishes extends the start timeout.
+- The calendar date write function passes a pgTAP test of each step.
 
 * Plan
 
@@ -140,6 +144,27 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =regenerate_all= now stops on a failed write instead of logging it and going on to the next calendar | =calendar_materialisation_service.cpp= | Accept | A write set is one statement, so a failure refuses every calendar in it; a calendar that does not exist or whose base chain does not end is still logged and skipped. |
+| 2 | A batch write of a calendar date equal to the current row no longer makes a new version | =service_calendar_materialisation_service_tests.cpp= | Accept | The set-based write contract skips an unchanged row. The test now changes the live day, so it still proves the batch matches a live day by its date. |
+| 3 | The GiST exclusion is about three quarters of each write set | =refdata_calendar_date_create.sql= | Defer | 11.5 s per 94,605 rows with it, 3.1 s without. Dropping it needs a model knob and a decision on the history guarantee, so it is raised with the user rather than made here. |
+| 4 | =sscanf= is deprecated under MSVC | =calendar_date_span_repository.cpp= | Accept | Parsed with =std::from_chars=. |
+| 5 | The web catalogues still translate the words of the removed system curves step | =locales/*.ts= | Accept | Left by PR 5680; the codegen suite refused them. |
 
 * Result
+
+=compass services start= succeeds on a fresh database. Refdata's first start
+builds the 824,415 system calendar dates in 95 s, down from about 160 s, against
+its 300 s limit, and the warm start takes 0.63 s, down from 8.6 s. The unit's
+status line names the calendar being built, and each finished calendar extends the
+start timeout by 60 s.
+
+Four changes deliver it. The junction archetype generates the write function of
+a versioned junction, which calendar dates use. The account validator accepts a
+held username on one lookup, which takes 13,515 calls from 1.13 s to 0.18 s.
+=ores.service= gains a progress hook that reports a long task to systemd. The
+calendar build reads everything once, calls the rule engine once and writes the
+new days through the write function in sets of at most 100,000 rows.
+
+On a fresh database the Acme provisioning completed all 17 steps with the
+terms of 16 of 16 providers accepted. The GiST exclusion remains the largest
+cost of the write and is deferred (Review 3).

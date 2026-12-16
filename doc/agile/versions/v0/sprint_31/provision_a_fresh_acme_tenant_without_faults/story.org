@@ -23,10 +23,10 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | On a fresh Acme provisioning the system run and all 17 tenant steps complete with no warning. The refdata start window remains. |
+| Now           | On a fresh database the services start, refdata is ready in 95 s of its 300 s, and all 17 Acme steps complete with no warning. |
 | Waiting on    | Nothing. |
-| Next          | Start refdata within its start window, then recheck a report run's market data export. |
-| Last touched  | 2026-12-15                               |
+| Next          | Recheck a report run's market data export. |
+| Last touched  | 2026-12-16                               |
 
 * Acceptance
 
@@ -45,7 +45,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] | DONE | 2026-12-06 | 2026-12-07 | give_party_surface_blueprints gives none of the 140 FX blueprints, because the derived FX vol source leaves out every pair: a fresh store holds three or four days of the highest-ranked publisher's fixings and the derivation needs at least four returns. The history snapshot of PR 5453 supplies the days. |
 | [[id:7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C][Send adapter demand before recording usage]] | DONE | 2026-12-15 | 2026-12-15 | The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed. |
 | [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Stop publishing system curves at provisioning]] | DONE | 2026-12-15 | 2026-12-15 | The system run's publish_system_curves step waits 120s for quotes the system party no longer takes, since the system tenant stopped building a market on 2026-12-09, so every fresh provisioning ends the step with warnings for all 64 curves. Remove the step. |
-| [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | STARTED | 2026-12-15 | | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
+| [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | DONE | 2026-12-15 | 2026-12-16 | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
 
 * Decisions
 
@@ -54,6 +54,12 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
   and its curve configurations are blueprints a party copies. A provisioning
   warning about system curves is fixed by removing the step that publishes them,
   not by giving the system party demand.
+- *The system calendars are built in one pass.* Decided on 2026-12-16. The
+  build reads its inputs once, computes every calendar at once and writes the
+  days through the generated write function, following
+  [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]. A long start reports its progress
+  to systemd and extends its own timeout, so the start limit bounds a stall, not
+  the size of the work.
 
 * Out of scope
 

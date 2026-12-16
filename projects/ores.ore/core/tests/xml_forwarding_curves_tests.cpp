@@ -159,6 +159,32 @@ TEST_CASE("a_term_rate_of_a_published_overnight_curve_brings_the_curve_in",
     CHECK(curve_ids(out) == std::vector<std::string>{"GBP-SARON"});
 }
 
+TEST_CASE("a_published_curve_the_todays_market_forwards_is_built", forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    auto input = package();
+    input["todaysmarket.xml"] = R"(<TodaysMarket>
+  <Configuration id="default"><IndexForwardingCurvesId>default</IndexForwardingCurvesId></Configuration>
+  <IndexForwardingCurves id="default"><Index name="GBP-SONIA">Yield/GBP/GBP1D</Index><Index name="GBP-LIBOR-3M">Yield/GBP/GBP-LIBOR-3M</Index></IndexForwardingCurves>
+</TodaysMarket>)";
+
+    const auto out = ores::ore::xml::name_forwarding_curves(input, market_data, "<Trade/>");
+    CHECK(forwarded(out) == std::vector<std::string>{"GBP-SONIA=Yield/GBP/GBP1D",
+                                                     "GBP-LIBOR-3M=Yield/GBP/GBP-LIBOR-3M"});
+    CHECK(curve_ids(out) == std::vector<std::string>{"GBP-LIBOR-3M"});
+    CHECK(out.at("curveconfig.xml").find("DISCOUNT/RATE/GBP/GBP-LIBOR-3M/2Y") != std::string::npos);
+
+    SECTION("a portfolio that names the index adds no second entry or curve") {
+        const auto named = ores::ore::xml::name_forwarding_curves(
+            input, market_data, "<Index>GBP-LIBOR-3M</Index>");
+        CHECK(named == out);
+    }
+    SECTION("a curve the configuration already builds is left alone") {
+        auto built = input;
+        built["curveconfig.xml"] = out.at("curveconfig.xml");
+        CHECK(ores::ore::xml::name_forwarding_curves(built, market_data, "<Trade/>") == built);
+    }
+}
+
 namespace {
 
 const std::string discount_market_data = "2026-11-17 DISCOUNT/RATE/HKD/HKD-HIBOR-3M/12M 0.96\n"

@@ -180,6 +180,15 @@ std::set<std::string> overnight_indices(std::string_view conventions) {
 }
 
 /**
+ * @brief The curve id a today's market target names, such as GBP-LIBOR-3M for
+ * Yield/GBP/GBP-LIBOR-3M: the text after its last slash.
+ */
+std::string curve_id_of(std::string_view target) {
+    const auto slash = target.rfind('/');
+    return std::string(slash == std::string_view::npos ? target : target.substr(slash + 1));
+}
+
+/**
  * @brief The curve configuration with the yield curves of a fragment added.
  */
 std::string with_yield_curves(domain::curve_configuration_projection::document curves,
@@ -260,16 +269,24 @@ input_files name_forwarding_curves(const input_files& files,
     std::string yield_curves;
     std::string indices;
     std::vector<std::pair<std::string, std::string>> sources;
-    for (const auto& i : collection->index)
+    std::set<std::string> targeted;
+    for (const auto& i : collection->index) {
         sources.emplace_back(i.name, i.value);
+        targeted.insert(curve_id_of(i.value));
+    }
     for (const auto& c : published_curves(market_data)) {
-        if (forwarded.contains(c.name) || built.contains(c.name) ||
-            (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty()))
+        if (built.contains(c.name))
+            continue;
+        const auto stored = targeted.contains(c.name);
+        if (!stored && (forwarded.contains(c.name) ||
+                        (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty())))
             continue;
         const auto convention = zero_convention(conventions_it->second, c.currency);
         if (convention.empty())
             continue;
         yield_curves += yield_curve_xml(c, convention);
+        if (stored)
+            continue;
         const auto target = std::format("Yield/{}/{}", c.currency, c.name);
         indices += std::format("<Index name=\"{}\">{}</Index>", c.name, target);
         sources.emplace_back(c.name, target);
@@ -280,12 +297,14 @@ input_files name_forwarding_curves(const input_files& files,
         for (const auto& term : term_rates(portfolio, name))
             if (!forwarded.contains(term))
                 indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
-    if (indices.empty())
+    if (indices.empty() && yield_curves.empty())
         return files;
 
     auto out = files;
     if (!yield_curves.empty())
         out[curve_file] = with_yield_curves(std::move(curves), yield_curves);
+    if (indices.empty())
+        return out;
 
     const auto added_indices = domain::todays_market_projection::read(std::format(
         "<TodaysMarket><IndexForwardingCurves id=\"{}\">{}</IndexForwardingCurves></TodaysMarket>",

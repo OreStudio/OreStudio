@@ -186,7 +186,8 @@ begin
     v_closed.valid_to := new.valid_to;
     v_closed.closed_by := new.closed_by;
     if old.valid_to <> ores_utility_infinity_timestamp_fn()
-       or v_closed is distinct from new then
+       or v_closed is distinct from new
+       or new.valid_to > clock_timestamp() then
         raise exception 'ores_refdata_calendar_dates_tbl: an update may only close a current row'
             using errcode = '55000';
     end if;

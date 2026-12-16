@@ -239,7 +239,8 @@ do instead
     index keeps one current row per key. An update is then the one way left to
     make two rows of a key overlap, so this trigger lets an update close a
     current row and nothing else: it may set valid_to and closed_by of a row
-    whose valid_to is still infinity. }}
+    whose valid_to is still infinity, and valid_to no later than now, since a
+    close in the future would overlap the row inserted after it. }}
 create or replace function {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_fn()
 returns trigger as $$
 declare
@@ -251,7 +252,8 @@ begin
     v_closed.closed_by := new.closed_by;
 {{/junction.history}}
     if old.valid_to <> ores_utility_infinity_timestamp_fn()
-       or v_closed is distinct from new then
+       or v_closed is distinct from new
+       or new.valid_to > clock_timestamp() then
         raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl: an update may only close a current row'
             using errcode = '55000';
     end if;

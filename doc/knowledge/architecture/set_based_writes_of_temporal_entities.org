@@ -225,8 +225,10 @@ instant; and the partial unique index on the current rows admits one current row
 per key, so a close that does not happen makes the insert fail. Successive rows
 of a key therefore cover disjoint ranges. An update is the one remaining way to
 make two of them overlap, so the table carries a =before update= trigger that
-lets an update set =valid_to= and =closed_by= of a current row and refuses every
-other update. The guarantee differs from the exclusion's in where it rests: it
+lets an update set =valid_to= and =closed_by= of a current row, with =valid_to=
+no later than the instant of the update, and refuses every other update. A close
+in the future would leave the closed row overlapping the row a later write
+inserts, so it is refused with the rest. The guarantee differs from the exclusion's in where it rests: it
 is stronger for updates, which it makes append-only, and for inserts it rests on
 the generated write paths rather than on the store. Its cost is one trigger call
 per closed row rather than one index probe per inserted row. The write function's own close runs under

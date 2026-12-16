@@ -27,7 +27,6 @@
 #include "ores.analytics.quant/service/processes/black_derman_toy_params.hpp"
 #include <cstddef>
 #include <cstdint>
-#include <random>
 #include <vector>
 
 namespace ores::analytics::quant::service {
@@ -171,7 +170,6 @@ private:
     double a_last_; ///< Flat-extension ladder: shift of the last fitted level.
     double b_last_; ///< Flat-extension ladder: spacing of the last fitted level.
     math::rng_stream rng_;
-    std::uniform_real_distribution<double> uniform_{0.0, 1.0};
 };
 
 } // namespace ores::analytics::quant::service

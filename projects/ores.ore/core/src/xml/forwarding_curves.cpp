@@ -18,9 +18,11 @@
  *
  */
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.ore.core/domain/curve_configuration_projection.hpp"
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <cctype>
 #include <format>
@@ -180,6 +182,15 @@ std::set<std::string> overnight_indices(std::string_view conventions) {
 }
 
 /**
+ * @brief The curve id a today's market target names, such as GBP-LIBOR-3M for
+ * Yield/GBP/GBP-LIBOR-3M: the text after its last slash.
+ */
+std::string curve_id_of(std::string_view target) {
+    const auto slash = target.rfind('/');
+    return std::string(slash == std::string_view::npos ? target : target.substr(slash + 1));
+}
+
+/**
  * @brief The curve configuration with the yield curves of a fragment added.
  */
 std::string with_yield_curves(domain::curve_configuration_projection::document curves,
@@ -249,9 +260,14 @@ input_files name_forwarding_curves(const input_files& files,
         built.insert(y.curve_id);
 
     std::string forwarding_id = "default";
+    std::string yield_curves_id = "default";
     for (const auto& c : market.configuration)
-        if (c.id == "default" && !c.index_forwarding_curves_id.empty())
-            forwarding_id = c.index_forwarding_curves_id;
+        if (c.id == "default") {
+            if (!c.index_forwarding_curves_id.empty())
+                forwarding_id = c.index_forwarding_curves_id;
+            if (!c.yield_curves_id.empty())
+                yield_curves_id = c.yield_curves_id;
+        }
     const auto collection = std::ranges::find_if(
         market.index_forwarding_curves, [&](const auto& c) { return c.id == forwarding_id; });
     if (collection == market.index_forwarding_curves.end())
@@ -260,16 +276,28 @@ input_files name_forwarding_curves(const input_files& files,
     std::string yield_curves;
     std::string indices;
     std::vector<std::pair<std::string, std::string>> sources;
-    for (const auto& i : collection->index)
+    std::set<std::string> targeted;
+    for (const auto& i : collection->index) {
         sources.emplace_back(i.name, i.value);
+        targeted.insert(curve_id_of(i.value));
+    }
+    for (const auto& c : market.yield_curves)
+        if (c.id == yield_curves_id)
+            for (const auto& y : c.yield_curve)
+                targeted.insert(curve_id_of(y.value));
     for (const auto& c : published_curves(market_data)) {
-        if (forwarded.contains(c.name) || built.contains(c.name) ||
-            (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty()))
+        if (built.contains(c.name))
+            continue;
+        const auto stored = targeted.contains(c.name);
+        if (!stored && (forwarded.contains(c.name) ||
+                        (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty())))
             continue;
         const auto convention = zero_convention(conventions_it->second, c.currency);
         if (convention.empty())
             continue;
         yield_curves += yield_curve_xml(c, convention);
+        if (stored)
+            continue;
         const auto target = std::format("Yield/{}/{}", c.currency, c.name);
         indices += std::format("<Index name=\"{}\">{}</Index>", c.name, target);
         sources.emplace_back(c.name, target);
@@ -280,12 +308,14 @@ input_files name_forwarding_curves(const input_files& files,
         for (const auto& term : term_rates(portfolio, name))
             if (!forwarded.contains(term))
                 indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
-    if (indices.empty())
+    if (indices.empty() && yield_curves.empty())
         return files;
 
     auto out = files;
     if (!yield_curves.empty())
         out[curve_file] = with_yield_curves(std::move(curves), yield_curves);
+    if (indices.empty())
+        return out;
 
     const auto added_indices = domain::todays_market_projection::read(std::format(
         "<TodaysMarket><IndexForwardingCurves id=\"{}\">{}</IndexForwardingCurves></TodaysMarket>",
@@ -296,6 +326,52 @@ input_files name_forwarding_curves(const input_files& files,
     collection->present |= added_collection.present;
 
     out[market_file] = domain::todays_market_projection::write(market);
+    return out;
+}
+
+std::unordered_map<std::string, std::string>
+curve_names_of(const ores::analytics::messaging::todays_market_document& market,
+               const std::unordered_map<std::string, std::string>& zero_series) {
+    std::set<std::string> forwarding;
+    std::set<std::string> yield;
+    for (const auto& c : market.collections) {
+        if (c.collection == "IndexForwardingCurves")
+            forwarding.insert(boost::uuids::to_string(c.id));
+        else if (c.collection == "YieldCurves")
+            yield.insert(boost::uuids::to_string(c.id));
+    }
+
+    std::unordered_map<std::string, std::string> out;
+    for (const auto& e : market.entries) {
+        if (!e.key_value || e.key_value->empty())
+            continue;
+        const auto collection = boost::uuids::to_string(e.todays_market_collection_id);
+        const auto forwards = forwarding.contains(collection);
+        if (!forwards && !yield.contains(collection))
+            continue;
+        if (const auto zero = zero_series.find(e.target); zero != zero_series.end()) {
+            if (forwards)
+                out[zero->second] = *e.key_value;
+            continue;
+        }
+        const std::string_view target = e.target;
+        constexpr std::string_view section = "Yield/";
+        if (!target.starts_with(section))
+            continue;
+        const auto slash = target.find('/', section.size());
+        if (slash == std::string_view::npos)
+            continue;
+        const auto uri = ores::marketdata::datum::curve_series_uri(
+            target.substr(section.size(), slash - section.size()),
+            ores::marketdata::datum::instrument_type::discount,
+            target.substr(slash + 1));
+        if (!uri)
+            continue;
+        if (forwards)
+            out[*uri] = *e.key_value;
+        else
+            out.try_emplace(*uri, *e.key_value);
+    }
     return out;
 }
 

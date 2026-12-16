@@ -19,7 +19,8 @@ what the engine returns.
 
 The cluster covers that path end to end: where a run comes from, what it does,
 what executes it, what data it moves, how each end of it is built, and how part
-of it can be replaced while its dependencies are still being built. It is the
+of it can be replaced while its dependencies are still being built, and how one
+report is composed of the runs of others. It is the
 architecture a report feature is implemented against, and it is written to be
 read before changing any of the components on the path —
 [[id:F1B83A47-E029-4D78-9A56-31B7CFE49265][ores.reporting]],
@@ -101,6 +102,26 @@ exists, post-processing by recording only where the output is. This is what
 allows the pipeline and the workflow around it to be exercised before the trade
 and market data components are ready, and the page states what such a run proves
 and what it does not.
+
+** Reports composed of other reports
+
+[[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]] —
+read after the definition and the pipeline, because it extends both rather than
+adding a mechanism beside them. A composite is a definition whose members are
+other definitions, and the member relation is the dependency graph between
+reports: a launch edge causes a member's run, a latest edge reads its newest one.
+
+[[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — the run of that model.
+It forks into child runs that are ordinary instances, holds their data body
+fixed by retaking the composite's cut under each member's engine, waits on them
+by the push of their terminal transitions, and fails rather than combine a
+partial set. Read it after the orchestration page, whose step contract it meets.
+
+[[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]] —
+what the combination does. Each group type states an invariant over its members
+and an output, and the page lists which of a run's outputs a diff can compare.
+Read it last of the three, because each invariant is stated over facts the two
+pages before it establish.
 
 ** The reference
 

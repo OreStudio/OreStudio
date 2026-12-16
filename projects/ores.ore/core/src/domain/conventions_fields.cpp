@@ -19,10 +19,7 @@
  */
 #include "conventions_fields.hpp"
 #include "conventions_renderings.hpp"
-#include "ore_calendar_names.hpp"
-#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.utility/uuid/uuid_v7_generator.hpp"
-#include <algorithm>
 #include <format>
 #include <sstream>
 #include <stdexcept>
@@ -227,17 +224,6 @@ void put_decimal(record_writer& w, std::string_view name, const std::optional<do
 boost::uuids::uuid provisional_uuid() {
     static thread_local ores::utility::uuid::uuid_v7_generator generator;
     return generator();
-}
-
-}
-
-namespace ores::ore::domain {
-
-std::optional<std::string_view> ore_calendar_name(std::string_view code) {
-    const auto found = std::ranges::find(ore_calendar_names, code, &ore_calendar_name_entry::code);
-    if (found == ore_calendar_names.end())
-        return std::nullopt;
-    return found->ore_name;
 }
 
 }

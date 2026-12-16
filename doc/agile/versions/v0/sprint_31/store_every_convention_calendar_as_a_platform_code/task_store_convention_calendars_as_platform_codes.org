@@ -1,13 +1,13 @@
 :PROPERTIES:
 :ID: 6301C89D-1905-4649-8EE2-0533A424187C
 :END:
-#+title: Task: Store convention calendars as platform codes
-#+description: Turn the 19 free-text convention calendar columns into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection.
+#+title: Task: Store convention and trade calendars as platform codes
+#+description: Turn the 19 free-text convention calendar columns, and the trade and instrument calendar columns, into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection.
 #+type: task
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/store-convention-calendars-as-platform-codes
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -23,13 +23,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 The 19 calendar columns of the 15 non-FX convention tables hold platform calendar codes and
 reference =ores_refdata_calendars_tbl=. =projects/ores.seeder/datasets/conventions/conventions.tsv=
 states codes. Each convention projection translates codes to ORE names on export and ORE names to
-codes on import, through the map of the first task.
+codes on import, through the map of the first task. The trade and instrument calendar columns
+switch in the same merge, since the trade builders copy convention calendars into trade legs,
+and the trade and instrument projections translate as the convention projections do.
 
 * Status
 
 | Field        | Value                                              |
 |--------------+----------------------------------------------------|
-| State        | BACKLOG                                            |
+| State        | STARTED                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
 | Now          | Not yet started.                                   |
 | Waiting on   | Nothing.                                           |
@@ -47,6 +49,9 @@ codes on import, through the map of the first task.
 - Import refuses a convention whose calendar resolves to nothing, naming the calendar and the
   reason, and loads the rest of the document.
 - Round-trip tests read an ORE conventions file in and write it out with the same calendars.
+- Every trade and instrument calendar column holds platform codes; an ORE portfolio imports with
+  its calendars as codes and exports with ORE names, and a trade whose calendar does not
+  translate is refused with the calendar named.
 
 * Plan
 

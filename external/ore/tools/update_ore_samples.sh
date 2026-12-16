@@ -257,7 +257,7 @@ else
 fi
 
 echo ""
-echo "Remember to also rebuild+reinstall external/ore/packages/'s engine"
-echo "package (external/ore/tools/package_ore.sh) if this sync also moved"
+echo "Remember to also take up external/ore/packages/'s engine packages"
+echo "from the Engine fork's ore-packages release if this sync also moved"
 echo "engine_version forward -- packages/, examples/, and xsd/ should all"
 echo "stay in step at the same engine_commit."

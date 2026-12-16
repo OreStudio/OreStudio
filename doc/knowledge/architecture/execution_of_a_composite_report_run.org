@@ -1,0 +1,204 @@
+:PROPERTIES:
+:ID: EFCA938E-035E-4CE5-944B-10F5993831A7
+:END:
+#+title: Execution of a composite report run
+#+description: A composite run admits its members as child runs on cuts that share one data body, waits on them and combines them.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:reporting:composite:workflow:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+* Summary
+
+A composite report run is a report instance whose workflow starts a child run
+for each launched member, reads the newest finished run of each =latest=
+member, waits until every child reaches a terminal state, and then combines the
+members by its group type. The page argues three properties of that run. Its
+launched members read one data body, because each runs on the composite's cut
+or on a retake of that cut under the member's own engine. Its children are
+ordinary runs, admitted through the same trigger as any run and visible on
+their own pages. And the composite completes only when every child it launched
+has completed: it never combines a partial set. The model the run executes is
+[[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]].
+
+* Detail
+
+** The run is a report instance, and the fork is into child runs
+
+A composite run is admitted as every run is: the trigger applies the
+definition's concurrency policy, the tenant's and the party's quotas and the run
+grant, and records an instance in the state machine that
+[[id:D4938956-1A5E-4F67-BCE8-7A951CE957E9][Report definition and schedule]] describes. The state machine gains no state.
+What differs is the workflow the run starts, which the composite's report type
+selects: the composite workflow, registered in code beside the report execution
+workflow, as [[id:61EA2FC7-C112-44FB-8042-9BD7994B71E9][Report execution orchestration]] describes for any
+workflow.
+
+The composite workflow does not price anything. It forks into child runs, each
+of which is a complete report instance of its member definition with its own
+workflow, its own steps, its own results and its own failure. The alternative,
+a fork of steps inside one instance, would put the results of two engines under
+one instance identifier, and every query, page and route that reads a run would
+need to tell the two apart. A child instance carries two facts no other run
+carries: the composite instance that is its parent, and the role it fills.
+
+#+caption: The sequence of a composite run: admission, the resolution of the members, the launch of one child run per launched member, the wait on their terminal states, the combination by the group type and the finalisation.
+[[proj:doc/knowledge/architecture/composite_report_run_sequence.png]]
+
+Source: [[./composite_report_run_sequence.puml][=composite_report_run_sequence.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/composite_report_run_sequence.puml=.
+
+The workflow engine runs a linear chain of steps, each dispatched after its
+predecessor completes. The composite workflow therefore launches every member in
+one step and waits for all of them in the next, so that its children run at the
+same time rather than one after another. The shape is the scatter-gather of
+Hohpe and Woolf (2003): one request is sent to several recipients, and an
+aggregator combines their replies once the set is complete. Here the recipients
+are child runs and the aggregator is the group type. Its chain has five steps.
+
+#+ATTR_HTML: :class hug-leading
+| Step | What it does | What converges when it is repeated |
+|------+--------------+-----------------------------------|
+| =resolve_members= | Finds the newest completed run of each =latest= member within its maximum age; resolves the engine of each launched member; resolves the composite's cut and retakes it under each other engine | A retake is found by its source cut and its engine before one is taken |
+| =launch_members= | Triggers one child run per launched member, with the parent, the role, the cut and the resolved engine as the run's pin | A child is found by its parent and its role before one is triggered |
+| =await_members= | Answers when the last child reaches a terminal state | The engine records a step's completion once |
+| =combine= | Runs the group type's combination: checks its invariant and writes its output | The output is keyed by the composite instance and replaced, not appended |
+| =finalise= | Moves the composite instance to completed | A terminal state is terminal |
+
+The last column states the convergence that the engine's at least once dispatch
+requires of every step, as the orchestration page argues for the report
+execution workflow.
+
+** The members' engines and the members' cuts
+
+Each launched member's engine is resolved once, in =resolve_members=, by the
+compute operation that applies the precedence of a run's pin, the definition's
+pin, the tenant's default and the platform's default. The resolved version is
+then passed to the child as the run's own pin, so that the child's admission
+resolves the same version and no default changed in between can move it.
+
+The cut is where an engine comparison meets the rule of
+[[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]]. A cut's body includes the engine, because a body that
+omitted the engine would not imply its own result, and the trigger refuses a run
+whose engine differs from the one its cut states. Two members on two engines
+cannot share one cut. They can share one *data body*, the term this cluster uses
+for a cut's body without its engine: the market data, the deal population and
+the reference data. The composite resolves its
+own cut selection to a cut, and each launched member whose engine is the cut's
+runs on that cut. For each other engine, =resolve_members= retakes the cut: a
+new take of the same kind, party, scope and timepoint whose market data, deal
+population and reference data parts are the references of the original and
+whose engine part is the member's.
+
+#+caption: A cut retaken under another engine: the retake copies the references of the three data parts of the cut it comes from and replaces the engine part, so the baseline and the candidate read one data body under two engines.
+[[proj:doc/knowledge/architecture/composite_report_retaken_cut.png]]
+
+Source: [[./composite_report_retaken_cut.puml][=composite_report_retaken_cut.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/composite_report_retaken_cut.puml=.
+
+Each cut thus keeps the property the cuts cluster requires: its body implies its
+result. The equality of the data bodies is a recorded fact, the shared
+references, and not an assumption, so a group type that needs it checks it.
+Where the composite's selection mints a cut rather than resolving one, the cut
+is minted under the engine of the role the group type names as its reference,
+the baseline of a diff. The rules of a retake, that it never supersedes the cut
+it comes from and that no selection resolves to it, belong to
+[[id:F6362451-D569-4609-97A3-F1C785AAAF02][The cut model: recorded facts, derived states and authorisation]].
+
+A =latest= member brings its own cut, the one its newest run read. Whether that
+cut may differ from the composite's is the group type's invariant, not the
+run's: an overlay accepts a slow report from an earlier cut, and a diff refuses
+two runs whose data bodies differ.
+
+** Admission of a child
+
+A child is admitted through the same trigger as a run a person starts, acting
+under the composite's run identity. The child is therefore subject to its own
+definition's concurrency policy, to the quotas and to the check that the
+identity may run the member definition. A member of another party is allowed
+when, and only when, that identity may run it; the composite design adds no
+permission of its own.
+
+A child the trigger admits to =pending= or =queued= is launched: a queued child
+delays the composite and does not fail it. A child the trigger refuses, or
+records as skipped or failed at admission, fails =launch_members=, and the
+failure names the member, its role and the trigger's sentence.
+
+A child inherits the composite's instance kind. A package composite launches
+package children, and a group type whose combination reads results refuses a
+package run before it launches anything.
+
+** Waiting on the children
+
+The wait is pushed by the children and not polled by the composite. The rule
+of [[id:C71A0118-63B5-4150-9C9F-007C690CBF11][Waiting, deadlines and cancellation]] is that a long-running operation
+waits by subscription and reads state only when a notification arrives. A
+child's terminal transition, which every run already makes exactly once through
+its state machine, is the notification: when a child with a parent reaches a
+terminal state, reporting reads the parent's other children, and when none is
+left in flight it publishes the completion of the parent's =await_members=
+step. The bridge that waits on a compute batch polls instead; the composite does
+not copy it.
+
+#+caption: The await step of a composite run: each child's terminal state moves it, the last completed child lets the combination run, and any other terminal state of a child fails the step and cancels the children still in flight.
+[[proj:doc/knowledge/architecture/composite_report_await_states.png]]
+
+Source: [[./composite_report_await_states.puml][=composite_report_await_states.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/composite_report_await_states.puml=.
+
+A notification can be lost to a restart between the child's transition and the
+publication. A sweep when reporting starts repeats the check for every composite
+whose =await_members= step is in progress, and the repetition is harmless because
+the engine records a step's completion once. The step's deadline is derived
+from the members' own chains: it is the largest, over the launched members, of
+the sum of the deadlines of the steps of the member's workflow, with a margin
+for admission. A child's own deadline therefore fails first, and the composite
+reads a reason rather than running out of patience before its child does. A
+child that waits in the queue counts against the composite's deadline, so a
+composite whose children queue past it fails with that reason.
+
+** Failure and cancellation
+
+A composite never combines a partial set of members. A child that fails, is
+skipped or is cancelled fails =await_members=, and the failure names each child
+that did not complete and the state it reached. The compensation of every
+composite step marks the composite failed and cancels each child still in
+flight, through the cancel path every run has. A person who cancels the
+composite reaches the same path. A child's results stay where they are; a
+failed composite deletes nothing its completed children produced, and each child
+remains readable as the run it was.
+
+** The two records
+
+A composite run has the records of any run and those of its children. The
+composite instance is the authoritative record of the composite, as the
+instance of any run is; the children's instances are the authoritative records
+of the children. A child's page shows its parent and its role, and the
+composite's page lists its children with their states, so a reader reaches the
+failing child from the composite in one step.
+
+** What exists today
+
+The trigger, the admission rules, the state machine, the engine resolution, the
+cut resolution and the cancel path exist and are reused. The composite workflow,
+the parent and role on an instance, the retake of a cut, the push from a child's
+terminal transition and the sweep that repeats it at start do not exist yet.
+
+* Patterns used
+
+- [[id:98177604-4092-4A95-B2C3-EE6F82A3185E][Process Manager]] — the composite workflow holds the state of its children and dispatches the combination when the last of them reports.
+
+* See also
+
+- [[id:01083101-A83A-4294-81A4-DDF3192CEB14][Report Processing]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]] — the model this page executes.
+- [[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]] — completes this page: what =combine= does for each group type.
+- [[id:61EA2FC7-C112-44FB-8042-9BD7994B71E9][Report execution orchestration]] — the contract between the engine and a step, which every composite step meets.
+- [[id:C71A0118-63B5-4150-9C9F-007C690CBF11][Waiting, deadlines and cancellation]] — the rule the wait on the children follows.
+- [[id:F6362451-D569-4609-97A3-F1C785AAAF02][The cut model: recorded facts, derived states and authorisation]] — the retake of a cut under another engine, which this page relies on.
+- [[id:4F95A407-AD43-4CBD-952E-1CCACAA90080][Workflows]] — the engine's own statement of the chain, the dispatch and the deadline a composite step states.
+
+* Sources
+
+- Gregor Hohpe and Bobby Woolf, /Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions/, Addison-Wesley, 2003, [[https://www.enterpriseintegrationpatterns.com/patterns/messaging/BroadcastAggregate.html][Scatter-Gather]] and [[https://www.enterpriseintegrationpatterns.com/patterns/messaging/ProcessManager.html][Process Manager]].

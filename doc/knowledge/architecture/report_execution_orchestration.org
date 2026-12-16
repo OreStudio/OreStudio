@@ -41,6 +41,13 @@ before a step is dispatched. The tenant and the correlation identifier go
 unused, because each step's command is built from the run's own request rather
 than from the envelope the engine was handed.
 
+The definition's report type names the workflow a run starts. Every report
+seeded today is of type =risk= and starts the report execution workflow; the
+group types of a composite report start the composite workflow, a second
+registration whose steps start, await and combine child runs, as
+[[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] describes. Both meet the
+phase contract below.
+
 Because the function is re-run on every dispatch and on recovery, it must be a
 pure function of its inputs. A phase list that read anything else could be
 rebuilt differently after a restart, and the run would change shape midway.
@@ -155,3 +162,4 @@ One failure mode is not covered by this and must be designed for:
 * See also
 
 - [[id:01083101-A83A-4294-81A4-DDF3192CEB14][Report Processing]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — exemplifies the contract with a second workflow whose steps wait on other runs.

@@ -43,6 +43,16 @@
     "company_code": "acme_group",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a670b2d8-4d25-5282-b241-22062fdd5c78",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "collection": "YieldCurves",
+    "collection_id": "default",
+    "position": 7
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
     "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
     "collection": "SwaptionVolatilities",
@@ -108,6 +118,16 @@
     "collection": "FxVolatilities",
     "collection_id": "default",
     "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "59d86cf3-1589-52a6-ab06-b22a9ee43e3b",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "collection": "YieldCurves",
+    "collection_id": "default",
+    "position": 7
   },
   {
     "company_code": "acme_uk",
@@ -183,6 +203,16 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1a350aa3-6c58-5664-8e4f-d2195434a128",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "collection": "YieldCurves",
+    "collection_id": "default",
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
     "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
     "collection": "SwaptionVolatilities",
@@ -248,6 +278,16 @@
     "collection": "FxVolatilities",
     "collection_id": "default",
     "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d96a8cb6-f58f-5184-9ede-693a56dc0b31",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "collection": "YieldCurves",
+    "collection_id": "default",
+    "position": 7
   },
   {
     "company_code": "acme_hk",

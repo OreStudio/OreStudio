@@ -21,12 +21,12 @@ A run says which engine computes it, and the choice is the one somebody made. A 
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Resolve a run's engine once, from a pin or a default. |
-| Last touched  | 2026-12-15                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-16                               |
 
 * Acceptance
 
@@ -46,7 +46,7 @@ A run says which engine computes it, and the choice is the one somebody made. A 
 | [[id:BD2A1D66-F1EA-4F12-82C6-6D6EFF6E61AA][Resolve a run's engine once, from a pin or a default]] | DONE | 2026-12-15 | 2026-12-16 | One resolution at run start chooses the app version from the run's pin, the definition's pin, the tenant's default or the platform's default, writes it on the instance, and both the cut and the compute step read it. The two implicit maxima go. |
 | [[id:A38139EB-034C-49F9-8F40-C8407605934B][Make intraday ORE a compute app of its own]] | DONE | 2026-12-16 | 2026-12-16 | The intraday build moves from versions of the ORE app to an app of its own, so each app has its own default and a report names the app it needs. |
 | [[id:1A4E53C2-148C-437B-896B-74D19A7CAB32][Integrate ORE 1.8.18.0 and its intraday build]] | DONE | 2026-12-16 | 2026-12-16 | Download and verify the ore-packages-1.8.18.0 release, update the manifest and the app seed for six packages on three platforms with their release notes, publish them with a release note option on compute publish-package, and remove the packaging scripts that now live in the Engine fork. |
-| [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]] | BACKLOG | | | The released 1.8.18 packages for x64-osx and x64-windows join the Linux ones, with their release notes, and the in-repo packaging tooling the Engine fork now owns is removed. |
+| [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]] | DONE | 2026-12-16 | 2026-12-16 | The released 1.8.18 packages for x64-osx and x64-windows join the Linux ones, with their release notes, and the in-repo packaging tooling the Engine fork now owns is removed. |
 
 * Decisions
 
@@ -65,3 +65,18 @@ Settled on 2026-12-15, when the story was formed.
 - A build variant column on the app version, which would state the intraday build as a variant of one engine version rather than as a second app.
 - Choosing a platform per run; the dispatcher keeps choosing the platform.
 - Comparing two engines, which is [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]].
+
+* Result
+
+Closed on 2026-12-16 with four merged PRs and this one: 5689 resolves a run's
+engine once, 5690 makes intraday ORE an app of its own, 5692 takes up the
+Linux 1.8.18 packages and moves both platform defaults to them, and the last
+PR takes up the macOS and Windows packages and removes the packaging tooling.
+
+Each run now records the app version it executed, chosen by the run's pin,
+the definition's pin, the tenant's default or the platform's default, and the
+cut states that version's engine. On a recreated database the Acme reports
+ran on 1.8.18.0 and on 1.8.18.0-intraday when pinned. The one report that
+failed, the bump and reprice DV01 ladder, failed the same way on 1.8.17.0;
+the cause is in
+[[id:B5B77E06-57FA-4014-B0FD-3FA4A168F9F3][A bump and reprice run resolves no market data and prices in 2016]].

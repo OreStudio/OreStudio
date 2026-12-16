@@ -1,0 +1,56 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title A cut retaken under another engine shares the data body of the cut it comes from
+
+object "cut: EOD 2026-12-15, take 1" as base {
+  market data snapshot = S
+  deal population = P
+  reference data version = R
+  engine = ORE 1.8.17.0
+  retaken from = none
+}
+object "cut: EOD 2026-12-15, take 2" as sib {
+  market data snapshot = S
+  deal population = P
+  reference data version = R
+  engine = ORE 1.8.18.0
+  retaken from = take 1
+  output is indicative = true
+}
+object "baseline run" as b {
+  member role = baseline
+  app version = ORE 1.8.17.0
+}
+object "candidate run" as c {
+  member role = candidate
+  app version = ORE 1.8.18.0
+}
+
+sib --> base : retaken from
+b --> base : runs on
+c --> sib : runs on
+
+note bottom of sib
+  The retake copies the references of the three data parts
+  and replaces the engine part. It never supersedes the
+  cut it comes from, and no selection resolves to it.
+end note
+
+@enduml

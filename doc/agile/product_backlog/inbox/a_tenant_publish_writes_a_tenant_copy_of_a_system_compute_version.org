@@ -13,14 +13,18 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
+Open decision first: should a tenant publish a compute package at all? The
+recipe publishes as =super_admin=, and nothing yet decides the question.
+
 =compute publish-package= in the shell finds the app and the app version by
-name, then writes them back with the ids it found. When a tenant admin runs it
-against an app that exists only in the system tenant, the reads return the
-system rows, and the writes create copies of them in the caller's tenant with
-the same ids. The next publish for the same version then fails on a version
-conflict. The fix is to refuse a publish from a tenant other than the system
-tenant, or to make the writes keep to the tenant that owns the row, rather
-than write a second row under the same id.
+name. It then writes them back with the ids it found. When a tenant admin runs
+it against an app that exists only in the system tenant, the reads return the
+system rows. The writes then create copies of them in the caller's tenant,
+with the same ids. The next publish for the same version fails on a version
+conflict. If tenants must not publish, the fix is to refuse a publish from a
+tenant other than the system tenant. If they may, the fix is to keep the
+writes to the tenant that owns the row. Either way, no write may make a second
+row under the same id.
 
 * Why
 
@@ -38,12 +42,11 @@ so the script ran as =tenant_admin= of Acme Corporation, not as
 The code path is =process_publish_package= in
 =projects/ores.shell/application/src/app/commands/compute_commands.cpp=. It
 takes =app.id= from =find_app_by_name= and =ver.id= from =find_app_version=,
-with the found row's version as a =must_match_version= precondition. The
-reads see the system rows from a tenant session; the writes land in the
-session's tenant. That the conflict comes from the two rows that now share
-the id, one per tenant, is inferred from the row counts and the message, not
-traced in the service. Whether a tenant should be able to publish a compute
-package at all was not decided; the recipe publishes as =super_admin=.
+with the found row's version as a =must_match_version= precondition. From a
+tenant session, the reads see the system rows. The writes land in the
+session's tenant. After the first publish, two rows share the id, one per
+tenant. I inferred that this causes the conflict from the row counts and the
+message. I did not trace it in the service.
 
 Two lesser gaps came out of the same run. The error message names no id
 (=for id is at version 2=), and closing the rows as =postgres= through the

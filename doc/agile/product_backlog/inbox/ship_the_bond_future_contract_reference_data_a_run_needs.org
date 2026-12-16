@@ -2,7 +2,7 @@
 :ID: 8D637B9D-506F-40C5-AE1F-3B6D4840C7DF
 :END:
 #+title: Ship the bond future contract reference data a run needs
-#+description: Every bond future and bond future option trade fails in a report run with the Boost assertion px != 0. The run package names no referenceDataFile, so ORE's reference data manager is null, and BondFutureUtils::createIndex dereferences it (OREData/ored/portfolio/bondutils.cpp:530, ORE 2839372d24). With an empty referencedata.xml the error becomes: no bond future reference data found for contract ZB. The contract terms and delivery basket belong on a bondFutureReferenceDatum keyed by contract name, which the platform does not store (decision D25 on ores.trading.bond_future); the run assembly would then render a referencedata.xml and name it in ore.xml. Found on 16 December 2026 in saved US run packages 1d204a63 and f51a44d4, two bond future trades each.
+#+description: Store each bond future contract's reference datum and ship it as referencedata.xml, so a bond future trade builds in a report run instead of failing on px != 0.
 #+type: capture
 #+level: cross
 #+filetags: :trading:refdata:ore:bondfuture:
@@ -13,16 +13,34 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+Store each bond future contract's terms and delivery basket as a
+=bondFutureReferenceDatum= keyed by the contract name, and have the run
+assembly render the data a run's trades name as =referencedata.xml=, named by
+=referenceDataFile= in =ore.xml=. The datum holds the elements v17 moved off
+the trade: currency, contract month, deliverable grade, the trading and
+delivery dates, settlement, dirty quotation, the expiry and settlement bases
+and lags, and the delivery basket.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+Every bond future and bond future option trade fails in a report run with the
+Boost assertion =px != 0=. A run package names no =referenceDataFile=, so the
+reference data manager ORE reads the contract from is null, and
+=BondFutureUtils::createIndex= dereferences it
+(=OREData/ored/portfolio/bondutils.cpp:530=, ORE 2839372d24). With an empty
+=referencedata.xml= the error becomes ORE's own: no bond future reference data
+found for contract =ZB=. The platform does not store the datum: the trade
+table drops the contract terms because ORE states them on the datum and not on
+the trade (decision D25 on =ores.trading.bond_future=).
+
+The defect was found on 16 December 2026 in the saved US run packages 1d204a63
+and f51a44d4, two bond future trades each.
 
 * References
 
--
+- [[id:F19C3DAE-AE06-4E0E-889E-052BE3B65490][Find the cause of px != 0 in report runs]], which holds the evidence.
+- [[id:33453D64-863C-4F00-A93B-863B9B035FBB][ores.trading.bond_future]], decision D25.
 
 * See also
 
--
+- [[id:B50027E5-44CD-49FA-B4DF-1177E321F156][Bond Future]]

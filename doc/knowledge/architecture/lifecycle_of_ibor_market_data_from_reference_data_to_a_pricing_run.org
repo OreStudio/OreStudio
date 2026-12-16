@@ -289,7 +289,7 @@ The =px != 0= error that ORE raises in some report runs does not belong to
 this lifecycle. It comes from bond future trades: a run package carries no
 reference data, so the reference data manager ORE reads a bond future's
 contract from is null when the trade is built (=BondFutureUtils::createIndex=,
-=OREData/ored/portfolio/bondutils.cpp=).
+=OREData/ored/portfolio/bondutils.cpp=, ORE commit 2839372d24).
 
 * See also
 

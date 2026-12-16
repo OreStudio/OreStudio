@@ -30,7 +30,7 @@ The Boost assertion px != 0, logged by 24 of 52 report runs on a fresh Acme tena
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Nothing. |
+| Next         | The fix: [[id:8D637B9D-506F-40C5-AE1F-3B6D4840C7DF][Ship the bond future contract reference data a run needs]]. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -98,7 +98,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: the capture is an unfilled scaffold with a long description | ship_the_bond_future_contract_reference_data_a_run_needs.org | Accept | What, Why, References and See also filled; description cut to one sentence |
+| 2 | PR review: point Next at the follow-up | this task | Accept | Next links the capture |
+| 3 | PR review: 24 of 52 is not re-measured | story.org, this task | No change | Kept as history; F54ABA89 measures a fresh tenant |
+| 4 | PR review: F54ABA89 is consistent across task, story and sprint | | No change | Confirmation only |
+| 5 | PR review: the lifecycle page gives no ORE commit | lifecycle_of_ibor_market_data_from_reference_data_to_a_pricing_run.org | Accept | ORE commit 2839372d24 added beside the source file |
 
 * Result
 

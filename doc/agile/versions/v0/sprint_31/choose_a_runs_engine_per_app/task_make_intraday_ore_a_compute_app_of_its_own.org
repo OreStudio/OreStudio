@@ -26,11 +26,11 @@ Seed =ORE intraday= as a compute app beside =ORE=, move the intraday versions to
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Implementing.                          |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -101,6 +101,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local check: codegen translation catalogue, pgTAP =acme_fx_volatility_configs_test= and =synthetic_feeds_publish_test= | various | Decline | None touches this branch's files; the FX surface counts and translations come from main's seeder and curve commits. |
 
 * Result
+
+=ORE-intraday= is a compute app beside =ORE=. The seed registers the vendored
+=1.8.17.0-intraday= build under it, with its =x64-linux= package and a platform
+default; =ORE= keeps 1.8.17.0 as its default. A report definition may name the
+app whose default its runs take (=report_definition.app_id=), and the
+resolution reads that app's defaults and refuses a default from another app.
+The dispatcher needed no change. Suites: compute.core 90, reporting.core 308,
+compute.api 395, reporting.api 1357, shell.reporting 605, all pass. The Acme
+provisioning recipe publishes the intraday package.

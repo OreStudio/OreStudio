@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-calendar-names-from-the-store
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ The calendar name map lives once, in Postgres. Each calendar row carries the one
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,35 @@ The calendar name map lives once, in Postgres. Each calendar row carries the one
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The decision, taken with the user: the calendar name map lives in Postgres. The export
+direction is a new nullable =ore_name= column on each calendar row, the one name ORE reads
+for it; null means ORE reads none, and an export of that calendar refuses. The import
+direction stays =ores_refdata_calendar_names_tbl=, every name ORE accepts with the
+expression it resolves to.
+
+The map reaches the mappers as document context, not as a parameter of every mapper. A
+=domain::calendar_names= value holds both directions, built from the two lists. The
+=xml::record_reader= and =xml::record_writer= a projection starts from carry a pointer to
+it, and every child reader or writer inherits it, so a read such as
+=calendar_of(v, "FixingCalendar")= keeps its form, which compass's value-set generator
+reads. A reader or writer with no map refuses a calendar it is asked to translate.
+
+Units, each ending in a check:
+
+1. *Store.* =ore_name= on the calendar model, the DQ artefact and the publish; the calendar
+   seed states each value the generated header holds today. Check: =compass diff= clean, and
+   a test of the seed that every =ore_name= is a name the names data resolves to its own code.
+2. *Retire the compiled map.* Remove =ore_calendar_names.hpp= and the choice in
+   =generate_ore_calendar_names.py=; the script becomes the check of unit 1. Check: its tests.
+3. *Context.* =calendar_names= in =ores.ore.core=; the reader and writer carry it; the FX
+   projection and the conventions split and join take it. Check: ores.ore.core tests with a
+   map built in the test.
+4. *Callers.* The ores.ore service loads the two lists from refdata once per import or
+   export; the importer, exporter and round trip take the map. Check: build, and a missing
+   map refuses with a logged reason.
+5. *Proof.* A test changes a calendar's =ore_name= in the map's rows and shows the next
+   export writes the new name.
+6. *Docs.* The end-to-end page states the map's home and drops the open decision.
 
 * Measurements
 

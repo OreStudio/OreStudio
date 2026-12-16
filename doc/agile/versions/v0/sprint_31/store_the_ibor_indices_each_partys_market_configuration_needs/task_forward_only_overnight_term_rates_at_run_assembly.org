@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :marketdata:ore:ibor:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/forward-only-overnight-term-rates-at-run-assembly
+#+pr: 5705
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -26,11 +26,11 @@ Once the stored configuration maps the IBOR indices and the reference curves, th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -40,9 +40,21 @@ Once the stored configuration maps the IBOR indices and the reference curves, th
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Find which inferred entries a saved run still depends on once the IBOR and
+   reference entries are stored. Every index the saved portfolios name is
+   stored except =COP-IBR= and =CLP-CAMARA=: overnight indices whose currency
+   the Acme market builds no curve for, so no =CCY1D= entry forwards them.
+2. Store those in the seeder: each party forwards the overnight index of every
+   currency with no Acme overnight curve onto the published curve the refdata
+   overnight configs name for it (=CLP-CAMARA=, =COP-IBR=, =KRW-KOFR=).
+   =INR-MIBOR= has a published curve too, and is left out by the same rule as
+   the other currencies Acme builds no market for; storing it would break the
+   eager build, because its convention names a calendar ORE cannot read
+   (captured as name_a_calendar_ore_reads_in_the_inr_mibor_convention).
+3. Delete the inference in =name_forwarding_curves=: a published curve is built
+   only when the today's market names it, and a term rate is forwarded only on
+   an index the conventions state as overnight. Delete the inference's tests
+   and the =names= helper with it.
 
 * Measurements
 
@@ -56,7 +68,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Stored overnight entries per party for currencies with no Acme curve | 3 (CLP-CAMARA, COP-IBR, KRW-KOFR) | =python3 -c 'import generate_configuration_data as g; ...'= | 8f8872b2df |
+| Inferred entries in the saved US package (1d204a63) | 7 index entries, 7 curves | =evidence/strip_inferred_entries.py= | 8f8872b2df |
+| US eager build, inference stripped, stored entries applied | 141 curve specs built, 0 errors | =strip_inferred_entries.py=, =apply_stored_ibor_entries.py=, =apply_stored_reference_curves.py=, then ORE on an empty =<Analytics/>= | 8f8872b2df |
+| US npv, same package | 216 npv rows; failures only px != 0 (2), BondOptionVols-USD (1), the empty BondRepo curve (1), all outside this task | same, with the npv =ore.xml= | 8f8872b2df |
+| Eager build storing INR-MIBOR as well | 146 built, 1 error: =Cannot convert "India" to calendar= | prototype in the scratchpad | 8f8872b2df |
+| ores.ore.core and ores.ore.service suites | pass | =ctest -R 'ores.ore.(core\|service)'= | 8f8872b2df |
+| Mutations: build unnamed curves; forward terms of any index | 4 test cases fail | rebuild with each mutation, run ores.ore.core.tests | 8f8872b2df |
 
 * Notes
 
@@ -75,12 +93,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5705][#5705]] | [ore] Forward only overnight term rates at run assembly |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: a portfolio naming a curve the stored market lacks no longer builds | forwarding_curves.cpp | No change | Intended; the stored configuration states what a run needs, and F54ABA89 verifies a fresh tenant |
+| 2 | PR review: log a term rate skipped because its index is not overnight | forwarding_curves.cpp | Decline | A name such as GBP-LIBOR-3M-6M is not a term rate, so the log would report noise; INR-MIBOR is a calendar defect, not a missing overnight convention |
+| 3 | PR review: explain the empty market data in one test section | xml_forwarding_curves_tests.cpp | Decline | The section builds no published curve, so the market data has no role; a comment would restate the input |
+| 4 | PR review: the PNGs were not rendered by the reviewer | ibor_*.png | No change | Rendered with plantuml from the committed sources and read before commit |
 
 * Result
+
+The run assembly infers nothing from the portfolio but the term rates of
+overnight indices. A published curve reaches the run's curve configuration only
+when the stored today's market names it, and the seeder now stores the overnight
+indices of the currencies Acme builds no curve for, which the saved runs still
+needed. On the saved US package, with the inference stripped and the stored
+entries applied, the eager build constructs 141 curve specs with no error and
+the npv run keeps its 216 rows. The inference's tests are deleted, and new
+tests pin the two rules: an unnamed published curve is left out, and a term of
+an index that is not overnight is not forwarded.

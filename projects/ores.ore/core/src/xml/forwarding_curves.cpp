@@ -70,21 +70,6 @@ bool bounded(char c) {
 }
 
 /**
- * @brief Whether the portfolio names an index as a whole word, so GBP-LIBOR-3M
- * is not found inside GBP-LIBOR-3MX.
- */
-bool names(std::string_view portfolio, std::string_view index) {
-    for (auto at = portfolio.find(index); at != std::string_view::npos;
-         at = portfolio.find(index, at + 1)) {
-        const auto end = at + index.size();
-        if ((at == 0 || bounded(portfolio[at - 1])) &&
-            (end == portfolio.size() || bounded(portfolio[end])))
-            return true;
-    }
-    return false;
-}
-
-/**
  * @brief The term rates of an overnight index the portfolio names, such as
  * GBP-SONIA-3M for GBP-SONIA: the index, a dash and a tenor of digits and one
  * of D, W, M or Y.
@@ -286,28 +271,21 @@ input_files name_forwarding_curves(const input_files& files,
             for (const auto& y : c.yield_curve)
                 targeted.insert(curve_id_of(y.value));
     for (const auto& c : published_curves(market_data)) {
-        if (built.contains(c.name))
-            continue;
-        const auto stored = targeted.contains(c.name);
-        if (!stored && (forwarded.contains(c.name) ||
-                        (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty())))
+        if (built.contains(c.name) || !targeted.contains(c.name))
             continue;
         const auto convention = zero_convention(conventions_it->second, c.currency);
         if (convention.empty())
             continue;
         yield_curves += yield_curve_xml(c, convention);
-        if (stored)
-            continue;
-        const auto target = std::format("Yield/{}/{}", c.currency, c.name);
-        indices += std::format("<Index name=\"{}\">{}</Index>", c.name, target);
-        sources.emplace_back(c.name, target);
     }
     // A term rate is projected off its overnight index's curve, so a term rate
     // the portfolio names is forwarded on the curve its overnight index uses.
+    const auto overnight = overnight_indices(conventions_it->second);
     for (const auto& [name, target] : sources)
-        for (const auto& term : term_rates(portfolio, name))
-            if (!forwarded.contains(term))
-                indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
+        if (overnight.contains(name))
+            for (const auto& term : term_rates(portfolio, name))
+                if (!forwarded.contains(term))
+                    indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
     if (indices.empty() && yield_curves.empty())
         return files;
 

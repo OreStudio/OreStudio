@@ -1,0 +1,16 @@
+Package: ore-1.8.18.0-intraday-x64-windows
+Engine commit: c04c6c31ed70eb7b582f736d48dc61ef7230ec5f
+SHA256: 4ea91743098447a765e07371a13496e119b790c9e6ab4678073513ee4b3cf110
+Extracted archive tested with PATH restricted to Windows system directories.
+Tolerance: rtol=1e-06
+
+curves.csv:
+  OK: 240 row(s) x 4 shared column(s) match within rtol=1e-06.
+
+flows.csv:
+  NEW COLUMNS (in this build, not in the reference -- review before sign-off):
+    ['EffectiveFloorVolatility', 'EffectiveCapVolatility', 'Amount(Base)', 'DiscountFactor(Base)']
+  OK: 60 row(s) x 25 shared column(s) match within rtol=1e-06.
+
+npv.csv:
+  OK: 1 row(s) x 13 shared column(s) match within rtol=1e-06.

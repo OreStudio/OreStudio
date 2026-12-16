@@ -315,6 +315,7 @@ inserted_version as (
         wrapper_version,
         engine_version,
         min_ram_mb,
+        release_note,
         modified_by,
         performed_by,
         change_reason_code,
@@ -330,6 +331,50 @@ inserted_version as (
         '1.0.0',
         '1.8.18.0',
         512,
+        'ORE 1.8.18.0: upstream OpenSourceRisk/Engine v1.8.18.0 (9453346261).
+
+Changes for the 18th ORE release:
+=================================
+
+ORE v18 includes the following notable changes (August 2026 to October 2026)
+
+ORE v18 contains a breaking change regarding the premium input for swaption straddles. See below.
+
+Analytics:
+
+- introduce par curves in scenario simulation market for sensitivity calculation and stress testing
+- add support for SIMM 2.9+2606
+- add AllocatedFBA,FCA to xva report
+- add quadratic Gaussian model for exposure simulation
+- add commodity 2f model for exposure simulation
+- add Heston model to exposure simulation
+- speed up in some areas of exposure simulation
+- support calibration of LGM Credit calibration for exposure simulation
+- configurable window to exclude cashflows from npv
+- support P measure in exposure simulation
+- support FRTB-SBM aggregation
+
+Instrument Coverage and Pricing:
+
+- swaption straddle to be constructed with full premium for the whole straddle (breaking change, ore expected
+  the halved premium before)
+- swaption straddle is now generating flows in the cashflow report
+- support cap / floor in non-standard ibor legs
+- support indexing node for cashflow legs
+- lagged volatility swap
+- optional variables in scripted trades
+- capped floored variance swap, Heston pricing of variance swaps
+
+Market Data:
+
+- support convexity adjustments in future segments of rate curve configuration
+- improve representation of FX settlement conventions
+
+Interfaces and Reports:
+
+- Support Linux ARM Python Wheels
+- Package ORE schema files in Python Wheels
+- Allow python callers to inspect full ORE log',
         current_user,
         current_user,
         'system.new_record',
@@ -399,6 +444,59 @@ where not exists (
        and pl.code = 'x64-linux'
        and pl.valid_to = ores_utility_infinity_timestamp_fn()
     where avp.app_version_id = app_version_id.id
+      and avp.tenant_id = ores_utility_system_tenant_id_fn()
+      and avp.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE App Version 1.8.18.0: x64-osx and x64-windows packages
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_version_platforms_tbl (
+    tenant_id,
+    app_version_id,
+    platform_id,
+    package_uri,
+    sha256,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    ores_utility_system_tenant_id_fn(),
+    av.id,
+    p.id,
+    pkg.package_uri,
+    pkg.sha256,
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from (values
+    ('x64-osx', '/api/v1/storage/ores/compute/packages/ORE-1.8.18.0/ORE-1.8.18.0-x64-osx.tar.gz', '47217eef033a5b75557b03020c63d55cb115ba48f26984c37bcb7f3ce7daaa6d'),
+    ('x64-windows', '/api/v1/storage/ores/compute/packages/ORE-1.8.18.0/ORE-1.8.18.0-x64-windows.tar.gz', '0daaec10f960b8c0bc42fbb3b97ca75d61e7ddf0a781968999913db3f8f68183')
+) as pkg (platform_code, package_uri, sha256)
+join ores_compute_platforms_tbl p
+    on p.code = pkg.platform_code
+   and p.valid_to = ores_utility_infinity_timestamp_fn()
+join ores_compute_apps_tbl a
+    on a.name = 'ORE'
+   and a.tenant_id = ores_utility_system_tenant_id_fn()
+   and a.valid_to = ores_utility_infinity_timestamp_fn()
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.18.0'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_app_version_platforms_tbl avp
+    where avp.app_version_id = av.id
+      and avp.platform_id = p.id
       and avp.tenant_id = ores_utility_system_tenant_id_fn()
       and avp.valid_to = ores_utility_infinity_timestamp_fn()
 );
@@ -628,6 +726,7 @@ inserted_version as (
         wrapper_version,
         engine_version,
         min_ram_mb,
+        release_note,
         modified_by,
         performed_by,
         change_reason_code,
@@ -643,6 +742,63 @@ inserted_version as (
         '1.0.0',
         '1.8.18.0-intraday',
         512,
+        'ORE 1.8.18.0-intraday: v1.8.18.0-intraday (c04c6c31ed),
+built with QL_HIGH_RESOLUTION_DATE=ON. Dates carry a time of day, so options
+expiring on the valuation date price and give sensitivities up to their cut.
+Takes the same trade XML as the regular engine.
+
+Changes on top of v1.8.18.0:
+- Parse ISO 8601 datetimes in parseDate for intraday builds
+- Read the option expiry cut from the trade envelope in intraday builds
+- Build FX volatility pillars from tenor and date expiries
+- Add IntradayOptions examples
+- Add the Intraday Options document
+- Cite the Intraday Power document and its author
+- Keep one FX vol pillar per date when tenors and dates coincide
+- Simplify FX vol pillar ordering and report decreasing ATM variance consistently
+
+Changes for the 18th ORE release:
+=================================
+
+ORE v18 includes the following notable changes (August 2026 to October 2026)
+
+ORE v18 contains a breaking change regarding the premium input for swaption straddles. See below.
+
+Analytics:
+
+- introduce par curves in scenario simulation market for sensitivity calculation and stress testing
+- add support for SIMM 2.9+2606
+- add AllocatedFBA,FCA to xva report
+- add quadratic Gaussian model for exposure simulation
+- add commodity 2f model for exposure simulation
+- add Heston model to exposure simulation
+- speed up in some areas of exposure simulation
+- support calibration of LGM Credit calibration for exposure simulation
+- configurable window to exclude cashflows from npv
+- support P measure in exposure simulation
+- support FRTB-SBM aggregation
+
+Instrument Coverage and Pricing:
+
+- swaption straddle to be constructed with full premium for the whole straddle (breaking change, ore expected
+  the halved premium before)
+- swaption straddle is now generating flows in the cashflow report
+- support cap / floor in non-standard ibor legs
+- support indexing node for cashflow legs
+- lagged volatility swap
+- optional variables in scripted trades
+- capped floored variance swap, Heston pricing of variance swaps
+
+Market Data:
+
+- support convexity adjustments in future segments of rate curve configuration
+- improve representation of FX settlement conventions
+
+Interfaces and Reports:
+
+- Support Linux ARM Python Wheels
+- Package ORE schema files in Python Wheels
+- Allow python callers to inspect full ORE log',
         current_user,
         current_user,
         'system.new_record',
@@ -712,6 +868,59 @@ where not exists (
        and pl.code = 'x64-linux'
        and pl.valid_to = ores_utility_infinity_timestamp_fn()
     where avp.app_version_id = app_version_id.id
+      and avp.tenant_id = ores_utility_system_tenant_id_fn()
+      and avp.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-intraday App Version 1.8.18.0-intraday: x64-osx and x64-windows packages
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_version_platforms_tbl (
+    tenant_id,
+    app_version_id,
+    platform_id,
+    package_uri,
+    sha256,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    ores_utility_system_tenant_id_fn(),
+    av.id,
+    p.id,
+    pkg.package_uri,
+    pkg.sha256,
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from (values
+    ('x64-osx', '/api/v1/storage/ores/compute/packages/ORE-intraday-1.8.18.0-intraday/ORE-intraday-1.8.18.0-intraday-x64-osx.tar.gz', 'cc70b989f073e93d5ddb939014f4715217c93b11d7ba478f57d7fdf49aa307c8'),
+    ('x64-windows', '/api/v1/storage/ores/compute/packages/ORE-intraday-1.8.18.0-intraday/ORE-intraday-1.8.18.0-intraday-x64-windows.tar.gz', '4ea91743098447a765e07371a13496e119b790c9e6ab4678073513ee4b3cf110')
+) as pkg (platform_code, package_uri, sha256)
+join ores_compute_platforms_tbl p
+    on p.code = pkg.platform_code
+   and p.valid_to = ores_utility_infinity_timestamp_fn()
+join ores_compute_apps_tbl a
+    on a.name = 'ORE-intraday'
+   and a.tenant_id = ores_utility_system_tenant_id_fn()
+   and a.valid_to = ores_utility_infinity_timestamp_fn()
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.18.0-intraday'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_app_version_platforms_tbl avp
+    where avp.app_version_id = av.id
+      and avp.platform_id = p.id
       and avp.tenant_id = ores_utility_system_tenant_id_fn()
       and avp.valid_to = ores_utility_infinity_timestamp_fn()
 );

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :compute:ore:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/take-up-the-macos-and-windows-ore-1-8-18-packages
+#+pr: 5697
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -26,11 +26,11 @@ Take up the rest of the =ore-packages-1.8.18.0= release once it is published: th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -44,9 +44,19 @@ Take up the rest of the =ore-packages-1.8.18.0= release once it is published: th
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Download the release into an empty directory and check =SHA256SUMS=.
+2. Vendor the four archives with their provenance files and diff reports, and
+   the two release notes. Build the four =manifest.json= entries from the
+   provenance files with a script, which also checks each archive's SHA-256.
+3. Add the release notes to the two 1.8.18 version inserts of the seed, and
+   one statement per version for its x64-osx and x64-windows packages.
+4. Copy the release notes into =vendor-packages= with the archives, and add
+   the six 1.8.18 publish lines with =--release-note-file= to the
+   provisioning recipe.
+5. Remove the packaging tooling and point the READMEs and methodologies at
+   the Engine fork's =package-ore.yml=.
+6. Read the straddle import and export paths and count the stored straddle
+   premiums.
 
 * Measurements
 
@@ -60,9 +70,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Release archives that match =SHA256SUMS= | 6 of 6 | =sha256sum -c SHA256SUMS= in the download directory | release ore-packages-1.8.18.0 |
+| Linux provenance and diff reports equal to the vendored ones | 4 of 4 files | =cmp= of each release file against =external/ore/packages/= | =b4a91fb9ea= |
+| Packages in =manifest.json= | 10 | the manifest script, which counts the entries | this branch |
+| 1.8.18 platform rows after the seed on the live database | 6 (3 per version) | seed as the DDL user, then a join of versions, platforms and apps | this branch |
+| Fresh seed: release note length and platforms | 1648 and 3 for 1.8.18.0, 2322 and 3 for 1.8.18.0-intraday | versions closed in a transaction, seed rerun, rolled back | this branch |
+| Packages published with =--release-note-file= | 6 of 6, note lengths 1649 and 2323 | =compass shell -u super_admin -f= with the six publish lines | this branch |
+| Stored swaption straddles, and those with a premium | 1, 0 | count of =SwaptionStraddle= rate instruments joined to the option and premium tables | Acme provisioning of 2026-12-16 |
 
 * Notes
+
+- The fresh seed stores each release note without its last newline, and
+  publishing stores the file as it is, so the first provisioning publish
+  writes a second version of each 1.8.18 row. That is harmless.
+- A first publish run signed in as =tenant_admin@acme_corporation=, because
+  =compass shell= takes its username from =.env= and not from the
+  environment. That run wrote an Acme-tenant copy of the ORE app and of the
+  1.8.18.0 version, with the system version's id, and the next publish then
+  failed with a version conflict. The four rows were closed by hand and the
+  publish rerun with =-u super_admin=. Whether a tenant administrator should
+  be able to write a version with a system version's id was not checked.
 
 * Test Scenarios
 
@@ -79,12 +106,40 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5697][#5697]] | [compute] Take up the macOS and Windows ORE 1.8.18 packages |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5697: check the new diff reports show the four extra flows columns | =manifest.json= | Accept | Checked: all four reports list the same four columns. No change. |
+| 2 | PR #5697: name the last commit that holds the in-repo packaging scripts | =packages/README.md= | Accept | The README names =external/ore/tools/= and commit =7ee31db9ba=. |
+| 3 | PR #5697: run the grid smoke on a macOS and a Windows worker | — | Decline | This environment has no macOS or Windows worker; the release's TA002 diff reports are the platform evidence, as the PR states. |
+| 4 | PR #5697: the two failing checks fail on main too | — | Accept | No change. |
 
 * Result
+
+All six packages of the =ore-packages-1.8.18.0= release are in the
+repository, the manifest, the seed and the package store, each version with
+its release note. Unpinned runs no longer wait for a Linux worker: the
+platform defaults have packages for x64-linux, x64-osx and x64-windows.
+
+- The four macOS and Windows archives, provenance files and diff reports, and
+  the two release notes, are vendored. Every diff report matches the
+  example's 240x4 curves, 60x25 flows and 1x13 NPV within 1e-6, with the same
+  four extra flows columns as 1.8.17.0.
+- The seed inserts the release notes and the x64-osx and x64-windows packages
+  of both versions. The build copies the release notes with the archives, and
+  the provisioning recipe publishes all six packages with
+  =--release-note-file=.
+- The packaging scripts, the Windows dependency tree and the
+  =ore-engine-windows.yml= workflow are removed. =compare_csv.py= stays,
+  because the end-to-end compute runbook uses it, and so do the sample sync
+  and script library tools. The packages README and both methodologies point
+  at =package-ore.yml=, and the methodology SQL is regenerated.
+- *Swaption straddle premium.* ORE Studio carries a straddle's premium as the
+  trade states it: the import reads =PremiumAmount= and the =Premiums= block,
+  and the export writes them back, with no halving. The one straddle in the
+  Acme data has no premium, so v18's change does not move any price. A
+  straddle imported from a file written for ORE 17, which held half the
+  premium, would now be priced with that half premium.

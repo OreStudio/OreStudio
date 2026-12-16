@@ -37,6 +37,11 @@
 
 set(ORES_PACKAGE_INSTALL_CMAKEDIR lib/cmake/OreStudio)
 
+set(ORES_DEVEL_PUBLISH_DIR "" CACHE PATH
+    "When set, every build installs the devel component here, so a downstream \
+project builds against it with this directory on CMAKE_PREFIX_PATH. A local \
+stand-in until CI publishes the package.")
+
 # One entry per third-party package an exported target may link, as
 # <key>=<find_dependency arguments>, and no other: configure fails on a link
 # the table does not name and on an entry no link uses. The key is the namespace of a target such
@@ -80,6 +85,10 @@ function(_ores_package_unwrap_link item out_var)
 endfunction()
 
 function(ores_package_export)
+    # The publish target installs on every build, so report only the files that
+    # changed rather than thirteen thousand up-to-date headers.
+    set(CMAKE_INSTALL_MESSAGE LAZY)
+
     _ores_package_collect_targets(${CMAKE_SOURCE_DIR}/projects all_targets)
 
     set(pending "")
@@ -283,6 +292,18 @@ function(ores_package_export)
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/package/staging
         DEPENDS ${exported}
         VERBATIM)
+
+    # Installing in place, rather than unpacking a fresh tarball, leaves an
+    # unchanged file's timestamp alone, so the consumer rebuilds only what an
+    # ORE Studio change touched. A file ORE Studio deletes stays behind.
+    if(ORES_DEVEL_PUBLISH_DIR)
+        add_custom_target(publish_devel ALL
+            COMMENT "Publishing the devel component to ${ORES_DEVEL_PUBLISH_DIR}"
+            COMMAND ${CMAKE_COMMAND} --install ${CMAKE_BINARY_DIR}
+                --component devel --prefix ${ORES_DEVEL_PUBLISH_DIR}
+            DEPENDS ${exported}
+            VERBATIM)
+    endif()
 
     add_custom_target(check_package_devel
         COMMENT "Building a consumer against the installed devel component"

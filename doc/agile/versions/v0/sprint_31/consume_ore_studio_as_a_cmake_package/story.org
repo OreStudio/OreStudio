@@ -40,6 +40,7 @@ A downstream project, Hedgr first, builds against an installed ORE Studio develo
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:98840593-0833-494A-A78A-A0CB72745D21][Export the shared libraries as a CMake package]] | DONE | 2026-12-16 | 2026-12-16 | Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and package the devel install component. |
+| [[id:08B9D29C-2098-40BB-AA01-71F1976DF22D][Publish the devel package from the release build]] | DONE | 2026-12-16 | 2026-12-16 | The Linux Clang release presets install the devel component into a directory per checkout on every build, so Hedgr builds against it until CI publishes the package. |
 
 * Decisions
 

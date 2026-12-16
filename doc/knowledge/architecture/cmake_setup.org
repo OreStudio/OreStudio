@@ -164,7 +164,20 @@ Two targets use the package:
   then configures, builds and runs [[proj:cmake/package_consumer][=cmake/package_consumer=]] against it. The
   consumer sees ORE Studio only through that prefix.
 
-A consumer adds the unpacked prefix to =CMAKE_PREFIX_PATH= and calls:
+Until CI publishes the package, the Linux Clang release presets publish it
+locally. They inherit the hidden =publish-devel-package= preset, which sets
+=ORES_DEVEL_PUBLISH_DIR= to =~/.local/share/OreStudio/devel/<checkout>=, where
+=<checkout>= is the name of the source directory, such as
+=ores_dev_prime_origin=. With the variable set, the =publish_devel= target runs
+in every build and installs the =devel= component there. Each checkout has its
+own directory, so worktrees on different branches do not overwrite each other.
+The install runs in place: an unchanged file keeps its timestamp, so the
+consumer rebuilds only what changed, but a file ORE Studio deletes stays behind
+until the directory is removed. A build directory configured before the preset
+gained the variable needs =cmake --preset <preset>= once to pick it up.
+
+A consumer adds the unpacked prefix, or a checkout's publish directory, to
+=CMAKE_PREFIX_PATH= and calls:
 
 #+begin_src cmake
 find_package(OreStudio CONFIG REQUIRED)

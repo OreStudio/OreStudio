@@ -3577,6 +3577,20 @@ reads, so the engine can be handed the file its run document names.
 :default: 0
 :END:
 
+*** series_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The id of every series the export read, in the order it read them.
+ *
+ * A report run records them, so a comparison of two runs can say whether both
+ * read the same series.
+ */
+#+end_src
+
 *** storage_key
 :PROPERTIES:
 :cpp_type: std::string

@@ -622,6 +622,9 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         gather_market_data_result result;
         result.success = true;
         result.series_count = md_resp->series_count;
+        result.series_ids = md_resp->series_ids.empty() ?
+                                std::string() :
+                                ores::utility::codec::json::write(md_resp->series_ids);
         result.storage_key = md_resp->storage_key;
         result.fixings_storage_key = md_resp->fixings_storage_key;
         result.message = std::format("Gathered {} market data series", md_resp->series_count);
@@ -705,6 +708,7 @@ void report_execution_handler::assemble_bundle(ores::nats::delivery delivery) {
         bundle.trade_versions =
             req.trade_versions.empty() ? std::nullopt : std::optional(req.trade_versions);
         bundle.series_count = req.series_count;
+        bundle.series_ids = req.series_ids.empty() ? std::nullopt : std::optional(req.series_ids);
         bundle.created_at = std::chrono::system_clock::now();
 
         repository::report_input_bundle_repository bundle_repo;

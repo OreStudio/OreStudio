@@ -743,6 +743,22 @@ Step 1: gather market data series.
 :default: 0
 :END:
 
+*** series_ids
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the export wrote, as a JSON array of their ids. Empty when
+ * it wrote none.
+ *
+ * A comparison of two runs checks that both read the same series, so the run
+ * carries their identities to the bundle and not only their count.
+ */
+#+end_src
+
 *** storage_key
 :PROPERTIES:
 :cpp_type: std::string
@@ -843,6 +859,22 @@ Step 2: assemble and persist the report input bundle.
 :cpp_type: int
 :default: 0
 :END:
+
+*** series_ids
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the run read, as the JSON array the gather step returned.
+ * Empty when the run read none.
+ *
+ * The bundle stores it so a comparison can name a series one run read and the
+ * other did not.
+ */
+#+end_src
 
 
 ** assemble_bundle_result

@@ -119,6 +119,7 @@
 #include "ores.shell/app/commands/reporting/report_trigger_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_configuration_type_commands.hpp"
+#include "ores.shell/app/commands/reporting/run_comparison_operations_commands.hpp"
 #include "ores.shell/app/commands/scheduler_commands.hpp"
 #include "ores.shell/app/commands/script_commands.hpp"
 #include "ores.shell/app/commands/storage/storage_commands.hpp"
@@ -222,6 +223,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     configuration_market_binding_commands::register_commands(*root, session_);
     report_type_commands::register_commands(*root, session_);
     report_operations_operations_commands::register_commands(*root, session_);
+    run_comparison_operations_commands::register_commands(*root, session_);
     cut_family_commands::register_commands(*root, session_);
     cut_resolution_rule_commands::register_commands(*root, session_);
     cut_kind_commands::register_commands(*root, session_);

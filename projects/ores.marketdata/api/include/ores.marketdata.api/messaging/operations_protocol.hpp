@@ -1660,6 +1660,13 @@ struct export_market_data_to_storage_response {
      */
     std::string message;
     int series_count = 0;
+    /**
+     * @brief The id of every series the export read, in the order it read them.
+     *
+     * A report run records them, so a comparison of two runs can say whether both
+     * read the same series.
+     */
+    std::vector<std::string> series_ids;
     std::string storage_key;
     /**
      * @brief Where the fixings body was written.
@@ -3500,6 +3507,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
         ::ores::utility::codec::field{"message", &export_market_data_to_storage_response::message},
         ::ores::utility::codec::field{"series_count",
                                       &export_market_data_to_storage_response::series_count},
+        ::ores::utility::codec::field{"series_ids",
+                                      &export_market_data_to_storage_response::series_ids},
         ::ores::utility::codec::field{"storage_key",
                                       &export_market_data_to_storage_response::storage_key},
         ::ores::utility::codec::field{"fixings_storage_key",

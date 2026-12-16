@@ -651,6 +651,7 @@ public:
 
             resp.success = true;
             resp.series_count = written.series_count;
+            resp.series_ids = written.series_ids;
             resp.carried_forward_count = written.carried_forward_count;
             resp.stale_count = written.stale_count;
             resp.storage_key = req->storage_key;

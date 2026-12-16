@@ -17,41 +17,44 @@
 '
 @startuml
 
-title The combination of a diff: inputs first, then one join per result store
+title The combination of a diff: inputs checked at combination, results joined at reading
 
 start
-:read the baseline and the candidate runs;
+:the combine step reads the baseline
+and the candidate runs;
 :compare the data bodies:
 the cut, or the three data part
 references of the two cuts;
 :compare the input bundles:
-trade versions and series;
+trade versions and series identities;
 if (any input differs?) then (yes)
-  :refuse, naming each input
-  that differs;
+  :fail the composite, naming each
+  input that differs;
   stop
 else (no)
+  :the composite completes;
 endif
+:a reader asks for the comparison
+at a level, with a tolerance;
 fork
   :metrics: join on measure, family,
   subject, currency, scenario,
   factor and qualifiers;
 fork again
   :cashflows: join on family, subject,
-  scenario, cashflow, leg, part
-  and measure;
+  scenario, cashflow, leg, part,
+  measure and as-of instant;
 fork again
   :text values: join on family,
   subject and name;
 end fork
 :classify each key: moved, unchanged
 or in one run only;
-:classify each trade valued by one run
-and excluded or failed by the other
+:list each trade one run recorded an
+error against and the other did not
 as failed in one run only;
-:list the families stored by one run only
-and the files neither run modelled;
-:write the comparison under the composite instance;
+:list the families stored by one run only;
+:sum each group at the level asked;
 stop
 
 @enduml

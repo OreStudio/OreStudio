@@ -97,6 +97,7 @@ set(files
     "service_report_instance_listing_tests.cpp"
     "service_report_run_admission_tests.cpp"
     "service_report_run_grant_tests.cpp"
+    "service_run_comparison_tests.cpp"
     "service_run_document_generator_tests.cpp"
     "service_run_failure_message_tests.cpp"
     "service_run_requirements_tests.cpp"

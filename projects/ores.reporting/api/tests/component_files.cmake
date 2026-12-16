@@ -114,6 +114,7 @@ set(files
     "report_type_configuration_type_protocol_codec_roundtrip_tests.cpp"
     "report_type_protocol_codec_roundtrip_tests.cpp"
     "risk_report_config_codec_roundtrip_tests.cpp"
+    "run_comparison_protocol_codec_roundtrip_tests.cpp"
     "run_document_protocol_codec_roundtrip_tests.cpp"
     "run_result_codec_roundtrip_tests.cpp"
     "run_result_protocol_codec_roundtrip_tests.cpp"

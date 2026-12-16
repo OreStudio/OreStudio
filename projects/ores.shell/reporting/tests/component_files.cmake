@@ -54,4 +54,5 @@ set(files
     "report_trigger_type_commands_tests.cpp"
     "report_type_commands_tests.cpp"
     "report_type_configuration_type_commands_tests.cpp"
+    "run_comparison_operations_commands_tests.cpp"
 )

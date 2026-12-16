@@ -1,0 +1,309 @@
+:PROPERTIES:
+:ID: D2925059-F1B7-4073-93CA-1E89986ED2C2
+:ores.cpp.wire-codec.enabled: true
+:ores.cpp.shell-command.enabled: true
+:END:
+#+title: ores.reporting.run_comparison
+#+description: Codegen operation model for the comparison of two report runs: the inputs they differ in and their results at one level.
+#+type: ores.codegen.operation
+#+component: reporting
+#+subcomponent: api
+#+entity_singular: run_comparison
+#+namespace: ores::reporting::messaging
+#+brief: The comparison of two report runs.
+#+filetags: :model:operation:reporting:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+The request that compares two report runs, as
+[[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]] states the
+diff. The comparison is read, not stored: the database joins the two runs'
+results each time it is asked, so it always reflects what the runs stored.
+
+* Physical space
+
+The shell command lets a person compare two runs, or read a diff composite's
+comparison, from a script.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include "ores.utility/domain/protocol.hpp"
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** run_input_difference
+One input in which two runs differ, so a refused comparison names what differs.
+
+*** input
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What differs: =cut=, =bundle=, =trade= or =series=.
+
+*** subject
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Which one: the part of the cut, the trade id or the series id.
+
+*** baseline
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+What the baseline read, such as a trade's version. Absent when the baseline read none.
+
+*** candidate
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+What the candidate read. Absent when the candidate read none.
+
+** run_comparison_row
+One row of a comparison: a key at the trade level, a group at the others, or an
+entry of one of the sections of keys, families and trades in one run only.
+
+*** section
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=result=, =execution=, =baseline_only=, =candidate_only=, =family_one_run_only=, =failed_baseline_only= or =failed_candidate_only=.
+
+*** group_key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The trade, book or counterparty the row is about, empty at the measure level or for a subject that is not a trade; the family of a family stored by one run; the trade of a trade that failed in one run.
+
+*** store
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The result store: =metric=, =cashflow= or =text=.
+
+*** family
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The output family.
+
+*** measure
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The measure, or the name of a text value.
+
+*** currency
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The currency the values are stated in.
+
+*** scenario
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The scenario, empty when the row has none.
+
+*** factor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The risk factor, empty when the row has none.
+
+*** detail
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The rest of a key at the trade level: a metric's qualifiers, a cashflow's number, leg, part and date; the error a failed trade carries.
+
+*** baseline_value
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The baseline's value, absent when it holds none.
+
+*** candidate_value
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The candidate's value, absent when it holds none.
+
+*** baseline_text
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+The baseline's text, for a text value.
+
+*** candidate_text
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+The candidate's text, for a text value.
+
+*** change
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The candidate's value less the baseline's.
+
+*** change_pct
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+The change as a percentage of the baseline's value, absent when the baseline's value is zero or absent.
+
+*** moved
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The keys of the row that moved.
+
+*** unchanged
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The keys of the row that did not move.
+
+*** baseline_only
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The keys of the row only the baseline holds.
+
+*** candidate_only
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The keys of the row only the candidate holds.
+
+** compare_runs_request
+:PROPERTIES:
+:subject: reporting.v1.ops.compare_runs
+:response: compare_runs_response
+:END:
+
+Compares two runs, or the two runs a diff composite relates. The session
+scopes the answer through the row-level security on the results.
+
+*** composite_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+A completed diff composite run: its baseline and candidate children are compared, and the inputs are always checked. Empty when the request names the two runs.
+
+*** baseline_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The baseline run, when no composite is named.
+
+*** candidate_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The candidate run, when no composite is named.
+
+*** level
+:PROPERTIES:
+:cpp_type: std::string
+:default: "measure"
+:END:
+
+=trade=, =book=, =counterparty= or =measure=.
+
+*** tolerance
+:PROPERTIES:
+:cpp_type: double
+:default: 0
+:END:
+
+The size of change at or below which a key counts as unchanged.
+
+*** only_moved
+:PROPERTIES:
+:cpp_type: bool
+:default: true
+:END:
+
+Whether rows that did not move are left out.
+
+*** check_inputs
+:PROPERTIES:
+:cpp_type: bool
+:default: true
+:END:
+
+Whether the runs must have read one data body. A comparison of a run with an earlier run of the same report reads two data bodies and does not check.
+
+** compare_runs_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+The outcome; =inputs_differ= when the runs read two data bodies.
+
+*** baseline_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The baseline run compared.
+
+*** candidate_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The candidate run compared.
+
+*** differences
+:PROPERTIES:
+:cpp_type: std::vector<run_input_difference>
+:END:
+
+The inputs the runs differ in; when the inputs were checked, any entry refuses the comparison.
+
+*** rows
+:PROPERTIES:
+:cpp_type: std::vector<run_comparison_row>
+:END:
+
+The comparison, section by section, largest change first.

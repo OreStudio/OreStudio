@@ -1278,6 +1278,13 @@ export interface ExportMarketDataToStorageResponse {
      */
     message: string;
     series_count: number;
+    /**
+     * @brief The id of every series the export read, in the order it read them.
+     *
+     * A report run records them, so a comparison of two runs can say whether both
+     * read the same series.
+     */
+    series_ids: string[];
     storage_key: string;
     /**
      * @brief Where the fixings body was written.

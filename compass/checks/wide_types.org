@@ -75,6 +75,14 @@ fact about the book, beside the ledger feed type and the book purpose, which are
 columns of the same record; a classification group of the three is the alternative this
 rise declines, because it would regroup a record every writer states for one new field.
 
+Six rows rose by one on 2026-12-15, by =app_version_id=. The report
+definition, its entity and its write carry the app version a report pins, and
+the report instance, its entity and its write carry the app version the run
+resolved and executed. Each is a column of its table and a member of the codec
+that writes it, so each is a field of the record. The admission =plan= came
+down to seventeen in the same change: its four cut fields became one
+=resolved_cut=.
+
 * Why
 
 A type with many fields usually holds several concepts at once. Grouping the
@@ -151,7 +159,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/fx_spot_generation_config_entity.hpp | fx_spot_generation_config_entity | 30 |
 | projects/ores.trading/core/include/ores.trading.core/repository/equity_swap_instrument_entity.hpp | equity_swap_instrument_entity | 30 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/commodity_future_contract_terms_entity.hpp | commodity_future_contract_terms_entity | 29 |
-| projects/ores.reporting/core/include/ores.reporting.core/repository/report_instance_entity.hpp | report_instance_entity | 29 |
+| projects/ores.reporting/core/include/ores.reporting.core/repository/report_instance_entity.hpp | report_instance_entity | 30 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/fx_spot_generation_config.hpp | fx_spot_generation_config | 29 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/ir_curve_generation_config_entity.hpp | ir_curve_generation_config_entity | 34 |
 | projects/ores.trading/api/include/ores.trading.api/messaging/bond_leg_rate_protocol.hpp | bond_leg_rate_write | 29 |
@@ -160,7 +168,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | default_curve | 28 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | option_data | 28 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/commodity_future_contract_terms.hpp | commodity_future_contract_terms | 28 |
-| projects/ores.reporting/api/include/ores.reporting.api/domain/report_instance.hpp | report_instance | 28 |
+| projects/ores.reporting/api/include/ores.reporting.api/domain/report_instance.hpp | report_instance | 29 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/ir_curve_generation_config.hpp | ir_curve_generation_config | 33 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_instrument_data.hpp | bond_instrument_data | 28 |
 | projects/ores.trading/api/include/ores.trading.api/domain/instrument.hpp | fx_instrument_data | 28 |
@@ -198,7 +206,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/inflation_swap_convention.hpp | inflation_swap_convention | 26 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_global_report_entity.hpp | curve_global_report_entity | 26 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/swaption_volatility_config_entity.hpp | swaption_volatility_config_entity | 26 |
-| projects/ores.reporting/core/include/ores.reporting.core/repository/report_definition_entity.hpp | report_definition_entity | 26 |
+| projects/ores.reporting/core/include/ores.reporting.core/repository/report_definition_entity.hpp | report_definition_entity | 27 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/variance_calibration.hpp | variance_calibration | 29 |
 | projects/ores.trading/api/include/ores.trading.api/domain/equity_option_instrument.hpp | equity_option_instrument | 26 |
 | projects/ores.trading/core/include/ores.trading.core/repository/bond_issue_entity.hpp | bond_issue_entity | 26 |
@@ -221,7 +229,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/book_entity.hpp | book_entity | 26 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_correlation_config_entity.hpp | curve_correlation_config_entity | 25 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/inflation_curve_config_entity.hpp | inflation_curve_config_entity | 25 |
-| projects/ores.reporting/api/include/ores.reporting.api/domain/report_definition.hpp | report_definition | 25 |
+| projects/ores.reporting/api/include/ores.reporting.api/domain/report_definition.hpp | report_definition | 26 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_issue.hpp | bond_issue | 25 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_option_data.hpp | bond_option_data | 25 |
 | projects/ores.trading/api/include/ores.trading.api/domain/equity_position_option_underlying.hpp | equity_position_option_underlying | 25 |
@@ -442,7 +450,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.reporting/api/include/ores.reporting.api/messaging/report_operations_protocol.hpp | cut_row | 19 |
 | projects/ores.reporting/api/include/ores.reporting.api/messaging/report_operations_protocol.hpp | take_cut_response | 19 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/cut_kind_entity.hpp | cut_kind_entity | 19 |
-| projects/ores.reporting/core/include/ores.reporting.core/service/report_run_admission_service.hpp | plan | 19 |
+| projects/ores.reporting/core/include/ores.reporting.core/service/report_run_admission_service.hpp | plan | 17 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/calibration_policy.hpp | calibration_policy | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/vol_contributor.hpp | vol_contributor | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/yield_curve_process_parameter_definition.hpp | yield_curve_process_parameter_definition | 19 |
@@ -502,8 +510,8 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/tenor_basis_swap_long_short_entity.hpp | tenor_basis_swap_long_short_entity | 18 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/cut_kind.hpp | cut_kind | 18 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/report_metric.hpp | report_metric | 18 |
-| projects/ores.reporting/api/include/ores.reporting.api/messaging/report_definition_protocol.hpp | report_definition_write | 18 |
-| projects/ores.reporting/api/include/ores.reporting.api/messaging/report_instance_protocol.hpp | report_instance_write | 18 |
+| projects/ores.reporting/api/include/ores.reporting.api/messaging/report_definition_protocol.hpp | report_definition_write | 19 |
+| projects/ores.reporting/api/include/ores.reporting.api/messaging/report_instance_protocol.hpp | report_instance_write | 19 |
 | projects/ores.ore/core/include/ores.ore.core/repository/ore_parameter_value_set_entity.hpp | ore_parameter_value_set_entity | 18 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_text_value_entity.hpp | report_text_value_entity | 18 |
 | projects/ores.security/include/ores.security/jwt/jwt_claims.hpp | jwt_claims | 19 |

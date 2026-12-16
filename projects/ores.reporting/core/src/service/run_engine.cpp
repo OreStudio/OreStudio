@@ -40,8 +40,8 @@ resolve_run_engine(ores::nats::service::nats_client session,
         request.definition_pin_id = boost::uuids::to_string(*definition_pin);
 
     const auto& codec = ores::nats::default_wire_codec();
-    const auto reply =
-        session.authenticated_request(resolve_app_version_request::nats_subject, codec.encode(request));
+    const auto reply = session.authenticated_request(resolve_app_version_request::nats_subject,
+                                                     codec.encode(request));
     const auto err = reply.headers.find(std::string(ores::nats::headers::x_error));
     if (err != reply.headers.end())
         return std::unexpected(

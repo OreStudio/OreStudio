@@ -31,14 +31,14 @@ namespace ores::compute::service {
 
 std::string_view to_code(app_version_source source) {
     switch (source) {
-    case app_version_source::run_pin:
-        return "run_pin";
-    case app_version_source::definition_pin:
-        return "definition_pin";
-    case app_version_source::tenant_default:
-        return "tenant_default";
-    case app_version_source::platform_default:
-        return "platform_default";
+        case app_version_source::run_pin:
+            return "run_pin";
+        case app_version_source::definition_pin:
+            return "definition_pin";
+        case app_version_source::tenant_default:
+            return "tenant_default";
+        case app_version_source::platform_default:
+            return "platform_default";
     }
     return "unknown";
 }

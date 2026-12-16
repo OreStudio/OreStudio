@@ -133,12 +133,14 @@ struct service_report_run_grant_fixture {
     // What the stand-in compute saw and answers. A run resolves its engine as
     // the service entered into the report's tenant, so the stand-in IAM gives
     // that entry a token of its own and compute must see it.
-    std::string tenant_token = "tenant-entry-token";
-    std::string entered_tenant;
-    std::string resolution_token_seen;
-    std::string run_pin_seen = "unset";
-    bool engine_resolves = true;
-    std::string app_version_id = boost::uuids::to_string(boost::uuids::random_generator()());
+    struct engine_stand_in {
+        std::string tenant_token = "tenant-entry-token";
+        std::string entered_tenant;
+        std::string resolution_token_seen;
+        std::string run_pin_seen = "unset";
+        bool resolves = true;
+        std::string app_version_id = boost::uuids::to_string(boost::uuids::random_generator()());
+    } engine;
 
     ores::database::context party_ctx() {
         return db.context().with_party(db.tenant_id(), party, {party}, db.db_user());
@@ -169,10 +171,10 @@ struct service_report_run_grant_fixture {
         const auto req =
             codec.decode<ores::iam::messaging::enter_tenant_as_service_request>(msg.data);
         REQUIRE(req.has_value());
-        entered_tenant = req->tenant_id;
+        engine.entered_tenant = req->tenant_id;
         ores::iam::messaging::enter_tenant_as_service_response response;
         response.success = true;
-        response.token = tenant_token;
+        response.token = engine.tenant_token;
         reply(nats, msg, response);
     }
 
@@ -181,15 +183,15 @@ struct service_report_run_grant_fixture {
         const auto req =
             codec.decode<ores::compute::messaging::resolve_app_version_request>(msg.data);
         REQUIRE(req.has_value());
-        run_pin_seen = req->run_pin_id;
+        engine.run_pin_seen = req->run_pin_id;
         const auto delegated =
             msg.headers.find(std::string(ores::nats::headers::delegated_authorization));
-        resolution_token_seen =
+        engine.resolution_token_seen =
             delegated == msg.headers.end() ? std::string() : delegated->second;
         ores::compute::messaging::resolve_app_version_response response;
-        if (engine_resolves) {
+        if (engine.resolves) {
             response.success = true;
-            response.app_version_id = app_version_id;
+            response.app_version_id = engine.app_version_id;
             response.engine_version = "1.8.17.0";
             response.wrapper_version = "1.0.0";
             response.source = "platform_default";
@@ -427,12 +429,12 @@ TEST_CASE("an on-demand run of a never-scheduled definition holds its consent",
 
     // The run resolved its engine once, as the service entered into the
     // report's tenant, and records the version compute chose.
-    CHECK(f.entered_tenant == f.db.tenant_id().to_string());
-    CHECK(f.resolution_token_seen ==
-          std::string(ores::nats::headers::bearer_prefix) + f.tenant_token);
-    CHECK(f.run_pin_seen.empty());
+    CHECK(f.engine.entered_tenant == f.db.tenant_id().to_string());
+    CHECK(f.engine.resolution_token_seen ==
+          std::string(ores::nats::headers::bearer_prefix) + f.engine.tenant_token);
+    CHECK(f.engine.run_pin_seen.empty());
     REQUIRE(instances.front().app_version_id.has_value());
-    CHECK(boost::uuids::to_string(*instances.front().app_version_id) == f.app_version_id);
+    CHECK(boost::uuids::to_string(*instances.front().app_version_id) == f.engine.app_version_id);
 
     CHECK(f.grant_calls == 1);
     CHECK(f.delegated_token_seen ==
@@ -446,7 +448,7 @@ TEST_CASE("a run whose engine cannot be resolved is refused and admits nothing",
     service_report_run_grant_fixture f;
     const auto def = f.make_definition();
     f.bind_configurations(def.id);
-    f.engine_resolves = false;
+    f.engine.resolves = false;
 
     const auto states = ores::workflow::service::load_fsm_states(
         f.party_ctx().with_tenant(ores::utility::uuid::tenant_id::system(), f.db.db_user()),
@@ -477,13 +479,12 @@ TEST_CASE("a run whose engine cannot be resolved is refused and admits nothing",
             request(f.nats, trigger_subject(), f.person_token, req));
     REQUIRE(triggered);
 
-    CHECK(f.run_pin_seen == pin);
+    CHECK(f.engine.run_pin_seen == pin);
     CHECK(triggered->result.outcome == ores::utility::domain::outcome::invalid);
     CHECK(triggered->result.code == "engine_not_resolved");
     CHECK(triggered->result.message.find("No app version can be chosen") != std::string::npos);
     CHECK(triggered->report_instance_id.empty());
     const auto instances = report_instance_repository().read_latest(f.party_ctx());
-    CHECK(std::ranges::none_of(instances, [&def](const auto& i) {
-        return i.definition_id == def.id;
-    }));
+    CHECK(std::ranges::none_of(instances,
+                               [&def](const auto& i) { return i.definition_id == def.id; }));
 }

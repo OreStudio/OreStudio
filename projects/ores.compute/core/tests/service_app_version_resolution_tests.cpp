@@ -17,13 +17,13 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.compute.core/service/app_version_resolution.hpp"
 #include "ores.compute.api/generators/app_default_generator.hpp"
 #include "ores.compute.api/generators/app_generator.hpp"
 #include "ores.compute.api/generators/app_version_generator.hpp"
 #include "ores.compute.core/repository/app_default_repository.hpp"
 #include "ores.compute.core/repository/app_repository.hpp"
 #include "ores.compute.core/repository/app_version_repository.hpp"
+#include "ores.compute.core/service/app_version_resolution.hpp"
 #include "ores.testing/database_helper.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -83,12 +83,14 @@ TEST_CASE("each source is chosen only when every source above it names nothing",
           app_version_choice{.app_version_id = run_pin, .source = app_version_source::run_pin});
 
     all.run_pin.reset();
-    CHECK(choose_app_version(all) == app_version_choice{.app_version_id = definition_pin,
-                                                        .source = app_version_source::definition_pin});
+    CHECK(choose_app_version(all) ==
+          app_version_choice{.app_version_id = definition_pin,
+                             .source = app_version_source::definition_pin});
 
     all.definition_pin.reset();
-    CHECK(choose_app_version(all) == app_version_choice{.app_version_id = tenant_default,
-                                                        .source = app_version_source::tenant_default});
+    CHECK(choose_app_version(all) ==
+          app_version_choice{.app_version_id = tenant_default,
+                             .source = app_version_source::tenant_default});
 
     all.tenant_default.reset();
     CHECK(choose_app_version(all) ==

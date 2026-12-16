@@ -40,9 +40,10 @@ namespace ores::reporting::service {
  * A tenant the service cannot enter is returned as the sentence it answered, so
  * the caller reports it rather than acting in the wrong tenant.
  */
-[[nodiscard]] ORES_REPORTING_CORE_EXPORT std::expected<ores::nats::service::nats_client, std::string>
-enter_tenant_as_service(ores::nats::service::nats_client svc_nats,
-                        const ores::utility::uuid::tenant_id& tenant);
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT
+    std::expected<ores::nats::service::nats_client, std::string>
+    enter_tenant_as_service(ores::nats::service::nats_client svc_nats,
+                            const ores::utility::uuid::tenant_id& tenant);
 
 }
 

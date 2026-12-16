@@ -393,8 +393,7 @@ private:
                     << *def->cut_kind_code << ", and this trigger states no covered date, "
                     << "scope or rates centre, so the run records no resolved cut.";
             } else {
-                const auto resolution =
-                    resolve_cut(tenant_ctx, *def, req, req_ctx, msg, *engine);
+                const auto resolution = resolve_cut(tenant_ctx, *def, req, req_ctx, msg, *engine);
                 if (!resolution.ok()) {
                     response.result.outcome = ores::utility::domain::outcome::invalid;
                     response.result.code = "cut_not_resolved";
@@ -474,13 +473,13 @@ private:
         // The run records the cut it resolved, with the label, kind and instant
         // the resolution answered, so the run's own card names the body it
         // priced from without a second read.
+        if (resolved_cut && resolved_cut->cut)
+            plan.cut = service::report_run_admission_service::resolved_cut{
+                .id = resolved_cut->cut->id,
+                .label = resolved_cut->label,
+                .kind_code = resolved_cut->cut->kind_code,
+                .timepoint = resolved_cut->cut->timepoint};
         plan.app_version_id = engine->app_version_id;
-        if (resolved_cut && resolved_cut->cut) {
-            plan.cut_id = resolved_cut->cut->id;
-            plan.cut_label = resolved_cut->label;
-            plan.cut_kind_code = resolved_cut->cut->kind_code;
-            plan.cut_timepoint = resolved_cut->cut->timepoint;
-        }
         // Only an instance that will run states when it started. One that is
         // queued, skipped or failed never began.
         if (dispatch) {

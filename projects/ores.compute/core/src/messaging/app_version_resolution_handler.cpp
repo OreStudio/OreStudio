@@ -24,6 +24,7 @@
 #include "ores.service/service/request_context.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <optional>
 #include <string>
 
 namespace ores::compute::messaging {
@@ -69,8 +70,8 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
 
     resolve_app_version_response resp;
     try {
-        const auto resolved =
-            service::resolve_app_version(ctx, pin_of(req->run_pin_id), pin_of(req->definition_pin_id));
+        const auto resolved = service::resolve_app_version(
+            ctx, pin_of(req->run_pin_id), pin_of(req->definition_pin_id));
         if (!resolved) {
             resp.message = resolved.error();
         } else {

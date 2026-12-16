@@ -31,11 +31,11 @@ is one.
 
 | Field        | Value                                              |
 |--------------+----------------------------------------------------|
-| State        | STARTED                                            |
+| State        | DONE                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                                   |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                                           |
-| Next         | Begin implementation.                              |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                                         |
 
 * Acceptance
@@ -90,7 +90,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Platform calendars with a generated ORE name | 58 of 61 | python3 projects/ores.sql/utility/generate_ore_calendar_names.py | 70eda2d3f8 |
+| Platform calendars ORE reads no name for | 3 (France, Slovakia, US.FOMC) | the generated header's comment | 70eda2d3f8 |
+| Generator tests | 10 passed | python3 projects/ores.sql/utility/test_generate_ore_calendar_names.py | 70eda2d3f8 |
+| ores.ore.core.tests | 621 cases passed | publish/bin/ores.ore.core.tests | 70eda2d3f8 |
+| Distinct advance calendar names in an Acme FX conventions export, before | 36, with =US settlement= and =USD= for one calendar | evidence/advance_calendars_before.txt, from Input/conventions.xml of the 11:09 package | 19320266f9 |
+| Distinct advance calendar names in an Acme FX conventions export, after | 35, all names of the parser's map | evidence/advance_calendars_after.txt, from Input/conventions.xml of the 12:46 package | 70eda2d3f8 |
+| FX conventions ORE refused on a calendar, 12:50 Headline round | 0 (all 261 refusals name a currency ORE lacks) | zcat of the round's compute logs, grep "Exception parsing convention" | 70eda2d3f8 |
+| "reads no name" warnings in the service logs | 0 | grep -h "reads no name" publish/log/*.log | 70eda2d3f8 |
 
 * Notes
 
@@ -124,3 +131,21 @@ via its "Verifies task" field.
 | 7 | The figures have no command or commit                              | task_store_convention_calendars_as_platform_codes.org | Accepted | evidence/convention_calendar_values.sh and its output, at c6049dbaee. Rerunning it corrected two figures: the 115 values are in the 19 free-text columns, and those span 15 tables, not 14. |
 
 * Result
+
+=ore_calendar_name= now looks a platform calendar up in a table generated from the calendar
+names data, and the hand-written alias map is gone. The generator takes only names of ORE's
+parser map, picks one by the stated rule, and fails on a tie, an unlisted gap or a stale list;
+the local check =ore-calendar-names-table= runs its =--check= mode and its tests. 58 of the 61
+platform calendars have a name, two through a stated substitute, and three are recorded as
+read by no name.
+
+On a fresh Acme provision the FX conventions export names every advance calendar by a name of
+the parser's map, the US settlement calendar as =USD= for example, and the Headline round of
+12:50 refused no FX convention on a calendar. That round failed 16 bonds on reference curves
+unrelated to calendars; they are filed as the capture "A generated bond takes an index curve as
+its reference curve".
+
+Deviations from the acceptance: =CalendarParser= cannot be called from a test, since no target
+links ORE, so the test requires every output name to be one the data traces to a line of the
+parser's static map; and =compass generate= runs only compass-ng's codecs, so the script
+regenerates the table and the local check catches a stale one.

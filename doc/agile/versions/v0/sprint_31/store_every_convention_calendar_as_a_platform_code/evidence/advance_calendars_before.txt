@@ -1,0 +1,36 @@
+    156 US settlement
+     14 TARGET
+      7 UK settlement
+      7 Japan
+      7 Australia settlement
+      5 Switzerland
+      5 New Zealand
+      5 Canada
+      4 USD
+      3 Sweden
+      3 Norway
+      2 Turkey
+      2 PLN
+      2 Hungary
+      2 Denmark
+      2 CZK
+      1 UAH
+      1 Thailand stock exchange
+      1 Taiwan stock exchange
+      1 Tadawul
+      1 South-Korean settlement
+      1 South Africa
+      1 Singapore exchange
+      1 Russian settlement
+      1 National Stock Exchange of India
+      1 Mexican stock exchange
+      1 Jakarta stock exchange
+      1 ISK
+      1 ILS
+      1 Hong Kong stock exchange
+      1 CNY
+      1 CLP
+      1 Bucharest stock exchange
+      1 Brazil
+      1 Botswana
+      1 ARS

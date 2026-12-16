@@ -972,6 +972,7 @@ package "reporting" #E0F7FA {
           regulatory_book_type : text <<FK>>
           cut_kind_code : text <<FK>>
           cut_id : uuid <<FK>>
+          app_version_id : uuid <<FK>>
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -1215,6 +1216,7 @@ package "reporting" #E0F7FA {
           cut_label : text
           cut_kind_code : text
           cut_timepoint : timestamptz
+          app_version_id : uuid <<FK>>
         * modified_by : text
         * performed_by : text
         * acting_agent : text

@@ -65,6 +65,7 @@ public:
     /**
      * @brief trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>]
      * [--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>]
+     * [--app_version_id <v>]
      */
     static void process_trigger_report_instance(std::ostream& out,
                                                 ores::nats::service::nats_client& session,
@@ -142,7 +143,7 @@ public:
 
     /**
      * @brief submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id>
-     * <correlation_id> <tarball_uris>
+     * <correlation_id> <tarball_uris> [--app_version_id <v>]
      */
     static void process_submit_compute(std::ostream& out,
                                        ores::nats::service::nats_client& session,

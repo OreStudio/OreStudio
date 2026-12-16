@@ -98,7 +98,8 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
             process_trigger_report_instance(std::ref(out), std::ref(session), std::move(args));
         },
         "trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] "
-        "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>]");
+        "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] "
+        "[--app_version_id <v>]");
 
     menu->Insert(
         "get-run-health",
@@ -177,7 +178,7 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
             process_submit_compute(std::ref(out), std::ref(session), std::move(args));
         },
         "submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id> "
-        "<correlation_id> <tarball_uris>");
+        "<correlation_id> <tarball_uris> [--app_version_id <v>]");
 
     menu->Insert(
         "collect-compute-results",
@@ -302,6 +303,7 @@ void report_operations_operations_commands::process_trigger_report_instance(
         {.name = "covered_date", .requires_value = true, .default_value = ""},
         {.name = "scope_code", .requires_value = true, .default_value = ""},
         {.name = "business_centre_code", .requires_value = true, .default_value = ""},
+        {.name = "app_version_id", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -341,6 +343,10 @@ void report_operations_operations_commands::process_trigger_report_instance(
         if (const auto& raw_business_centre_code = parsed->flag("business_centre_code");
             !raw_business_centre_code.empty()) {
             req.business_centre_code = raw_business_centre_code;
+        }
+        if (const auto& raw_app_version_id = parsed->flag("app_version_id");
+            !raw_app_version_id.empty()) {
+            req.app_version_id = raw_app_version_id;
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
@@ -912,7 +918,9 @@ void report_operations_operations_commands::process_submit_compute(
         }
     }
 
-    const std::vector<flag_spec> specs{};
+    const std::vector<flag_spec> specs{
+        {.name = "app_version_id", .requires_value = true, .default_value = ""},
+    };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
         fail(out) << parsed.error() << std::endl;
@@ -935,6 +943,10 @@ void report_operations_operations_commands::process_submit_compute(
         req.run_grant_id = parsed->positionals[next++];
         req.correlation_id = parsed->positionals[next++];
         req.tarball_uris = report_operations_split_list_token(parsed->positionals[next++]);
+        if (const auto& raw_app_version_id = parsed->flag("app_version_id");
+            !raw_app_version_id.empty()) {
+            req.app_version_id = raw_app_version_id;
+        }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
         return;

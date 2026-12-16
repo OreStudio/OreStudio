@@ -26,6 +26,7 @@
 #include "ores.shell/app/commands/assets/assets_commands.hpp"
 #include "ores.shell/app/commands/bundles_commands.hpp"
 #include "ores.shell/app/commands/compute/app_commands.hpp"
+#include "ores.shell/app/commands/compute/app_default_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_platform_commands.hpp"
 #include "ores.shell/app/commands/compute/batch_commands.hpp"
@@ -262,6 +263,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     compute_commands::register_commands(*root, session_);
     app_commands::register_commands(*root, session_);
     app_version_commands::register_commands(*root, session_);
+    app_default_commands::register_commands(*root, session_);
     app_version_platform_commands::register_commands(*root, session_);
     batch_commands::register_commands(*root, session_);
     host_commands::register_commands(*root, session_);

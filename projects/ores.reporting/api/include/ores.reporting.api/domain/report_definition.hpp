@@ -195,6 +195,18 @@ struct report_definition final {
     std::optional<boost::uuids::uuid> cut_id;
 
     /**
+     * @brief The app version every run of the report executes, or null where the runs take the
+     * tenant's default or the platform's.
+     *
+     * A pin is how a report keeps an engine while the default moves, and how the candidate of an
+     * engine comparison names the engine it is the candidate for. A run may pin a version of its
+     * own, which outranks this one. The app version belongs to the compute component, so this
+     * column is not a checked foreign key: the run's refusal names a version that no longer
+     * resolves.
+     */
+    std::optional<boost::uuids::uuid> app_version_id;
+
+    /**
      * @brief Username of the person who last modified this report definition.
      */
     std::string modified_by;

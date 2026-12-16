@@ -36,6 +36,7 @@ export interface TriggerReportInstanceRequest {
     covered_date: string;
     scope_code: string;
     business_centre_code: string;
+    app_version_id: string;
 }
 
 export interface TriggerReportInstanceResponse {
@@ -335,6 +336,7 @@ export interface SubmitComputeRequest {
     run_grant_id: string;
     correlation_id: string;
     tarball_uris: string[];
+    app_version_id: string;
 }
 
 export interface SubmitComputeResult {
@@ -405,6 +407,7 @@ export interface ReportExecutionRequest {
     post_processing: string;
     skipped_families: string | null;
     kind: string | null;
+    app_version_id: string;
 }
 
 export interface ResolvePreparedInputRequest {

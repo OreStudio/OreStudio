@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "app_commands_tests.cpp"
+    "app_default_commands_tests.cpp"
     "app_version_commands_tests.cpp"
     "app_version_platform_commands_tests.cpp"
     "batch_commands_tests.cpp"

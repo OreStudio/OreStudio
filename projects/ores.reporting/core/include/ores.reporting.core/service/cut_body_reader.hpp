@@ -22,8 +22,10 @@
 
 #include "ores.reporting.core/export.hpp"
 #include "ores.reporting.core/service/cut_assembly.hpp"
+#include "ores.reporting.core/service/run_engine.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
+#include <optional>
 #include <string>
 
 namespace ores::reporting::service {
@@ -42,6 +44,14 @@ struct cut_body_query {
 
     /** @brief The instant the body is fixed at. */
     std::chrono::system_clock::time_point timepoint;
+
+    /**
+     * @brief The engine the run resolved, or nothing for a take no run made.
+     *
+     * A run resolves its engine once and the body states that one. A take
+     * outside a run resolves the defaults, as a run that pins nothing would.
+     */
+    std::optional<run_engine> engine;
 };
 
 /**

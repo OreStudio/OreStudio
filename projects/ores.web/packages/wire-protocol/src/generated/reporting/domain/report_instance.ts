@@ -54,6 +54,7 @@ export interface ReportInstance {
     cut_label: string | null;
     cut_kind_code: string | null;
     cut_timepoint: string | null;
+    app_version_id: string | null;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

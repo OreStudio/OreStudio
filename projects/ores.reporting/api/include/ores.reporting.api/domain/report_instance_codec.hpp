@@ -70,6 +70,7 @@ namespace ores::reporting::domain {
         utility::codec::field{"cut_label", &report_instance::cut_label},
         utility::codec::field{"cut_kind_code", &report_instance::cut_kind_code},
         utility::codec::field{"cut_timepoint", &report_instance::cut_timepoint},
+        utility::codec::field{"app_version_id", &report_instance::app_version_id},
         utility::codec::field{"modified_by", &report_instance::modified_by},
         utility::codec::field{"performed_by", &report_instance::performed_by},
         utility::codec::field{"change_reason_code", &report_instance::change_reason_code},

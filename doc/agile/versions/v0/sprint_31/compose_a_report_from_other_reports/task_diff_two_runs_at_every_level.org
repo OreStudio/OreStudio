@@ -97,9 +97,17 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                       | File                                     | Decision | Notes                                                                                                   |
+|---+-------------------------------------------------------+------------------------------------------+----------+---------------------------------------------------------------------------------------------------------|
+| 1 | A NaN or infinite tolerance makes every key unchanged | result_routes.cpp, compare_runs_fn       | Accept   | Refused in the route, the service and the function; a test covers NaN, infinity and a negative value    |
+| 2 | The baseline compare depends on a second call         | result_routes.cpp                        | Decline  | The totals were already the NPV per currency; a failed compare of a named baseline is a failure. The BFF now reads the same totals |
+| 3 | One-only keys are counted in the groups and listed    | compare_runs_fn                          | Accept   | Intended: the group says how many, the section says which; the function comment now says so            |
+| 4 | Subjects with no book or counterparty form a null group | compare_runs_fn                        | Accept   | They fall in a group with an empty key, which the comment names                                         |
+| 5 | min() hides a book conflict between the two runs      | compare_runs_fn                          | Accept   | The candidate's book and counterparty are taken first, as the current ones; the comment says why        |
+| 6 | Error events are not filtered on valid_to             | compare_runs_fn                          | Accept   | The table is written once and has no valid_to; a comment says so                                        |
+| 7 | The refusal is proven by unit tests only              | result_routes.cpp                        | Accept   | The route description names the inputs_differ answer; no live pair read different inputs, so the unit test stays the proof |
+| 8 | Six subqueries pick the newest bundle                 | compare_run_inputs_fn                    | Accept   | One lateral lookup per run                                                                              |
+| 9 | Rows sort by section name                             | compare_runs_fn                          | Decline  | Callers group by section; the order within a section is the contract                                     |
 
 * Result
 

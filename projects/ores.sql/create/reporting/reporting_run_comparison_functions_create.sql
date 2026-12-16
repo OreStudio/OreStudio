@@ -208,10 +208,19 @@ grant execute on function ores_reporting_compare_run_keys_fn(uuid, uuid, uuid)
  * levels a row is the sum of each run's values for the group, the measure, the
  * currency, the scenario and the factor, over every key the group holds, so a
  * group's figure is the run's figure for it; the counts say how many of its keys
- * moved, stood still or appear in one run only. A trade's book is the one each
- * run's readiness recorded, and its counterparty the one its npv_report row
- * names. A text has no sum, so at an aggregate level its row carries the counts
- * alone.
+ * moved, stood still or appear in one run only. The baseline_only and
+ * candidate_only sections list those same keys one by one, keyed by their
+ * subject at every level, so a group's counts and the listed keys describe the
+ * same keys twice on purpose: the group says how many, the section says which.
+ *
+ * A trade's book is the one the candidate's readiness recorded, or the
+ * baseline's when the candidate recorded none; its counterparty is the one its
+ * npv_report row names, the candidate's first. Two runs of a diff read one
+ * version of each trade, so the two agree; two runs of one report on two days
+ * may not, and the candidate's is the current one. A subject that is not a
+ * trade, or a trade neither run recorded a book or a counterparty for, falls
+ * in the group with an empty key. A text has no sum, so at an aggregate level
+ * its row carries the counts alone.
  */
 create or replace function ores_reporting_compare_runs_fn(
     p_tenant_id    uuid,
@@ -245,6 +254,10 @@ returns table (
 declare
     v_tolerance double precision := greatest(coalesce(p_tolerance, 0), 0);
 begin
+    if p_tolerance is not null and p_tolerance in ('NaN'::float8, 'Infinity'::float8, '-Infinity'::float8) then
+        raise exception 'A tolerance is a finite number, and % is not.', p_tolerance
+            using errcode = '22023';
+    end if;
     if p_level not in ('trade', 'book', 'counterparty', 'measure') then
         raise exception 'A comparison has no level %: it answers at trade, book, counterparty or measure.', p_level
             using errcode = '22023';
@@ -279,30 +292,31 @@ begin
         join families f on f.family = k.family and f.in_baseline and f.in_candidate
     ),
     books as (
-        select r.trade_id, min(r.book_id::text) as book_id
+        select distinct on (r.trade_id) r.trade_id, r.book_id::text as book_id
         from ores_reporting_report_trade_market_readinesses_tbl r
         where r.tenant_id = p_tenant_id
           and r.report_instance_id in (p_baseline_id, p_candidate_id)
           and r.valid_to = ores_utility_infinity_timestamp_fn()
-        group by r.trade_id
+        order by r.trade_id, (r.report_instance_id = p_candidate_id) desc
     ),
     counterparties as (
-        select m.subject_id, min(m.qualifiers::jsonb ->> 'CounterParty') as counterparty_id
+        select distinct on (m.subject_id) m.subject_id,
+               m.qualifiers::jsonb ->> 'CounterParty' as counterparty_id
         from ores_reporting_report_metrics_tbl m
         where m.tenant_id = p_tenant_id
           and m.report_instance_id in (p_baseline_id, p_candidate_id)
           and m.valid_to = ores_utility_infinity_timestamp_fn()
           and m.family = 'npv_report'
           and m.subject_type = 'trade'
-          and m.qualifiers is not null
-        group by m.subject_id
+          and m.qualifiers::jsonb ? 'CounterParty'
+        order by m.subject_id, (m.report_instance_id = p_candidate_id) desc
     ),
     grouped as (
         select c.*,
                case p_level
                    when 'trade' then c.subject_id
-                   when 'book' then case when c.subject_type = 'trade' then b.book_id end
-                   when 'counterparty' then case when c.subject_type = 'trade' then cp.counterparty_id end
+                   when 'book' then coalesce(case when c.subject_type = 'trade' then b.book_id end, '')
+                   when 'counterparty' then coalesce(case when c.subject_type = 'trade' then cp.counterparty_id end, '')
                    else ''
                end as gkey
         from classified c
@@ -370,6 +384,8 @@ begin
         join families f on f.family = k.family and not (f.in_baseline and f.in_candidate)
         group by k.family
     ),
+    -- The error events are written once and never versioned, so they carry no
+    -- valid_to to filter on; the readiness rows are temporal and are filtered.
     failures as (
         select f.report_instance_id, f.subject_id, min(f.message) as message
         from (
@@ -478,23 +494,22 @@ returns table (
           and x.baseline is distinct from x.candidate
     ),
     bundles as (
-        select
-            (select u.trade_versions from ores_reporting_report_input_bundles_tbl u
-             where u.tenant_id = p_tenant_id and u.report_instance_id = p_baseline_id
-             order by u.created_at desc limit 1) as baseline_trades,
-            (select u.trade_versions from ores_reporting_report_input_bundles_tbl u
-             where u.tenant_id = p_tenant_id and u.report_instance_id = p_candidate_id
-             order by u.created_at desc limit 1) as candidate_trades,
-            (select u.series_ids from ores_reporting_report_input_bundles_tbl u
-             where u.tenant_id = p_tenant_id and u.report_instance_id = p_baseline_id
-             order by u.created_at desc limit 1) as baseline_series,
-            (select u.series_ids from ores_reporting_report_input_bundles_tbl u
-             where u.tenant_id = p_tenant_id and u.report_instance_id = p_candidate_id
-             order by u.created_at desc limit 1) as candidate_series,
-            exists (select 1 from ores_reporting_report_input_bundles_tbl u
-                    where u.tenant_id = p_tenant_id and u.report_instance_id = p_baseline_id) as baseline_bundle,
-            exists (select 1 from ores_reporting_report_input_bundles_tbl u
-                    where u.tenant_id = p_tenant_id and u.report_instance_id = p_candidate_id) as candidate_bundle
+        select b.trade_versions as baseline_trades, c.trade_versions as candidate_trades,
+               b.series_ids as baseline_series, c.series_ids as candidate_series,
+               b.id is not null as baseline_bundle, c.id is not null as candidate_bundle
+        from (select 1) one
+        left join lateral (
+            select u.id, u.trade_versions, u.series_ids
+            from ores_reporting_report_input_bundles_tbl u
+            where u.tenant_id = p_tenant_id and u.report_instance_id = p_baseline_id
+            order by u.created_at desc limit 1
+        ) b on true
+        left join lateral (
+            select u.id, u.trade_versions, u.series_ids
+            from ores_reporting_report_input_bundles_tbl u
+            where u.tenant_id = p_tenant_id and u.report_instance_id = p_candidate_id
+            order by u.created_at desc limit 1
+        ) c on true
     ),
     baseline_trades as (
         select t.key, t.value from bundles u, jsonb_each_text(coalesce(u.baseline_trades, '{}'::jsonb)) t

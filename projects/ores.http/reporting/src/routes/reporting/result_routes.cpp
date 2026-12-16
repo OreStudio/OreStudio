@@ -590,7 +590,8 @@ void result_routes::register_routes(
                 "With no other run named, the run is a diff composite and its baseline and "
                 "candidate children are compared; otherwise the named run is the baseline and "
                 "this one the candidate. Either way the two runs must have read one data body, "
-                "and when they did not the answer names each input that differs instead.")
+                "and when they did not the answer names each input that differs instead: a "
+                "200 whose result carries the code inputs_differ, the differences and no rows.")
             .query_param("against",
                          "string",
                          "",
@@ -630,10 +631,11 @@ void result_routes::register_routes(
                         try {
                             std::size_t used = 0;
                             compare.tolerance = std::stod(tolerance, &used);
-                            if (used != tolerance.size() || compare.tolerance < 0)
+                            if (used != tolerance.size() || !std::isfinite(compare.tolerance) ||
+                                compare.tolerance < 0)
                                 throw std::invalid_argument(tolerance);
                         } catch (const std::exception&) {
-                            rr::invalid("The tolerance is not a number at or above zero.");
+                            rr::invalid("The tolerance is not a finite number at or above zero.");
                         }
                     }
                     const auto only_moved = req.get_query_param("only_moved");

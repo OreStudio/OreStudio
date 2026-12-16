@@ -26,6 +26,7 @@
 #include "ores.reporting.core/service/report_definition_service.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <map>
@@ -103,6 +104,9 @@ run_comparison_service::rows(const std::string& baseline_id,
         throw std::invalid_argument(std::format(
             "A comparison has no level '{}': it answers at trade, book, counterparty or measure.",
             level));
+    if (!std::isfinite(tolerance) || tolerance < 0)
+        throw std::invalid_argument(std::format(
+            "A tolerance is a finite number at or above zero, and {} is not.", tolerance));
     const auto found = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_,
         "SELECT section, group_key, store, family, measure, currency, scenario, factor, detail,"

@@ -33,6 +33,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -267,6 +268,20 @@ TEST_CASE("a_comparison_refuses_a_level_it_does_not_answer_at", "[run_comparison
                         0,
                         true),
                     std::invalid_argument);
+}
+
+TEST_CASE("a_comparison_refuses_a_tolerance_that_is_not_finite", "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+    const auto baseline = boost::uuids::to_string(boost::uuids::random_generator()());
+    const auto candidate = boost::uuids::to_string(boost::uuids::random_generator()());
+    for (const double tolerance :
+         {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), -1.0})
+        CHECK_THROWS_AS(
+            run_comparison_service(ctx).rows(baseline, candidate, "measure", tolerance, true),
+            std::invalid_argument);
 }
 
 TEST_CASE("two_runs_that_read_different_inputs_name_each_difference", "[run_comparison]") {

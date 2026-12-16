@@ -55,9 +55,41 @@ and the trade and instrument projections translate as the convention projections
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The conventions and the trades switch in one merge, because the trade builders copy
+convention calendars into trade legs and either alone leaves main with mixed vocabulary
+(story decision). The work is sequenced in units, each ending in a check, all on one branch.
+
+1. *Check functions.* =ores_refdata_calendar_code_exists_fn(code)= answers whether a code is a
+   live calendar of the session's tenant or the system tenant, or the reserved =NullCalendar=.
+   =ores_refdata_calendar_expression_valid_fn(expression)= answers whether every comma member
+   is one. Check: SQL tests on both.
+2. *Single convention columns.* Seventeen columns gain a =* Foreign keys= entry with
+   =:exists_function: ores_refdata_calendar_code_exists_fn=, which the codegen writes into each
+   insert trigger. Check: =compass diff= shows only the trigger and test changes.
+3. *Joint convention columns.* =swap_convention.fixed_calendar= and
+   =ibor_index_convention.fixing_calendar= become child entities, one row per member with the
+   same check, decided by the product owner twice, the second time with trades holding the
+   comma expression. The two columns are dropped. The conventions bundle carries the child
+   rows as families of a joined kind, as the tenor basis swap carries its parts; the trading
+   lookup hands the builders the members, which they join into the comma expression a trade
+   column holds.
+4. *Trade and instrument columns.* Every calendar column of the trading models gains the check
+   through =ores_refdata_calendar_expression_valid_fn=, since a trade leg may name a joint
+   calendar.
+5. *Seed.* =conventions.tsv= keeps ORE's words, being a curation of ORE XML; =generate_sql.py=
+   translates each calendar through the calendar names data into codes, writes child rows for
+   the joint columns, corrects the four seed errors in the TSV, and refuses the conventions that
+   name a calendar the platform lacks, listing each with the reason.
+6. *Projections.* Every ORE projection reads a calendar through =to_platform_calendar= and
+   writes one through =to_ore_calendar=. A script switches the accessor calls and the
+   declarative field tables at the calendar elements, so a reviewer can rerun it. On import an
+   untranslatable calendar refuses its convention or trade, naming the calendar; on export it
+   refuses the item with a warning.
+7. *Builders and services.* Hard-coded ORE names in the builders and the synthetic generator
+   become codes. =business_day_service= stops reading an unknown code as an ORE name, which was
+   the platform reading ORE's vocabulary.
+8. *Tests.* Round trips of ORE conventions and portfolios keep their calendars; builder tests
+   state codes.
 
 * Measurements
 

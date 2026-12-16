@@ -208,6 +208,7 @@
 \ir ./refdata_curve_configuration_parts_validate_fn_drop.sql
 \ir ./refdata_conventions_validate_fn_drop.sql
 \ir ./refdata_calendar_names_validate_fn_drop.sql
+\ir ./refdata_calendar_code_exists_fn_drop.sql
 \ir ./refdata_calendar_names_notify_trigger_drop.sql
 \ir ./refdata_calendar_names_drop.sql
 \ir ./refdata_day_counters_notify_trigger_drop.sql

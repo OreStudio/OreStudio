@@ -60,16 +60,19 @@ struct published_curve {
 ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_view market_data);
 
 /**
- * @brief The input files, with each published curve the portfolio names
- * forwarded in the today's market and built in the curve configuration, and
- * each term rate the portfolio names forwarded on its overnight index's curve.
+ * @brief The input files, with each published curve the today's market
+ * forwards an index onto built in the curve configuration, each published
+ * curve the portfolio names forwarded and built, and each term rate the
+ * portfolio names forwarded on its overnight index's curve.
  *
- * A curve is added only when the portfolio names its index, the today's
- * market forwards no curve for that index, the curve configuration holds no
- * curve of that id, and the conventions hold a tenor-based zero convention to
- * read its pillars with. A term rate is added only when the today's market
- * forwards its overnight index and not the term rate itself. Every other file
- * is returned unchanged.
+ * A curve the today's market targets is built when the curve configuration
+ * holds no curve of that id; its forwarding entry is the one the today's
+ * market stores. A curve the portfolio names is added only when the today's
+ * market forwards no curve for that index and the curve configuration holds no
+ * curve of that id. Either curve needs a tenor-based zero convention in the
+ * conventions to read its pillars with. A term rate is added only when the
+ * today's market forwards its overnight index and not the term rate itself.
+ * Every other file is returned unchanged.
  */
 ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files,
                                                         std::string_view market_data,

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:ore:ibor:trading:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/store-the-curves-a-bond-references-as-yield-curves
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A bond's reference curve resolves to a curve the market builds. ORE resolves a R
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

@@ -77,21 +77,22 @@ compute jobs the moment this script finishes, no separate manual
 =compute publish-package= step required. The app name/engine
 version/platform triplet here must match whatever
 =compute_ore_app_seed.sql= currently seeds and whatever
-=external/ore/tools/package_ore.sh= last vendored into
-=publish/vendor-packages/= — bump all three together when refreshing
-the vendored engine.
+=external/ore/packages/= vendors from the Engine fork's release, which
+the build copies into =publish/vendor-packages/= — bump all three
+together when refreshing the vendored engine.
 
 Three engine versions are published, 1.8.16.0, 1.8.17.0 and 1.8.18.0, so
 a job can pin any of them and the results be compared. A run that pins
 none takes the platform default, 1.8.18.0, which is published for
-=x64-linux= only until the macOS and Windows packages arrive; a job on
-it waits for a Linux node. Both rows
+=x64-linux=, =x64-osx= and =x64-windows=. Each 1.8.18 version carries
+the release note of the Engine fork's release, which
+=--release-note-file= reads from the file beside the packages. All rows
 land under the same =ORE= app, because =publish-package= upserts the app
 by name and adds a version rather than creating a second app.
 Version 1.8.17.0 publishes both =x64-linux= and =x64-windows=
 packages, allowing native workers of either platform to price jobs.
-The Windows build/package procedure is in
-=external/ore/packages/README.md=; both builds use the same Engine commit.
+The Engine fork's =package-ore.yml= builds every platform from the
+same Engine commit; see =external/ore/packages/README.md=.
 
 The intraday builds, 1.8.17.0-intraday and 1.8.18.0-intraday, are
 published under their own app, =ORE-intraday=, because a report needs
@@ -119,8 +120,12 @@ compute publish-package ORE 1.8.16.0-4-g3b62ba248 x64-linux --wrapper-version 1.
 compute publish-package ORE 1.8.17.0 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-x64-linux.tar.gz
 compute publish-package ORE 1.8.17.0 x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-x64-windows.tar.gz
 compute publish-package ORE-intraday 1.8.17.0-intraday x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-intraday-x64-linux.tar.gz
-compute publish-package ORE 1.8.18.0 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-linux.tar.gz
-compute publish-package ORE-intraday 1.8.18.0-intraday x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-linux.tar.gz
+compute publish-package ORE 1.8.18.0 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE 1.8.18.0 x64-osx --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-osx.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE 1.8.18.0 x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-windows.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-osx --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-osx.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-windows.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
 logout
 
 exit

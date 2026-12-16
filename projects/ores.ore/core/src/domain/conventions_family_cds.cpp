@@ -51,7 +51,7 @@ refdata::domain::cds_convention conventions_mapper::map_cds(const record_reader&
 void conventions_mapper::reverse_cds(const refdata::domain::cds_convention& v, record_writer w) {
     w.set_text("Id", v.id);
     w.set_integer("SettlementDays", v.settlement_days);
-    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
+    w.set_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     put_enum(w, "Frequency", v.frequency, "frequency type");
     put_bdc(w, "PaymentConvention", v.payment_convention);
     put_enum(w, "Rule", v.rule, "date rule");

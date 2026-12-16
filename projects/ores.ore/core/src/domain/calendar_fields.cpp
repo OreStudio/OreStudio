@@ -30,36 +30,40 @@ std::string refusal(std::string_view element, const std::string& reason) {
 
 }
 
-std::string platform_calendar(const std::string& ore, std::string_view element) {
+std::string
+platform_calendar(const calendar_names& names, const std::string& ore, std::string_view element) {
     if (ore.empty())
         return {};
-    auto code = to_platform_calendar(ore);
+    auto code = names.to_platform(ore);
     if (!code)
         throw calendar_refused(refusal(element, code.error()));
     return std::move(*code);
 }
 
-std::optional<std::string> platform_calendar(const std::optional<std::string>& ore,
+std::optional<std::string> platform_calendar(const calendar_names& names,
+                                             const std::optional<std::string>& ore,
                                              std::string_view element) {
     if (!ore)
         return std::nullopt;
-    return platform_calendar(*ore, element);
+    return platform_calendar(names, *ore, element);
 }
 
-std::string ore_calendar(const std::string& expression, std::string_view element) {
+std::string
+ore_calendar(const calendar_names& names, const std::string& expression, std::string_view element) {
     if (expression.empty())
         return {};
-    auto name = to_ore_calendar(expression);
+    auto name = names.to_ore(expression);
     if (!name)
         throw calendar_refused(refusal(element, name.error()));
     return std::move(*name);
 }
 
-std::optional<std::string> ore_calendar(const std::optional<std::string>& expression,
+std::optional<std::string> ore_calendar(const calendar_names& names,
+                                        const std::optional<std::string>& expression,
                                         std::string_view element) {
     if (!expression)
         return std::nullopt;
-    return ore_calendar(*expression, element);
+    return ore_calendar(names, *expression, element);
 }
 
 std::vector<std::string> calendar_members(std::string_view expression) {

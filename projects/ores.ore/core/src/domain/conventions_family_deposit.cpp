@@ -49,7 +49,7 @@ void conventions_mapper::reverse_deposit(const refdata::domain::deposit_conventi
     w.set_text("Id", v.id);
     w.set_flag("IndexBased", v.index_based);
     w.set_optional_text("Index", v.index);
-    w.set_optional_text("Calendar", ore_calendar(v.calendar, "Calendar"));
+    w.set_optional_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     put_bdc(w, "Convention", v.convention);
     w.set_optional_flag("EOM", v.end_of_month);
     put_day_counter(w, "DayCounter", v.day_count_fraction);

@@ -36,11 +36,11 @@ std::optional<std::string> opt_text(const record_reader& v, std::string_view nam
 }
 
 std::string calendar_of(const record_reader& v, std::string_view name) {
-    return platform_calendar(v.text(name).value_or(std::string()), name);
+    return platform_calendar(v.calendars(), v.text(name).value_or(std::string()), name);
 }
 
 std::optional<std::string> opt_calendar(const record_reader& v, std::string_view name) {
-    return platform_calendar(v.text(name), name);
+    return platform_calendar(v.calendars(), v.text(name), name);
 }
 
 int integer_of(const record_reader& v, std::string_view name) {

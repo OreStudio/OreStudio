@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
@@ -76,7 +77,8 @@ conventions roundtrip_single(const record_reader& original) {
 
     ores::ore::domain::conventions_package wrapper;
     wrapper.fx.push_back(mapped);
-    auto reversed = ores::ore::domain::join_conventions(wrapper);
+    auto reversed =
+        ores::ore::domain::join_conventions(wrapper, ores::ore::tests::fixture_calendar_names());
 
     REQUIRE(reversed.fx.size() == 1);
     return reversed;

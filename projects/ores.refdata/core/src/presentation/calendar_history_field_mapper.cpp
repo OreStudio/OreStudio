@@ -47,6 +47,7 @@ std::vector<ores::diff::domain::field_value> render_calendar_fields(const domain
     fields.push_back({.name = "Is Editable", .value = v.is_editable ? "true" : "false"});
     fields.push_back(
         {.name = "Base Calendar Code", .value = v.base_calendar_code.value_or(std::string{})});
+    fields.push_back({.name = "Ore Name", .value = v.ore_name.value_or(std::string{})});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

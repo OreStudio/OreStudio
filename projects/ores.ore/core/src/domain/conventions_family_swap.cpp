@@ -124,7 +124,8 @@ void join_swap(const std::vector<const package_row*>& rows, record_writer& root)
         if (auto found = members.find(swap.id); found != members.end()) {
             std::ranges::sort(found->second);
             try {
-                fixed_calendar = ore_calendar(calendar_expression(found->second), "FixedCalendar");
+                fixed_calendar = ore_calendar(
+                    root.calendars(), calendar_expression(found->second), "FixedCalendar");
             } catch (const calendar_refused& e) {
                 refuse_export("swap", swap.id, e);
                 continue;

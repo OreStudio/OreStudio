@@ -157,17 +157,30 @@ several, as in =UnitedKingdom.Exchange=. =NullCalendar= is a platform code with
 no row. A joint calendar is held as its member codes joined by commas, which is
 the expression the business-day request of refdata reads.
 
+The calendar name map is reference data, held in the store in both directions.
 On import, an ORE name is mapped to its code through the names ORE accepts:
 ORE's calendar parser maps a name to the calendar it constructs, and adds the
 name each constructed calendar gives itself. =ores_refdata_calendar_names_tbl=
-holds those names with the expression each resolves to.
-=projects/ores.sql/utility/extract_calendar_names.py= derives the resolutions
-from ORE's sources, and =generate_ore_calendar_names.py= writes them, with the
-reverse choice of one name per code, into the C++ table
-=projects/ores.ore/core/src/domain/ore_calendar_names.hpp=. The mappers read and
-write through =calendar_fields.hpp=: =platform_calendar= on read and
-=ore_calendar= on write, each of which raises =calendar_refused= for a value it
-cannot translate.
+holds those names with the expression each resolves to, and
+=projects/ores.sql/utility/extract_calendar_names.py= derives them from ORE's
+sources. On export, a code is written as the =ore_name= of its calendar row: the
+one name, of those ORE accepts, that the platform writes for the calendar. A row
+with no =ore_name= is a calendar ORE reads no name for. The check
+=check_calendar_ore_names.py= requires each =ore_name= to be a name the names
+table resolves to its own row's code, so an exported name imports as the code it
+was written from, and lists the calendars ORE reads no name for.
+
+A caller loads both lists from refdata once per import or export and builds a
+=calendar_names= value from them. The conventions entry points take it as an
+argument, and the root reader or writer of the document carries it, so every
+child reader or writer the mappers reach translates through the same map.
+Holding the map in the store, rather than in a table compiled into the codec,
+keeps one copy of it: a change to a calendar's =ore_name=, or to the names ORE
+accepts, reaches the next document with no rebuild. A store that names no calendar for ORE has not been seeded with the map,
+and the load refuses rather than export platform codes ORE cannot read. The
+mappers read and write through =calendar_fields.hpp=: =platform_calendar= on
+read and =ore_calendar= on write, each of which raises =calendar_refused= for a
+value it cannot translate.
 
 Two convention columns may hold a joint calendar: the fixed calendar of a swap
 convention and the fixing calendar of an IBOR index convention. Each is held as
@@ -220,19 +233,13 @@ a partial one would mislead.
 ** Where the current state falls short
 
 The rule is stated above as the target. The current state departs from it in
-four places.
+three places.
 
 - *Trade calendars are not translated.* The instrument projections copy a
   calendar as text, so a trade row holds ORE's name. The commodity projection
   writes the ORE names =USD= and =US-NYSE= as literals on export.
 - *The seed generator does not yet translate calendars.* It copies them from
   =conventions.tsv= as ORE writes them.
-- *The calendar map is held twice.* The import direction is a table,
-  =ores_refdata_calendar_names_tbl=; the codec reads neither it nor any table,
-  but a C++ header generated from the same derivation. A change to the table
-  does not reach the codec until the header is generated again and built.
-  Whether a translated vocabulary should be read from the store at run time,
-  for example from an ORE name held on each calendar row, is an open decision.
 - *A member import does not remove a member a later document drops.* The
   member rows of a party's convention are written, never deleted, by an import.
 

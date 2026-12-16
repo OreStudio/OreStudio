@@ -516,6 +516,7 @@ package "dq_staging" #F3E5F5 {
         * source : text
         * is_editable : boolean
           base_calendar_code : text
+          ore_name : text
     }
 
     note right of ores_dq_calendars_artefact_tbl

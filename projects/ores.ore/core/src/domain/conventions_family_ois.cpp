@@ -54,14 +54,16 @@ void conventions_mapper::reverse_ois(const refdata::domain::ois_convention& v, r
     w.set_integer("SpotLag", v.spot_lag);
     w.set_text("Index", v.index);
     put_day_counter(w, "FixedDayCounter", v.fixed_day_count_fraction);
-    w.set_optional_text("FixedCalendar", ore_calendar(v.fixed_calendar, "FixedCalendar"));
+    w.set_optional_text("FixedCalendar",
+                        ore_calendar(w.calendars(), v.fixed_calendar, "FixedCalendar"));
     w.set_optional_integer("PaymentLag", as_integer(v.payment_lag));
     w.set_optional_flag("EOM", v.end_of_month);
     put_enum(w, "FixedFrequency", v.fixed_frequency, "frequency type");
     put_bdc(w, "FixedConvention", v.fixed_convention);
     put_bdc(w, "FixedPaymentConvention", v.fixed_payment_convention);
     put_enum(w, "Rule", v.rule, "date rule");
-    w.set_optional_text("PaymentCalendar", ore_calendar(v.payment_calendar, "PaymentCalendar"));
+    w.set_optional_text("PaymentCalendar",
+                        ore_calendar(w.calendars(), v.payment_calendar, "PaymentCalendar"));
     w.set_optional_integer("RateCutoff", as_integer(v.rate_cutoff));
 }
 

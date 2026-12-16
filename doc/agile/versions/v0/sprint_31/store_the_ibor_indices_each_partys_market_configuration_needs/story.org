@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID: EB2C528B-2A54-4B51-811D-8F611AA453E0
+:END:
+#+title: Story: Store the IBOR indices each party's market configuration needs
+#+description: Each party's stored market configuration maps every IBOR index and reference curve its objects name, so a run's market no longer depends on its trades or its analytic.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:ore:ibor:acme:sprint_31:v0:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Each party's stored market configuration is closed over its IBOR data: every cap surface finds its index, every index finds its projection curve, and every curve a trade references is a curve the market builds. A run's market then builds whatever trades it holds and whatever analytic it runs, and the run assembly no longer infers IBOR indices from the portfolio. The design is Lifecycle of IBOR market data from reference data to a pricing run, section Target state.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The design is signed off: [[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]], section Target state. No code has changed. |
+| Waiting on    | Nothing.                               |
+| Next          | Store each party's IBOR index forwarding entries. |
+| Last touched  | 2026-12-16                               |
+
+* Acceptance
+
+- On a fresh Acme tenant no report run fails with Failed to build market, under the npv analytic or an empty analytics list.
+- No run logs did not find object, or a rejected index name, for an IBOR index or an IBOR curve.
+- Each party's stored IndexForwardingCurves names every IBOR index its CapFloorVolatilities name.
+- A market configuration that is not closed is reported, naming what is missing, before ORE runs.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:7E8C03DB-6382-4BE7-8747-81C3759A0199][Describe the lifecycle of IBOR market data]] | DONE | 2026-12-16 | 2026-12-16 | An architecture page that follows an IBOR index from its convention to the market a run builds, states the invariant the stages rely on, and the design that restores it. |
+| [[id:160016F1-EAAC-4927-A0CF-8DFC4D0505DF][Store each party's IBOR index forwarding entries]] | DONE | 2026-12-16 | 2026-12-16 | Each party's stored IndexForwardingCurves maps every IBOR index whose overnight-family projection curve it publishes onto that curve, derived from its bootstrap configurations. |
+| [[id:04A69FC2-CFD5-4E4C-BE62-31410EEE3B5B][Store the curves a bond references as yield curves]] | DONE | 2026-12-16 | 2026-12-16 | A curve a trade references that is not an index, such as USD-LIBOR-6M-UNSECURED, is a stored YieldCurves entry, and reference resolution rewrites a trade's oresmd address to it. |
+| [[id:96D1CDE5-543D-47C4-902B-DBB4BB7CAF0A][Forward only overnight term rates at run assembly]] | DONE | 2026-12-16 | 2026-12-16 | The run assembly stops mapping a published curve's name as an index name, and keeps only the forwarding of an overnight index's term rates on its overnight curve. |
+| [[id:D2567D4F-6829-44BE-AFF0-560C80623F31][Report a market configuration that is not closed]] | DONE | 2026-12-16 | 2026-12-16 | Before ORE runs, the platform reports each object of a party's market configuration that names an index or curve the configuration does not map. |
+| [[id:F19C3DAE-AE06-4E0E-889E-052BE3B65490][Find the cause of px != 0 in report runs]] | BACKLOG | | | 24 of 52 report runs on a fresh Acme tenant log the Boost assertion px != 0 inside ORE; find what raises it and whether it belongs to the IBOR data. |
+
+* Decisions
+
+- *The market configuration states what a run needs; the run does not infer it.* Each party's stored configuration maps every IBOR index and every curve a trade references. The run assembly's inference from the portfolio shrinks to the term rates of overnight indices. A run's market then builds whatever trades it holds and whatever analytic it runs. See [[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]].
+- *A curve that is no index is a yield curve.* ORE resolves a reference curve as an IBOR index name or as a =YieldCurves= key (=MarketImpl::yieldCurve= in OREData), so an unsecured-family curve such as =USD-LIBOR-6M-UNSECURED= is a =YieldCurves= entry and never an =IndexForwardingCurves= entry.
+- *An eager market build is the test.* With no analytic, ORE inserts =MARKETDATA= and forces =lazyMarketBuilding= to false (=OREApp=), so it builds every configured object; the =npv= analytic builds lazily (=lazyMarketBuilding= defaults to true). Each task proves its change on a run that builds the whole market, not on a Headline Position run.
+- *The ISDA fallbacks stay disabled.* See [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]].
+
+* Out of scope
+
+- Which indices the trade population draws, and its IBOR share.
+- New cap or swaption surfaces, and the quotes behind them.
+- Enabling the ISDA fallbacks for a run.
+- The fresh-tenant verification of the Acme story, which [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]] performs once this story is done.

@@ -57,7 +57,8 @@ void conventions_mapper::reverse_average_ois(const refdata::domain::average_ois_
     w.set_integer("SpotLag", v.spot_lag);
     w.set_text("FixedTenor", v.fixed_tenor);
     put_day_counter(w, "FixedDayCounter", v.fixed_day_count_fraction);
-    w.set_optional_text("FixedCalendar", ore_calendar(v.fixed_calendar, "FixedCalendar"));
+    w.set_optional_text("FixedCalendar",
+                        ore_calendar(w.calendars(), v.fixed_calendar, "FixedCalendar"));
     put_bdc(w, "FixedConvention", v.fixed_convention);
     put_bdc(w, "FixedPaymentConvention", v.fixed_payment_convention);
     put_enum(w, "FixedFrequency", v.fixed_frequency, "frequency type");

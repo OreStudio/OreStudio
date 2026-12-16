@@ -113,6 +113,28 @@ record_reader::record_reader(const record_type& type, const void* record, const 
     , record_(record)
     , columns_(columns) {}
 
+auto record_reader::with_calendars(const domain::calendar_names& names) const -> record_reader {
+    auto r = *this;
+    r.calendars_ = &names;
+    return r;
+}
+
+auto record_reader::calendars() const -> const domain::calendar_names& {
+    if (calendars_ == nullptr)
+        throw std::runtime_error(std::format(
+            "The {} element was read with no calendar names, so its calendars cannot be "
+            "translated.",
+            type_->name));
+    return *calendars_;
+}
+
+auto record_reader::descend(const record_type& type, const void* record, const void* columns) const
+    -> record_reader {
+    record_reader r(type, record, columns);
+    r.calendars_ = calendars_;
+    return r;
+}
+
 auto record_reader::type() const -> const record_type& {
     return *type_;
 }
@@ -226,12 +248,12 @@ auto record_reader::child(std::string_view name) const -> std::optional<record_r
     if (f.kind == field_kind::column_nested) {
         if (!bit_is_set(record_, f))
             return std::nullopt;
-        return record_reader(*f.type, column_row(record_, columns_, f));
+        return descend(*f.type, column_row(record_, columns_, f));
     }
     require_kind(*type_, name, field_kind::nested, "a child element");
     if (!bit_is_set(record_, f) || f.type == nullptr)
         return std::nullopt;
-    return record_reader(*f.type, record_slot_of(record_, f), record_columns_held(record_, f));
+    return descend(*f.type, record_slot_of(record_, f), record_columns_held(record_, f));
 }
 
 auto record_reader::children(std::string_view name) const -> std::vector<record_reader> {
@@ -242,9 +264,9 @@ auto record_reader::children(std::string_view name) const -> std::vector<record_
     const auto count = f.repeated->count(record_slot_of(record_, f));
     out.reserve(count);
     for (std::size_t i = 0; i < count; ++i)
-        out.emplace_back(*f.type,
-                         f.repeated->at(record_slot_of(record_, f), i),
-                         record_columns_held(record_, f));
+        out.push_back(descend(*f.type,
+                              f.repeated->at(record_slot_of(record_, f), i),
+                              record_columns_held(record_, f)));
     return out;
 }
 
@@ -322,7 +344,8 @@ auto record_reader::indexed(std::string_view name) const -> std::vector<record_r
         if (index >= rows)
             throw std::runtime_error(std::format(
                 "'{}' of the {} table names a row the arena does not hold", name, type_->name));
-        out.emplace_back(*f.type, f.repeated->at(arena, index), record_columns_held(record_, f));
+        out.push_back(
+            descend(*f.type, f.repeated->at(arena, index), record_columns_held(record_, f)));
     }
     return out;
 }
@@ -331,6 +354,28 @@ record_writer::record_writer(const record_type& type, void* record, void* column
     : type_(&type)
     , record_(record)
     , columns_(columns) {}
+
+auto record_writer::with_calendars(const domain::calendar_names& names) const -> record_writer {
+    auto w = *this;
+    w.calendars_ = &names;
+    return w;
+}
+
+auto record_writer::calendars() const -> const domain::calendar_names& {
+    if (calendars_ == nullptr)
+        throw std::runtime_error(std::format(
+            "The {} element is written with no calendar names, so its calendars cannot be "
+            "translated.",
+            type_->name));
+    return *calendars_;
+}
+
+auto record_writer::descend(const record_type& type, void* record, void* columns) const
+    -> record_writer {
+    record_writer w(type, record, columns);
+    w.calendars_ = calendars_;
+    return w;
+}
 
 auto record_writer::type() const -> const record_type& {
     return *type_;
@@ -523,11 +568,11 @@ auto record_writer::child(std::string_view name) -> record_writer {
         f.repeated->append(rows, &slot);
         *static_cast<std::uint32_t*>(slot_of(f)) = index;
         set_bit(record_, f);
-        return record_writer(*f.type, slot);
+        return descend(*f.type, slot);
     }
     require_kind(*type_, name, field_kind::nested, "a child element");
     set_bit(record_, f);
-    return record_writer(*f.type, slot_of(f), record_columns_held(record_, f));
+    return descend(*f.type, slot_of(f), record_columns_held(record_, f));
 }
 
 auto record_writer::chosen_child(std::string_view name) -> std::optional<record_writer> {
@@ -541,10 +586,10 @@ auto record_writer::chosen_child(std::string_view name) -> std::optional<record_
         const auto index = *static_cast<const std::uint32_t*>(slot_of(f));
         // The row belongs to this writer's record, so writing to it is writing
         // to the record the writer was given.
-        return record_writer(*f.type, const_cast<void*>(f.repeated->at(rows, index)));
+        return descend(*f.type, const_cast<void*>(f.repeated->at(rows, index)));
     }
     require_kind(*type_, name, field_kind::nested, "a child element");
-    return record_writer(*f.type, slot_of(f), record_columns_held(record_, f));
+    return descend(*f.type, slot_of(f), record_columns_held(record_, f));
 }
 
 void record_writer::append_value(std::string_view name, std::string_view value) {
@@ -606,7 +651,7 @@ auto record_writer::append_indexed(std::string_view name) -> record_writer {
     void* slot = nullptr;
     f.repeated->append(arena, &slot);
     indices->push_back(index);
-    return record_writer(*f.type, slot, record_columns_held(record_, f));
+    return descend(*f.type, slot, record_columns_held(record_, f));
 }
 
 void record_writer::append_residual(std::string_view name, std::string_view value) {
@@ -628,7 +673,7 @@ auto record_writer::append(std::string_view name) -> record_writer {
     set_bit(record_, f);
     void* slot = nullptr;
     f.repeated->append(slot_of(f), &slot);
-    return record_writer(*f.type, slot, record_columns_held(record_, f));
+    return descend(*f.type, slot, record_columns_held(record_, f));
 }
 
 }

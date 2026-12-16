@@ -79,10 +79,12 @@ set(ORES_VENDOR_PACKAGES_DIRECTORY ${ORES_PUBLISH_DIRECTORY}/vendor-packages)
 # ores.compute.api's compute_storage::package_key convention) but not the
 # sibling job-input sample archives in the same directory (e.g.
 # TA002_IR_Swap.tar.gz), which carry no platform triplet in their name.
+# The release notes go with them, for publish-package --release-note-file.
 file(GLOB ORES_VENDOR_PACKAGE_ARCHIVES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/external/ore/packages/*-x64-linux.tar.gz"
     "${CMAKE_SOURCE_DIR}/external/ore/packages/*-x64-osx.tar.gz"
-    "${CMAKE_SOURCE_DIR}/external/ore/packages/*-x64-windows.tar.gz")
+    "${CMAKE_SOURCE_DIR}/external/ore/packages/*-x64-windows.tar.gz"
+    "${CMAKE_SOURCE_DIR}/external/ore/packages/*.release-note.txt")
 add_custom_target(vendor_compute_packages ALL
     COMMENT "Vendoring compute engine packages to ${ORES_VENDOR_PACKAGES_DIRECTORY}" VERBATIM
     COMMAND ${CMAKE_COMMAND} -E make_directory ${ORES_VENDOR_PACKAGES_DIRECTORY}

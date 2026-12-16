@@ -53,7 +53,7 @@ void conventions_mapper::reverse_cms_spread_option(
     w.set_text("SpotDays", v.spot_days);
     w.set_text("SwapTenor", v.swap_tenor);
     w.set_integer("FixingDays", v.fixing_days);
-    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
+    w.set_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     put_bdc(w, "RollConvention", v.roll_convention);
 }

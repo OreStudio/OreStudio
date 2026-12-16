@@ -1,0 +1,63 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title A composite run: resolve, launch, wait, combine
+
+autonumber
+actor "scheduler\nor person" as caller
+participant "reporting\ntrigger" as trig
+participant "workflow\nengine" as wf
+participant "reporting\ncomposite steps" as comp
+participant "compute" as cmp
+participant "member runs\n(child instances)" as child
+
+caller -> trig : trigger composite definition
+trig -> trig : admit composite instance\n(concurrency policy, quota, grant)
+trig -> wf : start composite workflow\n(member set copied into the request)
+
+wf -> comp : resolve_members
+comp -> comp : latest members: newest completed run\nwithin the maximum age
+comp -> cmp : resolve_app_version, once per launched member
+comp -> comp : resolve the composite's cut;\nretake it under each other engine
+comp --> wf : completed (cuts, engines, latest runs)
+
+wf -> comp : launch_members
+loop each launched member
+  comp -> trig : trigger member definition\n(parent, role, cut, engine as run pin)
+  trig -> child : admit child instance
+end
+comp --> wf : completed (child instance ids)
+
+wf -> comp : await_members
+note over comp, child
+  The step answers nothing now. It completes
+  when the last child reaches a terminal state.
+end note
+child -> child : run the member's own workflow
+child -> comp : terminal transition of a child
+comp -> wf : step completed, or failed naming the child
+
+wf -> comp : combine (the group type's command)
+comp -> comp : check the group type's invariant;\nwrite metrics or a comparison
+comp --> wf : completed
+
+wf -> comp : finalise
+comp -> comp : composite instance -> completed
+
+@enduml

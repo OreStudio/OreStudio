@@ -52,9 +52,11 @@ void conventions_mapper::reverse_zero(const refdata::domain::zero_convention& v,
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     put_enum(w, "Compounding", v.compounding, "compounding");
     put_enum(w, "CompoundingFrequency", v.compounding_frequency, "frequency type");
-    w.set_optional_text("TenorCalendar", ore_calendar(v.tenor_calendar, "TenorCalendar"));
+    w.set_optional_text("TenorCalendar",
+                        ore_calendar(w.calendars(), v.tenor_calendar, "TenorCalendar"));
     w.set_optional_integer("SpotLag", as_integer(v.spot_lag));
-    w.set_optional_text("SpotCalendar", ore_calendar(v.spot_calendar, "SpotCalendar"));
+    w.set_optional_text("SpotCalendar",
+                        ore_calendar(w.calendars(), v.spot_calendar, "SpotCalendar"));
     put_bdc(w, "RollConvention", v.roll_convention);
     w.set_optional_flag("EOM", v.end_of_month);
 }

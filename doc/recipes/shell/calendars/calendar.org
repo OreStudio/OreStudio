@@ -86,14 +86,14 @@ Writes a row. The change states that the row must not exist, so a create that co
 The command is shaped like this:
 
 #+begin_example
-calendars add <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <reason> <commentary>
+calendars add <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <ore_name> <reason> <commentary>
 #+end_example
 
 It is addressed at =refdata.v1.calendars.put=.
 
 #+name: calendars-add
 #+begin_src ores-shell :tangle calendars-add.ores :exports none
-calendars add __none__ __none__ __none__ __none__ - __none__ false - system.new_record generated_script
+calendars add __none__ __none__ __none__ __none__ - __none__ false - - system.new_record generated_script
 #+end_src
 
 ** =set=
@@ -107,14 +107,14 @@ Writes a row. The change states no precondition, so it replaces whatever row the
 The command is shaped like this:
 
 #+begin_example
-calendars set <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <reason> <commentary> [--version <n>]
+calendars set <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <ore_name> <reason> <commentary> [--version <n>]
 #+end_example
 
 It is addressed at =refdata.v1.calendars.put=.
 
 #+name: calendars-set
 #+begin_src ores-shell :tangle calendars-set.ores :exports none
-calendars set __none__ __none__ __none__ __none__ - __none__ false - system.new_record generated_script
+calendars set __none__ __none__ __none__ __none__ - __none__ false - - system.new_record generated_script
 #+end_src
 
 ** =put-many=
@@ -128,14 +128,14 @@ Writes several rows in one request. The count states how many field groups follo
 The command is shaped like this:
 
 #+begin_example
-calendars put-many --count <n> <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <reason> <commentary>
+calendars put-many --count <n> <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> <base_calendar_code> <ore_name> <reason> <commentary>
 #+end_example
 
 It is addressed at =refdata.v1.calendars.put_many=.
 
 #+name: calendars-put-many
 #+begin_src ores-shell :tangle calendars-put-many.ores :exports none
-calendars put-many --count 1 __none__ __none__ __none__ __none__ - __none__ false - system.new_record generated_script
+calendars put-many --count 1 __none__ __none__ __none__ __none__ - __none__ false - - system.new_record generated_script
 #+end_src
 
 ** =delete=

@@ -51,7 +51,7 @@ conventions_mapper::map_tenor_basis_two_swap(const record_reader& v) {
 void conventions_mapper::reverse_tenor_basis_two_swap(
     const refdata::domain::tenor_basis_two_swap_convention& v, record_writer w) {
     w.set_text("Id", v.id);
-    w.set_text("Calendar", ore_calendar(v.calendar, "Calendar"));
+    w.set_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     put_enum(w, "LongFixedFrequency", v.long_fixed_frequency, "frequency type");
     put_bdc(w, "LongFixedConvention", v.long_fixed_convention);
     put_day_counter(w, "LongFixedDayCounter", v.long_fixed_day_count_fraction);

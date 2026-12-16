@@ -37,6 +37,7 @@ one, start there rather than here.
 | [[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]] | How a logical need for market data becomes concrete items |
 | [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] | Discounting, bootstrapping, and the multi-curve family |
 | [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] | Realised against implied, the surface, and what trades on it |
+| [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]] | What an interbank term rate is, why it needs curves of its own, and how the platform carries it from convention to run |
 | [[id:AF46793A-FF6C-4066-A059-279CE9936420][Identity and Access]] | Who an actor is, and where each layer enforces it |
 | [[id:B008A2C9-BAF5-49F7-AC79-B136AF9DAAE5][Federated identity]] | ORE as a relying party to a provider, the link it keeps, and ORE as an authorization server |
 | [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] | Which values must be recovered, how a workload earns one, and how it travels |

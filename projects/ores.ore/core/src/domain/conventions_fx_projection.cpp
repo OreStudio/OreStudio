@@ -84,7 +84,8 @@ void conventions_mapper::reverse_fx(const ores::refdata::messaging::fx_conventio
         w, "PointsFactor", v.convention.pip_factor != 0.0 ? 1.0 / v.convention.pip_factor : 0.0);
     if (!v.advance_calendars.empty())
         w.set_text("AdvanceCalendar",
-                   ore_calendar(calendar_expression(v.advance_calendars), "AdvanceCalendar"));
+                   ore_calendar(
+                       w.calendars(), calendar_expression(v.advance_calendars), "AdvanceCalendar"));
     w.set_optional_flag("SpotRelative", v.convention.spot_relative);
     w.set_optional_flag("EOM", v.convention.end_of_month);
     put_bdc(w, "Convention", v.convention.business_day_convention);

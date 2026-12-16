@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: 160016F1-EAAC-4927-A0CF-8DFC4D0505DF
+:END:
+#+title: Task: Store each party's IBOR index forwarding entries
+#+description: Each party's stored IndexForwardingCurves maps every IBOR index whose overnight-family projection curve it publishes onto that curve, derived from its bootstrap configurations.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:ore:ibor:acme:seeder:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
+#+owner: marco
+#+branch: feature/store-each-partys-ibor-index-forwarding-entries
+#+pr: 5702
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each party's stored market configuration maps every IBOR index whose overnight-family projection curve the party publishes, such as USD-LIBOR-6M onto Yield/USD/USD-LIBOR-6M. The entries derive from the same curve list as the party's bootstrap configurations, so a new projection curve brings its index entry with it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- Each Acme party's stored IndexForwardingCurves holds one entry per IBOR projection curve of its overnight family, and names every IBOR index its CapFloorVolatilities name.
+- The Trades Since Last In, Spot Ladder and Triple Vol Spot Ladder runs of a fresh Acme tenant no longer fail on CapFloorVol(USD-LIBOR-6M) or CapFloorVol(GBP-LIBOR-3M).
+
+* Plan
+
+Two changes, one per stage of the lifecycle.
+
+1. *Store the entries (stage 5).* The Acme configuration generator reads the
+   IBOR projection curves of the overnight family from
+   =refdata_ir_curve_bootstrap_ibor_configs_populate.sql=, the same list each
+   party's bootstrap configurations copy, and adds one =IndexForwardingCurves=
+   entry per curve whose currency the party's market builds:
+   =USD-LIBOR-6M= onto =Yield/USD/USD-LIBOR-6M=. A new projection curve in the
+   refdata brings its entry at the next regeneration.
+2. *Build the target curve (stage 7).* The stored curve configuration builds
+   only the =1D= curves, so a stored entry targets a curve the run does not
+   build. =name_forwarding_curves= now builds each curve the today's market
+   targets from the published discount factors, as it already does for a curve
+   the portfolio names. It adds no index entry for it, because the stored entry
+   is the entry. Reference resolution is unchanged: it maps only targets the
+   stored curve configuration builds, so bond references stay with
+   [[id:04A69FC2-CFD5-4E4C-BE62-31410EEE3B5B][Store the curves a bond references as yield curves]].
+
+The proof is an eager build: a saved UK and a saved US run package, given the
+stored entries and the built curves exactly as the two changes produce them,
+run through ORE with no analytic.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Stored =IndexForwardingCurves= entries per party | acme_uk, acme_us, acme_hk 40 (22 overnight, 18 IBOR); acme_group 18 (4, 14) | count of =todays_market_entries.json= rows in IndexForwardingCurves collections, by company | 26a32133c8 |
+| Cap surface keys with no index entry | 0 in every party (was 17 IBOR keys unmatched) | same script, cap keys minus forwarding keys | 26a32133c8 |
+| Eager build, saved UK package (no analytic) | before: 121 curve specs built, 1 failed, =did not find object 'USD-LIBOR-6M' of type ibor index=; after: 133 built, 0 failed | =evidence/apply_stored_ibor_entries.py <pkg> acme_uk=, then ORE with =<Analytics/>= | 15aaedfd0a |
+| =npv= run, saved UK package | 251 npv rows before and after, identical | ORE on the package before and after =evidence/apply_stored_ibor_entries.py=, =diff= of sorted =npv.csv= | 15aaedfd0a |
+| Eager build, saved US package | before: 2 breaks (=CapFloorVol(GBP-LIBOR-3M)= index, =USD-LIBOR-6M-UNSECURED= index); after: 1 (=USD-LIBOR-6M-UNSECURED=); with that one entry removed: 114 built, 0 failed | as above, with =acme_us= | 15aaedfd0a |
+| =ores.ore.core.tests= | 619 test cases pass; with the stored-target branch disabled, 1 fails (=a_published_curve_the_todays_market_forwards_is_built=) | =ctest -R ores.ore.core= | 15aaedfd0a |
+| Local check gate | relevant checks only (lint, format, xml-benchmark-recorded, site-page, audience, no-committed-credentials) 7/7 passed; db recreate passed and loads the Acme populate SQL; ores.ore.core.tests passed after the rebase | =./compass.sh check= | 0ae2d67437 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5702][#5702]] | [seeder] Store each party's IBOR index forwarding entries |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: a stored target names its curve by the text after the last slash, so a target in another collection is not read | forwarding_curves.cpp | No change | Only the default forwarding collection is laid out, as for the inferred entries |
+| 2 | Local review: the generator parses hand-written SQL by pattern | generate_configuration_data.py | Accept as is | The generator raises when no curve matches, so a changed SQL shape fails the regeneration rather than silently dropping entries |
+| 3 | Local review: misspell-fixer on the changed files | (all) | No change | Exit 0 |
+| 4 | PR review: assert the count the generator's SQL pattern matches | generate_configuration_data.py | Accept | The generator now raises unless it matches every PROJECTION row the file states |
+| 5 | PR review: log a stored target skipped for want of a zero convention | forwarding_curves.cpp | Decline | The run's conventions always hold CCY-ZERO-CONVENTIONS-TENOR-BASED, so the skip is unreachable for a configured run; an unclosed configuration is reported by [[id:D2567D4F-6829-44BE-AFF0-560C80623F31][Report a market configuration that is not closed]] |
+| 6 | PR review: test the missing-convention skip | xml_forwarding_curves_tests.cpp | Decline | Same reason as 5 |
+| 7 | PR review: tidy the evidence script's imports and say it is a snapshot | evidence/apply_stored_ibor_entries.py | Accept | |
+
+* Result
+
+Each Acme party's stored market configuration now maps every IBOR index whose
+overnight-family projection curve it publishes, and the run assembly builds the
+curve each stored entry targets from the published discount factors. Every cap
+surface key now has its index entry. On a saved UK package that builds the whole
+market, the =CapFloorVol(USD-LIBOR-6M)= failure is gone and every curve spec
+builds; the =npv= results are identical before and after.
+
+Acceptance:
+- Met: each party holds one entry per IBOR projection curve of its overnight
+  family in the currencies its market builds, and every =CapFloorVolatilities=
+  key has an entry.
+- Met on saved packages: the cap surface failures no longer occur in an eager
+  build. A saved US package still fails on =USD-LIBOR-6M-UNSECURED=, the curve
+  name the run takes for an index; that break belongs to
+  [[id:96D1CDE5-543D-47C4-902B-DBB4BB7CAF0A][Forward only overnight term rates at run assembly]],
+  and without it the package builds clean. The fresh-tenant runs are verified
+  by [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]].

@@ -1,0 +1,42 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultTextAlignment center
+left to right direction
+
+component "1. Identity\n--\nindex convention\nindex family\nfixing source" as identity
+component "2. Quotes\n--\npillar instruments\nfrom the vendor source" as quotes
+component "3. Curve construction\n--\nprojection curve per family\nOIS: CCY-NAME-TENOR\nUNSECURED: ...-UNSECURED" as build
+component "4. Publication\n--\ndiscount factors\nfixings\ncap and floor surfaces" as publish
+component "5. Market configuration\n--\nstored: overnight and IBOR indices,\nreference curves, cap surfaces\ninferred per run: overnight term rates" as config #FFE8C8
+component "6. Trades\n--\nswaps, caps, FRAs on an index\nbonds on a reference curve" as trades
+component "7. Run\n--\nexport, forwarding inference,\nreference resolution,\nfallbacks disabled" as run
+component "ORE market" as ore
+
+identity --> quotes : tenor to dates
+quotes --> build
+build --> publish
+config ..> publish : names the cap surfaces
+identity --> trades : conventions
+publish --> run : curves, fixings, surfaces
+config --> run : todaysmarket.xml
+trades --> run : portfolio
+run --> ore
+@enduml

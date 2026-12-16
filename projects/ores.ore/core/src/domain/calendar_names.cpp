@@ -16,20 +16,12 @@
  * Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 #include "ores.ore.core/domain/calendar_names.hpp"
-#include "ore_calendar_names.hpp"
-#include <algorithm>
 #include <utility>
 #include <vector>
 
 namespace ores::ore::domain {
 
 namespace {
-
-static_assert(std::ranges::is_sorted(platform_calendar_names,
-                                     {},
-                                     &ore_calendar_name_entry::ore_name),
-              "platform_calendar_names is searched by name, so the generator writes it in name "
-              "order.");
 
 std::string_view trimmed(std::string_view text) {
     constexpr std::string_view white_space = " \t\r\n";
@@ -79,41 +71,60 @@ std::expected<std::string, std::string> translated(std::string_view expression,
     return result;
 }
 
+constexpr std::string_view null_calendar = "NullCalendar";
+
 }
 
-std::optional<std::string_view> ore_calendar_name(std::string_view code) {
-    const auto found = std::ranges::find(ore_calendar_names, code, &ore_calendar_name_entry::code);
-    if (found == ore_calendar_names.end())
+calendar_names::calendar_names(std::span<const refdata::domain::calendar> calendars,
+                               std::span<const refdata::domain::calendar_name> names) {
+    ore_name_of_.emplace(null_calendar, null_calendar);
+    code_of_.emplace(null_calendar, null_calendar);
+    for (const auto& c : calendars)
+        if (c.ore_name && !c.ore_name->empty())
+            ore_name_of_.insert_or_assign(c.code, *c.ore_name);
+    for (const auto& n : names) {
+        const auto& expression = n.calendar_expression;
+        if (expression.empty() || expression.find(',') != std::string::npos)
+            continue;
+        code_of_.insert_or_assign(n.code, expression);
+    }
+}
+
+auto calendar_names::ore_name(std::string_view code) const -> std::optional<std::string_view> {
+    const auto found = ore_name_of_.find(code);
+    if (found == ore_name_of_.end())
         return std::nullopt;
-    return found->ore_name;
+    return found->second;
 }
 
-std::optional<std::string_view> platform_calendar_code(std::string_view name) {
-    const auto found = std::ranges::lower_bound(
-        platform_calendar_names, name, {}, &ore_calendar_name_entry::ore_name);
-    if (found == platform_calendar_names.end() || found->ore_name != name)
+auto calendar_names::platform_code(std::string_view name) const -> std::optional<std::string_view> {
+    const auto found = code_of_.find(name);
+    if (found == code_of_.end())
         return std::nullopt;
-    return found->code;
+    return found->second;
 }
 
-std::expected<std::string, std::string> to_ore_calendar(std::string_view expression) {
-    return translated(expression,
-                      [](std::string_view code) -> std::expected<std::string_view, std::string> {
-                          if (const auto name = ore_calendar_name(code))
-                              return *name;
-                          return std::unexpected("ORE reads no name for the platform calendar '" +
-                                                 std::string(code) + "'");
-                      });
+auto calendar_names::to_ore(std::string_view expression) const
+    -> std::expected<std::string, std::string> {
+    return translated(
+        expression, [this](std::string_view code) -> std::expected<std::string_view, std::string> {
+            if (const auto name = ore_name(code))
+                return *name;
+            return std::unexpected("ORE reads no name for the platform calendar '" +
+                                   std::string(code) + "'");
+        });
 }
 
-std::expected<std::string, std::string> to_platform_calendar(std::string_view ore_calendar) {
-    return translated(unwrapped(ore_calendar),
-                      [](std::string_view name) -> std::expected<std::string_view, std::string> {
-                          if (const auto code = platform_calendar_code(name))
-                              return *code;
-                          return std::unexpected("the ORE calendar '" + std::string(name) +
-                                                 "' stands for no calendar the platform defines");
-                      });
+auto calendar_names::to_platform(std::string_view ore_calendar) const
+    -> std::expected<std::string, std::string> {
+    return translated(
+        unwrapped(ore_calendar),
+        [this](std::string_view name) -> std::expected<std::string_view, std::string> {
+            if (const auto code = platform_code(name))
+                return *code;
+            return std::unexpected("the ORE calendar '" + std::string(name) +
+                                   "' stands for no calendar the platform defines");
+        });
 }
 
 }

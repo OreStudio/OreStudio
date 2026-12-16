@@ -43,7 +43,8 @@ void conventions_mapper::reverse_swap_index(const refdata::domain::swap_index_co
                                             record_writer w) {
     w.set_text("Id", v.id);
     w.set_text("Conventions", v.conventions);
-    w.set_optional_text("FixingCalendar", ore_calendar(v.fixing_calendar, "FixingCalendar"));
+    w.set_optional_text("FixingCalendar",
+                        ore_calendar(w.calendars(), v.fixing_calendar, "FixingCalendar"));
 }
 
 namespace conventions_family {

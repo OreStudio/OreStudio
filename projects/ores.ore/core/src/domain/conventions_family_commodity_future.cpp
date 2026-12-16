@@ -237,8 +237,9 @@ void conventions_mapper::reverse_commodity_future(
 
     w.set_text("Id", v.convention->payload.name);
     put_enum(w, "ContractFrequency", t.contract_frequency, "frequency type");
-    w.set_text("Calendar", ore_calendar(t.calendar, "Calendar"));
-    w.set_optional_text("ExpiryCalendar", ore_calendar(t.expiry_calendar, "ExpiryCalendar"));
+    w.set_text("Calendar", ore_calendar(w.calendars(), t.calendar, "Calendar"));
+    w.set_optional_text("ExpiryCalendar",
+                        ore_calendar(w.calendars(), t.expiry_calendar, "ExpiryCalendar"));
     w.set_optional_integer("ExpiryMonthLag", as_integer(t.expiry_month_lag));
     put_enum(w, "OneContractMonth", t.one_contract_month, "month");
     w.set_optional_integer("OffsetDays", as_integer(t.offset_days));
@@ -301,15 +302,17 @@ void conventions_mapper::reverse_commodity_future(
         x.set_text("OffPeakIndex", off_peak->off_peak_index);
         x.set_text("PeakIndex", off_peak->peak_index);
         put_decimal(x, "OffPeakHours", off_peak->off_peak_hours);
-        x.set_text("PeakCalendar", ore_calendar(off_peak->peak_calendar, "PeakCalendar"));
+        x.set_text("PeakCalendar",
+                   ore_calendar(x.calendars(), off_peak->peak_calendar, "PeakCalendar"));
     }
     w.set_optional_text("IndexName", t.index_name);
     w.set_optional_text("SavingsTime", t.savings_time);
     w.set_optional_text("DeliveryLocation", t.delivery_location);
     w.set_optional_flag("BalanceOfTheMonth", t.balance_of_the_month);
-    w.set_optional_text(
-        "BalanceOfTheMonthPricingCalendar",
-        ore_calendar(t.balance_of_the_month_pricing_calendar, "BalanceOfTheMonthPricingCalendar"));
+    w.set_optional_text("BalanceOfTheMonthPricingCalendar",
+                        ore_calendar(w.calendars(),
+                                     t.balance_of_the_month_pricing_calendar,
+                                     "BalanceOfTheMonthPricingCalendar"));
     if (option)
         w.set_optional_text("OptionUnderlyingFutureConvention",
                             option->option_underlying_future_convention);
@@ -317,8 +320,9 @@ void conventions_mapper::reverse_commodity_future(
         auto a = w.child("AveragingData");
         a.set_text("CommodityName", averaging->averaging_commodity_name);
         a.set_spelling("Period", averaging->averaging_period, "averaging period");
-        a.set_text("PricingCalendar",
-                   ore_calendar(averaging->averaging_pricing_calendar, "PricingCalendar"));
+        a.set_text(
+            "PricingCalendar",
+            ore_calendar(a.calendars(), averaging->averaging_pricing_calendar, "PricingCalendar"));
         a.set_text("Conventions", averaging->averaging_conventions);
         a.set_optional_flag("UseBusinessDays", averaging->averaging_use_business_days);
         a.set_optional_integer("DeliveryRollDays",

@@ -55,11 +55,12 @@ void conventions_mapper::reverse_bma_basis_swap(const refdata::domain::bma_basis
     w.set_text("Index", v.index);
     w.set_text("BMAIndex", v.bma_index);
     w.set_optional_text("BMAPaymentCalendar",
-                        ore_calendar(v.bma_payment_calendar, "BMAPaymentCalendar"));
+                        ore_calendar(w.calendars(), v.bma_payment_calendar, "BMAPaymentCalendar"));
     put_bdc(w, "BMAPaymentConvention", v.bma_payment_convention);
     w.set_optional_integer("BMAPaymentLag", as_integer(v.bma_payment_lag));
-    w.set_optional_text("IndexPaymentCalendar",
-                        ore_calendar(v.index_payment_calendar, "IndexPaymentCalendar"));
+    w.set_optional_text(
+        "IndexPaymentCalendar",
+        ore_calendar(w.calendars(), v.index_payment_calendar, "IndexPaymentCalendar"));
     put_bdc(w, "IndexPaymentConvention", v.index_payment_convention);
     w.set_optional_integer("IndexPaymentLag", as_integer(v.index_payment_lag));
     w.set_optional_integer("IndexSettlementDays", as_integer(v.index_settlement_days));

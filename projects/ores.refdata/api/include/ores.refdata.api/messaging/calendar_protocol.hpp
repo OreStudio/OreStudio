@@ -57,6 +57,7 @@ struct calendar_write {
     std::string source;
     bool is_editable{};
     std::optional<std::string> base_calendar_code;
+    std::optional<std::string> ore_name;
 
     friend bool operator==(const calendar_write&, const calendar_write&) = default;
 };
@@ -384,6 +385,7 @@ inline constexpr std::string_view deleted = "refdata.v1.events.calendars.deleted
         utility::codec::field{"source", &calendar_write::source},
         utility::codec::field{"is_editable", &calendar_write::is_editable},
         utility::codec::field{"base_calendar_code", &calendar_write::base_calendar_code},
+        utility::codec::field{"ore_name", &calendar_write::ore_name},
     };
 }
 

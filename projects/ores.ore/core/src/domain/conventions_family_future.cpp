@@ -51,7 +51,7 @@ void conventions_mapper::reverse_future(const refdata::domain::future_convention
              "OvernightIndexFutureNettingType",
              v.netting_type,
              "overnight index future netting type");
-    w.set_optional_text("Calendar", ore_calendar(v.calendar, "Calendar"));
+    w.set_optional_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     w.set_optional_text("OvernightIndexTenor", v.overnight_index_tenor);
 }
 

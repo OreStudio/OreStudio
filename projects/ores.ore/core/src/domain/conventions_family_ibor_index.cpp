@@ -123,7 +123,8 @@ void join_ibor_index(const std::vector<const package_row*>& rows, record_writer&
             if (found == members.end())
                 throw calendar_refused("The ibor index " + index.id + " holds no fixing calendar.");
             std::ranges::sort(found->second);
-            fixing_calendar = ore_calendar(calendar_expression(found->second), "FixingCalendar");
+            fixing_calendar = ore_calendar(
+                root.calendars(), calendar_expression(found->second), "FixingCalendar");
         } catch (const calendar_refused& e) {
             refuse_export("ibor_index", index.id, e);
             continue;

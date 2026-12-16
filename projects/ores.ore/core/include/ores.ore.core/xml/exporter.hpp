@@ -99,7 +99,8 @@ public:
     static std::string
     export_calendar_adjustments(const std::vector<refdata::messaging::calendar_adjustment>& v);
 
-    static std::string export_conventions(const domain::conventions_package& package);
+    static std::string export_conventions(const domain::conventions_package& package,
+                                          const domain::calendar_names& calendars);
 
     /**
      * @brief Reconstructs an ORE portfolio XML from the trades and the

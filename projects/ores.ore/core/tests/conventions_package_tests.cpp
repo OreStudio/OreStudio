@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/record.hpp"
@@ -67,7 +68,8 @@ TEST_CASE("the_package_carries_one_row_for_every_document_element", "[ore][conve
 
     for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
         const auto document = load(path);
-        const auto package = split_conventions(document);
+        const auto package =
+            split_conventions(document, ores::ore::tests::fixture_calendar_names());
 
         const auto rows_of = [&package](std::string_view family) {
             std::size_t count = 0;
@@ -143,7 +145,8 @@ TEST_CASE("the_package_keeps_the_fx_convention_out_of_the_bundle", "[ore][conven
             continue;
 
         ++files_with_fx;
-        const auto package = split_conventions(document);
+        const auto package =
+            split_conventions(document, ores::ore::tests::fixture_calendar_names());
 
         INFO(path.string());
         CHECK(package.fx.size() == count(document, "FX"));
@@ -152,7 +155,7 @@ TEST_CASE("the_package_keeps_the_fx_convention_out_of_the_bundle", "[ore][conven
 
         // An FX convention is a projection of the pair, its convention and its
         // calendars, so it comes back unchanged and was never stored.
-        const auto joined = join_conventions(package);
+        const auto joined = join_conventions(package, ores::ore::tests::fixture_calendar_names());
         REQUIRE(count(joined, "FX") == count(document, "FX"));
         const auto before = root_of(document).children("FX");
         const auto after = root_of(joined).children("FX");
@@ -169,14 +172,16 @@ TEST_CASE("a_payload_no_family_can_decode_is_refused", "[ore][conventions][packa
     conventions_package package;
     package.bundle.rows.push_back({"zero", 0, "not a payload"});
 
-    CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+    CHECK_THROWS_AS(join_conventions(package, ores::ore::tests::fixture_calendar_names()),
+                    std::runtime_error);
 }
 
 TEST_CASE("a_payload_from_a_family_no_element_carries_is_refused", "[ore][conventions][package]") {
     conventions_package package;
     package.bundle.rows.push_back({"no_such_family", 0, "{}"});
 
-    CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+    CHECK_THROWS_AS(join_conventions(package, ores::ore::tests::fixture_calendar_names()),
+                    std::runtime_error);
 }
 
 // The one table a bundle reads for the shared family holds every kind, so a
@@ -191,7 +196,8 @@ TEST_CASE("a_central_row_of_another_kind_is_not_written_as_a_tenor_basis_swap",
     conventions_package package;
     package.bundle.rows.push_back({"convention", 0, ores::utility::codec::json::write(c)});
 
-    CHECK(count(join_conventions(package), "TenorBasisSwap") == 0);
+    CHECK(count(join_conventions(package, ores::ore::tests::fixture_calendar_names()),
+                "TenorBasisSwap") == 0);
 }
 
 TEST_CASE("every_family_the_package_names_is_one_the_registry_names",
@@ -199,7 +205,8 @@ TEST_CASE("every_family_the_package_names_is_one_the_registry_names",
     std::set<std::string> seen;
 
     for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
-        const auto package = split_conventions(load(path));
+        const auto package =
+            split_conventions(load(path), ores::ore::tests::fixture_calendar_names());
         for (const auto& row : package.bundle.rows) {
             INFO(path.string() << " " << row.family);
             CHECK(std::ranges::any_of(
@@ -232,7 +239,9 @@ TEST_CASE("the_difference_of_a_document_with_itself_is_empty",
 
         ++walked;
         INFO(path.string());
-        CHECK(conventions_difference(document, document, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, document, path.string(), ores::ore::tests::fixture_calendar_names())
+                  .empty());
     }
 
     CHECK(walked > 0);
@@ -251,7 +260,9 @@ TEST_CASE("the_difference_reports_a_changed_non_tenor_convention", "[ore][conven
 
         ++changed;
         INFO(path.string());
-        CHECK_FALSE(conventions_difference(document, edited, path.string()).empty());
+        CHECK_FALSE(conventions_difference(
+                        document, edited, path.string(), ores::ore::tests::fixture_calendar_names())
+                        .empty());
     }
 
     CHECK(changed > 0);

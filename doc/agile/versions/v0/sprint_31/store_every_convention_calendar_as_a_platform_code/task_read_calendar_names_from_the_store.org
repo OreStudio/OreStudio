@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/read-calendar-names-from-the-store
+#+pr: 5707
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -26,11 +26,11 @@ The calendar name map lives once, in Postgres. Each calendar row carries the one
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -42,9 +42,35 @@ The calendar name map lives once, in Postgres. Each calendar row carries the one
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The decision, taken with the user: the calendar name map lives in Postgres. The export
+direction is a new nullable =ore_name= column on each calendar row, the one name ORE reads
+for it; null means ORE reads none, and an export of that calendar refuses. The import
+direction stays =ores_refdata_calendar_names_tbl=, every name ORE accepts with the
+expression it resolves to.
+
+The map reaches the mappers as document context, not as a parameter of every mapper. A
+=domain::calendar_names= value holds both directions, built from the two lists. The
+=xml::record_reader= and =xml::record_writer= a projection starts from carry a pointer to
+it, and every child reader or writer inherits it, so a read such as
+=calendar_of(v, "FixingCalendar")= keeps its form, which compass's value-set generator
+reads. A reader or writer with no map refuses a calendar it is asked to translate.
+
+Units, each ending in a check:
+
+1. *Store.* =ore_name= on the calendar model, the DQ artefact and the publish; the calendar
+   seed states each value the generated header holds today. Check: =compass diff= clean, and
+   a test of the seed that every =ore_name= is a name the names data resolves to its own code.
+2. *Retire the compiled map.* Remove =ore_calendar_names.hpp= and the choice in
+   =generate_ore_calendar_names.py=; the script becomes the check of unit 1. Check: its tests.
+3. *Context.* =calendar_names= in =ores.ore.core=; the reader and writer carry it; the FX
+   projection and the conventions split and join take it. Check: ores.ore.core tests with a
+   map built in the test.
+4. *Callers.* The ores.ore service loads the two lists from refdata once per import or
+   export; the importer, exporter and round trip take the map. Check: build, and a missing
+   map refuses with a logged reason.
+5. *Proof.* A test changes a calendar's =ore_name= in the map's rows and shows the next
+   export writes the new name.
+6. *Docs.* The end-to-end page states the map's home and drops the open decision.
 
 * Measurements
 
@@ -58,7 +84,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Calendars in the seed, with an ORE name | 61, 58 | python3 projects/ores.sql/utility/check_calendar_ore_names.py | 7c00fb0e2a |
+| Calendars ORE reads no name for | France, Slovakia, US.FOMC | python3 projects/ores.sql/utility/check_calendar_ore_names.py | 7c00fb0e2a |
+| Tests of the ORE name check | 10 passed | python3 projects/ores.sql/utility/test_check_calendar_ore_names.py | 7c00fb0e2a |
+| Calendar names and FX core tests | 19 cases, 92 assertions passed | ores.ore.core.tests "[calendar_names],[fx]" | 75275b9c32 |
+| Conventions, round-trip and harness core tests | 132 cases passed | ores.ore.core.tests "[conventions],[roundtrip],[harness]" | 75275b9c32 |
+| BFF record route tests | 47 passed | npx vitest run src/records.test.ts | 7c00fb0e2a |
+| XML benchmark, scan of the large input | 166455438.8 ir, against 166455002.4 before | bash benchmarks/xml/run.sh | c7e3e8790c |
 
 * Notes
 
@@ -77,12 +109,34 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5707][#5707]] | [ore,refdata] Read the calendar name map from the store |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR 5707: the map is read even when the run carries no conventions | run_configuration_operations.cpp | Accepted | lazy_calendar_names reads it the first time a document needs it |
+| 2 | PR 5707: the refusal does not say which list is empty | run_configuration_operations.cpp | Accepted | The message names the empty list |
+| 3 | PR 5707: a later row silently replaces an earlier one | calendar_names.cpp | Declined | Both maps are keyed by a primary key, the calendar code and the ORE name, so no two rows share a key |
+| 4 | PR 5707: the check assumes ore_name is the last column | check_calendar_ore_names.py | Accepted | The check refuses a column list that does not end with ore_name; a test covers it |
+| 5 | PR 5707: no test of a run with no conventions on an unseeded store | run_configuration_operations.cpp | Declined | The service has no test double for its refdata calls; the lazy load makes the case unreachable |
+| 6 | PR 5707: unused include of algorithm | calendar_names.cpp | Accepted | Removed |
 
 * Result
+
+The calendar name map is read from the store. Each calendar row carries
+=ore_name=, the name an export writes for it, and
+=ores_refdata_calendar_names_tbl= keeps every name ORE accepts for the import
+direction. The seed states the names the generated header held, and
+=check_calendar_ore_names.py= requires each one to resolve back to its own
+calendar. =ore_calendar_names.hpp= and its generator, with the choice of one
+name per code, are removed; =extract_calendar_names.py= still proposes the rows
+of the names seed.
+
+=calendar_names= holds both directions. The conventions entry points take it,
+the root reader or writer carries it to every child, and the run configuration
+import and export load it from refdata once per run, refusing a store that names
+no calendar for ORE. A test changes a row's =ore_name= and shows the next export
+writes the new name with no rebuild. The acceptance criteria are met; the
+directory import and the shell export carry no calendar yet, and take the map
+when task 3 translates trade calendars.

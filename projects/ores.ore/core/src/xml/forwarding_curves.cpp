@@ -18,9 +18,11 @@
  *
  */
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.ore.core/domain/curve_configuration_projection.hpp"
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <cctype>
 #include <format>
@@ -65,21 +67,6 @@ std::string zero_convention(std::string_view conventions, std::string_view curre
  */
 bool bounded(char c) {
     return !(std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_');
-}
-
-/**
- * @brief Whether the portfolio names an index as a whole word, so GBP-LIBOR-3M
- * is not found inside GBP-LIBOR-3MX.
- */
-bool names(std::string_view portfolio, std::string_view index) {
-    for (auto at = portfolio.find(index); at != std::string_view::npos;
-         at = portfolio.find(index, at + 1)) {
-        const auto end = at + index.size();
-        if ((at == 0 || bounded(portfolio[at - 1])) &&
-            (end == portfolio.size() || bounded(portfolio[end])))
-            return true;
-    }
-    return false;
 }
 
 /**
@@ -180,6 +167,15 @@ std::set<std::string> overnight_indices(std::string_view conventions) {
 }
 
 /**
+ * @brief The curve id a today's market target names, such as GBP-LIBOR-3M for
+ * Yield/GBP/GBP-LIBOR-3M: the text after its last slash.
+ */
+std::string curve_id_of(std::string_view target) {
+    const auto slash = target.rfind('/');
+    return std::string(slash == std::string_view::npos ? target : target.substr(slash + 1));
+}
+
+/**
  * @brief The curve configuration with the yield curves of a fragment added.
  */
 std::string with_yield_curves(domain::curve_configuration_projection::document curves,
@@ -225,6 +221,65 @@ std::vector<published_curve> published_curves(std::string_view market_data) {
     return out;
 }
 
+std::vector<configuration_gap> configuration_gaps(const input_files& files) {
+    const auto market_file = named_file(files, "marketConfigFile");
+    const auto curve_file = named_file(files, "curveConfigFile");
+    const auto market_it = files.find(market_file);
+    const auto curve_it = files.find(curve_file);
+    if (market_it == files.end() || curve_it == files.end())
+        return {};
+
+    const auto market = domain::todays_market_projection::read(market_it->second, market_file);
+    const auto curves = domain::curve_configuration_projection::read(curve_it->second, curve_file);
+    std::set<std::string> built;
+    for (const auto& y : curves.yield_curves.yield_curve)
+        built.insert(y.curve_id);
+
+    using config = generated::todays_market::configuration_type;
+    const auto configured = [&](std::string config::* member) {
+        for (const auto& c : market.configuration)
+            if (c.id == "default" && !(c.*member).empty())
+                return c.*member;
+        return std::string("default");
+    };
+    const auto collection = [](const auto& collections, const std::string& id) {
+        const auto it =
+            std::ranges::find_if(collections, [&](const auto& c) { return c.id == id; });
+        return it == collections.end() ? nullptr : &*it;
+    };
+
+    std::vector<configuration_gap> out;
+    const auto check_curve = [&](std::string object, std::string_view target) {
+        if (!target.starts_with("Yield/"))
+            return;
+        const auto id = curve_id_of(target);
+        if (!built.contains(id))
+            out.push_back({std::move(object), std::format("the yield curve {}", id)});
+    };
+
+    std::set<std::string> forwarded;
+    if (const auto* c = collection(market.index_forwarding_curves,
+                                   configured(&config::index_forwarding_curves_id)))
+        for (const auto& i : c->index) {
+            forwarded.insert(i.name);
+            check_curve(std::format("Index {}", i.name), i.value);
+        }
+    if (const auto* c = collection(market.yield_curves, configured(&config::yield_curves_id)))
+        for (const auto& y : c->yield_curve)
+            check_curve(std::format("YieldCurve {}", y.name), y.value);
+    if (const auto* c =
+            collection(market.discounting_curves, configured(&config::discounting_curves_id)))
+        for (const auto& d : c->discounting_curve)
+            check_curve(std::format("DiscountingCurve {}", d.currency), d.value);
+    if (const auto* c = collection(market.cap_floor_volatilities,
+                                   configured(&config::cap_floor_volatilities_id)))
+        for (const auto& v : c->cap_floor_volatility)
+            if (!v.key.empty() && !forwarded.contains(v.key))
+                out.push_back({std::format("CapFloorVolatility {}", v.key),
+                               std::format("the forwarding entry of {}", v.key)});
+    return out;
+}
+
 input_files name_forwarding_curves(const input_files& files,
                                    std::string_view market_data,
                                    std::string_view portfolio) {
@@ -249,9 +304,14 @@ input_files name_forwarding_curves(const input_files& files,
         built.insert(y.curve_id);
 
     std::string forwarding_id = "default";
+    std::string yield_curves_id = "default";
     for (const auto& c : market.configuration)
-        if (c.id == "default" && !c.index_forwarding_curves_id.empty())
-            forwarding_id = c.index_forwarding_curves_id;
+        if (c.id == "default") {
+            if (!c.index_forwarding_curves_id.empty())
+                forwarding_id = c.index_forwarding_curves_id;
+            if (!c.yield_curves_id.empty())
+                yield_curves_id = c.yield_curves_id;
+        }
     const auto collection = std::ranges::find_if(
         market.index_forwarding_curves, [&](const auto& c) { return c.id == forwarding_id; });
     if (collection == market.index_forwarding_curves.end())
@@ -260,32 +320,39 @@ input_files name_forwarding_curves(const input_files& files,
     std::string yield_curves;
     std::string indices;
     std::vector<std::pair<std::string, std::string>> sources;
-    for (const auto& i : collection->index)
+    std::set<std::string> targeted;
+    for (const auto& i : collection->index) {
         sources.emplace_back(i.name, i.value);
+        targeted.insert(curve_id_of(i.value));
+    }
+    for (const auto& c : market.yield_curves)
+        if (c.id == yield_curves_id)
+            for (const auto& y : c.yield_curve)
+                targeted.insert(curve_id_of(y.value));
     for (const auto& c : published_curves(market_data)) {
-        if (forwarded.contains(c.name) || built.contains(c.name) ||
-            (!names(portfolio, c.name) && term_rates(portfolio, c.name).empty()))
+        if (built.contains(c.name) || !targeted.contains(c.name))
             continue;
         const auto convention = zero_convention(conventions_it->second, c.currency);
         if (convention.empty())
             continue;
         yield_curves += yield_curve_xml(c, convention);
-        const auto target = std::format("Yield/{}/{}", c.currency, c.name);
-        indices += std::format("<Index name=\"{}\">{}</Index>", c.name, target);
-        sources.emplace_back(c.name, target);
     }
     // A term rate is projected off its overnight index's curve, so a term rate
     // the portfolio names is forwarded on the curve its overnight index uses.
+    const auto overnight = overnight_indices(conventions_it->second);
     for (const auto& [name, target] : sources)
-        for (const auto& term : term_rates(portfolio, name))
-            if (!forwarded.contains(term))
-                indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
-    if (indices.empty())
+        if (overnight.contains(name))
+            for (const auto& term : term_rates(portfolio, name))
+                if (!forwarded.contains(term))
+                    indices += std::format("<Index name=\"{}\">{}</Index>", term, target);
+    if (indices.empty() && yield_curves.empty())
         return files;
 
     auto out = files;
     if (!yield_curves.empty())
         out[curve_file] = with_yield_curves(std::move(curves), yield_curves);
+    if (indices.empty())
+        return out;
 
     const auto added_indices = domain::todays_market_projection::read(std::format(
         "<TodaysMarket><IndexForwardingCurves id=\"{}\">{}</IndexForwardingCurves></TodaysMarket>",
@@ -296,6 +363,52 @@ input_files name_forwarding_curves(const input_files& files,
     collection->present |= added_collection.present;
 
     out[market_file] = domain::todays_market_projection::write(market);
+    return out;
+}
+
+std::unordered_map<std::string, std::string>
+curve_names_of(const ores::analytics::messaging::todays_market_document& market,
+               const std::unordered_map<std::string, std::string>& zero_series) {
+    std::set<std::string> forwarding;
+    std::set<std::string> yield;
+    for (const auto& c : market.collections) {
+        if (c.collection == "IndexForwardingCurves")
+            forwarding.insert(boost::uuids::to_string(c.id));
+        else if (c.collection == "YieldCurves")
+            yield.insert(boost::uuids::to_string(c.id));
+    }
+
+    std::unordered_map<std::string, std::string> out;
+    for (const auto& e : market.entries) {
+        if (!e.key_value || e.key_value->empty())
+            continue;
+        const auto collection = boost::uuids::to_string(e.todays_market_collection_id);
+        const auto forwards = forwarding.contains(collection);
+        if (!forwards && !yield.contains(collection))
+            continue;
+        if (const auto zero = zero_series.find(e.target); zero != zero_series.end()) {
+            if (forwards)
+                out[zero->second] = *e.key_value;
+            continue;
+        }
+        const std::string_view target = e.target;
+        constexpr std::string_view section = "Yield/";
+        if (!target.starts_with(section))
+            continue;
+        const auto slash = target.find('/', section.size());
+        if (slash == std::string_view::npos)
+            continue;
+        const auto uri = ores::marketdata::datum::curve_series_uri(
+            target.substr(section.size(), slash - section.size()),
+            ores::marketdata::datum::instrument_type::discount,
+            target.substr(slash + 1));
+        if (!uri)
+            continue;
+        if (forwards)
+            out[*uri] = *e.key_value;
+        else
+            out.try_emplace(*uri, *e.key_value);
+    }
     return out;
 }
 

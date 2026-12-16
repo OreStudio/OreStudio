@@ -18,6 +18,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_CALENDAR_FIELDS_HPP
 #define ORES_ORE_CORE_DOMAIN_CALENDAR_FIELDS_HPP
 
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/export.hpp"
 #include <optional>
 #include <span>
@@ -48,29 +49,33 @@ public:
  *
  * An empty text names no calendar and stays empty. The text is a
  * std::string, not a view, because a view and an optional are both one
- * conversion away from a std::string, and the overloads would tie.
+ * conversion away from a std::string, and the overloads would tie. The
+ * names are the map the record was read with.
  *
  * @throws calendar_refused when a member stands for no platform calendar.
  */
-ORES_ORE_CORE_EXPORT std::string platform_calendar(const std::string& ore,
-                                                   std::string_view element);
+ORES_ORE_CORE_EXPORT std::string
+platform_calendar(const calendar_names& names, const std::string& ore, std::string_view element);
 
-ORES_ORE_CORE_EXPORT std::optional<std::string>
-platform_calendar(const std::optional<std::string>& ore, std::string_view element);
+ORES_ORE_CORE_EXPORT std::optional<std::string> platform_calendar(
+    const calendar_names& names, const std::optional<std::string>& ore, std::string_view element);
 
 /**
  * @brief The calendar ORE reads for a platform calendar expression it is to
  * state in @p element.
  *
- * An empty expression names no calendar and stays empty.
+ * An empty expression names no calendar and stays empty. The names are
+ * the map the record is written with.
  *
  * @throws calendar_refused when ORE reads no name for a member.
  */
-ORES_ORE_CORE_EXPORT std::string ore_calendar(const std::string& expression,
-                                              std::string_view element);
+ORES_ORE_CORE_EXPORT std::string
+ore_calendar(const calendar_names& names, const std::string& expression, std::string_view element);
 
 ORES_ORE_CORE_EXPORT std::optional<std::string>
-ore_calendar(const std::optional<std::string>& expression, std::string_view element);
+ore_calendar(const calendar_names& names,
+             const std::optional<std::string>& expression,
+             std::string_view element);
 
 /**
  * @brief The member codes of a platform calendar expression, in its order.

@@ -44,7 +44,7 @@ conventions_mapper::map_overnight_index(const record_reader& v) {
 void conventions_mapper::reverse_overnight_index(
     const refdata::domain::overnight_index_convention& v, record_writer w) {
     w.set_text("Id", v.id);
-    w.set_text("FixingCalendar", ore_calendar(v.fixing_calendar, "FixingCalendar"));
+    w.set_text("FixingCalendar", ore_calendar(w.calendars(), v.fixing_calendar, "FixingCalendar"));
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     w.set_integer("SettlementDays", v.settlement_days);
 }

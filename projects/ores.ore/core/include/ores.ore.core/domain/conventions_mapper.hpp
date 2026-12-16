@@ -299,10 +299,12 @@ public:
  *
  * @param path Prefixed to the message, so a caller walking a corpus can say
  * which file disagreed
+ * @param calendars The map both documents' calendars are read through
  */
 ORES_ORE_CORE_EXPORT std::string conventions_difference(const conventions& original,
                                                         const conventions& exported,
-                                                        const std::string& path);
+                                                        const std::string& path,
+                                                        const calendar_names& calendars);
 
 }
 

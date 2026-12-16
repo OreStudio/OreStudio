@@ -109,8 +109,9 @@ void conventions_mapper::reverse_cross_currency_basis(
     const auto& spread = v.spread_leg.front();
     w.set_text("Id", v.convention->payload.name);
     w.set_integer("SettlementDays", terms.settlement_days);
-    w.set_optional_text("SettlementCalendar",
-                        ore_calendar(terms.settlement_calendar, "SettlementCalendar"));
+    w.set_optional_text(
+        "SettlementCalendar",
+        ore_calendar(w.calendars(), terms.settlement_calendar, "SettlementCalendar"));
     put_bdc(w, "RollConvention", terms.roll_convention);
     w.set_text("FlatIndex", flat.flat_index);
     w.set_text("SpreadIndex", spread.spread_index);

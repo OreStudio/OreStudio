@@ -61,7 +61,8 @@ void conventions_mapper::reverse_commodity_forward(
     w.set_text("Id", v.id);
     w.set_optional_integer("SpotDays", as_integer(v.spot_days));
     put_decimal(w, "PointsFactor", v.points_factor);
-    w.set_optional_text("AdvanceCalendar", ore_calendar(v.advance_calendar, "AdvanceCalendar"));
+    w.set_optional_text("AdvanceCalendar",
+                        ore_calendar(w.calendars(), v.advance_calendar, "AdvanceCalendar"));
     w.set_optional_flag("SpotRelative", v.spot_relative);
     w.set_optional_text("DeliveryLocation", v.delivery_location);
     put_bdc(w, "BusinessDayConvention", v.business_day_convention);

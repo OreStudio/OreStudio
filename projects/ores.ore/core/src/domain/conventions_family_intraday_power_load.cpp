@@ -126,7 +126,9 @@ void conventions_mapper::reverse_intraday_power_load(
             auto rule = rules.append("LoadProfileBusinessDayRule");
             rule.set_text("Date", parts.empty() ? std::string() : parts[0]);
             rule.set_text("Calendar",
-                          ore_calendar(parts.size() > 1 ? parts[1] : std::string(), "Calendar"));
+                          ore_calendar(rule.calendars(),
+                                       parts.size() > 1 ? parts[1] : std::string(),
+                                       "Calendar"));
             if (parts.size() > 2 && !parts[2].empty())
                 write_factors(parts[2], rule.child("BusinessDayLoadFactors"));
             if (parts.size() > 3 && !parts[3].empty())

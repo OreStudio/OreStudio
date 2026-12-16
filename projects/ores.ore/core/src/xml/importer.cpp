@@ -231,14 +231,16 @@ importer::import_portfolio_with_context(const std::filesystem::path& path) {
 }
 
 
-domain::conventions_package importer::import_conventions(const std::filesystem::path& path) {
+domain::conventions_package importer::import_conventions(const std::filesystem::path& path,
+                                                         const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Started import: " << path.generic_string();
 
     using namespace ores::platform::filesystem;
     const std::string c(file::read_content(path));
     ORES_LOG_SEV(lg(), trace) << "File content: " << c;
 
-    auto r = domain::split_conventions(domain::conventions_mapper::read(c, path.generic_string()));
+    auto r = domain::split_conventions(domain::conventions_mapper::read(c, path.generic_string()),
+                                       calendars);
 
     ORES_LOG_SEV(lg(), debug) << "Finished importing conventions from " << path.generic_string();
     return r;

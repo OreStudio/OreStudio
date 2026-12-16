@@ -606,9 +606,14 @@ if(ORES_UNITY_BUILD)
 endif()
 
 # Every library exists now, so the package can export them. See the module for
-# what it installs and how a downstream project consumes it.
-include(${CMAKE_SOURCE_DIR}/cmake/ores_package.cmake)
-ores_package_export()
+# what it installs and how a downstream project consumes it. Windows builds
+# some of these libraries static and ships its DLLs another way, and nothing
+# has proven the export there yet, so it is left out rather than risk its
+# configure.
+if(NOT WIN32)
+    include(${CMAKE_SOURCE_DIR}/cmake/ores_package.cmake)
+    ores_package_export()
+endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/doc/llm/skills/modeling)
 
 # Development tools: programs a person runs, that no service and no test needs.

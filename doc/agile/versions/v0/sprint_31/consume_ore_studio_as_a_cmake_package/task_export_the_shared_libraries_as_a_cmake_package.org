@@ -88,7 +88,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the export is proven on Linux only, and Windows builds =ores.trading.core= static; a link item the walk refuses would fail Windows configure. | =CMakeLists.txt= | Accept | The root =CMakeLists.txt= runs the module on Linux and macOS only. A Windows package is follow-up work. |
+| 2 | Local review: =main.cpp= puts project headers before the standard library, against the checklist's include order. | =cmake/package_consumer/main.cpp= | Decline | The order is what the repository's clang-format configuration writes, and the =format= check enforces it. |
+| 3 | Local review: no Catch2 test covers the module. | =cmake/ores_package.cmake= | Decline | The module's behaviour is a package a consumer can use. =check_package_devel= tests exactly that, and the dependency guard was shown to fail configure on a missing entry. |
+| 4 | Local review: misspell check on the changed files. | all | Accept | =misspell-fixer= exit 0. |
 
 * Result
 

@@ -132,6 +132,10 @@ each ORE Studio target that a library's interface links name, as an =ores::=
 target named for its component: =ores.iam.client.lib= becomes
 =ores::iam.client=. A new library joins the export with no edit of its own.
 
+The export runs on Linux and macOS. Windows builds some libraries static and
+ships its DLLs another way, so the root =CMakeLists.txt= leaves the module
+out there until the export is proven on that platform.
+
 The =devel= install component holds the package:
 
 | Path                   | Contents                                                |

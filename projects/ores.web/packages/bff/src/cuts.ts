@@ -768,6 +768,8 @@ async function runsOfCut(
                 kind_one_of: null,
                 app_version_id: null,
                 app_version_id_one_of: null,
+                parent_instance_id: null,
+                parent_instance_id_one_of: null,
                 cut_id_one_of: [id],
             },
             as_of: null,

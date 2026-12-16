@@ -108,6 +108,12 @@ report_instance_filter_condition(const std::optional<messaging::report_instances
                                                                     query_builder::filter_value(
                                                                         **filter->app_version_id)) :
                                               query_builder::is_null("app_version_id"));
+    if (filter->parent_instance_id)
+        r.push_back(
+            *filter->parent_instance_id ?
+                query_builder::equals("parent_instance_id",
+                                      query_builder::filter_value(**filter->parent_instance_id)) :
+                query_builder::is_null("parent_instance_id"));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -137,6 +143,12 @@ report_instance_filter_condition(const std::optional<messaging::report_instances
         for (const auto& v : *filter->app_version_id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("app_version_id", std::move(values)));
+    }
+    if (filter->parent_instance_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->parent_instance_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("parent_instance_id", std::move(values)));
     }
     return query_builder::all_of(std::move(r));
 }

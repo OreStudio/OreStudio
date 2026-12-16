@@ -41,6 +41,7 @@ Register the composite workflow, with the chain =resolve_members=, =launch_membe
 - A child that fails, is skipped or is cancelled fails the composite, naming the child, and the compensation cancels the children still in flight.
 - The combine step reads every member step and dispatches on the group type.
 - A child run is an ordinary report instance, and its own results, errors and history read as they do today.
+- The report type table holds the group type =diff=, with =composite_report_workflow=, the roles =baseline,candidate= and the output =comparison=.
 
 * Plan
 

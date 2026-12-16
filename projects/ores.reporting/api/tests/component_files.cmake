@@ -91,6 +91,8 @@ set(files
     "report_instance_kind_codec_roundtrip_tests.cpp"
     "report_instance_kind_protocol_codec_roundtrip_tests.cpp"
     "report_instance_protocol_codec_roundtrip_tests.cpp"
+    "report_member_codec_roundtrip_tests.cpp"
+    "report_member_protocol_codec_roundtrip_tests.cpp"
     "report_metric_codec_roundtrip_tests.cpp"
     "report_metric_protocol_codec_roundtrip_tests.cpp"
     "report_operations_protocol_codec_roundtrip_tests.cpp"

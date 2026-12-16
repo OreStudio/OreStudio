@@ -73,6 +73,8 @@
 \ir ./reporting_risk_report_config_portfolios_drop.sql
 \ir ./reporting_risk_report_configs_notify_trigger_drop.sql
 \ir ./reporting_risk_report_configs_drop.sql
+\ir ./reporting_report_members_guard_drop.sql
+\ir ./reporting_report_member_drop.sql
 \ir ./reporting_report_definitions_notify_trigger_drop.sql
 \ir ./reporting_report_definitions_drop.sql
 \ir ./reporting_concurrency_policies_notify_trigger_drop.sql

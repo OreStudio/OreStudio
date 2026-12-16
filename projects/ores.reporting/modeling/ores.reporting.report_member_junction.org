@@ -1,0 +1,200 @@
+:PROPERTIES:
+:ID: E0F0C76F-9E19-41FA-A6CB-3043CFDC0286
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.reporting.report_member
+#+description: Codegen junction model for the reporting report_member table: a definition a composite report combines.
+#+type: ores.codegen.junction
+#+component: reporting
+#+filetags: :model:junction:reporting:composite:
+#+name: report_members
+#+name_singular: report_member
+#+name_title: Report Member
+#+name_singular_words: report member
+#+brief: A definition a composite report combines, with its role, mode and maximum age.
+#+product: ores
+#+schema: public
+#+has_tenant_id: true
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+Junction between a composite report definition and each report definition it
+combines. A row states the member's role in the composite's group type, its
+mode, =launch= when the composite starts a run of the member on its own cut or
+=latest= when it reads the member's newest completed run, and for a =latest=
+member the maximum age of that run in seconds. The member names no engine and
+no cut: the engine is the member definition's own pin, and the data body is the
+composite's. The model is stated in
+[[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]].
+
+A guard on the table refuses a member that would make the dependency graph
+cyclic, a composite whose report type states no member roles, a role that
+type does not state, a member whose report type's output is a comparison, and
+a mode or maximum age that do not agree.
+
+* Flags
+:PROPERTIES:
+:profile: tenant-scoped-junction
+:END:
+
+It states neither =:history:= nor =:events:=. Its component serves no generic history and composes no change events yet, so a generated provider or registrar would be dead code.
+
+* Left
+:PROPERTIES:
+:column:        composite_definition_id
+:column_short:  composite_definition
+:column_title:  Composite Definition
+:type:          uuid
+:cpp_type:      boost::uuids::uuid
+:index_comment: Index for looking up the members of a composite report
+:list_by:       true
+:END:
+
+The composite report definition the member belongs to.
+
+References ores_reporting_report_definitions_tbl.id.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+* Right
+:PROPERTIES:
+:column:        member_definition_id
+:column_short:  member_definition
+:column_title:  Member Definition
+:type:          uuid
+:cpp_type:      boost::uuids::uuid
+:index_comment: Index for finding the composites a report definition is a member of
+:END:
+
+The report definition the composite combines.
+
+References ores_reporting_report_definitions_tbl.id.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+* Columns
+
+** member_role
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The member's place in the composite's group type, one of the roles the
+composite's report type states. Example: 'baseline' or 'candidate' for a diff.
+
+#+begin_src cpp :name generator
+std::string("baseline")
+#+end_src
+
+** mode
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+How the composite obtains the member's run: 'launch' starts a run of the member
+on the composite's cut; 'latest' reads the member's newest completed run.
+
+#+begin_src cpp :name generator
+std::string("launch")
+#+end_src
+
+** maximum_age_seconds
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:default:  0
+:END:
+
+For a 'latest' member, how old its newest completed run may be when the
+composite starts, in seconds; positive. Zero for a 'launch' member.
+
+#+begin_src cpp :name generator
+0
+#+end_src
+
+* Foreign keys
+
+** composite_definition_id
+:PROPERTIES:
+:table:         ores_reporting_report_definitions_tbl
+:target_column: id
+:error_message: Invalid composite_definition_id: %. No report definition found with this id.
+:END:
+
+The composite; must be a current row of ores_reporting_report_definitions_tbl.
+
+** member_definition_id
+:PROPERTIES:
+:table:         ores_reporting_report_definitions_tbl
+:target_column: id
+:error_message: Invalid member_definition_id: %. No report definition found with this id.
+:END:
+
+The member; must be a current row of ores_reporting_report_definitions_tbl.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_reporting_report_members_tbl
+:END:
+
+* Repository
+:PROPERTIES:
+:name_singular_short: report_member
+:name_short:          report_members
+:name_singular_words: report member
+:name_words:          report members
+:order_column:        member_role
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: rm
+:END:
+
+** Table display
+
+| column                  | header               |
+|-------------------------+----------------------|
+| composite_definition_id | Composite Definition |
+| member_definition_id    | Member Definition    |
+| member_role             | Role                 |
+| mode                    | Mode                 |
+| maximum_age_seconds     | Maximum Age (s)      |
+| modified_by             | Modified By          |
+| version                 | Version              |
+
+* See also
+
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] — parent story.
+- [[id:F1B83A47-E029-4D78-9A56-31B7CFE49265][ores.reporting]] — component group overview.

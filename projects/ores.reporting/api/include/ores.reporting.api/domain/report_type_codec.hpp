@@ -54,6 +54,8 @@ namespace ores::reporting::domain {
         utility::codec::field{"description", &report_type::description},
         utility::codec::field{"display_order", &report_type::display_order},
         utility::codec::field{"workflow_type", &report_type::workflow_type},
+        utility::codec::field{"output_kind", &report_type::output_kind},
+        utility::codec::field{"member_roles", &report_type::member_roles},
         utility::codec::field{"modified_by", &report_type::modified_by},
         utility::codec::field{"performed_by", &report_type::performed_by},
         utility::codec::field{"change_reason_code", &report_type::change_reason_code},

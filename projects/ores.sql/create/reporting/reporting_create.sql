@@ -88,6 +88,11 @@
 
 \ir ./reporting_report_definitions_create.sql
 \ir ./reporting_report_definitions_notify_trigger_create.sql
+-- The members of a composite report, and the guard that keeps the dependency
+-- graph acyclic and refuses to retire a definition a composite still names.
+-- Both read the definitions and the report types, so they load after them.
+\ir ./reporting_report_member_create.sql
+\ir ./reporting_report_members_guard_create.sql
 \ir ./reporting_risk_report_configs_create.sql
 \ir ./reporting_risk_report_configs_notify_trigger_create.sql
 \ir ./reporting_risk_report_config_portfolios_create.sql

@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Write the diff of two runs. A database function joins their metrics on the full key and returns, per level, the rows that moved, the count that did not, the rows in one run only and the trades that failed in one run only. The diff group type first compares the two runs' input bundles and refuses when they differ. An HTTP route serves it, and the existing =?baseline== compare of =result_routes.cpp= becomes a caller.
+Write the diff of two runs. A database function joins their results, in the metric, cashflow and text value stores, on each store's full key and returns, per level, the rows that moved, the count that did not, the rows in one run only and the trades that failed in one run only. The diff group type first compares the two runs' input bundles and refuses when they differ. An HTTP route serves it, and the existing =?baseline== compare of =result_routes.cpp= becomes a caller.
 
 * Status
 
@@ -37,7 +37,8 @@ Write the diff of two runs. A database function joins their metrics on the full 
 
 - The function joins on measure, subject type, subject, currency, scenario, factor and qualifiers, comparing nullable columns with =is not distinct from=.
 - It answers at trade, book, counterparty and measure level, with absolute and relative change, a tolerance and an only moved filter.
-- The diff refuses two runs whose cut, trade versions or series differ, and states which.
+- The diff refuses two runs whose data bodies differ, and states which input: two cuts that do not share their data part references, a trade at two versions, or a series in one run only. The input bundle records the series identities it resolved.
+- =runtimes= and =pricing_stats= are reported apart from the results, and a family stored by one run only is its own section.
 - Rows in one run only and trades that failed in one run only come back as their own sections.
 - The run page's baseline compare reads from the same function and its totals are unchanged.
 - Tests cover a moved row, an unmoved row, a row in each run only, a null scenario and a refused pair.

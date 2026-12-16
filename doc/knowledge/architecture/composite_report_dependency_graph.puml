@@ -1,0 +1,68 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Reports as an acyclic dependency graph: launch and latest edges
+
+object "Headline Position" as hp {
+  report type = risk
+  engine = tenant default
+}
+object "Headline Position on ORE 1.8.18" as hpc {
+  report type = risk
+  engine pin = ORE 1.8.18.0
+}
+object "Engine comparison" as cmp {
+  report type = diff
+  output = comparison
+}
+object "Headline, regular part" as reg {
+  report type = risk
+  trades = all but expiring today
+}
+object "Headline, intraday part" as intra {
+  report type = risk
+  engine app = ORE-intraday
+  trades = options expiring today
+}
+object "Headline Position, partitioned" as part {
+  report type = partition
+  output = metrics
+}
+object "XVA, end of day" as xva {
+  report type = risk
+  schedule = daily
+}
+object "Exposure with XVA overlay" as ovl {
+  report type = overlay
+  output = metrics
+}
+
+cmp --> hp : baseline\nlaunch
+cmp --> hpc : candidate\nlaunch
+part --> reg : part\nlaunch
+part --> intra : part\nlaunch
+ovl --> part : fast\nlaunch
+ovl --> xva : slow\nlatest, 24 h
+
+note bottom of ovl
+  A composite with metric output is itself a member.
+  A composite whose output is a comparison is not.
+end note
+
+@enduml

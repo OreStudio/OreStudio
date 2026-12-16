@@ -8,7 +8,7 @@
 #+filetags: :compute:reporting:engine:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/resolve-a-runs-engine-once-from-a-pin-or-a-default
-#+pr:
+#+pr: 5689
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -116,7 +116,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5689][#5689]] | [compute] Resolve a run's engine once, from a pin or a default |
 
 * Review
 

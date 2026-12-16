@@ -8,7 +8,7 @@
 #+filetags: :reporting:composite:design:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/write-the-decision-what-a-composite-report-is
-#+pr:
+#+pr: 5703
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5703][#5703]] | [doc] State the composite report: model, run and group types |
 
 * Review
 

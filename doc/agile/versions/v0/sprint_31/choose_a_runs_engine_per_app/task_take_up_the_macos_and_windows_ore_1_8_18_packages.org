@@ -8,7 +8,7 @@
 #+filetags: :compute:ore:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/take-up-the-macos-and-windows-ore-1-8-18-packages
-#+pr: 5701
+#+pr: 5697
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16

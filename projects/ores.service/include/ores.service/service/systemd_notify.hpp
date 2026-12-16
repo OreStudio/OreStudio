@@ -21,8 +21,23 @@
 #define ORES_SERVICE_SERVICE_SYSTEMD_NOTIFY_HPP
 
 #include "ores.service/export.hpp"
+#include <chrono>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <string_view>
 
 namespace ores::service::service {
+
+/**
+ * @brief Sends one sd_notify(3) message, such as "READY=1" or
+ * "STATUS=...", if running under systemd.
+ *
+ * Several assignments may travel in one message, separated by newlines. A
+ * no-op when $NOTIFY_SOCKET is unset. Safe to call unconditionally; never
+ * throws.
+ */
+ORES_SERVICE_EXPORT void notify_systemd(std::string_view message) noexcept;
 
 /**
  * @brief Tells systemd this process is ready, if running under it.
@@ -36,6 +51,44 @@ namespace ores::service::service {
  * call unconditionally; never throws.
  */
 ORES_SERVICE_EXPORT void notify_systemd_ready() noexcept;
+
+/**
+ * @brief How far a long task has come: which task, how many of its items are
+ * done out of how many, and the item it finished last.
+ */
+struct task_progress {
+    std::string task;
+    std::size_t done = 0;
+    std::size_t total = 0;
+    std::string item;
+};
+
+/**
+ * @brief Called by a long task each time it finishes an item.
+ *
+ * A task takes a hook rather than knowing who watches it, so the task stays
+ * the same whether the watcher is systemd, a log or nothing.
+ */
+using progress_hook = std::function<void(const task_progress&)>;
+
+/**
+ * @brief The status line systemd shows for a task's progress, as
+ * "<task>: <done>/<total> <item>".
+ */
+[[nodiscard]] ORES_SERVICE_EXPORT std::string progress_status(const task_progress& p);
+
+/**
+ * @brief A hook that reports each step of a long task to systemd.
+ *
+ * Each report sets the unit's status line and moves the start timeout to
+ * @p extension from now. A unit of Type=notify is stopped when its start
+ * passes TimeoutStartSec, so a task that runs before READY=1 and reports
+ * each item can take as long as it needs while it moves, and is still stopped
+ * once it goes quiet for longer than @p extension. Outside systemd the hook
+ * sends nothing.
+ */
+[[nodiscard]] ORES_SERVICE_EXPORT progress_hook
+make_systemd_progress_hook(std::chrono::seconds extension);
 
 }
 

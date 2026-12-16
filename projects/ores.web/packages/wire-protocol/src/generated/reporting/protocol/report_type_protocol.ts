@@ -38,6 +38,8 @@ export interface ReportTypeWrite {
     description: string;
     display_order: number;
     workflow_type: string;
+    output_kind: string;
+    member_roles: string;
 }
 
 export interface ReportTypeChange {

@@ -142,7 +142,8 @@ void report_instance_commands::register_commands(cli::Menu& root_menu, nats_clie
         "add <name> <description> <definition_id> <kind> <run_grant_id> <fsm_state_id> "
         "<trigger_id> <output_message> <output_storage_key> <priced_at> <price_note> "
         "<engine_settings_id> <engine_settings_version> <cut_id> <cut_label> <cut_kind_code> "
-        "<cut_timepoint> <app_version_id> <reason> <commentary>");
+        "<cut_timepoint> <app_version_id> <parent_instance_id> <member_role> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "set",
@@ -152,7 +153,8 @@ void report_instance_commands::register_commands(cli::Menu& root_menu, nats_clie
         "set <id> <name> <description> <definition_id> <kind> <run_grant_id> <fsm_state_id> "
         "<trigger_id> <output_message> <output_storage_key> <priced_at> <price_note> "
         "<engine_settings_id> <engine_settings_version> <cut_id> <cut_label> <cut_kind_code> "
-        "<cut_timepoint> <app_version_id> <reason> <commentary> [--version <n>]");
+        "<cut_timepoint> <app_version_id> <parent_instance_id> <member_role> <reason> <commentary> "
+        "[--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -162,7 +164,8 @@ void report_instance_commands::register_commands(cli::Menu& root_menu, nats_clie
         "put-many --count <n> <id> <name> <description> <definition_id> <kind> <run_grant_id> "
         "<fsm_state_id> <trigger_id> <output_message> <output_storage_key> <priced_at> "
         "<price_note> <engine_settings_id> <engine_settings_version> <cut_id> <cut_label> "
-        "<cut_kind_code> <cut_timepoint> <app_version_id> <reason> <commentary>");
+        "<cut_kind_code> <cut_timepoint> <app_version_id> <parent_instance_id> <member_role> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -363,8 +366,8 @@ void report_instance_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 18 + 2) {
-            fail(out) << "Expected " << (18 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 20 + 2) {
+            fail(out) << "Expected " << (20 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -403,6 +406,10 @@ void report_instance_commands::process_add(std::ostream& out,
             req.change.write.cut_timepoint, parsed->positionals[next++], "cut_timepoint");
         report_instance_read_token(
             req.change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+        report_instance_read_token(
+            req.change.write.parent_instance_id, parsed->positionals[next++], "parent_instance_id");
+        report_instance_read_token(
+            req.change.write.member_role, parsed->positionals[next++], "member_role");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -447,8 +454,8 @@ void report_instance_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 19 + 2) {
-            fail(out) << "Expected " << (19 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 21 + 2) {
+            fail(out) << "Expected " << (21 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -487,6 +494,10 @@ void report_instance_commands::process_set(std::ostream& out,
             req.change.write.cut_timepoint, parsed->positionals[next++], "cut_timepoint");
         report_instance_read_token(
             req.change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+        report_instance_read_token(
+            req.change.write.parent_instance_id, parsed->positionals[next++], "parent_instance_id");
+        report_instance_read_token(
+            req.change.write.member_role, parsed->positionals[next++], "member_role");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -543,8 +554,8 @@ void report_instance_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 19 + 2) {
-            fail(out) << "Expected " << (change_count * 19 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 21 + 2) {
+            fail(out) << "Expected " << (change_count * 21 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -585,6 +596,10 @@ void report_instance_commands::process_put_many(std::ostream& out,
                 change.write.cut_timepoint, parsed->positionals[next++], "cut_timepoint");
             report_instance_read_token(
                 change.write.app_version_id, parsed->positionals[next++], "app_version_id");
+            report_instance_read_token(
+                change.write.parent_instance_id, parsed->positionals[next++], "parent_instance_id");
+            report_instance_read_token(
+                change.write.member_role, parsed->positionals[next++], "member_role");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

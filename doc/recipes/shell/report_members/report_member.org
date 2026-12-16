@@ -1,0 +1,203 @@
+:PROPERTIES:
+:ID: 28E6B664-BABE-5C5D-9222-DB85EAE364F7
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the report_members commands from the shell?
+#+description: Every command the report_members submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:report_members:
+
+This file documents the report_members resource at the shell, one section per command. Every command is a subcommand of =report_members=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 2D45432F-A8BE-52F9-88CB-8C0A4B963B93
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =reporting.v1.report_members.list=.
+
+#+name: report_members-list
+#+begin_src ores-shell :tangle report_members-list.ores :exports none
+report_members list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 30D26CF8-5FE3-5C4B-9F57-50AFB6613008
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members get <composite_definition_id> <member_definition_id>
+#+end_example
+
+It is addressed at =reporting.v1.report_members.get=.
+
+#+name: report_members-get
+#+begin_src ores-shell :tangle report_members-get.ores :exports none
+report_members get 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: A704B96E-BDA2-5258-BCB6-B672AFE38331
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members get-many <composite_definition_id> <member_definition_id>
+#+end_example
+
+It is addressed at =reporting.v1.report_members.get_many=.
+
+#+name: report_members-get-many
+#+begin_src ores-shell :tangle report_members-get-many.ores :exports none
+report_members get-many 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: C62CEAAA-F7CB-5080-8A54-AE4EB7CF29AE
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members add <composite_definition_id> <member_definition_id> <member_role> <mode> <maximum_age_seconds> <reason> <commentary>
+#+end_example
+
+It is addressed at =reporting.v1.report_members.put=.
+
+#+name: report_members-add
+#+begin_src ores-shell :tangle report_members-add.ores :exports none
+report_members add 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 11E8B24F-5815-59BB-88E6-4F7FD5ED2CE5
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members set <composite_definition_id> <member_definition_id> <member_role> <mode> <maximum_age_seconds> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =reporting.v1.report_members.put=.
+
+#+name: report_members-set
+#+begin_src ores-shell :tangle report_members-set.ores :exports none
+report_members set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 955DB77A-B405-5425-ADF5-A2E77B21D3B4
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members put-many --count <n> <composite_definition_id> <member_definition_id> <member_role> <mode> <maximum_age_seconds> <reason> <commentary>
+#+end_example
+
+It is addressed at =reporting.v1.report_members.put_many=.
+
+#+name: report_members-put-many
+#+begin_src ores-shell :tangle report_members-put-many.ores :exports none
+report_members put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: B0BF8382-CFE2-5AE9-89CA-55EB7F8E9F58
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members delete <composite_definition_id> <member_definition_id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =reporting.v1.report_members.delete=.
+
+#+name: report_members-delete
+#+begin_src ores-shell :tangle report_members-delete.ores :exports none
+report_members delete 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 7FDA962E-30E4-5D6E-BD3F-4A0333D24EC0
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members delete-many <composite_definition_id> <member_definition_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =reporting.v1.report_members.delete_many=.
+
+#+name: report_members-delete-many
+#+begin_src ores-shell :tangle report_members-delete-many.ores :exports none
+report_members delete-many 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =by-composite-definition-id=
+:PROPERTIES:
+:ID: 07485DF0-4615-5A04-9DE9-7AC9FF1FCBFF
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_members by-composite-definition-id <composite_definition_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =reporting.v1.report_members.list_by_composite_definition_id=.
+
+#+name: report_members-by-composite-definition-id
+#+begin_src ores-shell :tangle report_members-by-composite-definition-id.ores :exports none
+report_members by-composite-definition-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+

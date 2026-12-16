@@ -64,6 +64,25 @@ for select using (
 );
 
 -- -----------------------------------------------------------------------------
+-- Report Members
+-- -----------------------------------------------------------------------------
+-- A member row names two definitions of its tenant. The definitions carry the
+-- party isolation; the member carries the tenant's.
+alter table ores_reporting_report_members_tbl enable row level security;
+
+drop policy if exists report_members_tenant_isolation_policy
+    on ores_reporting_report_members_tbl;
+
+create policy report_members_tenant_isolation_policy
+on ores_reporting_report_members_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
 -- Risk Report Config Portfolios
 -- -----------------------------------------------------------------------------
 alter table ores_reporting_risk_report_config_portfolios_tbl enable row level security;

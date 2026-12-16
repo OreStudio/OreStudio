@@ -379,6 +379,40 @@ checked foreign key.
 std::nullopt
 #+end_src
 
+** parent_instance_id
+:PROPERTIES:
+:type:       uuid
+:cpp_type:   std::optional<boost::uuids::uuid>
+:nullable:   true
+:filterable: true
+:END:
+
+The composite run that started this run, when a composite report launched it as
+one of its members. Null for a run a person or the scheduler started.
+
+A run's parent is another instance of this table, written at admission and never
+changed; the composite reads its children by this column. See
+[[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]].
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** member_role
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The role this run fills in its parent composite, such as =baseline= or
+=candidate=; the role of the member row the composite launched it for. Null
+exactly when the run has no parent.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 * SQL
 
 ** Flags

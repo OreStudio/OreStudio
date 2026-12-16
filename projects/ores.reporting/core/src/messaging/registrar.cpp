@@ -98,6 +98,7 @@
 #include "ores.reporting.core/messaging/report_instance_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/report_instance_kind_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/report_instance_trigger_handler.hpp"
+#include "ores.reporting.core/messaging/report_member_registrar.hpp"
 #include "ores.reporting.core/messaging/report_metric_registrar.hpp"
 #include "ores.reporting.core/messaging/report_run_health_handler.hpp"
 #include "ores.reporting.core/messaging/report_run_market_readiness_history_provider_registrar.hpp"
@@ -780,6 +781,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
     for (auto& sub : register_report_configuration_handlers(nats, ctx, verifier))
         subs.push_back(std::move(sub));
     for (auto& sub : register_configuration_type_handlers(nats, ctx, verifier))
+        subs.push_back(std::move(sub));
+    for (auto& sub : register_report_member_handlers(nats, ctx, verifier))
         subs.push_back(std::move(sub));
     for (auto& sub : register_configuration_analytic_handlers(nats, ctx, verifier))
         subs.push_back(std::move(sub));

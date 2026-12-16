@@ -172,7 +172,10 @@ target_link_libraries(my_app PRIVATE ores::iam.client)
 #+end_src
 
 The version file requires the exact ORE Studio version, because the headers
-must match the libraries they were built with.
+must match the libraries they were built with. For the same reason the config asks
+for the Boost version ORE Studio was built with, and Boost's own version file
+accepts that release only: the libraries carry Boost statically, so a consumer
+compiling against other Boost headers would break the one definition rule.
 
 ** Test logging
 

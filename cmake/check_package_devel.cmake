@@ -31,6 +31,14 @@ foreach(input BINARY_DIR CONSUMER_SOURCE_DIR WORK_DIR GENERATOR MAKE_PROGRAM
     endif()
 endforeach()
 
+# The vcpkg variables this comes from are empty outside a vcpkg build, which
+# would leave the consumer's find_dependency calls failing with no hint why.
+if(NOT IS_DIRECTORY "${DEPENDENCY_PREFIX}/share")
+    message(FATAL_ERROR
+        "check_package_devel: DEPENDENCY_PREFIX '${DEPENDENCY_PREFIX}' holds no "
+        "installed packages. The check needs a vcpkg build.")
+endif()
+
 set(prefix ${WORK_DIR}/prefix)
 set(consumer_build ${WORK_DIR}/consumer)
 

@@ -148,7 +148,8 @@ function(ores_package_export)
     # use publicly, or no longer use at all, and the config would find it for
     # nothing.
     foreach(entry IN LISTS ores_package_dependencies)
-        string(REGEX REPLACE "=.*$" "" key "${entry}")
+        string(FIND "${entry}" "=" separator)
+        string(SUBSTRING "${entry}" 0 ${separator} key)
         if(NOT key IN_LIST dependency_keys)
             message(FATAL_ERROR
                 "ores_package: no exported target links '${key}'. Remove its "
@@ -167,8 +168,12 @@ function(ores_package_export)
         endif()
         set(arguments "")
         foreach(entry IN LISTS ores_package_dependencies)
-            if(entry MATCHES "^${key}=(.+)$")
-                set(arguments "${CMAKE_MATCH_1}")
+            string(FIND "${entry}" "=" separator)
+            string(SUBSTRING "${entry}" 0 ${separator} entry_key)
+            if(entry_key STREQUAL key)
+                math(EXPR value_start "${separator} + 1")
+                string(SUBSTRING "${entry}" ${value_start} -1 arguments)
+                break()
             endif()
         endforeach()
         if(NOT arguments)
@@ -184,9 +189,10 @@ function(ores_package_export)
     set(header_directories "")
     foreach(target IN LISTS exported)
         get_target_property(type ${target} TYPE)
-        if(type STREQUAL "OBJECT_LIBRARY")
+        if(NOT type MATCHES "^(SHARED|STATIC|INTERFACE)_LIBRARY$")
             message(FATAL_ERROR
-                "ores_package: cannot export the object library ${target}.")
+                "ores_package: cannot export ${target}, a ${type}: the package "
+                "holds libraries only.")
         endif()
 
         string(REGEX REPLACE "^ores\\.(.+)\\.lib$" "\\1" export_name ${target})
@@ -223,8 +229,7 @@ function(ores_package_export)
     install(TARGETS ${exported}
         EXPORT OreStudioTargets
         LIBRARY DESTINATION lib COMPONENT devel
-        ARCHIVE DESTINATION lib COMPONENT devel
-        RUNTIME DESTINATION bin COMPONENT devel)
+        ARCHIVE DESTINATION lib COMPONENT devel)
 
     list(REMOVE_DUPLICATES header_directories)
     foreach(directory IN LISTS header_directories)

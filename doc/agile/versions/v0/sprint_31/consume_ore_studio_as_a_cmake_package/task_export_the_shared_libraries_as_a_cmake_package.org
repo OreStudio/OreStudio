@@ -92,6 +92,14 @@ via its "Verifies task" field.
 | 2 | Local review: =main.cpp= puts project headers before the standard library, against the checklist's include order. | =cmake/package_consumer/main.cpp= | Decline | The order is what the repository's clang-format configuration writes, and the =format= check enforces it. |
 | 3 | Local review: no Catch2 test covers the module. | =cmake/ores_package.cmake= | Decline | The module's behaviour is a package a consumer can use. =check_package_devel= tests exactly that, and the dependency guard was shown to fail configure on a missing entry. |
 | 4 | Local review: misspell check on the changed files. | all | Accept | =misspell-fixer= exit 0. |
+| 5 | @claude: the table lookup builds a regex from the key, and the last match wins. | =cmake/ores_package.cmake= | Accept | The key is now compared as a string, and the lookup stops at the first match. |
+| 6 | @claude: =check_package_devel= accepts an empty dependency prefix and fails later with a confusing error. | =cmake/check_package_devel.cmake= | Accept | The script now fails at once when the prefix holds no installed packages. |
+| 7 | @claude: multi-config generators pass no build type. | =cmake/check_package_devel.cmake= | Decline | No preset uses one, and Windows does not run the export. |
+| 8 | @claude: the install RPATH keeps build-machine vcpkg paths. | =CMakeLists.txt= | Decline | =readelf= on the installed libraries shows =RUNPATH [$ORIGIN:$ORIGIN/../lib]= only. The x64-linux triplet links third-party libraries statically, so there are none to resolve. |
+| 9 | @claude: the config pins the build's Boost version. | =cmake/ores_package.cmake= | Accept as documented | Intended: the libraries carry Boost 1.92 statically, and Boost's own version file accepts that release only. =cmake_setup.org= now says so. |
+| 10 | @claude: every header under an include directory installs, public or not. | =cmake/ores_package.cmake= | Decline | A component's =include/= holds its public headers by layout; the =_detail= names are ordinary protocol headers. |
+| 11 | @claude: only object libraries are refused, so an executable link would export silently. | =cmake/ores_package.cmake= | Accept | The module now refuses any target that is not a shared, static or interface library, and the export no longer has a =RUNTIME= destination. |
+| 12 | @claude: check an installed executable's RUNPATH for regression. | =CMakeLists.txt= | Verified, no change | =cmake_install.cmake= sets =$ORIGIN:$ORIGIN/../lib= on executables, which under =/opt/OreStudio/<version>/bin= resolves the same =lib/= as before. |
 
 * Result
 

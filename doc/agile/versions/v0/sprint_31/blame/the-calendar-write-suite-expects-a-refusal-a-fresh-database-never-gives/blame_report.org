@@ -1,0 +1,85 @@
+:PROPERTIES:
+:ID: 5C6F0B19-CA54-41F8-832A-65A259249443
+:END:
+#+title: Blame: the calendar write suite expects a refusal a fresh database never gives
+#+description: Blame: refdata_calendar_dates_write_test expects an unknown author refused with 23503, but on a freshly rebuilt database the validator is in bootstrap mode and accepts any name.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `bright_faraday` |
+| Found by     | `prime_origin` |
+| First red    | The gate on =fix/answer-the-xccy-and-logs-histogram-blames=, 2026-12-16 19:40, after =compass check --only db --only pgtap=, and again alone after =compass check --only db=; it passes in the full gate, after =ticks-smoke= |
+| Last touched | 2026-12-16 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `bright_faraday` |
+| Agent        | Claude Opus 5.5 |
+| Person       | Marco Craveiro |
+| Commit       | =60e59d4656=, [codegen] Generate the write function of a versioned junction, 2026-12-16; with =50eeef6ffc=, [iam] Accept a held username before the bootstrap scan |
+| Pull request | #5685, from =feature/start-refdata-within-its-start-window= |
+| Story        | =E58DC482-D323-4409-9F6D-F3DF017D1BC9=, Provision a fresh Acme tenant without faults |
+| Task         | =DB26CCFE-6104-4710-8BCA-8D4C89E30487=, Start refdata within its start window |
+
+The branch that found the break, =fix/answer-the-xccy-and-logs-histogram-blames=,
+changes two other pgTAP suites, two marketdata populates and the answer-shapes
+corpus, and no file this suite or the write function reads.
+
+* What happened
+
+=refdata_calendar_dates_write_test.sql= test 9 calls =ores_refdata_calendar_dates_write_fn= with the author =pgtap-no-such-account= and expects the write refused with 23503. Test 12 then expects the refused set to leave four rows, and finds five because the write went through.
+
+The write function resolves each author through =ores_iam_validate_account_username_fn=. That validator accepts any name while the current tenant holds no account other than a service account: that is bootstrap mode, before the first administrator exists. A rebuilt database holds only the 25 service accounts, so there the validator returns the unknown name, and the refusal the test asserts never happens.
+
+The suite therefore reads state another check leaves behind. In the full gate, =ticks-smoke= runs between =db= and =pgtap= and provisions a tenant, which leaves one user account in the system tenant, and the suite passes. It fails whenever =pgtap= runs on a database nothing has provisioned yet: =compass check --only db --only pgtap=, or =run_tests.sh= straight after =compass db recreate=. The gate's own comment on =pgtap= states the rule this breaks: every suite writes the reference data it reads, which is what lets the corpus pass on a fresh database.
+
+* Evidence
+
+The failure, from =./compass.sh check --only db --only pgtap=, and again when the suite runs alone with =run_tests.sh=:
+
+#+begin_src text
+$ grep -E -A2 'Failed test (9|12):' build/output/local_checks/logs/pgtap.log
+# Failed test 9: "a row whose author holds no account is refused"
+#       caught: no exception
+#       wanted: 23503
+# Failed test 12: "a refused set writes nothing"
+#         have: 5
+#         want: 4
+#+end_src
+
+The rebuilt database, and the validator on the unknown name:
+
+#+begin_src text
+$ ./compass.sh sql -- -c "select tenant_id = ores_utility_system_tenant_id_fn() as system_tenant, account_type, count(*) from ores_iam_accounts_tbl where valid_to = ores_utility_infinity_timestamp_fn() group by 1,2;" -c "select ores_iam_validate_account_username_fn('pgtap-no-such-account');"
+ system_tenant | account_type | count 
+---------------+--------------+-------
+ t             | service      |    25
+(1 row)
+
+ ores_iam_validate_account_username_fn 
+---------------------------------------
+ pgtap-no-such-account
+(1 row)
+#+end_src
+
+* Proposed fixes
+
+1. Make the suite leave bootstrap mode before test 9: insert a human account in the transaction, so the validator judges the author. The suite rolls back, so nothing is left behind.
+2. If bootstrap mode is meant to accept any author, test 9 states the wrong rule: assert the bootstrap acceptance on a fresh database and the refusal only after an account exists.
+
+* Response

@@ -22,8 +22,8 @@
  * Series Identity Shapes
  *
  * The identity shape of each series family the curve, fixing and surface work
- * creates: the IBOR and swap fixings, the IR rate series and the IR volatility
- * family, and the FX fixing, spot, forward and volatility families. A shape is named by its code -- the asset class, the
+ * creates: the IBOR and swap fixings, the IR rate series, the cross-currency
+ * series and the IR volatility family, and the FX fixing, spot, forward and volatility families. A shape is named by its code -- the asset class, the
  * series subclass and the index family joined by dots -- and says what the family
  * is for. Its entries, in marketdata_series_identity_shape_entries_populate.sql,
  * state the fields it requires and forbids.
@@ -50,6 +50,9 @@ values
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'ir.yield', 'ir', 'yield', '',
      'A quoted interest rate instrument that a curve is built from, such as a deposit, a swap or a basis swap of one currency at one tenor.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
+    (ores_utility_system_tenant_id_fn(), 'ir.xccy', 'ir', 'xccy', '',
+     'A quoted cross-currency instrument that a curve is built from, such as a cross-currency basis swap of one currency against USD at one tenor.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.index_fixing.fx', 'fx', 'index_fixing', 'fx',
      'An FX fixing that an authority publishes, such as the ECB reference rate: the price of one currency in another, as that authority fixes it.',

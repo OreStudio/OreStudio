@@ -122,7 +122,6 @@ class CommittedDataTests(unittest.TestCase):
     def test_the_null_calendar_is_a_platform_code(self):
         self.assertIn("NullCalendar", generator.platform_calendar_codes())
 
-
     def test_every_output_name_comes_from_the_parsers_map(self):
         entries = json.loads(generator.RESOLUTIONS.read_text())["names"]
         read = {e["name"] for e in entries if e.get("source", "").startswith(generator.PARSER)}

@@ -128,6 +128,12 @@ TEST_CASE("an ORE calendar that stands for no platform calendar is refused, nami
     CHECK(r.error().find("'Telbor'") != std::string::npos);
 }
 
+TEST_CASE("an ORE alias is written back as the calendar's chosen name", calendar_name_tags) {
+    const auto code = to_platform_calendar("US settlement");
+    REQUIRE(code);
+    CHECK(to_ore_calendar(*code) == "USD");
+}
+
 TEST_CASE("an ORE calendar read in and written out names the same calendars", calendar_name_tags) {
     for (const std::string_view ore : {"ZAR", "US,UK", "TARGET", "JP,UK"}) {
         const auto code = to_platform_calendar(ore);

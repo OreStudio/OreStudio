@@ -104,9 +104,14 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                              | File                                 | Decision | Notes                                                                                                                                              |
+|---+--------------------------------------------------------------+--------------------------------------+----------+----------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | PR 5696: calendar_names.cpp uses std::move without <utility> | calendar_names.cpp                   | Accepted | Included.                                                                                                                                          |
+| 2 | PR 5696: duplicate members are kept                          | calendar_names.hpp                   | Accepted | Documented: two names of one calendar give its code twice, which the join reads once. Not deduplicated, so the translation stays member by member. |
+| 3 | PR 5696: the round trip does not pin the chosen alias        | conventions_calendar_names_tests.cpp | Accepted | New case: US settlement reads in and writes back as USD.                                                                                           |
+| 4 | PR 5696: generator calls outside the RuleError try           | generate_ore_calendar_names.py       | Declined | seeded() exits with its own message and never raises RuleError, and malformed JSON raised a traceback before this change too.                      |
+| 5 | PR 5696: double blank line in a test class                   | test_generate_ore_calendar_names.py  | Accepted | Removed.                                                                                                                                           |
+| 6 | PR 5696: matching is case-sensitive                          | calendar_names.hpp                   | Accepted | Documented: the match is by exact spelling, as ORE's parser looks names up.                                                                        |
 
 * Result
 

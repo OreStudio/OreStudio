@@ -43,6 +43,9 @@ ORES_ORE_CORE_EXPORT std::optional<std::string_view> ore_calendar_name(std::stri
  * gives that calendar's code, whichever of ORE's names for it is used. A name
  * of a joint calendar, or of a calendar the platform does not define, gives
  * nothing.
+ *
+ * The match is by exact spelling, as ORE's parser looks a name up in its map:
+ * @c GBp and @c GBP are different names.
  */
 ORES_ORE_CORE_EXPORT std::optional<std::string_view> platform_calendar_code(std::string_view name);
 
@@ -64,7 +67,8 @@ to_ore_calendar(std::string_view expression);
  * ORE states a calendar as one name, as names joined by commas, or as
  * JoinHolidays(...) or JoinBusinessDays(...) around them, and its parser reads
  * all three as one join. Each member becomes the code of the platform calendar
- * it stands for, joined by commas in the same order. A member that stands for
+ * it stands for, joined by commas in the same order. Two names of one calendar
+ * give its code twice, which the join reads as that calendar once. A member that stands for
  * no calendar the platform defines is refused, naming it.
  */
 ORES_ORE_CORE_EXPORT std::expected<std::string, std::string>

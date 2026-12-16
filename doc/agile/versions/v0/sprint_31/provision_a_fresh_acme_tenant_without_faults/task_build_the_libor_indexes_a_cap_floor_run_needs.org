@@ -9,8 +9,8 @@
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: EB2C528B-2A54-4B51-811D-8F611AA453E0
-#+blocked_since: 2026-12-16
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-12-16
 #+updated: 2026-12-16
 #+environment: bright_faraday
@@ -26,11 +26,11 @@ Every report run on a fresh Acme tenant builds its market: the Trades Since Last
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | BACKLOG                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
 | Now          | The analysis found the cause in the design, not the data: the stored market configuration maps no IBOR index, and the run infers them from its trades. The fix is the story [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]]; this task verifies it on a fresh tenant. |
-| Waiting on   | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]]. |
-| Next         | Once the story is done, provision a fresh Acme tenant and check the acceptance below on every report run. |
+| Waiting on   | Nothing. The story [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] is done. |
+| Next         | Provision a fresh Acme tenant and check the acceptance below on every report run; the run assembly now logs each market configuration gap. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance

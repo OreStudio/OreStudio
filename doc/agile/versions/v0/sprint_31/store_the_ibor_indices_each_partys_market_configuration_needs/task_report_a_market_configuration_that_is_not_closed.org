@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:ore:ibor:dq:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/report-a-market-configuration-that-is-not-closed
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A gap in a party's market configuration is found by the platform, not by ORE in 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

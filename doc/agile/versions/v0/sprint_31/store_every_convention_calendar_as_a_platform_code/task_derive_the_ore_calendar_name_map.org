@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5688
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -84,7 +84,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5688][#5688]] | [agile] File Store every convention calendar as a platform code |
 
 * Review
 

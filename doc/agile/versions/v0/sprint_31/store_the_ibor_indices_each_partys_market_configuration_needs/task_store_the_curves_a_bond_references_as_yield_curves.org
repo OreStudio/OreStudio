@@ -8,7 +8,7 @@
 #+filetags: :marketdata:ore:ibor:trading:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-curves-a-bond-references-as-yield-curves
-#+pr:
+#+pr: 5704
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5704][#5704]] | [ore] Store the curves a bond references as yield curves |
 
 * Review
 

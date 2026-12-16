@@ -34,6 +34,10 @@ export interface ResolveAppVersionRequest {
      * @brief The app version the run's report pins, empty when it pins none.
      */
     definition_pin_id: string;
+    /**
+     * @brief The app whose defaults a run that pins nothing takes, empty for ORE.
+     */
+    app_id: string;
 }
 
 /**

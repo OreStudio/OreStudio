@@ -138,6 +138,7 @@ struct service_report_run_grant_fixture {
         std::string entered_tenant;
         std::string resolution_token_seen;
         std::string run_pin_seen = "unset";
+        std::string app_seen = "unset";
         bool resolves = true;
         std::string app_version_id = boost::uuids::to_string(boost::uuids::random_generator()());
     } engine;
@@ -184,6 +185,7 @@ struct service_report_run_grant_fixture {
             codec.decode<ores::compute::messaging::resolve_app_version_request>(msg.data);
         REQUIRE(req.has_value());
         engine.run_pin_seen = req->run_pin_id;
+        engine.app_seen = req->app_id;
         const auto delegated =
             msg.headers.find(std::string(ores::nats::headers::delegated_authorization));
         engine.resolution_token_seen =
@@ -271,7 +273,8 @@ struct service_report_run_grant_fixture {
         }
     }
 
-    ores::reporting::domain::report_definition make_definition() {
+    ores::reporting::domain::report_definition
+    make_definition(std::optional<boost::uuids::uuid> app_id = std::nullopt) {
         auto gen = ores::testing::make_generation_context(db);
         auto def = ores::reporting::generators::generate_synthetic_report_definition(gen);
         def.change_reason_code = "system.test";
@@ -282,6 +285,7 @@ struct service_report_run_grant_fixture {
         def.report_type = "risk";
         def.scheduler_job_id = std::nullopt;
         def.run_grant_id = std::nullopt;
+        def.app_id = app_id;
         report_definition_repository().write(party_ctx(), def);
         return def;
     }
@@ -433,6 +437,7 @@ TEST_CASE("an on-demand run of a never-scheduled definition holds its consent",
     CHECK(f.engine.resolution_token_seen ==
           std::string(ores::nats::headers::bearer_prefix) + f.engine.tenant_token);
     CHECK(f.engine.run_pin_seen.empty());
+    CHECK(f.engine.app_seen.empty());
     REQUIRE(instances.front().app_version_id.has_value());
     CHECK(boost::uuids::to_string(*instances.front().app_version_id) == f.engine.app_version_id);
 
@@ -446,7 +451,8 @@ TEST_CASE("a run whose engine cannot be resolved is refused and admits nothing",
     auto lg(ores::logging::make_logger(test_suite));
 
     service_report_run_grant_fixture f;
-    const auto def = f.make_definition();
+    const auto app = boost::uuids::random_generator()();
+    const auto def = f.make_definition(app);
     f.bind_configurations(def.id);
     f.engine.resolves = false;
 
@@ -480,6 +486,7 @@ TEST_CASE("a run whose engine cannot be resolved is refused and admits nothing",
     REQUIRE(triggered);
 
     CHECK(f.engine.run_pin_seen == pin);
+    CHECK(f.engine.app_seen == boost::uuids::to_string(app));
     CHECK(triggered->result.outcome == ores::utility::domain::outcome::invalid);
     CHECK(triggered->result.code == "engine_not_resolved");
     CHECK(triggered->result.message.find("No app version can be chosen") != std::string::npos);

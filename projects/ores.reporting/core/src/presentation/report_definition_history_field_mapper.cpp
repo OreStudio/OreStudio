@@ -67,6 +67,8 @@ render_report_definition_fields(const domain::report_definition& v) {
     fields.push_back(
         {.name = "App Version ID",
          .value = v.app_version_id ? boost::uuids::to_string(*v.app_version_id) : std::string{}});
+    fields.push_back(
+        {.name = "App ID", .value = v.app_id ? boost::uuids::to_string(*v.app_id) : std::string{}});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

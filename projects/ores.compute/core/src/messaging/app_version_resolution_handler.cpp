@@ -38,8 +38,8 @@ using ores::service::service::make_request_context;
 
 namespace {
 
-/// The pin a request states, or nothing when it states none. A malformed id throws.
-std::optional<boost::uuids::uuid> pin_of(const std::string& text) {
+/// The id a request states, or nothing when it states none. A malformed id throws.
+std::optional<boost::uuids::uuid> id_of(const std::string& text) {
     if (text.empty())
         return std::nullopt;
     return boost::uuids::string_generator()(text);
@@ -71,7 +71,10 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
     resolve_app_version_response resp;
     try {
         const auto resolved = service::resolve_app_version(
-            ctx, pin_of(req->run_pin_id), pin_of(req->definition_pin_id));
+            ctx,
+            service::app_version_request{.app_id = id_of(req->app_id),
+                                         .run_pin = id_of(req->run_pin_id),
+                                         .definition_pin = id_of(req->definition_pin_id)});
         if (!resolved) {
             resp.message = resolved.error();
         } else {

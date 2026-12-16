@@ -24,8 +24,11 @@
 #include "ores.reporting.core/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <expected>
-#include <optional>
 #include <string>
+
+namespace ores::reporting::domain {
+struct report_definition;
+}
 
 namespace ores::reporting::service {
 
@@ -50,13 +53,14 @@ struct run_engine final {
  * @param session the reporting service's session entered into the run's tenant,
  *        so the tenant's own defaults are read whoever triggered the run.
  * @param run_pin the version the trigger pins, empty for none.
- * @param definition_pin the version the report pins, if any.
+ * @param def the report, which may pin a version and may name the app whose
+ *        default a run that pins nothing takes.
  * @return the version, or the sentence that says why none was chosen.
  */
 [[nodiscard]] ORES_REPORTING_CORE_EXPORT std::expected<run_engine, std::string>
 resolve_run_engine(ores::nats::service::nats_client session,
                    const std::string& run_pin,
-                   const std::optional<boost::uuids::uuid>& definition_pin);
+                   const ores::reporting::domain::report_definition& def);
 
 }
 

@@ -973,6 +973,7 @@ package "reporting" #E0F7FA {
           cut_kind_code : text <<FK>>
           cut_id : uuid <<FK>>
           app_version_id : uuid <<FK>>
+          app_id : uuid <<FK>>
         * modified_by : text
         * performed_by : text
         * acting_agent : text

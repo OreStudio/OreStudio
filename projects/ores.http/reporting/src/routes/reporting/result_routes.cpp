@@ -44,6 +44,7 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -425,7 +426,6 @@ level_answer compared_of_runs(const http_request& req,
     return current;
 }
 
-/// A row's figures as the screen reads them.
 /**
  * @brief The names of the groups a comparison answers at: its books or its
  * counterparties, by id.
@@ -437,18 +437,28 @@ std::map<std::string, std::string>
 comparison_group_names(const http_request& req, nats_client& session, const std::string& level) {
     std::map<std::string, std::string> names;
     try {
+        // Each list is read a page at a time until a page comes back short, so
+        // a party with more groups than one page still has every one named.
         if (level == "book") {
             refdata_messaging::list_books_request msg;
             msg.limit = page_limit;
-            const auto books = forwarding::forward(req, session, msg);
-            for (const auto& book : books.books)
-                names.emplace(boost::uuids::to_string(book.id), book.name);
+            for (;; msg.offset += page_limit) {
+                const auto books = forwarding::forward(req, session, msg);
+                for (const auto& book : books.books)
+                    names.emplace(boost::uuids::to_string(book.id), book.name);
+                if (books.books.size() < page_limit)
+                    break;
+            }
         } else if (level == "counterparty") {
             refdata_messaging::list_counterparties_request msg;
             msg.limit = page_limit;
-            const auto counterparties = forwarding::forward(req, session, msg);
-            for (const auto& person : counterparties.counterparties)
-                names.emplace(boost::uuids::to_string(person.id), person.full_name);
+            for (;; msg.offset += page_limit) {
+                const auto counterparties = forwarding::forward(req, session, msg);
+                for (const auto& person : counterparties.counterparties)
+                    names.emplace(boost::uuids::to_string(person.id), person.full_name);
+                if (counterparties.counterparties.size() < page_limit)
+                    break;
+            }
         }
     } catch (const std::exception& e) {
         ORES_LOG_SEV(result_lg(), ores::logging::warn)
@@ -457,6 +467,7 @@ comparison_group_names(const http_request& req, nats_client& session, const std:
     return names;
 }
 
+/// A row's figures as the screen reads them.
 std::string money_json(const std::vector<money>& figures) {
     std::vector<std::string> written;
     written.reserve(figures.size());
@@ -682,7 +693,11 @@ void result_routes::register_routes(
                     // shows, naming each input, and not a failure of the request.
                     if (reply.result.code != "inputs_differ")
                         rr::require_done(reply.result);
+                    // The names are the route's, not the service's, so they are
+                    // added to the reply's object rather than to its message.
                     auto body = json::write(reply);
+                    if (body.size() < 2 || body.back() != '}')
+                        throw std::runtime_error("The comparison was not written as an object.");
                     body.pop_back();
                     body += ",\"names\":" +
                             json::write(comparison_group_names(req, session, compare.level)) + "}";

@@ -93,7 +93,7 @@ export function ReportRunPage(): ReactNode {
                 <Crumbs parts={trail} />
                 <h1 className="text-xl font-medium">{t(`${FIELD}.title`)}</h1>
             </div>
-            {bar}
+            {run.isSuccess && bar}
             {run.isPending && <p className="text-sm text-ink-muted">{t('common.loading')}</p>}
             {run.isError && <ReadFailure error={run.error} onRetry={() => void run.refetch()} />}
             {run.isSuccess && (

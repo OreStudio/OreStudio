@@ -105,9 +105,18 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                      | File                  | Decision | Notes                                                                                     |
+|---+------------------------------------------------------+-----------------------+----------+-------------------------------------------------------------------------------------------|
+| 1 | Splicing names into the written reply is fragile      | result_routes.cpp     | Accept   | The route checks the reply is an object first; the names are the route's, not the message's |
+| 2 | A doc comment moved above the new function            | result_routes.cpp     | Accept   | Back above money_json                                                                     |
+| 3 | Names past one page fall back to ids                  | result_routes.cpp     | Accept   | The books and the counterparties are read a page at a time until a page comes back short   |
+| 4 | The tab bar shows a run's tabs before its type loads   | ReportRunPage.tsx     | Accept   | The bar draws once the run is read; a deep link to a tab a diff lacks opens the comparison |
+| 5 | The trade level loads every row                       | client.ts             | Decline  | The comparison is bounded by one run's keys; paging belongs with a measured need           |
+| 6 | The tolerance accepts hex and exponent forms           | RunComparisonPanel    | Decline  | Each is a finite number at or above zero, which is the rule the server applies             |
+| 7 | A table revision could miss a changed answer           | RunComparisonPanel    | Accept   | The revision names the level, the view, the tolerance and the filter                        |
+| 8 | The page was not driven in a browser                  | PR                    | Decline  | Stated as a limit; the routes were proven live and the page by render tests                 |
+| 9 | The side card repeats the run query key               | RunComparisonPanel    | Accept   | It uses reportRunKey                                                                      |
+| 10 | Why execution rows draw their key as stated          | RunComparisonPanel    | Accept   | A comment says so                                                                         |
 
 * Result
 

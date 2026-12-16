@@ -35,6 +35,7 @@ import { localSource, RecordTable, type ListColumn } from '../refdata/RecordList
 import { reportRunPath } from '../shell/paths.js';
 import { Detail, Notice, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
+import { reportRunKey } from './ReportRunPage.js';
 import {
     formatChange,
     formatFigure,
@@ -202,7 +203,7 @@ export function RunComparisonPanel({ runId }: { readonly runId: string }): React
                     <>
                         <h2 className="text-lg font-medium">{t(`${FIELD}.sections.result`)}</h2>
                         <FigureTable
-                            id={`result-${view}-${level}`}
+                            id={`result-${view}-${level}-${tolerance}-${onlyMoved}`}
                             rows={parts.result}
                             level={level}
                             view={view}
@@ -224,8 +225,9 @@ export function RunComparisonPanel({ runId }: { readonly runId: string }): React
                     </section>
                     <section className="card space-y-4 p-6">
                         <h2 className="text-lg font-medium">{t(`${FIELD}.sections.execution`)}</h2>
+                        {/* An execution row's group is a run statistic's own key, not a book or a counterparty, so it is drawn as stated. */}
                         <FigureTable
-                            id={`execution-${view}-${level}`}
+                            id={`execution-${view}-${level}-${tolerance}-${onlyMoved}`}
                             rows={parts.execution}
                             level={level}
                             view={view}
@@ -264,7 +266,7 @@ function Side({
 }): ReactNode {
     const { t, language } = useTranslation();
     const run = useQuery({
-        queryKey: ['reporting-run', runId],
+        queryKey: reportRunKey(runId),
         queryFn: () => api.reportRun(runId),
         meta: { quiet: true },
     });
@@ -455,7 +457,7 @@ function FigureTable({
             source={localSource<RunComparisonRowView>({
                 key: `comparison-${id}`,
                 rows,
-                revision: `${rows.length}:${rows[0] === undefined ? '' : keyOfRow(rows[0])}`,
+                revision: `${id}:${rows.length}`,
                 searchOf: (row) =>
                     `${nameOf(row.group_key)} ${row.family} ${row.measure} ${row.currency}`,
             })}

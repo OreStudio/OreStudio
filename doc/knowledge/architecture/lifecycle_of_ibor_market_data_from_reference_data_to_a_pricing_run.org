@@ -276,6 +276,15 @@ entry whose index convention ORE cannot read breaks it as surely as a missing
 one: the =INR-MIBOR= convention, for example, names a calendar ORE does not
 know, which is why no Acme party forwards that published curve.
 
+The run assembly checks the invariant before it ships a package
+(=configuration_gaps= in =ores.ore=). The default configuration is closed when
+each cap surface keyed by an index finds that index's forwarding entry, and each
+curve an index forwarding, yield curve or discounting entry targets is a yield
+curve of the curve configuration. Each gap is logged with the object and what
+the configuration lacks for it. The check reads the configuration alone, so it
+reports a gap whatever trades the run holds and whatever analytic it runs,
+where ORE reports it only in a run that builds the object.
+
 A further error, =px != 0= raised inside ORE in 24 of the 52 runs, has no
 established cause and may or may not belong to this lifecycle.
 

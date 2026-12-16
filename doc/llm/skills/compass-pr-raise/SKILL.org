@@ -37,33 +37,37 @@ lifecycle is ordered this way.
 
 * How to use this skill
 
-1. *MANDATORY — run the local check gate, and do not skip it even under
-   time pressure*. GitHub runs no check on a pull request, so this step is
-   the only gate between the branch and main.
+1. *MANDATORY — run the checks the change needs, and do not skip them even
+   under time pressure*. GitHub runs no check on a pull request, so this
+   step is the only gate between the branch and main.
 
-   Run the local check gate:
+   Build the changed targets and run their test suites. Then run only the
+   gate checks that match the diff, each named with =--only=:
 
    #+begin_src sh :results verbatim
-   ./compass.sh check
+   ./compass.sh check --only lint --only format --only site-page
    #+end_src
 
-   It classifies the branch diff against the decision tree in
-   =build/scripts/local_checks.py=, runs the checks that class needs, and
-   writes =build/output/local_checks/report.md=. Read the report: it names
-   every failure, the command that reproduces it, the command that fixes
-   it, and the tail of the failing check's log. =--plan= prints the classes
-   and the checks without running them.
+   =--plan= prints the classes the diff falls into and the checks the full
+   gate would run, which is the list to choose from. Pick the checks the
+   change can break: format, cmake-sources, lint and site-page for C++ and
+   docs; =db= for populate SQL; component-drift for a model change;
+   er-diagram and tangle-shell for an entity change; web for ores.web. Do
+   not run the bare =./compass.sh check=: it runs every suite and takes
+   twenty to fifty minutes. See
+   [[id:B43EFFA5-F768-4B6D-ADC8-8A2A0DD37A18][Run only the checks a change needs, not the full gate]].
 
-   A documentation-only change builds the changed pages and runs the doc
-   corpus checks; it never reaches the compiler. A change to the compiled
-   tree builds and runs the suites. The classes, their paths and the whole
-   catalogue are in
+   Each run writes =build/output/local_checks/report.md=. Read it: it names
+   every failure, the command that reproduces it, the command that fixes
+   it, and the tail of the failing check's log. The classes, their paths
+   and the whole catalogue are in
    [[id:BC85C0DF-99BE-4079-A649-88A236AE0ACF][CI workflows and local checks]].
 
-   Do not raise the PR until the report is green. Note the classes and the
-   result (e.g. "doc-only; site page and doc corpus clean", or "code; build
-   clean (<preset>); ctest 142/142 passed") — they go into the PR body's
-   Testing section in step 4 (=--testing-evidence=).
+   Do not raise the PR until every check you ran is green. Note the checks
+   and the result (e.g. "doc-only; lint and site-page clean", or "code;
+   build clean (<preset>); ctest ores.ore 2/2 passed; format, lint clean")
+   — they go into the PR body's Testing section in step 4
+   (=--testing-evidence=).
 
 2. *Run the local code review before raising the PR*. The automatic
    GitHub review (=claude-code-review.yml=) was retired with the

@@ -85,7 +85,8 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), error) << "resolve_app_version failed: " << e.what();
         resp.success = false;
-        resp.message = e.what();
+        resp.message =
+            "The compute service could not resolve the app version; its log holds the cause.";
     }
 
     reply(nats_, msg, resp);

@@ -179,3 +179,20 @@ TEST_CASE("a tenant's default outranks the platform's, and one of another app is
     REQUIRE_FALSE(foreign.has_value());
     CHECK(foreign.error().find("is not a version of ORE") != std::string::npos);
 }
+
+TEST_CASE("a pin may name a version of an app other than ORE",
+          "[service][app_version_resolution]") {
+    database_helper h;
+    auto gen_ctx = ores::testing::make_generation_context(h);
+    auto intraday = ores::compute::generators::generate_synthetic_app(gen_ctx);
+    intraday.change_reason_code = "system.test";
+    ores::compute::repository::app_repository{}.write(h.context(), intraday);
+    const auto pinned = written_version(h, intraday.id, "1.0-intraday");
+
+    const auto resolved = resolve_app_version(h.context(), pinned.id, std::nullopt);
+
+    REQUIRE(resolved.has_value());
+    CHECK(resolved->source == app_version_source::run_pin);
+    CHECK(resolved->version.app_id == intraday.id);
+    CHECK(resolved->version.app_id != default_app_id(h));
+}

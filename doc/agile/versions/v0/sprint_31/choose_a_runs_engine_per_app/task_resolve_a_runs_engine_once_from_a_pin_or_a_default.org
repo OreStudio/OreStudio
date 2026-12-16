@@ -130,6 +130,13 @@ via its "Verifies task" field.
 | 6 | Review: each trigger now enters the tenant at IAM before it resolves | =report_instance_trigger_handler.hpp= | Decline | One request per run, the same price the scheduling service pays per job. A cached tenant session is its own concern. |
 | 7 | Review: the HTTP trigger route cannot state a run pin | =run_routes.cpp= | Decline | No caller needs it yet; the composite story's candidate leg pins through its definition. |
 | 8 | Local check: xml benchmark, codegen translation catalogue, pgTAP synthetic fixture, synthetic service core dump, answer shapes in bootstrap mode, ctest over two hours | various | Decline | None touches this branch's files; each fails on main's tree or on this host's state. |
+| 9 | PR #5689: a malformed =app_version_id= in submit may throw outside the catch | =report_submit_handler.cpp= | Decline | The parse sits inside the try block, whose catch fails the workflow. |
+| 10 | PR #5689: pins skip the check that the version belongs to ORE | =app_version_resolution.cpp= | Accept | Deliberate: a pin chooses its app (Decision 6). A comment states it, and a test pins a version of another app. |
+| 11 | PR #5689: for the system tenant only the tenant default is filled | =app_version_resolution.cpp= | Accept | A comment states that the system tenant's own row is the platform default. |
+| 12 | PR #5689: in-flight runs carry no =app_version_id= and fail at submit | =report_submit_handler.cpp= | Decline | The refusal tells the user to run again; the Result asks the release notes to say so. |
+| 13 | PR #5689: the handler's exception text reaches the user | =app_version_resolution_handler.cpp= | Accept | The catch logs the cause and answers a generic message. The =X-Error= header carries only an error code. |
+| 14 | PR #5689: the synchronous request may stall the trigger | =run_engine.cpp= | Decline | =authenticated_request= takes the bounded =default_request_timeout=. |
+| 15 | PR #5689: confirm the unrelated failures, pgTAP above all, fail on main | various | Decline | The pgTAP failure is =synthetic_feeds_publish_test= (null =xccy_basis=); no compute or reporting test fails. |
 
 * Result
 
@@ -143,3 +150,5 @@ and a pre-taken cut taken under another engine (=cut_engine_mismatch=). The
 report instance records the =app_version_id= it ran on, and the submit
 handler no longer picks the newest version. Suites: compute.core 87,
 reporting.core 308, compute.api 395, scheduler.core 39, all pass.
+Release notes: a run admitted before this change carries no app version and
+is refused at submit; run it again.

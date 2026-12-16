@@ -65,6 +65,7 @@ app_version_candidates defaults_of(const ores::database::context& ctx,
                                    const boost::uuids::uuid& app_id) {
     app_version_candidates out;
     repository::app_default_repository defaults;
+    // For the system tenant its own row is the platform default, read here as the tenant's.
     for (const auto& row : defaults.read_latest_by_app_id(ctx, boost::uuids::to_string(app_id))) {
         if (row.tenant_id == ctx.tenant_id())
             out.tenant_default = row.app_version_id;
@@ -109,6 +110,7 @@ resolve_app_version(const ores::database::context& ctx,
                                            to_code(choice->source),
                                            boost::uuids::to_string(choice->app_version_id)));
 
+    // A pin chooses its app as well as its version, so only a default must be a version of ORE.
     if (default_app && read.front().app_id != *default_app)
         return std::unexpected(std::format("The {} names app version {}, which is not a version "
                                            "of {}.",

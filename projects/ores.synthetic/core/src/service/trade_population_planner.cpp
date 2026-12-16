@@ -1930,6 +1930,10 @@ constexpr std::string_view fx_types[] = {"FxForward",
                                          "FxAsianOption"};
 constexpr std::size_t fx_type_count = sizeof(fx_types) / sizeof(fx_types[0]);
 
+/// The payoff limit of a pairwise variance swap, as a factor of its two notionals: the value
+/// of the ORE guide's example trade.
+constexpr double pairwise_payoff_limit = 5.0;
+
 /// The products on two pairs in one quote currency, which they pay in.
 bool needs_second_pair(std::string_view type) {
     return type == "FxBasketOption" || type == "FxRainbowOption" ||
@@ -1952,7 +1956,8 @@ bool needs_volatility(std::string_view type) {
 }
 
 /// Whether the party's market builds a volatility surface for a pair. A party that states no
-/// surface constrains nothing.
+/// surface constrains nothing. A surface config names its spot in the orientation the tenant
+/// quotes the pair, so the lookup takes the pair as it stands and never its inverse.
 bool has_volatility_surface(const domain::trade_generation_scope& scope,
                             const domain::currency_pair_reference& pair) {
     return scope.fx_volatility_pairs.empty() ||
@@ -2220,8 +2225,7 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                                                         .notional = money(notional / 200.0)},
                           .basket_notional = money(notional / 100.0),
                           .basket_strike = strike,
-                          // The payoff limit of the ORE guide's example trade.
-                          .payoff_limit = level(5.0),
+                          .payoff_limit = level(pairwise_payoff_limit),
                           .pay_currency = pair.quote,
                           .start = start,
                           .end = end,
@@ -2252,7 +2256,8 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
          */
         if (scope.floating_index_codes.empty())
             throw trade_population_error(
-                "An FxWorstOfBasketSwap floats on an index, and the tenant holds none.");
+                "An FxWorstOfBasketSwap floats on an index, and the party receives fixings for "
+                "none of the indices the tenant holds.");
         std::string floating_index = scope.floating_index_codes.front();
         for (const auto& code : scope.floating_index_codes)
             if (code.starts_with(pair.quote + "-")) {
@@ -3420,8 +3425,7 @@ build_equity_trade(const domain::trade_generation_scope& scope,
                                                .notional = money(notional / 200.0)},
                  .basket_notional = money(notional / 100.0),
                  .basket_strike = strike,
-                 // The payoff limit of the ORE guide's example trade.
-                 .payoff_limit = money(5.0),
+                 .payoff_limit = money(pairwise_payoff_limit),
                  .pay_currency = pay,
                  .start = start,
                  .end = end,

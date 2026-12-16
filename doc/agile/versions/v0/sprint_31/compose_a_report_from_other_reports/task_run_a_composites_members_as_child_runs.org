@@ -65,6 +65,8 @@ task and name that file in the Command column.
 
 * Notes
 
+- The member guard checks a member when it is written. A definition whose report type changes afterwards, so that it becomes a comparison or its composite's type loses a role, leaves member rows the guard would now refuse; the resolve step reads the types again and fails the run naming the member (from the review of PR #5709).
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

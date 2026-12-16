@@ -30,7 +30,8 @@
  * and a mode or maximum age that do not agree.
  *
  * The retire guard refuses to close the last current version of a definition
- * that a current composite names as a member. Closing a version is also how a
+ * that a current composite names as a member. A composite that is itself
+ * retired names nothing, so its member rows do not hold their members. Closing a version is also how a
  * new version is written, so the guard cannot decide when the row is closed. It
  * is a deferred constraint trigger, and it decides at commit, when a new version
  * either exists or does not.
@@ -99,7 +100,8 @@ begin
             coalesce(v_composite.report_type, 'unknown')
             using errcode = '23514';
     end if;
-    if not (NEW.member_role = any (string_to_array(v_composite.member_roles, ','))) then
+    if not (NEW.member_role = any (
+            select trim(r) from unnest(string_to_array(v_composite.member_roles, ',')) r)) then
         raise exception 'The report % is of type %, whose roles are %; it has no role %.',
             v_composite.definition_name, v_composite.report_type,
             v_composite.member_roles, NEW.member_role
@@ -110,6 +112,10 @@ begin
             v_member.definition_name, v_member.report_type, v_composite.definition_name
             using errcode = '23514';
     end if;
+
+    -- Two writes that each add half of a cycle would each walk a graph without
+    -- the other's edge, so the walk holds the tenant's member graph until commit.
+    perform pg_advisory_xact_lock(hashtext('ores_reporting_report_members'), hashtext(NEW.tenant_id::text));
 
     -- Walk the members of the new member, and theirs, looking for the
     -- composite. A path back to it would make a run start itself.
@@ -145,6 +151,9 @@ begin
 end;
 $$ language plpgsql;
 
+-- Row triggers of one event fire in name order, and this one must follow the
+-- generated insert trigger, which checks both definitions exist and closes the
+-- row a new version replaces, so the walk never sees the edge being replaced.
 create or replace trigger ores_reporting_report_members_validate_trg
 before insert on "ores_reporting_report_members_tbl"
 for each row execute function ores_reporting_validate_report_member_fn();
@@ -164,10 +173,10 @@ begin
         return null;
     end if;
 
-    select string_agg(coalesce(c.name, m.composite_definition_id::text), ', ' order by c.name)
+    select string_agg(c.name, ', ' order by c.name)
       into v_composites
       from ores_reporting_report_members_tbl m
-      left join ores_reporting_report_definitions_tbl c
+      join ores_reporting_report_definitions_tbl c
         on c.tenant_id = m.tenant_id
        and c.id = m.composite_definition_id
        and c.valid_to = ores_utility_infinity_timestamp_fn()

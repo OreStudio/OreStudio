@@ -26,7 +26,7 @@
 
 begin;
 
-select plan(15);
+select plan(17);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 select set_config('app.visible_party_ids',
@@ -123,6 +123,17 @@ select lives_ok($$
     where tenant_id = ores_utility_system_tenant_id_fn()
       and id = '00000000-0000-0000-0000-0000000cb003'::uuid $$,
     'a definition no composite names is retired');
+
+select lives_ok($$
+    delete from ores_reporting_report_definitions_tbl
+    where tenant_id = ores_utility_system_tenant_id_fn()
+      and id = '00000000-0000-0000-0000-0000000cb005'::uuid $$,
+    'a composite is retired while it names members');
+select lives_ok($$
+    delete from ores_reporting_report_definitions_tbl
+    where tenant_id = ores_utility_system_tenant_id_fn()
+      and id = '00000000-0000-0000-0000-0000000cb006'::uuid $$,
+    'a retired composite does not hold its members');
 
 select has_column('ores_reporting_report_instances_tbl', 'parent_instance_id',
     'a report instance names its parent composite run');

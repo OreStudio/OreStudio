@@ -26,11 +26,11 @@ Replace the two implicit engine choices with one explicit resolution. Today =rep
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
-| Now          | Implementation written; building and testing. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the suites, then raise the PR.     |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -132,3 +132,14 @@ via its "Verifies task" field.
 | 8 | Local check: xml benchmark, codegen translation catalogue, pgTAP synthetic fixture, synthetic service core dump, answer shapes in bootstrap mode, ctest over two hours | various | Decline | None touches this branch's files; each fails on main's tree or on this host's state. |
 
 * Result
+
+A run now resolves its engine once, before admission, in the order run pin,
+definition pin, tenant default, platform default. The new compute operation
+=compute.v1.ops.resolve_app_version= answers with the app version and its
+source. The compute =app_default= entity holds the tenant and platform
+defaults, and the seed sets the platform default to ORE 1.8.17.0. The
+trigger refuses a run whose engine does not resolve (=engine_not_resolved=)
+and a pre-taken cut taken under another engine (=cut_engine_mismatch=). The
+report instance records the =app_version_id= it ran on, and the submit
+handler no longer picks the newest version. Suites: compute.core 87,
+reporting.core 308, compute.api 395, scheduler.core 39, all pass.

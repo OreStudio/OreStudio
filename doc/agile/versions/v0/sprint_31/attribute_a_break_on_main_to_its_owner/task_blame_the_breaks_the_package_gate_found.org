@@ -8,7 +8,7 @@
 #+filetags: :blame:agile:attribute_a_break_on_main_to_its_owner:sprint_31:v0:
 #+owner: marco
 #+branch: doc/blame-the-breaks-the-package-gate-found
-#+pr:
+#+pr: 5710
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5710][#5710]] | [agile] Blame the breaks the package gate found on main |
 
 * Review
 

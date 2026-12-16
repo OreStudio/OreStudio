@@ -31,8 +31,6 @@
 
 namespace ores::ore::domain {
 
-namespace xg = xml::generated::conventions;
-
 namespace conventions_family {
 
 /// Every family that is a document element of its own.
@@ -104,7 +102,7 @@ static_assert(codecs_cover_the_registry(),
 
 conventions_package split_conventions(const conventions& v) {
     conventions_package p;
-    const xml::record_reader root(*xg::conventions_document().root, &v);
+    const xml::record_reader root(*xml::generated::conventions::conventions_document().root, &v);
 
     for (const auto& codec : conventions_family::family_codecs)
         codec.pack(root, p.bundle);
@@ -118,7 +116,7 @@ conventions join_conventions(const conventions_package& p) {
     using conventions_family::family_codec;
 
     conventions r;
-    xml::record_writer root(*xg::conventions_document().root, &r);
+    xml::record_writer root(*xml::generated::conventions::conventions_document().root, &r);
 
     using conventions_family::joined_kinds;
     // The central convention family is shared by every joined kind, so its rows

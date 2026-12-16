@@ -47,6 +47,13 @@ UNREAD with the reason ORE reads none. The script fails on a calendar in
 neither, on an entry of either that names no platform calendar, and on an entry
 of UNREAD that has gained a name.
 
+The header also holds the other direction, which reading an ORE document needs: every name
+the calendar names data resolves to exactly one platform calendar, self-names and amended
+calendars included, since ORE reads them all.
+
+NullCalendar, the calendar that never closes, is a platform code with no row in the calendar
+seed: the platform reserves it, and the business-day request answers it by its code.
+
 Run with no argument to write the header, and with --check to fail when the
 committed header is not what the data gives.
 """
@@ -80,6 +87,8 @@ UNREAD = {
     "Slovakia": "ORE's calendar parser constructs no Slovak calendar.",
     "US.FOMC": "ORE's calendar parser constructs no FOMC calendar.",
 }
+
+RESERVED = ("NullCalendar",)
 
 SEEDED_CODE = re.compile(r"\(v_dataset_id, v_tenant_id, '([^']+)'")
 SEEDED_CURRENCY = re.compile(r"\('([A-Z]{3})', '")
@@ -142,6 +151,21 @@ def parser_names(entries):
     return names
 
 
+def platform_codes(entries, codes):
+    """Each name that resolves to exactly one platform calendar, with that calendar's code."""
+    found = {}
+    for entry in entries:
+        name, expression = entry["name"], entry.get("expression")
+        if name and expression in codes:
+            found[name] = expression
+    return sorted(found.items())
+
+
+def platform_calendar_codes():
+    """The platform's calendar codes: the seed's, and the codes the platform reserves."""
+    return sorted(set(seeded(CALENDAR_SEED, SEEDED_CODE, "calendar code")) | set(RESERVED))
+
+
 def choose(code, candidates, currencies):
     """The one name the rule picks for a calendar, or raise naming the tie."""
     for kind, holds in KINDS:
@@ -189,7 +213,7 @@ def literal(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def header(rows, unread=UNREAD):
+def header(rows, imports, unread=UNREAD):
     lines = [LICENCE, "#ifndef ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n"
              "#define ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n",
              "#include <array>", "#include <string_view>", "",
@@ -219,6 +243,18 @@ def header(rows, unread=UNREAD):
         if reason:
             lines.append(f"    // Takes another calendar's name. {reason}")
         lines.append(f"    {{{literal(code)}, {literal(name)}}},")
+    lines += ["}};", "",
+              "/**",
+              " * @brief Every name ORE reads for one platform calendar, in name order, with that",
+              " * calendar's code.",
+              " *",
+              " * Generated with the table above. A name that resolves to a joint calendar, or to no",
+              " * calendar the platform defines, is absent.",
+              " */",
+              f"inline constexpr std::array<ore_calendar_name_entry, {len(imports)}> "
+              "platform_calendar_names{{"]
+    for name, code in imports:
+        lines.append(f"    {{{literal(code)}, {literal(name)}}},")
     lines += ["}};", "", "}", "", "#endif"]
     text = "\n".join(lines) + "\n"
     # The header is formatted as every other source is, so the format check passes it.
@@ -236,13 +272,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    entries = json.loads(RESOLUTIONS.read_text())["names"]
+    codes = platform_calendar_codes()
     try:
-        rows = table(seeded(CALENDAR_SEED, SEEDED_CODE, "calendar code"),
-                     set(seeded(CURRENCY_SEED, SEEDED_CURRENCY, "currency code")),
-                     parser_names(json.loads(RESOLUTIONS.read_text())["names"]))
+        rows = table(codes, set(seeded(CURRENCY_SEED, SEEDED_CURRENCY, "currency code")),
+                     parser_names(entries))
     except RuleError as error:
         sys.exit(str(error))
-    text = header(rows)
+    text = header(rows, platform_codes(entries, set(codes)))
     if args.check:
         if not HEADER.exists() or HEADER.read_text() != text:
             sys.exit(f"not what the calendar names give; run the script: "

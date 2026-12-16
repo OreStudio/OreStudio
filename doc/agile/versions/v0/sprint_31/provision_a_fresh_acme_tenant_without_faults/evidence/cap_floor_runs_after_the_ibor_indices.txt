@@ -1,0 +1,20 @@
+                      name                       |   state   | started  | completed | errors 
+-------------------------------------------------+-----------+----------+-----------+--------
+ Spot Ladder 2026-12-16T21:28:51.450184          | completed | 21:28:51 | 21:31:44  |      0
+ Spot Ladder 2026-12-16T21:29:00.576129          | completed | 21:29:01 | 21:35:43  |      0
+ Spot Ladder 2026-12-16T21:29:00.792009          | completed | 21:29:01 | 21:35:45  |      0
+ Trades Since Last In 2026-12-16T21:29:01.066690 | completed | 21:29:01 | 21:35:45  |      0
+ Trades Since Last In 2026-12-16T21:29:01.315983 | completed | 21:29:01 | 21:35:45  |      0
+ Trades Since Last In 2026-12-16T21:29:01.511936 | completed | 21:29:02 | 21:35:45  |      0
+(6 rows)
+
+ runs_failing_market_build 
+---------------------------
+                         0
+(1 row)
+
+ runs_missing_an_ibor_object 
+-----------------------------
+                           0
+(1 row)
+

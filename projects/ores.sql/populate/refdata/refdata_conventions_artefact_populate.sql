@@ -4292,11 +4292,11 @@ begin
             (v_dataset_id, v_tenant_id, 'INR-MIBOROIS', 1, 'National Stock Exchange of India', 'ACT/365.FIXED', '0', 'oresmd://ir/INR?type=fixing&index=ibor&name=MIBOROIS'),
             (v_dataset_id, v_tenant_id, 'JPY-TONA', 1, 'Japan', 'ACT/365.FIXED', '0', 'oresmd://ir/JPY?type=fixing&index=ibor&name=TONA'),
             (v_dataset_id, v_tenant_id, 'JPY-TONAR', 1, 'Japan', 'ACT/365.FIXED', '0', 'oresmd://ir/JPY?type=fixing&index=ibor&name=TONA'),
-            (v_dataset_id, v_tenant_id, 'KRW-KOFR', 1, 'SouthKorea.Settlement', 'ACT/365.FIXED', '0', 'oresmd://ir/KRW?type=fixing&index=ibor&name=KOFR'),
+            (v_dataset_id, v_tenant_id, 'KRW-KOFR', 1, 'KRW', 'ACT/365.FIXED', '0', 'oresmd://ir/KRW?type=fixing&index=ibor&name=KOFR'),
             (v_dataset_id, v_tenant_id, 'MXN-FTIIE', 1, 'MXN', 'ACT/360', '0', 'oresmd://ir/MXN?type=fixing&index=ibor&name=FTIIE'),
             (v_dataset_id, v_tenant_id, 'MXN-TIIE', 1, 'MXN', 'ACT/360', '0', 'oresmd://ir/MXN?type=fixing&index=ibor&name=TIIE'),
             (v_dataset_id, v_tenant_id, 'NOK-NOWA', 1, 'Norway', 'ACT/ACT.ISMA', '0', 'oresmd://ir/NOK?type=fixing&index=ibor&name=NOWA'),
-            (v_dataset_id, v_tenant_id, 'NZD-NZONIA', 1, 'NewZealand', 'ACT/365.FIXED', '0', 'oresmd://ir/NZD?type=fixing&index=ibor&name=NZONIA'),
+            (v_dataset_id, v_tenant_id, 'NZD-NZONIA', 1, 'NZD', 'ACT/365.FIXED', '0', 'oresmd://ir/NZD?type=fixing&index=ibor&name=NZONIA'),
             (v_dataset_id, v_tenant_id, 'NZD-OCR', 1, 'New Zealand', 'ACT/365.FIXED', '0', 'oresmd://ir/NZD?type=fixing&index=ibor&name=OCR'),
             (v_dataset_id, v_tenant_id, 'PLN-POLONIA', 1, 'PL', 'ACT/365.FIXED', '1', 'oresmd://ir/PLN?type=fixing&index=ibor&name=POLONIA'),
             (v_dataset_id, v_tenant_id, 'PLN-WIBORON', 1, 'PLN', 'ACT/365.FIXED', '0', 'oresmd://ir/PLN?type=fixing&index=ibor&name=WIBORON'),
@@ -4316,7 +4316,7 @@ begin
             (v_dataset_id, v_tenant_id, 'USD-Prime', 1, 'Federal Reserve Bankwire System', 'ACT/360', '0', 'oresmd://ir/USD?type=fixing&index=ibor&name=Prime'),
             (v_dataset_id, v_tenant_id, 'USD-SOFR', 1, 'SOFR fixing calendar', 'ACT/360', '0', 'oresmd://ir/USD?type=fixing&index=ibor&name=SOFR'),
             (v_dataset_id, v_tenant_id, 'ZAR-SABOR', 1, 'ZA', 'ACT/360', '0', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=SABOR'),
-            (v_dataset_id, v_tenant_id, 'ZAR-ZARONIA', 1, 'SouthAfrica', 'ACT/365.FIXED', '0', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=ZARONIA');
+            (v_dataset_id, v_tenant_id, 'ZAR-ZARONIA', 1, 'ZAR', 'ACT/365.FIXED', '0', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=ZARONIA');
     end if;
 
     -- Swap: 284 rows

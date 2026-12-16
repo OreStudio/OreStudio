@@ -1,0 +1,39 @@
+:PROPERTIES:
+:ID: 4E3C3ABD-1AAE-4B23-B32A-BFB8530FC761
+:END:
+#+title: A long provision leaves reports unscheduled when its token expires
+#+description: On 2026-12-16 the Acme provision's schedule_reports step was refused one run grant with token_expired and scheduled almost nothing: no Headline Position job existed for any party, so no Headline round ran. The step reports completed_with_warnings, which hides that the reports a demo depends on never run.
+#+type: capture
+#+level: cross
+#+filetags: :provisioning:reporting:scheduler:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make the provision's schedule_reports step schedule every report definition even when a
+session token expires during a long provision: refresh the token, or retry the refused grant,
+and fail the step when a definition stays unscheduled rather than completing with a warning.
+
+* Why
+
+The Acme provision of 2026-12-16 00:20 ran for about half an hour. Its schedule_reports step
+logged one refusal: "IAM refused the run grant for reporting.report_definition/f57462ce...:
+token_expired", for the Bump and Reprice Theta Ladder of Acme Corporation Plc. Afterwards the
+scheduler held jobs for only two of the group's report definitions; no Headline Position
+definition of any party had a job, although the catalogue states every ten minutes for it. So no
+Headline round ran, and a person who reads only the step's state, completed_with_warnings, would
+not know that the reports a demonstration depends on never run.
+
+The provisions of 2026-12-15 22:09 and 23:35 scheduled every report, so the failure depends on
+how long the steps before it take.
+
+* References
+
+- The provision output of 2026-12-16 00:20, schedule_reports step.
+
+* See also
+
+- [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]]

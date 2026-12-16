@@ -100,9 +100,11 @@ static_assert(codecs_cover_the_registry(),
 
 }
 
-conventions_package split_conventions(const conventions& v) {
+conventions_package split_conventions(const conventions& v, const calendar_names& calendars) {
     conventions_package p;
-    const xml::record_reader root(*xml::generated::conventions::conventions_document().root, &v);
+    const auto root =
+        xml::record_reader(*xml::generated::conventions::conventions_document().root, &v)
+            .with_calendars(calendars);
 
     for (const auto& codec : conventions_family::family_codecs)
         codec.pack(root, p.bundle);
@@ -112,11 +114,12 @@ conventions_package split_conventions(const conventions& v) {
     return p;
 }
 
-conventions join_conventions(const conventions_package& p) {
+conventions join_conventions(const conventions_package& p, const calendar_names& calendars) {
     using conventions_family::family_codec;
 
     conventions r;
-    xml::record_writer root(*xml::generated::conventions::conventions_document().root, &r);
+    auto root = xml::record_writer(*xml::generated::conventions::conventions_document().root, &r)
+                    .with_calendars(calendars);
 
     using conventions_family::joined_kinds;
     // The central convention family is shared by every joined kind, so its rows

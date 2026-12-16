@@ -17,6 +17,7 @@
  *
  */
 
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/roundtrip_harness.hpp"
@@ -91,9 +92,18 @@ TEST_CASE("roundtrip_harness_walks_only_the_kind_it_is_given",
         "conventions",
         &conventions_mapper::read,
         &conventions_mapper::write,
-        &ores::ore::domain::split_conventions,
-        &ores::ore::domain::join_conventions,
-        ores::ore::domain::conventions_difference);
+        [](const auto& v) {
+            return ores::ore::domain::split_conventions(v,
+                                                        ores::ore::tests::fixture_calendar_names());
+        },
+        [](const auto& p) {
+            return ores::ore::domain::join_conventions(p,
+                                                       ores::ore::tests::fixture_calendar_names());
+        },
+        [](const auto& a, const auto& b, const std::string& path) {
+            return ores::ore::domain::conventions_difference(
+                a, b, path, ores::ore::tests::fixture_calendar_names());
+        });
 
     const auto walk = ores::ore::xml::walk_kind(kind, xml_roundtrip_harness_corpus_root());
 
@@ -110,7 +120,10 @@ TEST_CASE("roundtrip_harness_reports_a_mapper_that_loses_the_document",
         &conventions_mapper::write,
         lose_everything,
         rebuild_nothing,
-        ores::ore::domain::conventions_difference);
+        [](const auto& a, const auto& b, const std::string& path) {
+            return ores::ore::domain::conventions_difference(
+                a, b, path, ores::ore::tests::fixture_calendar_names());
+        });
 
     const auto walk = ores::ore::xml::walk_kind(kind, xml_roundtrip_harness_corpus_root());
 
@@ -126,9 +139,18 @@ TEST_CASE("roundtrip_harness_finds_no_files_for_a_kind_the_corpus_does_not_hold"
         "baselTrafficLight",
         &conventions_mapper::read,
         &conventions_mapper::write,
-        &ores::ore::domain::split_conventions,
-        &ores::ore::domain::join_conventions,
-        ores::ore::domain::conventions_difference);
+        [](const auto& v) {
+            return ores::ore::domain::split_conventions(v,
+                                                        ores::ore::tests::fixture_calendar_names());
+        },
+        [](const auto& p) {
+            return ores::ore::domain::join_conventions(p,
+                                                       ores::ore::tests::fixture_calendar_names());
+        },
+        [](const auto& a, const auto& b, const std::string& path) {
+            return ores::ore::domain::conventions_difference(
+                a, b, path, ores::ore::tests::fixture_calendar_names());
+        });
 
     const auto walk = ores::ore::xml::walk_kind(kind, xml_roundtrip_harness_corpus_root());
 

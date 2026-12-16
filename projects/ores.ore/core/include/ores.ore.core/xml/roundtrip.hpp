@@ -19,6 +19,7 @@
 #ifndef ORES_ORE_CORE_XML_ROUNDTRIP_HPP
 #define ORES_ORE_CORE_XML_ROUNDTRIP_HPP
 
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/export.hpp"
 #include "ores.ore.core/xml/document_kind.hpp"
 #include <filesystem>
@@ -73,10 +74,12 @@ struct roundtrip_summary {
  *
  * @param input_dir Directory to walk recursively
  * @param output_dir Directory to mirror the outputs under
+ * @param calendars The calendar name map the conventions are read and written through
  * @return The walk's counts, timings and failures
  */
 ORES_ORE_CORE_EXPORT roundtrip_summary roundtrip(const std::filesystem::path& input_dir,
-                                                 const std::filesystem::path& output_dir);
+                                                 const std::filesystem::path& output_dir,
+                                                 const domain::calendar_names& calendars);
 
 /**
  * @brief What one portfolio's round trip wrote.

@@ -28,6 +28,10 @@
 #include <string_view>
 #include <vector>
 
+namespace ores::ore::domain {
+class calendar_names;
+}
+
 namespace ores::ore::xml {
 
 /**
@@ -49,6 +53,24 @@ public:
      * record whose type keeps its alternatives there. Null for any other.
      */
     record_reader(const record_type& type, const void* record, const void* columns = nullptr);
+
+    /**
+     * @brief This reader, carrying the calendar names its document is read with.
+     *
+     * Every child reader inherits them, so a projection translates a calendar
+     * through the names its caller loaded rather than through a table of its
+     * own. The reader holds a pointer, so the names outlive it.
+     */
+    auto with_calendars(const domain::calendar_names& names) const -> record_reader;
+
+    /**
+     * @brief The calendar names the document is read with.
+     *
+     * @throws std::runtime_error when the document was read with none, naming
+     * the element, so an import that loaded no names refuses rather than storing
+     * an ORE name.
+     */
+    auto calendars() const -> const domain::calendar_names&;
 
     auto type() const -> const record_type&;
 
@@ -143,9 +165,13 @@ public:
     auto residuals() const -> std::vector<residual_element>;
 
 private:
+    auto descend(const record_type& type, const void* record, const void* columns = nullptr) const
+        -> record_reader;
+
     const record_type* type_;
     const void* record_;
     const void* columns_;
+    const domain::calendar_names* calendars_ = nullptr;
 };
 
 /**
@@ -168,6 +194,23 @@ public:
      * record whose type keeps its alternatives there. Null for any other.
      */
     record_writer(const record_type& type, void* record, void* columns = nullptr);
+
+    /**
+     * @brief This writer, carrying the calendar names its document is written with.
+     *
+     * Every child writer inherits them. The writer holds a pointer, so the names
+     * outlive it.
+     */
+    auto with_calendars(const domain::calendar_names& names) const -> record_writer;
+
+    /**
+     * @brief The calendar names the document is written with.
+     *
+     * @throws std::runtime_error when the document is written with none, naming
+     * the element, so an export that loaded no names refuses rather than writing
+     * a platform code ORE cannot read.
+     */
+    auto calendars() const -> const domain::calendar_names&;
 
     auto type() const -> const record_type&;
 
@@ -259,10 +302,13 @@ public:
 private:
     const field& field_of(std::string_view name) const;
     void* slot_of(const field& f) const;
+    auto descend(const record_type& type, void* record, void* columns = nullptr) const
+        -> record_writer;
 
     const record_type* type_;
     void* record_;
     void* columns_;
+    const domain::calendar_names* calendars_ = nullptr;
 };
 
 }

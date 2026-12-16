@@ -234,9 +234,10 @@ std::string exporter::export_calendar_adjustments(
     return out;
 }
 
-std::string exporter::export_conventions(const domain::conventions_package& package) {
+std::string exporter::export_conventions(const domain::conventions_package& package,
+                                         const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Exporting conventions.";
-    return domain::conventions_mapper::write(domain::join_conventions(package));
+    return domain::conventions_mapper::write(domain::join_conventions(package, calendars));
 }
 
 std::string

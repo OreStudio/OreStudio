@@ -138,7 +138,8 @@ std::map<std::string, std::string> tenor_basis_swap_facts(const conventions_pack
 
 std::string conventions_difference(const conventions& original,
                                    const conventions& exported,
-                                   const std::string& path) {
+                                   const std::string& path,
+                                   const calendar_names& calendars) {
     // Nothing the document carries may be missing from the export, and the
     // export may not invent an element the document did not have. This is what
     // catches a category the mapper reads and does not model: the mapper is
@@ -163,8 +164,8 @@ std::string conventions_difference(const conventions& original,
     // that normalisation is deliberate and carries the same information, so
     // comparing the mapped values tolerates it. A value the mapper got wrong
     // survives neither direction, so this catches it.
-    const auto mapped_document = split_conventions(original);
-    const auto mapped_export = split_conventions(exported);
+    const auto mapped_document = split_conventions(original, calendars);
+    const auto mapped_export = split_conventions(exported, calendars);
     if (without_joined_kinds(mapped_document) != without_joined_kinds(mapped_export))
         return path + ": the export reads back as different conventions";
 

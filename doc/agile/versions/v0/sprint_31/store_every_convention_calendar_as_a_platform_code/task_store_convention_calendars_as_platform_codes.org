@@ -142,7 +142,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Joint calendar member order is not kept on export | conventions_family_cross_currency_basis.cpp | Accepted (doc) | The sort is deliberate: member rows carry no position and a join is a union. The knowledge page now states the canonical order, the collapse of two ORE names to one member, and why the digests depend on it. Swap and IBOR sort the same way. |
+| 2 | calendar_expression and calendar_members treat empty members unevenly | calendar_fields.cpp | Accepted (test) | An empty member never reaches them: to_platform refuses it on import, so the convention is left out. A new test proves the refusal for US,,UK, ,US, US, and whitespace. |
+| 3 | Whitespace-only text is refused, not read as empty | calendar_fields.cpp | Declined | ORE's parser builds no calendar from it either; refusing names the convention in the log, which is the wanted signal. Covered by the test of row 2. |
+| 4 | FX export writes twice | conventions_fx_projection.cpp | Declined | Correct and commented; the conventions file holds a few hundred FX conventions, so the cost is small next to a second translation path. |
+| 5 | No debug log when two ORE names collapse to one member | conventions_family_cross_currency_basis.cpp | Declined | The collapse is now stated in the knowledge page; a log line on every import of such a convention adds noise without a check to read it. |
+| 6 | Merged-tree build and checks were pending | PR body | Accepted | Results posted on the PR. |
 
 * Result
 

@@ -211,7 +211,14 @@ rows, one per calendar, in =ores_refdata_swap_convention_fixed_calendars_tbl=,
 cross-currency member names its convention's central row by id, as the
 convention's other parts do. The mapper splits the
 element into members on import, and on export joins the members in code order
-before translating the joint calendar back.
+before translating the joint calendar back. The member rows carry no position,
+so the order a document stated is not kept: =US,UK= returns as =UK,US=. The
+order carries no meaning, because a joint calendar's holidays are the union of
+its members' holidays whatever their order (OREData, =calendarparser.cpp=,
+=parseCalendar=). Two ORE names for one platform calendar likewise collapse to
+one member, so a re-exported joint calendar can name fewer members than the
+document did. The export is therefore canonical: equal calendars export as
+equal text, which is what the recorded export digests depend on.
 
 ** The details of each entity
 

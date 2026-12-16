@@ -8,7 +8,7 @@
 #+filetags: :compute:ore:packaging:choose_a_runs_engine_per_app:sprint_31:v0:
 #+owner: marco
 #+branch: feature/integrate-ore-1-8-18
-#+pr: 5695
+#+pr: 5692
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15

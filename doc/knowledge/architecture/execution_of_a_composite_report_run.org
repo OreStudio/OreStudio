@@ -150,10 +150,13 @@ Source: [[./composite_report_await_states.puml][=composite_report_await_states.p
 A notification can be lost to a restart between the child's transition and the
 publication. A sweep when reporting starts repeats the check for every composite
 whose =await_members= step is in progress, and the repetition is harmless because
-the engine records a step's completion once. The step states a deadline longer
-than the deadlines of the steps its children wait on, so that a child's own
-deadline is what fails first and the composite reads a reason rather than
-running out of patience before its child does.
+the engine records a step's completion once. The step's deadline is derived
+from the members' own chains: it is the largest, over the launched members, of
+the sum of the deadlines of the steps of the member's workflow, with a margin
+for admission. A child's own deadline therefore fails first, and the composite
+reads a reason rather than running out of patience before its child does. A
+child that waits in the queue counts against the composite's deadline, so a
+composite whose children queue past it fails with that reason.
 
 ** Failure and cancellation
 
@@ -179,8 +182,8 @@ failing child from the composite in one step.
 
 The trigger, the admission rules, the state machine, the engine resolution, the
 cut resolution and the cancel path exist and are reused. The composite workflow,
-the parent and role on an instance, the retake of a cut and the push from a
-child's terminal transition do not exist yet.
+the parent and role on an instance, the retake of a cut, the push from a child's
+terminal transition and the sweep that repeats it at start do not exist yet.
 
 * Patterns used
 

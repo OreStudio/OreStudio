@@ -44,10 +44,12 @@ fork again
   :text values: join on family,
   subject and name;
 end fork
-:classify each key: moved, unchanged,
-in the baseline only, in the candidate only;
-:list the trades that failed in one run only,
-the families stored by one run only,
+:classify each key: moved, unchanged
+or in one run only;
+:classify each trade valued by one run
+and excluded or failed by the other
+as failed in one run only;
+:list the families stored by one run only
 and the files neither run modelled;
 :write the comparison under the composite instance;
 stop

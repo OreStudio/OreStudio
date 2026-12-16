@@ -47,16 +47,19 @@ difference it reports is a difference of the engine, the settings or the code,
 and none is a difference of the market or of the trades. Comparison of a
 model's outputs with those of an alternative model is what the supervisory
 guidance on model risk calls benchmarking, and it names it as part of the
-validation of a model change (Board of Governors of the Federal Reserve System
-and Office of the Comptroller of the Currency, 2011). The diff is that
+validation of a model, in its section V on model validation (Board of Governors
+of the Federal Reserve System and Office of the Comptroller of the Currency,
+2011). The diff is that
 benchmark, run inside the product on the population the firm actually holds.
 
 The data body is checked twice, at two grains. The cuts state whether the two
 runs could have read the same data: the same cut, or a cut and its retake under
 another engine, share the references of their data parts. The input bundles
 state what each run did read: the trade versions it exported and the series it
-resolved. The bundle records the trade versions today and only the count of
-series; a comparison needs the series identities, which the bundle gains. A
+resolved. The bundle records the trade versions today (=trade_versions= on
+=ores_reporting_report_input_bundles_tbl=) and only the count of series
+(=series_count=); a comparison needs the series identities, which the bundle
+gains. A
 difference at either grain refuses the comparison, and the refusal names each
 input that differs: the cut, a trade and its two versions, or a series present
 in one run only.
@@ -82,7 +85,7 @@ key is classified once.
 | moved | Both runs hold the key and the values differ |
 | unchanged | Both runs hold the key with the same value; counted, not listed |
 | in one run only | One run holds the key and the other does not: a new column of the engine, or a measure it no longer produces |
-| failed in one run only | A trade one run valued and the other excluded or failed, as [[id:DFC5F290-B8B6-4DEC-970C-D93C98FD39F8][Error Attribution in a Report Run]] records it |
+| failed in one run only | A trade, not a key: one run valued it and the other excluded or failed it, as [[id:DFC5F290-B8B6-4DEC-970C-D93C98FD39F8][Error Attribution in a Report Run]] records it |
 
 A tolerance is a property of the reading and not of the comparison: the
 comparison stores every difference, and a reader chooses the size below which a
@@ -141,9 +144,9 @@ are then computed from that union as they are for any run. The union is correct
 only for a family whose subject is the trade. A family whose subject is a
 netting set or a portfolio, such as an exposure or a VaR, is not the sum of its
 parts' figures. A netting set's exposure is taken after its trades offset one
-another, so it depends on every trade of the set at once; and value at risk is
-not subadditive, so the VaR of a union can exceed the sum of the parts' VaRs as
-well as fall below it (Artzner et al., 1999). A partition whose parts store such a family is refused, and the refusal
+another, so it depends on every trade of the set at once. Value at risk is not
+subadditive, so the VaR of a union can exceed the sum of the parts' VaRs as well
+as fall below it (Artzner et al., 1999). A partition whose parts store such a family is refused, and the refusal
 names the family.
 
 ** The overlay

@@ -17,7 +17,8 @@
  */
 #include "ores.ore.core/domain/calendar_names.hpp"
 #include <catch2/catch_test_macros.hpp>
-#include <string>
+#include <optional>
+#include <string_view>
 
 constexpr const char* calendar_name_tags = "[calendar_names]";
 
@@ -27,31 +28,51 @@ using ores::ore::domain::ore_calendar_name;
 
 }
 
-TEST_CASE("a calendar ORE reads under another name is renamed", calendar_name_tags) {
-    CHECK(ore_calendar_name("UnitedKingdom.Settlement") == "UK settlement");
-    CHECK(ore_calendar_name("UnitedKingdom.Exchange") == "London stock exchange");
-    CHECK(ore_calendar_name("UnitedStates.Settlement") == "US settlement");
-    CHECK(ore_calendar_name("UnitedStates.SOFR") == "SOFR fixing calendar");
-}
-
-TEST_CASE("a calendar with no spelling ORE reads takes the code its parser registers",
+TEST_CASE("a settlement calendar takes the currency code ORE's parser registers",
           calendar_name_tags) {
-    CHECK(ore_calendar_name("NewZealand") == "New Zealand");
+    CHECK(ore_calendar_name("SouthAfrica") == "ZAR");
+    CHECK(ore_calendar_name("NewZealand") == "NZD");
+    CHECK(ore_calendar_name("SouthKorea.Settlement") == "KRW");
+    CHECK(ore_calendar_name("UnitedKingdom.Settlement") == "GBP");
+    CHECK(ore_calendar_name("UnitedStates.Settlement") == "USD");
     CHECK(ore_calendar_name("CzechRepublic") == "CZK");
     CHECK(ore_calendar_name("Poland") == "PLN");
-    CHECK(ore_calendar_name("Chile") == "CLP");
     CHECK(ore_calendar_name("China.SSE") == "CNY");
-    CHECK(ore_calendar_name("Israel.Settlement") == "ILS");
-    CHECK(ore_calendar_name("Argentina") == "ARS");
-    CHECK(ore_calendar_name("Iceland") == "ISK");
-    CHECK(ore_calendar_name("Ukraine") == "UAH");
 }
 
-TEST_CASE("a calendar the two vocabularies spell alike is unchanged", calendar_name_tags) {
+TEST_CASE("a calendar ORE reads under its platform code keeps it", calendar_name_tags) {
     CHECK(ore_calendar_name("TARGET") == "TARGET");
-    CHECK(ore_calendar_name("Australia settlement") == "Australia settlement");
+    CHECK(ore_calendar_name("Japan") == "Japan");
+    CHECK(ore_calendar_name("WeekendsOnly") == "WeekendsOnly");
 }
 
-TEST_CASE("an empty code is returned as it came", calendar_name_tags) {
-    CHECK(ore_calendar_name("") == "");
+TEST_CASE("an exchange calendar takes its market identifier", calendar_name_tags) {
+    CHECK(ore_calendar_name("UnitedKingdom.Exchange") == "XLON");
+    CHECK(ore_calendar_name("UnitedStates.NYSE") == "XNYS");
+    CHECK(ore_calendar_name("Canada.TSX") == "XTSE");
+}
+
+TEST_CASE("a calendar with no currency or market code takes ORE's country-description name",
+          calendar_name_tags) {
+    CHECK(ore_calendar_name("UnitedStates.SOFR") == "US-SOFR");
+    CHECK(ore_calendar_name("UnitedStates.FederalReserve") == "US-FED");
+    CHECK(ore_calendar_name("Germany.Settlement") == "DE");
+}
+
+TEST_CASE("a calendar ORE does not construct takes the name of the one it does",
+          calendar_name_tags) {
+    CHECK(ore_calendar_name("Israel.Settlement") == "ILS");
+    CHECK(ore_calendar_name("Indonesia.BEJ") == "IDR");
+}
+
+TEST_CASE("a calendar ORE reads no name for gives nothing", calendar_name_tags) {
+    CHECK(ore_calendar_name("France") == std::nullopt);
+    CHECK(ore_calendar_name("Slovakia") == std::nullopt);
+    CHECK(ore_calendar_name("US.FOMC") == std::nullopt);
+}
+
+TEST_CASE("a name that is not a platform code gives nothing", calendar_name_tags) {
+    CHECK(ore_calendar_name("UK settlement") == std::nullopt);
+    CHECK(ore_calendar_name("ZAR") == std::nullopt);
+    CHECK(ore_calendar_name("") == std::nullopt);
 }

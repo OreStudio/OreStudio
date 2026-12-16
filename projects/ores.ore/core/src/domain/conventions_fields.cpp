@@ -19,8 +19,10 @@
  */
 #include "conventions_fields.hpp"
 #include "conventions_renderings.hpp"
+#include "ore_calendar_names.hpp"
 #include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.utility/uuid/uuid_v7_generator.hpp"
+#include <algorithm>
 #include <format>
 #include <sstream>
 #include <stdexcept>
@@ -231,47 +233,11 @@ boost::uuids::uuid provisional_uuid() {
 
 namespace ores::ore::domain {
 
-std::string ore_calendar_name(const std::string& code) {
-    // The spellings ORE states for the calendars its own index catalogue quotes,
-    // for the codes whose QuantLib name ORE does not read. A code with no such
-    // spelling takes the currency code ORE's calendar parser registers, which does
-    // not change between QuantLib versions. ORE knows Israel only by the TASE
-    // calendar, so the settlement code takes that. A code that names the same thing
-    // in both vocabularies is absent here and returned unchanged.
-    static const std::map<std::string, std::string, std::less<>> aliases{
-        {"Argentina", "ARS"},
-        {"Australia", "Australia settlement"},
-        {"Canada.Settlement", "Canada"},
-        {"Chile", "CLP"},
-        {"China.IB", "China inter bank market"},
-        {"China.SSE", "CNY"},
-        {"CzechRepublic", "CZK"},
-        {"HongKong", "Hong Kong stock exchange"},
-        {"Iceland", "ISK"},
-        {"India", "National Stock Exchange of India"},
-        {"Indonesia.BEJ", "Jakarta stock exchange"},
-        {"Israel.Settlement", "ILS"},
-        {"Mexico", "Mexican stock exchange"},
-        {"NewZealand", "New Zealand"},
-        {"Poland", "PLN"},
-        {"Romania", "Bucharest stock exchange"},
-        {"Russia", "Russian settlement"},
-        {"SaudiArabia", "Tadawul"},
-        {"Singapore", "Singapore exchange"},
-        {"Slovakia", "Bratislava stock exchange"},
-        {"SouthAfrica", "South Africa"},
-        {"SouthKorea.Settlement", "South-Korean settlement"},
-        {"Taiwan", "Taiwan stock exchange"},
-        {"Thailand", "Thailand stock exchange"},
-        {"Ukraine", "UAH"},
-        {"UnitedKingdom.Exchange", "London stock exchange"},
-        {"UnitedKingdom.Settlement", "UK settlement"},
-        {"UnitedStates.FederalReserve", "Federal Reserve Bankwire System"},
-        {"UnitedStates.GovernmentBond", "US government bond market"},
-        {"UnitedStates.SOFR", "SOFR fixing calendar"},
-        {"UnitedStates.Settlement", "US settlement"}};
-    const auto found = aliases.find(code);
-    return found == aliases.end() ? code : found->second;
+std::optional<std::string_view> ore_calendar_name(std::string_view code) {
+    const auto found = std::ranges::find(ore_calendar_names, code, &ore_calendar_name_entry::code);
+    if (found == ore_calendar_names.end())
+        return std::nullopt;
+    return found->ore_name;
 }
 
 }

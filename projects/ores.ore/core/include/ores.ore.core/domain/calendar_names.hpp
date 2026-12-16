@@ -19,19 +19,20 @@
 #define ORES_ORE_CORE_DOMAIN_CALENDAR_NAMES_HPP
 
 #include "ores.ore.core/export.hpp"
-#include <string>
+#include <optional>
+#include <string_view>
 
 namespace ores::ore::domain {
 
 /**
- * @brief The name ORE states for a calendar, given the name the convention uses.
+ * @brief The name ORE's calendar parser reads for a platform calendar.
  *
- * QuantLib and ORE name the same calendar differently for the codes below, and
- * ORE drops a convention whose calendar it cannot convert, taking the instrument
- * that uses it with it. A code the two vocabularies spell the same is returned
- * unchanged.
+ * The reference data names a calendar by its platform code, which follows
+ * QuantLib, and ORE reads names of its own. The table is generated from the
+ * calendar names data, so the name is one ORE's parser registers. A code ORE
+ * reads no name for, or a code the platform does not define, gives nothing.
  */
-ORES_ORE_CORE_EXPORT std::string ore_calendar_name(const std::string& code);
+ORES_ORE_CORE_EXPORT std::optional<std::string_view> ore_calendar_name(std::string_view code);
 
 }
 

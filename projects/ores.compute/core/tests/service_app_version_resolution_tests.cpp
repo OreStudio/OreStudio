@@ -111,7 +111,7 @@ TEST_CASE("a run that pins nothing executes the platform default, not the newest
 
     REQUIRE(resolved.has_value());
     CHECK(resolved->source == app_version_source::platform_default);
-    CHECK(resolved->version.engine_version == "1.8.17.0");
+    CHECK(resolved->version.engine_version == "1.8.18.0");
 }
 
 TEST_CASE("a pin outranks the defaults, and the run's pin outranks the report's",
@@ -240,7 +240,7 @@ TEST_CASE("the platform seeds ORE-intraday with a default of its own build",
 
     REQUIRE(resolved.has_value());
     CHECK(resolved->source == app_version_source::platform_default);
-    CHECK(resolved->version.engine_version == "1.8.17.0-intraday");
+    CHECK(resolved->version.engine_version == "1.8.18.0-intraday");
 }
 
 TEST_CASE("a pin outranks the app a report names", "[service][app_version_resolution]") {

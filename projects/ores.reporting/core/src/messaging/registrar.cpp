@@ -32,6 +32,7 @@
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
 #include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include "ores.reporting.api/messaging/report_type_protocol.hpp"
+#include "ores.reporting.api/messaging/run_comparison_protocol.hpp"
 #include "ores.reporting.api/messaging/run_document_protocol.hpp"
 #include "ores.reporting.core/messaging/analytic_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/analytic_type_registrar.hpp"
@@ -112,6 +113,7 @@
 #include "ores.reporting.core/messaging/report_trigger_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/report_type_handler.hpp"
 #include "ores.reporting.core/messaging/report_type_history_provider_registrar.hpp"
+#include "ores.reporting.core/messaging/run_comparison_handler.hpp"
 #include "ores.reporting.core/messaging/run_document_handler.hpp"
 #include "ores.reporting.core/messaging/run_result_registrar.hpp"
 #include "ores.reporting.core/service/composite_await_service.hpp"
@@ -694,6 +696,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         get_report_book_readiness_request::nats_subject, group, [brh](ores::nats::message msg) {
             brh->get_book_readiness(std::move(msg));
+        }));
+
+    // ----------------------------------------------------------------
+    // The comparison of two runs. It joins two runs' results in the database,
+    // so it is a handler of its own and not a method of any one result store.
+    // ----------------------------------------------------------------
+    auto rch = std::make_shared<run_comparison_handler>(nats, ctx, verifier, instance_states);
+    subs.push_back(nats.queue_subscribe(
+        compare_runs_request::nats_subject, group, [rch](ores::nats::message msg) {
+            rch->compare_runs(std::move(msg));
         }));
 
     // ----------------------------------------------------------------

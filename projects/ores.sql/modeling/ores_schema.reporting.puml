@@ -1180,6 +1180,7 @@ package "reporting" #E0F7FA {
         * trade_count : integer
           trade_versions : jsonb
         * series_count : integer
+          series_ids : jsonb
         * created_at : timestamptz
     }
 

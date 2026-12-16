@@ -326,7 +326,8 @@ template <typename Command>
                                     .fixings_storage_key = market_data.fixings_storage_key,
                                     .trade_count = trades.trade_count,
                                     .trade_versions = trades.trade_versions,
-                                    .series_count = market_data.series_count});
+                                    .series_count = market_data.series_count,
+                                    .series_ids = market_data.series_ids});
     };
 
     s.build_compensation = [](const std::string& cmd_json,

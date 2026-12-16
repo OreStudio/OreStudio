@@ -148,6 +148,9 @@
 \ir ./reporting_run_results_create.sql
 
 \ir ./reporting_resolve_book_ids_fn_create.sql
+-- The comparison of two runs reads every result store, the readiness rows, the
+-- error events, the cuts and the input bundles, so it loads after all of them.
+\ir ./reporting_run_comparison_functions_create.sql
 \ir ./reporting_configuration_analytics_fn_create.sql
 \ir ./reporting_publish_from_dq_create.sql
 

@@ -29,6 +29,7 @@
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
 #include "ores.refdata.api/messaging/portfolio_protocol.hpp"
 #include "ores.reporting.api/messaging/report_instance_protocol.hpp"
+#include "ores.reporting.api/messaging/run_comparison_protocol.hpp"
 #include "ores.reporting.api/messaging/run_result_protocol.hpp"
 #include "ores.trading.api/messaging/trade_booking_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
@@ -397,12 +398,30 @@ level_answer compared_of_runs(const http_request& req,
                               const std::string& level) {
     auto current = results_of_run(req, session, run_id, level);
     const auto earlier = results_of_run(req, session, baseline_id, level);
-    const auto changed = change_between(current.totals, earlier.totals);
     current.rows = compared_with(current.rows, earlier.rows);
     current.baseline_id = baseline_text;
-    current.baseline_totals = earlier.totals;
-    current.baseline_change = changed.change;
-    current.baseline_change_pct = changed.pct;
+
+    // The totals are the comparison function's, at the measure level, so the
+    // page and a diff state one figure for the same two runs. Two runs of one
+    // report on two days read two data bodies, so the inputs are not checked.
+    reporting_messaging::compare_runs_request compare;
+    compare.baseline_id = baseline_text;
+    compare.candidate_id = boost::uuids::to_string(run_id);
+    compare.level = "measure";
+    compare.only_moved = false;
+    compare.check_inputs = false;
+    const auto compared = forwarding::forward(req, session, compare);
+    rr::require_done(compared.result);
+    for (const auto& row : compared.rows) {
+        if (row.section != "result" || row.store != "metric" || row.family != "npv_report" ||
+            row.measure != "NPV")
+            continue;
+        current.baseline_totals.push_back(
+            money{row.currency, row.baseline_value.value_or(0), row.baseline_value.has_value()});
+        current.baseline_change.push_back(money{row.currency, row.change.value_or(0)});
+        current.baseline_change_pct.push_back(
+            money{row.currency, row.change_pct.value_or(0), row.change_pct.has_value()});
+    }
     return current;
 }
 
@@ -561,6 +580,76 @@ void result_routes::register_routes(
                                                      boost::uuids::string_generator()(baseline),
                                                      baseline,
                                                      level)));
+                });
+            }));
+
+    add(router->get("/api/reporting/runs/{id}/comparison")
+            .catalogue("web_get_reporting_runs_id_comparison", "reporting", "runs", false)
+            .summary("The comparison of two report runs, at the level the reader asks for")
+            .description(
+                "With no other run named, the run is a diff composite and its baseline and "
+                "candidate children are compared; otherwise the named run is the baseline and "
+                "this one the candidate. Either way the two runs must have read one data body, "
+                "and when they did not the answer names each input that differs instead: a "
+                "200 whose result carries the code inputs_differ, the differences and no rows.")
+            .query_param("against",
+                         "string",
+                         "",
+                         false,
+                         "The baseline run, for a run that is not a composite")
+            .query_param("by", "string", "", false, "trade, book, counterparty or measure")
+            .query_param(
+                "tolerance", "string", "", false, "The change at or below which a key is unchanged")
+            .query_param(
+                "only_moved", "string", "", false, "false to keep the rows that did not move")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<reporting_messaging::compare_runs_request>([&] {
+                    const auto raw = req.get_path_param("id");
+                    if (!rr::is_uuid(raw))
+                        rr::invalid("The address names an id that is not a uuid.");
+                    rr::refuse_unknown_params(req, {"against", "by", "tolerance", "only_moved"});
+
+                    reporting_messaging::compare_runs_request compare;
+                    const auto against = req.get_query_param("against");
+                    if (against.empty()) {
+                        compare.composite_instance_id = raw;
+                    } else {
+                        if (!rr::is_uuid(against))
+                            rr::invalid("The address names an id that is not a uuid.");
+                        if (against == raw)
+                            rr::invalid("A run is not compared with itself.");
+                        compare.baseline_id = against;
+                        compare.candidate_id = raw;
+                    }
+                    const auto level = req.get_query_param("by");
+                    compare.level = level.empty() ? std::string("measure") : level;
+                    if (compare.level != "trade" && compare.level != "book" &&
+                        compare.level != "counterparty" && compare.level != "measure")
+                        rr::invalid("The level asked for is not one a comparison is read at.");
+                    const auto tolerance = req.get_query_param("tolerance");
+                    if (!tolerance.empty()) {
+                        try {
+                            std::size_t used = 0;
+                            compare.tolerance = std::stod(tolerance, &used);
+                            if (used != tolerance.size() || !std::isfinite(compare.tolerance) ||
+                                compare.tolerance < 0)
+                                throw std::invalid_argument(tolerance);
+                        } catch (const std::exception&) {
+                            rr::invalid("The tolerance is not a finite number at or above zero.");
+                        }
+                    }
+                    const auto only_moved = req.get_query_param("only_moved");
+                    if (!only_moved.empty() && only_moved != "true" && only_moved != "false")
+                        rr::invalid("only_moved is true or false.");
+                    compare.only_moved = only_moved != "false";
+                    compare.check_inputs = true;
+
+                    auto reply = forwarding::forward(req, session, compare);
+                    // Two runs that read different inputs are an answer the page
+                    // shows, naming each input, and not a failure of the request.
+                    if (reply.result.code != "inputs_differ")
+                        rr::require_done(reply.result);
+                    return http_response::json(json::write(reply));
                 });
             }));
 }

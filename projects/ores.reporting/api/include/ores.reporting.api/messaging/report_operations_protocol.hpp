@@ -436,6 +436,14 @@ struct gather_market_data_result {
     bool success = false;
     std::string message;
     int series_count = 0;
+    /**
+     * @brief The series the export wrote, as a JSON array of their ids. Empty when
+     * it wrote none.
+     *
+     * A comparison of two runs checks that both read the same series, so the run
+     * carries their identities to the bundle and not only their count.
+     */
+    std::string series_ids = "";
     std::string storage_key;
     /**
      * @brief Where the gather step put the fixings body.
@@ -484,6 +492,14 @@ struct assemble_bundle_request {
      */
     std::string trade_versions = "";
     int series_count = 0;
+    /**
+     * @brief The series the run read, as the JSON array the gather step returned.
+     * Empty when the run read none.
+     *
+     * The bundle stores it so a comparison can name a series one run read and the
+     * other did not.
+     */
+    std::string series_ids = "";
 
     friend bool operator==(const assemble_bundle_request&,
                            const assemble_bundle_request&) = default;
@@ -1407,6 +1423,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"success", &gather_market_data_result::success},
         ::ores::utility::codec::field{"message", &gather_market_data_result::message},
         ::ores::utility::codec::field{"series_count", &gather_market_data_result::series_count},
+        ::ores::utility::codec::field{"series_ids", &gather_market_data_result::series_ids},
         ::ores::utility::codec::field{"storage_key", &gather_market_data_result::storage_key},
         ::ores::utility::codec::field{"fixings_storage_key",
                                       &gather_market_data_result::fixings_storage_key},
@@ -1437,6 +1454,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"trade_count", &assemble_bundle_request::trade_count},
         ::ores::utility::codec::field{"trade_versions", &assemble_bundle_request::trade_versions},
         ::ores::utility::codec::field{"series_count", &assemble_bundle_request::series_count},
+        ::ores::utility::codec::field{"series_ids", &assemble_bundle_request::series_ids},
     };
 }
 

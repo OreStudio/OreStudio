@@ -279,6 +279,7 @@ set(files
     "messaging/report_trigger_type_protocol_codec.cpp"
     "messaging/report_type_configuration_type_protocol_codec.cpp"
     "messaging/report_type_protocol_codec.cpp"
+    "messaging/run_comparison_protocol_codec.cpp"
     "messaging/run_document_protocol_codec.cpp"
     "messaging/run_result_protocol_codec.cpp"
 )
@@ -627,6 +628,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/report_trigger_type_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/report_type_configuration_type_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/report_type_protocol.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/run_comparison_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/run_document_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/messaging/run_result_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.api/ores.reporting.api.hpp"

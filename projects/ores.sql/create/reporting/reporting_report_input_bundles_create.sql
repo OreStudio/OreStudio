@@ -43,6 +43,7 @@ create table if not exists "ores_reporting_report_input_bundles_tbl" (
     "trade_count"               integer not null default 0,
     "trade_versions"            jsonb   null,
     "series_count"              integer not null default 0,
+    "series_ids"                jsonb   null,
     "created_at"                timestamp with time zone not null default current_timestamp,
     primary key (tenant_id, id),
     check ("id" <> ores_utility_nil_uuid_fn()),

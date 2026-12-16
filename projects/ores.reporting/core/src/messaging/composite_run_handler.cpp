@@ -33,6 +33,7 @@
 #include "ores.reporting.core/service/report_definition_service.hpp"
 #include "ores.reporting.core/service/report_instance_service.hpp"
 #include "ores.reporting.core/service/report_type_service.hpp"
+#include "ores.reporting.core/service/run_comparison_service.hpp"
 #include "ores.reporting.core/service/run_engine.hpp"
 #include "ores.reporting.core/service/tenant_service_session.hpp"
 #include "ores.service/messaging/workflow_helpers.hpp"
@@ -446,6 +447,7 @@ void composite_run_handler::combine_members(ores::nats::delivery delivery) {
         service::report_instance_service instances(tenant_ctx);
         const auto completed = instance_states_.require("completed");
         std::map<std::string, std::string> run_of_role;
+        std::map<std::string, std::string> id_of_role;
         for (const auto& member : req.members) {
             if (run_of_role.contains(member.member_role))
                 throw std::runtime_error(std::format("A diff compares one run per role, and {} "
@@ -458,11 +460,38 @@ void composite_run_handler::combine_members(ores::nats::delivery delivery) {
                                                      member.member_role,
                                                      member.definition_name));
             run_of_role[member.member_role] = run->name;
+            id_of_role[member.member_role] = member.report_instance_id;
         }
         for (const auto role : {workflow::role_baseline, workflow::role_candidate})
             if (!run_of_role.contains(std::string(role)))
                 throw std::runtime_error(std::format(
                     "A diff needs a {} member, and {} names none.", role, composite->name));
+
+        // Every difference a diff reports must be one of the engines, so two runs
+        // that read different inputs are refused, naming each input.
+        const auto differences =
+            service::run_comparison_service(tenant_ctx)
+                .differences(id_of_role[std::string(workflow::role_baseline)],
+                             id_of_role[std::string(workflow::role_candidate)]);
+        if (!differences.empty()) {
+            std::string named;
+            constexpr std::size_t named_at_most = 5;
+            for (std::size_t i = 0; i < differences.size() && i < named_at_most; ++i) {
+                const auto& d = differences[i];
+                named += std::format("{}{} {} ({} against {})",
+                                     i == 0 ? "" : "; ",
+                                     d.input,
+                                     d.subject,
+                                     d.baseline.value_or("none"),
+                                     d.candidate.value_or("none"));
+            }
+            if (differences.size() > named_at_most)
+                named += std::format("; and {} more", differences.size() - named_at_most);
+            throw std::runtime_error(
+                std::format("The baseline and the candidate read different inputs, so the diff "
+                            "cannot attribute a difference to the engines: {}.",
+                            named));
+        }
 
         composite_members_result result;
         result.success = true;

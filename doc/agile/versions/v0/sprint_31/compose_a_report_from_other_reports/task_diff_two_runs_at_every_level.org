@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :reporting:comparison:sql:http:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/diff-two-runs-at-every-level
+#+pr: 5718
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -26,11 +26,11 @@ Write the diff of two runs. A database function joins their results, in the metr
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -45,9 +45,15 @@ Write the diff of two runs. A database function joins their results, in the metr
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *Three database functions*, in =reporting_run_comparison_functions_create.sql=, running as the caller so the row-level security of each store scopes them:
+  - =ores_reporting_compare_run_keys_fn= joins the two runs' metrics, cashflows and text values, each on its store's full key. A full join cannot hash =is not distinct from=, so each nullable key column is joined as its value with null read as empty and whether it is null, which matches the same rows.
+  - =ores_reporting_compare_runs_fn= classifies each key once and answers at the trade, book, counterparty or measure level, with a tolerance and an only moved filter, in the sections result, execution (=runtimes=, =pricing_stats=), baseline only, candidate only, family stored by one run only, and failed or excluded in one run only. A group's figure is each run's whole figure for it, so a measure-level total is the run's total.
+  - =ores_reporting_compare_run_inputs_fn= names each input the runs differ in: the cut or a part of its data body, a trade's version, a series, or a bundle that recorded no series.
+- *Series identities*: the market data export answers with the ids of the series it wrote; the gather step carries them as JSON and the input bundle stores them in =series_ids=.
+- *One message*, =compare_runs_request= in =ores.reporting.run_comparison=, served by =run_comparison_handler= under =reporting::report_metrics:read=. It names two runs, or a diff composite whose newest completed baseline and candidate children it compares with the inputs checked.
+- *The combine step* of a diff calls the input check and fails the composite, naming up to five differences.
+- *The route* =GET /api/reporting/runs/{id}/comparison= forwards the message; a refusal for different inputs is an answer, carrying the differences.
+- *The baseline compare* of the results page takes its totals and their change from the function at the measure level, without the input check.
 
 * Measurements
 
@@ -61,9 +67,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Keys joined for two Bucketed DV01 runs on 1.8.17.0 and 1.8.18.0 | 74,632 (750 pricing_stats, 10 runtimes, 73,872 calibration cashflows); about 1.1 s at each level | =ores_reporting_compare_runs_fn= under =\timing=, see =evidence/t4_comparison_checks.txt= | ef61d71c98 + T4 tree |
+| Baseline compare totals, function against the old per-currency sum, two Headline runs | 5 of 7 currencies bit-identical; GBP and USD differ by at most 6e-8 on totals near 1e8, from summation order; equal at the two places the page shows | SQL in =evidence/t4_comparison_checks.txt= | ef61d71c98 + T4 tree |
 
 * Notes
+
+- The cashflow key includes the instant a cashflow is stated as of: the store's own natural key does, and without it one calibration instrument's cashflows repeat their key (314,260 repeated keys in the dev database). The group types page now says so.
+- The comparison is computed when it is read, not written under the composite: the runs' results do not change once written, and a reader chooses the level and the tolerance. The page and its diagram now say so.
+- A trade's book comes from the run's readiness rows and its counterparty from its =npv_report= qualifiers, so the comparison stays inside the reporting store; names are resolved where a page shows them.
+- A member read as its latest run is not a child of the composite, so the composite form of the request cannot find it and says so; the request can name the two runs instead.
+- The files no family models are not listed by the comparison; the group types page now says the comparison does not see them.
 
 * Test Scenarios
 
@@ -80,12 +93,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5718][#5718]] | [reporting] Diff two runs at every level |
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                       | File                                     | Decision | Notes                                                                                                   |
+|---+-------------------------------------------------------+------------------------------------------+----------+---------------------------------------------------------------------------------------------------------|
+| 1 | A NaN or infinite tolerance makes every key unchanged | result_routes.cpp, compare_runs_fn       | Accept   | Refused in the route, the service and the function; a test covers NaN, infinity and a negative value    |
+| 2 | The baseline compare depends on a second call         | result_routes.cpp                        | Decline  | The totals were already the NPV per currency; a failed compare of a named baseline is a failure. The BFF now reads the same totals |
+| 3 | One-only keys are counted in the groups and listed    | compare_runs_fn                          | Accept   | Intended: the group says how many, the section says which; the function comment now says so            |
+| 4 | Subjects with no book or counterparty form a null group | compare_runs_fn                        | Accept   | They fall in a group with an empty key, which the comment names                                         |
+| 5 | min() hides a book conflict between the two runs      | compare_runs_fn                          | Accept   | The candidate's book and counterparty are taken first, as the current ones; the comment says why        |
+| 6 | Error events are not filtered on valid_to             | compare_runs_fn                          | Accept   | The table is written once and has no valid_to; a comment says so                                        |
+| 7 | The refusal is proven by unit tests only              | result_routes.cpp                        | Accept   | The route description names the inputs_differ answer; no live pair read different inputs, so the unit test stays the proof |
+| 8 | Six subqueries pick the newest bundle                 | compare_run_inputs_fn                    | Accept   | One lateral lookup per run                                                                              |
+| 9 | Rows sort by section name                             | compare_runs_fn                          | Decline  | Callers group by section; the order within a section is the contract                                     |
 
 * Result
+
+Two runs are compared in the database. Three functions join the metric,
+cashflow and text value stores on each store's full key, classify each key
+once, answer at the trade, book, counterparty and measure level with a
+tolerance and an only moved filter, and name each input two runs differ in.
+The input bundle records the series it read, so the check covers the cut,
+the trade versions and the series. The combine step of a diff fails the
+composite when the inputs differ; =compare_runs_request=, its shell command
+and =GET /api/reporting/runs/{id}/comparison= serve the comparison; the
+results page's baseline compare takes its totals from the same function.
+
+A live diff composite over Headline Position on 1.8.17.0 and 1.8.18.0
+completed on a fresh database with both bundles recording 265 series and no
+input difference; between the engines 102 of 250 NPV(Base) keys moved and the
+CHF total moved by 5.5%. The refusal of a pair that read different inputs is
+proven by the unit tests only: no live pair read different inputs.

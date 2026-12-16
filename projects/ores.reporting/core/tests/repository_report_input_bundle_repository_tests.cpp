@@ -49,6 +49,7 @@ make_bundle(const std::string& tenant_id,
     bundle.fixings_storage_key = instance_id + "/fixings.txt";
     bundle.trade_count = 3;
     bundle.series_count = 5;
+    bundle.series_ids = R"(["s1", "s2"])";
     bundle.created_at = std::chrono::system_clock::now();
     return bundle;
 }
@@ -83,6 +84,8 @@ TEST_CASE("create_and_find_report_input_bundle_by_instance_id", "[repository]") 
     CHECK(found->fixings_storage_key == instance_id + "/fixings.txt");
     CHECK(found->trade_count == 3);
     CHECK(found->series_count == 5);
+    REQUIRE(found->series_ids.has_value());
+    CHECK(found->series_ids->find("s2") != std::string::npos);
 }
 
 TEST_CASE("find_report_input_bundle_by_unknown_instance_id_returns_nothing", "[repository]") {

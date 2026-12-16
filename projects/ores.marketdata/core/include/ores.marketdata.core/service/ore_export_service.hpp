@@ -50,6 +50,8 @@ struct ore_export_result final {
     /// read. A series with nothing to write at the date, such as an unpublished surface, still
     /// counts.
     int series_count = 0;
+    /// The id of each series series_count counts.
+    std::vector<std::string> series_ids;
     int observation_count = 0;
     int fixing_count = 0;
     /// The datums whose line at the valuation date carries a value from an earlier day.

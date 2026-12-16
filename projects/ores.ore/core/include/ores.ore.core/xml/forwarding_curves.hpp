@@ -71,9 +71,9 @@ ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_v
  * A curve the today's market targets, from its index forwarding or its yield
  * curves collection, is built when the curve configuration holds no curve of
  * that id; its entry is the one the today's market stores, and the portfolio
- * naming it adds no index. A curve the portfolio names is added only when the today's
- * market forwards no curve for that index and the curve configuration holds no
- * curve of that id. Either curve needs a tenor-based zero convention in the
+ * naming it adds no index. A curve the portfolio names is added only when the
+ * today's market forwards no curve for that index and the curve configuration
+ * holds no curve of that id. Either curve needs a tenor-based zero convention in the
  * conventions to read its pillars with. A term rate is added only when the
  * today's market forwards its overnight index and not the term rate itself.
  * Every other file is returned unchanged.
@@ -95,6 +95,10 @@ ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files
  * convention to read its pillars with; the engine then names the missing
  * discount curve. Every other file is returned unchanged.
  */
+ORES_ORE_CORE_EXPORT input_files name_discounting_curves(const input_files& files,
+                                                         std::string_view market_data,
+                                                         std::string_view portfolio);
+
 /**
  * @brief The ORE name of each curve series a today's market names, by the
  * series' URI.
@@ -104,15 +108,13 @@ ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files
  * the curve's target, after the index. Any other index forwarding or yield
  * curve entry, whose target =Yield/CCY/NAME= is a curve the party publishes,
  * names the published discount series of NAME after its key: an index name,
- * or the yield curve's name, which ORE resolves as a reference curve.
+ * or the yield curve's name, which ORE resolves as a reference curve. Where an
+ * index forwarding and a yield curve entry name the same series, the index
+ * name wins, so the result does not depend on the order of the entries.
  */
 ORES_ORE_CORE_EXPORT std::unordered_map<std::string, std::string>
 curve_names_of(const ores::analytics::messaging::todays_market_document& market,
                const std::unordered_map<std::string, std::string>& zero_series);
-
-ORES_ORE_CORE_EXPORT input_files name_discounting_curves(const input_files& files,
-                                                         std::string_view market_data,
-                                                         std::string_view portfolio);
 
 }
 

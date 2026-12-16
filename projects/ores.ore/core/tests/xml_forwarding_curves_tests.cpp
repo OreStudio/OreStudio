@@ -312,6 +312,8 @@ TEST_CASE("a_stored_curve_target_names_its_published_discount_series", forwardin
     add_entry(forwarding, "GBP-LIBOR-1M", "Yield/GBP/GBP-LIBOR-1M");
     add_entry(yield, "USD-LIBOR-6M-UNSECURED", "Yield/USD/USD-LIBOR-6M-UNSECURED");
     add_entry(caps, "USD-LIBOR-6M", "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N");
+    add_entry(yield, "GBP1D", "Yield/GBP/GBP1D");
+    add_entry(yield, "GBP-LIBOR-1M-CURVE", "Yield/GBP/GBP-LIBOR-1M");
 
     const auto names = ores::ore::xml::curve_names_of(market, {{"Yield/GBP/GBP1D", "zero:GBP1D"}});
 

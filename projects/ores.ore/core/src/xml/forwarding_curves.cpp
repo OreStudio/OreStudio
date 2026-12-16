@@ -355,16 +355,22 @@ curve_names_of(const ores::analytics::messaging::todays_market_document& market,
             continue;
         }
         const std::string_view target = e.target;
-        const auto first = target.find('/');
-        const auto second = target.find('/', first + 1);
-        if (!target.starts_with("Yield/") || second == std::string_view::npos)
+        constexpr std::string_view section = "Yield/";
+        if (!target.starts_with(section))
+            continue;
+        const auto slash = target.find('/', section.size());
+        if (slash == std::string_view::npos)
             continue;
         const auto uri = ores::marketdata::datum::curve_series_uri(
-            target.substr(first + 1, second - first - 1),
+            target.substr(section.size(), slash - section.size()),
             ores::marketdata::datum::instrument_type::discount,
-            target.substr(second + 1));
-        if (uri)
+            target.substr(slash + 1));
+        if (!uri)
+            continue;
+        if (forwards)
             out[*uri] = *e.key_value;
+        else
+            out.try_emplace(*uri, *e.key_value);
     }
     return out;
 }

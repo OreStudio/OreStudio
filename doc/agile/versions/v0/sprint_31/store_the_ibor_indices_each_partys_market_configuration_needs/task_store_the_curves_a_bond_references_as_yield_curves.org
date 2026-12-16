@@ -105,6 +105,13 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: curve_names_of reads a target by its two slashes and skips any other shape | forwarding_curves.cpp | No change | Every stored target is =Yield/CCY/NAME=; a cap or swaption target belongs to another collection and is not read |
 | 2 | Local review: the generator parses three refdata files | generate_configuration_data.py | No change | Each parse raises on a mismatch: no anchor, no currency list, or a funding curve count that differs from the list |
+| 3 | PR review: curve_names_of's declaration splits name_discounting_curves from its doc | forwarding_curves.hpp | Accept | Moved after name_discounting_curves |
+| 4 | PR review: a long reflowed comment line | forwarding_curves.hpp | Accept | Reflowed |
+| 5 | PR review: two entries on one series overwrite by order | forwarding_curves.cpp | Accept | The index forwarding key wins; documented and tested |
+| 6 | PR review: a yield curve entry on a zero series is dropped untested | xml_forwarding_curves_tests.cpp | Accept | Test entry added |
+| 7 | PR review: check starts_with before searching for the slash | forwarding_curves.cpp | Accept | Reordered |
+| 8 | PR review: comment the SQL layout the seeder regexes expect | generate_configuration_data.py | Decline | Each parse raises with the file and what it expected on a mismatch, which states the layout where it matters |
+| 9 | PR review: check the generated files match a fresh generator run | todays_market_*.json, *_populate.sql | No change | Regenerated after the rebase; no diff |
 
 * Result
 

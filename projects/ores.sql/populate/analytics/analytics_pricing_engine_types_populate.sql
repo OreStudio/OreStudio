@@ -129,6 +129,7 @@ insert into ores_analytics_pricing_engine_types_tbl (
     ('EquityVarianceSwap', ores_utility_system_tenant_id_fn(), 0, 'Equity Variance Swap', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
     ('CommodityVarianceSwap', ores_utility_system_tenant_id_fn(), 0, 'Commodity Variance Swap', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
     ('FxVarianceSwap', ores_utility_system_tenant_id_fn(), 0, 'FX Variance Swap', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
+    ('FxPairwiseVarianceSwap', ores_utility_system_tenant_id_fn(), 0, 'FX Pairwise Variance Swap', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
     ('FxAsianOptionArithmeticPrice', ores_utility_system_tenant_id_fn(), 0, 'FX Asian Option Arithmetic Price', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
     ('FxAsianOptionArithmeticStrike', ores_utility_system_tenant_id_fn(), 0, 'FX Asian Option Arithmetic Strike', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),
     ('FxAsianOptionGeometricPrice', ores_utility_system_tenant_id_fn(), 0, 'FX Asian Option Geometric Price', 'NONE', 'ores_analytics_service', 'system.initial_load', 'Seed pricing engine vocabulary'),

@@ -224,5 +224,189 @@
         "settings": []
       }
     ]
+  },
+  "FxAsianOptionArithmeticPrice": {
+    "used_by": "FxAsianOptionArithmeticPrice",
+    "reason": "The guide states BlackScholesMerton for an FX Asian option. The ORE code builds it on a Garman-Kohlhagen process, and registers no builder whose model is BlackScholesMerton for this trade type.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxasianoption.hpp, FxEuropeanAsianOptionMCDAAPEngineBuilder and FxEuropeanAsianOptionTWEngineBuilder",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "pairs": [
+      {
+        "model": "GarmanKohlhagen",
+        "engine": "MCDiscreteArithmeticAPEngine",
+        "note": "Prices the arithmetic average price option by Monte Carlo on the Garman-Kohlhagen process of the currency pair, with the geometric option as its control variate.",
+        "settings": [
+          {
+            "scope": "engine",
+            "name": "BrownianBridge",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "AntitheticVariate",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "ControlVariate",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredSamples",
+            "usual": "10000"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredTolerance",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "MaxSamples",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "Seed",
+            "usual": "42"
+          }
+        ]
+      },
+      {
+        "model": "GarmanKohlhagen",
+        "engine": "TurnbullWakemanAsianEngine",
+        "note": "Prices the arithmetic average price option in closed form by the Turnbull-Wakeman moment match, reading the Black volatility of the surface and no local volatility.",
+        "settings": []
+      }
+    ]
+  },
+  "FxAsianOptionArithmeticStrike": {
+    "used_by": "FxAsianOptionArithmeticStrike",
+    "reason": "The guide states BlackScholesMerton for an FX Asian option. The ORE code builds it on a Garman-Kohlhagen process, and registers no builder whose model is BlackScholesMerton for this trade type.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxasianoption.hpp, FxEuropeanAsianOptionMCDAASEngineBuilder",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "pairs": [
+      {
+        "model": "GarmanKohlhagen",
+        "engine": "MCDiscreteArithmeticASEngine",
+        "note": "Prices the arithmetic average strike option by Monte Carlo on the Garman-Kohlhagen process of the currency pair.",
+        "settings": [
+          {
+            "scope": "engine",
+            "name": "BrownianBridge",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "AntitheticVariate",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredSamples",
+            "usual": "10000"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredTolerance",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "MaxSamples",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "Seed",
+            "usual": "42"
+          }
+        ]
+      }
+    ]
+  },
+  "FxAsianOptionGeometricPrice": {
+    "used_by": "FxAsianOptionGeometricPrice",
+    "reason": "The guide states BlackScholesMerton for an FX Asian option. The ORE code builds it on a Garman-Kohlhagen process, and registers no builder whose model is BlackScholesMerton for this trade type.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxasianoption.hpp, FxEuropeanAsianOptionMCDGAPEngineBuilder",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "pairs": [
+      {
+        "model": "GarmanKohlhagen",
+        "engine": "MCDiscreteGeometricAPEngine",
+        "note": "Prices the geometric average price option by Monte Carlo on the Garman-Kohlhagen process of the currency pair.",
+        "settings": [
+          {
+            "scope": "engine",
+            "name": "BrownianBridge",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "AntitheticVariate",
+            "usual": "true"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredSamples",
+            "usual": "10000"
+          },
+          {
+            "scope": "engine",
+            "name": "RequiredTolerance",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "MaxSamples",
+            "usual": "0"
+          },
+          {
+            "scope": "engine",
+            "name": "Seed",
+            "usual": "42"
+          }
+        ]
+      }
+    ]
+  },
+  "FxAsianOptionGeometricStrike": {
+    "used_by": "FxAsianOptionGeometricStrike",
+    "reason": "The guide states BlackScholesMerton for an FX Asian option. The ORE code builds it on a Garman-Kohlhagen process, and registers no builder whose model is BlackScholesMerton for this trade type.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/fxasianoption.hpp, FxEuropeanAsianOptionADGASEngineBuilder",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "pairs": [
+      {
+        "model": "GarmanKohlhagen",
+        "engine": "AnalyticDiscreteGeometricASEngine",
+        "note": "Prices the geometric average strike option in closed form on the Garman-Kohlhagen process of the currency pair.",
+        "settings": []
+      }
+    ]
+  },
+  "FxPairwiseVarianceSwap": {
+    "used_by": "FxPairwiseVarianceSwap",
+    "reason": "The pricing engine chapter of the guide documents no pairwise variance swap, and the ORE code registers one builder for it, which reads no engine parameter.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/pairwisevarianceswap.hpp, PairwiseVarSwapEngineBuilder",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "pairs": [
+      {
+        "model": "BlackScholes",
+        "engine": "PairwiseVarianceSwapEngine",
+        "note": "Prices the two variance legs and the basket leg on Black-Scholes processes of the two currency pairs, joined by their correlation.",
+        "settings": []
+      }
+    ]
   }
 }

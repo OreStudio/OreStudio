@@ -647,6 +647,15 @@
     "curator": "marco",
     "date": "2026-10-25"
   },
+  "PairwiseVarianceSwapEngine": {
+    "description": "Prices a pairwise variance swap on two correlated underlyings.",
+    "detail": "Values the variance of each underlying and of their basket from the Black-Scholes processes of the two underlyings and the correlation between them. The engine reads no parameter.",
+    "reason": "The ORE guide does not describe the engine; the text restates the builder and the engine the ORE code builds.",
+    "source": "ore_code",
+    "source_ref": "OREData/ored/portfolio/builders/pairwisevarianceswap.hpp",
+    "curator": "marco",
+    "date": "2026-12-16"
+  },
   "ReplicatingVarianceSwapEngine": {
     "description": "Replicates a variance swap from the options of its maturity.",
     "detail": "Prices the swap from a static replication of the log contract over a strip of options, taking the scheme, the bounds and the numerical tolerances from the engine parameters. Every parameter has a default, so the pair prices with none stated.",

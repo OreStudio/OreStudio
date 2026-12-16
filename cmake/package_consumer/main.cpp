@@ -16,12 +16,12 @@
  * Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.iam.client/client/tenant_session.hpp"
+#include "ores.utility/version/version.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
-#include "ores.utility/version/version.hpp"
-#include "ores.iam.client/client/tenant_session.hpp"
 
 /*
  * Uses one library with no ORE Studio dependencies and one with many, so the

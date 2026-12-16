@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch: feature/translate-calendars-at-the-ore-boundary
-#+pr:
+#+pr: 5696
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -100,7 +100,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5696][#5696]] | [ore] Add the calendar translation at the ORE boundary |
 
 * Review
 

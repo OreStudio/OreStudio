@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: BA007DCB-446C-4F03-915A-4F8E06E6F9F7
+:END:
+#+title: Task: Recheck a report run's market data export
+#+description: On a fresh Acme tenant, check that the report runs provisioning schedules export their market data to ORE without a key error, now that the provisioning ends with no warning.
+#+type: task
+#+level: s1
+#+filetags: :reporting:marketdata:provisioning:acme:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/recheck-a-report-runs-market-data-export
+#+pr: 5693
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The story's last acceptance holds on today's tree: on a fresh database with Acme provisioned, every report run that provisioning starts exports its market data without a key error, and the evidence names the runs and their export outcomes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- Every report run on a fresh Acme tenant completes its market data export with no key error.
+- The runs, their states and their export outcomes are recorded as evidence with the commit they ran on.
+
+* Plan
+
+1. Use the Acme tenant provisioned on a fresh database after the full build
+   of 33e07cf26f, whose 17 steps completed with no warning.
+2. Read every report run the schedules started from its current row in
+   =ores_reporting_report_instances_tbl=, with its state and output message.
+3. Count the runs whose output names =export_market_data_to_storage=, the
+   failure the export step writes.
+4. Read the engine errors of every run from
+   =ores_reporting_report_error_events_tbl=, grouped by message, to tell an
+   export failure from a failure later in the run.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Report runs finished, started 11:40 to 12:28 | 52: 44 completed, 8 failed | query of =ores_reporting_report_instances_tbl= joined to =ores_dq_fsm_states_tbl=; =evidence/report_runs_after_a_clean_provisioning.txt= | 33e07cf26f |
+| Runs that failed their market data export | 0 | count of output messages naming =export_market_data_to_storage= | 33e07cf26f |
+| Failed runs whose cause is ORE's market build | 8 of 8: 5 on =CapFloorVol(USD-LIBOR-6M)=, 3 on =CapFloorVol(GBP-LIBOR-3M)= | =ores_reporting_report_error_events_tbl= grouped by message; same evidence file | 33e07cf26f |
+| Runs that log at least one engine error | 32 of 52 | same table | 33e07cf26f |
+
+* Notes
+
+- The export holds: every run's market data reached storage, and none raised a
+  key error, so the fix of
+  [[id:23E3C6A3-3C62-4797-A149-FC402FDD01C6][Write a curve key without the fields ORE does not carry]]
+  still holds.
+- The 8 failed runs fail later, when ORE builds its market. Trades Since Last
+  In (5), Spot Ladder (2) and Triple Vol Spot Ladder (1) need the cap floor
+  volatilities of USD-LIBOR-6M and GBP-LIBOR-3M, and ORE builds neither index.
+  The index curve =USD-LIBOR-6M-UNSECURED= is read as an index name and
+  refused, and no discount series of it or of =HKD-HIBOR-1M= is in the export.
+  24 of the 52 runs, most of them completed, also log the Boost assertion =px != 0=.
+  These are raised as
+  [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5693][#5693]] | [agile] Recheck a report run's market data export |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR review: the evidence rows sum to 52 runs, 44 completed, not the 62 and 54 claimed | evidence, task, story | Accept | 52 finished runs, 44 completed and 8 failed. The engine error counts were over the same 52 runs and stand. |
+| 2 | PR review: the story's 45 s has no source here | =story.org= | Accept | Linked to the task that measured it, 44.7 s. |
+| 3 | PR review: the engine error columns have no legend | evidence | Accept | Legend added. |
+| 4 | PR review: confirm the commit 33e07cf26f | evidence | No change | The tip of PR 5691's branch, built in full and stamped by the database recreate. |
+
+* Result
+
+On a fresh Acme tenant, 52 report runs finished between 11:40 and 12:28, 44
+completed and 8 failed, and no run failed its market data export or raised a key
+error: the story's acceptance on the export holds. The 8 failures come later,
+in ORE's market build, on the cap floor volatilities of USD-LIBOR-6M and
+GBP-LIBOR-3M; they are raised as their own task.

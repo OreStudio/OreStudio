@@ -8,7 +8,7 @@
 #+filetags: :reporting:marketdata:ore:acme:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/build-the-libor-indexes-a-cap-floor-run-needs
-#+pr:
+#+pr: 5717
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -68,7 +68,7 @@ task and name that file in the Command column.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5717][#5717]] | [agile] Verify the IBOR indices on a fresh Acme tenant |
 
 * Review
 

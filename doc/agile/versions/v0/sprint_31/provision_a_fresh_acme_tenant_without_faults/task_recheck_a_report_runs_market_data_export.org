@@ -62,10 +62,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Report runs finished, started 11:40 to 12:28 | 62: 54 completed, 8 failed | query of =ores_reporting_report_instances_tbl= joined to =ores_dq_fsm_states_tbl=; =evidence/report_runs_after_a_clean_provisioning.txt= | 33e07cf26f |
+| Report runs finished, started 11:40 to 12:28 | 52: 44 completed, 8 failed | query of =ores_reporting_report_instances_tbl= joined to =ores_dq_fsm_states_tbl=; =evidence/report_runs_after_a_clean_provisioning.txt= | 33e07cf26f |
 | Runs that failed their market data export | 0 | count of output messages naming =export_market_data_to_storage= | 33e07cf26f |
 | Failed runs whose cause is ORE's market build | 8 of 8: 5 on =CapFloorVol(USD-LIBOR-6M)=, 3 on =CapFloorVol(GBP-LIBOR-3M)= | =ores_reporting_report_error_events_tbl= grouped by message; same evidence file | 33e07cf26f |
-| Runs that log at least one engine error | 32 of 62 | same table | 33e07cf26f |
+| Runs that log at least one engine error | 32 of 52 | same table | 33e07cf26f |
 
 * Notes
 
@@ -78,7 +78,7 @@ task and name that file in the Command column.
   volatilities of USD-LIBOR-6M and GBP-LIBOR-3M, and ORE builds neither index.
   The index curve =USD-LIBOR-6M-UNSECURED= is read as an index name and
   refused, and no discount series of it or of =HKD-HIBOR-1M= is in the export.
-  24 runs, most of them completed, also log the Boost assertion =px != 0=.
+  24 of the 52 runs, most of them completed, also log the Boost assertion =px != 0=.
   These are raised as
   [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]].
 
@@ -103,11 +103,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: the evidence rows sum to 52 runs, 44 completed, not the 62 and 54 claimed | evidence, task, story | Accept | 52 finished runs, 44 completed and 8 failed. The engine error counts were over the same 52 runs and stand. |
+| 2 | PR review: the story's 45 s has no source here | =story.org= | Accept | Linked to the task that measured it, 44.7 s. |
+| 3 | PR review: the engine error columns have no legend | evidence | Accept | Legend added. |
+| 4 | PR review: confirm the commit 33e07cf26f | evidence | No change | The tip of PR 5691's branch, built in full and stamped by the database recreate. |
 
 * Result
 
-On a fresh Acme tenant, 62 report runs finished between 11:40 and 12:28, 54
+On a fresh Acme tenant, 52 report runs finished between 11:40 and 12:28, 44
 completed and 8 failed, and no run failed its market data export or raised a key
 error: the story's acceptance on the export holds. The 8 failures come later,
 in ORE's market build, on the cap floor volatilities of USD-LIBOR-6M and

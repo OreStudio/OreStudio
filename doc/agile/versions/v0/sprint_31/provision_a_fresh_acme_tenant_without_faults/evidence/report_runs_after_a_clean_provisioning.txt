@@ -19,10 +19,13 @@ Runs by report and state (ores_reporting_report_instances_tbl, current rows):
  Trades Since Last In                       | failed    |     5
  Triple Vol Spot Ladder                     | failed    |     1
 
+Finished runs: 52, 44 completed and 8 failed.
+
 Runs whose output names export_market_data_to_storage: 0.
 
 Engine errors (ores_reporting_report_error_events_tbl, severity error), by
-message, with the runs and rows that carry each:
+message. The first number is the runs that log the message, the second the
+rows that carry it:
 
  Boost assertion failed: px != 0                                                   | 24 | 36
  Two or three "-"-delimited tokens required in interest rate index
@@ -41,4 +44,4 @@ message, with the runs and rows that carry each:
  Failed to build market: ... [CapFloorVol(GBP-LIBOR-3M,
    CapFloorVolatility/GBP/GBP_LIBOR_3M_CF_N)]: did not find object 'GBP-LIBOR-3M'  |  3 |  3
 
-Runs with at least one engine error: 32 of 62.
+Runs with at least one engine error: 32 of 52.

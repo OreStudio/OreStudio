@@ -2,7 +2,7 @@
 :ID: F54ABA89-9701-49B4-A935-137F045F2FF8
 :END:
 #+title: Task: Build the LIBOR indexes a cap floor run needs
-#+description: On a fresh Acme tenant 8 of 62 report runs fail in ORE's market build: the cap floor volatilities of USD-LIBOR-6M and GBP-LIBOR-3M need ibor indexes ORE does not build, since the index curve USD-LIBOR-6M-UNSECURED is not an index name and its series and HKD-HIBOR-1M's are not exported.
+#+description: On a fresh Acme tenant 8 of 52 report runs fail in ORE's market build: the cap floor volatilities of USD-LIBOR-6M and GBP-LIBOR-3M need ibor indexes ORE does not build, since the index curve USD-LIBOR-6M-UNSECURED is not an index name and its series and HKD-HIBOR-1M's are not exported.
 #+type: task
 #+level: s1
 #+filetags: :reporting:marketdata:ore:acme:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
@@ -37,7 +37,7 @@ Every report run on a fresh Acme tenant builds its market: the Trades Since Last
 
 - On a fresh Acme tenant no report run fails with Failed to build market.
 - No run logs did not find object for USD-LIBOR-6M-UNSECURED, HKD-HIBOR-1M, USD-LIBOR-6M or GBP-LIBOR-3M.
-- The cause of the Boost assertion px != 0, logged by 24 of 62 runs, is found and either fixed or recorded as its own task.
+- The cause of the Boost assertion px != 0, logged by 24 of 52 runs, is found and either fixed or recorded as its own task.
 
 * Plan
 

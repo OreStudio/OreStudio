@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 74589B2A-70A3-4D61-B718-B1223985E493
+:END:
+#+title: Task: Name every refused convention in the export log
+#+description: Make the trial write that refuses a convention of a family with no parts log the convention's id, so every refusal can be traced from the log.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every refusal at the ORE boundary names the element it left out, so a search of the log answers which convention or trade is missing and why.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- The log line for a refused convention of a family with no parts names the family and the convention id, in the same phrase the other conventions export refusals use.
+- A test refuses one such convention and asserts the logged id.
+- The end-to-end import and export page lists one export phrase for conventions and no telemetry gap.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -35,6 +35,8 @@
 #include "ores.ore.service/messaging/nats_call.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
 #include "ores.refdata.api/messaging/bundle_import_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/calendar_name_protocol.hpp"
+#include "ores.refdata.api/messaging/calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/configuration_document_protocol.hpp"
 #include "ores.refdata.api/messaging/currency_pair_convention_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/currency_pair_convention_protocol.hpp"
@@ -327,6 +329,63 @@ domain::conventions_package read_conventions(nats_client& owners, const std::str
     return package;
 }
 
+/**
+ * @brief The calendar name map, as refdata holds it now.
+ *
+ * Read once per import or export, so a change to a calendar's ORE name, or to
+ * the names ORE accepts, reaches the next document with no rebuild. A store
+ * that names no calendar for ORE has not been seeded with the map, and a
+ * document translated through it would carry platform codes ORE cannot read,
+ * so the read refuses with the reason.
+ */
+domain::calendar_names calendar_names_of(nats_client& owners) {
+    const auto calendars =
+        read_all(owners, rd::list_calendars_request{}, [](const rd::list_calendars_response& r) {
+            return r.calendars;
+        });
+    const auto names =
+        read_all(owners,
+                 rd::list_calendar_names_request{},
+                 [](const rd::list_calendar_names_response& r) { return r.calendar_names; });
+    const auto named = std::ranges::count_if(
+        calendars, [](const auto& c) { return c.ore_name.has_value() && !c.ore_name->empty(); });
+    if (named == 0 || names.empty())
+        throw std::runtime_error(std::format(
+            "The reference data holds {} calendars with an ORE name and {} calendar names, so the "
+            "calendars of an ORE document cannot be translated. Publish the {} first.",
+            named,
+            names.size(),
+            named == 0 && names.empty() ? "calendars and the calendar names" :
+            named == 0                  ? "calendars" :
+                                          "calendar names"));
+    ORES_LOG_SEV(run_configuration_operations_lg(), debug)
+        << "Read the calendar name map: " << named << " of " << calendars.size()
+        << " calendars carry an ORE name, and ORE accepts " << names.size() << " names.";
+    return domain::calendar_names(calendars, names);
+}
+
+/**
+ * @brief The calendar name map, read the first time a document needs it.
+ *
+ * A run whose documents carry no calendar never reads the two lists, and never
+ * refuses on a store that holds no map.
+ */
+class lazy_calendar_names {
+public:
+    explicit lazy_calendar_names(nats_client& owners)
+        : owners_(owners) {}
+
+    const domain::calendar_names& get() {
+        if (!names_)
+            names_.emplace(calendar_names_of(owners_));
+        return *names_;
+    }
+
+private:
+    nats_client& owners_;
+    std::optional<domain::calendar_names> names_;
+};
+
 boost::uuids::uuid parse_id(const std::string& text) {
     return boost::uuids::string_generator()(text);
 }
@@ -344,10 +403,11 @@ struct parsed_documents {
 void run_configuration_operations_parse_document(std::string_view code,
                                                  const std::string& file,
                                                  const std::string& content,
+                                                 lazy_calendar_names& calendars,
                                                  parsed_documents& d) {
     using namespace ores::ore::domain;
     if (code == "conventions")
-        d.conventions = split_conventions(conventions_mapper::read(content, file));
+        d.conventions = split_conventions(conventions_mapper::read(content, file), calendars.get());
     else if (code == "curve_configuration")
         d.curves = curve_configuration_projection::map(
             curve_configuration_projection::read(content, file));
@@ -409,6 +469,7 @@ run_configuration_import_execute_result import_run(nats_client& owners,
     // Everything an import can refuse, a missing file or one that does not
     // parse, is found before its first write.
     constexpr auto& kinds = ores::ore::xml::configuration_documents;
+    lazy_calendar_names calendars(owners);
     parsed_documents parsed;
     for (const auto& kind : kinds) {
         const auto file = file_of(document, kind.setup_parameter);
@@ -421,7 +482,7 @@ run_configuration_import_execute_result import_run(nats_client& owners,
                 *file,
                 kind.configuration_type));
         run_configuration_operations_parse_document(
-            kind.configuration_type, *file, content->second, parsed);
+            kind.configuration_type, *file, content->second, calendars, parsed);
     }
 
     run_configuration_import_execute_result r;
@@ -510,6 +571,7 @@ input_files export_run(nats_client& owners, const std::string& report_definition
 
     const auto document = run_document_projection::reverse(run.document);
 
+    lazy_calendar_names calendars(owners);
     input_files files;
     files[std::string(run_document_file)] = run_document_projection::write(document);
     for (const auto& b : run.bindings) {
@@ -532,8 +594,8 @@ input_files export_run(nats_client& owners, const std::string& report_definition
         const auto configuration = boost::uuids::to_string(b.configuration_id);
         const auto& code = b.configuration_type_code;
         if (code == "conventions")
-            files[*file] =
-                conventions_mapper::write(join_conventions(read_conventions(owners, run.party_id)));
+            files[*file] = conventions_mapper::write(
+                join_conventions(read_conventions(owners, run.party_id), calendars.get()));
         else if (code == "curve_configuration")
             files[*file] =
                 curve_configuration_projection::write(curve_configuration_projection::reverse(

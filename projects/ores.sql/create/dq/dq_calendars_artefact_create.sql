@@ -39,7 +39,8 @@ create table if not exists "ores_dq_calendars_artefact_tbl" (
     "image_id" uuid null,
     "source" text not null default 'quantlib',
     "is_editable" boolean not null default false,
-    "base_calendar_code" text null
+    "base_calendar_code" text null,
+    "ore_name" text null
     ,"change_reason_code" text
     ,"change_commentary" text
     ,"modified_by" text

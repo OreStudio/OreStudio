@@ -41,6 +41,7 @@ export interface CalendarWrite {
     source: string;
     is_editable: boolean;
     base_calendar_code: string | null;
+    ore_name: string | null;
 }
 
 export interface CalendarChange {

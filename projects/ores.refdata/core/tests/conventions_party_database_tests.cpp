@@ -44,7 +44,8 @@ std::vector<ores::refdata::domain::deposit_convention> corpus_deposits() {
         ores::platform::filesystem::file::read_content(ores::testing::project_root::resolve(
             "external/ore/examples/Legacy/Example_62/Input/conventions.xml")));
     return ores::testing::rows_of<ores::refdata::domain::deposit_convention>(
-        ores::ore::domain::split_conventions(c), "deposit");
+        ores::ore::domain::split_conventions(c, ores::ore::domain::calendar_names({}, {})),
+        "deposit");
 }
 
 std::set<std::string> ids_of(const std::vector<ores::refdata::domain::deposit_convention>& rows,

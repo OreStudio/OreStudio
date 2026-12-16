@@ -54,6 +54,7 @@ domain::calendar generate_synthetic_calendar(utility::generation::generation_con
     r.source = std::string("quantlib");
     r.is_editable = false;
     r.base_calendar_code = std::nullopt;
+    r.ore_name = std::nullopt;
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

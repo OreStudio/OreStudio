@@ -145,6 +145,7 @@ domain::calendar calendar_to_domain(const messaging::calendar_write& write) {
     v.source = write.source;
     v.is_editable = write.is_editable;
     v.base_calendar_code = write.base_calendar_code;
+    v.ore_name = write.ore_name;
     return v;
 }
 

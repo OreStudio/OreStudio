@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_CONVENTIONS_PACKAGE_HPP
 #define ORES_ORE_CORE_DOMAIN_CONVENTIONS_PACKAGE_HPP
 
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/export.hpp"
 #include "ores.ore.core/xml/generated/conventions.hpp"
 #include "ores.refdata.api/domain/currency_pair_convention.hpp"
@@ -57,9 +58,11 @@ struct conventions_package {
  * @brief Reads one ORE document into the families it carries.
  *
  * The per-family field conversions are the mapper's, and the FX conventions
- * are kept aside rather than packed.
+ * are kept aside rather than packed. The calendars are read through
+ * @p calendars, the map the caller loaded from the reference data.
  */
-ORES_ORE_CORE_EXPORT conventions_package split_conventions(const conventions& v);
+ORES_ORE_CORE_EXPORT conventions_package split_conventions(const conventions& v,
+                                                           const calendar_names& calendars);
 
 /**
  * @brief Writes the families of one package back as an ORE document.
@@ -67,8 +70,11 @@ ORES_ORE_CORE_EXPORT conventions_package split_conventions(const conventions& v)
  * The inverse of split_conventions, and the only path from a bundle back to a
  * document. A payload that does not decode into its family's type throws,
  * because a family that cannot be written must not be written as nothing.
+ * The calendars are written through @p calendars, the map the caller loaded
+ * from the reference data.
  */
-ORES_ORE_CORE_EXPORT conventions join_conventions(const conventions_package& p);
+ORES_ORE_CORE_EXPORT conventions join_conventions(const conventions_package& p,
+                                                  const calendar_names& calendars);
 
 /**
  * @brief The names of the FX conventions the package carries and the store

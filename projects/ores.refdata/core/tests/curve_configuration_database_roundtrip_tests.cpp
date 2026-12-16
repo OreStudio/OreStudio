@@ -201,7 +201,8 @@ void write_missing_commodity_futures(ores::testing::scoped_database_helper& h,
 // can resolve them. Only these three kinds are written, because the curves
 // name nothing else.
 void write_conventions(const ores::database::context& ctx) {
-    const auto mapped = split_conventions(load_conventions(example + "conventions.xml"));
+    const auto mapped = split_conventions(load_conventions(example + "conventions.xml"),
+                                          ores::ore::domain::calendar_names({}, {}));
     write_missing(ctx,
                   deposit_convention_repository(),
                   rows_of<ores::refdata::domain::deposit_convention>(mapped, "deposit"));
@@ -217,7 +218,8 @@ void write_conventions(const ores::database::context& ctx) {
 // and CDS conventions, which the example's own conventions file defines.
 void write_input_conventions(const ores::database::context& ctx) {
     const auto mapped =
-        split_conventions(load_conventions("external/ore/examples/Input/conventions.xml"));
+        split_conventions(load_conventions("external/ore/examples/Input/conventions.xml"),
+                          ores::ore::domain::calendar_names({}, {}));
     write_missing(
         ctx,
         inflation_swap_convention_repository(),
@@ -424,7 +426,8 @@ TEST_CASE("equity and commodity volatility configurations and the report configu
     ores::testing::scoped_database_helper h;
 
     const auto c = load_conventions("external/ore/examples/Products/Input/conventions.xml");
-    write_missing_commodity_futures(h, split_conventions(c));
+    write_missing_commodity_futures(
+        h, split_conventions(c, ores::ore::domain::calendar_names({}, {})));
 
     const auto full = load_document(products_example);
     curve_document original;

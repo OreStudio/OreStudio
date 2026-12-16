@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/portfolio_projection.hpp"
 #include "ores.ore.core/xml/importer.hpp"
 #include "ores.ore.core/xml/roundtrip.hpp"
@@ -125,7 +126,8 @@ TEST_CASE("the roundtrip walk accounts for every portfolio in the ORE example co
     REQUIRE(fs::exists(input));
 
     scratch_dir out("ores_ore_directory_roundtrip");
-    const auto summary = ores::ore::xml::roundtrip(input, out.path);
+    const auto summary =
+        ores::ore::xml::roundtrip(input, out.path, ores::ore::tests::fixture_calendar_names());
 
     INFO("total=" << summary.total_xml_files << " unsupported=" << summary.unsupported
                   << " failed=" << summary.failed << " written=" << summary.output_files_written
@@ -189,7 +191,8 @@ TEST_CASE("roundtrip classifies a mixed ORE input directory",
     REQUIRE(fs::exists(input));
 
     scratch_dir out("ores_ore_directory_roundtrip_mixed");
-    const auto summary = ores::ore::xml::roundtrip(input, out.path);
+    const auto summary =
+        ores::ore::xml::roundtrip(input, out.path, ores::ore::tests::fixture_calendar_names());
 
     INFO("total=" << summary.total_xml_files << " unsupported=" << summary.unsupported
                   << " failed=" << summary.failed << " currencies=" << summary.currency_files

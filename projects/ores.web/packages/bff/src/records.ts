@@ -221,6 +221,9 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         source: z.literal('user'),
         is_editable: z.literal(true),
         base_calendar_code: code.nullable(),
+        // ORE constructs only the calendars it ships, so it reads no name for a
+        // calendar a user authors.
+        ore_name: z.null(),
     }) satisfies z.ZodType<CalendarWrite>,
     'calendar-rules': z
         .object({

@@ -140,7 +140,7 @@ void calendar_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
         "add <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> "
-        "<base_calendar_code> <reason> <commentary>");
+        "<base_calendar_code> <ore_name> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -148,7 +148,7 @@ void calendar_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
         "set <code> <name> <calendar_type> <country_code> <image_id> <source> <is_editable> "
-        "<base_calendar_code> <reason> <commentary> [--version <n>]");
+        "<base_calendar_code> <ore_name> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -156,7 +156,7 @@ void calendar_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <code> <name> <calendar_type> <country_code> <image_id> <source> "
-        "<is_editable> <base_calendar_code> <reason> <commentary>");
+        "<is_editable> <base_calendar_code> <ore_name> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -357,8 +357,8 @@ void calendar_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 8 + 2) {
-            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 9 + 2) {
+            fail(out) << "Expected " << (9 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -374,6 +374,7 @@ void calendar_commands::process_add(std::ostream& out,
             req.change.write.is_editable, parsed->positionals[next++], "is_editable");
         calendar_read_token(
             req.change.write.base_calendar_code, parsed->positionals[next++], "base_calendar_code");
+        calendar_read_token(req.change.write.ore_name, parsed->positionals[next++], "ore_name");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -418,8 +419,8 @@ void calendar_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 8 + 2) {
-            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 9 + 2) {
+            fail(out) << "Expected " << (9 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -435,6 +436,7 @@ void calendar_commands::process_set(std::ostream& out,
             req.change.write.is_editable, parsed->positionals[next++], "is_editable");
         calendar_read_token(
             req.change.write.base_calendar_code, parsed->positionals[next++], "base_calendar_code");
+        calendar_read_token(req.change.write.ore_name, parsed->positionals[next++], "ore_name");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -491,8 +493,8 @@ void calendar_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 8 + 2) {
-            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 9 + 2) {
+            fail(out) << "Expected " << (change_count * 9 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -510,6 +512,7 @@ void calendar_commands::process_put_many(std::ostream& out,
                 change.write.is_editable, parsed->positionals[next++], "is_editable");
             calendar_read_token(
                 change.write.base_calendar_code, parsed->positionals[next++], "base_calendar_code");
+            calendar_read_token(change.write.ore_name, parsed->positionals[next++], "ore_name");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

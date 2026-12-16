@@ -100,7 +100,7 @@ void conventions_mapper::reverse_fx(const ores::refdata::messaging::fx_conventio
         std::vector<std::string> calendars;
         calendars.reserve(v.advance_calendars.size());
         for (const auto& calendar : v.advance_calendars) {
-            if (const auto name = ore_calendar_name(calendar)) {
+            if (const auto name = w.calendars().ore_name(calendar)) {
                 calendars.emplace_back(*name);
                 continue;
             }

@@ -4540,7 +4540,8 @@ begin
             dq.name,
             dq.calendar_type,
             dq.country_code,
-            dq.image_id
+            dq.image_id,
+            dq.ore_name
         from ores_dq_calendars_artefact_tbl dq
         where dq.dataset_id = p_dataset_id
           and dq.tenant_id = ores_utility_system_tenant_id_fn()
@@ -4559,11 +4560,11 @@ begin
 
         insert into ores_refdata_calendars_tbl (
             tenant_id,
-            code, version, name, calendar_type, country_code, image_id,
+            code, version, name, calendar_type, country_code, image_id, ore_name,
             modified_by, performed_by, change_reason_code, change_commentary
         ) values (
             p_target_tenant_id,
-            r.code, 0, r.name, r.calendar_type, r.country_code, r.image_id,
+            r.code, 0, r.name, r.calendar_type, r.country_code, r.image_id, r.ore_name,
             coalesce(ores_iam_current_service_fn(), current_user), current_user, 'system.external_data_import',
             'Imported from DQ dataset: ' || v_dataset_name
         )

@@ -376,19 +376,18 @@ CATALOGUE: tuple[Check, ...] = (
         fix="Run python3 projects/ores.sql/utility/generate_fixing_publishers.py and commit the result.",
     ),
     Check(
-        id="ore-calendar-names-table",
-        title="The ORE calendar names' compiled table is what the calendar names data gives",
+        id="calendar-ore-names",
+        title="Every ORE name a calendar carries resolves back to that calendar",
         argv=("bash", "-c",
-              "python3 projects/ores.sql/utility/generate_ore_calendar_names.py --check"
-              " && python3 projects/ores.sql/utility/test_generate_ore_calendar_names.py"),
-        classes=("sql", "cpp"),
-        paths=("projects/ores.sql/utility/calendar_name_resolutions.json",
-               "projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
-               "projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql",
-               "projects/ores.ore/core/src/domain/ore_calendar_names.hpp",
-               "projects/ores.sql/utility/generate_ore_calendar_names.py",
-               "projects/ores.sql/utility/test_generate_ore_calendar_names.py"),
-        fix="Run python3 projects/ores.sql/utility/generate_ore_calendar_names.py and commit the result.",
+              "python3 projects/ores.sql/utility/check_calendar_ore_names.py"
+              " && python3 projects/ores.sql/utility/test_check_calendar_ore_names.py"),
+        classes=("sql",),
+        paths=("projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
+               "projects/ores.sql/populate/refdata/refdata_calendar_names_populate.sql",
+               "projects/ores.sql/utility/check_calendar_ore_names.py",
+               "projects/ores.sql/utility/test_check_calendar_ore_names.py"),
+        fix="Give the calendar an ORE name the calendar names seed resolves to its code, "
+            "or list it in SUBSTITUTES with the reason.",
     ),
     # The gate is narrow on purpose: it only applies when a file that changes
     # what the benchmark measures changed. A change to the XML sources, or to

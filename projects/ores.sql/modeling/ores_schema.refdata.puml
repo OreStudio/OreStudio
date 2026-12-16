@@ -1096,6 +1096,7 @@ package "refdata" #FFF3E0 {
         * source : text
         * is_editable : boolean
           base_calendar_code : text
+          ore_name : text
           coding_scheme_code : text <<FK>>
         * modified_by : text
         * performed_by : text

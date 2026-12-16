@@ -50,6 +50,7 @@ create table if not exists "ores_refdata_calendars_tbl" (
     "source" text not null default 'quantlib',
     "is_editable" boolean not null default false,
     "base_calendar_code" text null,
+    "ore_name" text null,
     "coding_scheme_code" text,
     "modified_by" text not null,
     "performed_by" text not null,

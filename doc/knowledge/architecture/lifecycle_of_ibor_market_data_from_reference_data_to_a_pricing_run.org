@@ -213,13 +213,13 @@ Four steps of the assembly concern IBOR data.
    ISDA fallbacks, so ORE projects a LIBOR coupon on the LIBOR curve
    ([[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]).
 
-ORE then builds the market. Under the =npv= analytic it builds, in the runs
-measured on 16 December 2026, only the objects the portfolio's trades need.
-Under an empty =<Analytics/>=, as in the Trades Since Last In report
-([[id:3A74B881-4D97-485F-9E9B-0179FA90ACBA][Report: Trades Since Last In]]), it
-runs its =MARKETDATA= analytic, which builds every object the configuration
-names. Both behaviours are observed in those runs; the code path inside ORE
-that selects between them has not been read for this page.
+ORE then builds the market. Its =lazyMarketBuilding= setting defaults to true,
+so under the =npv= analytic the market builds an object only when a trade asks
+for it. Under an empty =<Analytics/>=, as in the Trades Since Last In report
+([[id:3A74B881-4D97-485F-9E9B-0179FA90ACBA][Report: Trades Since Last In]]),
+ORE inserts its =MARKETDATA= analytic and forces =lazyMarketBuilding= to false,
+so the market builds every object the configuration names (=OREApp= and
+=InputParameters= in OREAnalytics, and =TodaysMarket= in OREData).
 
 #+caption: How a run's IBOR forwarding entries are assembled today: the stored configuration supplies the overnight indices, and the portfolio decides which IBOR indices are added.
 #+attr_html: :width 100%
@@ -250,7 +250,7 @@ each a consequence of stage 5 storing no IBOR index.
 | A reference left unresolved | Reference resolution reads the stored entries, which name no IBOR curve | A bond on =USD-LIBOR-6M-UNSECURED= or =HKD-HIBOR-1M= reaches ORE with its =oresmd= address, and fails while its run completes |
 
 The first break is invisible to a run under the =npv= analytic, which builds
-only what its trades need. The second and third break single trades and leave
+lazily and so only what its trades need. The second and third break single trades and leave
 the run completed, so a count of failed runs does not show them.
 
 A further error, =px != 0= raised inside ORE in 24 of the 52 runs, has no

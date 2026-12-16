@@ -26,3 +26,37 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 * See also
 
 -
+
+* What the code says, before a build
+
+The case is well formed, so the defect is in what it measures. =make_gjr_garch_process= takes
+=initial_variance_ratio= last, and the test passes 4.0: the spot starts at four times its
+long-run variance, which is the stress the case names. With =beta= 0.90 that ratio decays
+geometrically per tick, so over 120 days at 24 ticks a day it is long gone.
+
+=price_stream(32)= is a =math::rng_stream=, not a vector of prices, so =g->step(0.0, factors)=
+is the overload that draws from the stream. The loop is therefore: read the law the spot now
+gives, =follow= it, step once with the underlying shock held at zero.
+
+Three things could hold =settled_atm= at the stressed level, and the suite decides which:
+
+1. =follow= moves the level but the surface's own deviation does not revert to one, so theta
+   stays at level times the old deviation.
+2. =step= draws noise whose floor keeps theta high, so the deviation never lands back near one.
+3. =start_from_law= keeps quoting the stress because =physical_volatility()= is not reverting,
+   in which case the surface is right and the case's expectation is the thing that is wrong.
+
+The case asserts the law only over the first ten days, so it would not notice the third.
+
+* Run on release, and what it leaves open
+
+The case passes in the release preset, with a random seed and with the seed CDash printed
+(947905758): 487 assertions, one test case. The CDash failures are both debug builds, so the
+difference is the build type, not the draw.
+
+Settled within one report and not resolved: =set_law= sets =variance_levels_= from the law's
+theta and the deviation reverts toward one, so a surface that follows a calming law should drop
+its ATM at once. It does not, so either the law is not calming (=start_from_law= still quoting
+the stress, which would make the case's expectation the thing that is wrong) or the deviation is
+not reverting. Printing =law_atm= and =out_atm= over the 120 days decides between them; that is
+the next step, on a debug build, since release passes.

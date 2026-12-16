@@ -40,36 +40,10 @@ The compass-pr-raise skill's first step names the checks a change needs with =--
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
-
-* Measurements
-
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
-
-* Notes
-
-* Test Scenarios
-
-Manual QA scenarios (scaffolded via =compass add test_scenario=)
-that verify this task. Link
-new ones here as they're created; the scenario doc itself links back
-via its "Verifies task" field.
-
-| Scenario | State | Notes |
-|----------+-------+-------|
-|          |       |       |
+1. Rewrite step 1 of compass-pr-raise to choose checks with =--plan= and run
+   them with =--only=, citing the memory.
+2. Take the check ids from =./compass.sh check --list=, so every id the step
+   names exists.
 
 * PRs
 
@@ -81,13 +55,18 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: er-diagram is not a check id | SKILL.org | Accept | Replaced by the model checks from =check --list=: component-drift, drift-sweep, tangle-shell, tangle-http |
+| 2 | PR review: mark the example command as an example | SKILL.org | Accept | Said, and the usual choice per kind of change follows it |
+| 3 | PR review: empty scaffold sections on the task page | this task | Accept | Plan written; unused sections removed |
+| 4 | PR review: the twenty to fifty minutes has no measurement | SKILL.org | Accept | Figure dropped; the rule rests on the gate running every suite |
+| 5 | PR review: make --plan the first move | SKILL.org | Accept | The step now starts with =check --plan= |
 
 * Result
 
 Step 1 of compass-pr-raise now builds the changed targets, runs their suites
 and then only the gate checks the diff can break, each named with =--only=. It
 lists the usual choice per kind of change, says why the bare gate is not run
-(twenty to fifty minutes over every suite), and links the memory. The skill
+(it runs every suite), warns that the =db= check recreates the environment's
+own database, and links the memory. The skill
 and the memory no longer contradict each other; the user asked for this during
 the IBOR story, which ran on relevant checks throughout.

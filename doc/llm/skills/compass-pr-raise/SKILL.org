@@ -41,20 +41,30 @@ lifecycle is ordered this way.
    under time pressure*. GitHub runs no check on a pull request, so this
    step is the only gate between the branch and main.
 
+   Start with the plan. It prints the classes the diff falls into and the
+   checks the full gate would run for them, which is the list to choose
+   from:
+
+   #+begin_src sh :results verbatim
+   ./compass.sh check --plan
+   #+end_src
+
    Build the changed targets and run their test suites. Then run only the
-   gate checks that match the diff, each named with =--only=:
+   gate checks the change can break, each named with =--only=. For a docs
+   and C++ change, for example:
 
    #+begin_src sh :results verbatim
    ./compass.sh check --only lint --only format --only site-page
    #+end_src
 
-   =--plan= prints the classes the diff falls into and the checks the full
-   gate would run, which is the list to choose from. Pick the checks the
-   change can break: format, cmake-sources, lint and site-page for C++ and
-   docs; =db= for populate SQL; component-drift for a model change;
-   er-diagram and tangle-shell for an entity change; web for ores.web. Do
-   not run the bare =./compass.sh check=: it runs every suite and takes
-   twenty to fifty minutes. See
+   The usual choice by kind of change: =format=, =cmake-sources=, =lint= and
+   =site-page= for C++ and docs; =db= and =pgtap= for the schema or its
+   populate scripts; =component-drift=, =drift-sweep=, =tangle-shell= and
+   =tangle-http= for a model; =web= for ores.web. =./compass.sh check
+   --list= names every check id. The =db= check stops the services and
+   recreates this environment's own database, so run it before a tenant is
+   provisioned for verification, never while one is under test. Do not run
+   the bare =./compass.sh check=: it runs every suite. See
    [[id:B43EFFA5-F768-4B6D-ADC8-8A2A0DD37A18][Run only the checks a change needs, not the full gate]].
 
    Each run writes =build/output/local_checks/report.md=. Read it: it names

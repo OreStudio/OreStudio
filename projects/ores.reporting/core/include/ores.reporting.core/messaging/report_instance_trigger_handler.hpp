@@ -32,13 +32,17 @@
 #include "ores.ore.core/results/output_catalogue.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
+#include "ores.reporting.api/workflow/composite_report_workflow.hpp"
 #include "ores.reporting.api/workflow/report_execution_workflow.hpp"
 #include "ores.reporting.core/repository/cut_kind_repository.hpp"
+#include "ores.reporting.core/repository/cut_repository.hpp"
 #include "ores.reporting.core/repository/engine_settings_repository.hpp"
 #include "ores.reporting.core/repository/report_configuration_repository.hpp"
 #include "ores.reporting.core/repository/report_type_configuration_type_repository.hpp"
+#include "ores.reporting.core/service/composite_plan.hpp"
 #include "ores.reporting.core/service/cut_assembly.hpp"
 #include "ores.reporting.core/service/cut_resolution_service.hpp"
+#include "ores.reporting.core/service/cut_state.hpp"
 #include "ores.reporting.core/service/nats_cut_body_reader.hpp"
 #include "ores.reporting.core/service/report_configuration_service.hpp"
 #include "ores.reporting.core/service/report_definition_service.hpp"
@@ -275,9 +279,11 @@ private:
             return;
         }
 
-        // Only the report execution workflow knows the kinds. Any other would run a package
-        // request as a production run, so it is refused.
-        if (kind == workflow::instance_kind_package &&
+        // The report execution workflow knows the kinds, and a composite passes its kind to
+        // each child. Any other would run a package request as a production run, so it is
+        // refused.
+        const bool composite = type->workflow_type == workflow::composite_report_workflow_type;
+        if (kind == workflow::instance_kind_package && !composite &&
             type->workflow_type != workflow::report_execution_workflow_type) {
             response.result.outcome = ores::utility::domain::outcome::invalid;
             response.result.code = "no_packages_to_build";
@@ -322,6 +328,22 @@ private:
                             definition_id);
             ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
             return;
+        }
+
+        // A composite reads its members before it is admitted: the wait on them is
+        // budgeted from their chains, and each one it launches must hold a consent to run,
+        // which only this trigger can secure while a person is asking.
+        std::optional<service::composite_plan> members_plan;
+        if (composite) {
+            auto planned = service::plan_composite(tenant_ctx, system_ctx, *def, kind);
+            if (!planned) {
+                response.result.outcome = ores::utility::domain::outcome::invalid;
+                response.result.code = "composite_not_planned";
+                response.result.message = planned.error();
+                ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
+                return;
+            }
+            members_plan = std::move(*planned);
         }
 
         // The concurrency policy governs production runs. A package instance neither
@@ -386,7 +408,33 @@ private:
         // that resolves to nothing refuses the run here, before an instance
         // exists to be looked at.
         std::optional<service::cut_resolution> resolved_cut;
-        if (def->cut_kind_code && !def->cut_kind_code->empty()) {
+        if (!req.cut_id.empty()) {
+            // A composite states the cut its member prices from, so every member reads
+            // one body. The selection is not read: the composite already resolved it.
+            const auto pinned = pinned_cut(tenant_ctx, req.cut_id);
+            if (!pinned.ok()) {
+                response.result.outcome = ores::utility::domain::outcome::invalid;
+                response.result.code = "cut_not_resolved";
+                response.result.message = pinned.refusal;
+                ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
+                return;
+            }
+            const auto fixed = pinned.cut->engine_version;
+            if (fixed && *fixed != engine->engine_version) {
+                response.result.outcome = ores::utility::domain::outcome::invalid;
+                response.result.code = "cut_engine_mismatch";
+                response.result.message = std::format(
+                    "The cut {} states engine {}, and this run resolved engine {} from its "
+                    "{}. Pin the run to the cut's engine, or take a new cut.",
+                    pinned.label.value_or(boost::uuids::to_string(pinned.cut->id)),
+                    *fixed,
+                    engine->engine_version,
+                    engine->source);
+                ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
+                return;
+            }
+            resolved_cut = pinned;
+        } else if (def->cut_kind_code && !def->cut_kind_code->empty()) {
             if (!states_cut_inputs(req)) {
                 ORES_LOG_SEV(report_instance_trigger_handler_lg(), info)
                     << "Report definition " << definition_id << " selects the cut kind "
@@ -439,6 +487,24 @@ private:
             ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
             return;
         }
+        // A composite's children are started by the service, which relays no person, so
+        // each launched member holds its consent before the composite runs.
+        if (members_plan) {
+            for (const auto& member : members_plan->launched) {
+                const auto member_grant = ensure_run_grant(req_ctx, member, msg);
+                if (!member_grant) {
+                    response.result.outcome = ores::utility::domain::outcome::failed;
+                    response.result.code = "no_run_grant";
+                    response.result.message =
+                        std::format("The member {} holds no consent to run: {}",
+                                    member.name,
+                                    member_grant.error());
+                    ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn)
+                        << response.result.message;
+                    return;
+                }
+            }
+        }
 
         // An instance is one occurrence of the definition, and the natural key
         // is unique per tenant, so two runs of one definition cannot share a
@@ -480,6 +546,11 @@ private:
                 .kind_code = resolved_cut->cut->kind_code,
                 .timepoint = resolved_cut->cut->timepoint};
         plan.app_version_id = engine->app_version_id;
+        if (!req.parent_instance_id.empty()) {
+            boost::uuids::string_generator sg;
+            plan.parent_instance_id = sg(req.parent_instance_id);
+            plan.member_role = req.member_role;
+        }
         // Only an instance that will run states when it started. One that is
         // queued, skipped or failed never began.
         if (dispatch) {
@@ -497,8 +568,17 @@ private:
 
         if (dispatch) {
             try {
-                dispatch_workflow(
-                    req, *def, kind, type->workflow_type, inst_id_str, *grant, *engine, rg, msg);
+                dispatch_workflow(req,
+                                  *def,
+                                  kind,
+                                  type->workflow_type,
+                                  inst_id_str,
+                                  *grant,
+                                  *engine,
+                                  members_plan ? members_plan->await_budget :
+                                                 std::chrono::seconds{0},
+                                  rg,
+                                  msg);
             } catch (const std::exception& e) {
                 // A run that was recorded but never asked for is failed here.
                 // Nothing retries it, and the in-flight check counts any
@@ -560,6 +640,26 @@ private:
                 << " failed: " << e.what();
             return false;
         }
+    }
+
+    /**
+     * @brief The cut a composite stated for this run, or the sentence that refuses it.
+     */
+    service::cut_resolution pinned_cut(const ores::database::context& tenant_ctx,
+                                       const std::string& cut_id) {
+        service::cut_resolution out;
+        repository::cut_repository cuts;
+        const auto found = cuts.read_latest(tenant_ctx, cut_id);
+        if (found.empty()) {
+            out.refusal = std::format("The cut {} this run was given does not exist.", cut_id);
+            return out;
+        }
+        out.cut = found.front();
+        repository::cut_kind_repository kinds;
+        for (const auto& kind : kinds.read_latest(tenant_ctx))
+            if (kind.code == out.cut->kind_code)
+                out.label = service::cut_label_of(*out.cut, kind);
+        return out;
     }
 
     /**
@@ -770,6 +870,7 @@ private:
                            const std::string& instance_id,
                            const boost::uuids::uuid& run_grant_id,
                            const service::run_engine& engine,
+                           std::chrono::seconds await_budget,
                            boost::uuids::random_generator& rg,
                            const ores::nats::message& msg) {
         // The run's configuration travels into the start message so the chain
@@ -777,19 +878,20 @@ private:
         // The workflow is the one the report type names, so a new kind of
         // report is a seeded type and a registered workflow, not a code change
         // here.
-        report_execution_request exec_req{.report_instance_id = instance_id,
-                                          .definition_id = boost::uuids::to_string(def.id),
-                                          .tenant_id = boost::uuids::to_string(req.tenant_id),
-                                          .party_id = boost::uuids::to_string(def.party_id),
-                                          .run_grant_id = boost::uuids::to_string(run_grant_id),
-                                          .correlation_id = instance_id,
-                                          .pre_processing = def.pre_processing,
-                                          .prepared_input_key = def.prepared_input_key,
-                                          .post_processing = def.post_processing,
-                                          .skipped_families = def.skipped_families,
-                                          .kind = kind,
-                                          .app_version_id =
-                                              boost::uuids::to_string(engine.app_version_id)};
+        report_execution_request exec_req{
+            .report_instance_id = instance_id,
+            .definition_id = boost::uuids::to_string(def.id),
+            .tenant_id = boost::uuids::to_string(req.tenant_id),
+            .party_id = boost::uuids::to_string(def.party_id),
+            .run_grant_id = boost::uuids::to_string(run_grant_id),
+            .correlation_id = instance_id,
+            .pre_processing = def.pre_processing,
+            .prepared_input_key = def.prepared_input_key,
+            .post_processing = def.post_processing,
+            .skipped_families = def.skipped_families,
+            .kind = kind,
+            .app_version_id = boost::uuids::to_string(engine.app_version_id),
+            .await_budget_seconds = static_cast<int>(await_budget.count())};
         ores::workflow::messaging::start_workflow_message swm{
             .type = workflow_type,
             .tenant_id = boost::uuids::to_string(req.tenant_id),

@@ -37,6 +37,9 @@ export interface TriggerReportInstanceRequest {
     scope_code: string;
     business_centre_code: string;
     app_version_id: string;
+    parent_instance_id: string;
+    member_role: string;
+    cut_id: string;
 }
 
 export interface TriggerReportInstanceResponse {
@@ -408,6 +411,7 @@ export interface ReportExecutionRequest {
     skipped_families: string | null;
     kind: string | null;
     app_version_id: string;
+    await_budget_seconds: number;
 }
 
 export interface ResolvePreparedInputRequest {

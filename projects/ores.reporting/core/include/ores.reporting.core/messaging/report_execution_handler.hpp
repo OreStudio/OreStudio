@@ -26,6 +26,7 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.reporting.api/domain/report_instance.hpp"
 #include "ores.reporting.api/domain/run_phase.hpp"
 #include "ores.reporting.core/export.hpp"
 #include "ores.reporting.core/service/engine_log_row.hpp"
@@ -118,6 +119,15 @@ private:
                               const std::string& instance_id,
                               const std::string& error_message,
                               domain::run_phase phase);
+
+    /**
+     * @brief Tells the run's parent composite that one of its children is terminal.
+     *
+     * A run no composite started has no parent and nothing happens. A failure
+     * here is logged and not thrown: the child's own outcome is already
+     * recorded, and the composite's wait checks again on its own deadline.
+     */
+    void answer_parent(const std::string& tenant_id, const domain::report_instance& run);
 
     /**
      * @brief Reads the log rows the node wrote for one compute result.

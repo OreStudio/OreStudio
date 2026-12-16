@@ -117,6 +117,8 @@ report_run_admission_service::receipt report_run_admission_service::admit(const 
         inst.cut_timepoint = p.cut->timepoint;
     }
     inst.app_version_id = p.app_version_id;
+    inst.parent_instance_id = p.parent_instance_id;
+    inst.member_role = p.member_role;
     inst.name = p.name;
     inst.kind = p.kind;
     inst.description = p.description;

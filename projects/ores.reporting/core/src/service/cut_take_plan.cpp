@@ -18,6 +18,7 @@
  *
  */
 #include "ores.reporting.core/service/cut_take_plan.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <chrono>
 
@@ -80,6 +81,62 @@ int next_take_ordinal(const std::vector<domain::cut>& same_occasion) {
     for (const auto& cut : same_occasion)
         highest = std::max(highest, cut.take_ordinal);
     return highest + 1;
+}
+
+domain::cut plan_retake(const domain::cut& source,
+                        const std::string& engine_version,
+                        boost::uuids::uuid id,
+                        int take_ordinal,
+                        const std::string& taken_by,
+                        std::chrono::system_clock::time_point taken_at) {
+    domain::cut cut;
+    cut.id = id;
+
+    cut.kind_code = source.kind_code;
+    cut.scope_code = source.scope_code;
+    cut.business_centre_code = source.business_centre_code;
+    cut.party_id = source.party_id;
+    cut.timepoint = source.timepoint;
+    cut.timepoint_timezone = source.timepoint_timezone;
+    cut.cut_time_code = source.cut_time_code;
+    cut.take_ordinal = take_ordinal;
+
+    cut.market_data_snapshot_id = source.market_data_snapshot_id;
+    cut.deal_population_id = source.deal_population_id;
+    cut.reference_data_version = source.reference_data_version;
+    cut.engine_version = engine_version;
+    cut.code_version = source.code_version;
+    cut.retaken_from_cut_id = source.id;
+
+    cut.taken_by = taken_by;
+    cut.taken_at = taken_at;
+
+    cut.requires_authorisation = false;
+    cut.output_is_indicative = true;
+    cut.retention_months = source.retention_months;
+    cut.retention_destination_code = source.retention_destination_code;
+    cut.legal_hold = source.legal_hold;
+
+    cut.modified_by = taken_by;
+    cut.performed_by = taken_by;
+    cut.change_reason_code = "system.new_record";
+    cut.change_commentary = "Retaken from cut " + boost::uuids::to_string(source.id) +
+                            " under engine " + engine_version + " for a comparison.";
+    return cut;
+}
+
+std::optional<domain::cut> find_retake(const std::vector<domain::cut>& same_occasion,
+                                       const domain::cut& source,
+                                       const std::string& engine_version) {
+    for (const auto& cut : same_occasion)
+        if (cut.retaken_from_cut_id == source.id && cut.engine_version == engine_version)
+            return cut;
+    return std::nullopt;
+}
+
+std::vector<domain::cut> without_retakes(std::vector<domain::cut> cuts) {
+    std::erase_if(cuts, [](const domain::cut& cut) { return cut.retaken_from_cut_id.has_value(); });
+    return cuts;
 }
 
 }

@@ -82,6 +82,7 @@ set(files
     "service_cut_authorisation_apply_tests.cpp"
     "service_cut_read_tests.cpp"
     "service_cut_resolution_tests.cpp"
+    "service_cut_retake_tests.cpp"
     "service_cut_state_tests.cpp"
     "service_cut_take_tests.cpp"
     "service_execution_storage_plan_tests.cpp"

@@ -129,6 +129,9 @@ export async function triggerReportRun(
             scope_code: '',
             business_centre_code: '',
             app_version_id: '',
+            parent_instance_id: '',
+            member_role: '',
+            cut_id: '',
         } satisfies TriggerReportInstanceRequest,
         z.looseObject({
             result: resultSchema,

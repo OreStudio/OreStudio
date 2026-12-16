@@ -1,0 +1,38 @@
+# Live diff composite over two Acme Bucketed DV01 members (ACME Corporation UK plc), one pinned to 1.8.17.0 and one to 1.8.18.0.
+# Final T3 tree on 7e54fc475e; database recreated from this tree and Acme provisioned 2026-12-16; no manual permission grant.
+
+    id    |         name         |  parent  |   role    |  engine  |   state   |       output_message        
+----------+----------------------+----------+-----------+----------+-----------+-----------------------------
+ 4059c17f | T3 DV01 engine diff  |          |           | 1.8.18.0 | completed | Report execution completed.
+ 8ca6bccd | T3 DV01 on 1.8.17 20 | 4059c17f | baseline  | 1.8.17.0 | completed | Report execution completed.
+ 4e8e4dc9 | T3 DV01 on 1.8.18 20 | 4059c17f | candidate | 1.8.18.0 | completed | Report execution completed.
+(3 rows)
+
+# The composite's await row, closed once the last child answered it.
+        composite_instance_id         |           workflow_step_id           | closed 
+--------------------------------------+--------------------------------------+--------
+ 4059c17f-ecb7-49b4-a517-d8b3c9d0599e | 8abfdc64-30e4-4ba4-aba3-97b3af5cd7d1 | t
+(1 row)
+
+# The combine step.
+      step       |                                                 message                                                  
+-----------------+----------------------------------------------------------------------------------------------------------
+ combine_members | Compares T3 DV01 on 1.8.18 2026-12-16T20:23:41.173602 with T3 DV01 on 1.8.17 2026-12-16T20:23:41.131611.
+(1 row)
+
+# The calendar reads the ReportRun and OreService role copies of the fresh Acme tenant hold from the seed.
+    name    |             code             
+------------+------------------------------
+ OreService | refdata::calendar_names:read
+ OreService | refdata::calendars:read
+ ReportRun  | refdata::calendar_names:read
+ ReportRun  | refdata::calendars:read
+(4 rows)
+
+# Failure path, from the run before the final recreate: a child that fails fails the composite, naming the child.
+    id    |   role    | state  |                                                                     msg                                                                      
+----------+-----------+--------+----------------------------------------------------------------------------------------------------------------------------------------------
+ 1ef3a2ba |           | failed | The child run 'T3 DV01 on 1.8.17 2026-12-16T19:17:42.878874' (role baseline) did not complete: The run's scope holds no trade: the books in 
+ c8d5db87 | candidate | failed | The run's scope holds no trade: the books in scope hold none.
+ 02f03b56 | baseline  | failed | The run's scope holds no trade: the books in scope hold none.
+(3 rows)

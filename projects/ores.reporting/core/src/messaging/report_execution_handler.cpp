@@ -40,6 +40,7 @@
 #include "ores.reporting.core/repository/risk_report_config_repository.hpp"
 #include "ores.reporting.core/results/canonical_log_reader.hpp"
 #include "ores.reporting.core/results/run_output_reader.hpp"
+#include "ores.reporting.core/service/composite_await_service.hpp"
 #include "ores.reporting.core/service/engine_log_row.hpp"
 #include "ores.reporting.core/service/execution_storage_plan.hpp"
 #include "ores.reporting.core/service/market_readiness.hpp"
@@ -130,10 +131,26 @@ void report_execution_handler::mark_instance_failed(const std::string& tenant_id
                 ORES_LOG_SEV(lg(), error) << failure;
             ORES_LOG_SEV(lg(), info)
                 << "Marked report instance " << instance_id << " as failed: " << error_message;
+            answer_parent(tenant_id, *inst);
         }
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), error) << "Failed to mark instance " << instance_id
                                   << " as failed: " << e.what();
+    }
+}
+
+void report_execution_handler::answer_parent(const std::string& tenant_id,
+                                             const domain::report_instance& run) {
+    if (!run.parent_instance_id)
+        return;
+    try {
+        service::composite_await_service(nats_, ctx_, instance_states_)
+            .check(tenant_id, *run.parent_instance_id);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), error) << "Run " << boost::uuids::to_string(run.id)
+                                  << " could not answer its parent composite "
+                                  << boost::uuids::to_string(*run.parent_instance_id) << ": "
+                                  << e.what();
     }
 }
 
@@ -1368,6 +1385,7 @@ void report_execution_handler::finalise(ores::nats::delivery delivery) {
         inst_svc.save_instance(*inst);
         // The run is terminal, so no token of it may stay in memory.
         run_tokens_.evict_run(req.report_instance_id);
+        answer_parent(req.tenant_id, *inst);
 
         ORES_LOG_SEV(lg(), info) << "finalise complete | instance=" << req.report_instance_id;
 

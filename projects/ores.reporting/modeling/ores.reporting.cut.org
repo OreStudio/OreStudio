@@ -494,6 +494,28 @@ retention: a later change to the kind must not relabel a body already fixed.
 false
 #+end_src
 
+** retaken_from_cut_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The cut whose data body this one copies under another engine, or null for a
+cut taken from the market and the books.
+
+A composite that compares two engines needs one body read by both, and a cut
+states its engine, so the composite takes this cut: the source's market data
+snapshot, deal population and reference data version, and the engine of the
+run that reads it. It is the next take of its occasion, and it never supersedes
+the source nor answers a selection; it is reached only by the run that asked
+for it. Its values are indicative and it requires no authorisation. See
+[[id:F6362451-D569-4609-97A3-F1C785AAAF02][The cut model]], section "A cut retaken under another engine".
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 * SQL
 
 ** Flags

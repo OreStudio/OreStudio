@@ -212,9 +212,11 @@ struct report_definition final {
      *
      * A report needs one build of the engine or another, and never chooses between them by version:
      * a same day option needs the intraday build, whose dates carry a time of day. Naming the app
-     * lets the report follow that app's default as it moves, where a pin would hold one version.
-     * The app belongs to the compute component, so this column is not a checked foreign key: the
-     * run's refusal names an app that no longer resolves.
+     * lets the report follow that app's default as it moves, where a pin would hold one version. A
+     * pin outranks this column: the version a run or the report pins is run whatever app it belongs
+     * to, because a pin chooses its app as well as its version. The app belongs to the compute
+     * component, so this column is not a checked foreign key: the run's refusal names an app that
+     * no longer resolves.
      */
     std::optional<boost::uuids::uuid> app_id;
 

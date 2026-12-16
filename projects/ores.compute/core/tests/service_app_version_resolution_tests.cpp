@@ -242,3 +242,19 @@ TEST_CASE("the platform seeds ORE-intraday with a default of its own build",
     CHECK(resolved->source == app_version_source::platform_default);
     CHECK(resolved->version.engine_version == "1.8.17.0-intraday");
 }
+
+TEST_CASE("a pin outranks the app a report names", "[service][app_version_resolution]") {
+    database_helper h;
+    auto gen_ctx = ores::testing::make_generation_context(h);
+    auto intraday = ores::compute::generators::generate_synthetic_app(gen_ctx);
+    intraday.change_reason_code = "system.test";
+    ores::compute::repository::app_repository{}.write(h.context(), intraday);
+    const auto regular = written_version(h, default_app_id(h), "1.0-regular");
+
+    const auto resolved =
+        resolve_app_version(h.context(), {.app_id = intraday.id, .definition_pin = regular.id});
+
+    REQUIRE(resolved.has_value());
+    CHECK(resolved->source == app_version_source::definition_pin);
+    CHECK(resolved->version.id == regular.id);
+}

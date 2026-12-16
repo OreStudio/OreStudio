@@ -49,6 +49,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:0F688C71-4F4F-4508-B410-28B84F1C4E04][Let a model drop the history exclusion of a table]] | DONE | 2026-12-16 | 2026-12-16 | A model setting that leaves out the GiST exclusion constraint on the history of a temporal table, set on the calendar dates, whose exclusion costs about 70 s of refdata's 95 s first start. |
 | [[id:BA007DCB-446C-4F03-915A-4F8E06E6F9F7][Recheck a report run's market data export]] | DONE | 2026-12-16 | 2026-12-16 | On a fresh Acme tenant, check that the report runs provisioning schedules export their market data to ORE without a key error, now that the provisioning ends with no warning. |
 | [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]] | BACKLOG | 2026-12-16 | | On a fresh Acme tenant 8 of 52 report runs fail, measured on 16 December 2026, in ORE's market build: the cap floor volatilities of USD-LIBOR-6M and GBP-LIBOR-3M need ibor indexes ORE does not build, since the index curve USD-LIBOR-6M-UNSECURED is not an index name and its series and HKD-HIBOR-1M's are not exported. |
+| [[id:FB46F7ED-1EA5-45F8-892A-675826FB64FA][Grant a report run the calendar reads]] | STARTED | 2026-12-16 | | Since PR 5707 the run reads the calendar name map, through refdata calendars and calendar names lists, but the ReportRun role grants neither read, so every report run on a fresh Acme tenant fails with refdata.v1.calendars.list: forbidden. |
 
 * Decisions
 

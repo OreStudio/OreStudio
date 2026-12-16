@@ -18,10 +18,14 @@ instruments are quoted, each party bootstraps a projection curve from them, the
 party publishes the curve with the fixings and volatilities that belong to the
 index, the party's market configuration maps the index onto the curve, trades
 are drawn on the index, and a run assembles all of these into the market ORE
-builds. This page argues that the lifecycle is sound only while one invariant
-holds: the run's market configuration is closed, so every object it names, and
-every curve its trades reference, can be built from it. Six of the seven stages hold their data as
-stored, versioned records. The mapping in the fifth stage does so only in part:
+builds.
+
+This page argues that the lifecycle is sound only while one invariant holds:
+the run's market configuration is closed, so every object it names, and every
+curve its trades reference, can be built from it.
+
+Six of the seven stages hold their data as stored, versioned records. The
+mapping in the fifth stage does so only in part:
 the platform stores the overnight indices and the IBOR indices whose projection
 curves each party publishes, but a run still infers an index from each curve
 name its trades state, and the curves of the unsecured family are not stored. A

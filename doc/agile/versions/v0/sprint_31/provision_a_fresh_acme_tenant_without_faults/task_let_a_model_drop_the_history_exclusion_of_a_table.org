@@ -77,6 +77,8 @@ task and name that file in the Command column.
 | Calendar dates written | 824,415 rows, as before | =select count(*) from ores_refdata_calendar_dates_tbl= | same |
 | Exclusion constraints on the calendar dates | 0 | =pg_constraint= where =contype = 'x'= | same |
 | Tables whose schema changed | 1 (=refdata_calendar_date_create.sql=) | =compass generate=, =git status= | same |
+| Refdata first start after a full build, with the review fixes of PR 5685, fleet starting together | 44.7 s (11:32:41.57 to 11:33:26.29) | full =compass build=, then =db recreate=, =vault provision=, =services start=; journal Starting to Started | 33e07cf26f |
+| Acme provisioning after the full build | 17/17 steps completed, no warning, no core dump | =compass shell -f .../how_do_i_provision_the_system_with_acme_corporation_holding_group.ores= | 33e07cf26f |
 | pgTAP guard and write tests | 23/23 | =run_tests.sh= on both files, after the Acme bootstrap | same |
 
 * Notes
@@ -89,8 +91,8 @@ task and name that file in the Command column.
   with a warning: the synthetic service aborted on heap corruption in
   =equity_pairwise_variance_swap_builder='s destructor. The cause was a partial
   build: =libores.trading.api.so= was rebuilt against newer trading headers
-  from main while =libores.synthetic.core.so= was not. A full build and a
-  second provisioning recheck it.
+  from main while =libores.synthetic.core.so= was not. After a full build the
+  second provisioning completed all 17 steps with no warning.
 
 * Test Scenarios
 
@@ -122,5 +124,7 @@ GiST exclusion on the validity ranges, and a =before update= trigger keeps the
 history append-only by letting an update close a current row and nothing else.
 The calendar dates set it; no other table's schema changes. Refdata's first
 start on a fresh database, with the fleet starting together, falls from 95 s to
-50.2 s and writes the same 824,415 days. The pgTAP tests of the guard and the
+50.2 s and writes the same 824,415 days; after a full build that also carries
+the review fixes of PR 5685 it is 44.7 s, and the Acme provisioning completes
+all 17 steps with no warning. The pgTAP tests of the guard and the
 write function pass, 23 of 23.

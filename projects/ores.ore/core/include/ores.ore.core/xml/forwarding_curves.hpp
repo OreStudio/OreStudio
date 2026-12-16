@@ -34,10 +34,10 @@
  *
  * A party publishes the curves it bootstraps as discount factors, one
  * DISCOUNT/RATE/CCY/NAME/TERM quote for each pillar, and the run's market data
- * carries them. A run's configuration names only the curves it was authored
- * with, so a trade on an index whose curve is published but not named cannot
- * build. This names each such curve: a curve built directly from its discount
- * factors, and the index forwarded on it. It also forwards each term rate the
+ * carries them. The party's today's market names the published curves it
+ * forwards an index onto or reads as a yield curve, and its curve configuration
+ * builds only the curves it bootstraps, so this builds each named published
+ * curve directly from its discount factors. It also forwards each term rate the
  * portfolio names, such as GBP-SONIA-3M, on the curve of its overnight index,
  * and discounts each currency the portfolio holds on the curve the party
  * publishes for that currency's overnight index.
@@ -64,19 +64,18 @@ ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_v
 /**
  * @brief The input files, with each published curve the today's market
  * forwards an index onto or names as a yield curve built in the curve
- * configuration, each published curve the portfolio names forwarded and
- * built, and each term rate the portfolio names forwarded on its overnight
- * index's curve.
+ * configuration, and each term rate the portfolio names forwarded on its
+ * overnight index's curve.
  *
  * A curve the today's market targets, from its index forwarding or its yield
  * curves collection, is built when the curve configuration holds no curve of
- * that id; its entry is the one the today's market stores, and the portfolio
- * naming it adds no index. A curve the portfolio names is added only when the
- * today's market forwards no curve for that index and the curve configuration
- * holds no curve of that id. Either curve needs a tenor-based zero convention in the
- * conventions to read its pillars with. A term rate is added only when the
- * today's market forwards its overnight index and not the term rate itself.
- * Every other file is returned unchanged.
+ * that id and the conventions hold a tenor-based zero convention to read its
+ * pillars with. A published curve the today's market does not name is left
+ * out, whatever the portfolio names: the stored configuration states what a
+ * run needs. A term rate is added only when the today's market forwards its
+ * index, the conventions state that index as overnight, and the today's market
+ * does not forward the term rate itself. Every other file is returned
+ * unchanged.
  */
 ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files,
                                                         std::string_view market_data,

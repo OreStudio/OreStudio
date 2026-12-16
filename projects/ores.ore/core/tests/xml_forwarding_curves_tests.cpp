@@ -55,7 +55,8 @@ ores::ore::xml::input_files package() {
 </ORE>)";
     files["conventions.xml"] =
         "<Conventions><Zero><Id>GBP-ZERO-TENOR-BASED</Id><TenorBased>Y</TenorBased>"
-        "<DayCounter>A365</DayCounter><TenorCalendar>UK</TenorCalendar></Zero></Conventions>";
+        "<DayCounter>A365</DayCounter><TenorCalendar>UK</TenorCalendar></Zero>"
+        "<OvernightIndex><Id>GBP-SONIA</Id></OvernightIndex></Conventions>";
     files["curveconfig.xml"] = "<CurveConfiguration><YieldCurves/></CurveConfiguration>";
     files["todaysmarket.xml"] = R"(<TodaysMarket>
   <Configuration id="default"><IndexForwardingCurvesId>default</IndexForwardingCurvesId></Configuration>
@@ -98,36 +99,21 @@ TEST_CASE("a_market_publishes_each_curve_its_discount_factors_name", forwarding_
     CHECK(curves[3].name == "SEK-STIBOR-3M");
 }
 
-TEST_CASE("a_published_curve_the_portfolio_names_is_forwarded_and_built", forwarding_curves_tags) {
-    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
-    const auto out = ores::ore::xml::name_forwarding_curves(
-        package(), market_data, "<Index>GBP-LIBOR-3M</Index><Index>GBP-SONIA</Index>");
-
-    CHECK(forwarded(out) == std::vector<std::string>{"GBP-SONIA=Yield/GBP/GBP1D",
-                                                     "GBP-LIBOR-3M=Yield/GBP/GBP-LIBOR-3M"});
-    CHECK(curve_ids(out) == std::vector<std::string>{"GBP-LIBOR-3M"});
-    const auto& written = out.at("curveconfig.xml");
-    CHECK(written.find("DISCOUNT/RATE/GBP/GBP-LIBOR-3M/2Y") != std::string::npos);
-    CHECK(written.find("GBP-ZERO-TENOR-BASED") != std::string::npos);
-}
-
-TEST_CASE("a_published_curve_is_left_out_when_nothing_calls_for_it", forwarding_curves_tags) {
+TEST_CASE("a_published_curve_the_todays_market_does_not_store_is_left_out",
+          forwarding_curves_tags) {
     auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
     const auto input = package();
 
     SECTION("the portfolio does not name it") {
-        const auto out = ores::ore::xml::name_forwarding_curves(input, market_data, "<Trade/>");
-        CHECK(out == input);
+        CHECK(ores::ore::xml::name_forwarding_curves(input, market_data, "<Trade/>") == input);
     }
-    SECTION("the portfolio names a longer index that starts with it") {
-        const auto out = ores::ore::xml::name_forwarding_curves(
-            input, market_data, "<Index>GBP-LIBOR-3MX</Index>");
-        CHECK(out == input);
+    SECTION("the portfolio names it") {
+        CHECK(ores::ore::xml::name_forwarding_curves(
+                  input, market_data, "<Index>GBP-LIBOR-3M</Index>") == input);
     }
-    SECTION("the conventions hold no zero convention for its currency") {
-        const auto out = ores::ore::xml::name_forwarding_curves(
-            input, market_data, "<Index>SEK-STIBOR-3M</Index>");
-        CHECK(out == input);
+    SECTION("the portfolio names a curve whose name is no index") {
+        CHECK(ores::ore::xml::name_forwarding_curves(
+                  input, market_data, "<ReferenceCurveId>GBP-SARON</ReferenceCurveId>") == input);
     }
 }
 
@@ -142,22 +128,21 @@ TEST_CASE("a_term_rate_is_forwarded_on_its_overnight_index_curve", forwarding_cu
                                                      "GBP-SONIA-3M=Yield/GBP/GBP1D"});
     CHECK(out.at("curveconfig.xml") == input.at("curveconfig.xml"));
 
+    SECTION("a term of an index that is not overnight is not forwarded") {
+        auto ibor = input;
+        ibor["todaysmarket.xml"] = R"(<TodaysMarket>
+  <Configuration id="default"><IndexForwardingCurvesId>default</IndexForwardingCurvesId></Configuration>
+  <IndexForwardingCurves id="default"><Index name="GBP-LIBOR-3M">Yield/GBP/GBP-LIBOR-3M</Index></IndexForwardingCurves>
+</TodaysMarket>)";
+        const auto other =
+            ores::ore::xml::name_forwarding_curves(ibor, "", "<Index>GBP-LIBOR-3M-6M</Index>");
+        CHECK(other == ibor);
+    }
     SECTION("a name that only starts like a term rate is not one") {
         const auto other = ores::ore::xml::name_forwarding_curves(
             input, "", "<Index>GBP-SONIA-3MX</Index><Index>GBP-SONIA-M</Index>");
         CHECK(other == input);
     }
-}
-
-TEST_CASE("a_term_rate_of_a_published_overnight_curve_brings_the_curve_in",
-          forwarding_curves_tags) {
-    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
-    const auto out = ores::ore::xml::name_forwarding_curves(
-        package(), market_data, "<Index>GBP-SARON-3M</Index>");
-    CHECK(forwarded(out) == std::vector<std::string>{"GBP-SONIA=Yield/GBP/GBP1D",
-                                                     "GBP-SARON=Yield/GBP/GBP-SARON",
-                                                     "GBP-SARON-3M=Yield/GBP/GBP-SARON"});
-    CHECK(curve_ids(out) == std::vector<std::string>{"GBP-SARON"});
 }
 
 TEST_CASE("a_published_curve_the_todays_market_forwards_is_built", forwarding_curves_tags) {

@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID: BD435557-2217-4BC9-9336-941951987121
+:END:
+#+title: A tenant publish writes a tenant copy of a system compute version
+#+description: A tenant admin's compute publish-package reads the system ORE app and version, then writes them under the tenant with the same ids, so the next publish fails on a version conflict.
+#+type: capture
+#+level: cross
+#+filetags: :capture:compute:shell:tenancy:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=compute publish-package= in the shell finds the app and the app version by
+name, then writes them back with the ids it found. When a tenant admin runs it
+against an app that exists only in the system tenant, the reads return the
+system rows, and the writes create copies of them in the caller's tenant with
+the same ids. The next publish for the same version then fails on a version
+conflict. The fix is to refuse a publish from a tenant other than the system
+tenant, or to make the writes keep to the tenant that owns the row, rather
+than write a second row under the same id.
+
+* Why
+
+Observed 2026-12-16 in =brave_hopper=, while publishing the macOS and Windows
+ORE 1.8.18.0 packages for PR 5697. The shell took its user name from =.env=,
+so the script ran as =tenant_admin= of Acme Corporation, not as
+=super_admin=:
+
+| Step | Result |
+|------+--------|
+| First publish, =ORE 1.8.18.0 x64-linux= | succeeded; wrote two Acme rows for the ORE app, one Acme row for app version =913ec051…= (the system version's id) and one Acme platform row |
+| Second publish, =ORE 1.8.18.0 x64-osx= | upload succeeded, then =Failed to save app version: The app_version for id is at version 2, and this write states version 1.= |
+| Close the four Acme rows by hand, rerun as =super_admin= | all six publishes succeeded |
+
+The code path is =process_publish_package= in
+=projects/ores.shell/application/src/app/commands/compute_commands.cpp=. It
+takes =app.id= from =find_app_by_name= and =ver.id= from =find_app_version=,
+with the found row's version as a =must_match_version= precondition. The
+reads see the system rows from a tenant session; the writes land in the
+session's tenant. That the conflict comes from the two rows that now share
+the id, one per tenant, is inferred from the row counts and the message, not
+traced in the service. Whether a tenant should be able to publish a compute
+package at all was not decided; the recipe publishes as =super_admin=.
+
+Two lesser gaps came out of the same run. The error message names no id
+(=for id is at version 2=), and closing the rows as =postgres= through the
+temporal delete rule closed nothing (=DELETE 0=), so the cleanup needed a
+direct =update= of =valid_to=.
+
+* References
+
+- =process_publish_package=, =find_app_by_name= and =find_app_version= in
+  =projects/ores.shell/application/src/app/commands/compute_commands.cpp=.
+- App version =913ec051…=, ORE 1.8.18.0 (only valid in that database).
+
+* See also
+
+- [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Task: Take up the macOS and Windows ORE 1.8.18 packages]] — the work that found it.

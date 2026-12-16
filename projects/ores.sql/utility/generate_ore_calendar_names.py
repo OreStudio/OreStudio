@@ -54,6 +54,7 @@ import argparse
 import collections
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -95,6 +96,7 @@ KINDS = (
 
 class RuleError(Exception):
     """The data and the rule disagree: a tie, a gap or a stale list."""
+
 
 LICENCE = """/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
  *
@@ -157,6 +159,8 @@ def choose(code, candidates, currencies):
 
 def table(codes, currencies, names, substitutes=SUBSTITUTES, unread=UNREAD):
     """Each platform calendar ORE reads, with its name and why, in code order."""
+    for both in sorted(set(substitutes) & set(unread)):
+        raise RuleError(f"{both} is listed both as a substitute and as unread; keep one")
     for listed in sorted(set(substitutes) | set(unread)):
         if listed not in codes:
             raise RuleError(f"{listed} is listed in the script, and the platform defines no "
@@ -185,7 +189,7 @@ def literal(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def header(rows):
+def header(rows, unread=UNREAD):
     lines = [LICENCE, "#ifndef ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n"
              "#define ORES_ORE_CORE_SRC_DOMAIN_ORE_CALENDAR_NAMES_HPP\n",
              "#include <array>", "#include <string_view>", "",
@@ -206,7 +210,7 @@ def header(rows):
              " * picks one name. Do not edit: the script writes the file, and its --check mode fails",
              " * when the two disagree. ORE reads no name for these platform calendars:",
              " *"]
-    for code, reason in sorted(UNREAD.items()):
+    for code, reason in sorted(unread.items()):
         lines.append(f" * - {code}: {reason}")
     lines += [" */",
               f"inline constexpr std::array<ore_calendar_name_entry, {len(rows)}> "
@@ -218,6 +222,9 @@ def header(rows):
     lines += ["}};", "", "}", "", "#endif"]
     text = "\n".join(lines) + "\n"
     # The header is formatted as every other source is, so the format check passes it.
+    if shutil.which("clang-format") is None:
+        sys.exit("clang-format, which formats the generated header, is not on the PATH; install "
+                 "the version the format check uses")
     try:
         return subprocess.run(["clang-format", f"--assume-filename={HEADER}"], input=text,
                               capture_output=True, text=True, check=True).stdout

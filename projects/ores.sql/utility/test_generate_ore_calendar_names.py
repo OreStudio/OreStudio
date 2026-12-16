@@ -99,6 +99,12 @@ class GapTests(unittest.TestCase):
         with self.assertRaisesRegex(generator.RuleError, "Mars is listed"):
             generator.table([], CURRENCIES, names(), {}, {"Mars": "none"})
 
+    def test_a_calendar_listed_as_substitute_and_unread_is_refused(self):
+        with self.assertRaisesRegex(generator.RuleError, "both as a substitute and as unread"):
+            generator.table(["Israel.Settlement", "Israel.TASE"], CURRENCIES, names(),
+                            {"Israel.Settlement": ("Israel.TASE", "why")},
+                            {"Israel.Settlement": "none"})
+
 
 class CommittedDataTests(unittest.TestCase):
 

@@ -21,4 +21,7 @@
 drop rule if exists ores_refdata_calendar_dates_delete_rule on "ores_refdata_calendar_dates_tbl";
 drop trigger if exists ores_refdata_calendar_dates_insert_trg on "ores_refdata_calendar_dates_tbl";
 drop function if exists ores_refdata_calendar_dates_insert_fn;
+drop trigger if exists ores_refdata_calendar_dates_history_guard_trg on "ores_refdata_calendar_dates_tbl";
+drop function if exists ores_refdata_calendar_dates_history_guard_fn;
+drop function if exists ores_refdata_calendar_dates_write_fn;
 drop table if exists "ores_refdata_calendar_dates_tbl";

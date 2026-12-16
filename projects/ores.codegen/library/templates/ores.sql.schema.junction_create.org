@@ -77,20 +77,24 @@ create table if not exists "{{junction.product}}_{{junction.component}}_{{juncti
 {{/junction.history}}
 {{#junction.has_tenant_id}}
     primary key (tenant_id, {{junction.left.column}}, {{junction.right.column}}, valid_from),
+{{^junction.sql.no_history_exclusion}}
     exclude using gist (
         tenant_id WITH =,
         {{junction.left.column}} WITH =,
         {{junction.right.column}} WITH =,
         tstzrange(valid_from, valid_to) WITH &&
     ),
+{{/junction.sql.no_history_exclusion}}
 {{/junction.has_tenant_id}}
 {{^junction.has_tenant_id}}
     primary key ({{junction.left.column}}, {{junction.right.column}}, valid_from),
+{{^junction.sql.no_history_exclusion}}
     exclude using gist (
         {{junction.left.column}} WITH =,
         {{junction.right.column}} WITH =,
         tstzrange(valid_from, valid_to) WITH &&
     ),
+{{/junction.sql.no_history_exclusion}}
 {{/junction.has_tenant_id}}
     check ("valid_from" < "valid_to")
 );
@@ -271,6 +275,39 @@ do instead
   and tenant_id = ores_iam_current_tenant_id_fn()
 {{/junction.system_tenant_visible}}
   and valid_to = ores_utility_infinity_timestamp_fn();
+{{#junction.sql.no_history_exclusion}}
+
+{{! The table carries no exclusion on its validity ranges. The insert trigger
+    and the write function stamp valid_from and valid_to themselves, and close
+    the current row at an instant later than its start; the partial unique
+    index keeps one current row per key. An update is then the one way left to
+    make two rows of a key overlap, so this trigger lets an update close a
+    current row and nothing else: it may set valid_to and closed_by of a row
+    whose valid_to is still infinity. }}
+create or replace function {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_fn()
+returns trigger as $$
+declare
+    v_closed "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl";
+begin
+    v_closed := old;
+    v_closed.valid_to := new.valid_to;
+{{#junction.history}}
+    v_closed.closed_by := new.closed_by;
+{{/junction.history}}
+    if old.valid_to <> ores_utility_infinity_timestamp_fn()
+       or v_closed is distinct from new then
+        raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl: an update may only close a current row'
+            using errcode = '55000';
+    end if;
+    return new;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+create or replace trigger {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_trg
+before update on "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl"
+for each row
+execute function {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_fn();
+{{/junction.sql.no_history_exclusion}}
 {{#junction.sql.rls_tenant_isolation}}
 
 -- =============================================================================

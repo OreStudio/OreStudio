@@ -63,12 +63,6 @@ create table if not exists "ores_refdata_calendar_dates_tbl" (
     "valid_to" timestamp with time zone not null,
     "closed_by" text null,
     primary key (tenant_id, calendar_code, date, valid_from),
-    exclude using gist (
-        tenant_id WITH =,
-        calendar_code WITH =,
-        date WITH =,
-        tstzrange(valid_from, valid_to) WITH &&
-    ),
     check ("valid_from" < "valid_to")
 );
 
@@ -182,6 +176,28 @@ do instead
   -- bind, so the rule states the own-tenant limit itself.
   and tenant_id = ores_iam_current_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn();
+
+create or replace function ores_refdata_calendar_dates_history_guard_fn()
+returns trigger as $$
+declare
+    v_closed "ores_refdata_calendar_dates_tbl";
+begin
+    v_closed := old;
+    v_closed.valid_to := new.valid_to;
+    v_closed.closed_by := new.closed_by;
+    if old.valid_to <> ores_utility_infinity_timestamp_fn()
+       or v_closed is distinct from new then
+        raise exception 'ores_refdata_calendar_dates_tbl: an update may only close a current row'
+            using errcode = '55000';
+    end if;
+    return new;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+create or replace trigger ores_refdata_calendar_dates_history_guard_trg
+before update on "ores_refdata_calendar_dates_tbl"
+for each row
+execute function ores_refdata_calendar_dates_history_guard_fn();
 
 -- =============================================================================
 -- Row-level security: tenant isolation for Calendar Date

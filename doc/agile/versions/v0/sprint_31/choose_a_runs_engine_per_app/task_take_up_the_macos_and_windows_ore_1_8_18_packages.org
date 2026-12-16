@@ -106,6 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5701][#5701]] | [compute] Capture a tenant publish that copies a system compute version |
 | [[https://github.com/OreStudio/OreStudio/pull/5697][#5697]] | [compute] Take up the macOS and Windows ORE 1.8.18 packages |
 
 * Review

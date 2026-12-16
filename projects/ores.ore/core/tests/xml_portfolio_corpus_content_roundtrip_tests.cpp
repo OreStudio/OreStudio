@@ -23,6 +23,7 @@
 #include "ores.ore.core/xml/value_differ.hpp"
 #include "ores.ore.core/xml/value_fingerprint.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "test_suite.hpp"
 #include <algorithm>
@@ -187,7 +188,7 @@ TEST_CASE("every trade in the ORE example corpus comes back as it was read",
 
         const auto relative = fs::relative(entry.path(), input).generic_string();
         const auto text = file::read_content(entry.path());
-        const auto written = roundtrip_portfolio(text, relative);
+        const auto written = roundtrip_portfolio(text, ores::testing::seeded_calendar_names(), relative);
         for (const auto& type : written.passthrough_types)
             unmapped.insert(type);
 

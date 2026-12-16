@@ -20,6 +20,7 @@
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/importer.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/domain/balance_guaranteed_swap_instrument_json_io.hpp"
 #include "ores.trading.api/domain/balance_guaranteed_swap_tranche_json_io.hpp"
@@ -155,7 +156,7 @@ TEST_CASE("no trade of the corpus exports an oresmd address",
             continue;
         std::vector<trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(entry.path());
+            items = importer::import_portfolio_with_context(entry.path(), ores::testing::seeded_calendar_names());
         } catch (const std::exception&) {
             continue;
         }
@@ -198,7 +199,7 @@ TEST_CASE("every rates trade in the corpus comes back as the same family rows",
 
         std::vector<trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(entry.path());
+            items = importer::import_portfolio_with_context(entry.path(), ores::testing::seeded_calendar_names());
         } catch (const std::exception&) {
             continue;
         }
@@ -217,7 +218,7 @@ TEST_CASE("every rates trade in the corpus comes back as the same family rows",
             const auto before = xml_rates_corpus_roundtrip_family_rows(item);
             const auto copy = scratch / (std::to_string(trades) + ".xml");
             ores::platform::filesystem::file::write_content(copy, export_one(item));
-            const auto again = importer::import_portfolio_with_context(copy);
+            const auto again = importer::import_portfolio_with_context(copy, ores::testing::seeded_calendar_names());
             REQUIRE(again.size() == 1);
             const auto after = xml_rates_corpus_roundtrip_family_rows(again.front());
             if (before != after) {

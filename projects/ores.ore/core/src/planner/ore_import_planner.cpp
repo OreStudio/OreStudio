@@ -132,10 +132,12 @@ void place_trade(xml::trade_import_item& item,
 
 ore_import_planner::ore_import_planner(scanner::scan_result scan_result,
                                        std::set<std::string> existing_iso_codes,
-                                       import_choices choices)
+                                       import_choices choices,
+                                       domain::calendar_names calendars)
     : scan_result_(std::move(scan_result))
     , existing_iso_codes_(std::move(existing_iso_codes))
-    , choices_(std::move(choices)) {}
+    , choices_(std::move(choices))
+    , calendars_(std::move(calendars)) {}
 
 ore_import_plan ore_import_planner::plan() {
     ore_import_plan result;
@@ -187,7 +189,7 @@ ore_import_plan ore_import_planner::plan() {
             if (node.type != hierarchy::import_node::node_type::book)
                 continue;
             for (const auto& source_file : node.source_files) {
-                auto items = xml::importer::import_portfolio_with_context(source_file);
+                auto items = xml::importer::import_portfolio_with_context(source_file, calendars_);
                 const auto named = imported_file_name(scan_result_.root, source_file);
                 std::size_t index = 0;
                 for (auto& item : items) {
@@ -313,7 +315,7 @@ ore_import_plan ore_import_planner::plan() {
         const std::size_t trades_before = result.trades.size();
         const auto& defs = choices_.defaults;
         for (const auto& source_file : node.source_files) {
-            auto items = xml::importer::import_portfolio_with_context(source_file);
+            auto items = xml::importer::import_portfolio_with_context(source_file, calendars_);
             const auto named = imported_file_name(scan_result_.root, source_file);
 
             std::size_t index = 0;

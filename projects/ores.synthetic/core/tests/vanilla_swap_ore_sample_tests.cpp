@@ -26,6 +26,7 @@
 #include "ores.platform/filesystem/file.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
@@ -130,7 +131,7 @@ TEST_CASE("a_built_swap_writes_the_swap_data_of_ores_own_sample", "[builders][or
     item.anchor.trade_type = std::string(vanilla_swap_builder::trade_type);
     item.ore_id = "built";
 
-    const auto xml = ores::ore::xml::exporter::export_portfolio({item}, batch);
+    const auto xml = ores::ore::xml::exporter::export_portfolio({item}, batch, ores::testing::seeded_calendar_names());
     std::string differences;
     for (const auto& difference :
          ores::ore::xml::diff_values(swap_data_of(sample), swap_data_of(xml)))

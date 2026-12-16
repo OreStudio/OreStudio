@@ -375,9 +375,10 @@ std::optional<parent_structure> portfolio_projection::structure_of(std::string_v
 }
 
 std::vector<xml::trade_import_item> portfolio_projection::map(const document& v,
+                                                              const calendar_names& calendars,
                                                               std::string_view origin) {
     const auto& type = *pf::portfolio_document().root;
-    const auto root = xml::record_reader(type, &v);
+    const auto root = xml::record_reader(type, &v).with_calendars(calendars);
 
     std::vector<xml::trade_import_item> r;
     for (const auto& trade : root.children("Trade")) {
@@ -394,10 +395,11 @@ std::vector<xml::trade_import_item> portfolio_projection::map(const document& v,
 portfolio_projection::document
 portfolio_projection::reverse(const std::vector<trading::messaging::trade_export_item>& items,
                               const trading::domain::instrument_batch& instruments,
+                              const calendar_names& calendars,
                               const ores::marketdata::projection::ore_projection& projection) {
     document doc;
     const auto& type = *pf::portfolio_document().root;
-    xml::record_writer root(type, &doc);
+    auto root = xml::record_writer(type, &doc).with_calendars(calendars);
 
     const auto* trade_type = xml::find_child_type(type, "Trade");
     if (trade_type == nullptr)

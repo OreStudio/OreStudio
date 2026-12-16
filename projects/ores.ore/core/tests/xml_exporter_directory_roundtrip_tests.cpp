@@ -21,6 +21,7 @@
 #include "ores.ore.core/xml/importer.hpp"
 #include "ores.ore.core/xml/roundtrip.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -94,7 +95,7 @@ const std::set<std::string>& known_export_gaps() {
  */
 std::size_t count_mapped_trades(const fs::path& document) {
     std::size_t mapped = 0;
-    for (const auto& item : ores::ore::xml::importer::import_portfolio_with_context(document)) {
+    for (const auto& item : ores::ore::xml::importer::import_portfolio_with_context(document, ores::testing::seeded_calendar_names())) {
         if (!std::holds_alternative<std::monostate>(item.instrument))
             ++mapped;
     }

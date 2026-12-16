@@ -119,6 +119,7 @@ public:
     static std::string
     export_portfolio(const std::vector<trading::messaging::trade_export_item>& items,
                      const trading::domain::instrument_batch& instruments,
+                     const domain::calendar_names& calendars,
                      const ores::marketdata::projection::ore_projection& projection = {});
 
     /**
@@ -131,6 +132,7 @@ public:
     static domain::written_portfolio export_portfolio_leaving_out(
         const std::vector<trading::messaging::trade_export_item>& items,
         const trading::domain::instrument_batch& instruments,
+        const domain::calendar_names& calendars,
         const ores::marketdata::projection::ore_projection& projection = {});
 };
 

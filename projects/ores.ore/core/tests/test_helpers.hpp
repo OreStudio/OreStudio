@@ -21,6 +21,7 @@
 
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/importer.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.testing/test_files.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
@@ -54,7 +55,7 @@ inline std::string export_one(const trade_import_item& item) {
 
     instrument_batch b;
     ores::trading::domain::append_instrument(b, instrument);
-    return exporter::export_portfolio({export_item}, b);
+    return exporter::export_portfolio({export_item}, b, ores::testing::seeded_calendar_names());
 }
 
 inline std::string first_differing_line(const std::string& a, const std::string& b) {

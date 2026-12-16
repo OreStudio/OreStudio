@@ -137,7 +137,8 @@ public:
      * @return Vector of trade_import_item with product_type set, all UUIDs nil
      */
     static std::vector<trade_import_item>
-    import_portfolio_with_context(const std::filesystem::path& path);
+    import_portfolio_with_context(const std::filesystem::path& path,
+                                  const domain::calendar_names& calendars);
 };
 
 }

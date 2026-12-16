@@ -215,13 +215,16 @@ importer::import_calendar_adjustments_text(std::string_view text) {
 }
 
 std::vector<trade_import_item>
-importer::import_portfolio_with_context(const std::filesystem::path& path) {
+importer::import_portfolio_with_context(const std::filesystem::path& path,
+                                        const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Started portfolio import with context: " << path.generic_string();
 
     using namespace ores::platform::filesystem;
     const auto text = file::read_content(path);
     auto r = domain::portfolio_projection::map(
-        domain::portfolio_projection::read(text, path.generic_string()), path.generic_string());
+        domain::portfolio_projection::read(text, path.generic_string()),
+        calendars,
+        path.generic_string());
 
     for (auto& item : r)
         item.source_file = path;

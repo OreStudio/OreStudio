@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_PORTFOLIO_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_PORTFOLIO_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/domain/portfolio_instrument_projection.hpp"
 #include "ores.ore.core/export.hpp"
 #include "ores.ore.core/xml/generated/portfolio.hpp"
@@ -118,7 +119,8 @@ public:
      *
      * @param origin The file the text came from, named in the log.
      */
-    static std::vector<xml::trade_import_item> map(const document& v, std::string_view origin = {});
+    static std::vector<xml::trade_import_item>
+    map(const document& v, const calendar_names& calendars, std::string_view origin = {});
 
     /**
      * @brief The structure a trade of this type joins the trades it states
@@ -139,6 +141,7 @@ public:
      */
     static document reverse(const std::vector<trading::messaging::trade_export_item>& items,
                             const trading::domain::instrument_batch& instruments,
+                            const calendar_names& calendars,
                             const ores::marketdata::projection::ore_projection& projection = {});
 };
 

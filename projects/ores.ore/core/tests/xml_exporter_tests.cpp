@@ -25,6 +25,7 @@
 #include "ores.ore.core/domain/pricing_engine_projection.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/importer.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/domain/fra_instrument.hpp"
 #include "ores.trading.api/domain/fx_accumulator_instrument.hpp"
@@ -263,7 +264,7 @@ TEST_CASE("export_all_rounding_types", "[ore][xml][exporter]") {
 TEST_CASE("export_portfolio_empty_items_produces_valid_xml", "[ore][xml][exporter]") {
     auto lg(make_logger(test_suite));
 
-    const auto xml = exporter::export_portfolio({}, {});
+    const auto xml = exporter::export_portfolio({}, {}, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(!xml.empty());
@@ -274,12 +275,12 @@ TEST_CASE("export_portfolio_swap_roundtrip", "[ore][xml][exporter]") {
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("IR_Swap_Vanilla.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(imported.size() == 1);
 
     auto [items, instruments] = make_export_payload(imported);
 
-    const auto xml = exporter::export_portfolio(items, instruments);
+    const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(!xml.empty());
@@ -299,7 +300,7 @@ TEST_CASE("a_rate_trade_without_a_fact_row_exports_without_its_legs", "[ore][xml
      * would export a trade nobody can price.
      */
     const auto f = example_path("IR_Swap_Vanilla.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!imported.empty());
 
     const auto trade_id = boost::uuids::random_generator{}();
@@ -360,7 +361,7 @@ TEST_CASE("a_rate_trade_without_a_fact_row_exports_without_its_legs", "[ore][xml
     leg(1, "Fixed", "", "fixed", 0.0425);
     leg(2, "Floating", "GBP-SONIA", "spread", 0.001);
 
-    const auto xml = exporter::export_portfolio({item}, instruments);
+    const auto xml = exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     /*
@@ -377,7 +378,7 @@ TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("IR_Swap_Vanilla.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!imported.empty());
 
     const auto trade_id = boost::uuids::random_generator{}();
@@ -444,7 +445,7 @@ TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][
     leg(1, "Fixed", "", "fixed", 0.0425);
     leg(2, "Floating", "GBP-SONIA", "spread", 0.001);
 
-    const auto xml = exporter::export_portfolio({item}, instruments);
+    const auto xml = exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(xml.contains("<SwapData>"));
@@ -462,7 +463,7 @@ TEST_CASE("a_forward_rate_agreement_exports_the_index_its_fact_row_states",
      * index at all, so the document named a forward that resets on nothing.
      */
     const auto f = example_path("IR_Swap_Vanilla.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!imported.empty());
 
     const auto trade_id = boost::uuids::random_generator{}();
@@ -521,7 +522,7 @@ TEST_CASE("a_forward_rate_agreement_exports_the_index_its_fact_row_states",
     strike.value = ores::utility::decimal::decimal::from_double(0.0425).value();
     instruments.swap_leg_rates.push_back(strike);
 
-    const auto xml = exporter::export_portfolio({item}, instruments);
+    const auto xml = exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(xml.contains("<ForwardRateAgreementData>"));
@@ -541,7 +542,7 @@ struct fx_export final {
 
     explicit fx_export(const std::string& trade_type) {
         const auto imported =
-            importer::import_portfolio_with_context(example_path("IR_Swap_Vanilla.xml"));
+            importer::import_portfolio_with_context(example_path("IR_Swap_Vanilla.xml"), ores::testing::seeded_calendar_names());
         REQUIRE(!imported.empty());
         trade_id = boost::uuids::random_generator{}();
         activity_id = boost::uuids::random_generator{}();
@@ -566,7 +567,7 @@ TEST_CASE("a_forward_exports_its_two_currencies", "[ore][xml][exporter]") {
     row.settlement = "Cash";
     f.instruments.fx_forward_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxForwardData>"));
     CHECK(xml.contains("EUR"));
@@ -589,7 +590,7 @@ TEST_CASE("a_vanilla_option_exports_its_expiry_and_style", "[ore][xml][exporter]
     row.settlement = "Cash";
     f.instruments.fx_vanilla_option_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxOptionData>"));
     // ORE refuses an FxOption that states no style, so the row's style is
@@ -616,7 +617,7 @@ TEST_CASE("a_barrier_option_exports_its_barrier", "[ore][xml][exporter]") {
     row.underlying_code = "EUR/GBP";
     f.instruments.fx_barrier_option_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxBarrierOptionData>"));
     // The pair is implicit in the two currencies, so a plain barrier states no
@@ -640,7 +641,7 @@ TEST_CASE("a_digital_exports_its_payoff", "[ore][xml][exporter]") {
     row.strike = ores::utility::decimal::decimal::from_double(0.9).value();
     f.instruments.fx_digital_option_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxDigitalOptionData>"));
     CHECK(xml.contains("GBP"));
@@ -664,7 +665,7 @@ TEST_CASE("an_average_forward_exports_its_index", "[ore][xml][exporter]") {
     row.strike = ores::utility::decimal::decimal::from_double(0.85).value();
     f.instruments.fx_asian_forward_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxAverageForwardData>"));
     CHECK(xml.contains("EUR/GBP"));
@@ -686,7 +687,7 @@ TEST_CASE("a_variance_swap_exports_its_strike", "[ore][xml][exporter]") {
     row.strike = 0.09;
     f.instruments.fx_variance_swap_instruments.push_back(row);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxVarianceSwapData>"));
     CHECK(xml.contains("0.09"));
@@ -717,7 +718,7 @@ TEST_CASE("an_accumulator_exports_its_knock_out", "[ore][xml][exporter]") {
     bound.strike = row.strike;
     f.instruments.range_bounds.push_back(bound);
 
-    const auto xml = exporter::export_portfolio({f.item}, f.instruments);
+    const auto xml = exporter::export_portfolio({f.item}, f.instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
     CHECK(xml.contains("<FxAccumulatorData>"));
     CHECK(xml.contains("EUR/GBP"));
@@ -732,7 +733,7 @@ TEST_CASE("export_portfolio_keeps_a_cross_currency_swap_apart_from_a_swap",
     // the two products apart is the code the row states. The document carries
     // one of each.
     const auto f = example_path("IRFX_Cross_Currency_Swap_non_rebalancing.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(imported.size() == 2);
 
     int swaps = 0;
@@ -751,7 +752,7 @@ TEST_CASE("export_portfolio_keeps_a_cross_currency_swap_apart_from_a_swap",
     CHECK(cross_currency == 1);
 
     auto [items, instruments] = make_export_payload(imported);
-    const auto xml = exporter::export_portfolio(items, instruments);
+    const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(xml.contains("<TradeType>Swap</TradeType>"));
@@ -764,12 +765,12 @@ TEST_CASE("export_portfolio_fx_forward_roundtrip", "[ore][xml][exporter]") {
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("FX_Forward.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(imported.size() == 1);
 
     auto [items, instruments] = make_export_payload(imported);
 
-    const auto xml = exporter::export_portfolio(items, instruments);
+    const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(!xml.empty());
@@ -802,11 +803,11 @@ TEST_CASE("export_portfolio_roundtrips_every_fx_product", "[ore][xml][exporter]"
     for (const auto& product : products) {
         INFO("Example document: " << product.document);
         const auto imported =
-            importer::import_portfolio_with_context(example_path(product.document));
+            importer::import_portfolio_with_context(example_path(product.document), ores::testing::seeded_calendar_names());
         REQUIRE(imported.size() == 1);
 
         auto [items, instruments] = make_export_payload(imported);
-        const auto xml = exporter::export_portfolio(items, instruments);
+        const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
         ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
         CHECK(xml.contains(product.element));
@@ -826,12 +827,12 @@ TEST_CASE("export_portfolio_ascot_roundtrip", "[ore][xml][exporter]") {
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("Cash_Ascot.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(imported.size() == 3);
 
     auto [items, instruments] = make_export_payload(imported);
 
-    const auto xml = exporter::export_portfolio(items, instruments);
+    const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(!xml.empty());
@@ -858,7 +859,7 @@ TEST_CASE("export_portfolio_bond_future_roundtrip", "[ore][xml][exporter]") {
 </Portfolio>
 )";
     const auto imported = ores::ore::domain::portfolio_projection::map(
-        ores::ore::domain::portfolio_projection::read(doc));
+        ores::ore::domain::portfolio_projection::read(doc), ores::testing::seeded_calendar_names());
     REQUIRE(imported.size() == 1);
     auto instrument = imported.front().instrument;
 
@@ -870,7 +871,7 @@ TEST_CASE("export_portfolio_bond_future_roundtrip", "[ore][xml][exporter]") {
     ores::trading::domain::stamp_ids(instrument, item.anchor.id);
     ores::trading::domain::append_instrument(instruments, instrument);
 
-    const auto xml = exporter::export_portfolio({item}, instruments);
+    const auto xml = exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(!xml.empty());
@@ -892,7 +893,7 @@ TEST_CASE("export_portfolio_unmapped_trade_keeps_its_type_and_envelope", "[ore][
     env.netting_set_id = "NS";
     item.envelope = env;
 
-    const auto xml = exporter::export_portfolio({item}, {});
+    const auto xml = exporter::export_portfolio({item}, {}, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     // The schema makes the product data optional, so the trade goes out as
@@ -912,7 +913,7 @@ TEST_CASE("export_portfolio_unknown_type_is_skipped", "[ore][xml][exporter]") {
     item.anchor.trade_type = "UnknownType";
     // instrument left as monostate
 
-    const auto xml = exporter::export_portfolio({item}, {});
+    const auto xml = exporter::export_portfolio({item}, {}, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     // A type the schema does not name leaves no valid document to write.
@@ -931,7 +932,7 @@ TEST_CASE("export_portfolio_names_a_bonds_reference_curve_the_run_forwards",
      * carries ORE's name and not ours.
      */
     const auto f = example_path("Cash_Bonds.xml");
-    const auto imported = importer::import_portfolio_with_context(f);
+    const auto imported = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!imported.empty());
 
     auto [items, instruments] = make_export_payload(imported);
@@ -951,13 +952,13 @@ TEST_CASE("export_portfolio_names_a_bonds_reference_curve_the_run_forwards",
      */
     const auto curve_id = "<ReferenceCurveId>" + escaped_text(curve->uri()) + "</ReferenceCurveId>";
 
-    const auto xml = exporter::export_portfolio(items, instruments);
+    const auto xml = exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
     REQUIRE(xml.contains(curve_id));
 
     const auto translated = exporter::export_portfolio(
         items,
         instruments,
-        ores::marketdata::projection::ore_projection({{curve->uri(), "EUR-ESTER"}}));
+        ores::testing::seeded_calendar_names(), ores::marketdata::projection::ore_projection({{curve->uri(), "EUR-ESTER"}}));
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << translated;
 
     /*
@@ -978,34 +979,34 @@ TEST_CASE("export_portfolio_names_each_curve_of_a_bond_and_a_credit_swap", "[ore
     const ores::marketdata::projection::ore_projection projection({{curve->uri(), "NAMED"}});
 
     auto [bond_items, bonds] = make_export_payload(
-        importer::import_portfolio_with_context(example_path("Cash_Bonds.xml")));
+        importer::import_portfolio_with_context(example_path("Cash_Bonds.xml"), ores::testing::seeded_calendar_names()));
     REQUIRE(!bonds.bond_instruments.empty());
     bonds.bond_instruments.resize(1);
     auto& issue = bonds.bond_instruments.front().issue;
     issue.credit_curve_id = curve->uri();
     issue.income_curve_id = curve->uri();
     issue.volatility_curve_id = curve->uri();
-    const auto bond_xml = exporter::export_portfolio_leaving_out(bond_items, bonds, projection).xml;
+    const auto bond_xml = exporter::export_portfolio_leaving_out(bond_items, bonds, ores::testing::seeded_calendar_names(), projection).xml;
     CHECK(bond_xml.contains("<CreditCurveId>NAMED</CreditCurveId>"));
     CHECK(bond_xml.contains("<IncomeCurveId>NAMED</IncomeCurveId>"));
     CHECK(bond_xml.contains("<VolatilityCurveId>NAMED</VolatilityCurveId>"));
 
     auto [cds_items, swaps] = make_export_payload(
-        importer::import_portfolio_with_context(example_path("Credit_Default_Swap.xml")));
+        importer::import_portfolio_with_context(example_path("Credit_Default_Swap.xml"), ores::testing::seeded_calendar_names()));
     REQUIRE(!swaps.credit_default_swap_instruments.empty());
     for (auto& swap : swaps.credit_default_swap_instruments)
         swap.credit_curve_id = curve->uri();
-    const auto cds_xml = exporter::export_portfolio_leaving_out(cds_items, swaps, projection).xml;
+    const auto cds_xml = exporter::export_portfolio_leaving_out(cds_items, swaps, ores::testing::seeded_calendar_names(), projection).xml;
     CHECK(cds_xml.contains("<CreditCurveId>NAMED</CreditCurveId>"));
     CHECK(!cds_xml.contains("oresmd://"));
 
     auto [index_items, indices] = make_export_payload(importer::import_portfolio_with_context(
-        example_path("Credit_Index_Credit_Default_Swap.xml")));
+        example_path("Credit_Index_Credit_Default_Swap.xml"), ores::testing::seeded_calendar_names()));
     REQUIRE(!indices.index_credit_default_swap_instruments.empty());
     for (auto& swap : indices.index_credit_default_swap_instruments)
         swap.credit_curve_id = curve->uri();
     const auto index_xml =
-        exporter::export_portfolio_leaving_out(index_items, indices, projection).xml;
+        exporter::export_portfolio_leaving_out(index_items, indices, ores::testing::seeded_calendar_names(), projection).xml;
     CHECK(index_xml.contains("<CreditCurveId>NAMED</CreditCurveId>"));
     CHECK(!index_xml.contains("oresmd://"));
 }

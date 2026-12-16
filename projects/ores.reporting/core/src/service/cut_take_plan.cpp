@@ -71,6 +71,8 @@ cut_kind_facts kind_facts_of(const domain::cut_kind& kind) {
             .legal_hold = kind.legal_hold_default};
 }
 
+// The day is the UTC day, for a take and for a retake alike, so the two agree
+// on which takes share an occasion.
 take_day day_of(const std::chrono::system_clock::time_point& at) {
     const auto day = std::chrono::floor<std::chrono::days>(at);
     return {.from = day, .to = day + std::chrono::days{1}};
@@ -111,6 +113,8 @@ domain::cut plan_retake(const domain::cut& source,
     cut.taken_by = taken_by;
     cut.taken_at = taken_at;
 
+    // The source carries the occasion's authorisation; a retake exists to be
+    // compared, so it waits on no signature and its values are indicative.
     cut.requires_authorisation = false;
     cut.output_is_indicative = true;
     cut.retention_months = source.retention_months;

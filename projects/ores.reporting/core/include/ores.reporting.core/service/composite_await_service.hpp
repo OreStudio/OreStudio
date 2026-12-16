@@ -46,8 +46,10 @@ children_of(const ores::database::context& tenant_ctx, const boost::uuids::uuid&
  * the wait: the terminal transition of a child, which checks its parent, and
  * the check the step makes when it starts, which finds the children that ended
  * before the step was recorded. Both call @ref check, so whichever sees every
- * child terminal answers the step. Two that see it at once publish the same
- * answer under the step's own identity, and the stream and the engine keep one.
+ * child terminal answers the step. Two that see it at once compute the same
+ * answer, because a child only moves forward, and publish it under the step's
+ * own identity; the engine records the first and ignores a completion for a
+ * step that is no longer in progress.
  *
  * Nothing polls: the service's start runs @ref sweep once, for a step whose
  * last child ended while the service was down.

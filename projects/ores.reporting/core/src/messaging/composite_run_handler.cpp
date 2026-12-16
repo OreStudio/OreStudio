@@ -52,7 +52,6 @@ using namespace ores::service::messaging;
 
 namespace {
 
-// Enough runs of one definition to find its newest within a member's age.
 constexpr std::uint32_t composite_latest_run_page = 200;
 
 template <typename Request>
@@ -128,12 +127,19 @@ composite_run_handler::latest_run(const ores::database::context& tenant_ctx,
     const auto oldest =
         std::chrono::system_clock::now() - std::chrono::seconds(maximum_age_seconds);
     const auto completed = instance_states_.require("completed");
+    // The store reads in no time order, so every page is read: a newest run on
+    // a later page is still the newest.
     std::optional<domain::report_instance> newest;
-    for (auto& run : repo.read_latest(tenant_ctx, 0, composite_latest_run_page, {}, filter)) {
-        if (run.fsm_state_id != completed || !run.completed_at || *run.completed_at < oldest)
-            continue;
-        if (!newest || *run.completed_at > *newest->completed_at)
-            newest = std::move(run);
+    for (std::uint32_t offset = 0;; offset += composite_latest_run_page) {
+        auto page = repo.read_latest(tenant_ctx, offset, composite_latest_run_page, {}, filter);
+        for (auto& run : page) {
+            if (run.fsm_state_id != completed || !run.completed_at || *run.completed_at < oldest)
+                continue;
+            if (!newest || *run.completed_at > *newest->completed_at)
+                newest = std::move(run);
+        }
+        if (page.size() < composite_latest_run_page)
+            break;
     }
     return newest;
 }
@@ -233,10 +239,6 @@ void composite_run_handler::resolve_members(ores::nats::delivery delivery) {
                         "The member {} has no engine to run: {}", member->name, engine.error()));
                 out.app_version_id = boost::uuids::to_string(engine->app_version_id);
                 out.engine_version = engine->engine_version;
-                if (source)
-                    out.cut_id = boost::uuids::to_string(
-                        cut_for(tenant_ctx, *source, engine->engine_version, req.report_instance_id)
-                            .id);
                 wf->record(std::format("{} ({}) runs engine {} ({}).",
                                        member->name,
                                        row.member_role,
@@ -258,6 +260,14 @@ void composite_run_handler::resolve_members(ores::nats::delivery delivery) {
             }
             result.members.push_back(std::move(out));
         }
+        // A retake is written only once every member resolved, so a member that
+        // refuses the run leaves no cut behind.
+        if (source)
+            for (auto& member : result.members)
+                if (member.mode == workflow::member_mode_launch)
+                    member.cut_id = boost::uuids::to_string(
+                        cut_for(tenant_ctx, *source, member.engine_version, req.report_instance_id)
+                            .id);
         result.success = true;
         result.message =
             std::format("Resolved {} members of {}.", result.members.size(), composite->name);

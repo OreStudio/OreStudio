@@ -48,7 +48,15 @@ std::vector<domain::report_instance> children_of(const ores::database::context& 
     messaging::report_instances_filter filter;
     filter.parent_instance_id = std::optional<boost::uuids::uuid>(composite_id);
     repository::report_instance_repository repo;
-    return repo.read_latest(tenant_ctx, 0, composite_children_page, {}, filter);
+    auto children = repo.read_latest(tenant_ctx, 0, composite_children_page, {}, filter);
+    // A full page may not be every child, and a wait answered on part of them
+    // would combine a partial set, so the read refuses instead.
+    if (children.size() >= composite_children_page)
+        throw std::runtime_error(std::format("The composite {} has at least {} children; its "
+                                             "wait cannot read them all.",
+                                             boost::uuids::to_string(composite_id),
+                                             composite_children_page));
+    return children;
 }
 
 composite_await_service::composite_await_service(
@@ -163,14 +171,24 @@ void composite_await_service::sweep(ores::nats::service::nats_client& svc_nats) 
     repository::composite_await_repository awaits;
     for (const auto& tenant : tenants) {
         const auto tenant_id = boost::uuids::to_string(tenant.id);
+        std::vector<domain::composite_await> held;
         try {
             const auto tenant_ctx =
                 ores::database::service::tenant_context::with_tenant(ctx_, tenant_id);
-            for (const auto& await : awaits.read_latest(tenant_ctx))
-                check(tenant_id, await.composite_instance_id);
+            held = awaits.read_latest(tenant_ctx);
         } catch (const std::exception& e) {
-            ORES_LOG_SEV(lg(), error) << "The sweep could not check the awaits of tenant "
+            ORES_LOG_SEV(lg(), error) << "The sweep could not read the awaits of tenant "
                                       << tenant_id << ": " << e.what();
+            continue;
+        }
+        for (const auto& await : held) {
+            try {
+                check(tenant_id, await.composite_instance_id);
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), error)
+                    << "The sweep could not check composite "
+                    << boost::uuids::to_string(await.composite_instance_id) << ": " << e.what();
+            }
         }
     }
 }

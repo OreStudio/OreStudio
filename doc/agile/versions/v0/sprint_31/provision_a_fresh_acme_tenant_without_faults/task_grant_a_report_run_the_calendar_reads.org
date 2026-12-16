@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: FB46F7ED-1EA5-45F8-892A-675826FB64FA
+:END:
+#+title: Task: Grant a report run the calendar reads
+#+description: Since PR 5707 the run reads the calendar name map, through refdata calendars and calendar names lists, but the ReportRun role grants neither read, so every report run on a fresh Acme tenant fails with refdata.v1.calendars.list: forbidden.
+#+type: task
+#+level: s1
+#+filetags: :iam:reporting:ore:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/grant-a-report-run-the-calendar-reads
+#+pr: 5715
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A scheduled report run reads the calendars and their ORE names it needs to write a document's calendars, so it passes the run configuration step on a fresh tenant instead of failing with =refdata.v1.calendars.list: forbidden=.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- The =ReportRun= role grants =refdata::calendars:read= and =refdata::calendar_names:read=.
+- On a fresh Acme tenant no report run fails with =refdata.v1.calendars.list: forbidden=.
+
+* Plan
+
+1. Find the cause. On a fresh Acme tenant built at 3913fa8b02, all 20 report
+   runs started between 18:40 and 19:20 failed, each with one error,
+   =Service error on refdata.v1.calendars.list: forbidden=. The ore service
+   reads the calendar name map since PR 5707 (=calendar_names_of= in
+   =run_configuration_operations.cpp=), through =list_calendars_request= and
+   =list_calendar_names_request=. The refdata handlers require
+   =refdata::calendars:read= and =refdata::calendar_names:read=; the run's
+   token carries the =ReportRun= role, which grants neither.
+2. Grant both reads to =ReportRun= in =iam_roles_populate.sql=, beside the
+   other reads the run makes to write a document.
+3. Prove it on a fresh Acme tenant: recreate, provision, and count the runs
+   that fail on the forbidden read.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Runs failing on =refdata.v1.calendars.list: forbidden=, fresh tenant without the grant | 20 of 20 | =compass sql -- -f evidence/report_runs_and_errors.sql= | 3913fa8b02 |
+| Runs failing on the forbidden read, fresh tenant with the grant | 0 of 41 | =compass sql -- -f evidence/report_runs_and_errors.sql=, output in =evidence/report_runs_after_calendar_grant.txt= | fd37f83398 |
+| Runs that completed, fresh tenant with the grant | 32 of 41 | as above | fd37f83398 |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5715][#5715]] | [iam] Grant a report run the calendar reads |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The =ReportRun= role grants =refdata::calendars:read= and
+=refdata::calendar_names:read=, so a report run can read the calendars a
+document names in ORE's spelling. The grant on main is 85c7f7b442, from task
+=A6B0654A-7081-4990-BD43-9B28EA993E9B= in another environment, which landed
+while this task measured the same grant made on =ReportRun= alone; that commit
+also grants the two reads to the ORE service's role. This task keeps main's
+grant and adds the measurement. On a fresh Acme tenant built with the grant,
+41 runs started between 20:20 and 21:40; none failed on the forbidden read,
+32 completed, 3 were still running and 6 failed. Five of the six timed out
+exporting market data and one had no run token; both faults stop a run before
+the calendar read and are recorded as their own capture. Without the grant,
+all 20 runs failed on the forbidden read.

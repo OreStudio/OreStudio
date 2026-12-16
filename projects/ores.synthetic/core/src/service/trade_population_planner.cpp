@@ -1945,11 +1945,33 @@ bool is_basket_partner(const domain::currency_pair_reference& pair,
     return candidate.quote == pair.quote && candidate.base != pair.base;
 }
 
+/// Whether a product prices off a volatility surface for its pair: every FX type but the
+/// three that only exchange or average the rate.
+bool needs_volatility(std::string_view type) {
+    return type != "FxForward" && type != "FxSwap" && type != "FxAverageForward";
+}
+
+/// Whether the party's market builds a volatility surface for a pair. A party that states no
+/// surface constrains nothing.
+bool has_volatility_surface(const domain::trade_generation_scope& scope,
+                            const domain::currency_pair_reference& pair) {
+    return scope.fx_volatility_pairs.empty() ||
+           scope.fx_volatility_pairs.contains({pair.base, pair.quote});
+}
+
+/// Whether a pair can stand beside another in a product on two pairs, which prices off the
+/// surfaces of both.
+bool is_priced_basket_partner(const domain::trade_generation_scope& scope,
+                              const domain::currency_pair_reference& pair,
+                              const domain::currency_pair_reference& candidate) {
+    return is_basket_partner(pair, candidate) && has_volatility_surface(scope, candidate);
+}
+
 /// Whether the tenant holds a second pair for a product on two pairs.
 bool has_basket_partner(const domain::trade_generation_scope& scope,
                         const domain::currency_pair_reference& pair) {
     return std::ranges::any_of(scope.currency_pairs, [&](const auto& candidate) {
-        return is_basket_partner(pair, candidate);
+        return is_priced_basket_partner(scope, pair, candidate);
     });
 }
 
@@ -1964,8 +1986,10 @@ bool has_basket_partner(const domain::trade_generation_scope& scope,
 const domain::currency_pair_reference&
 pair_for(const domain::trade_generation_scope& scope, std::uint32_t slot, std::string_view type) {
     const bool basket = needs_second_pair(type);
+    const bool volatile_type = needs_volatility(type);
     const auto fits = [&](const domain::currency_pair_reference& pair) {
-        return !basket || has_basket_partner(scope, pair);
+        return (!basket || has_basket_partner(scope, pair)) &&
+               (!volatile_type || has_volatility_surface(scope, pair));
     };
     const auto& own = scope.currency_code;
     std::vector<const domain::currency_pair_reference*> matching;
@@ -1981,6 +2005,11 @@ pair_for(const domain::trade_generation_scope& scope, std::uint32_t slot, std::s
         return *matching[slot % matching.size()];
     if (!fitting.empty())
         return *fitting[slot % fitting.size()];
+    if (volatile_type && !scope.fx_volatility_pairs.empty())
+        throw trade_population_error("A " + std::string(type) +
+                                     " prices off the party's volatility surface for its pair, "
+                                     "and the party builds one for none of the pairs it holds that "
+                                     "the product can draw.");
     return scope.currency_pairs[slot % scope.currency_pairs.size()];
 }
 
@@ -2155,7 +2184,7 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                                    " asks for a second pair but needs_second_pair "
                                    "does not list it.");
         for (const auto& candidate : scope.currency_pairs)
-            if (is_basket_partner(pair, candidate))
+            if (is_priced_basket_partner(scope, pair, candidate))
                 return candidate;
         throw trade_population_error("A " + type +
                                      " names two pairs in one quote currency, and the tenant "
@@ -2191,6 +2220,8 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                                                         .notional = money(notional / 200.0)},
                           .basket_notional = money(notional / 100.0),
                           .basket_strike = strike,
+                          // The payoff limit of the ORE guide's example trade.
+                          .payoff_limit = level(5.0),
                           .pay_currency = pair.quote,
                           .start = start,
                           .end = end,
@@ -2216,7 +2247,8 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
          * Half-yearly periods over the trade's life, each paying two days after
          * it ends. The coupons depend on each pair's performance, a ratio, so the
          * swap pays in its floating index's currency: the quote currency's index
-         * when the tenant holds one, else the first index it holds.
+         * when the tenant holds one, else the first index it holds. The swap stores
+         * the index's address, as a swap leg does, so a run asks for its fixings.
          */
         if (scope.floating_index_codes.empty())
             throw trade_population_error(
@@ -2246,7 +2278,9 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                  .initial_fixed_rate = level(0.02),
                  .period_dates = periods,
                  .pay_dates = pays,
-                 .floating_index = floating_index,
+                 .floating_index =
+                     ores::marketdata::projection::ore_projection::address_of_index_or_stored(
+                         floating_index),
                  .floating_spread = level(0.0),
                  .floating_day_count = std::string("A360"),
                  .knock_out_levels = std::vector<decimal>(count, level(1.0)),
@@ -3386,6 +3420,8 @@ build_equity_trade(const domain::trade_generation_scope& scope,
                                                .notional = money(notional / 200.0)},
                  .basket_notional = money(notional / 100.0),
                  .basket_strike = strike,
+                 // The payoff limit of the ORE guide's example trade.
+                 .payoff_limit = money(5.0),
                  .pay_currency = pay,
                  .start = start,
                  .end = end,
@@ -3921,7 +3957,9 @@ bool expected_address(const domain::trade_generation_scope& scope, AddressOf add
     }
 }
 
-std::optional<std::string> inflation_address_of(const std::string& code) {
+/// The fixing address of an index ORE names, such as USD-SOFR or UKRPI, or nothing when the
+/// name is not one the index codec reads.
+std::optional<std::string> index_address_of(const std::string& code) {
     namespace md = ores::marketdata::datum;
     const auto index = md::ore_index_codec::read(code);
     if (!index)
@@ -3948,10 +3986,12 @@ domain::trade_generation_scope expected_candidates(domain::trade_generation_scop
     std::erase_if(scope.credit_reference_entities, [&](const std::string& lei) {
         return !expected_address(scope, [&] { return credit_curve_of(lei, scope.currency_code); });
     });
-    std::erase_if(scope.inflation_index_codes, [&](const std::string& code) {
-        const auto address = inflation_address_of(code);
+    const auto unexpected_index = [&](const std::string& code) {
+        const auto address = index_address_of(code);
         return !address || !expected.contains(*address);
-    });
+    };
+    std::erase_if(scope.inflation_index_codes, unexpected_index);
+    std::erase_if(scope.floating_index_codes, unexpected_index);
     return scope;
 }
 

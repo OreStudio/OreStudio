@@ -35,7 +35,7 @@
 
 begin;
 
-select plan(7);
+select plan(8);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -175,6 +175,21 @@ select is_empty(
       except
       select table_name, column_name from ores_trading_market_reference_columns_fn()$$,
     'every trade column named for an index is one the function reads');
+
+-- A column named for an underlying holds the address of the underlying's
+-- fixings or quotes, so the function must read it too. The bond issue tables
+-- are keyed by issue, not by trade.
+select is_empty(
+    $$select c.table_name::text, c.column_name::text
+      from information_schema.columns c
+      where c.table_schema = current_schema()
+        and c.table_name like 'ores_trading_%_tbl'
+        and c.column_name ~ '(^|_)underlying[0-9]?(_name|_code)?$'
+        and c.data_type = 'text'
+        and c.table_name not like 'ores_trading_bond_issue_%'
+      except
+      select table_name, column_name from ores_trading_market_reference_columns_fn()$$,
+    'every trade column named for an underlying is one the function reads');
 
 select * from finish();
 

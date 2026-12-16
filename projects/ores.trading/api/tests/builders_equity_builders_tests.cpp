@@ -632,6 +632,7 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
                                                                  .notional = equity_amount("603")},
                                        .basket_notional = equity_amount("1339"),
                                        .basket_strike = equity_amount("0.32"),
+                                       .payoff_limit = equity_amount("5"),
                                        .pay_currency = std::string("USD"),
                                        .start = 2026y / 1 / 5,
                                        .end = 2027y / 1 / 5,
@@ -646,6 +647,7 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
     CHECK(row->second_underlying == ndx().uri());
     CHECK(row->second_strike == equity_amount("0.39"));
     CHECK(row->basket_notional == equity_amount("1339"));
+    CHECK(row->payoff_limit == equity_amount("5"));
     CHECK(row->long_short == "Long");
     CHECK(row->settlement_date == 2027y / 1 / 7);
     REQUIRE(built->schedules.size() == 1);
@@ -659,4 +661,10 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
     const auto refused = equity_pairwise_variance_swap_builder(twice).build();
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().term == "second");
+
+    auto unlimited = terms;
+    unlimited.payoff_limit = equity_amount("0");
+    const auto no_limit = equity_pairwise_variance_swap_builder(unlimited).build();
+    REQUIRE_FALSE(no_limit.has_value());
+    CHECK(no_limit.error().term == "payoff_limit");
 }

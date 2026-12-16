@@ -303,6 +303,7 @@ TEST_CASE("an_fx_pairwise_variance_swap_states_both_pairs_and_refuses_one_named_
                                                                  .notional = fx_amount("1200")},
                                        .basket_notional = fx_amount("2000"),
                                        .basket_strike = fx_amount("0.085"),
+                                       .payoff_limit = fx_amount("5"),
                                        .pay_currency = std::string("USD"),
                                        .start = 2026y / 1 / 5,
                                        .end = 2027y / 1 / 5,
@@ -315,6 +316,7 @@ TEST_CASE("an_fx_pairwise_variance_swap_states_both_pairs_and_refuses_one_named_
     CHECK(row.identity.trade_type_code == "FxPairwiseVarianceSwap");
     CHECK(row.second_underlying == gbp_usd->uri());
     CHECK(row.long_short == "Short");
+    CHECK(row.payoff_limit == fx_amount("5"));
     REQUIRE(built->schedules.size() == 1);
     CHECK(built->schedules[0].schedule_role == "valuation_schedule");
 
@@ -325,4 +327,10 @@ TEST_CASE("an_fx_pairwise_variance_swap_states_both_pairs_and_refuses_one_named_
     const auto refused = fx_pairwise_variance_swap_builder(twice).build();
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().term == "second");
+
+    auto unlimited = terms;
+    unlimited.payoff_limit = fx_amount("0");
+    const auto no_limit = fx_pairwise_variance_swap_builder(unlimited).build();
+    REQUIRE_FALSE(no_limit.has_value());
+    CHECK(no_limit.error().term == "payoff_limit");
 }

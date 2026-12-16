@@ -137,15 +137,15 @@ auto fx_instrument_projection_to_ore_date(const std::optional<std::chrono::year_
     return d ? ores::platform::time::datetime::to_iso8601_date(*d) : std::string{};
 }
 
-auto fx_instrument_projection_text_of(const record_reader& r,
-                                      std::string_view name) -> std::string {
+auto fx_instrument_projection_text_of(const record_reader& r, std::string_view name)
+    -> std::string {
     if (const auto value = r.text(name))
         return *value;
     return {};
 }
 
-auto fx_instrument_projection_spelling_of(const record_reader& r,
-                                          std::string_view name) -> std::string {
+auto fx_instrument_projection_spelling_of(const record_reader& r, std::string_view name)
+    -> std::string {
     if (const auto value = r.spelling(name))
         return *value;
     return {};
@@ -158,8 +158,8 @@ auto fx_instrument_projection_decimal_of(const record_reader& r, std::string_vie
     return decimal{};
 }
 
-auto fx_instrument_projection_optional_decimal_of(const record_reader& r,
-                                                  std::string_view name) -> std::optional<decimal> {
+auto fx_instrument_projection_optional_decimal_of(const record_reader& r, std::string_view name)
+    -> std::optional<decimal> {
     return r.decimal(name);
 }
 
@@ -258,8 +258,8 @@ auto underlying_code_of(const record_reader& data) -> std::string {
 // Reading: one function per product
 // ---------------------------------------------------------------------------
 
-auto read_fx_forward(const record_reader& trade,
-                     std::string_view trade_type) -> fx_forward_instrument {
+auto read_fx_forward(const record_reader& trade, std::string_view trade_type)
+    -> fx_forward_instrument {
     auto r = fx_instrument_projection_make_row<fx_forward_instrument>(trade_type);
     const auto data = trade.child("FxForwardData");
     if (!data)
@@ -395,8 +395,8 @@ auto read_fx_digital_fields(const record_reader& data, fx_digital_option_instrum
     r.expiry_date = fx_instrument_projection_expiry_date_of(option);
 }
 
-auto read_fx_digital_option(const record_reader& trade,
-                            std::string_view trade_type) -> fx_digital_option_instrument {
+auto read_fx_digital_option(const record_reader& trade, std::string_view trade_type)
+    -> fx_digital_option_instrument {
     auto r = fx_instrument_projection_make_row<fx_digital_option_instrument>(trade_type);
     r.long_short = "Long";
     if (const auto data = trade.child("FxDigitalOptionData"))
@@ -429,8 +429,8 @@ auto read_fx_digital_barrier_option(const record_reader& trade) -> fx_digital_op
     return r;
 }
 
-auto read_fx_touch_option(const record_reader& trade,
-                          std::string_view trade_type) -> fx_digital_option_instrument {
+auto read_fx_touch_option(const record_reader& trade, std::string_view trade_type)
+    -> fx_digital_option_instrument {
     auto r = fx_instrument_projection_make_row<fx_digital_option_instrument>(trade_type);
     r.long_short = "Long";
 
@@ -520,8 +520,8 @@ auto read_fx_asian_option(const record_reader& trade) -> fx_asian_option_instrum
     return r;
 }
 
-auto read_fx_basket_option(const record_reader& trade,
-                           std::string_view trade_type) -> fx_basket_option_instrument {
+auto read_fx_basket_option(const record_reader& trade, std::string_view trade_type)
+    -> fx_basket_option_instrument {
     auto r =
         fx_instrument_projection_make_row<fx_basket_option_instrument>(std::string(trade_type));
     if (const auto data = trade.child(std::string(trade_type) + "Data"))
@@ -614,7 +614,7 @@ auto read_fx_worst_of_basket_swap(const record_reader& trade)
     r.currency = scalar_terms::read_text(*data, "Currency").value_or("");
     r.quantity = decimal_as_double(*data, "Quantity").value_or(0.0);
     r.fixed_rate = volatility_product::read_decimal(*data, "FixedRate").value_or(decimal{});
-    r.floating_index = scalar_terms::read_text(*data, "FloatingIndex").value_or("");
+    r.floating_index = address_of(scalar_terms::read_text(*data, "FloatingIndex").value_or(""));
     r.floating_day_count_fraction =
         scalar_terms::read_text(*data, "FloatingDayCountFraction").value_or("");
     scalar_terms::read_terms(r, *data, fx_worst_of_basket_swap_terms);
@@ -650,8 +650,8 @@ auto read_fx_pairwise_variance_swap(const record_reader& trade)
     return r;
 }
 
-auto read_fx_accumulator(fx_instrument_data& result,
-                         const record_reader& trade) -> fx_accumulator_instrument {
+auto read_fx_accumulator(fx_instrument_data& result, const record_reader& trade)
+    -> fx_accumulator_instrument {
     auto r = fx_instrument_projection_make_row<fx_accumulator_instrument>("FxAccumulator");
     r.long_short = "Long";
     const auto data = trade.child("FxAccumulatorData");
@@ -1219,7 +1219,7 @@ void write_fx_worst_of_basket_swap(record_writer& trade,
     scalar_terms::write_text(data, "Currency", v.currency);
     set_decimal_from_double(data, "Quantity", v.quantity);
     volatility_product::write_decimal(data, "FixedRate", v.fixed_rate);
-    scalar_terms::write_text(data, "FloatingIndex", v.floating_index);
+    scalar_terms::write_text(data, "FloatingIndex", ore_name_of(v.floating_index));
     scalar_terms::write_text(data, "FloatingDayCountFraction", v.floating_day_count_fraction);
     scalar_terms::write_terms(data, v, fx_worst_of_basket_swap_terms);
     auto members = data.child("Underlyings");

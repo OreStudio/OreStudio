@@ -37,6 +37,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::domain {
@@ -193,6 +194,17 @@ struct trade_generation_scope final {
      * store does not hold.
      */
     std::vector<currency_pair_reference> currency_pairs;
+    /**
+     * @brief The pairs the party's market builds an FX volatility surface for, as base and
+     * quote.
+     *
+     * An FX option prices off the party's surface for its pair, so an option, and the
+     * second pair of an option on two pairs, draws only from these. The set is read from the
+     * party's FX volatility configurations, which ORE reads too. A party that holds none
+     * constrains nothing, as a party with no yield curve keeps every pair, and pricing is
+     * then the engine's to refuse.
+     */
+    std::set<std::pair<std::string, std::string>> fx_volatility_pairs;
     /**
      * @brief The equity underlyings the tenant's catalogue holds.
      *

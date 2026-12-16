@@ -73,7 +73,20 @@ returns table (table_name text, column_name text) as $$
         ('ores_trading_equity_barrier_option_instruments_tbl', 'barrier_fixing_index'),
         ('ores_trading_composite_instruments_tbl', 'return_fx_index'),
         ('ores_trading_instrument_options_tbl', 'settlement_fx_index'),
-        ('ores_trading_instrument_option_premiums_tbl', 'settlement_fx_index')
+        ('ores_trading_instrument_option_premiums_tbl', 'settlement_fx_index'),
+        ('ores_trading_equity_basket_constituents_tbl', 'underlying_name'),
+        ('ores_trading_equity_cliquet_option_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_outperformance_options_tbl', 'underlying1_name'),
+        ('ores_trading_equity_outperformance_options_tbl', 'underlying2_name'),
+        ('ores_trading_equity_pairwise_var_swap_instruments_tbl', 'first_underlying'),
+        ('ores_trading_equity_pairwise_var_swap_instruments_tbl', 'second_underlying'),
+        ('ores_trading_equity_position_option_underlyings_tbl', 'underlying_name'),
+        ('ores_trading_equity_tarf_instruments_tbl', 'underlying_name'),
+        ('ores_trading_fx_accumulator_instruments_tbl', 'underlying_code'),
+        ('ores_trading_fx_barrier_option_instruments_tbl', 'underlying_code'),
+        ('ores_trading_fx_pairwise_variance_swap_instruments_tbl', 'first_underlying'),
+        ('ores_trading_fx_pairwise_variance_swap_instruments_tbl', 'second_underlying'),
+        ('ores_trading_fx_variance_swap_instruments_tbl', 'underlying_code')
 $$ language sql immutable;
 
 -- =============================================================================

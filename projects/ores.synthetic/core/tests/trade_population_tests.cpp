@@ -18,11 +18,14 @@
  *
  */
 #include "ore_example_conventions.hpp"
+#include "ores.marketdata.api/datum/ore_index_codec.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.synthetic.core/service/scripted_twins.hpp"
 #include "ores.synthetic.core/service/trade_population_planner.hpp"
 #include "ores.synthetic.core/service/trade_population_service.hpp"
 #include "ores.trading.api/builders/scripted_twins.hpp"
 #include "ores.trading.api/domain/instrument_batch.hpp"
+#include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/string_generator.hpp>
@@ -1381,6 +1384,69 @@ TEST_CASE("an_fx_population_anchored_on_a_months_last_day_states_only_dates_that
     CHECK(saw_variance_swap);
 }
 
+TEST_CASE("an_fx_option_draws_only_a_pair_the_party_builds_a_surface_for", "[trade_population]") {
+    /*
+     * EUR/USD names the book's currency, so without the surface rule every slot would take
+     * it. The party builds a surface for GBP/USD only, so an option takes GBP/USD while a
+     * forward still takes EUR/USD.
+     */
+    auto scope = fx_scope();
+    scope.fx_volatility_pairs = {{"GBP", "USD"}};
+    scope.trade_type_codes = {"FxForward", "FxOption", "FxBarrierOption", "FxDigitalOption"};
+    scope.trades_per_book = 32;
+    const auto plan = plan_of(scope);
+
+    std::size_t options = 0;
+    std::size_t forwards = 0;
+    for (const auto& slot : plan.slots) {
+        const auto& batch = slot.instruments;
+        for (const auto& row : batch.fx_vanilla_option_instruments) {
+            ++options;
+            CHECK(row.bought_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_barrier_option_instruments) {
+            ++options;
+            CHECK(row.bought_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_digital_option_instruments) {
+            ++options;
+            CHECK(row.foreign_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_forward_instruments) {
+            ++forwards;
+            CHECK(row.bought_currency == "EUR");
+        }
+    }
+    CHECK(options > 0);
+    CHECK(forwards > 0);
+}
+
+TEST_CASE("an_fx_option_on_no_surfaced_pair_is_refused", "[trade_population]") {
+    auto scope = fx_scope();
+    scope.fx_volatility_pairs = {{"USD", "JPY"}};
+    scope.trade_type_codes = {"FxOption"};
+
+    CHECK_THROWS_AS(plan_of(scope), trade_population_error);
+
+    scope.trade_type_codes = {"FxForward"};
+    CHECK_NOTHROW(plan_of(scope));
+}
+
+TEST_CASE("an_fx_option_on_two_pairs_takes_a_second_surfaced_pair", "[trade_population]") {
+    auto scope = fx_scope();
+    scope.currency_pairs.push_back({.base = "AUD", .quote = "USD", .fixing_source = "WMR1000NYC"});
+    scope.fx_volatility_pairs = {{"EUR", "USD"}, {"AUD", "USD"}};
+    scope.trade_type_codes = {"FxBasketOption"};
+    scope.trades_per_book = 8;
+
+    const auto plan = plan_of(scope);
+    REQUIRE_FALSE(plan.slots.empty());
+    for (const auto& slot : plan.slots) {
+        const auto json = ores::utility::codec::json::write(slot.instruments);
+        CHECK(json.find("GBP") == std::string::npos);
+    }
+}
+
 TEST_CASE("an_fx_population_without_a_pair_catalogue_is_refused", "[trade_population]") {
     auto scope = fx_scope();
     scope.currency_pairs.clear();
@@ -2441,8 +2507,9 @@ TEST_CASE("a_pairwise_twin_lists_both_members_and_derives_its_lag_as_ore_does",
     CHECK(values("UnderlyingNotionals") ==
           std::vector<std::string>{swap.first_notional.to_string(),
                                    swap.second_notional.to_string()});
-    // ORE reads no payoff limit as none, and the script needs a positive one.
-    CHECK(parameter("PayoffLimit").value == "1000000");
+    // The twin takes the native swap's payoff limit, which ORE needs positive in both.
+    REQUIRE(swap.payoff_limit);
+    CHECK(parameter("PayoffLimit").value == swap.payoff_limit->to_string());
     CHECK(parameter("AccrualLag").value == "1");
 
     // With no lagged schedule, ORE shifts the valuation dates one day, unadjusted.
@@ -2774,6 +2841,39 @@ TEST_CASE("an_fx_index_names_the_fixing_source_of_its_pairs_default_cut", "[trad
             CHECK(row.fx_index.find("TR20H") == std::string::npos);
         }
     CHECK(indices > 0);
+}
+
+TEST_CASE("a_worst_of_swap_floats_only_on_an_index_the_party_receives_fixings_for",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    namespace md = ores::marketdata::datum;
+    auto scope = fx_scope();
+    scope.trade_type_codes = {"FxWorstOfBasketSwap"};
+    scope.trades_per_book = 8;
+    scope.floating_index_codes = {"USD-FedFunds", "USD-SOFR"};
+    for (const auto* base : {"EUR", "GBP"})
+        scope.expected_market_data.insert(std::string("oresmd://fx/") + base +
+                                          "?type=fixing&index=fx&source=WMR1000NYC&ccy=USD");
+    const auto sofr = md::ore_index_codec::read("USD-SOFR");
+    REQUIRE(sofr);
+    const auto sofr_fixing = md::oresmd_uri_codec::write_index(*sofr);
+    REQUIRE(sofr_fixing);
+    scope.expected_market_data.insert(*sofr_fixing);
+    const auto fed_funds = md::ore_index_codec::read("USD-FedFunds");
+    REQUIRE(fed_funds);
+    const auto fed_funds_fixing = md::oresmd_uri_codec::write_index(*fed_funds);
+    REQUIRE(fed_funds_fixing);
+    scope.expected_market_data.erase(*fed_funds_fixing);
+
+    const auto plan = plan_on_expected_market_data(scope, no_matrix(scope));
+
+    std::size_t swaps = 0;
+    for (const auto& slot : plan.slots)
+        for (const auto& row : slot.instruments.fx_worst_of_basket_swap_instruments) {
+            ++swaps;
+            CHECK(row.floating_index == *sofr_fixing);
+        }
+    CHECK(swaps > 0);
 }
 
 TEST_CASE("a_pair_the_party_does_not_expect_leaves_the_draw_and_its_types_say_why",

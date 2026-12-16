@@ -88,12 +88,12 @@ task and name that file in the Command column.
 | =ores_dq_validate_change_reason_fn=, 13,515 calls          | 0.13 s                                  | the same                                                                                    | e3e2578c92 |
 | =ores_iam_validate_tenant_fn=, 13,515 calls                | 0.02 s                                  | the same                                                                                    | e3e2578c92 |
 | Warm start, nothing to write                               | 8.6 s                                   | the journal                                                                                 | e3e2578c92 |
-| =ores_iam_validate_account_username_fn=, held name first, 13,515 calls | 0.18 s (1.13 s before, same session) | =explain analyze=, the reordered function in =pg_temp= | d6a278425e |
-| Fresh start after the batch build, fleet starting together | 95 s of 300 s | =journalctl=, Starting to Service ready | d6a278425e |
-| One set of 94,605 rows through the write function | 11.5 s | =compass sql=, rolled back | d6a278425e |
-| The same, GiST exclusion dropped | 3.1 s | the same, constraint dropped in the transaction | d6a278425e |
-| Seven calendars rebuilt, fleet quiet | 10.1 s, start to ready | close seven calendars' days, restart refdata | d6a278425e |
-| Warm start after the batch build | 0.63 s | restart refdata, the journal | d6a278425e |
+| =ores_iam_validate_account_username_fn=, held name first, 13,515 calls | 0.18 s (1.13 s before, same session) | =explain analyze=, the reordered function in =pg_temp= | 68531a2e41 |
+| Fresh start after the batch build, fleet starting together | 95 s of 300 s | =journalctl=, Starting to Service ready | 68531a2e41 |
+| One set of 94,605 rows through the write function | 11.5 s | =compass sql=, rolled back | 68531a2e41 |
+| The same, GiST exclusion dropped | 3.1 s | the same, constraint dropped in the transaction | 68531a2e41 |
+| Seven calendars rebuilt, fleet quiet | 10.1 s, start to ready | close seven calendars' days, restart refdata | 68531a2e41 |
+| Warm start after the batch build | 0.63 s | restart refdata, the journal | 68531a2e41 |
 
 * Notes
 

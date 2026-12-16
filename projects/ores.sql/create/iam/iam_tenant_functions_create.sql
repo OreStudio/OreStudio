@@ -329,6 +329,18 @@ create or replace function ores_iam_validate_account_username_fn(
 declare
     v_tenant_id uuid;
 begin
+    -- A username a current account holds is valid in either mode, so it is
+    -- accepted on one index lookup. Every insert trigger calls this function
+    -- for its row, and the bootstrap check below scans the tenant's accounts,
+    -- so it runs only for a name no account holds.
+    if p_username is not null and p_username <> '' and exists (
+        select 1 from ores_iam_accounts_tbl
+        where username = p_username
+        and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        return p_username;
+    end if;
+
     -- Determine the current tenant for bootstrap detection.
     -- Fall back to system tenant if no session tenant is set.
     v_tenant_id := coalesce(
@@ -358,17 +370,9 @@ begin
             using errcode = '23502';
     end if;
 
-    -- Validate username exists in accounts table across all tenants
-    -- (service accounts in the system tenant must be visible here)
-    if not exists (
-        select 1 from ores_iam_accounts_tbl
-        where username = p_username
-        and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        raise exception 'Invalid modified_by: %. Must be a valid account username or service role.',
-            p_username using errcode = '23503';
-    end if;
-
-    return p_username;
+    -- No current account holds the name, in any tenant (the lookup above
+    -- reads them all, so the system tenant's service accounts count).
+    raise exception 'Invalid modified_by: %. Must be a valid account username or service role.',
+        p_username using errcode = '23503';
 end;
 $$ language plpgsql stable security definer;

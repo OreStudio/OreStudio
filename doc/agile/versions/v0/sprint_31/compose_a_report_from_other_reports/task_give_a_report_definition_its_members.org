@@ -8,7 +8,7 @@
 #+filetags: :reporting:composite:sql:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-a-report-definition-its-members
-#+pr:
+#+pr: 5709
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5709][#5709]] | [reporting] Give a report definition its members |
 
 * Review
 

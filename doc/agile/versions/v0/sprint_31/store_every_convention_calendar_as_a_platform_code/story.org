@@ -79,6 +79,10 @@ drift.
   conventions that name them are refused with that reason, not seeded silently.
 - Every convention projection translates codes to ORE names where it writes ORE XML, through one
   function, as the FX projection does now.
+- Every trade and instrument calendar column holds platform codes. The trade builders copy
+  convention calendars as codes, and the trade and instrument projections translate on export and
+  import through the same functions; a trade whose calendar does not translate is refused with
+  the calendar named, and the rest of the portfolio still loads.
 - The code-to-name map is generated from the calendar names data, with one chosen output name for
   each of the 54 platform calendars that ORE knows by more than one name. The rule is total and
   deterministic: the generator fails on a platform calendar with no ORE name, and on a tie the
@@ -99,7 +103,8 @@ drift.
 | Task                                                          | State   | Start | End | Description                                                                                                                                                                                                                                 |
 |---------------------------------------------------------------+---------+-------+-----+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | DONE | 2026-12-16 | 2026-12-16 | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.                                              |
-| [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention calendars as platform codes]]                  | BACKLOG |       |     | Turn the 19 free-text convention calendar columns into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection. |
+| [[id:A1BB7611-7CB0-408F-ACA6-521D7D3F6FE3][Translate calendars at the ORE boundary]] | DONE | 2026-12-16 | 2026-12-16 | Give every ORE projection one translating accessor for calendar fields, reading ORE names into platform codes and writing platform codes as ORE names, refusing what it cannot translate, with the import table generated beside the export table. |
+| [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention and trade calendars as platform codes]]                  | STARTED | 2026-12-16 |     | Turn the 19 free-text convention calendar columns and the trade and instrument calendar columns into platform calendar codes in one merge, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every projection. |
 | [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | BACKLOG |       |     | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                 |
 
 * Decisions
@@ -107,6 +112,23 @@ drift.
 - Platform codes, not ORE names, are the stored vocabulary. The platform defines its calendars
   (=ores_refdata_calendars_tbl=, their rules and dates) and ORE is one consumer of them, so ORE's
   spelling belongs at the ORE boundary. This is the shape the FX conventions already have.
+- ORE Studio and ORE are two domains, and neither uses the other's vocabulary. Data in the ORE
+  Studio domain holds platform codes; ORE's names appear only in the ORE documents; the ORE
+  projections always translate, in both directions, and refuse what they cannot translate.
+  There is no transitional state with mixed vocabulary or a pass-through. Stated by the product
+  owner on 2026-12-16, and recorded as the memory "Keep ORE vocabulary out of the ORE Studio
+  domain".
+- Trade and instrument calendars are in scope. The trade builders copy convention calendars into
+  trade legs (=vanilla_swap_builder.cpp=, =rate_builders.cpp=, =equity_builders.cpp=,
+  =commodity_builders.cpp=), so conventions in platform codes would put platform codes into
+  trades that the trade projections pass to ORE unchanged. Decided by the product owner over
+  translating in the builders, which cannot reach the ORE layer and would keep ORE names in the
+  trading domain.
+- Conventions and trades switch to platform codes in one merge, because a merge of either alone
+  leaves main with mixed vocabulary. The translation accessors land first, in a task that changes
+  no behaviour.
+- The generated ORE records mirror ORE's XML and so belong to the ORE domain; they hold ORE
+  names. The translation sits where a projection turns a record into a platform row and back.
 - The reverse map is derived, not written. Several ORE names resolve to one platform calendar
   (=ZAR=, =ZA= and =South Africa= all resolve to =SouthAfrica=), so derivation needs a rule for
   the output name. The candidate rule is the name ORE's parser registers that does not change
@@ -115,8 +137,10 @@ drift.
 
 * Out of scope
 
-- Calendar columns outside the conventions, such as trade and instrument calendars. They are a
-  follow-on once this pattern holds.
+- Calendar columns of the market configurations (the volatility, correlation and curve
+  configurations) and of the commodity future and cross-currency part tables. Nothing copies them
+  into conventions or trades, so they switch on their own; the part tables also need calendars the
+  platform lacks (=ICE_FuturesUS=, =CME=). They are filed as a capture.
 - Defining the ten calendars ORE constructs and the platform lacks (=AED=, =BHD=, =COP=, =JOD=,
   =KWD=, =MUR=, =MYR=, =PHP=, =CME=, =Telbor=). This story records them and refuses their
   conventions with the reason; defining them is its own work.

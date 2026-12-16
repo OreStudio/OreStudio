@@ -1,0 +1,43 @@
+:PROPERTIES:
+:ID: 0CA0D63F-760C-49F2-901C-088585C70123
+:END:
+#+title: Store market configuration and part table calendars as platform codes
+#+description: The calendar columns of the market configurations (volatility, correlation and curve configurations) and of the commodity future and cross-currency convention part tables still hold ORE names; switch them to platform codes with translation in their projections, after defining the calendars they need that the platform lacks (ICE_FuturesUS, CME and others).
+#+type: capture
+#+level: cross
+#+filetags: :refdata:calendars:ore:conventions:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Switch the calendar columns that the story "Store every convention calendar as a platform code"
+left out to platform calendar codes, with the ORE projections translating, so no ORE calendar name
+remains in the ORE Studio domain.
+
+* Why
+
+The rule is that ORE Studio data holds only platform vocabulary and the ORE projections translate
+(memory "Keep ORE vocabulary out of the ORE Studio domain"). Two groups of calendar columns still
+hold ORE names after that story:
+
+- The market configurations, such as =cap_floor_volatility_config=, =cds_volatility_config=,
+  =commodity_volatility_config=, =bond_future_volatility_config= and =base_correlation_config=.
+- The convention part tables: =commodity_future_contract_terms= (=calendar=, =expiry_calendar=,
+  =balance_of_the_month_pricing_calendar=), =commodity_future_averaging_terms=,
+  =commodity_future_off_peak_index= and both cross-currency =*_swap_terms.settlement_calendar=.
+
+Nothing copies them into conventions or trades, so they switch on their own. The part tables name
+calendars the platform does not define in most rows (=ICE_FuturesUS= and =CME= in over 3,000
+commodity future rows; =OMR=, =QAR=, =NGN= inside cross-currency joints, from the story's
+measurement), so those calendars need defining first, or the conventions would be refused.
+
+* References
+
+-
+
+* See also
+
+-

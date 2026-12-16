@@ -8,7 +8,7 @@
 #+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/start-refdata-within-its-start-window
-#+pr: 5685
+#+pr: 5716
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -138,6 +138,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5716][#5716]] | [sql] Leave bootstrap mode in the calendar write suite |
 | [[https://github.com/OreStudio/OreStudio/pull/5685][#5685]] | [refdata] Build the system calendars in one pass |
 
 * Review

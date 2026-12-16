@@ -661,8 +661,6 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/business_unit_entity.hpp | business_unit_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/calendar_entity.hpp | calendar_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/counterparty_entity.hpp | counterparty_entity | 16 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_basis_swap_terms_entity.hpp | cross_currency_basis_swap_terms_entity | 16 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_fix_float_swap_terms_entity.hpp | cross_currency_fix_float_swap_terms_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/currency_pair_convention_entity.hpp | currency_pair_convention_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_security_config_entity.hpp | curve_security_config_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_segment_curve_entity.hpp | curve_segment_curve_entity | 16 |

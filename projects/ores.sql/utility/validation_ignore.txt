@@ -69,6 +69,10 @@ RLS_003 ores_dq_cap_floor_vol_views_artefact_tbl
 RLS_003 ores_dq_swaption_vol_surface_feeds_artefact_tbl
 RLS_003 ores_dq_swaption_vol_views_artefact_tbl
 RLS_003 ores_dq_vol_contributors_artefact_tbl
+RLS_003 ores_dq_cross_currency_basis_calendars_artefact_tbl
+RLS_003 ores_dq_cross_currency_fix_float_calendars_artefact_tbl
+RLS_003 ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl
+RLS_003 ores_dq_swap_convention_fixed_calendars_artefact_tbl
 
 # =============================================================================
 # Audit/publication tables - tenant_id not in PK by design

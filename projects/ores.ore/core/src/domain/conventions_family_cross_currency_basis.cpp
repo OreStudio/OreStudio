@@ -190,8 +190,7 @@ void pack_cross_currency_basis(const record_reader& root,
             pack_row(bundle, "cross_currency_basis_spread_leg", spread_seen++, part);
         for (const auto& part : item.swap_terms)
             pack_row(bundle, "cross_currency_basis_swap_terms", terms_seen++, part);
-        for (const auto& member : members)
-            pack_row(bundle, "cross_currency_basis_calendar", members_seen++, member);
+        pack_cross_currency_basis_calendar(members, bundle, members_seen);
     }
 }
 
@@ -214,8 +213,8 @@ void join_cross_currency_basis(const std::vector<const package_row*>& rows, reco
         } else if (row->family == "cross_currency_basis_spread_leg") {
             spread.push_back(unpack_row<refdata::domain::cross_currency_basis_spread_leg>(*row));
         } else if (row->family == "cross_currency_basis_calendar") {
-            auto m = unpack_row<refdata::domain::cross_currency_basis_calendar>(*row);
-            members[m.convention_id].push_back(std::move(m.calendar_code));
+            auto [convention_id, code] = unpack_cross_currency_basis_calendar(*row);
+            members[convention_id].push_back(std::move(code));
         } else if (row->family == "cross_currency_basis_swap_terms") {
             terms.push_back(unpack_row<refdata::domain::cross_currency_basis_swap_terms>(*row));
         } else {
@@ -259,8 +258,8 @@ cross_currency_basis_facts(const refdata::messaging::conventions_bundle& bundle)
     std::vector<refdata::domain::cross_currency_basis_spread_leg> spread;
     for (const auto& row : bundle.rows) {
         if (row.family == "cross_currency_basis_calendar") {
-            auto m = unpack_row<refdata::domain::cross_currency_basis_calendar>(row);
-            members[m.convention_id].push_back(std::move(m.calendar_code));
+            auto [convention_id, code] = unpack_cross_currency_basis_calendar(row);
+            members[convention_id].push_back(std::move(code));
         } else if (row.family == "cross_currency_basis_swap_terms")
             terms.push_back(unpack_row<refdata::domain::cross_currency_basis_swap_terms>(row));
         else if (row.family == "cross_currency_basis_flat_leg")

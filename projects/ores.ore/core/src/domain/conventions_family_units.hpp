@@ -21,10 +21,13 @@
 #define ORES_ORE_CORE_DOMAIN_CONVENTIONS_FAMILY_UNITS_HPP
 
 #include "ores.ore.core/xml/record.hpp"
+#include "ores.refdata.api/domain/cross_currency_basis_calendar.hpp"
+#include "ores.refdata.api/domain/cross_currency_fix_float_calendar.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.refdata.api/messaging/configuration_document_protocol.hpp"
 #include "ores.refdata.api/messaging/conventions_bundle.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <cstddef>
 #include <map>
 #include <span>
@@ -124,6 +127,24 @@ void join_overnight_index(const package_row& row, xml::record_writer& root);
 
 void pack_swap(const xml::record_reader& root, refdata::messaging::conventions_bundle& bundle);
 void join_swap(const std::vector<const package_row*>& rows, xml::record_writer& root);
+
+/// Packs the settlement calendar member rows of cross-currency basis conventions.
+void pack_cross_currency_basis_calendar(
+    const std::vector<refdata::domain::cross_currency_basis_calendar>& members,
+    refdata::messaging::conventions_bundle& bundle,
+    int& sequence);
+/// The convention id and the calendar code of one member row.
+std::pair<boost::uuids::uuid, std::string>
+unpack_cross_currency_basis_calendar(const package_row& row);
+
+/// Packs the settlement calendar member rows of cross-currency fix-float conventions.
+void pack_cross_currency_fix_float_calendar(
+    const std::vector<refdata::domain::cross_currency_fix_float_calendar>& members,
+    refdata::messaging::conventions_bundle& bundle,
+    int& sequence);
+/// The convention id and the calendar code of one member row.
+std::pair<boost::uuids::uuid, std::string>
+unpack_cross_currency_fix_float_calendar(const package_row& row);
 
 /// Packs the member rows of swap fixed calendars, one family row each.
 void pack_swap_fixed_calendar(

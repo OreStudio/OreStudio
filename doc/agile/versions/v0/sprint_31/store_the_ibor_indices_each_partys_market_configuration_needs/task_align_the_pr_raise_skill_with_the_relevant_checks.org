@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID: F312BE8D-9B30-49C2-B28F-DFFD8F818B91
+:END:
+#+title: Task: Align the PR raise skill with the relevant checks
+#+description: The compass-pr-raise skill tells an agent to run the full local gate before raising a PR, which contradicts the memory Run only the checks a change needs, not the full gate; step 1 should name the checks the diff needs with --only.
+#+type: task
+#+level: s1
+#+filetags: :skills:checks:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
+#+owner: marco
+#+branch: feature/align-pr-raise-with-relevant-checks
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The compass-pr-raise skill's first step names the checks a change needs with =--only=, as the memory [[id:B43EFFA5-F768-4B6D-ADC8-8A2A0DD37A18][Run only the checks a change needs, not the full gate]] states, instead of mandating the bare =./compass.sh check=.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- Step 1 of compass-pr-raise runs named checks with =--only= and does not tell an agent to run the full gate.
+- It links the memory and lists the checks per kind of change.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Step 1 of compass-pr-raise now builds the changed targets, runs their suites
+and then only the gate checks the diff can break, each named with =--only=. It
+lists the usual choice per kind of change, says why the bare gate is not run
+(twenty to fifty minutes over every suite), and links the memory. The skill
+and the memory no longer contradict each other; the user asked for this during
+the IBOR story, which ran on relevant checks throughout.

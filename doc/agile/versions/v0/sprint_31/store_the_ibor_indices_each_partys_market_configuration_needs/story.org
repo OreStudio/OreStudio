@@ -45,6 +45,7 @@ Each party's stored market configuration is closed over its IBOR data: every cap
 | [[id:96D1CDE5-543D-47C4-902B-DBB4BB7CAF0A][Forward only overnight term rates at run assembly]] | DONE | 2026-12-16 | 2026-12-16 | The run assembly stops mapping a published curve's name as an index name, and keeps only the forwarding of an overnight index's term rates on its overnight curve. |
 | [[id:D2567D4F-6829-44BE-AFF0-560C80623F31][Report a market configuration that is not closed]] | DONE | 2026-12-16 | 2026-12-16 | Before ORE runs, the platform reports each object of a party's market configuration that names an index or curve the configuration does not map. |
 | [[id:F19C3DAE-AE06-4E0E-889E-052BE3B65490][Find the cause of px != 0 in report runs]] | DONE | 2026-12-16 | 2026-12-16 | 24 of 52 report runs on a fresh Acme tenant log the Boost assertion px != 0 inside ORE; find what raises it and whether it belongs to the IBOR data. |
+| [[id:F312BE8D-9B30-49C2-B28F-DFFD8F818B91][Align the PR raise skill with the relevant checks]] | DONE | 2026-12-16 | 2026-12-16 | The compass-pr-raise skill tells an agent to run the full local gate before raising a PR, which contradicts the memory Run only the checks a change needs, not the full gate; step 1 should name the checks the diff needs with --only. |
 
 * Decisions
 

@@ -1,0 +1,107 @@
+:PROPERTIES:
+:ID: 7E8C03DB-6382-4BE7-8747-81C3759A0199
+:END:
+#+title: Task: Describe the lifecycle of IBOR market data
+#+description: An architecture page that follows an IBOR index from its convention to the market a run builds, states the invariant the stages rely on, and the design that restores it.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:ore:ibor:doc:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
+#+owner: marco
+#+branch: feature/describe-the-lifecycle-of-ibor-market-data
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One knowledge page states how IBOR market data is handled end to end, with its purpose, its stages, the invariant they rely on, where the current design breaks it, and the target design, under a structure note that orders the IBOR pages.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- The lifecycle page, the legacy benchmark page and the IBOR structure note are published and signed off by the owner.
+- Pages that restated how the platform keeps LIBOR live link to the legacy benchmark page instead.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Stored term IBOR =IndexForwardingCurves= entries, all parties | 0 (3 rows match the pattern, all =INR-MIBOROIS=, an overnight index) | =compass sql -- -f ibor_probe2.sql= on the fresh Acme tenant | 33e07cf26f |
+| Stored =CapFloorVolatilities= entries keyed by an IBOR index | 17 of 26 | =compass sql -- -f ibor_probe.sql= | 33e07cf26f |
+| IBOR projection curves per party, overnight family | 18 (11 LIBOR, 4 EURIBOR, 3 HIBOR) | same probe, bootstrap configs by role and basis | 33e07cf26f |
+| IBOR index conventions held | 106 | conventions of run 1d204a63 | 33e07cf26f |
+| Report runs failing the market build | 8 of 52 | evidence of the recheck task | 33e07cf26f |
+| Doc gate | lint passed; three pages built, 0 failures | =compass check --only lint=; =compass site page= | cf131f91e4 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Three knowledge pages are published and signed off by the owner on 2026-12-16.
+
+- [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]], a structure note,
+  orders the IBOR pages and is listed in the knowledge index and in the Market data
+  hub. The pages it orders link back to it.
+- [[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]]
+  follows an IBOR index through seven stages, with two diagrams. It states the
+  invariant, a closed market configuration, the three breaks of it, and the target
+  design this story implements. The ORE mechanism behind the breaks was read in the
+  ORE source: an empty analytics list forces an eager build (=OREApp=), and a bond
+  resolves its reference curve as an index name or a =YieldCurves= key
+  (=MarketImpl::yieldCurve=).
+- [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]
+  now holds the passages on how the platform keeps LIBOR live. Four pages that
+  restated them link to it instead.

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 8D637B9D-506F-40C5-AE1F-3B6D4840C7DF
+:END:
+#+title: Ship the bond future contract reference data a run needs
+#+description: Every bond future and bond future option trade fails in a report run with the Boost assertion px != 0. The run package names no referenceDataFile, so ORE's reference data manager is null, and BondFutureUtils::createIndex dereferences it (OREData/ored/portfolio/bondutils.cpp:530, ORE 2839372d24). With an empty referencedata.xml the error becomes: no bond future reference data found for contract ZB. The contract terms and delivery basket belong on a bondFutureReferenceDatum keyed by contract name, which the platform does not store (decision D25 on ores.trading.bond_future); the run assembly would then render a referencedata.xml and name it in ore.xml. Found on 16 December 2026 in saved US run packages 1d204a63 and f51a44d4, two bond future trades each.
+#+type: capture
+#+level: cross
+#+filetags: :trading:refdata:ore:bondfuture:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

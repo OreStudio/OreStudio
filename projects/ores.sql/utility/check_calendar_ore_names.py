@@ -59,8 +59,19 @@ def unquoted(literal):
     return None if literal == "null" else literal[1:-1].replace("''", "'")
 
 
+SEED_COLUMNS = re.compile(
+    r"\(\s*dataset_id, tenant_id, code, version, name, calendar_type, country_code,\s*ore_name\s*\)")
+
+
 def calendars(text):
-    """Each seeded calendar's code, with its ORE name or None."""
+    """Each seeded calendar's code, with its ORE name or None.
+
+    The row pattern reads the ORE name as the last value of a row, so the column
+    list must end with ore_name for that value to be the ORE name.
+    """
+    if not SEED_COLUMNS.search(text):
+        raise SystemExit(f"the columns of {CALENDAR_SEED.relative_to(ROOT)} no longer end with "
+                         "ore_name; its layout changed")
     rows = [(code, unquoted(name)) for code, name in CALENDAR_ROW.findall(text)]
     if not rows:
         raise SystemExit(f"found no calendar in {CALENDAR_SEED.relative_to(ROOT)}; its layout changed")

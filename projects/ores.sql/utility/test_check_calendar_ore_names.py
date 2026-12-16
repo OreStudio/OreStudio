@@ -68,12 +68,25 @@ class ProblemTests(unittest.TestCase):
 
 class SeedParsingTests(unittest.TestCase):
 
+    COLUMNS = ("    insert into ores_dq_calendars_artefact_tbl (\n"
+               "        dataset_id, tenant_id, code, version, name, calendar_type, country_code,\n"
+               "        ore_name\n    )\n")
+
     def test_a_row_is_read_with_its_name(self):
-        text = ("        (v_dataset_id, v_tenant_id, 'TARGET', 0, 'TARGET (Euro area)', "
+        text = self.COLUMNS + ("        (v_dataset_id, v_tenant_id, 'TARGET', 0, 'TARGET (Euro area)', "
                 "'public_holiday', 'ZZ', 'TARGET'),\n"
                 "        (v_dataset_id, v_tenant_id, 'France', 0, 'France', "
                 "'public_holiday', 'FR', null);\n")
         self.assertEqual(check.calendars(text), [("TARGET", "TARGET"), ("France", None)])
+
+    def test_a_seed_whose_columns_do_not_end_with_the_ore_name_is_refused(self):
+        text = ("    insert into ores_dq_calendars_artefact_tbl (\n"
+                "        dataset_id, tenant_id, code, version, name, ore_name, calendar_type,\n"
+                "        country_code\n    )\n"
+                "        (v_dataset_id, v_tenant_id, 'TARGET', 0, 'TARGET (Euro area)', "
+                "'TARGET', 'public_holiday', 'ZZ');\n")
+        with self.assertRaises(SystemExit):
+            check.calendars(text)
 
     def test_an_accepted_name_is_read_with_its_expression(self):
         text = ("    (ores_utility_system_tenant_id_fn(), 'GBp', null, "

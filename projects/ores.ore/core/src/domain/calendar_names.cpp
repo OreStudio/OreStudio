@@ -16,7 +16,6 @@
  * Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 #include "ores.ore.core/domain/calendar_names.hpp"
-#include <algorithm>
 #include <utility>
 #include <vector>
 

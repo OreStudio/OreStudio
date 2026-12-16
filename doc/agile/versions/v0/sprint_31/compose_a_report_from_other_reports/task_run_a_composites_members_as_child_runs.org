@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :reporting:composite:workflow:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/run-a-composites-members-as-child-runs
+#+pr: 5713
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -26,28 +26,33 @@ Register the composite workflow, with the chain =resolve_members=, =launch_membe
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-15                               |
+| Now          | Nothing. |
+| Waiting on   | Review.                                |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                             |
 
 * Acceptance
 
 - A composite run creates one child instance per launched member through the trigger, with the parent, the role, the resolved engine as the run's pin and the composite's cut, or its retake under the member's engine.
 - A retake records its source cut, copies the source's data part references, never supersedes the source and is never the result of a selection.
 - The terminal transition of the last child publishes the completion of =await_members=; a sweep at start repeats the check; nothing polls.
-- A child that fails, is skipped or is cancelled fails the composite, naming the child, and the compensation cancels the children still in flight.
+- A child that fails, is skipped or is cancelled fails the composite at once, naming the child. The children still in flight run on to their own end, because no report run can be cancelled today ([[id:32F25EDC-458F-42FF-AECD-134A564771A5][A report run has no cancel path]]).
 - The combine step reads every member step and dispatches on the group type.
 - A child run is an ordinary report instance, and its own results, errors and history read as they do today.
 - The report type table holds the group type =diff=, with =composite_report_workflow=, the roles =baseline,candidate= and the output =comparison=.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *Workflow.* =composite_report_workflow= in =ores.reporting.api/workflow=, registered by the workflow service beside the report execution workflow. Its steps are =resolve_members=, =launch_members=, =await_members=, =combine_members= and the shared =finalise=; every step compensates with =fail_report=, because a composite is a report instance. The chain builder of the report execution workflow is lifted into =build_report_execution_steps= so a composite can budget a member's chain without registering it.
+- *Budget.* The trigger walks the composite's launched members, through any composite among them, and sums each member chain's step deadlines (=chain_budget=). The largest, plus =await_margin=, travels as =await_budget_seconds= and becomes the deadline of =await_members=. A child's own deadline therefore fails first.
+- *Consent.* The children are started by the service, which relays no person. The trigger therefore secures each launched member's run grant on the person's token at the composite's admission, and refuses the composite naming the member that has none.
+- *Children.* =launch_members= calls the trigger over the service connection with the parent, the role, the member's resolved engine and its cut. It reuses a child that already carries the same parent, role and definition, so a second delivery starts nothing twice.
+- *Retake.* =plan_retake= copies the source's body and replaces the engine, records =retaken_from_cut_id=, is indicative and waits on no authorisation. The resolve step finds an existing retake of the same source under the same engine before it takes one. A selection filters retakes out (=without_retakes=), and =stands_in_the_place_of= never lets a retake replace a cut.
+- *Wait.* =await_members= records a row in =ores_reporting_composite_awaits_tbl= and checks once. The terminal transition of every child with a parent (=finalise= and =mark_instance_failed=) checks again, and reporting sweeps the rows when it starts, listing the tenants through IAM and reading each tenant's rows inside it, so the table needs no system-tenant widening. The table is temporal, so its key begins with the tenant and an answered row is closed, not erased. A check completes the step when every child completed, fails it as soon as one child ended otherwise, and removes the row. Nothing polls.
+- *Combine.* =combine_members= dispatches on the group type. For =diff= it requires exactly one completed baseline and one completed candidate and records the pair; any other group type fails by name. The comparison itself is the next task.
+- *Cancellation.* No report run can be cancelled, so a failed composite leaves its children in flight to finish on their own. The knowledge page is corrected and the gap is captured.
 
 * Measurements
 
@@ -61,10 +66,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Composite workflow tests | 7 cases, 29 assertions, pass | =ores.reporting.api.tests '[composite]'= | 7e54fc475e + T3 tree |
+| Retake tests | 5 cases, 23 assertions, pass | =ores.reporting.core.tests '[retake]'= | 7e54fc475e + T3 tree |
+| reporting.api suite | 1400 cases, pass | =ores.reporting.api.tests= | 7e54fc475e + T3 tree |
+| reporting.core suite | 313 cases, pass, incl. the scheduler trigger contract | =ores.reporting.core.tests= | 7e54fc475e + T3 tree |
+| Live diff composite | 2 children on 1.8.17.0 and 1.8.18.0 completed; composite completed; 0 awaits left | =evidence/t3_live_diff_run.txt= | 7e54fc475e + T3 tree |
 
 * Notes
 
+- The scheduler mirrors the trigger request in =nats_trigger_body= and the reporting decoder is strict, so the three new trigger fields had to be added there too; the scheduler contract test caught it.
+- PR #5707 made every risk run read the calendar list and its names, and neither the ReportRun role nor the OreService role held the two reads. A delegated call carries only the run token's permissions, which are the ReportRun role's narrowed to the grantor's, and the ORE service's own role gates its login, so both roles need them. Every risk run on main fails at =prepare_ore_package= with "refdata.v1.calendars.list: forbidden" until the seed grants them; this branch adds them, in its own commit. Roles are copied into a tenant at provisioning, so a tenant provisioned before the fix needs them assigned to its copies.
+- A temporal table checks =modified_by= against the accounts it knows, so an await row and a retake are written by the reporting service's account and name the composite run in their commentary.
+- The live check acts through the shell, which cannot select a party after sign-in and whose entity commands cannot state an empty string or add a configuration binding; the scratch definitions were corrected in SQL, and the two shell defects are captured.
 - The member guard checks a member when it is written. A definition whose report type changes afterwards, so that it becomes a comparison or its composite's type loses a role, leaves member rows the guard would now refuse; the resolve step reads the types again and fails the run naming the member (from the review of PR #5709).
 
 * Test Scenarios
@@ -82,12 +95,31 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5713][#5713]] | [reporting] Run a composite's members as child runs |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two checks may answer the step twice | composite_await_service.cpp | Declined | The engine ignores a completion for a step no longer in progress (workflow_engine.cpp); the header says so |
+| 2 | One failing await stops the tenant's sweep | composite_await_service.cpp | Accepted | Each await is checked in its own try |
+| 3 | A refused member leaves retakes behind | composite_run_handler.cpp | Accepted | Retakes are written after every member resolved |
+| 4 | Latest run reads one page in no time order | composite_run_handler.cpp | Accepted | The default order is by id, so every page is read |
+| 5 | Take day is the UTC day | cut_take_plan.cpp | Accepted | Same rule as a take; a comment says so |
+| 6 | Retake's fixed authorisation and indicative flags | cut_take_plan.cpp | Accepted | A comment gives the reason |
+| 7 | Children read is silently capped | composite_await_service.cpp | Accepted | A full page refuses instead of answering on part |
 
 * Result
+
+The composite workflow runs a composite's members as child runs. The trigger
+budgets the wait from the members' own chains and secures each launched member's
+consent; =resolve_members= resolves each member's engine and, when the composite
+has a cut, the cut or its retake under the member's engine; =launch_members=
+starts one child per launched member through the trigger, with the parent and
+the role, and reuses a child already started; =await_members= records the wait,
+and the last child's terminal transition, or the start-up sweep, answers it;
+=combine_members= checks the diff's baseline and candidate and records the pair.
+A live diff over Bucketed DV01 on 1.8.17.0 and 1.8.18.0 completed with both
+children, and a composite whose child failed failed naming it. The retake was
+proven by unit tests only. No run can be cancelled, so a failed composite's
+children in flight run on; that limit is on the knowledge page and captured.

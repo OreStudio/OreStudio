@@ -93,6 +93,8 @@
 -- Both read the definitions and the report types, so they load after them.
 \ir ./reporting_report_member_create.sql
 \ir ./reporting_report_members_guard_create.sql
+-- The note that a composite run waits for its children; internal to the service.
+\ir ./reporting_composite_awaits_create.sql
 \ir ./reporting_risk_report_configs_create.sql
 \ir ./reporting_risk_report_configs_notify_trigger_create.sql
 \ir ./reporting_risk_report_config_portfolios_create.sql

@@ -32,14 +32,11 @@ waiting --> waiting : a child completes\nand others remain
 waiting --> completed_all : the last child completes
 waiting --> failing : a child fails, is skipped\nor is cancelled
 waiting --> failing : the step's deadline expires
-waiting --> cancelling : a person cancels the composite
 
-failing : cancel every child still in flight
-cancelling : cancel every child still in flight
+failing : the children still in flight\nrun on to their own end
 
 completed_all --> [*] : step completed;\ncombine runs next
 failing --> [*] : step failed, naming each child\nthat did not complete
-cancelling --> [*] : composite cancelled
 
 note left of waiting
   The terminal transition of a child pushes the check.

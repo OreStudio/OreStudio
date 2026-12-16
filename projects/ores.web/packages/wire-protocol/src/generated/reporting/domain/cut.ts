@@ -59,6 +59,7 @@ export interface Cut {
     retention_destination_code: string;
     legal_hold: boolean;
     output_is_indicative: boolean;
+    retaken_from_cut_id: string | null;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

@@ -24,6 +24,7 @@
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache_registrar.hpp"
+#include "ores.reporting.api/messaging/composite_operations_protocol.hpp"
 #include "ores.reporting.api/messaging/concurrency_policy_protocol.hpp"
 #include "ores.reporting.api/messaging/report_definition_protocol.hpp"
 #include "ores.reporting.api/messaging/report_error_event_protocol.hpp"
@@ -35,6 +36,7 @@
 #include "ores.reporting.core/messaging/analytic_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/analytic_type_registrar.hpp"
 #include "ores.reporting.core/messaging/book_readiness_handler.hpp"
+#include "ores.reporting.core/messaging/composite_run_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/configuration_analytic_history_provider_registrar.hpp"
@@ -112,6 +114,7 @@
 #include "ores.reporting.core/messaging/report_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/run_document_handler.hpp"
 #include "ores.reporting.core/messaging/run_result_registrar.hpp"
+#include "ores.reporting.core/service/composite_await_service.hpp"
 #include "ores.service/messaging/step_command_stream.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include "ores.workflow.core/service/fsm_state_map.hpp"
@@ -711,8 +714,19 @@ registrar::register_handlers(ores::nats::service::client& nats,
     // ----------------------------------------------------------------
     auto reh = std::make_shared<report_execution_handler>(
         nats, ctx, svc_nats, instance_states, std::move(http_base_url));
+    // A composite run's own steps share the family: its finalise and its
+    // compensation are the execution handler's, because a composite is a run.
+    auto crh = std::make_shared<composite_run_handler>(nats, ctx, svc_nats, instance_states);
     ores::service::messaging::step_routes execution_routes{"execution"};
     execution_routes
+        .on(resolve_members_request::nats_subject,
+            [crh](ores::nats::delivery delivery) { crh->resolve_members(std::move(delivery)); })
+        .on(launch_members_request::nats_subject,
+            [crh](ores::nats::delivery delivery) { crh->launch_members(std::move(delivery)); })
+        .on(await_members_request::nats_subject,
+            [crh](ores::nats::delivery delivery) { crh->await_members(std::move(delivery)); })
+        .on(combine_members_request::nats_subject,
+            [crh](ores::nats::delivery delivery) { crh->combine_members(std::move(delivery)); })
         .on(resolve_market_readiness_request::nats_subject,
             [reh](ores::nats::delivery delivery) {
                 reh->resolve_market_readiness(std::move(delivery));
@@ -874,6 +888,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
         subs.push_back(ores::history::messaging::register_history_handlers(
             nats, hist_registry, "reporting", group, ctx, verifier));
     }
+
+    // A composite whose last child ended while this service was down holds an
+    // await nobody answered; nothing polls, so the start answers it once.
+    service::composite_await_service(nats, ctx, instance_states).sweep(svc_nats);
 
     return subs;
 }

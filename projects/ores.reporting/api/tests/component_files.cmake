@@ -23,6 +23,8 @@ set(files
     "analytic_type_codec_roundtrip_tests.cpp"
     "analytic_type_protocol_codec_roundtrip_tests.cpp"
     "codec_wire_bytes_tests.cpp"
+    "composite_await_codec_roundtrip_tests.cpp"
+    "composite_operations_protocol_codec_roundtrip_tests.cpp"
     "concurrency_policy_codec_roundtrip_tests.cpp"
     "concurrency_policy_protocol_codec_roundtrip_tests.cpp"
     "configuration_analytic_codec_roundtrip_tests.cpp"
@@ -115,5 +117,6 @@ set(files
     "run_document_protocol_codec_roundtrip_tests.cpp"
     "run_result_codec_roundtrip_tests.cpp"
     "run_result_protocol_codec_roundtrip_tests.cpp"
+    "workflow_composite_report_tests.cpp"
     "workflow_report_execution_tests.cpp"
 )

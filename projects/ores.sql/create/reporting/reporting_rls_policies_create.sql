@@ -83,6 +83,26 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
+-- Composite Awaits
+-- -----------------------------------------------------------------------------
+-- A composite's await names a step of its own tenant. The start-up sweep lists
+-- the tenants and reads each one's awaits inside it, so no session reads
+-- another tenant's rows.
+alter table ores_reporting_composite_awaits_tbl enable row level security;
+
+drop policy if exists composite_awaits_tenant_isolation_policy
+    on ores_reporting_composite_awaits_tbl;
+
+create policy composite_awaits_tenant_isolation_policy
+on ores_reporting_composite_awaits_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
 -- Risk Report Config Portfolios
 -- -----------------------------------------------------------------------------
 alter table ores_reporting_risk_report_config_portfolios_tbl enable row level security;

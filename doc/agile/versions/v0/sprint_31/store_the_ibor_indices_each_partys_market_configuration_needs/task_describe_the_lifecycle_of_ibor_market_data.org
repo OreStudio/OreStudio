@@ -90,6 +90,9 @@ via its "Verifies task" field.
 | 2 | Academic review: the 106-conventions claim read as if GENERIC were an index | lifecycle_of_ibor_market_data_from_reference_data_to_a_pricing_run.org | Accept | GENERIC named as ORE's unknown-currency IBOR |
 | 3 | Academic review: the swaption surface is per currency, not per index | lifecycle_of_ibor_market_data_from_reference_data_to_a_pricing_run.org | Accept | Reworded |
 | 4 | Local review: misspell-fixer on the changed pages | (all changed pages) | No change | Exit 0, no typos |
+| 5 | PR review: split the lifecycle summary into shorter paragraphs | lifecycle_of_ibor_market_data_from_reference_data_to_a_pricing_run.org | Deferred | The summary is rewritten by the next task's PR, which stores the IBOR indices; it is split there |
+| 6 | PR review: "8 of 62" and "8 of 52" disagree | provision_a_fresh_acme_tenant_without_faults/story.org | Accept | 00dfbbb318: the row now states 8 of 52, dated |
+| 7 | PR review: the px task must not read as if the cause were found | task_find_the_cause_of_px_not_zero_in_report_runs.org | Accept | 00dfbbb318: Now states the cause is unknown |
 
 * Result
 

@@ -32,6 +32,7 @@ import { PATHS, gridBatchPath, reportPath, reportRunPath } from '../shell/paths.
 import { Detail, Notice } from '../ui/Primitives.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDate, formatDateTime } from '../ui/Time.js';
+import { RunComparisonPanel } from './RunComparisonPanel.js';
 import { RunErrors } from './RunErrorsTable.js';
 import { RunFilesTable } from './RunFilesTable.js';
 import { RunReadiness } from './RunReadiness.js';
@@ -47,6 +48,15 @@ export const reportRunKey = (runId: string) => ['reporting-run', runId] as const
  */
 const RUN_TABS = ['details', 'results', 'readiness', 'log', 'downloads'] as const;
 
+/**
+ * A diff composite opens on the comparison of its two runs, which is what it
+ * was run for; the figures of its own run are the comparison's.
+ */
+const DIFF_TABS = ['comparison', 'details', 'log'] as const;
+
+/** The report type of a composite that compares two runs. */
+const DIFF_TYPE = 'diff';
+
 const FIELD = 'reporting.run';
 
 /**
@@ -59,15 +69,16 @@ export function ReportRunPage(): ReactNode {
     const { t } = useTranslation();
     const { id = '' } = useParams();
     const area = useAreaRoot('reporting');
-    const { tab, bar } = useTabs({
-        label: t(`${FIELD}.title`),
-        tabs: RUN_TABS,
-        titleOf: (candidate) => t(`${FIELD}.tabs.${candidate}`),
-    });
     const run = useQuery({
         queryKey: reportRunKey(id),
         queryFn: () => api.reportRun(id),
         meta: { quiet: true },
+    });
+    const isDiff = run.data?.report_type === DIFF_TYPE;
+    const { tab, bar } = useTabs({
+        label: t(`${FIELD}.title`),
+        tabs: isDiff ? DIFF_TABS : RUN_TABS,
+        titleOf: (candidate) => t(`${FIELD}.tabs.${candidate}`),
     });
 
     const trail = [
@@ -92,6 +103,7 @@ export function ReportRunPage(): ReactNode {
                             {t(`${FIELD}.notProduction`, { kind: run.data.kind })}
                         </Notice>
                     )}
+                    {tab === 'comparison' && <RunComparisonPanel runId={id} />}
                     {tab === 'details' && <RunDetails run={run.data} />}
                     {tab === 'results' && (
                         <RunResultsPanel
@@ -167,6 +179,29 @@ function RunDetails({ run }: { readonly run: ReportRunDetailView }): ReactNode {
                     value={run.priced_at === null ? none : formatDate(run.priced_at, language)}
                 />
                 <Detail label={t(`${FIELD}.batch`)} value={batch} />
+                <Detail label={t(`${FIELD}.engine`)} value={run.engine_version ?? none} />
+                <Detail
+                    label={t(`${FIELD}.cut`)}
+                    value={run.cut_id === null ? none : (run.cut_label ?? run.cut_id.slice(0, 8))}
+                />
+                {run.parent_id !== null && (
+                    <Detail
+                        label={t(`${FIELD}.partOf`)}
+                        value={
+                            <Link
+                                to={reportRunPath(run.parent_id)}
+                                className="text-accent hover:text-accent-bright"
+                            >
+                                {run.member_role === null
+                                    ? `${run.parent_id.slice(0, 8)}…`
+                                    : t(`${FIELD}.partAs`, {
+                                          role: run.member_role,
+                                          run: run.parent_id.slice(0, 8),
+                                      })}
+                            </Link>
+                        }
+                    />
+                )}
                 <Detail label={t(`${FIELD}.modifiedBy`)} value={run.modified_by} />
             </dl>
             {run.price_note !== '' && <p className="text-sm text-ink-muted">{run.price_note}</p>}

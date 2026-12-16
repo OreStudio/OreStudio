@@ -18,6 +18,7 @@
  *
  */
 #include "ores.http/routes/reporting/run_routes.hpp"
+#include "ores.compute.api/messaging/app_version_protocol.hpp"
 #include "ores.compute.api/messaging/batch_protocol.hpp"
 #include "ores.http.api/domain/http_request.hpp"
 #include "ores.http.api/domain/http_response.hpp"
@@ -164,8 +165,10 @@ struct run_detail final {
     std::string state_name;
     std::optional<std::string> health;
     std::optional<std::string> definition_name;
+    std::optional<std::string> report_type;
     std::optional<std::string> party_name;
     std::optional<std::string> batch_id;
+    std::optional<std::string> engine_version;
 };
 
 /// One run, by the id that names it, or nothing when no run carries it.
@@ -206,9 +209,9 @@ batch_of(const http_request& req, nats_client& session, const std::string& id) {
     return std::nullopt;
 }
 
-/// The name of the definition a run belongs to, or nothing when it cannot be read.
-std::optional<std::string>
-definition_name_of(const http_request& req, nats_client& session, const boost::uuids::uuid& id) {
+/// The definition a run belongs to, or nothing when it cannot be read.
+std::optional<reporting_domain::report_definition>
+definition_of(const http_request& req, nats_client& session, const boost::uuids::uuid& id) {
     try {
         reporting_messaging::list_report_definitions_request msg;
         msg.limit = 1;
@@ -217,15 +220,42 @@ definition_name_of(const http_request& req, nats_client& session, const boost::u
         const auto reply = forwarding::forward(req, session, msg);
         rr::require_done(reply.result);
         if (!reply.definitions.empty())
-            return reply.definitions.front().name;
+            return reply.definitions.front();
     } catch (const rr::refusal& r) {
         ORES_LOG_SEV(run_lg(), ores::logging::warn)
-            << "The name of the report's definition was refused: " << r.message;
+            << "The report's definition was refused: " << r.message;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(run_lg(), ores::logging::warn)
-            << "The name of the report's definition was not read: " << e.what();
+            << "The report's definition was not read: " << e.what();
     }
     return std::nullopt;
+}
+
+/// The engine version a run was pinned to, or nothing when it names none or
+/// the version cannot be read.
+std::optional<std::string> pinned_engine_version_of(const http_request& req,
+                                                    nats_client& session,
+                                                    const std::optional<boost::uuids::uuid>& id) {
+    if (!id || id->is_nil())
+        return std::nullopt;
+    try {
+        compute_messaging::get_app_version_request version;
+        version.key.id = *id;
+        const auto answered = forwarding::forward(req, session, version);
+        if (answered.app_version && !answered.app_version->engine_version.empty())
+            return answered.app_version->engine_version;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(run_lg(), ores::logging::warn)
+            << "The engine version of the run was not read: " << e.what();
+    }
+    return std::nullopt;
+}
+
+/// A uuid that may be absent, as the text the page reads.
+std::optional<std::string> optional_uuid_text(const std::optional<boost::uuids::uuid>& id) {
+    if (!id)
+        return std::nullopt;
+    return rr::as_text(*id);
 }
 
 /// The name of a party the caller's own account works in, or nothing.
@@ -276,6 +306,13 @@ std::string run_detail_json(const run_detail& detail) {
            ",\"description\":" + json::write(run.description) +
            ",\"definition_id\":" + json::write(rr::as_text(run.definition_id)) +
            ",\"definition_name\":" + json::write(detail.definition_name) +
+           ",\"report_type\":" + json::write(detail.report_type) +
+           ",\"parent_id\":" + json::write(optional_uuid_text(run.parent_instance_id)) +
+           ",\"member_role\":" + json::write(run.member_role) +
+           ",\"engine_version\":" + json::write(detail.engine_version) +
+           ",\"cut_id\":" + json::write(optional_uuid_text(run.cut_id)) +
+           ",\"cut_label\":" + json::write(run.cut_label) +
+           ",\"cut_timepoint\":" + json::write(run.cut_timepoint) +
            ",\"party_id\":" + json::write(rr::as_text(run.party_id)) +
            ",\"party_name\":" + json::write(detail.party_name) +
            ",\"kind\":" + json::write(run.kind) +
@@ -562,8 +599,13 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
 
                     run_detail detail;
                     detail.instance = *found;
-                    detail.definition_name =
-                        definition_name_of(req, session, detail.instance.definition_id);
+                    if (const auto definition =
+                            definition_of(req, session, detail.instance.definition_id)) {
+                        detail.definition_name = definition->name;
+                        detail.report_type = definition->report_type;
+                    }
+                    detail.engine_version =
+                        pinned_engine_version_of(req, session, detail.instance.app_version_id);
                     detail.party_name = party_name_of(req, session, detail.instance.party_id);
                     detail.batch_id = batch_of(req, session, rr::as_text(id));
                     if (const auto stated = health_of_run(req, session, id)) {

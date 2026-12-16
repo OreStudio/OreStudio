@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :reporting:comparison:web:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-the-delta-and-side-by-side-views
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Add the comparison page to =ores.web=: the delta view of old, new, absolute and 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-15                               |
 
 * Acceptance
@@ -43,9 +43,23 @@ Add the comparison page to =ores.web=: the delta view of old, new, absolute and 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The page reads =ores.http=, the server =/api= reaches; the BFF is legacy and
+gains no route.
+
+1. The run detail of =ores.http= states what the page needs to know about a
+   run: the definition's =report_type=, the composite a member belongs to and
+   its role, the engine version the run was pinned to, and its cut. The fields
+   default to =null= in the browser schema, so an answer without them still
+   parses.
+2. =GET /api/reporting/runs/{id}/comparison= adds =names=, the name of each
+   book or counterparty at those levels, read as the results route reads them.
+3. A run whose definition is of type =diff= opens on a comparison tab, with the
+   details and the log beside it. The tab draws the two runs with the engine and
+   the cut of each, then the delta view or the side by side view at the level,
+   tolerance and filter the address holds, then the keys in one run only, the
+   trades that failed in one run only, and the execution figures.
+4. Two runs that read different inputs draw the notice and the list of inputs
+   instead of figures.
 
 * Measurements
 
@@ -57,11 +71,20 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                                          | Value                         | Command                                                   | Commit           |
+|-----------------------------------------------+-------------------------------+-----------------------------------------------------------+------------------|
+| Book groups the live comparison names         | 4 of 4, 31 rows, 0 differences | =evidence/t5_comparison_page_checks.txt=                 | 768124add5 + T5  |
+| Web suite                                     | 3435 of 3435 tests             | =npx vitest run= in =packages/web=                        | 768124add5 + T5  |
 
 * Notes
+
+- The tolerance and the filter apply to the delta view. The side by side view
+  asks for every row, so both runs are drawn in full.
+- A diff composite has no figures, readiness or files of its own, so its run
+  page offers the comparison, the details and the log.
+- The page was not driven in a browser. The static render tests check the tab,
+  the two sides, the empty sections and the inputs notice; the rows of a table
+  load after the first render and are checked through the model's tests.
 
 * Test Scenarios
 
@@ -87,3 +110,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A diff composite now opens on its comparison in =ores.web=. The page names the
+two runs with the engine and the cut each read, and draws the delta view, with
+a tolerance, an only moved filter and the largest change first, or the side by
+side view of both runs in full, at the measure, book, counterparty or trade
+level. Keys in one run only and trades that failed in one run only have their
+own sections, and two runs that read different inputs show the inputs instead
+of figures. =ores.http= serves the run's composite, role, engine and cut, and
+names the groups of a comparison.

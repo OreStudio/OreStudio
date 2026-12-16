@@ -29,18 +29,22 @@ is one.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| Field        | Value                                              |
+|--------------+----------------------------------------------------|
+| State        | BACKLOG                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-16                               |
+| Now          | Not yet started.                                   |
+| Waiting on   | Nothing.                                           |
+| Next         | Begin implementation.                              |
+| Last touched | 2026-12-16                                         |
 
 * Acceptance
 
 - No hand-written alias map remains; the generated map covers every platform calendar code.
+- The output-name rule is total and deterministic. The generator fails, naming the calendar, on a
+  platform calendar with no ORE name and on a tie the rule does not break.
+- =compass generate= regenerates the map, and a check fails when the committed map is stale
+  against =calendar_name_resolutions.json=.
 - A test fails when a platform calendar code has no ORE name.
 - A test parses every output name with ORE's =CalendarParser= and fails on a name ORE does not
   read.
@@ -82,14 +86,20 @@ via its "Verifies task" field.
 
 * PRs
 
-| PR | Title |
-|----+-------|
+| PR    | Title                                                           |
+|-------+-----------------------------------------------------------------|
 | [[https://github.com/OreStudio/OreStudio/pull/5688][#5688]] | [agile] File Store every convention calendar as a platform code |
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                                    | File                                                  | Decision | Notes                                                                                                                                                                                       |
+|---+--------------------------------------------------------------------+-------------------------------------------------------+----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | Name the mechanism that checks joint calendar members              | story.org                                             | Accepted | One child row per member, as the FX advance calendars are held, so a foreign key checks each.                                                                                               |
+| 2 | Split the unresolved values into seed errors and missing calendars | story.org                                             | Accepted | Three kinds from calendar_name_resolutions.json: 4 joint, 10 the platform lacks, 4 seed errors (RUONIA and three exchange names).                                                           |
+| 3 | Say what import does with a name that resolves to nothing          | story.org                                             | Accepted | It refuses the convention, naming the calendar and the reason, and loads the rest.                                                                                                          |
+| 4 | The output-name rule must be total and deterministic               | task_derive_the_ore_calendar_name_map.org             | Accepted | The generator fails on a gap or an unbroken tie.                                                                                                                                            |
+| 5 | Say how the map is regenerated and how staleness is caught         | task_derive_the_ore_calendar_name_map.org             | Accepted | compass generate regenerates it and a check fails when it is stale.                                                                                                                         |
+| 6 | Status tables are not aligned                                      | all four pages                                        | Accepted | Aligned with org-table-align.                                                                                                                                                               |
+| 7 | The figures have no command or commit                              | task_store_convention_calendars_as_platform_codes.org | Accepted | evidence/convention_calendar_values.sh and its output, at c6049dbaee. Rerunning it corrected two figures: the 115 values are in the 19 free-text columns, and those span 15 tables, not 14. |
 
 * Result

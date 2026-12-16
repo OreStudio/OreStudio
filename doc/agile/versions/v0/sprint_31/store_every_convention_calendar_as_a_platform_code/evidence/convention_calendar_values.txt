@@ -1,0 +1,4 @@
+free-text columns|tables: 19|15
+values|codes|resolved names|unresolved: 115|10|87|18
+unresolved: AED | BHD | CME | Colombia Stock Exchange | COP | JOD | JoinHolidays(London stock exchange, TARGET) | JP,UK | KWD | Malaysia Stock Exchange | MUR | MYR | Philippine stock exchange | PHP | RUONIA | Telbor | US,UK | ZUB,UK
+platform calendars with several ORE names: 54

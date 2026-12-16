@@ -25,15 +25,28 @@ Today the reference data holds two vocabularies. The FX conventions store platfo
 =ores_refdata_currency_pair_convention_calendars_tbl.calendar_code= (=SouthAfrica=,
 =NewZealand=), and =conventions_fx_projection.cpp= translates them through
 =ore_calendar_name()= when it writes ORE XML. Every other convention stores ORE's names as free
-text: 19 calendar columns over 14 tables, such as
+text: 19 calendar columns over 15 tables, such as
 =ores_refdata_overnight_index_conventions_tbl.fixing_calendar= (=UK=, =US settlement=, =ZAR=).
 Those columns reference nothing, and their projections pass the text to ORE unchanged.
 
-Measured on a fresh Acme provision on 2026-12-16, the 20 columns hold 115 distinct values. 10
-are platform codes. 87 are ORE names that =ores_refdata_calendar_names_tbl= resolves to a
-platform calendar. 18 resolve to nothing: =Colombia Stock Exchange=, =KWD=, =AED=, =BHD=,
-=Philippine stock exchange=, =MYR=, =Malaysia Stock Exchange=, =ZUB,UK=, =JP,UK=, =MUR=, =PHP=,
-=JOD=, =RUONIA=, =COP=, =CME=, =Telbor=, =US,UK= and =JoinHolidays(London stock exchange, TARGET)=.
+Measured on a fresh Acme provision on 2026-12-16, the 19 free-text columns hold 115 distinct
+values. 10 are platform codes. 87 are ORE names that =ores_refdata_calendar_names_tbl= resolves
+to a platform calendar. 18 resolve to nothing, and they are of three kinds, by
+=calendar_name_resolutions.json=:
+
+- Joint calendars whose members all resolve (4): =ZUB,UK=, =JP,UK=, =US,UK= and
+  =JoinHolidays(London stock exchange, TARGET)=. The names table holds no joint names, so these
+  need no new calendar, only a joint form in the model.
+- Calendars ORE's parser constructs that the platform does not define (10): =AED=, =BHD=,
+  =COP=, =JOD=, =KWD=, =MUR=, =MYR=, =PHP=, =CME= and =Telbor=.
+- Names neither ORE's parser map nor the platform gives (4): =Colombia Stock Exchange=,
+  =Malaysia Stock Exchange=, =Philippine stock exchange= and =RUONIA=. These look like seed
+  errors: =RUONIA= is an index (the =RUB-RUONIA= row copies it from ORE's
+  =AmericanMonteCarlo= example), and the three exchange names do not appear in
+  =calendarparser.cpp=.
+
+The script and its output are in =evidence/convention_calendar_values.sh= and
+=evidence/convention_calendar_values.txt=, measured at c6049dbaee.
 
 The translation is also kept twice. =ore_calendar_name()= in =conventions_fields.cpp= is a
 hand-written map of 31 platform codes to ORE names. It is the reverse of what the calendar names
@@ -44,42 +57,50 @@ drift.
 
 * Status
 
-| Field         | Value                                  |
-|---------------+----------------------------------------|
-| State         | BACKLOG                              |
-| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
-| Waiting on    | Nothing.                               |
+| Field         | Value                                     |
+|---------------+-------------------------------------------|
+| State         | BACKLOG                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]                                 |
+| Now           | Not yet started.                          |
+| Waiting on    | Nothing.                                  |
 | Next          | Derive the platform-code-to-ORE-name map. |
-| Last touched  | 2026-12-16                               |
+| Last touched  | 2026-12-16                                |
 
 * Acceptance
 
 - Every convention calendar column holds platform calendar codes, and a reference to
   =ores_refdata_calendars_tbl= refuses a code the platform does not define. A joint calendar is
-  a list of codes, held so each member is checked.
-- The conventions seed (=conventions.tsv=) states platform codes, and the 18 unresolved values
-  above are each either resolved to a platform calendar or recorded with the reason they cannot
-  be.
+  held as one child row per member in a calendars table of its convention, as
+  =ores_refdata_currency_pair_convention_calendars_tbl= already holds the FX advance calendars,
+  so a foreign key checks each member.
+- The conventions seed (=conventions.tsv=) states platform codes. The four joint calendars are
+  restated as their members. The four seed errors are corrected to the calendar each
+  convention means. The ten calendars the platform lacks are recorded with their reason, and the
+  conventions that name them are refused with that reason, not seeded silently.
 - Every convention projection translates codes to ORE names where it writes ORE XML, through one
   function, as the FX projection does now.
 - The code-to-name map is generated from the calendar names data, with one chosen output name for
-  each of the 54 platform calendars that ORE knows by more than one name. No hand-written alias
-  map remains.
+  each of the 54 platform calendars that ORE knows by more than one name. The rule is total and
+  deterministic: the generator fails on a platform calendar with no ORE name, and on a tie the
+  rule does not break. No hand-written alias map remains.
+- The generated map is regenerated by =compass generate=, and a check fails when it is stale
+  against =calendar_name_resolutions.json=, so the drift that broke the FX conventions cannot
+  return.
 - A test fails when a platform code has no ORE name, and a test reads every output name back
   through ORE's =CalendarParser=, so a name ORE does not read cannot ship.
 - Reading a convention from ORE XML (the import direction) resolves ORE names to platform codes
-  through the same data.
+  through the same data. A name that resolves to nothing refuses the convention, with the name
+  and the reason from the names data in the refusal, and the rest of the document still loads.
 - A Headline round on a fresh Acme provision logs no calendar parse warning and fails no trade on
   a calendar.
 
 * Tasks
 
-| Task | State | Start | End | Description |
-|------+-------+-------+-----+-------------|
-| [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | BACKLOG | | | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser. |
-| [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention calendars as platform codes]] | BACKLOG | | | Turn the 19 free-text convention calendar columns into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection. |
-| [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]] | BACKLOG | | | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes. |
+| Task                                                          | State   | Start | End | Description                                                                                                                                                                                                                                 |
+|---------------------------------------------------------------+---------+-------+-----+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | BACKLOG |       |     | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.                                              |
+| [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention calendars as platform codes]]                  | BACKLOG |       |     | Turn the 19 free-text convention calendar columns into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection. |
+| [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | BACKLOG |       |     | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                 |
 
 * Decisions
 
@@ -96,5 +117,6 @@ drift.
 
 - Calendar columns outside the conventions, such as trade and instrument calendars. They are a
   follow-on once this pattern holds.
-- Adding the calendars the platform does not define (for example the Gulf and Philippine
-  calendars). This story records them; defining them is its own work.
+- Defining the ten calendars ORE constructs and the platform lacks (=AED=, =BHD=, =COP=, =JOD=,
+  =KWD=, =MUR=, =MYR=, =PHP=, =CME=, =Telbor=). This story records them and refuses their
+  conventions with the reason; defining them is its own work.

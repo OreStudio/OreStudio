@@ -25,14 +25,14 @@ the conventions in platform codes.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| Field        | Value                                              |
+|--------------+----------------------------------------------------|
+| State        | BACKLOG                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-16                               |
+| Now          | Not yet started.                                   |
+| Waiting on   | Nothing.                                           |
+| Next         | Begin implementation.                              |
+| Last touched | 2026-12-16                                         |
 
 * Acceptance
 

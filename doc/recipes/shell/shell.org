@@ -2421,3 +2421,7 @@ tangled into the runnable script library
 * Derivation Method Notes
 
 - [[id:B9B30AD8-501E-5E73-9C02-21E2EE08DEC7][How do I run the derivation_method_notes commands from the shell?]]
+
+* App Defaults
+
+- [[id:92C8CF7B-5EF4-5333-9587-5AF8B1A3D57E][How do I run the app_defaults commands from the shell?]]

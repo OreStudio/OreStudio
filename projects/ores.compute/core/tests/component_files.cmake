@@ -20,6 +20,7 @@
 # Template: cmake_component_files_tests.mustache
 # To modify, update the template and regenerate.
 set(files
+    "app_default_eventing_integration_tests.cpp"
     "app_eventing_integration_tests.cpp"
     "app_version_eventing_integration_tests.cpp"
     "batch_eventing_integration_tests.cpp"
@@ -39,5 +40,6 @@ set(files
     "repository_work_total_repository_tests.cpp"
     "result_eventing_integration_tests.cpp"
     "service_app_version_republish_tests.cpp"
+    "service_app_version_resolution_tests.cpp"
     "workunit_eventing_integration_tests.cpp"
 )

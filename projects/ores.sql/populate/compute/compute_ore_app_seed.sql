@@ -290,3 +290,253 @@ where not exists (
       and avp.tenant_id = ores_utility_system_tenant_id_fn()
       and avp.valid_to = ores_utility_infinity_timestamp_fn()
 );
+
+-- -------------------------------------------------------------------------
+-- ORE platform default: 1.8.17.0
+--
+-- A run executes the app version a pin names, or else its tenant's default
+-- for the app, or else this row. Publishing a new app version moves no run
+-- until this row, or a tenant's own, is moved to it.
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_defaults_tbl (
+    id,
+    tenant_id,
+    version,
+    app_id,
+    app_version_id,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    a.id,
+    av.id,
+    current_user,
+    current_user,
+    'system.new_record',
+    'Platform default for ORE',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_compute_apps_tbl a
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.17.0'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where a.name = 'ORE'
+  and a.tenant_id = ores_utility_system_tenant_id_fn()
+  and a.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+    select 1 from ores_compute_app_defaults_tbl d
+    where d.app_id = a.id
+      and d.tenant_id = ores_utility_system_tenant_id_fn()
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+  );
+
+-- -------------------------------------------------------------------------
+-- ORE intraday Application
+--
+-- The same engine built with QL_HIGH_RESOLUTION_DATE, so dates carry a time
+-- of day and an option expiring on the valuation date prices up to its cut.
+-- It is an app of its own, not a version of ORE: a report needs one build
+-- or the other and never chooses between them by version. The name is a
+-- storage key segment, which holds no space.
+-- -------------------------------------------------------------------------
+insert into ores_compute_apps_tbl (
+    id,
+    tenant_id,
+    version,
+    name,
+    description,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    'ORE-intraday',
+    'Open Source Risk Engine built with intraday dates, for options that '
+    'expire on the valuation date.',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_apps_tbl
+    where name = 'ORE-intraday'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-intraday App Version 1.8.17.0-intraday
+--
+-- See external/ore/packages/manifest.json for the engine commit and build.
+-- -------------------------------------------------------------------------
+with ore_app as (
+    select id from ores_compute_apps_tbl
+    where name = 'ORE-intraday'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+),
+new_version_id as (
+    select gen_random_uuid() as uuid
+),
+inserted_version as (
+    insert into ores_compute_app_versions_tbl (
+        id,
+        tenant_id,
+        version,
+        app_id,
+        wrapper_version,
+        engine_version,
+        min_ram_mb,
+        modified_by,
+        performed_by,
+        change_reason_code,
+        change_commentary,
+        valid_from,
+        valid_to
+    )
+    select
+        new_version_id.uuid,
+        ores_utility_system_tenant_id_fn(),
+        1,
+        ore_app.id,
+        '1.0.0',
+        '1.8.17.0-intraday',
+        512,
+        current_user,
+        current_user,
+        'system.new_record',
+        '',
+        current_timestamp,
+        ores_utility_infinity_timestamp_fn()
+    from ore_app
+    cross join new_version_id
+    where not exists (
+        select 1 from ores_compute_app_versions_tbl av
+        join ore_app on av.app_id = ore_app.id
+        where av.engine_version = '1.8.17.0-intraday'
+          and av.wrapper_version = '1.0.0'
+          and av.tenant_id = ores_utility_system_tenant_id_fn()
+          and av.valid_to = ores_utility_infinity_timestamp_fn()
+    )
+    returning id
+),
+app_version_id as (
+    select id from inserted_version
+    union all
+    select av.id
+    from ores_compute_app_versions_tbl av
+    join ore_app on av.app_id = ore_app.id
+    where av.engine_version = '1.8.17.0-intraday'
+      and av.wrapper_version = '1.0.0'
+      and av.tenant_id = ores_utility_system_tenant_id_fn()
+      and av.valid_to = ores_utility_infinity_timestamp_fn()
+    limit 1
+)
+-- -------------------------------------------------------------------------
+-- ORE-intraday App Version Platform Package (x64-linux)
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_version_platforms_tbl (
+    tenant_id,
+    app_version_id,
+    platform_id,
+    package_uri,
+    sha256,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    ores_utility_system_tenant_id_fn(),
+    app_version_id.id,
+    p.id,
+    '/api/v1/storage/ores/compute/packages/ORE-intraday-1.8.17.0-intraday/ORE-intraday-1.8.17.0-intraday-x64-linux.tar.gz',
+    '80647e385bffd1438b3a5b2be143058d2b17ebb435286efe9b4b4ae6aa982e1d',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from app_version_id
+join ores_compute_platforms_tbl p
+    on p.code = 'x64-linux'
+   and p.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_app_version_platforms_tbl avp
+    join ores_compute_platforms_tbl pl
+        on pl.id = avp.platform_id
+       and pl.code = 'x64-linux'
+       and pl.valid_to = ores_utility_infinity_timestamp_fn()
+    where avp.app_version_id = app_version_id.id
+      and avp.tenant_id = ores_utility_system_tenant_id_fn()
+      and avp.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-intraday platform default: 1.8.17.0-intraday
+--
+-- A report that names ORE-intraday as its app, and pins no version, runs
+-- this row's version unless its tenant holds a default of its own.
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_defaults_tbl (
+    id,
+    tenant_id,
+    version,
+    app_id,
+    app_version_id,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    a.id,
+    av.id,
+    current_user,
+    current_user,
+    'system.new_record',
+    'Platform default for ORE-intraday',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_compute_apps_tbl a
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.17.0-intraday'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where a.name = 'ORE-intraday'
+  and a.tenant_id = ores_utility_system_tenant_id_fn()
+  and a.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+    select 1 from ores_compute_app_defaults_tbl d
+    where d.app_id = a.id
+      and d.tenant_id = ores_utility_system_tenant_id_fn()
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+  );

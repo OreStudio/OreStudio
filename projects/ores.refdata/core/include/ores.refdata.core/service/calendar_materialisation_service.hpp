@@ -25,7 +25,9 @@
 #include "ores.refdata.api/messaging/calendar_materialisation_protocol.hpp"
 #include "ores.refdata.core/export.hpp"
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,6 +73,13 @@ private:
 public:
     using context = ores::database::context;
 
+    /**
+     * @brief Called as each calendar of a build is done, with how many are
+     * done, how many the build has and the code of the one just done.
+     */
+    using progress_callback =
+        std::function<void(std::size_t done, std::size_t total, const std::string& calendar)>;
+
     explicit calendar_materialisation_service(const context& ctx);
 
     /**
@@ -96,7 +105,8 @@ public:
      * @return Number of calendar_date rows written, summed across all
      * calendars.
      */
-    std::size_t regenerate_all(std::optional<std::chrono::year> end_year = std::nullopt);
+    std::size_t regenerate_all(std::optional<std::chrono::year> end_year = std::nullopt,
+                               const progress_callback& progress = {});
 
     /**
      * @brief Regenerates the calendars in use, and fails on the first one
@@ -111,7 +121,8 @@ public:
      *
      * @return Number of calendar_date rows written, summed across them.
      */
-    std::size_t regenerate_in_use(std::optional<std::chrono::year> end_year = std::nullopt);
+    std::size_t regenerate_in_use(std::optional<std::chrono::year> end_year = std::nullopt,
+                                  const progress_callback& progress = {});
 
     /**
      * @brief The rows removed and the calendars they came from.
@@ -151,6 +162,29 @@ public:
     }
 
 private:
+    /// The most rows one write of the days carries. It stays well below the
+    /// bound of 100000 rows of the calendar date write function, so that one
+    /// write ends well within the minute each progress report gives systemd.
+    static constexpr std::size_t batch_rows = 20000;
+
+    /**
+     * @brief Builds the days the named calendars do not hold yet.
+     *
+     * Reads the calendars, the settings, the rules, the exceptions and the
+     * span of days already held once; computes every chain's root in one
+     * call of the rule engine; and writes the new days in sets of at most
+     * batch_rows. A calendar of another tenant is left to its owner.
+     *
+     * @param stop_on_error Throw on a calendar that does not exist, whose
+     * base chain does not end or whose days the store refuses, rather than
+     * log it and build the rest. When a set is refused and this is false, the
+     * set is written again one calendar at a time.
+     */
+    std::size_t build(const std::vector<std::string>& codes,
+                      std::optional<std::chrono::year> end_year,
+                      const progress_callback& progress,
+                      bool stop_on_error);
+
     /// Adds the days from @p first to @p last of @p calendar_code to the
     /// changes, widening the span the calendar already has.
     void record_change(const std::string& calendar_code,

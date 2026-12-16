@@ -46,7 +46,9 @@
 #include "ores.reporting.core/service/report_run_admission_service.hpp"
 #include "ores.reporting.core/service/report_run_grant_service.hpp"
 #include "ores.reporting.core/service/report_type_service.hpp"
+#include "ores.reporting.core/service/run_engine.hpp"
 #include "ores.reporting.core/service/run_requirements.hpp"
+#include "ores.reporting.core/service/tenant_service_session.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
@@ -58,6 +60,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
+#include <expected>
 #include <format>
 #include <limits>
 #include <optional>
@@ -363,6 +366,20 @@ private:
             return;
         }
 
+        // The run resolves the app version it executes once, here: the trigger's
+        // pin, else the report's, else the tenant's default, else the platform's.
+        // The cut states it and the compute step submits it, so neither chooses
+        // an engine of its own. A run with no version to execute is refused
+        // before an instance exists.
+        const auto engine = resolve_engine_of(*def, req);
+        if (!engine) {
+            response.result.outcome = ores::utility::domain::outcome::invalid;
+            response.result.code = "engine_not_resolved";
+            response.result.message = engine.error();
+            ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn) << response.result.message;
+            return;
+        }
+
         // The run resolves its definition's cut selection before it admits
         // anything, and records the body it resolved: the selection may have
         // moved since the last run, so the two are different facts. A selection
@@ -376,11 +393,30 @@ private:
                     << *def->cut_kind_code << ", and this trigger states no covered date, "
                     << "scope or rates centre, so the run records no resolved cut.";
             } else {
-                const auto resolution = resolve_cut(tenant_ctx, *def, req, req_ctx, msg);
+                const auto resolution = resolve_cut(tenant_ctx, *def, req, req_ctx, msg, *engine);
                 if (!resolution.ok()) {
                     response.result.outcome = ores::utility::domain::outcome::invalid;
                     response.result.code = "cut_not_resolved";
                     response.result.message = resolution.refusal;
+                    ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn)
+                        << response.result.message;
+                    return;
+                }
+                // A cut taken before the run fixed the engine it states. A run
+                // that would execute another would price that body with an
+                // engine the body does not name, so it is refused and the
+                // sentence names both.
+                const auto fixed = resolution.cut ? resolution.cut->engine_version : std::nullopt;
+                if (fixed && *fixed != engine->engine_version) {
+                    response.result.outcome = ores::utility::domain::outcome::invalid;
+                    response.result.code = "cut_engine_mismatch";
+                    response.result.message = std::format(
+                        "The cut {} states engine {}, and this run resolved engine {} from its "
+                        "{}. Pin the run to the cut's engine, or take a new cut.",
+                        resolution.label.value_or(boost::uuids::to_string(resolution.cut->id)),
+                        *fixed,
+                        engine->engine_version,
+                        engine->source);
                     ORES_LOG_SEV(report_instance_trigger_handler_lg(), warn)
                         << response.result.message;
                     return;
@@ -437,12 +473,13 @@ private:
         // The run records the cut it resolved, with the label, kind and instant
         // the resolution answered, so the run's own card names the body it
         // priced from without a second read.
-        if (resolved_cut && resolved_cut->cut) {
-            plan.cut_id = resolved_cut->cut->id;
-            plan.cut_label = resolved_cut->label;
-            plan.cut_kind_code = resolved_cut->cut->kind_code;
-            plan.cut_timepoint = resolved_cut->cut->timepoint;
-        }
+        if (resolved_cut && resolved_cut->cut)
+            plan.cut = service::report_run_admission_service::resolved_cut{
+                .id = resolved_cut->cut->id,
+                .label = resolved_cut->label,
+                .kind_code = resolved_cut->cut->kind_code,
+                .timepoint = resolved_cut->cut->timepoint};
+        plan.app_version_id = engine->app_version_id;
         // Only an instance that will run states when it started. One that is
         // queued, skipped or failed never began.
         if (dispatch) {
@@ -461,7 +498,7 @@ private:
         if (dispatch) {
             try {
                 dispatch_workflow(
-                    req, *def, kind, type->workflow_type, inst_id_str, *grant, rg, msg);
+                    req, *def, kind, type->workflow_type, inst_id_str, *grant, *engine, rg, msg);
             } catch (const std::exception& e) {
                 // A run that was recorded but never asked for is failed here.
                 // Nothing retries it, and the in-flight check counts any
@@ -550,7 +587,8 @@ private:
                                         const ores::reporting::domain::report_definition& def,
                                         const trigger_report_instance_request& req,
                                         const ores::database::context& req_ctx,
-                                        const ores::nats::message& msg) {
+                                        const ores::nats::message& msg,
+                                        const service::run_engine& engine) {
         service::cut_selection selection;
         selection.kind_code = *def.cut_kind_code;
         selection.cut_id = def.cut_id;
@@ -574,11 +612,28 @@ private:
             query.party_id = def.party_id;
             query.business_centre_code = req.business_centre_code;
             query.timepoint = cut_ctx.run_instant;
+            query.engine = engine;
             cut_ctx.body = service::body_of_facts(reader.read(query));
         }
 
         service::cut_resolution_service cuts(tenant_ctx);
         return cuts.resolve(selection, cut_ctx);
+    }
+
+    /**
+     * @brief The app version the run executes, resolved by the compute service.
+     *
+     * The call is the reporting service's own, entered into the report's tenant,
+     * so the tenant's defaults answer whether a person or the scheduler asked
+     * for the run.
+     */
+    std::expected<service::run_engine, std::string>
+    resolve_engine_of(const ores::reporting::domain::report_definition& def,
+                      const trigger_report_instance_request& req) {
+        const auto session = service::enter_tenant_as_service(svc_nats_, def.tenant_id);
+        if (!session)
+            return std::unexpected(session.error());
+        return service::resolve_run_engine(*session, req.app_version_id, def);
     }
 
     /**
@@ -714,6 +769,7 @@ private:
                            const std::string& workflow_type,
                            const std::string& instance_id,
                            const boost::uuids::uuid& run_grant_id,
+                           const service::run_engine& engine,
                            boost::uuids::random_generator& rg,
                            const ores::nats::message& msg) {
         // The run's configuration travels into the start message so the chain
@@ -731,7 +787,9 @@ private:
                                           .prepared_input_key = def.prepared_input_key,
                                           .post_processing = def.post_processing,
                                           .skipped_families = def.skipped_families,
-                                          .kind = kind};
+                                          .kind = kind,
+                                          .app_version_id =
+                                              boost::uuids::to_string(engine.app_version_id)};
         ores::workflow::messaging::start_workflow_message swm{
             .type = workflow_type,
             .tenant_id = boost::uuids::to_string(req.tenant_id),

@@ -178,8 +178,13 @@ const std::string& write_function_sql() {
         int n = 0;
         Entity::columns().apply([&](const auto&... b) {
             (([&] {
-                 static_assert(!std::remove_cvref_t<decltype(b)>::as_text,
-                               "a column held as text has no binary array to travel in");
+                 using binding = std::remove_cvref_t<decltype(b)>;
+                 using member =
+                     std::remove_cvref_t<decltype(std::declval<const Entity&>().*(b.member))>;
+                 // A column held as a string travels as text[], and the write
+                 // function casts it to the column's type.
+                 static_assert(!binding::as_text || std::is_same_v<member, std::string>,
+                               "a column held as text travels as text[] only from a string");
                  if (write_function_takes(b))
                      args += (args.empty() ? "p_" : ", p_") + std::string(b.name) + " => $" +
                              std::to_string(++n);

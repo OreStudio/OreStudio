@@ -20,6 +20,7 @@
 #include "ores.service/service/systemd_notify.hpp"
 #include <boost/asio/local/datagram_protocol.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <string>
 
 // The notification travels over an AF_UNIX datagram socket, which boost::asio
@@ -153,6 +154,42 @@ TEST_CASE("notify_systemd_ready stops sending once NOTIFY_SOCKET is unset", "[sy
 
     // No second notification was sent, so this receive would have blocked.
     REQUIRE(ec == boost::asio::error::would_block);
+#else
+    SKIP("POSIX local socket fixtures are unavailable on this platform");
+#endif
+}
+
+TEST_CASE("progress_status names the task, the count and the last item", "[systemd_notify]") {
+    using ores::service::service::progress_status;
+    using ores::service::service::task_progress;
+    CHECK(
+        progress_status({.task = "Building calendars", .done = 12, .total = 61, .item = "Japan"}) ==
+        "Building calendars: 12/61 Japan");
+    CHECK(progress_status({.task = "Loading", .done = 0, .total = 3, .item = ""}) ==
+          "Loading: 0/3");
+}
+
+TEST_CASE("the systemd progress hook sets the status and extends the start timeout",
+          "[systemd_notify]") {
+#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS) && !defined(_WIN32)
+    const std::string path("/tmp/ores.service.progress." + std::to_string(::getpid()) + ".sock");
+    std::remove(path.c_str());
+
+    boost::asio::io_context io;
+    auto receiver = bind_receiver(io, path);
+    environment::set_value("NOTIFY_SOCKET", path);
+
+    const auto hook = ores::service::service::make_systemd_progress_hook(std::chrono::seconds{90});
+    hook({.task = "Building calendars", .done = 2, .total = 61, .item = "Austria"});
+
+    char buffer[128] = {};
+    const auto received = receiver.receive(boost::asio::buffer(buffer));
+
+    environment::unset_value("NOTIFY_SOCKET");
+    std::remove(path.c_str());
+
+    REQUIRE(std::string(buffer, received) ==
+            "STATUS=Building calendars: 2/61 Austria\nEXTEND_TIMEOUT_USEC=90000000");
 #else
     SKIP("POSIX local socket fixtures are unavailable on this platform");
 #endif

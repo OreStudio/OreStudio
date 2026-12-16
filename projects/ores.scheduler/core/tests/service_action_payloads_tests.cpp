@@ -95,6 +95,7 @@ TEST_CASE("the action payloads survive the wire", tags) {
                           "production",
                           "",
                           "",
+                          "",
                           ""});
     survives_the_wire(reply_body{
         reply_result{ores::utility::domain::outcome::denied, "denied", "not \"allowed\""}});

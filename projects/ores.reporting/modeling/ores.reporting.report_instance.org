@@ -359,6 +359,26 @@ the cut's own column is the authority, and this one is written from it.
 std::nullopt
 #+end_src
 
+** app_version_id
+:PROPERTIES:
+:type:       uuid
+:cpp_type:   std::optional<boost::uuids::uuid>
+:nullable:   true
+:filterable: true
+:END:
+
+The app version the run executes, resolved once when the run was admitted: the
+run's pin, else its report's pin, else the tenant's default, else the platform's.
+The compute step submits this version and the run's cut states it, so the two
+cannot disagree. Null only for a run admitted before the resolution existed.
+
+The app version belongs to the compute component, so this column is not a
+checked foreign key.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 * SQL
 
 ** Flags

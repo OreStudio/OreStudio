@@ -63,6 +63,8 @@ create table if not exists "ores_reporting_report_definitions_tbl" (
     "regulatory_book_type" text null,
     "cut_kind_code" text null,
     "cut_id" uuid null,
+    "app_version_id" uuid null,
+    "app_id" uuid null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

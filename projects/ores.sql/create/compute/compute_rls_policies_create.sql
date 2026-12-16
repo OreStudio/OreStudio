@@ -131,6 +131,26 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
+-- App Defaults (the system tenant's rows are the platform defaults)
+-- -----------------------------------------------------------------------------
+-- A tenant reads its own defaults and the platform's, and writes only its own,
+-- so a tenant may move off a platform default without touching it.
+alter table ores_compute_app_defaults_tbl enable row level security;
+
+drop policy if exists app_defaults_tenant_isolation_policy
+    on ores_compute_app_defaults_tbl;
+
+create policy app_defaults_tenant_isolation_policy
+on ores_compute_app_defaults_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
 -- Hosts
 -- -----------------------------------------------------------------------------
 -- The machines are the installation's and carry the system tenant, so the

@@ -156,20 +156,6 @@ public:
 
 private:
     /**
-     * @brief The client that writes the job of one definition.
-     *
-     * A job is a row of the definition's tenant, and a write names the tenant
-     * from the session's claims, so the client is the service's own session
-     * entered into that tenant. The tenant is not added to the request: the
-     * entry states it, and the session states it for as long as it lasts.
-     *
-     * A tenant the service cannot enter is returned as the error it answered, so
-     * the caller reports it rather than scheduling nothing quietly.
-     */
-    std::expected<ores::nats::service::nats_client, std::string>
-    client_for(const ores::utility::uuid::tenant_id& tenant);
-
-    /**
      * @brief Build and send a put_job_definition_request to the scheduler.
      *
      * @param client   The client of the tenant that owns the definition.

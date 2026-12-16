@@ -1970,6 +1970,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_versions:read',   'View Register and update compute application versions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_versions:write',  'Register and update compute application versions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_versions:delete', 'Remove compute application versions');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:read',   'View the app version a tenant runs for each compute application');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:write',  'Set the app version a tenant runs for each compute application');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:delete', 'Remove a tenant default app version');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:read',   'View Bind compute application versions to platforms');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:write',  'Bind compute application versions to platforms');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:delete', 'Unbind compute application versions from platforms');

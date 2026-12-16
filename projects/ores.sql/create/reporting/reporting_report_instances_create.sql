@@ -58,6 +58,7 @@ create table if not exists "ores_reporting_report_instances_tbl" (
     "cut_label" text null,
     "cut_kind_code" text null,
     "cut_timepoint" timestamp with time zone null,
+    "app_version_id" uuid null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

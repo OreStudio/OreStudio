@@ -207,6 +207,17 @@ struct report_instance final {
     std::optional<std::chrono::system_clock::time_point> cut_timepoint;
 
     /**
+     * @brief The app version the run executes, resolved once when the run was admitted: the run's
+     * pin, else its report's pin, else the tenant's default, else the platform's. The compute step
+     * submits this version and the run's cut states it, so the two cannot disagree. Null only for a
+     * run admitted before the resolution existed.
+     *
+     * The app version belongs to the compute component, so this column is not a checked foreign
+     * key.
+     */
+    std::optional<boost::uuids::uuid> app_version_id;
+
+    /**
      * @brief Username of the person who last modified this report instance.
      */
     std::string modified_by;

@@ -1,0 +1,152 @@
+:PROPERTIES:
+:ID: FD28324D-67A4-45A7-B45A-057CFFC460B3
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.compute.app_version_resolution
+#+description: Codegen operation model for the app version a run executes: the pins a caller states, the defaults this service holds, and the version they resolve to.
+#+type: ores.codegen.operation
+#+component: compute
+#+subcomponent: api
+#+entity_singular: app_version_resolution
+#+namespace: ores::compute::messaging
+#+brief: The app version a run executes.
+#+filetags: :model:operation:compute:
+#+created: 2026-12-15
+#+updated: 2026-12-16
+
+A run executes one app version, and the choice is the one somebody made. The
+caller states the pins it holds, a run's and a report's, and this service answers
+from them and from the defaults it keeps: the first of the run's pin, the report's
+pin, the tenant's default for the app and the platform's default for the app. A
+pin names a version, and so its app; a run that pins nothing runs the default of
+the app its report needs, which is =ORE= when the report names none.
+
+The answer is one call because the run and its cut must state the same version:
+the run resolves once, and the cut and the compute step both read the result.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <string>
+#include <string_view>
+#+end_src
+
+* Messages
+
+** resolve_app_version_request
+:PROPERTIES:
+:subject: compute.v1.ops.resolve_app_version
+:response: resolve_app_version_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks which app version a run executes.
+ */
+#+end_src
+
+*** run_pin_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The app version the run itself pins, empty when it pins none.
+ */
+#+end_src
+
+*** definition_pin_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The app version the run's report pins, empty when it pins none.
+ */
+#+end_src
+
+*** app_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The app whose defaults a run that pins nothing takes, empty for ORE.
+ */
+#+end_src
+
+** resolve_app_version_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The app version the run executes, or why none could be chosen.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why no version was chosen, empty on success.
+ */
+#+end_src
+
+*** app_version_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+*** app_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+*** engine_version
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+*** wrapper_version
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+*** source
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What chose the version: run_pin, definition_pin, tenant_default or
+ * platform_default.
+ */
+#+end_src
+
+* See also
+
+- [[id:A8B7F2C9-D416-4E83-B527-9F814E62C1A5][ores.compute]] — component group overview.
+- [[id:4C0FDE4B-1C6C-43FF-B7A7-4E903E043022][ores.compute.app_default]] — the defaults the resolution reads.

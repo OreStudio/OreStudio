@@ -604,6 +604,11 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/projects)
 if(ORES_UNITY_BUILD)
     include(${CMAKE_SOURCE_DIR}/cmake/unity_exclusions.cmake)
 endif()
+
+# Every library exists now, so the package can export them. See the module for
+# what it installs and how a downstream project consumes it.
+include(${CMAKE_SOURCE_DIR}/cmake/ores_package.cmake)
+ores_package_export()
 add_subdirectory(${CMAKE_SOURCE_DIR}/doc/llm/skills/modeling)
 
 # Development tools: programs a person runs, that no service and no test needs.

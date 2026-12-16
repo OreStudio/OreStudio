@@ -375,6 +375,21 @@ CATALOGUE: tuple[Check, ...] = (
                "projects/ores.sql/utility/generate_fixing_publishers.py"),
         fix="Run python3 projects/ores.sql/utility/generate_fixing_publishers.py and commit the result.",
     ),
+    Check(
+        id="ore-calendar-names-table",
+        title="The ORE calendar names' compiled table is what the calendar names data gives",
+        argv=("bash", "-c",
+              "python3 projects/ores.sql/utility/generate_ore_calendar_names.py --check"
+              " && python3 projects/ores.sql/utility/test_generate_ore_calendar_names.py"),
+        classes=("sql", "cpp"),
+        paths=("projects/ores.sql/utility/calendar_name_resolutions.json",
+               "projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
+               "projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql",
+               "projects/ores.ore/core/src/domain/ore_calendar_names.hpp",
+               "projects/ores.sql/utility/generate_ore_calendar_names.py",
+               "projects/ores.sql/utility/test_generate_ore_calendar_names.py"),
+        fix="Run python3 projects/ores.sql/utility/generate_ore_calendar_names.py and commit the result.",
+    ),
     # The gate is narrow on purpose: it only applies when a file that changes
     # what the benchmark measures changed. A change to the XML sources, or to
     # the benchmark's own harness, owes a measurement; nothing else does.

@@ -92,15 +92,26 @@ void conventions_mapper::reverse_fx(const ores::refdata::messaging::fx_conventio
     put_decimal(
         w, "PointsFactor", v.convention.pip_factor != 0.0 ? 1.0 / v.convention.pip_factor : 0.0);
     if (!v.advance_calendars.empty()) {
-        // The reference data states a calendar by its QuantLib code and ORE reads
-        // its own spelling, so the names are translated here, where the
-        // convention becomes the XML ORE parses. A calendar ORE cannot read costs
-        // it the whole convention, and a curve that names the convention then
-        // reports it not found.
+        // The reference data states a calendar by its platform code and ORE reads
+        // its own names, so the names are translated here, where the convention
+        // becomes the XML ORE parses. A calendar ORE reads no name for is written
+        // as its code: ORE then refuses the convention, and a curve that names it
+        // reports it not found, so the warning names the calendar to look for.
         std::vector<std::string> calendars;
         calendars.reserve(v.advance_calendars.size());
-        for (const auto& calendar : v.advance_calendars)
-            calendars.push_back(ore_calendar_name(calendar));
+        for (const auto& calendar : v.advance_calendars) {
+            if (const auto name = ore_calendar_name(calendar)) {
+                calendars.emplace_back(*name);
+                continue;
+            }
+            static auto lg =
+                ores::logging::make_logger("ores.ore.core.domain.conventions_fx_projection");
+            ORES_LOG_SEV(lg, warn)
+                << "The FX convention for " << v.pair.base_currency << "/" << v.pair.quote_currency
+                << " names the calendar " << calendar
+                << ", for which ORE reads no name, so ORE will refuse the convention.";
+            calendars.push_back(calendar);
+        }
         w.set_text("AdvanceCalendar", join_with(calendars, ','));
     }
     w.set_optional_flag("SpotRelative", v.convention.spot_relative);

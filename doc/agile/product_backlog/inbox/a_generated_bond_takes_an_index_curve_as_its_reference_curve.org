@@ -1,0 +1,40 @@
+:PROPERTIES:
+:ID: 0DC87AD0-130D-4396-A425-87D1833BD7B3
+:END:
+#+title: A generated bond takes an index curve as its reference curve
+#+description: On a fresh Acme provision on 2026-12-16 the HK and US books held 8 bonds each, where the provision before held none, and all 16 failed in the 12:50 Headline round: their ReferenceCurveId is an index forwarding curve (HKD-HIBOR-1M, USD-LIBOR-1M-UNSECURED), which ORE does not find among the yield curves.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:bonds:ore:pricing:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make the trade generator give a bond a reference curve that the party's market builds as a
+yield curve, so every generated bond prices.
+
+* Why
+
+In the Headline round of 2026-12-16 12:50, on a fresh Acme provision, 16 trades failed and all
+were bonds: Bond, BondFuture, BondOption, BondRepo, BondTRS and two ForwardBond, eight in the HK
+book and eight in the US book. Each states a ReferenceCurveId that is an index forwarding curve:
+=oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-1M= or the
+USD-LIBOR-1M-UNSECURED equivalent. ORE reports "did not find object ... of type yield curve /
+ibor index ... in YieldCurves", and for the USD curve also fails to parse
+=USD-LIBOR-1M-UNSECURED= as an index name ("Two or three '-'-delimited tokens required").
+
+The provision before, on the same generator code, booked no bond in any package (rounds of
+11:05 to 11:09, 0 trade errors), so why bonds are now drawn in HK and US is not known. No merge
+between the two touched =ores.synthetic=, which points at the generator drawing from data that
+differs between provisions: a guess, not measured.
+
+* References
+
+- The ORE compute logs of the 12:50 round, =storage/ores/compute/logs=, grep ",error,Trade".
+
+* See also
+
+-

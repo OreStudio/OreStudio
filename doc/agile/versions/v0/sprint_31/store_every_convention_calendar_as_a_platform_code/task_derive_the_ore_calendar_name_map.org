@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch: feature/derive-the-ore-calendar-name-map
-#+pr: 5688
+#+pr: 5694
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16

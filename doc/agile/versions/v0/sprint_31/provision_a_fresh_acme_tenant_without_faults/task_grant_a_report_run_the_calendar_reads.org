@@ -8,7 +8,7 @@
 #+filetags: :iam:reporting:ore:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/grant-a-report-run-the-calendar-reads
-#+pr:
+#+pr: 5715
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -73,7 +73,7 @@ task and name that file in the Command column.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5715][#5715]] | [iam] Grant a report run the calendar reads |
 
 * Review
 

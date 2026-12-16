@@ -8,7 +8,7 @@
 #+filetags: :reporting:marketdata:provisioning:acme:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/recheck-a-report-runs-market-data-export
-#+pr:
+#+pr: 5693
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5693][#5693]] | [agile] Recheck a report run's market data export |
 
 * Review
 

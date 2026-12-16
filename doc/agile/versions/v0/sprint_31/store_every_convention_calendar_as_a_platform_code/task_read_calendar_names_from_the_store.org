@@ -26,11 +26,11 @@ The calendar name map lives once, in Postgres. Each calendar row carries the one
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -84,7 +84,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Calendars in the seed, with an ORE name | 61, 58 | python3 projects/ores.sql/utility/check_calendar_ore_names.py | 7c00fb0e2a |
+| Calendars ORE reads no name for | France, Slovakia, US.FOMC | python3 projects/ores.sql/utility/check_calendar_ore_names.py | 7c00fb0e2a |
+| Tests of the ORE name check | 10 passed | python3 projects/ores.sql/utility/test_check_calendar_ore_names.py | 7c00fb0e2a |
+| Calendar names and FX core tests | 19 cases, 92 assertions passed | ores.ore.core.tests "[calendar_names],[fx]" | 75275b9c32 |
+| Conventions, round-trip and harness core tests | 132 cases passed | ores.ore.core.tests "[conventions],[roundtrip],[harness]" | 75275b9c32 |
+| BFF record route tests | 47 passed | npx vitest run src/records.test.ts | 7c00fb0e2a |
+| XML benchmark, scan of the large input | 166455438.8 ir, against 166455002.4 before | bash benchmarks/xml/run.sh | c7e3e8790c |
 
 * Notes
 
@@ -112,3 +118,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The calendar name map is read from the store. Each calendar row carries
+=ore_name=, the name an export writes for it, and
+=ores_refdata_calendar_names_tbl= keeps every name ORE accepts for the import
+direction. The seed states the names the generated header held, and
+=check_calendar_ore_names.py= requires each one to resolve back to its own
+calendar. =ore_calendar_names.hpp= and its generator, with the choice of one
+name per code, are removed; =extract_calendar_names.py= still proposes the rows
+of the names seed.
+
+=calendar_names= holds both directions. The conventions entry points take it,
+the root reader or writer carries it to every child, and the run configuration
+import and export load it from refdata once per run, refusing a store that names
+no calendar for ORE. A test changes a row's =ore_name= and shows the next export
+writes the new name with no rebuild. The acceptance criteria are met; the
+directory import and the shell export carry no calendar yet, and take the map
+when task 3 translates trade calendars.

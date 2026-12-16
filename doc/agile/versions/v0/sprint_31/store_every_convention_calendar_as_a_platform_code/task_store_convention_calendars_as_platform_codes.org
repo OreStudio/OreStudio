@@ -59,6 +59,10 @@ The conventions and the trades switch in one merge, because the trade builders c
 convention calendars into trade legs and either alone leaves main with mixed vocabulary
 (story decision). The work is sequenced in units, each ending in a check, all on one branch.
 
+[[id:336D1982-D88A-4F21-8F82-7BEFA8170074][End-to-end import and export of ORE documents]] states
+the target. This task removes two of the shortfalls it lists: trade calendars, including the
+commodity literals (units 4, 6 and 7), and the seed generator (unit 5).
+
 1. *Check functions.* =ores_refdata_calendar_code_exists_fn(code)= answers whether a code is a
    live calendar of the session's tenant or the system tenant, or the reserved =NullCalendar=.
    =ores_refdata_calendar_expression_valid_fn(expression)= answers whether every comma member

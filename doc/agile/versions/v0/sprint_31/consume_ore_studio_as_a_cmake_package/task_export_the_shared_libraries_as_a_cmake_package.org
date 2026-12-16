@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: 98840593-0833-494A-A78A-A0CB72745D21
+:END:
+#+title: Task: Export the shared libraries as a CMake package
+#+description: Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and add a devel CPack component.
+#+type: task
+#+level: s1
+#+filetags: :cmake:build:packaging:consume_ore_studio_as_a_cmake_package:sprint_31:v0:
+#+owner: marco
+#+branch: feature/consume-ore-studio-as-a-cmake-package
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:46673741-0060-4B80-A6AD-C61BACB5D226][Consume ORE Studio as a CMake package]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every shared ORE Studio library installs with its public headers and joins one exported target set, OreStudioTargets, under the ores:: namespace. OreStudioConfig.cmake finds the third-party packages those targets need. A consumer project proves the package works.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:46673741-0060-4B80-A6AD-C61BACB5D226][Consume ORE Studio as a CMake package]] |
+| Now          | Write the export module.               |
+| Waiting on   | Nothing.                               |
+| Next         | Build a consumer against the prefix.   |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- cmake --install produces include/, lib/ and lib/cmake/OreStudio/.
+- Configure fails when an exported target links a third-party package the config file does not find.
+- A consumer project in the repository builds and runs against the installed prefix.
+
+* Plan
+
+- One CMake module, =cmake/ores_package.cmake=, runs after every component is added. It finds every shared =ores.*.lib= target, so no per-library edit is needed.
+- For each target it wraps the include path in =BUILD_INTERFACE= and =INSTALL_INTERFACE=, installs the headers, and adds the target to =OreStudioTargets=.
+- It follows each target's interface links. An ORE Studio target found there joins the export. A third-party target must belong to a package the config file finds, or configure fails.
+- =OreStudioConfig.cmake= calls =find_dependency= for each such package. A version file goes beside it.
+- The headers and CMake files go in a =devel= install component.
+- A consumer project under =tools/= builds against the installed prefix and proves the package.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

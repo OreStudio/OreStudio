@@ -343,3 +343,128 @@ def test_an_unreadable_flag_is_named_and_the_manual_route_given(monkeypatch, cap
     said = capsys.readouterr()
     assert "bootstrap flag could not be read: no such table" in said.err
     assert "accept-all" in said.err and said.out == ""
+
+
+def _provider_store(document):
+    """A placed store holding one provider document, for the loader to read."""
+    import json
+    import tempfile
+
+    root = Path(tempfile.mkdtemp())
+    definitions = root / "provider_definitions"
+    definitions.mkdir()
+    (definitions / f"{document['code']}.json").write_text(json.dumps(document))
+    return root
+
+
+def test_a_provider_definition_states_what_the_run_cannot_invent(tmp_path):
+    """The client id names a client somebody registered, so it is stated and
+    never made up; the fields the document may omit are derived."""
+    definitions = tmp_path / "provider_definitions"
+    definitions.mkdir()
+    (definitions / "google.json").write_text(
+        '{"code": "google", "tenant": "acme_corporation",'
+        ' "issuer": "https://accounts.google.com", "client_id": "the-client"}')
+
+    providers = vault_provision.load_provider_definitions(
+        tmp_path, announce=lambda _: None)
+
+    assert len(providers) == 1
+    assert providers[0]["display_name"] == "Google"
+    assert providers[0]["client_secret_ref"] == "identity_providers/google"
+    assert providers[0]["scopes"] == "openid email profile"
+
+
+def test_a_definition_without_a_client_id_is_named_rather_than_written(tmp_path):
+    """A row with an empty client id is a door that refuses every person who
+    tries it, so the run says which document is short and leaves it alone."""
+    definitions = tmp_path / "provider_definitions"
+    definitions.mkdir()
+    (definitions / "google.json").write_text(
+        '{"code": "google", "tenant": "acme_corporation",'
+        ' "issuer": "https://accounts.google.com"}')
+    said = []
+
+    providers = vault_provision.load_provider_definitions(tmp_path, said.append)
+
+    assert providers == []
+    assert any("client_id" in line for line in said)
+
+
+def test_a_provider_row_is_written_once_and_left_alone_afterwards(monkeypatch):
+    """Provisioning puts the row back after a recreate and does not overwrite an
+    administrator's edit on the next run."""
+    statements = []
+    answers = iter(["0", "1", "1"])
+
+    def database(_env):
+        def psql(*args):
+            if args[:2] == ("-t", "-A"):
+                return next(answers)
+            statements.append(args[-1])
+            return ""
+        return psql
+
+    monkeypatch.setattr(vault_provision, "database", database)
+    provider = {"code": "google", "tenant": "acme_corporation",
+                "display_name": "Google", "issuer": "https://accounts.google.com",
+                "client_id": "the-client",
+                "client_secret_ref": "identity_providers/google",
+                "scopes": "openid email profile", "allowed_email_domains": ""}
+
+    vault_provision.apply_providers({}, [provider], announce=lambda _: None)
+    assert len(statements) == 1
+    assert "'the-client'" in statements[0]
+    assert "'identity_providers/google'" in statements[0]
+    assert "ores_iam_identity_providers_tbl" in statements[0]
+
+    vault_provision.apply_providers({}, [provider], announce=lambda _: None)
+    assert len(statements) == 1, "an existing row is not rewritten"
+
+
+def test_a_provider_row_for_a_tenant_the_deployment_lacks_is_named(monkeypatch):
+    said = []
+
+    def database(_env):
+        def psql(*args):
+            if args[:2] == ("-t", "-A"):
+                return "0" if "identity_providers" in args[-1] else "0"
+            raise AssertionError("nothing is written for a tenant that is not there")
+        return psql
+
+    monkeypatch.setattr(vault_provision, "database", database)
+    vault_provision.apply_providers(
+        {}, [{"code": "google", "tenant": "nobody", "display_name": "Google",
+              "issuer": "https://accounts.google.com", "client_id": "c",
+              "client_secret_ref": "identity_providers/google",
+              "scopes": "openid email profile", "allowed_email_domains": ""}],
+        said.append)
+
+    assert any("no tenant nobody" in line for line in said)
+
+def test_a_provider_naming_two_tenants_is_written_for_both(monkeypatch):
+    """One client, offered by the demonstration tenant and by the system tenant,
+    which is the one a browser reaches at localhost: a row per tenant, and the
+    second is not skipped because the first exists."""
+    written = []
+
+    def database(_env):
+        def psql(*args):
+            if args[:2] == ("-t", "-A"):
+                # No provider row yet for either tenant; both tenants exist.
+                return "0" if "from ores_iam_identity_providers_tbl" in args[-1] else "1"
+            written.append(args[-1])
+            return ""
+        return psql
+
+    monkeypatch.setattr(vault_provision, "database", database)
+    providers = vault_provision.load_provider_definitions(
+        _provider_store({"code": "test", "tenant": ["acme_corporation", "system"],
+                         "issuer": "http://127.0.0.1:20520",
+                         "client_id": "test-client"}),
+        announce=lambda _: None)
+
+    vault_provision.apply_providers({}, providers, announce=lambda _: None)
+
+    assert len(written) == 2
+    assert all("ores_iam_identity_providers_tbl" in statement for statement in written)

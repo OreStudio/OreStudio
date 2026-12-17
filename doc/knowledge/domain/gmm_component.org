@@ -34,9 +34,9 @@ schema shape. Adding a component is an insert and never a migration.
 
 ** The weight normalisation rule
 
-The stored weights are not required to sum to one. They are passed straight
-into a =std::discrete_distribution<int>= when the process is built, and that
-distribution normalises them itself. Nothing rewrites the stored rows.
+The stored weights are not required to sum to one. The process sums them at
+each draw and picks a component by one uniform draw, so nothing rewrites the
+stored rows.
 
 The one rule a stored set must satisfy is that the weights sum to something
 greater than zero.
@@ -58,8 +58,8 @@ parameter values.
 
 A zero standard deviation is legal and meaningful. It stands for a degenerate
 component whose draw is exactly its mean. Both mixture processes test for it
-and take the mean directly, because =std::normal_distribution= asserts on a
-zero standard deviation in a debug build and would abort the service.
+and take the mean directly: a component with no dispersion has no normal to
+draw.
 
 Nothing constrains =mean= or =stdev= to a plausible range in the database.
 The mean is a per-tick log-return, so the same number means different things

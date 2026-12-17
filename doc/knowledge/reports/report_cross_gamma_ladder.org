@@ -301,10 +301,12 @@ and a configuration binds it on
 - The run package carries only the four Setup documents, conventions, curve
   configuration, today's market and pricing engines. An analytic document that
   no owner exports never reaches the engine.
-- No volatility market data is seeded. The ACME dataset holds 420 seeded
-  quotes and all of them are =IR_SWAP/RATE/...=. so a volatility factor has nothing to shift, and no volatility
-  sensitivity can be computed until the store holds that data. The rate pairs of this ladder need no volatility, but the run
-  that would write them does not reach the engine either.
+- The export removes the =sensitivity= analytic before the engine sees it,
+  because no configuration supplies the =sensitivity.xml= and =simulation.xml=
+  the analytic names, and the run still completes. The volatility market data is
+  not the cause: the tenant's runs build the FX, swaption and cap/floor surfaces.
+  The path and the two rules that lose the analytic are on
+  [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]].
 - No shift size is stated anywhere in the store, so the document that would
   set this ladder has no stored value to read.
 - No stored shape holds a pair of factors as a key. The paired row exists in

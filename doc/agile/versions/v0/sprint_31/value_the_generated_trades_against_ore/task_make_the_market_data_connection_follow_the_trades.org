@@ -8,11 +8,11 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/make-the-market-data-connection-follow-the-trades
-#+pr: 4990
+#+pr: 5741
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-12-17
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -49,10 +49,10 @@ repeating it. Both live in this story's =evidence/= directory:
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
-| Now          | Scaffolded. The chain is stated and measured; no code changed. |
+| Now          | Taken over on 2026-11-25 in =jolly_knuth=. The chain is stated and measured, the six decisions of step 1 are written, and the tree stands where * Where the tree stands when this task was taken over records. No code changed. |
 | Waiting on   | Nothing.                               |
-| Next         | Step 1: give the vendor fixing conventions a supplier in the catalogue. |
-| Last touched | 2026-11-21                               |
+| Next         | Step 2: wire the requirements policy into =send_demand=. |
+| Last touched | 2026-11-25                               |
 
 * The model
 
@@ -271,6 +271,61 @@ directory, and =market_data_supply.txt= holds their output.
   worth keeping: the ECB reference rate and the 4pm London fix are two
   instruments. A trade on one cannot be valued from the other.
 
+* Step 1: the decisions
+
+Taken on 2026-11-22, before any code, because they decide the shape of the
+change.
+
+1. *Whose catalogue row.* The convention is the 4pm London fix, and the supplier
+   is LSEG, which is the firm that carries it. The row goes in the system
+   bundle's catalogue, where every other vendor instrument lives, and the
+   simulator stands in for LSEG exactly as it stands in for the other vendors. No
+   code path learns that the source is simulated.
+2. *The pairs.* One mapping per currency pair the catalogue already holds, so a
+   party can name any pair it trades. Today the population names 24, and the
+   catalogue holds more; the mapping is a data set, not a list of 24.
+3. *Where the fixing comes from.* A fixing is a value of the 4pm market, so it is
+   sampled from the FX spot series the party already prices at that instant rather
+   than drawn from a walk of its own. A barrier's past observation then agrees
+   with the spot history the same party prices from, which is the property that
+   makes the two comparable.
+4. *Who writes it.* The writer that already turns a generated curve into its own
+   index's fixings, extended to an FX convention, rather than a second mechanism.
+   It writes into the system tenant under the supplier's identity, as it does for
+   interest rates, so one copy serves every entitled party.
+5. *What the feed does.* The supplier's feed is scoped to the fixings it can
+   serve, and the demand decides which of them the installation stores. The feed
+   is an =end_of_day= one: a fixing is published once a day, and the class rule
+   keeps it durable rather than expiring it with the quotes.
+6. *What is proved.* A provisioned tenant's ACCOUK holds the 4pm London series for
+   every pair it prices, and the 24 FX addresses stop being unanswered; the
+   addresses the party prices no spot for stay unanswered until the crosses are
+   derived, which is step 7.
+
+* Where the tree stands when this task was taken over
+
+Measured on 2026-11-25 at =4abd485bfa=, the tree has moved on from the decisions
+above by 867 commits, and four of the six are partly realised:
+
+- Decisions 3, 4 and 5 are delivered as a mechanism: =index_fixing_feed= takes
+  an FX fixing from the pair's spot at its cut, through the same plan and the
+  same =fixing_history_writer= a curve uses, as an =end_of_day= feed.
+- The supply half of decisions 1 and 2 is delivered for the conventions the
+  population actually names. A generated FX index names the fixing source of its
+  pair's default cut, which is =NYC1000= for 171 of the 177 currency pairs, and
+  =simulated-fixings= supplies 34 FX fixing conventions at =source=WMR1000NYC=,
+  one at =WMR1100WAR= and one at =WMR1200BUD=. Provider =lseg= holds 14 FX spot
+  instruments and no fixing of its own; the simulator's rows stand in for the
+  vendor, which is the shape decision 1 asks for.
+- Decision 6 is not reached, and the measurement that says so predates the
+  feeding mechanism: the FX column of the proof run read "party holds none",
+  which is an entitlement and not a supply question.
+
+The open links are therefore steps 2, 4, 6 and 7, and step 2 is the first that
+changes code: =adapter_supervisor::send_demand= calls =compute_demand= with no
+policy, so a party demands its provider's whole scoped catalogue rather than the
+items its own trades name.
+
 * Out of scope
 
 - Supplying market data for equity, commodity, credit, inflation or security.
@@ -299,6 +354,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5741][#5741]] | [agile] Land the connection takeover notes and the first population measurement |
 | [[https://github.com/OreStudio/OreStudio/pull/4990][#4990]] | [agile] Scaffold the market data connection and its evidence |
 
 * Review

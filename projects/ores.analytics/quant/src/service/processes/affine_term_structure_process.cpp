@@ -133,7 +133,7 @@ double affine_term_structure_process::next() {
     // order as two_factor_gaussian_process's u1, u2), then the exact
     // one-step Gaussian transition with Cholesky-correlated shocks.
     for (Eigen::Index i = 0; i < z_.size(); ++i)
-        z_[i] = normal_(rng_);
+        z_[i] = math::standard_normal(rng_);
     factors_ = theta_ + lambda_.cwiseProduct(factors_ - theta_) + cholesky_ * z_;
     ++tick_;
     return current();

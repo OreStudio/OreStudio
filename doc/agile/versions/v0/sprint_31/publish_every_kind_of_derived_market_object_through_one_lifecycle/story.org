@@ -21,12 +21,12 @@ ores.marketdata holds one implementation of the raise, the decide, the apply and
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Done. The lifecycle exists once and every kind publishes through it, and a smokehouse tenant is the end-to-end proof. |
 | Waiting on    | Nothing.                               |
 | Next          | Nothing.                               |
-| Last touched  | 2026-11-24                               |
+| Last touched  | 2026-12-17                               |
 
 * Acceptance
 
@@ -52,6 +52,38 @@ ores.marketdata holds one implementation of the raise, the decide, the apply and
 
 * Decisions
 
+- *The lifecycle is two acts, not five steps.* =raise_publication= and
+  =apply_publication= are the only ways a derived object reaches the store, and
+  each kind supplies its subject, its compute, its checks and its approval kinds
+  through =publication_kind=. No act branches on the kind, so a fourth kind is a
+  declaration and its file.
+- *The notice is written inside the publish transaction.* Every kind announces
+  in the same transaction that publishes it, so a set and its announcement
+  cannot disagree about whether it happened.
+- *The handlers answer through one function.* =answer_publication= maps the
+  outcome, the request and the state to each message, so the mapping exists
+  once. The provisioning step keeps its own mapping because its message is not
+  one of the three.
+- *The copies are deleted, not kept behind a flag.* The three publish
+  implementations and their six files are gone in the same branch that made the
+  one implementation work, so nothing can call the old path back.
+- *A served subject is not the same as a proven one.* The registration that makes
+  a handler reachable is held by a gate check over every declared subject, not
+  by a unit test, because the registrar provisions JetStream state and cannot be
+  run outside a service process. Task 4ED5A5FE withdrew exactly such a test.
+- *The gate asks the bus, and fails closed.* A declared subject is checked by
+  publishing an unauthenticated request and reading the answer, and output the
+  check cannot read is a failure. The fail-open version it replaced counted 31
+  silent iam subjects as served.
+- *An unserved subject outside the component is excepted, not hidden.* The
+  exceptions file carries a reason and the artefact that owns the fix, and the
+  check fails when an exception starts answering, so the file cannot outlive the
+  defect.
+- *Refdata's three bundle import subjects were served here.* They were declared
+  with responses and called by the ORE run configuration import while no
+  registrar subscribed them, no environment owned refdata, and the fix was a
+  handler and a registrar. The 31 iam subjects that return without replying were
+  not served here: that is iam's, and capture 2737CE30 holds it.
 - *A route names the class its feed serves, not the class its provider maps.* A
   provider may serve several classes through different feeds, and a feed's scopes
   are what the store enforces. The route's class is the catalogue's, kept to the
@@ -62,6 +94,30 @@ ores.marketdata holds one implementation of the raise, the decide, the apply and
   The tenant publishes each kind once; the supersession and the notice a kind
   carries are proved by the lifecycle's own cases, not by this run.
 
+* Result
+
+One implementation of the raise, the decide, the apply and the notice is in
+ores.marketdata, and the curve, the forward set and the surface are declarations
+beside it. The three publish implementations and their six files are gone; the
+curve behaves as it did, proved by its cases through the one implementation; the
+forward set supersedes what it replaces and writes its notice like every other
+kind; and the handlers answer through one function.
+
+The story also closed its two loose ends. The series slice subject was already
+served, so task 4ED5A5FE proved it and corrected five records that said
+otherwise. The gate now fails on a declared subject that nobody answers, which
+found four things: a published subject the check had to learn to skip, three
+refdata bundle import subjects that were declared and called with no subscriber
+(served here, since no environment owned refdata), and 31 iam subjects whose
+handler returns without replying, which are excepted against capture 2737CE30.
+
 * Out of scope
 
--
+- The 31 iam subjects that subscribe a handler which returns without replying.
+  They are iam's, and capture 2737CE30 holds the finding.
+- The bundle import entity protocol's own registrars, which are generated,
+  defined and never called by the umbrella registrar. Nothing calls those
+  subjects today, and the gate cannot see them because entity subjects are not
+  modelled with =:subject:=.
+- The slice subject has no caller: the gateway and the BFF route it and no web
+  screen posts to it. A one-expiry view would be its first caller.

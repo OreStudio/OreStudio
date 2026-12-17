@@ -25,7 +25,6 @@
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include "ores.analytics.quant/service/processes/two_factor_gaussian_params.hpp"
 #include <cstdint>
-#include <random>
 
 namespace ores::analytics::quant::service {
 
@@ -108,7 +107,6 @@ private:
     std::size_t tick_ = 0;
     double last_shock_ = 0.0;
     math::rng_stream rng_;
-    std::normal_distribution<double> normal_;
 };
 
 } // namespace ores::analytics::quant::service

@@ -145,7 +145,7 @@ heath_jarrow_morton_process::heath_jarrow_morton_process(const heath_jarrow_mort
                                   dt) {}
 
 double heath_jarrow_morton_process::next() {
-    return next_with_normal(normal_(rng_));
+    return next_with_normal(math::standard_normal(rng_));
 }
 
 double heath_jarrow_morton_process::next_with_normal(double standard_normal) {

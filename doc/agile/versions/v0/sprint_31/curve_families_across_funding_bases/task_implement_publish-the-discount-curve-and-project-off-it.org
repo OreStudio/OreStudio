@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/discount-curve-at-ore-id
-#+pr: 5616
+#+pr: 5739
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -41,9 +41,32 @@ A party holds a discount curve that a trade's reference resolves to, published u
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A curve has one address, so the split is closed in one direction and every writer
+is brought to it.
+
+1. *The form, in one place.* =ores_marketdata_validate_curve_series_fn= accepts
+   only =oresmd://ir/<CCY>?type=series&instrument=discount&quote=rate&curve_id=<id>=
+   and its message states that form. It is the rule the other writers follow.
+2. *The configuration publish* (=marketdata_curve_series_create.sql=) writes that
+   form: the series address loses =instrument=zero= and the day counter, which
+   stay configuration data, because a convention belongs to the instruments a
+   curve is built from and not to the curve's identity.
+3. *The curve's name.* The funding curve a party publishes takes the id ORE's
+   discounting role names, =<CCY>1D= for the overnight curve, so the object the
+   trade references is the object the build fills. One object has one address, so
+   the curve is renamed rather than published twice.
+4. *The migration.* The 54 =zero=-spelled series across the tenants, and every
+   =reference_curve_id= that carries the old text, move to the new form in the
+   same change that makes the validator refuse the old one. A migration that
+   lands after the rule leaves a window where trades name an address nothing
+   accepts.
+5. *The proof.* Every trade's reference resolves to a series that has points, and
+   the readiness read for the tenant states the eleven left out as one before and
+   after.
+
+The build order, the publish record and the provenance need no change: the build
+already reads the funding curve and refuses one that does not cover its pillars.
+What it does not yet do — discount with it — is the next task.
 
 * Measurements
 
@@ -88,6 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5739][#5739]] | [agile] Keep the discount curve task's plan on its record |
 | [[https://github.com/OreStudio/OreStudio/pull/5616][#5616]] | [agile] Abandon the discount curve task and capture its open line |
 
 * Review

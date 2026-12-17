@@ -24,7 +24,6 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include <cstdint>
-#include <random>
 
 namespace ores::analytics::quant::service {
 
@@ -74,7 +73,6 @@ private:
     double price_;
     double dt_;
     math::rng_stream rng_;
-    std::normal_distribution<double> normal_;
 };
 
 }

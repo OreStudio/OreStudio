@@ -350,7 +350,12 @@ def _unit_rows(ctx, only=None):
     rows = []
     services = systemd_generate.load_service_registry(ctx.root)
     for d in systemd_generate.fetch_service_definitions(services):
-        if not d["enabled"]:
+        # A fleet-wide verb lists the fleet's own rows, and a unit the registry
+        # disables is not one of them. A service named explicitly is included
+        # whatever the registry says: starting the test provider is a person's
+        # deliberate act, and the command they reach for must be this one rather
+        # than systemctl.
+        if not d["enabled"] and only is None:
             continue
         if only is not None and d["service_name"] != only:
             continue

@@ -159,7 +159,7 @@ double quadratic_gaussian_process::next() {
     // order as the affine process), then the exact one-step Gaussian
     // transition with Cholesky-correlated shocks.
     for (Eigen::Index i = 0; i < z_.size(); ++i)
-        z_[i] = normal_(rng_);
+        z_[i] = math::standard_normal(rng_);
     factors_ = theta_ + lambda_.cwiseProduct(factors_ - theta_) + cholesky_ * z_;
     ++tick_;
     return current();

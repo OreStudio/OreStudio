@@ -33,7 +33,7 @@ participant "ORE engine" as engine
 
 == The definition states the analytic ==
 store -> reporting : definition binds a risk report configuration;\nits analytics and their parameters\n(sensitivity: sensitivityConfigFile, marketConfigFile)
-reporting -> reporting : generate the run document:\nSetup files of the bound configurations,\nanalytics, default file types
+reporting -> reporting : generate the run document:\nSetup files of the bound Setup configurations,\nanalytics, default file types
 
 == The run gathers its data ==
 workflow -> storage : gather_trades, gather_market_data\n(trades, market data, fixings)
@@ -42,14 +42,16 @@ workflow -> ore : prepare_ore_package
 == The export writes the documents; packaging checks them ==
 ore -> reporting : get_run_document
 reporting --> ore : run document and bindings
-ore -> ore : write conventions, curve configuration,\ntoday's market, pricing engines
+ore -> reporting : list_file_types
+reporting --> ore : file types
+ore -> ore : files_a_configuration_fills:\nwrite each bound configuration under every name\na Setup or analytic parameter gives it
 ore -> ore : missing_named_files:\nthe inputs, and intermediates no analytic writes,\nthat the package does not hold
 note right of ore
   sensitivity names sensitivity.xml and simulation.xml.
   No configuration supplies them, so the run fails here,
   naming the analytic and both documents.
 end note
-ore -> storage : ore_package.tar.gz (ore.xml, Setup documents, data),\nwhen nothing is missing
+ore -> storage : ore_package.tar.gz (ore.xml, configuration documents, data),\nwhen nothing is missing
 
 == The engine runs what it is given ==
 workflow -> compute : submit_compute

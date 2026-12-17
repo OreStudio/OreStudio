@@ -8,7 +8,7 @@
 #+filetags: :take_the_dq_pipeline_end_to_end:sprint_30:v0:
 #+owner: marco
 #+branch: feature/build-the-dq-screens-from-the-journeys
-#+pr: 5030
+#+pr: 5750
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-14
@@ -144,6 +144,7 @@ they would otherwise become.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5750][#5750]] | [agile] Leave the closed task one Result heading |
 | [[https://github.com/OreStudio/OreStudio/pull/5030][#5030]] | [doc] Write the DQ journeys and sign off their prototypes |
 | [[https://github.com/OreStudio/OreStudio/pull/4712][#4712]] | [agile] Scope the DQ screens as journeys and prototypes, not a port |
 | [[https://github.com/OreStudio/OreStudio/pull/4711][#4711]] | [agile] Record the Qt source and screens for the DQ port |
@@ -177,5 +178,3 @@ exist, which is why the journeys state them and the screens do not promise them.
 Evidence: the gate passed 9 of 9 on the changed paths; the Qt tables are the
 script's own output; each prototype was opened at each of its states in a headless
 browser and read back. Merged in PR #5030.
-
-* Result

@@ -1015,9 +1015,22 @@ def parsed_field(kind, field, ptype, raw, codes):
     return PARSERS[ptype](kind, field, raw)
 
 
+def platform_load_rules(raw, codes):
+    """business_day_load_rules with the calendar of each rule in platform codes."""
+    rules = []
+    for rule in raw.split(";"):
+        parts = rule.split("|")
+        if len(parts) > 1:
+            parts[1] = platform_calendar(parts[1], codes)
+        rules.append("|".join(parts))
+    return ";".join(rules)
+
+
 def decoded_field(column, raw, codes):
     if raw is not None and column in DECODED_CALENDARS:
         return platform_calendar(raw, codes)
+    if raw is not None and column == "business_day_load_rules":
+        return platform_load_rules(raw, codes)
     return raw
 
 

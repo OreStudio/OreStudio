@@ -307,6 +307,16 @@ class GenerateDqSeedCalendarTest(unittest.TestCase):
         (_, values, _, _), = per_kind["CDS"]
         self.assertEqual(values["calendar"], "null")
 
+    def test_the_calendar_of_a_power_load_rule_is_staged_as_its_platform_code(self):
+        _, per_kind, _ = self.generate(
+            "IntradayPowerLoad\tLOAD\tPowerLoadProfileData=BusinessDayRules="
+            "LoadProfileBusinessDayRule=BusinessDayLoadFactors=LoadFactor=50"
+            "/Calendar=US/Date=2020-01-01")
+
+        (_, values, _, _), = per_kind["IntradayPowerLoad"]
+        self.assertEqual(values["business_day_load_rules"],
+                         "'2020-01-01|UnitedStates.Settlement||'")
+
     def test_the_committed_seeds_resolve_every_name_to_a_seeded_code(self):
         codes = generate_dq_seed.load_calendar_codes()
 

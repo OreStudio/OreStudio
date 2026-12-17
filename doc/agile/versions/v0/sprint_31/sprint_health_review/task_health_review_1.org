@@ -63,13 +63,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Commits since sprint start | 4,334 | =git log --oneline --since=2026-11-24 9f49af3d12 \| wc -l= | 9f49af3d12 |
-| Non-merge commits | 3,513 | =git log --oneline --no-merges --since=2026-11-24 9f49af3d12 \| wc -l= | 9f49af3d12 |
-| Commits in the planned week | 1,780 | =git log --oneline --since=2026-11-24 --until=2026-12-01 9f49af3d12 \| wc -l= | 9f49af3d12 |
-| PRs merged since sprint start | 633 | =git log --since=2026-11-24 --merges --first-parent 9f49af3d12 --format=%s \| grep -c "Merge pull request"= | 9f49af3d12 |
+| Commits since sprint start | 4,334 | =git log --oneline --since=2026-11-24 9f49af3d12=, counted in lines | 9f49af3d12 |
+| Non-merge commits | 3,513 | =git log --oneline --no-merges --since=2026-11-24 9f49af3d12=, counted in lines | 9f49af3d12 |
+| Commits in the planned week | 1,780 | =git log --oneline --since=2026-11-24 --until=2026-12-01 9f49af3d12=, counted in lines | 9f49af3d12 |
+| PRs merged since sprint start | 633 | =git log --since=2026-11-24 --merges --first-parent 9f49af3d12 --format=%s=, lines starting "Merge pull request" | 9f49af3d12 |
 | PRs merged in the planned week | 288 | the same, with =--until=2026-12-01= | 9f49af3d12 |
 | Stories by state in sprint.org | 44 DONE, 19 BACKLOG, 6 STARTED, 1 BLOCKED, 2 ABANDONED | count of the State column of the Stories tables | 9f49af3d12 |
-| Tasks by state | 492 DONE, 70 BACKLOG, 7 STARTED, 2 BLOCKED, 9 ABANDONED | =grep -l "^\| State *\| <state>" doc/agile/versions/v0/sprint_31/*/task_*.org \| wc -l= | 9f49af3d12 |
+| Tasks by state | 492 DONE, 70 BACKLOG, 7 STARTED, 2 BLOCKED, 9 ABANDONED | files under =doc/agile/versions/v0/sprint_31/*/task_*.org= whose Status table names the state | 9f49af3d12 |
 | Open PRs | 1 (#5683) | =gh pr list --state open= | 2026-12-17 |
 
 * Notes

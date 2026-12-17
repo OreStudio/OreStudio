@@ -78,12 +78,16 @@ TIED = {
     ("xva", "scenarioCorrSimulation"): "simulation.xml",
 }
 
-# The configuration type whose entities fill the document, where one exists.
+# The configuration type whose entities fill the document, where one exists. An
+# analytic parameter is listed only where its document is the bound
+# configuration itself: an AMC pricing engine document is not the Setup's.
 CONFIGURATION_TYPES = {
     ("setup", "conventionsFile"): "conventions",
     ("setup", "curveConfigFile"): "curve_configuration",
     ("setup", "marketConfigFile"): "todays_market",
     ("setup", "pricingEnginesFile"): "pricing_engines",
+    ("sensitivity", "sensitivityConfigFile"): "sensitivity",
+    ("sensitivity", "marketConfigFile"): "simulation",
 }
 
 # Files that the engine writes, though the parameter name does not say Output.

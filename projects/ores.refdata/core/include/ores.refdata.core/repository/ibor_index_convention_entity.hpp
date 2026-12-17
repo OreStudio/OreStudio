@@ -53,7 +53,6 @@ struct ibor_index_convention_entity {
     std::string id;
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
     int version = 0;
-    std::string fixing_calendar;
     std::string day_count_fraction;
     int settlement_days = 0;
     std::string business_day_convention;
@@ -75,7 +74,6 @@ struct ibor_index_convention_entity {
         return query_builder::columns<e>() | query_builder::key("id", &e::id) |
                query_builder::bind("tenant_id", &e::tenant_id) |
                query_builder::bind("version", &e::version) |
-               query_builder::bind("fixing_calendar", &e::fixing_calendar) |
                query_builder::bind("day_count_fraction", &e::day_count_fraction) |
                query_builder::bind("settlement_days", &e::settlement_days) |
                query_builder::bind("business_day_convention", &e::business_day_convention) |

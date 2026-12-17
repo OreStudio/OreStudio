@@ -130,7 +130,7 @@ term_legs(const leg_context& context, const marketdata::conventions::index_defin
         [&](const auto& definition) {
             return std::pair{leg_conventions{*float_period,
                                              definition.day_count_fraction,
-                                             definition.fixing_calendar,
+                                             context.conventions.fixing_calendar_of(index),
                                              adjustment_of(definition)},
                              definition.settlement_days};
         },
@@ -138,7 +138,7 @@ term_legs(const leg_context& context, const marketdata::conventions::index_defin
     leg_conventions fixed{
         *fixed_period,
         context.fixed_day_count.value_or(swap->fixed_day_count_fraction),
-        swap->fixed_calendar.value_or(floating.calendar),
+        context.conventions.fixed_calendar_of(*swap).value_or(floating.calendar),
         context.fixed_adjustment.value_or(swap->fixed_convention.value_or(floating.adjustment))};
     return swap_legs{floating, std::move(fixed), fixing_days, std::nullopt, swap->id};
 }

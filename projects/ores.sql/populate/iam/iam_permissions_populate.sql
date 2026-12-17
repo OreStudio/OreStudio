@@ -846,6 +846,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:read',              'View ibor index conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:write',             'Create and modify ibor index conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_conventions:delete',            'Delete ibor index conventions');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:read', 'View the fixing calendar members of an IBOR index convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:write', 'Create and modify the fixing calendar members of an IBOR index convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ibor_index_convention_fixing_calendars:delete', 'Delete the fixing calendar members of an IBOR index convention');
 
     -- Ir curve bootstrap configs permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::ir_curve_bootstrap_configs:read',          'View ir curve bootstrap configs');
@@ -937,6 +940,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:read',                    'View swap conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:write',                   'Create and modify swap conventions');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_conventions:delete',                  'Delete swap conventions');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:read', 'View the fixed calendar members of a swap convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:write', 'Create and modify the fixed calendar members of a swap convention');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_convention_fixed_calendars:delete', 'Delete the fixed calendar members of a swap convention');
 
     -- Swap index conventions permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::swap_index_conventions:read',              'View swap index conventions');
@@ -966,8 +972,11 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_spread_legs:write', 'Create and modify cross-currency basis spread legs');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_spread_legs:delete', 'Delete cross-currency basis spread legs');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_swap_terms:read', 'View cross-currency basis swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_calendars:read', 'View the settlement calendar members of a cross-currency basis convention');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_swap_terms:write', 'Create and modify cross-currency basis swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_calendars:write', 'Create and modify the settlement calendar members of a cross-currency basis convention');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_swap_terms:delete', 'Delete cross-currency basis swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_basis_calendars:delete', 'Delete the settlement calendar members of a cross-currency basis convention');
 
     -- Two-tenor basis swap conventions permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::tenor_basis_two_swap_conventions:read',     'View two-tenor basis swap conventions');
@@ -1005,8 +1014,11 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_float_legs:write', 'Create and modify cross-currency fix-float float legs');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_float_legs:delete', 'Delete cross-currency fix-float float legs');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_swap_terms:read', 'View cross-currency fix-float swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_calendars:read', 'View the settlement calendar members of a cross-currency fix-float convention');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_swap_terms:write', 'Create and modify cross-currency fix-float swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_calendars:write', 'Create and modify the settlement calendar members of a cross-currency fix-float convention');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_swap_terms:delete', 'Delete cross-currency fix-float swap terms');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cross_currency_fix_float_calendars:delete', 'Delete the settlement calendar members of a cross-currency fix-float convention');
 
     -- CMS spread option conventions permissions
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'refdata::cms_spread_option_conventions:read',        'View CMS spread option conventions');

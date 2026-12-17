@@ -67,6 +67,7 @@ import compare_quantext_calendars
 DEFAULT_ORE = os.environ.get("ORES_ORE_ENGINE", "/home/marco/Vault/Development/ORE/Engine")
 PARSER = "OREData/ored/utilities/calendarparser.cpp"
 QUANTLIB_CALENDARS = "QuantLib/ql/time/calendars"
+QUANTEXT_CALENDARS = "QuantExt/qle/calendars"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SQL_ROOT = os.path.dirname(HERE)
 CALENDAR_SEED = os.path.join(SQL_ROOT, "populate", "refdata", "refdata_calendars_seed_populate.sql")
@@ -229,7 +230,21 @@ def main():
     for (cls, market), name in display_name.items():
         code = resolver.code_of(cls, market)
         if code:
-            self_named.setdefault(name, (code, f"{cls}.hpp"))
+            self_named.setdefault(name, (code, f"{cls}.hpp", QUANTLIB_CALENDARS))
+
+    # A QuantExt calendar gives itself a name too, and the parser adds it. The
+    # name stands for what the parser's own names of that class resolve to, so
+    # a QuantExt class whose holidays differ from the platform's gains nothing.
+    resolved_classes = {}
+    for construction, _ in held.values():
+        found = CONSTRUCTION.fullmatch(construction.strip())
+        expression, _, reason = resolver.resolve(construction)
+        if found and expression and not reason:
+            resolved_classes.setdefault(found.group(2), expression)
+    _, quantext_names = read_quantlib(os.path.join(args.ore, QUANTEXT_CALENDARS))
+    for (cls, _), name in quantext_names.items():
+        if cls in resolved_classes:
+            self_named.setdefault(name, (resolved_classes[cls], f"{cls}.hpp", QUANTEXT_CALENDARS))
 
     entries = []
     for name in names:
@@ -244,8 +259,8 @@ def main():
             if reason:
                 entry["reason"] = reason
         elif name in self_named:
-            code, header = self_named[name]
-            entry.update({"expression": code, "source": f"{QUANTLIB_CALENDARS}/{header.lower()}"})
+            code, header, directory = self_named[name]
+            entry.update({"expression": code, "source": f"{directory}/{header.lower()}"})
         else:
             entry["reason"] = "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
         entries.append(entry)

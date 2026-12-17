@@ -333,6 +333,7 @@ std::optional<domain::cds_convention> cds_convention_repository::read_at_version
     return entities.front();
 }
 
+
 cds_convention_repository::remove_status cds_convention_repository::remove(
     const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
     ORES_LOG_SEV(lg(), debug) << "Removing CDS convention. " << "id: " << id;

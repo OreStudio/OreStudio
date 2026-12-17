@@ -368,6 +368,7 @@ swap_leg_indexing_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 std::vector<domain::swap_leg_indexing> swap_leg_indexing_repository::read_latest_by_trade_id(
     const context& ctx,
     const std::string& trade_id,

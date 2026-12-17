@@ -82,6 +82,12 @@ std::string text_of(const record_reader& v, std::string_view name);
 
 std::optional<std::string> opt_text(const record_reader& v, std::string_view name);
 
+/// The platform calendar expression for the calendar ORE states in @p name;
+/// throws calendar_refused when a member stands for no platform calendar.
+std::string calendar_of(const record_reader& v, std::string_view name);
+
+std::optional<std::string> opt_calendar(const record_reader& v, std::string_view name);
+
 int integer_of(const record_reader& v, std::string_view name);
 
 std::optional<int> opt_integer(const record_reader& v, std::string_view name);

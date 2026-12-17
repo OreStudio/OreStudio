@@ -62,9 +62,11 @@
 #include "ores.shell/app/commands/refdata/crm_driver_pair_commands.hpp"
 #include "ores.shell/app/commands/refdata/crm_enabled_derived_pair_commands.hpp"
 #include "ores.shell/app/commands/refdata/crm_topology_config_commands.hpp"
+#include "ores.shell/app/commands/refdata/cross_currency_basis_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_flat_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_spread_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_swap_terms_commands.hpp"
+#include "ores.shell/app/commands/refdata/cross_currency_fix_float_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_fixed_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_float_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_swap_terms_commands.hpp"
@@ -148,6 +150,7 @@
 #include "ores.shell/app/commands/refdata/fx_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_volatility_smile_commands.hpp"
 #include "ores.shell/app/commands/refdata/ibor_index_convention_commands.hpp"
+#include "ores.shell/app/commands/refdata/ibor_index_convention_fixing_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_cap_floor_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_cap_floor_volatility_strikes_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_curve_config_commands.hpp"
@@ -204,6 +207,7 @@
 #include "ores.shell/app/commands/refdata/sub_periods_coupon_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/supervisory_body_commands.hpp"
 #include "ores.shell/app/commands/refdata/swap_convention_commands.hpp"
+#include "ores.shell/app/commands/refdata/swap_convention_fixed_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/swap_index_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/swaption_proxy_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/swaption_volatility_config_commands.hpp"
@@ -315,9 +319,11 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     cross_currency_basis_flat_leg_commands::register_commands(root_menu, session);
     cross_currency_basis_spread_leg_commands::register_commands(root_menu, session);
     cross_currency_basis_swap_terms_commands::register_commands(root_menu, session);
+    cross_currency_basis_calendar_commands::register_commands(root_menu, session);
     cross_currency_fix_float_fixed_leg_commands::register_commands(root_menu, session);
     cross_currency_fix_float_float_leg_commands::register_commands(root_menu, session);
     cross_currency_fix_float_swap_terms_commands::register_commands(root_menu, session);
+    cross_currency_fix_float_calendar_commands::register_commands(root_menu, session);
     csa_commands::register_commands(root_menu, session);
     csa_eligible_currency_commands::register_commands(root_menu, session);
     currency_calendar_commands::register_commands(root_menu, session);
@@ -380,6 +386,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     fx_option_convention_commands::register_commands(root_menu, session);
     fx_volatility_config_commands::register_commands(root_menu, session);
     ibor_index_convention_commands::register_commands(root_menu, session);
+    ibor_index_convention_fixing_calendar_commands::register_commands(root_menu, session);
     inflation_cap_floor_volatility_config_commands::register_commands(root_menu, session);
     inflation_curve_config_commands::register_commands(root_menu, session);
     inflation_seasonality_commands::register_commands(root_menu, session);
@@ -438,6 +445,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     sub_periods_coupon_type_commands::register_commands(root_menu, session);
     supervisory_body_commands::register_commands(root_menu, session);
     swap_convention_commands::register_commands(root_menu, session);
+    swap_convention_fixed_calendar_commands::register_commands(root_menu, session);
     swap_index_convention_commands::register_commands(root_menu, session);
     swaption_volatility_config_commands::register_commands(root_menu, session);
     tenor_anchor_commands::register_commands(root_menu, session);

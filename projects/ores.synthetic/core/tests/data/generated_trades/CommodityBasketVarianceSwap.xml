@@ -23,7 +23,7 @@
           <StartDate>2025-08-02</StartDate>
           <EndDate>2030-08-02</EndDate>
           <Tenor>1M</Tenor>
-          <Calendar>US-NYSE</Calendar>
+          <Calendar>XNYS</Calendar>
           <Convention>F</Convention>
           <Rule>Forward</Rule>
         </Rules>
@@ -56,7 +56,7 @@
           <StartDate>2025-08-02</StartDate>
           <EndDate>2034-08-02</EndDate>
           <Tenor>1M</Tenor>
-          <Calendar>US-NYSE</Calendar>
+          <Calendar>XNYS</Calendar>
           <Convention>F</Convention>
           <Rule>Forward</Rule>
         </Rules>

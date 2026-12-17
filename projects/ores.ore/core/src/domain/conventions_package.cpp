@@ -18,7 +18,9 @@
  *
  */
 #include "ores.ore.core/domain/conventions_package.hpp"
+#include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
+#include "ores.logging/logger.hpp"
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
 #include <algorithm>
@@ -31,7 +33,30 @@
 
 namespace ores::ore::domain {
 
+namespace {
+
+auto& conventions_package_lg() {
+    static auto instance = ores::logging::make_logger("ores.ore.domain.conventions_package");
+    return instance;
+}
+
+}
+
 namespace conventions_family {
+
+void refuse_convention(std::string_view family,
+                       const xml::record_reader& row,
+                       const calendar_refused& refusal) {
+    ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)
+        << "Left the " << family << " convention " << row.text("Id").value_or("(no id)")
+        << " out of the conventions import: " << refusal.what();
+}
+
+void refuse_export(std::string_view family, std::string_view id, const calendar_refused& refusal) {
+    ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)
+        << "Left the " << family << " convention " << id
+        << " out of the conventions export: " << refusal.what();
+}
 
 /// Every family that is a document element of its own.
 constexpr family_codec family_codecs[] = {
@@ -45,12 +70,10 @@ constexpr family_codec family_codecs[] = {
     {"fra", &pack_fra, &join_fra},
     {"future", &pack_future, &join_future},
     {"fx_option", &pack_fx_option, &join_fx_option},
-    {"ibor_index", &pack_ibor_index, &join_ibor_index},
     {"inflation_swap", &pack_inflation_swap, &join_inflation_swap},
     {"intraday_power_load", &pack_intraday_power_load, &join_intraday_power_load},
     {"ois", &pack_ois, &join_ois},
     {"overnight_index", &pack_overnight_index, &join_overnight_index},
-    {"swap", &pack_swap, &join_swap},
     {"swap_index", &pack_swap_index, &join_swap_index},
     {"tenor_basis_two_swap", &pack_tenor_basis_two_swap, &join_tenor_basis_two_swap},
     {"zero", &pack_zero, &join_zero},
@@ -143,6 +166,21 @@ conventions join_conventions(const conventions_package& p, const calendar_names&
             throw std::runtime_error(std::format(
                 "Conventions payload names family \"{}\", which no ORE document element carries.",
                 row.family));
+        // A row is written into a scratch document first, so a calendar ORE
+        // reads no name for refuses this convention without leaving half of
+        // it in the document.
+        try {
+            conventions trial;
+            auto trial_root = xml::record_writer(
+                                  *xml::generated::conventions::conventions_document().root, &trial)
+                                  .with_calendars(calendars);
+            codec->join(row, trial_root);
+        } catch (const calendar_refused& e) {
+            ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)
+                << "Left a " << row.family
+                << " convention out of the conventions export: " << e.what();
+            continue;
+        }
         codec->join(row, root);
     }
 

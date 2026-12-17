@@ -26,6 +26,7 @@
 #include "ores.ore.core/planner/ore_import_planner.hpp"
 #include "ores.ore.core/scanner/ore_directory_scanner.hpp"
 #include "ores.ore.service/messaging/nats_call.hpp"
+#include "ores.ore.service/messaging/run_configuration_operations.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_identifier_protocol.hpp"
@@ -1166,8 +1167,10 @@ void ore_import_execute_handler::execute(ores::nats::delivery delivery) {
 
     ores::ore::planner::ore_import_plan plan;
     try {
-        ores::ore::planner::ore_import_planner planner(
-            std::move(scan), std::move(existing_iso_codes), std::move(choices));
+        ores::ore::planner::ore_import_planner planner(std::move(scan),
+                                                       std::move(existing_iso_codes),
+                                                       std::move(choices),
+                                                       calendar_names_of(delegated_nats));
         plan = planner.plan();
     } catch (const std::exception& e) {
         const auto failure = std::format("Import plan failed: {}", e.what());

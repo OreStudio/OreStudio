@@ -99,9 +99,11 @@
 #include "ores.refdata.service/messaging/crm_driver_pair_event_registrar.hpp"
 #include "ores.refdata.service/messaging/crm_enabled_derived_pair_event_registrar.hpp"
 #include "ores.refdata.service/messaging/crm_topology_config_event_registrar.hpp"
+#include "ores.refdata.service/messaging/cross_currency_basis_calendar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_basis_flat_leg_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_basis_spread_leg_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_basis_swap_terms_event_registrar.hpp"
+#include "ores.refdata.service/messaging/cross_currency_fix_float_calendar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_fix_float_fixed_leg_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_fix_float_float_leg_event_registrar.hpp"
 #include "ores.refdata.service/messaging/cross_currency_fix_float_swap_terms_event_registrar.hpp"
@@ -184,6 +186,7 @@
 #include "ores.refdata.service/messaging/fx_volatility_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_volatility_smile_event_registrar.hpp"
 #include "ores.refdata.service/messaging/ibor_index_convention_event_registrar.hpp"
+#include "ores.refdata.service/messaging/ibor_index_convention_fixing_calendar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/inflation_cap_floor_volatility_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/inflation_cap_floor_volatility_strikes_event_registrar.hpp"
 #include "ores.refdata.service/messaging/inflation_curve_config_event_registrar.hpp"
@@ -231,6 +234,7 @@
 #include "ores.refdata.service/messaging/source_kind_event_registrar.hpp"
 #include "ores.refdata.service/messaging/sub_periods_coupon_type_event_registrar.hpp"
 #include "ores.refdata.service/messaging/swap_convention_event_registrar.hpp"
+#include "ores.refdata.service/messaging/swap_convention_fixed_calendar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/swap_index_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/swaption_proxy_config_event_registrar.hpp"
 #include "ores.refdata.service/messaging/swaption_volatility_config_event_registrar.hpp"
@@ -412,11 +416,15 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     subs.push_back(
         register_cross_currency_basis_swap_terms_event_mapping(event_source, event_bus, nats));
     subs.push_back(
+        register_cross_currency_basis_calendar_event_mapping(event_source, event_bus, nats));
+    subs.push_back(
         register_cross_currency_fix_float_fixed_leg_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_cross_currency_fix_float_float_leg_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_cross_currency_fix_float_swap_terms_event_mapping(event_source, event_bus, nats));
+    subs.push_back(
+        register_cross_currency_fix_float_calendar_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_csa_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_csa_eligible_currency_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_currency_group_event_mapping(event_source, event_bus, nats));
@@ -495,6 +503,8 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     subs.push_back(register_fx_volatility_config_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_fx_volatility_smile_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_ibor_index_convention_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_ibor_index_convention_fixing_calendar_event_mapping(
+        event_source, event_bus, nats));
     subs.push_back(register_inflation_cap_floor_volatility_config_event_mapping(
         event_source, event_bus, nats));
     subs.push_back(register_inflation_cap_floor_volatility_strikes_event_mapping(
@@ -535,6 +545,8 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     subs.push_back(register_sandbox_member_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_sub_periods_coupon_type_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_swap_convention_event_mapping(event_source, event_bus, nats));
+    subs.push_back(
+        register_swap_convention_fixed_calendar_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_swap_index_convention_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_swaption_volatility_config_event_mapping(event_source, event_bus, nats));

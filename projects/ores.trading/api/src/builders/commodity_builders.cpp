@@ -76,7 +76,7 @@ domain::swap_leg
 commodity_paying_leg(int leg_number, bool payer, std::string type, std::string currency) {
     auto row = rows::swap_leg(leg_number, payer, std::move(type), std::move(currency));
     row.payment_lag = "5";
-    row.payment_calendar = "US-NYSE";
+    row.payment_calendar = "UnitedStates.NYSE";
     row.business_day_convention_code = "Following";
     return row;
 }
@@ -225,7 +225,7 @@ domain::instrument_schedule commodity_scripted_schedule(std::string role, ymd st
     row.start_date = start;
     row.end_date = end;
     row.tenor = "1M";
-    row.calendar = "US-NYSE";
+    row.calendar = "UnitedStates.NYSE";
     row.convention = "F";
     row.rule = "Forward";
     return row;
@@ -989,11 +989,12 @@ commodity_result commodity_worst_of_basket_swap_builder::build() const {
             "funding_index", definition.error().reference + ": " + definition.error().reason});
     // The funding leg accrues and rolls as its index's convention defines.
     const auto [day_count, calendar, adjustment] = std::visit(
-        [](const auto& index) {
+        [&](const auto& index) {
             std::string rolls = "MF";
             if constexpr (requires { index.business_day_convention; })
                 rolls = index.business_day_convention;
-            return std::tuple{index.day_count_fraction, index.fixing_calendar, rolls};
+            return std::tuple{
+                index.day_count_fraction, conventions_.fixing_calendar_of(*definition), rolls};
         },
         *definition);
     // The leg states the day count in the trade's vocabulary, not the convention's.

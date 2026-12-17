@@ -104,6 +104,28 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate balance_of_the_month_pricing_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.balance_of_the_month_pricing_calendar is not null then
+        if not ores_refdata_calendar_code_exists_fn(NEW.balance_of_the_month_pricing_calendar) then
+            raise exception 'Invalid balance_of_the_month_pricing_calendar: %. It is not a platform calendar code.', NEW.balance_of_the_month_pricing_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate expiry_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.expiry_calendar is not null then
+        if not ores_refdata_calendar_code_exists_fn(NEW.expiry_calendar) then
+            raise exception 'Invalid expiry_calendar: %. It is not a platform calendar code.', NEW.expiry_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate calendar (soft FK to ores_refdata_calendars_tbl)
+    if not ores_refdata_calendar_code_exists_fn(NEW.calendar) then
+        raise exception 'Invalid calendar: %. It is not a platform calendar code.', NEW.calendar
+            using errcode = '23503';
+    end if;
+
     -- Validate convention_id (soft FK to ores_refdata_conventions_tbl)
     if not exists (
         select 1 from ores_refdata_conventions_tbl

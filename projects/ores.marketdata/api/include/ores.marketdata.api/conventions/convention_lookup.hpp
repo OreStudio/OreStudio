@@ -23,10 +23,13 @@
 #include "ores.marketdata.api/export.hpp"
 #include "ores.refdata.api/domain/cds_convention.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/inflation_swap_convention.hpp"
 #include "ores.refdata.api/domain/ois_convention.hpp"
 #include "ores.refdata.api/domain/overnight_index_convention.hpp"
 #include "ores.refdata.api/domain/swap_convention.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
+#include <algorithm>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -51,7 +54,44 @@ struct convention_set final {
     std::vector<refdata::domain::ois_convention> ois_swaps;
     std::vector<refdata::domain::cds_convention> cds;
     std::vector<refdata::domain::inflation_swap_convention> inflation_swaps;
+    /// The member calendars of each Ibor index convention's fixing calendar.
+    std::vector<refdata::domain::ibor_index_convention_fixing_calendar> ibor_fixing_calendars;
+    /// The member calendars of each swap convention's fixed calendar.
+    std::vector<refdata::domain::swap_convention_fixed_calendar> swap_fixed_calendars;
 };
+
+/**
+ * @brief The calendar @p members state for @p convention, as a platform
+ * calendar expression.
+ *
+ * A member belongs to the convention of the same tenant, party and id. The
+ * codes are joined by commas in code order, so two readings of one set of
+ * rows give one expression. Empty when no member belongs to the convention.
+ */
+template <typename Convention, typename Member>
+[[nodiscard]] std::string member_calendar(const Convention& convention,
+                                          const std::vector<Member>& members) {
+    std::vector<std::string> codes;
+    for (const auto& m : members) {
+        if (m.convention_id != convention.id || m.tenant_id != convention.tenant_id)
+            continue;
+        if constexpr (requires {
+                          m.party_id;
+                          convention.party_id;
+                      })
+            if (m.party_id != convention.party_id)
+                continue;
+        codes.push_back(m.calendar_code);
+    }
+    std::ranges::sort(codes);
+    std::string joined;
+    for (const auto& code : codes) {
+        if (!joined.empty())
+            joined += ',';
+        joined += code;
+    }
+    return joined;
+}
 
 /// Why the lookup could not answer, kept apart because each is a different
 /// fault: the data is missing, or the question is not this lookup's.
@@ -90,6 +130,9 @@ struct answerable final {
     struct stated final {
         datum::market_reference reference;
         Convention convention;
+        /// The calendar the convention's member rows state, as a platform
+        /// calendar expression; empty for a convention that holds none.
+        std::string calendar;
     };
 
     struct refused final {
@@ -198,7 +241,25 @@ public:
     [[nodiscard]] std::expected<refdata::domain::inflation_swap_convention, lookup_error>
     inflation_swap_convention_of(const datum::market_reference& index) const;
 
+    /**
+     * @brief The calendar an index fixes on, as a platform calendar expression.
+     *
+     * An overnight index states it in a column; an Ibor index holds one row
+     * per member calendar, which this joins by commas in code order. Empty
+     * when an Ibor index holds no member.
+     */
+    [[nodiscard]] std::string fixing_calendar_of(const index_definition& definition) const;
+
+    /**
+     * @brief The calendar a swap's fixed leg rolls on, as a platform calendar
+     * expression, when the convention states one.
+     */
+    [[nodiscard]] std::optional<std::string>
+    fixed_calendar_of(const refdata::domain::swap_convention& swap) const;
+
 private:
+    std::vector<refdata::domain::ibor_index_convention_fixing_calendar> ibor_fixing_calendars_;
+    std::vector<refdata::domain::swap_convention_fixed_calendar> swap_fixed_calendars_;
     detail::answerable<refdata::domain::ibor_index_convention> ibor_indices_;
     detail::answerable<refdata::domain::overnight_index_convention> overnight_indices_;
     detail::answerable<refdata::domain::swap_convention> swaps_;

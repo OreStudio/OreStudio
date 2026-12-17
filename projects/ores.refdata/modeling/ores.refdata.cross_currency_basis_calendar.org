@@ -1,0 +1,179 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 83FA6E0C-B029-418E-A680-3BB6983C2F37
+:ores.cpp.shell-command.enabled: true
+:ores.sql.schema.domain_entity_artefact_create.enabled: true
+:ores.cpp.convention-family.enabled: true
+:END:
+#+title: ores.refdata.cross_currency_basis_calendar
+#+description: Codegen entity model for the refdata =ores.refdata.cross_currency_basis_calendar= part: one member of the calendar a cross currency basis convention names in its SettlementCalendar.
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+entity_singular: cross_currency_basis_calendar
+#+entity_plural: cross_currency_basis_calendars
+#+entity_title: Cross Currency Basis Settlement Calendar
+#+convention_family: cross_currency_basis_calendar
+#+convention_write: by_id
+#+brief: One member calendar of a cross currency basis convention's SettlementCalendar.
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+One platform calendar of the calendar a cross currency basis convention states in
+ORE's =<SettlementCalendar>=. ORE writes a calendar there as one name or as
+several joined, and a joint calendar's business days are those of every member.
+The platform holds each member as a row of its own, so each is checked against
+=ores_refdata_calendars_tbl=, as the fixed calendar of a swap convention is
+held. A convention with one calendar has one row, and a convention that states
+no settlement calendar has none.
+
+The settlement calendar is the only calendar the convention states, so the
+entity takes the convention's name and not the element's, which keeps the
+names of its tables within the length PostgreSQL allows.
+
+The rows belong to the convention's central row, as the swap terms do, so the
+part names the convention by its id rather than by its ORE name.
+
+* Flags
+:PROPERTIES:
+:schema:           public
+:product:          ores
+:component:        refdata
+:has_tenant_id:    true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:primary_key: true
+:nullable:    false
+:END:
+
+The surrogate key of this member row.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** convention_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:nullable:    false
+:END:
+
+The central convention row this member belongs to. A joint calendar has one
+row for each member, so a convention may have several.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:nullable:    false
+:sql_key:     true
+:END:
+
+The party that owns the convention this member belongs to. Carried so row
+level security can isolate the member without a join.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** calendar_code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:END:
+
+The platform code of the member calendar, such as =TARGET= or
+=UnitedKingdom.Settlement=.
+
+#+begin_src cpp :name generator
+std::string("TARGET")
+#+end_src
+
+* Artefact columns
+:PROPERTIES:
+:key: convention_name
+:END:
+
+The member stages the convention it belongs to by name and kind, never by
+=convention_id=: the central row's uuid is made when the publish inserts it.
+
+** convention_name
+:PROPERTIES:
+:type: text
+:END:
+
+** kind_code
+:PROPERTIES:
+:type: text
+:END:
+
+** calendar_code
+:PROPERTIES:
+:type:     text
+:nullable: false
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_cross_currency_basis_calendars_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation: true
+:END:
+
+* Foreign keys
+
+** calendar_code
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        false
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid calendar_code: %. It is not a platform calendar code.
+:END:
+
+** convention_id
+:PROPERTIES:
+:table:                ores_refdata_conventions_tbl
+:parent_entity:        convention
+:reuse_existing:       true
+:error_message:        Invalid convention_id: %. No active convention found with this id.
+:list_by:              true
+:list_by_uuid:         true
+:bump_parent_version:  true
+:list_by_as_of:        true
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: cross_currency_basis_calendar
+:entity_plural_short:   cross_currency_basis_calendars
+:entity_singular_words: cross currency basis calendar
+:entity_plural_words:   cross currency basis calendars
+:END:
+
+* See also
+
+- [[id:9477A085-0822-485F-BDF7-3C8F4A306E93][ores.refdata.convention]] — the central row this member hangs off.
+- [[id:88382103-22A1-4B77-A76E-AF20076F6E1C][ores.refdata.cross_currency_basis_convention]] — the family this member belongs to.
+- [[id:B0E60C24-10E8-4B10-91C7-20F2CC94A550][ores.refdata.cross_currency_basis_swap_terms]] — the terms this calendar was split from.

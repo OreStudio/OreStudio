@@ -353,6 +353,7 @@ tenor_basis_two_swap_convention_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 tenor_basis_two_swap_convention_repository::remove_status
 tenor_basis_two_swap_convention_repository::remove(const context& ctx,
                                                    const std::string& id,

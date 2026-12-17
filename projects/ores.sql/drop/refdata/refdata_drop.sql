@@ -208,6 +208,7 @@
 \ir ./refdata_curve_configuration_parts_validate_fn_drop.sql
 \ir ./refdata_conventions_validate_fn_drop.sql
 \ir ./refdata_calendar_names_validate_fn_drop.sql
+\ir ./refdata_calendar_code_exists_fn_drop.sql
 \ir ./refdata_calendar_names_notify_trigger_drop.sql
 \ir ./refdata_calendar_names_drop.sql
 \ir ./refdata_day_counters_notify_trigger_drop.sql
@@ -222,6 +223,8 @@
 \ir ./refdata_cds_conventions_drop.sql
 \ir ./refdata_overnight_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_overnight_index_conventions_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_notify_trigger_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_drop.sql
 \ir ./refdata_ibor_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_ibor_index_conventions_drop.sql
 \ir ./refdata_zero_inflation_index_conventions_notify_trigger_drop.sql
@@ -234,6 +237,8 @@
 \ir ./refdata_cross_currency_fix_float_fixed_legs_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_drop.sql
 \ir ./refdata_cms_spread_option_conventions_notify_trigger_drop.sql
@@ -258,6 +263,8 @@
 \ir ./refdata_fra_conventions_drop.sql
 \ir ./refdata_ois_conventions_notify_trigger_drop.sql
 \ir ./refdata_ois_conventions_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_notify_trigger_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_drop.sql
 \ir ./refdata_swap_conventions_notify_trigger_drop.sql
 \ir ./refdata_swap_conventions_drop.sql
 \ir ./refdata_swap_index_conventions_notify_trigger_drop.sql
@@ -272,6 +279,8 @@
 \ir ./refdata_cross_currency_basis_flat_legs_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_drop.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_notify_trigger_drop.sql

@@ -154,6 +154,82 @@ DATE_RULE = {
 }
 
 
+class CalendarRefused(Exception):
+    """A calendar the convention names stands for no platform calendar."""
+
+
+# --- Calendars ---------------------------------------------------------------
+# conventions.tsv keeps ORE's words, being a curation of ORE XML. The store holds
+# platform calendar codes, so each calendar is translated here through the same
+# calendar names data the ORE boundary reads, as calendar_names::to_platform does.
+
+CALENDAR_SEED = Path(__file__).resolve().parents[4] / (
+    "projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql")
+NAME_SEED = Path(__file__).resolve().parents[4] / (
+    "projects/ores.sql/populate/refdata/refdata_calendar_names_populate.sql")
+NULL_CALENDAR = "NullCalendar"
+CALENDAR_JOINS = ("JoinHolidays", "JoinBusinessDays")
+NAME_ROW = re.compile(
+    r"\(ores_utility_system_tenant_id_fn\(\), '((?:[^']|'')+)', (?:null|'(?:[^']|'')*'), "
+    r"(null|'(?:[^']|'')*'), \d+,")
+CALENDAR_CODE_ROW = re.compile(r"^\s*\(v_dataset_id, v_tenant_id, '([^']+)', \d+,", re.M)
+
+# The decoded columns that hold a calendar.
+DECODED_CALENDARS = {"peak_calendar", "averaging_pricing_calendar"}
+
+# A joint calendar column is held as one row per member, in a table of its own.
+# kind -> (xml field, member table stem)
+JOINT_CALENDARS = {
+    "IborIndex": ("FixingCalendar", "ibor_index_convention_fixing_calendars"),
+    "Swap": ("FixedCalendar", "swap_convention_fixed_calendars"),
+}
+
+
+def load_calendar_codes(name_seed=NAME_SEED, calendar_seed=CALENDAR_SEED):
+    """Each name ORE accepts for one platform calendar, with that calendar's code."""
+    codes = set(CALENDAR_CODE_ROW.findall(calendar_seed.read_text(encoding="utf-8")))
+    if not codes:
+        raise GenError(f"found no calendar in {calendar_seed.name}; its layout changed")
+    found = {NULL_CALENDAR: NULL_CALENDAR}
+    for name, expression in NAME_ROW.findall(name_seed.read_text(encoding="utf-8")):
+        if expression == "null":
+            continue
+        expression = expression[1:-1].replace("''", "'")
+        if not expression or "," in expression:
+            continue
+        if expression not in codes and expression != NULL_CALENDAR:
+            raise GenError(f"{name_seed.name} resolves {name!r} to {expression}, "
+                           f"which {calendar_seed.name} does not define")
+        found[name.replace("''", "'")] = expression
+    if len(found) == 1:
+        raise GenError(f"found no calendar name in {name_seed.name}; its layout changed")
+    return found
+
+
+def calendar_members(ore_calendar, codes):
+    """The platform codes of the calendar ORE states, in its order."""
+    text = ore_calendar.strip()
+    if not text:
+        return []
+    for join in CALENDAR_JOINS:
+        rest = text[len(join):].strip() if text.startswith(join) else ""
+        if rest.startswith("(") and rest.endswith(")"):
+            text = rest[1:-1]
+            break
+    members = []
+    for member in (m.strip() for m in text.split(",")):
+        if member not in codes:
+            raise CalendarRefused(
+                f"the ORE calendar {member!r} stands for no calendar the platform defines")
+        members.append(codes[member])
+    return members
+
+
+def platform_calendar(ore_calendar, codes):
+    """The platform calendar expression for the calendar ORE states."""
+    return ",".join(calendar_members(ore_calendar, codes))
+
+
 class GenError(Exception):
     pass
 
@@ -212,7 +288,7 @@ KINDS = {
         ("SpotLag", "spot_lag", "int"),
         ("FixedTenor", "fixed_tenor", "text"),
         ("FixedDayCounter", "fixed_day_count_fraction", "daycounter"),
-        ("FixedCalendar", "fixed_calendar", "text"),
+        ("FixedCalendar", "fixed_calendar", "calendar"),
         ("FixedConvention", "fixed_convention", "bdc"),
         ("FixedPaymentConvention", "fixed_payment_convention", "bdc"),
         ("FixedFrequency", "fixed_frequency", "frequency"),
@@ -239,7 +315,7 @@ KINDS = {
     ]),
     "CDS": ("cds", [
         ("SettlementDays", "settlement_days", "int"),
-        ("Calendar", "calendar", "text"),
+        ("Calendar", "calendar", "calendar"),
         ("Frequency", "frequency", "frequency"),
         ("PaymentConvention", "payment_convention", "bdc"),
         ("Rule", "rule", "daterule"),
@@ -252,14 +328,14 @@ KINDS = {
         ("SpotDays", "spot_days", "text"),
         ("SwapTenor", "swap_tenor", "text"),
         ("FixingDays", "fixing_days", "int"),
-        ("Calendar", "calendar", "text"),
+        ("Calendar", "calendar", "calendar"),
         ("DayCounter", "day_count_fraction", "daycounter"),
         ("RollConvention", "roll_convention", "bdc"),
     ]),
     "CommodityForward": ("commodity_forward", [
         ("SpotDays", "spot_days", "int"),
         ("PointsFactor", "points_factor", "float"),
-        ("AdvanceCalendar", "advance_calendar", "text"),
+        ("AdvanceCalendar", "advance_calendar", "calendar"),
         ("SpotRelative", "spot_relative", "bool"),
         ("DeliveryLocation", "delivery_location", "text"),
         ("BusinessDayConvention", "business_day_convention", "bdc"),
@@ -268,7 +344,7 @@ KINDS = {
     "Deposit": ("deposit", [
         ("IndexBased", "index_based", "bool"),
         ("Index", "index", "text"),
-        ("Calendar", "calendar", "text"),
+        ("Calendar", "calendar", "calendar"),
         ("Convention", "convention", "bdc"),
         ("EOM", "end_of_month", "bool"),
         ("DayCounter", "day_count_fraction", "daycounter"),
@@ -281,7 +357,7 @@ KINDS = {
         ("Index", "index", "text"),
         ("DateGenerationRule", "date_generation_rule", "text"),
         ("OvernightIndexFutureNettingType", "netting_type", "text"),
-        ("Calendar", "calendar", "text"),
+        ("Calendar", "calendar", "calendar"),
         ("OvernightIndexTenor", "overnight_index_tenor", "text"),
     ]),
     "FxOption": ("fx_option", [
@@ -295,21 +371,20 @@ KINDS = {
         ("ButterflyStyle", "butterfly_style", "text"),
     ]),
     "IborIndex": ("ibor_index", [
-        ("FixingCalendar", "fixing_calendar", "text"),
         ("DayCounter", "day_count_fraction", "daycounter"),
         ("SettlementDays", "settlement_days", "int"),
         ("BusinessDayConvention", "business_day_convention", "bdc"),
         ("EndOfMonth", "end_of_month", "bool"),
     ]),
     "InflationSwap": ("inflation_swap", [
-        ("FixCalendar", "fix_calendar", "text"),
+        ("FixCalendar", "fix_calendar", "calendar"),
         ("FixConvention", "fix_convention", "bdc"),
         ("DayCounter", "day_count_fraction", "daycounter"),
         ("Index", "index", "text"),
         ("Interpolated", "interpolated", "bool"),
         ("ObservationLag", "observation_lag", "text"),
         ("AdjustInflationObservationDates", "adjust_inflation_observation_dates", "bool"),
-        ("InflationCalendar", "inflation_calendar", "text"),
+        ("InflationCalendar", "inflation_calendar", "calendar"),
         ("InflationConvention", "inflation_convention", "bdc"),
         ("PublicationRoll", "publication_roll", "text"),
         ("StartDelay", "start_delay", "text"),
@@ -322,23 +397,22 @@ KINDS = {
         ("SpotLag", "spot_lag", "int"),
         ("Index", "index", "text"),
         ("FixedDayCounter", "fixed_day_count_fraction", "daycounter"),
-        ("FixedCalendar", "fixed_calendar", "text"),
+        ("FixedCalendar", "fixed_calendar", "calendar"),
         ("PaymentLag", "payment_lag", "int"),
         ("EOM", "end_of_month", "bool"),
         ("FixedFrequency", "fixed_frequency", "frequency"),
         ("FixedConvention", "fixed_convention", "bdc"),
         ("FixedPaymentConvention", "fixed_payment_convention", "bdc"),
         ("Rule", "rule", "daterule"),
-        ("PaymentCalendar", "payment_calendar", "text"),
+        ("PaymentCalendar", "payment_calendar", "calendar"),
         ("RateCutoff", "rate_cutoff", "int"),
     ]),
     "OvernightIndex": ("overnight_index", [
-        ("FixingCalendar", "fixing_calendar", "text"),
+        ("FixingCalendar", "fixing_calendar", "calendar"),
         ("DayCounter", "day_count_fraction", "daycounter"),
         ("SettlementDays", "settlement_days", "int"),
     ]),
     "Swap": ("swap", [
-        ("FixedCalendar", "fixed_calendar", "text"),
         ("FixedFrequency", "fixed_frequency", "frequency"),
         ("FixedConvention", "fixed_convention", "bdc"),
         ("FixedDayCounter", "fixed_day_count_fraction", "daycounter"),
@@ -348,10 +422,10 @@ KINDS = {
     ]),
     "SwapIndex": ("swap_index", [
         ("Conventions", "conventions", "text"),
-        ("FixingCalendar", "fixing_calendar", "text"),
+        ("FixingCalendar", "fixing_calendar", "calendar"),
     ]),
     "TenorBasisTwoSwap": ("tenor_basis_two_swap", [
-        ("Calendar", "calendar", "text"),
+        ("Calendar", "calendar", "calendar"),
         ("LongFixedFrequency", "long_fixed_frequency", "frequency"),
         ("LongFixedConvention", "long_fixed_convention", "bdc"),
         ("LongFixedDayCounter", "long_fixed_day_count_fraction", "daycounter"),
@@ -367,9 +441,9 @@ KINDS = {
         ("DayCounter", "day_count_fraction", "daycounter"),
         ("Compounding", "compounding", "compounding"),
         ("CompoundingFrequency", "compounding_frequency", "frequency"),
-        ("TenorCalendar", "tenor_calendar", "text"),
+        ("TenorCalendar", "tenor_calendar", "calendar"),
         ("SpotLag", "spot_lag", "int"),
-        ("SpotCalendar", "spot_calendar", "text"),
+        ("SpotCalendar", "spot_calendar", "calendar"),
         ("RollConvention", "roll_convention", "bdc"),
         ("EOM", "end_of_month", "bool"),
     ]),
@@ -444,8 +518,8 @@ COMPOSITE_KINDS = {
                     "ores_dq_commodity_future_contract_terms_artefact_tbl",
                 "mapping": [
                     ("ContractFrequency", "contract_frequency", "frequency"),
-                    ("Calendar", "calendar", "text"),
-                    ("ExpiryCalendar", "expiry_calendar", "text"),
+                    ("Calendar", "calendar", "calendar"),
+                    ("ExpiryCalendar", "expiry_calendar", "calendar"),
                     ("ExpiryMonthLag", "expiry_month_lag", "int"),
                     ("OneContractMonth", "one_contract_month", "text"),
                     ("OffsetDays", "offset_days", "int"),
@@ -459,7 +533,7 @@ COMPOSITE_KINDS = {
                     ("DeliveryLocation", "delivery_location", "text"),
                     ("BalanceOfTheMonth", "balance_of_the_month", "bool"),
                     ("BalanceOfTheMonthPricingCalendar",
-                     "balance_of_the_month_pricing_calendar", "text"),
+                     "balance_of_the_month_pricing_calendar", "calendar"),
                     (None, "prohibited_expiries", "decoded"),
                     (None, "future_continuation_mappings", "decoded"),
                 ],
@@ -530,14 +604,19 @@ COMPOSITE_KINDS = {
     "CrossCurrencyBasis": {
         "kind_code": "CROSS_CURRENCY_BASIS",
         "central_table": "ores_dq_conventions_artefact_tbl",
-        "parts_of": lambda fields: ["swap_terms", "flat_leg", "spread_leg"],
+        "parts_of": lambda fields: ["swap_terms", "settlement_calendar", "flat_leg",
+                                    "spread_leg"],
         "parts": {
+            "settlement_calendar": {
+                "table":
+                    "ores_dq_cross_currency_basis_calendars_artefact_tbl",
+                "members": "SettlementCalendar",
+            },
             "swap_terms": {
                 "table":
                     "ores_dq_cross_currency_basis_swap_terms_artefact_tbl",
                 "mapping": [
                     ("SettlementDays", "settlement_days", "int"),
-                    ("SettlementCalendar", "settlement_calendar", "text"),
                     ("RollConvention", "roll_convention", "bdc"),
                     ("EOM", "eom", "bool"),
                     ("IsResettable", "is_resettable", "bool"),
@@ -580,14 +659,19 @@ COMPOSITE_KINDS = {
     "CrossCurrencyFixFloat": {
         "kind_code": "CROSS_CURRENCY_FIX_FLOAT",
         "central_table": "ores_dq_conventions_artefact_tbl",
-        "parts_of": lambda fields: ["swap_terms", "fixed_leg", "float_leg"],
+        "parts_of": lambda fields: ["swap_terms", "settlement_calendar", "fixed_leg",
+                                    "float_leg"],
         "parts": {
+            "settlement_calendar": {
+                "table":
+                    "ores_dq_cross_currency_fix_float_calendars_artefact_tbl",
+                "members": "SettlementCalendar",
+            },
             "swap_terms": {
                 "table":
                     "ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl",
                 "mapping": [
                     ("SettlementDays", "settlement_days", "int"),
-                    ("SettlementCalendar", "settlement_calendar", "text"),
                     ("SettlementConvention", "settlement_convention", "bdc"),
                     ("EOM", "eom", "bool"),
                     ("IsResettable", "is_resettable", "bool"),
@@ -922,28 +1006,51 @@ def sql_literal(value):
     return "'" + value.replace("'", "''") + "'"
 
 
-def build_rows(rows, kind, spec, index_map):
-    """Return [(id, {column: sql literal})] for one kind."""
+def parsed_field(kind, field, ptype, raw, codes):
+    """A field's value as the store holds it."""
+    if ptype == "text":
+        return raw
+    if ptype == "calendar":
+        return platform_calendar(raw, codes) or None
+    return PARSERS[ptype](kind, field, raw)
+
+
+def decoded_field(column, raw, codes):
+    if raw is not None and column in DECODED_CALENDARS:
+        return platform_calendar(raw, codes)
+    return raw
+
+
+def build_rows(rows, kind, spec, index_map, codes, refused):
+    """Return [(id, {column: sql literal}, stem, members)] for one kind.
+
+    members holds the platform codes of the kind's joint calendar, if it has one.
+    A convention naming a calendar the platform lacks is left out and listed in
+    refused with the reason.
+    """
     stem, mapping = spec
     nested = NESTED.get(kind)
+    joint = JOINT_CALENDARS.get(kind)
     out = []
     for row in rows:
         if row["kind"] != kind:
             continue
         fields = parse_signature(row["signature"])
         values = {"id": sql_literal(row["id"])}
-        for field, column, ptype in mapping:
-            if field not in fields:
-                continue
-            raw = fields[field]
-            if ptype == "text":
-                parsed = raw
-            else:
-                parsed = PARSERS[ptype](kind, field, raw)
-            values[column] = sql_literal(parsed)
-        if nested:
-            for column, raw in nested(fields).items():
-                values[column] = sql_literal(raw)
+        try:
+            for field, column, ptype in mapping:
+                if field not in fields:
+                    continue
+                values[column] = sql_literal(
+                    parsed_field(kind, field, ptype, fields[field], codes))
+            if nested:
+                for column, raw in nested(fields).items():
+                    values[column] = sql_literal(decoded_field(column, raw, codes))
+            members = (calendar_members(fields[joint[0]], codes)
+                       if joint and joint[0] in fields else [])
+        except CalendarRefused as exc:
+            refused.append((kind, row["id"], str(exc)))
+            continue
         name = primary_index_name(kind, row["id"], fields)
         if name is not None:
             if name not in index_map:
@@ -951,11 +1058,11 @@ def build_rows(rows, kind, spec, index_map):
                     f"{kind} {row['id']}: index {name!r} is not in the index "
                     f"map {DEFAULT_MAP.name}; regenerate it from the codec")
             values["oresmd_uri"] = sql_literal(index_map[name])
-        out.append((row["id"], values, stem))
+        out.append((row["id"], values, stem, members))
     return out
 
 
-def build_composite_rows(rows, kind):
+def build_composite_rows(rows, kind, codes, refused):
     """Return the staging blocks an atomised convention kind seeds.
 
     One canonical entry stages a central convention row and one row in each
@@ -985,7 +1092,8 @@ def build_composite_rows(rows, kind):
             "table": part_spec["table"],
             "columns": ["dataset_id", "tenant_id", "convention_name",
                         "kind_code"]
-                       + [c for _, c, _ in part_spec["mapping"]],
+                       + (["calendar_code"] if "members" in part_spec
+                          else [c for _, c, _ in part_spec["mapping"]]),
             "rows": [],
             "guard": "",
             "label": f"{kind} {part.replace('_', ' ')}",
@@ -996,23 +1104,36 @@ def build_composite_rows(rows, kind):
             continue
         fields = parse_signature(row["signature"])
         name = sql_literal(row["id"])
+        decoded = NESTED[kind](fields) if kind in NESTED else {}
+        parts = []
+        try:
+            for part in spec["parts_of"](fields):
+                part_spec = spec["parts"][part]
+                if "members" in part_spec:
+                    # A joint calendar is one row per member calendar.
+                    for code in calendar_members(fields.get(part_spec["members"], ""),
+                                                 codes):
+                        parts.append((part, ["v_dataset_id", "v_tenant_id", name,
+                                             kind_code, sql_literal(code)]))
+                    continue
+                cells = ["v_dataset_id", "v_tenant_id", name, kind_code]
+                for field, column, ptype in part_spec["mapping"]:
+                    if ptype == "decoded":
+                        cells.append(sql_literal(
+                            decoded_field(column, decoded.get(column), codes)))
+                        continue
+                    if field not in fields:
+                        cells.append("null")
+                        continue
+                    cells.append(sql_literal(
+                        parsed_field(kind, field, ptype, fields[field], codes)))
+                parts.append((part, cells))
+        except CalendarRefused as exc:
+            refused.append((kind, row["id"], str(exc)))
+            continue
         blocks["central"]["rows"].append(
             ["v_dataset_id", "v_tenant_id", kind_code, name, "null"])
-
-        decoded = NESTED[kind](fields) if kind in NESTED else {}
-        for part in spec["parts_of"](fields):
-            part_spec = spec["parts"][part]
-            cells = ["v_dataset_id", "v_tenant_id", name, kind_code]
-            for field, column, ptype in part_spec["mapping"]:
-                if ptype == "decoded":
-                    cells.append(sql_literal(decoded.get(column)))
-                    continue
-                if field not in fields:
-                    cells.append("null")
-                    continue
-                raw = fields[field]
-                parsed = raw if ptype == "text" else PARSERS[ptype](kind, field, raw)
-                cells.append(sql_literal(parsed))
+        for part, cells in parts:
             blocks[part]["rows"].append(cells)
     return list(blocks.values())
 
@@ -1043,8 +1164,10 @@ def read_canonical_rows(tsv_path):
         return [r for r in csv.DictReader(fh, delimiter="\t") if r.get("kind")]
 
 
-def generate(tsv_path, index_map_path=DEFAULT_MAP):
+def generate(tsv_path, index_map_path=DEFAULT_MAP, codes=None):
+    """The seeded kinds, their rows, and each convention refused with its reason."""
     rows = read_canonical_rows(tsv_path)
+    codes = load_calendar_codes() if codes is None else codes
     kinds = sorted({r["kind"] for r in rows})
     unknown = [k for k in kinds
                if k not in KINDS and k not in COMPOSITE_KINDS
@@ -1072,12 +1195,13 @@ def generate(tsv_path, index_map_path=DEFAULT_MAP):
     seeded = [k for k in kinds if k in KINDS or k in COMPOSITE_KINDS]
     seeded.sort()
     per_kind = {}
+    refused = []
     for k in seeded:
         if k in COMPOSITE_KINDS:
-            per_kind[k] = build_composite_rows(rows, k)
+            per_kind[k] = build_composite_rows(rows, k, codes, refused)
         else:
-            per_kind[k] = build_rows(rows, k, KINDS[k], index_map)
-    return seeded, per_kind
+            per_kind[k] = build_rows(rows, k, KINDS[k], index_map, codes, refused)
+    return seeded, per_kind, refused
 
 
 def count_rows(per_kind):
@@ -1087,7 +1211,7 @@ def count_rows(per_kind):
         if kind in COMPOSITE_KINDS:
             total += sum(len(block["rows"]) for block in value)
         else:
-            total += len(value)
+            total += len(value) + sum(len(members) for *_, members in value)
     return total
 
 
@@ -1156,7 +1280,7 @@ def _flat_block(kind, rows):
         columns.append("oresmd_uri")
 
     tuples = []
-    for _, values, _ in rows:
+    for _, values, _, _ in rows:
         cells = ["v_dataset_id", "v_tenant_id", values["id"], "1"]
         if party:
             cells.append("v_party_id")
@@ -1169,6 +1293,28 @@ def _flat_block(kind, rows):
         "rows": tuples,
         "guard": "",
         "label": kind,
+    }
+
+
+def _member_block(kind, rows):
+    """The member rows of a kind's joint calendar, one per member calendar."""
+    _, stem = JOINT_CALENDARS[kind]
+    party = KINDS[kind][0] not in WORLD_KINDS
+    tuples = []
+    for convention_id, _, _, members in rows:
+        for code in members:
+            tuples.append(["v_dataset_id", "v_tenant_id",
+                           sql_literal(f"{convention_id}|{code}"), "1"]
+                          + (["v_party_id"] if party else [])
+                          + [sql_literal(convention_id), sql_literal(code)])
+    return {
+        "table": f"ores_dq_{stem}_artefact_tbl",
+        "columns": ["dataset_id", "tenant_id", "id", "version"]
+                   + (["party_id"] if party else [])
+                   + ["convention_id", "calendar_code"],
+        "rows": tuples,
+        "guard": "",
+        "label": f"{kind} calendar members",
     }
 
 
@@ -1198,8 +1344,11 @@ def _emit_block(out, block):
     out.append(";\n    end if;\n")
 
 
-def render(seeded, per_kind, methodology_text):
+def render(seeded, per_kind, methodology_text, refused=()):
     out = [HEADER]
+    if refused:
+        out.append("\n-- Conventions left out, each naming a calendar the platform lacks:\n")
+        out.extend(f"--   {kind} {cid}: {reason}\n" for kind, cid, reason in refused)
     out.append("""
 -- =============================================================================
 -- Methodology and Dataset Registration
@@ -1266,6 +1415,8 @@ begin
                 _emit_block(out, block)
         else:
             _emit_block(out, _flat_block(kind, per_kind[kind]))
+            if kind in JOINT_CALENDARS:
+                _emit_block(out, _member_block(kind, per_kind[kind]))
 
     out.append("end $$;\n")
     return "".join(out)
@@ -1296,15 +1447,18 @@ def main(argv=None):
         return 0
 
     try:
-        seeded, per_kind = generate(args.tsv, args.map)
+        seeded, per_kind, refused = generate(args.tsv, args.map)
     except GenError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
     total = count_rows(per_kind)
     methodology_text = METHODOLOGY_FILE.read_text(encoding="utf-8").strip()
-    Path(args.out).write_text(render(seeded, per_kind, methodology_text), encoding="utf-8")
-    print(f"wrote {args.out}: kinds={len(seeded)} rows={total}")
+    Path(args.out).write_text(render(seeded, per_kind, methodology_text, refused),
+                              encoding="utf-8")
+    for kind, cid, reason in refused:
+        print(f"refused {kind} {cid}: {reason}", file=sys.stderr)
+    print(f"wrote {args.out}: kinds={len(seeded)} rows={total} refused={len(refused)}")
     return 0
 
 

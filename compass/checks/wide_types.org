@@ -512,7 +512,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/deposit_convention_entity.hpp | deposit_convention_entity | 18 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/fx_volatility_smile_entity.hpp | fx_volatility_smile_entity | 18 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/netting_set_entity.hpp | netting_set_entity | 18 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/swap_convention_entity.hpp | swap_convention_entity | 18 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/swap_convention_entity.hpp | swap_convention_entity | 17 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/tenor_basis_swap_long_short_entity.hpp | tenor_basis_swap_long_short_entity | 18 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/cut_kind.hpp | cut_kind | 18 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/report_metric.hpp | report_metric | 18 |
@@ -570,7 +570,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/deposit_convention.hpp | deposit_convention | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/fx_volatility_smile.hpp | fx_volatility_smile | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/netting_set.hpp | netting_set | 17 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/swap_convention.hpp | swap_convention | 17 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/swap_convention.hpp | swap_convention | 16 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/book_protocol.hpp | book_write | 18 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/curve_global_report_protocol.hpp | curve_global_report_write | 17 |
 | projects/ores.refdata/api/include/ores.refdata.api/messaging/swaption_volatility_config_protocol.hpp | swaption_volatility_config_write | 17 |
@@ -661,8 +661,6 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/business_unit_entity.hpp | business_unit_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/calendar_entity.hpp | calendar_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/counterparty_entity.hpp | counterparty_entity | 16 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_basis_swap_terms_entity.hpp | cross_currency_basis_swap_terms_entity | 16 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_fix_float_swap_terms_entity.hpp | cross_currency_fix_float_swap_terms_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/currency_pair_convention_entity.hpp | currency_pair_convention_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_security_config_entity.hpp | curve_security_config_entity | 16 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_segment_curve_entity.hpp | curve_segment_curve_entity | 16 |

@@ -63,10 +63,10 @@ class GenerateDqSeedIndexMapTest(unittest.TestCase):
     def test_a_name_on_the_map_seeds_its_uri(self):
         write(self.map, f"EUR-EURIBOR-6M\t{EURIBOR_URI}\n")
 
-        seeded, per_kind = generate_dq_seed.generate(self.tsv, self.map)
+        seeded, per_kind, _ = generate_dq_seed.generate(self.tsv, self.map)
 
         self.assertEqual(seeded, ["FRA"])
-        (_, values, _), = per_kind["FRA"]
+        (_, values, _, _), = per_kind["FRA"]
         self.assertEqual(values["oresmd_uri"], f"'{EURIBOR_URI}'")
 
     def test_a_name_missing_from_the_map_fails_and_names_it(self):
@@ -86,9 +86,9 @@ class GenerateDqSeedIndexMapTest(unittest.TestCase):
         )
         write(self.map, f"EUR-EURIBOR-6M\t{EURIBOR_URI}\n")
 
-        _, per_kind = generate_dq_seed.generate(self.tsv, self.map)
+        _, per_kind, _ = generate_dq_seed.generate(self.tsv, self.map)
 
-        (_, values, _), = per_kind["IborIndex"]
+        (_, values, _, _), = per_kind["IborIndex"]
         self.assertEqual(values["oresmd_uri"], f"'{EURIBOR_URI}'")
 
     def test_a_map_line_that_is_not_a_pair_is_refused(self):
@@ -140,7 +140,7 @@ class GenerateDqSeedCompositeTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_a_row_stages_a_central_row_and_its_part_row(self):
-        seeded, per_kind = generate_dq_seed.generate(self.tsv, self.map)
+        seeded, per_kind, _ = generate_dq_seed.generate(self.tsv, self.map)
 
         self.assertEqual(seeded, ["TenorBasisSwap"])
         central, pay_receive, long_short = per_kind["TenorBasisSwap"]
@@ -188,7 +188,7 @@ class GenerateDqSeedCompositeTest(unittest.TestCase):
             "ShortIndex=EUR-EURIBOR-3M\t1\tonly-variant\t\n",
         )
 
-        _, per_kind = generate_dq_seed.generate(self.tsv, self.map)
+        _, per_kind, _ = generate_dq_seed.generate(self.tsv, self.map)
 
         _, pay_receive, long_short = per_kind["TenorBasisSwap"]
         self.assertEqual(pay_receive["rows"], [])
@@ -201,7 +201,7 @@ class GenerateDqSeedCompositeTest(unittest.TestCase):
         later to an already-seeded dataset was never written. Each block now
         checks its own table, and a shared table checks the kind too.
         """
-        seeded, per_kind = generate_dq_seed.generate(self.tsv, self.map)
+        seeded, per_kind, _ = generate_dq_seed.generate(self.tsv, self.map)
 
         sql = generate_dq_seed.render(seeded, per_kind, "A methodology.")
 
@@ -249,6 +249,96 @@ class CommittedDayCountsTest(unittest.TestCase):
         self.assertTrue(stated, "the set states no day count")
         self.assertEqual(stated - coded, set())
 
+CODES = {"NullCalendar": "NullCalendar", "TARGET": "TARGET", "US": "UnitedStates.Settlement",
+         "UK": "UnitedKingdom", "India": None}
+CODES = {name: code for name, code in CODES.items() if code}
+
+
+class GenerateDqSeedCalendarTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.tsv = self.root / "conventions-canonical.tsv"
+        self.map = self.root / "oresmd_index_map.tsv"
+        write(self.map, "")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def generate(self, *lines):
+        write(self.tsv, "kind\tid\tsignature\tvariant_count\tdecided_by\taliases\n"
+              + "".join(f"{line}\t1\tonly-variant\t\n" for line in lines))
+        return generate_dq_seed.generate(self.tsv, self.map, codes=CODES)
+
+    def test_an_ore_name_is_staged_as_its_platform_code(self):
+        _, per_kind, refused = self.generate("CDS\tUSD-CDS\tCalendar=US")
+
+        (_, values, _, _), = per_kind["CDS"]
+        self.assertEqual(values["calendar"], "'UnitedStates.Settlement'")
+        self.assertEqual(refused, [])
+
+    def test_a_joint_calendar_is_staged_as_one_member_row_each(self):
+        write(self.map, f"USD-LIBOR-3M\t{EURIBOR_URI}\n")
+        _, per_kind, _ = self.generate(
+            "IborIndex\tUSD-LIBOR-3M\tFixingCalendar=JoinHolidays(US, UK)")
+
+        (_, values, _, members), = per_kind["IborIndex"]
+        self.assertNotIn("fixing_calendar", values)
+        self.assertEqual(members, ["UnitedStates.Settlement", "UnitedKingdom"])
+        block = generate_dq_seed._member_block("IborIndex", per_kind["IborIndex"])
+        self.assertEqual(block["table"],
+                         "ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl")
+        self.assertEqual([cells[2] for cells in block["rows"]],
+                         ["'USD-LIBOR-3M|UnitedStates.Settlement'",
+                          "'USD-LIBOR-3M|UnitedKingdom'"])
+
+    def test_a_calendar_the_platform_lacks_refuses_its_convention_naming_it(self):
+        _, per_kind, refused = self.generate(
+            "CDS\tINR-CDS\tCalendar=India", "CDS\tUSD-CDS\tCalendar=US")
+
+        self.assertEqual([cid for cid, _, _, _ in per_kind["CDS"]], ["USD-CDS"])
+        (kind, cid, reason), = refused
+        self.assertEqual((kind, cid), ("CDS", "INR-CDS"))
+        self.assertIn("'India'", reason)
+
+    def test_an_empty_calendar_is_staged_as_null(self):
+        _, per_kind, _ = self.generate("CDS\tUSD-CDS\tCalendar=")
+
+        (_, values, _, _), = per_kind["CDS"]
+        self.assertEqual(values["calendar"], "null")
+
+    def test_the_committed_seeds_resolve_every_name_to_a_seeded_code(self):
+        codes = generate_dq_seed.load_calendar_codes()
+
+        self.assertEqual(codes["US"], "UnitedStates.Settlement")
+        self.assertEqual(codes["NullCalendar"], "NullCalendar")
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CommittedSeedColumnsTest(unittest.TestCase):
+    """Every column the committed seed stages is one its staging table has."""
+
+    ROOT = Path(__file__).resolve().parents[4]
+    SEED = ROOT / "projects/ores.sql/populate/refdata/refdata_conventions_artefact_populate.sql"
+    CREATE = ROOT / "projects/ores.sql/create/dq"
+
+    def table_columns(self, table):
+        for path in self.CREATE.glob("*.sql"):
+            text = path.read_text(encoding="utf-8")
+            found = re.search(r'create table if not exists "?' + table + r'"?\s*\((.*?)\n\);',
+                              text, re.S)
+            if found:
+                return set(re.findall(r'^\s*,?\s*"(\w+)"', found.group(1), re.M))
+        self.fail(f"No create script defines {table}.")
+
+    def test_every_staged_column_exists(self):
+        inserts = re.findall(r"insert into (ores_dq_\w+_artefact_tbl) \(\s*([^)]*)\)",
+                             self.SEED.read_text(encoding="utf-8"))
+        self.assertTrue(inserts)
+        for table, columns in inserts:
+            with self.subTest(table=table):
+                staged = {c.strip() for c in columns.split(",")}
+                self.assertEqual(set(), staged - self.table_columns(table))

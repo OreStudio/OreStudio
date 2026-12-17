@@ -18,6 +18,7 @@
  *
  */
 #include "ores.synthetic.core/service/trade_population_planner.hpp"
+#include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.marketdata.api/datum/ore_index_codec.hpp"
@@ -450,10 +451,11 @@ struct swap_choices final {
 
 swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
     namespace md = ores::marketdata::datum;
-    const auto legs_of = [](const ores::refdata::domain::swap_convention& c) {
+    const auto legs_of = [&](const ores::refdata::domain::swap_convention& c) {
         return std::format("{}|{}|{}|{}|{}|{}|{}|{}",
                            *c.oresmd_uri,
-                           c.fixed_calendar.value_or(""),
+                           ores::marketdata::conventions::member_calendar(
+                               c, scope.conventions.swap_fixed_calendars),
                            c.fixed_frequency,
                            c.fixed_convention.value_or(""),
                            c.fixed_day_count_fraction,
@@ -2709,7 +2711,7 @@ build_credit_trade(const domain::trade_generation_scope& scope,
             .start = scope.as_of_date,
             .end = add_years(scope.as_of_date, 15),
             .tenor = std::string("3M"),
-            .calendar = std::string("US")};
+            .calendar = std::string("UnitedStates.Settlement")};
         return batch_of(tb::cbo_builder({.tranche_name = std::string("JuniorNote"),
                                          .notional = money(entry.notional),
                                          .structure_id = std::string("Pegasus"),

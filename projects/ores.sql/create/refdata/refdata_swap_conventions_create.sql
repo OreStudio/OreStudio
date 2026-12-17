@@ -26,7 +26,9 @@
  *
  * Defines the fixed-leg schedule and the floating-leg index for a standard
  * interest rate swap. Used by ORE to bootstrap par swap rates off a yield
- * curve. Corresponds to the <Swap> element in ORE conventions.xml.
+ * curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed
+ * calendar, which may join several calendars, is held as one row per member in
+ * [[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]].
  */
 
 create table if not exists "ores_refdata_swap_conventions_tbl" (
@@ -34,7 +36,6 @@ create table if not exists "ores_refdata_swap_conventions_tbl" (
     "tenant_id" uuid not null,
     "version" integer not null,
     "party_id" uuid not null,
-    "fixed_calendar" text null,
     "fixed_frequency" text not null,
     "fixed_convention" text null,
     "fixed_day_count_fraction" text not null,

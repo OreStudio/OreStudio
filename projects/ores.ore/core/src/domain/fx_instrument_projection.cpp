@@ -20,6 +20,7 @@
 #include "ores.ore.core/domain/barrier_block_projection.hpp"
 #include "ores.ore.core/domain/barrier_product_projection.hpp"
 #include "ores.ore.core/domain/basket_option_projection.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/entry_reset_option_projection.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
@@ -278,7 +279,8 @@ auto read_fx_forward(const record_reader& trade,
             r.settlement_date = fx_instrument_projection_to_optional_domain_date(*date);
         if (const auto rules = settlement->child("Rules")) {
             r.settlement_payment_lag = rules->text("PaymentLag");
-            r.settlement_payment_calendar = rules->text("PaymentCalendar");
+            r.settlement_payment_calendar = platform_calendar(
+                rules->calendars(), rules->text("PaymentCalendar"), "PaymentCalendar");
             r.settlement_payment_convention = rules->spelling("PaymentConvention");
         }
     }
@@ -779,7 +781,9 @@ void write_fx_forward(record_writer& trade, const fx_forward_instrument& v) {
         if (v.settlement_payment_lag)
             rules.set_text("PaymentLag", *v.settlement_payment_lag);
         if (v.settlement_payment_calendar)
-            rules.set_text("PaymentCalendar", *v.settlement_payment_calendar);
+            rules.set_text(
+                "PaymentCalendar",
+                ore_calendar(rules.calendars(), *v.settlement_payment_calendar, "PaymentCalendar"));
         if (v.settlement_payment_convention)
             rules.set_spelling(
                 "PaymentConvention", *v.settlement_payment_convention, "business day convention");
@@ -935,7 +939,7 @@ void write_fx_variance_swap(record_writer& trade,
     data.set_decimal("Notional", v.notional);
     // The document states the calendar it accrues under and the row does not,
     // so the mapper's own default is what the export writes.
-    data.set_text("Calendar", "TARGET");
+    data.set_text("Calendar", ore_calendar(data.calendars(), std::string("TARGET"), "Calendar"));
 }
 
 void write_fx_average_forward(record_writer& trade,
@@ -1149,7 +1153,8 @@ constexpr underlying_block::underlying_holder fx_underlying_holders[] = {
 
 /// The single-valued terms each FX product row keeps, by its element.
 constexpr scalar_terms::term<fx_variance_swap_instrument> fx_variance_swap_terms[] = {
-    {"Calendar", &fx_variance_swap_instrument::calendar},
+    {"Calendar",
+     scalar_terms::calendar<fx_variance_swap_instrument>{&fx_variance_swap_instrument::calendar}},
     {"AddPastDividends", &fx_variance_swap_instrument::add_past_dividends},
 };
 

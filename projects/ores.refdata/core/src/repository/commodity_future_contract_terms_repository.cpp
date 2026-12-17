@@ -367,6 +367,7 @@ commodity_future_contract_terms_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 std::vector<domain::commodity_future_contract_terms>
 commodity_future_contract_terms_repository::read_latest_by_convention_id(
     const context& ctx,

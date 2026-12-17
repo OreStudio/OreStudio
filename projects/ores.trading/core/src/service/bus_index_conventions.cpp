@@ -21,9 +21,11 @@
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.refdata.api/messaging/ibor_index_convention_fixing_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/overnight_index_convention_protocol.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <optional>
@@ -69,8 +71,11 @@ using conventions_by_address = std::unordered_map<std::string, index_fixing_conv
 
 /// Adds the conventions of @p rows under the addresses they state, those of
 /// the platform first so that one of the party replaces it.
-template <typename Row>
-void add(conventions_by_address& known, std::span<const Row> rows, fixing_observation observation) {
+template <typename Row, typename CalendarOf>
+void add(conventions_by_address& known,
+         std::span<const Row> rows,
+         fixing_observation observation,
+         CalendarOf calendar_of) {
     for (const auto platform : {true, false}) {
         for (const auto& row : rows) {
             if (!row.oresmd_uri || row.oresmd_uri->empty() ||
@@ -78,7 +83,7 @@ void add(conventions_by_address& known, std::span<const Row> rows, fixing_observ
                 continue;
             known.insert_or_assign(*row.oresmd_uri,
                                    index_fixing_convention{.observation = observation,
-                                                           .fixing_calendar = row.fixing_calendar,
+                                                           .fixing_calendar = calendar_of(row),
                                                            .fixing_days = row.settlement_days});
         }
     }
@@ -88,7 +93,7 @@ void add(conventions_by_address& known, std::span<const Row> rows, fixing_observ
 template <typename Request, typename Row>
 std::vector<Row> list_all(ores::nats::service::client& nats,
                           const std::unordered_map<std::string, std::string>& headers,
-                          std::vector<Row> Request::response_type::*rows) {
+                          std::vector<Row> Request::response_type::* rows) {
     const auto& codec = ores::nats::default_wire_codec();
     return all_pages<Row>(index_convention_page, [&](std::uint32_t offset, std::uint32_t limit) {
         Request request;
@@ -110,13 +115,28 @@ std::vector<Row> list_all(ores::nats::service::client& nats,
 
 } // namespace
 
-std::vector<index_convention_port::answer>
-index_conventions_of(std::span<const std::string> index_addresses,
-                     std::span<const ores::refdata::domain::ibor_index_convention> term,
-                     std::span<const ores::refdata::domain::overnight_index_convention> overnight) {
+std::vector<index_convention_port::answer> index_conventions_of(
+    std::span<const std::string> index_addresses,
+    std::span<const ores::refdata::domain::ibor_index_convention> term,
+    std::span<const ores::refdata::domain::ibor_index_convention_fixing_calendar> term_calendars,
+    std::span<const ores::refdata::domain::overnight_index_convention> overnight) {
     conventions_by_address known;
-    add(known, overnight, fixing_observation::daily);
-    add(known, term, fixing_observation::per_period);
+    add(known, overnight, fixing_observation::daily, [](const auto& row) {
+        return row.fixing_calendar;
+    });
+    // A term convention's fixing calendar is its member rows of the same
+    // tenant, joined by commas in code order.
+    add(known, term, fixing_observation::per_period, [&](const auto& row) {
+        std::vector<std::string> codes;
+        for (const auto& m : term_calendars)
+            if (m.convention_id == row.id && m.tenant_id == row.tenant_id)
+                codes.push_back(m.calendar_code);
+        std::ranges::sort(codes);
+        std::string joined;
+        for (const auto& code : codes)
+            joined += (joined.empty() ? "" : ",") + code;
+        return joined;
+    });
 
     std::vector<index_convention_port::answer> answers;
     answers.reserve(index_addresses.size());
@@ -156,7 +176,13 @@ bus_index_conventions::of(std::span<const std::string> index_addresses,
             nats_,
             headers,
             &messaging::list_overnight_index_conventions_response::overnight_index_conventions);
-        return index_conventions_of(index_addresses, term, overnight);
+        const auto term_calendars =
+            list_all<messaging::list_ibor_index_convention_fixing_calendars_request>(
+                nats_,
+                headers,
+                &messaging::list_ibor_index_convention_fixing_calendars_response::
+                    ibor_index_convention_fixing_calendars);
+        return index_conventions_of(index_addresses, term, term_calendars, overnight);
     } catch (const std::exception& e) {
         ORES_LOG_SEV(bus_index_conventions_lg(), logging::warn)
             << "Reading the index conventions failed: " << e.what();

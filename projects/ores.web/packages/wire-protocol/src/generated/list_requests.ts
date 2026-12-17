@@ -3186,6 +3186,21 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.cross_currency_basis_calendars.list': {
+        asOf: true,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_basis_calendars'],
+    },
+    'refdata.v1.cross_currency_basis_calendars.list_by_convention_id': {
+        asOf: false,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_basis_calendars'],
+    },
+    'refdata.v1.cross_currency_basis_calendars_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.cross_currency_basis_flat_legs.list': {
         asOf: true,
         filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
@@ -3227,6 +3242,21 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['cross_currency_basis_swap_terms'],
     },
     'refdata.v1.cross_currency_basis_swap_terms_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars.list': {
+        asOf: true,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_fix_float_calendars'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars.list_by_convention_id': {
+        asOf: false,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_fix_float_calendars'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -4090,6 +4120,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.ibor_index_convention_fixing_calendars.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['ibor_index_convention_fixing_calendars'],
+    },
+    'refdata.v1.ibor_index_convention_fixing_calendars_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.ibor_index_conventions.list': {
         asOf: true,
         filter: ['id_one_of'],
@@ -4810,6 +4850,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['bodies'],
     },
     'refdata.v1.supervisory_bodies_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.swap_convention_fixed_calendars.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['swap_convention_fixed_calendars'],
+    },
+    'refdata.v1.swap_convention_fixed_calendars_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

@@ -141,7 +141,6 @@ domain::ibor_index_convention
 ibor_index_convention_to_domain(const messaging::ibor_index_convention_write& write) {
     domain::ibor_index_convention v;
     v.id = write.id;
-    v.fixing_calendar = write.fixing_calendar;
     v.day_count_fraction = write.day_count_fraction;
     v.settlement_days = write.settlement_days;
     v.business_day_convention = write.business_day_convention;

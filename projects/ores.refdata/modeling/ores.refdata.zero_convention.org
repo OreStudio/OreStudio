@@ -201,6 +201,27 @@ Nullable, because no convention is required to state its address yet.
 std::nullopt
 #+end_src
 
+
+* Foreign keys
+
+** tenor_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid tenor_calendar: %. It is not a platform calendar code.
+:END:
+
+** spot_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid spot_calendar: %. It is not a platform calendar code.
+:END:
+
 * SQL
 
 ** Flags

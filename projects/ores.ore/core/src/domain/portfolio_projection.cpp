@@ -19,6 +19,7 @@
  */
 #include "ores.ore.core/domain/portfolio_projection.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/xml/binding.hpp"
 #include "ores.ore.core/xml/emitter.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
@@ -375,9 +376,10 @@ std::optional<parent_structure> portfolio_projection::structure_of(std::string_v
 }
 
 std::vector<xml::trade_import_item> portfolio_projection::map(const document& v,
+                                                              const calendar_names& calendars,
                                                               std::string_view origin) {
     const auto& type = *pf::portfolio_document().root;
-    const auto root = xml::record_reader(type, &v);
+    const auto root = xml::record_reader(type, &v).with_calendars(calendars);
 
     std::vector<xml::trade_import_item> r;
     for (const auto& trade : root.children("Trade")) {
@@ -394,10 +396,12 @@ std::vector<xml::trade_import_item> portfolio_projection::map(const document& v,
 portfolio_projection::document
 portfolio_projection::reverse(const std::vector<trading::messaging::trade_export_item>& items,
                               const trading::domain::instrument_batch& instruments,
-                              const ores::marketdata::projection::ore_projection& projection) {
+                              const calendar_names& calendars,
+                              const ores::marketdata::projection::ore_projection& projection,
+                              std::vector<refused_trade>* refused) {
     document doc;
     const auto& type = *pf::portfolio_document().root;
-    xml::record_writer root(type, &doc);
+    auto root = xml::record_writer(type, &doc).with_calendars(calendars);
 
     const auto* trade_type = xml::find_child_type(type, "Trade");
     if (trade_type == nullptr)
@@ -541,15 +545,33 @@ portfolio_projection::reverse(const std::vector<trading::messaging::trade_export
             continue;
         }
 
-        auto trade = root.append("Trade");
-        trade.set_spelling("TradeType", item.anchor.trade_type, "trade type");
-        if (!item.ore_id.empty())
-            trade.set_text("id", item.ore_id);
-        if (item.envelope)
-            write_envelope(trade, *item.envelope);
-        write_instrument(trade, item);
-        if (const auto* e = embedding_of(item.anchor.trade_type); e != nullptr && !role.empty())
-            write_embedded(trade, item, *e);
+        const auto write_trade = [&](xml::record_writer& into) {
+            auto trade = into.append("Trade");
+            trade.set_spelling("TradeType", item.anchor.trade_type, "trade type");
+            if (!item.ore_id.empty())
+                trade.set_text("id", item.ore_id);
+            if (item.envelope)
+                write_envelope(trade, *item.envelope);
+            write_instrument(trade, item);
+            if (const auto* e = embedding_of(item.anchor.trade_type); e != nullptr && !role.empty())
+                write_embedded(trade, item, *e);
+        };
+        // A trade is written into a scratch document first when the caller
+        // takes refusals, so a calendar ORE reads no name for leaves this trade
+        // out without leaving half of it in the document.
+        if (refused != nullptr) {
+            try {
+                document trial;
+                auto trial_root = xml::record_writer(type, &trial).with_calendars(calendars);
+                write_trade(trial_root);
+            } catch (const calendar_refused& e) {
+                refused->push_back(refused_trade{.trade_id = item.ore_id,
+                                                 .trade_type = item.anchor.trade_type,
+                                                 .message = e.what()});
+                continue;
+            }
+        }
+        write_trade(root);
     }
 
     root.state("Trade");

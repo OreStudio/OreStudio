@@ -130,6 +130,12 @@ TEST_CASE("an ORE calendar that stands for no platform calendar is refused, nami
     CHECK(r.error().find("'Telbor'") != std::string::npos);
 }
 
+TEST_CASE("an ORE calendar with an empty member is refused", calendar_name_tags) {
+    const auto& names = fixture_calendar_names();
+    for (const std::string_view ore : {"US,,UK", ",US", "US,", " "})
+        CHECK_FALSE(names.to_platform(ore));
+}
+
 TEST_CASE("an ORE calendar read in and written out names the same calendars", calendar_name_tags) {
     const auto& names = fixture_calendar_names();
     for (const std::string_view ore : {"ZAR", "US,UK", "TARGET", "JP,UK", "US settlement"}) {

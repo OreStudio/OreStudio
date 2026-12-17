@@ -54,8 +54,6 @@ namespace ores::refdata::domain {
         utility::codec::field{"party_id", &cross_currency_fix_float_swap_terms::party_id},
         utility::codec::field{"settlement_days",
                               &cross_currency_fix_float_swap_terms::settlement_days},
-        utility::codec::field{"settlement_calendar",
-                              &cross_currency_fix_float_swap_terms::settlement_calendar},
         utility::codec::field{"settlement_convention",
                               &cross_currency_fix_float_swap_terms::settlement_convention},
         utility::codec::field{"eom", &cross_currency_fix_float_swap_terms::eom},

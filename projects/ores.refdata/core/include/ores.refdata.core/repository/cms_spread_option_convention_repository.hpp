@@ -127,6 +127,7 @@ public:
     std::optional<domain::cms_spread_option_convention>
     read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
 
+
     /**
      * @brief Whether a list of CMS spread option conventions can be ordered by a field.
      *

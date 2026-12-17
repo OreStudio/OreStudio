@@ -41,6 +41,7 @@ note as OtherGroups
 Keys this group states reach into:
 - ores_inbox_approval_requests_tbl (inbox)
 - ores_refdata_books_tbl (refdata)
+- ores_refdata_calendars_tbl (refdata)
 - ores_refdata_counterparties_tbl (refdata)
 - ores_refdata_counterparty_identifiers_tbl (refdata)
 - ores_refdata_netting_set_identifiers_tbl (refdata)
@@ -716,9 +717,9 @@ package "trading" #E8F5E9 {
           index : text
           is_in_arrears : boolean
           fixing_days : bigint
-          fixing_calendar : text
+          fixing_calendar : text <<FK>>
           last_recent_period : text
-          last_recent_period_calendar : text
+          last_recent_period_calendar : text <<FK>>
           lookback : text
           rate_cutoff : bigint
           is_averaged : boolean
@@ -830,7 +831,7 @@ package "trading" #E8F5E9 {
           end_date : date
           adjust_end_date_to_previous_month_end : text
           tenor : text
-          calendar : text
+          calendar : text <<FK>>
           convention : text
           term_convention : text
           rule : text
@@ -893,7 +894,7 @@ package "trading" #E8F5E9 {
           currency : text
           payment_convention : text
           payment_lag : text
-          payment_calendar : text
+          payment_calendar : text <<FK>>
           day_counter : text
           last_period_day_counter : text
           notional_payment_lag : bigint
@@ -947,7 +948,7 @@ package "trading" #E8F5E9 {
           face_value : numeric(38, 12)
           issue_date : date
           settlement_days : integer
-          calendar : text
+          calendar : text <<FK>>
           credit_curve_id : text <<FK>>
           reference_curve_id : text <<FK>>
           income_curve_id : text <<FK>>
@@ -1088,9 +1089,9 @@ package "trading" #E8F5E9 {
           index : text
           is_in_arrears : boolean
           fixing_days : bigint
-          fixing_calendar : text
+          fixing_calendar : text <<FK>>
           last_recent_period : text
-          last_recent_period_calendar : text
+          last_recent_period_calendar : text <<FK>>
           lookback : text
           rate_cutoff : bigint
           is_averaged : boolean
@@ -1162,7 +1163,7 @@ package "trading" #E8F5E9 {
           currency : text
           payment_convention : text
           payment_lag : text
-          payment_calendar : text
+          payment_calendar : text <<FK>>
           day_counter : text
           last_period_day_counter : text
           notional_payment_lag : bigint
@@ -1718,7 +1719,7 @@ package "trading" #E8F5E9 {
           day_count_fraction_code : text
           payment_frequency_code : text
           swaption_expiry_date : date
-          calendar : text
+          calendar : text <<FK>>
           moment_type : text <<FK>>
           add_past_dividends : boolean
           pay_relative_to : text
@@ -1790,10 +1791,10 @@ package "trading" #E8F5E9 {
           return_currency : text
           return_observation_lag : text
           return_observation_convention : text
-          return_observation_calendar : text
+          return_observation_calendar : text <<FK>>
           return_payment_lag : text
           return_payment_convention : text
-          return_payment_calendar : text
+          return_payment_calendar : text <<FK>>
           return_initial_price : numeric(38, 12)
           return_initial_price_currency : text
           return_fx_index : text
@@ -2107,7 +2108,7 @@ package "trading" #E8F5E9 {
           target_type : text
         * payoff_type : text
           settlement_lag : text
-          settlement_calendar : text
+          settlement_calendar : text <<FK>>
           settlement_convention : text
           description : text
         * modified_by : text
@@ -2199,7 +2200,7 @@ package "trading" #E8F5E9 {
           upper_barrier_type : text
           rebate : numeric(38, 12)
           barrier_start_date : date
-          barrier_calendar : text
+          barrier_calendar : text <<FK>>
           barrier_fixing_index : text
           description : text
         * modified_by : text
@@ -2455,7 +2456,7 @@ package "trading" #E8F5E9 {
         * long_short : text
           payout_amount : numeric(38, 12)
           barrier_start_date : date
-          barrier_calendar : text
+          barrier_calendar : text <<FK>>
           barrier_fixing_index : text
           quantity : double
           description : text
@@ -2571,7 +2572,7 @@ package "trading" #E8F5E9 {
           amount : numeric(38, 12)
           settlement_date : date
           settlement_lag : text
-          settlement_calendar : text
+          settlement_calendar : text <<FK>>
           settlement_convention : text
           barrier_start_date : date
           barrier_end_date : date
@@ -3038,7 +3039,7 @@ package "trading" #E8F5E9 {
         * start_date : date
         * maturity_date : date
         * long_short : text <<FK>>
-          calendar : text
+          calendar : text <<FK>>
           moment_type : text <<FK>>
           add_past_dividends : boolean
           description : text
@@ -3440,7 +3441,7 @@ package "trading" #E8F5E9 {
           upper_barrier : numeric(38, 12)
           underlying_code : text
           barrier_start_date : date
-          barrier_calendar : text
+          barrier_calendar : text <<FK>>
           barrier_fixing_index : text
           quantity : double
           strike : numeric(38, 12)
@@ -3610,7 +3611,7 @@ package "trading" #E8F5E9 {
           lower_barrier : numeric(38, 12)
           upper_barrier : numeric(38, 12)
           barrier_start_date : date
-          barrier_calendar : text
+          barrier_calendar : text <<FK>>
           barrier_fixing_index : text
           description : text
         * modified_by : text
@@ -3653,7 +3654,7 @@ package "trading" #E8F5E9 {
           settlement_fx_index : text
           settlement_date : date
           settlement_payment_lag : text
-          settlement_payment_calendar : text
+          settlement_payment_calendar : text <<FK>>
           settlement_payment_convention : text
           far_date : date
           far_bought_amount : numeric(38, 12)
@@ -3859,7 +3860,7 @@ package "trading" #E8F5E9 {
         * strike : double
         * notional : numeric(38, 12)
         * moment_type : text <<FK>>
-          calendar : text
+          calendar : text <<FK>>
           add_past_dividends : boolean
           description : text
         * modified_by : text
@@ -4363,7 +4364,7 @@ package "trading" #E8F5E9 {
           payoff_type_2 : text
           style : text <<FK>>
           notice_period : text
-          notice_calendar : text
+          notice_calendar : text <<FK>>
           notice_convention : text
           mid_coupon_exercise : text
           settlement : text <<FK>>
@@ -4373,7 +4374,7 @@ package "trading" #E8F5E9 {
           premium_currency : text
           premium_pay_date : date
           exercise_fee_settlement_period : text
-          exercise_fee_settlement_calendar : text
+          exercise_fee_settlement_calendar : text <<FK>>
           exercise_fee_settlement_convention : text
           automatic_exercise : text
         * has_exercise_data : boolean
@@ -4381,7 +4382,7 @@ package "trading" #E8F5E9 {
           exercise_price : numeric(38, 12)
         * has_payment_data : boolean
           payment_lag : integer
-          payment_calendar : text
+          payment_calendar : text <<FK>>
           payment_convention : text
           payment_relative_to : text
         * has_settlement_data : boolean
@@ -4479,7 +4480,7 @@ package "trading" #E8F5E9 {
           end_date : date
           adjust_end_date_to_previous_month_end : text
           tenor : text
-          calendar : text
+          calendar : text <<FK>>
           convention : text
           term_convention : text
           rule : text
@@ -4595,7 +4596,7 @@ package "trading" #E8F5E9 {
           price_type : text
           future_month_offset : integer
           delivery_roll_days : integer
-          delivery_roll_calendar : text
+          delivery_roll_calendar : text <<FK>>
           future_expiry_date : text
           future_contract_month : text
           interpolation : text
@@ -5609,7 +5610,7 @@ package "trading" #E8F5E9 {
           apply_coarsening : text
           base_schedule : text
           shift : text
-          calendar : text
+          calendar : text <<FK>>
           convention : text
           remove_first_date : text
           remove_last_date : text
@@ -5986,7 +5987,7 @@ package "trading" #E8F5E9 {
           quantity : double
           initial_fixing : numeric(38, 12)
           fixing_days : integer
-          fixing_calendar : text
+          fixing_calendar : text <<FK>>
           fixing_convention : text
           is_in_arrears : boolean
         * modified_by : text
@@ -6085,11 +6086,11 @@ package "trading" #E8F5E9 {
           notional_initial_exchange : boolean
           notional_final_exchange : boolean
           payment_lag : text
-          payment_calendar : text
+          payment_calendar : text <<FK>>
           commodity_price_type : text
           future_month_offset : integer
           daily_expiry_offset : integer
-          pricing_calendar : text
+          pricing_calendar : text <<FK>>
           equity_return_type : text
           equity_name : text
           equity_underlying_type : text
@@ -6106,8 +6107,8 @@ package "trading" #E8F5E9 {
           fx_reset_foreign_amount : numeric(38, 12)
           fx_reset_fx_index : text
           fx_reset_fixing_days : integer
-          fx_reset_fixing_calendar : text
-          fixing_calendar : text
+          fx_reset_fixing_calendar : text <<FK>>
+          fixing_calendar : text <<FK>>
           digital_call_position : text
           digital_is_call_atm_included : boolean
           digital_put_position : text

@@ -374,9 +374,11 @@ names. This was =generate_convention_kind_terms.py='s =SCHEMA_NAME=.
 The kind a mapper file serves, where its name does not say it. This was
 =generate_convention_kind_terms.py='s =FILE_KIND=.
 
-| file                            | kind            |
-|---------------------------------+-----------------|
-| =conventions_fx_projection.cpp= | =CURRENCY_PAIR= |
+| file                                                | kind            |
+|-----------------------------------------------------+-----------------|
+| =conventions_fx_projection.cpp=                     | =CURRENCY_PAIR= |
+| =conventions_family_swap_fixed_calendar.cpp=        | =SWAP=          |
+| =conventions_family_ibor_index_fixing_calendar.cpp= | =IBOR_INDEX=    |
 
 * Spelled otherwise
 
@@ -410,6 +412,8 @@ mapper names it. This was =generate_convention_kind_terms.py='s =ELEMENT_OF=.
 | =CROSS_CURRENCY_BASIS=     | =CrossCurrencyBasis=    |
 | =CROSS_CURRENCY_FIX_FLOAT= | =CrossCurrencyFixFloat= |
 | =CURRENCY_PAIR=            | =FX=                    |
+| =SWAP=                     | =Swap=                  |
+| =IBOR_INDEX=               | =IborIndex=             |
 
 * Member entities
 
@@ -417,10 +421,14 @@ The entity a member of a projection struct holds, where a mapper reaches an
 entity through an alias, as the FX mapper reaches the currency pair. This was
 =generate_convention_kind_terms.py='s =MEMBER_ENTITY=.
 
-| member       | entity                     |
-|--------------+----------------------------|
-| =pair=       | =currency_pair=            |
-| =convention= | =currency_pair_convention= |
+| member                   | entity                                  |
+|--------------------------+-----------------------------------------|
+| =pair=                   | =currency_pair=                         |
+| =convention=             | =currency_pair_convention=              |
+| =fixed_calendar_member=  | =swap_convention_fixed_calendar=        |
+| =fixing_calendar_member= | =ibor_index_convention_fixing_calendar= |
+| =basis_settlement_member= | =cross_currency_basis_calendar= |
+| =fix_float_settlement_member= | =cross_currency_fix_float_calendar= |
 
 * Value set entities
 

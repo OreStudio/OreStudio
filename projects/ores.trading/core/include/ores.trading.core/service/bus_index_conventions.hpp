@@ -22,6 +22,7 @@
 
 #include "ores.nats/service/client.hpp"
 #include "ores.refdata.api/domain/ibor_index_convention.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/overnight_index_convention.hpp"
 #include "ores.trading.core/export.hpp"
 #include "ores.trading.core/service/index_convention_port.hpp"
@@ -99,12 +100,17 @@ template <typename Row, typename Fetch>
  * convention once per period, an overnight convention daily. The address
  * does not say it, because both tables write @c index=ibor.
  *
+ * A term convention's fixing calendar is the member rows @p term_calendars
+ * hold for it, joined by commas in code order.
+ *
  * An address that neither table answers has a reason and no convention.
  */
 [[nodiscard]] ORES_TRADING_CORE_EXPORT std::vector<index_convention_port::answer>
-index_conventions_of(std::span<const std::string> index_addresses,
-                     std::span<const ores::refdata::domain::ibor_index_convention> term,
-                     std::span<const ores::refdata::domain::overnight_index_convention> overnight);
+index_conventions_of(
+    std::span<const std::string> index_addresses,
+    std::span<const ores::refdata::domain::ibor_index_convention> term,
+    std::span<const ores::refdata::domain::ibor_index_convention_fixing_calendar> term_calendars,
+    std::span<const ores::refdata::domain::overnight_index_convention> overnight);
 
 } // namespace ores::trading::service
 

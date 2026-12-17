@@ -1,0 +1,245 @@
+:PROPERTIES:
+:ID: 41117CEF-AE39-56DD-8693-50A01AD7EE5A
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the cross_currency_basis_calendars commands from the shell?
+#+description: Every command the cross_currency_basis_calendars submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:cross_currency_basis_calendars:
+
+This file documents the cross_currency_basis_calendars resource at the shell, one section per command. Every command is a subcommand of =cross_currency_basis_calendars=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 696E964F-BADD-5067-A4B3-9C1F0ACB4E25
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.list=.
+
+#+name: cross_currency_basis_calendars-list
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-list.ores :exports none
+cross_currency_basis_calendars list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: B2CCC30E-B73B-5883-82E5-E1A9D3CEA12B
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars get <id>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.get=.
+
+#+name: cross_currency_basis_calendars-get
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-get.ores :exports none
+cross_currency_basis_calendars get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: CF163B67-BC57-5B80-B67E-C9E0BCD8B9CA
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars get-many <id>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.get_many=.
+
+#+name: cross_currency_basis_calendars-get-many
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-get-many.ores :exports none
+cross_currency_basis_calendars get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 29559375-833A-5C64-9564-26105B11FF10
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars add <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.put=.
+
+#+name: cross_currency_basis_calendars-add
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-add.ores :exports none
+cross_currency_basis_calendars add 00000000-0000-0000-0000-000000000000 __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: AEF1E7FB-B482-5A3A-9F3F-1207DA2C8FB0
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars set <id> <convention_id> <calendar_code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.put=.
+
+#+name: cross_currency_basis_calendars-set
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-set.ores :exports none
+cross_currency_basis_calendars set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 50FDD306-1290-528F-94EC-B55262E940DE
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars put-many --count <n> <id> <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.put_many=.
+
+#+name: cross_currency_basis_calendars-put-many
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-put-many.ores :exports none
+cross_currency_basis_calendars put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 73667B2C-3F67-5CBC-86A3-EAECC8930A71
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.delete=.
+
+#+name: cross_currency_basis_calendars-delete
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-delete.ores :exports none
+cross_currency_basis_calendars delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 1EFA9991-BC1E-52F8-9EA7-4A43F401E623
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.delete_many=.
+
+#+name: cross_currency_basis_calendars-delete-many
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-delete-many.ores :exports none
+cross_currency_basis_calendars delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =by-convention-id=
+:PROPERTIES:
+:ID: 30345B95-59A3-5D1B-BDD2-F258D2FBE902
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars by-convention-id <convention_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars.list_by_convention_id=.
+
+#+name: cross_currency_basis_calendars-by-convention-id
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-by-convention-id.ores :exports none
+cross_currency_basis_calendars by-convention-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 98AE2BD3-D7E1-5896-9257-F937C3B9B5F1
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars_versions.list=.
+
+#+name: cross_currency_basis_calendars-versions
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-versions.ores :exports none
+cross_currency_basis_calendars versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 40DD4EB2-E250-5781-A8BD-ABEBBACBEB3C
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+cross_currency_basis_calendars version <id> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.cross_currency_basis_calendars_versions.get=.
+
+#+name: cross_currency_basis_calendars-version
+#+begin_src ores-shell :tangle cross_currency_basis_calendars-version.ores :exports none
+cross_currency_basis_calendars version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

@@ -350,6 +350,7 @@ cms_spread_option_convention_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 cms_spread_option_convention_repository::remove_status
 cms_spread_option_convention_repository::remove(const context& ctx,
                                                 const std::string& id,

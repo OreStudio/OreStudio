@@ -149,7 +149,6 @@ domain::cross_currency_basis_swap_terms cross_currency_basis_swap_terms_to_domai
     v.id = write.id;
     v.convention_id = write.convention_id;
     v.settlement_days = write.settlement_days;
-    v.settlement_calendar = write.settlement_calendar;
     v.roll_convention = write.roll_convention;
     v.eom = write.eom;
     v.is_resettable = write.is_resettable;

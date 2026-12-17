@@ -165,7 +165,7 @@ TEST_CASE("cross_currency_basis_swap_terms_commands_process_add_requires_a_sessi
 
     command_feedback::reset();
     cross_currency_basis_swap_terms_commands::process_add(
-        out, session, cross_currency_basis_swap_terms_tokens(7));
+        out, session, cross_currency_basis_swap_terms_tokens(6));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);
@@ -201,7 +201,7 @@ TEST_CASE("cross_currency_basis_swap_terms_commands_process_set_requires_a_sessi
 
     command_feedback::reset();
     cross_currency_basis_swap_terms_commands::process_set(
-        out, session, cross_currency_basis_swap_terms_tokens(7));
+        out, session, cross_currency_basis_swap_terms_tokens(6));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);
@@ -238,7 +238,7 @@ TEST_CASE("cross_currency_basis_swap_terms_commands_process_put_many_requires_a_
 
     command_feedback::reset();
     cross_currency_basis_swap_terms_commands::process_put_many(
-        out, session, cross_currency_basis_swap_terms_tokens(7));
+        out, session, cross_currency_basis_swap_terms_tokens(6));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);

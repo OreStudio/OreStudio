@@ -127,6 +127,7 @@ public:
     std::optional<domain::commodity_future_off_peak_index>
     read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
 
+
     /**
      * @brief Reads latest commodity future off peak indexes filtered by convention_id, with
      * pagination.

@@ -146,6 +146,11 @@ before insert or update of name
 on ores_refdata_conventions_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('convention');
 
+create or replace trigger ores_refdata_cross_currency_basis_calendars_terms_trg
+before insert or update of calendar_code
+on ores_refdata_cross_currency_basis_calendars_tbl
+for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_basis_calendar');
+
 create or replace trigger ores_refdata_cross_currency_basis_flat_legs_terms_trg
 before insert or update of flat_fixing_days, flat_include_spread, flat_index, flat_index_is_resettable, flat_is_averaged, flat_lookback, flat_observation_shift, flat_payment_lag, flat_rate_cutoff, flat_tenor
 on ores_refdata_cross_currency_basis_flat_legs_tbl
@@ -157,9 +162,14 @@ on ores_refdata_cross_currency_basis_spread_legs_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_basis_spread_leg');
 
 create or replace trigger ores_refdata_cross_currency_basis_swap_terms_terms_trg
-before insert or update of eom, is_resettable, roll_convention, settlement_calendar, settlement_days
+before insert or update of eom, is_resettable, roll_convention, settlement_days
 on ores_refdata_cross_currency_basis_swap_terms_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_basis_swap_terms');
+
+create or replace trigger ores_refdata_cross_currency_fix_float_calendars_terms_trg
+before insert or update of calendar_code
+on ores_refdata_cross_currency_fix_float_calendars_tbl
+for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_fix_float_calendar');
 
 create or replace trigger ores_refdata_cross_currency_fix_float_fixed_legs_terms_trg
 before insert or update of fixed_convention, fixed_currency, fixed_day_count_fraction, fixed_frequency
@@ -172,7 +182,7 @@ on ores_refdata_cross_currency_fix_float_float_legs_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_fix_float_float_leg');
 
 create or replace trigger ores_refdata_cross_currency_fix_float_swap_terms_terms_trg
-before insert or update of eom, is_resettable, settlement_calendar, settlement_convention, settlement_days
+before insert or update of eom, is_resettable, settlement_convention, settlement_days
 on ores_refdata_cross_currency_fix_float_swap_terms_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('cross_currency_fix_float_swap_terms');
 
@@ -207,9 +217,14 @@ on ores_refdata_fx_option_conventions_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('fx_option_convention');
 
 create or replace trigger ores_refdata_ibor_index_conventions_terms_trg
-before insert or update of business_day_convention, day_count_fraction, end_of_month, fixing_calendar, id, settlement_days
+before insert or update of business_day_convention, day_count_fraction, end_of_month, id, settlement_days
 on ores_refdata_ibor_index_conventions_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('ibor_index_convention');
+
+create or replace trigger ores_refdata_ibor_index_convention_fixing_calendars_terms_trg
+before insert or update of calendar_code
+on ores_refdata_ibor_index_convention_fixing_calendars_tbl
+for each row execute function ores_refdata_validate_convention_terms_fn('ibor_index_convention_fixing_calendar');
 
 create or replace trigger ores_refdata_inflation_swap_conventions_terms_trg
 before insert or update of adjust_inflation_observation_dates, day_count_fraction, fix_calendar, fix_convention, id, index, inflation_calendar, inflation_convention, interpolated, observation_lag, publication_roll, start_delay, start_delay_convention
@@ -232,9 +247,14 @@ on ores_refdata_overnight_index_conventions_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('overnight_index_convention');
 
 create or replace trigger ores_refdata_swap_conventions_terms_trg
-before insert or update of fixed_calendar, fixed_convention, fixed_day_count_fraction, fixed_frequency, float_frequency, id, index, sub_periods_coupon_type
+before insert or update of fixed_convention, fixed_day_count_fraction, fixed_frequency, float_frequency, id, index, sub_periods_coupon_type
 on ores_refdata_swap_conventions_tbl
 for each row execute function ores_refdata_validate_convention_terms_fn('swap_convention');
+
+create or replace trigger ores_refdata_swap_convention_fixed_calendars_terms_trg
+before insert or update of calendar_code
+on ores_refdata_swap_convention_fixed_calendars_tbl
+for each row execute function ores_refdata_validate_convention_terms_fn('swap_convention_fixed_calendar');
 
 create or replace trigger ores_refdata_swap_index_conventions_terms_trg
 before insert or update of conventions, fixing_calendar, id

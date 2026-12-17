@@ -17,9 +17,15 @@
  *
  */
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
+#include <algorithm>
+#include <cstddef>
 #include <format>
 #include <optional>
+#include <string>
+#include <type_traits>
 #include <utility>
+#include <variant>
+#include <vector>
 
 namespace ores::marketdata::conventions {
 
@@ -46,8 +52,14 @@ std::string refused_notes(const detail::answerable<Convention>& candidates, std:
     return notes;
 }
 
-template <typename Convention>
-detail::answerable<Convention> answerable_of(std::vector<Convention> conventions) {
+/*
+ * The conventions whose address reads. A convention whose calendar lives in
+ * member rows carries the calendar they state, so two aliases are one
+ * convention only when their calendars agree too.
+ */
+template <typename Convention, typename Member = std::nullptr_t>
+detail::answerable<Convention> answerable_of(std::vector<Convention> conventions,
+                                             const std::vector<Member>& members = {}) {
     detail::answerable<Convention> answerable;
     for (auto& convention : conventions) {
         if (!convention.oresmd_uri)
@@ -58,8 +70,11 @@ detail::answerable<Convention> answerable_of(std::vector<Convention> conventions
                 convention.id, *convention.oresmd_uri, std::move(reference.error())});
             continue;
         }
+        std::string calendar;
+        if constexpr (!std::is_same_v<Member, std::nullptr_t>)
+            calendar = member_calendar(convention, members);
         answerable.readable.push_back(typename detail::answerable<Convention>::stated{
-            std::move(*reference), std::move(convention)});
+            std::move(*reference), std::move(convention), std::move(calendar)});
     }
     return answerable;
 }
@@ -96,8 +111,7 @@ bool same_terms(const Convention&, const Convention&) {
  */
 bool same_terms(const refdata::domain::swap_convention& a,
                 const refdata::domain::swap_convention& b) {
-    return a.fixed_calendar == b.fixed_calendar && a.fixed_frequency == b.fixed_frequency &&
-           a.fixed_convention == b.fixed_convention &&
+    return a.fixed_frequency == b.fixed_frequency && a.fixed_convention == b.fixed_convention &&
            a.fixed_day_count_fraction == b.fixed_day_count_fraction && a.index == b.index &&
            a.float_frequency == b.float_frequency &&
            a.sub_periods_coupon_type == b.sub_periods_coupon_type;
@@ -116,8 +130,7 @@ bool same_terms(const refdata::domain::overnight_index_convention& a,
 
 bool same_terms(const refdata::domain::ibor_index_convention& a,
                 const refdata::domain::ibor_index_convention& b) {
-    return a.fixing_calendar == b.fixing_calendar && a.day_count_fraction == b.day_count_fraction &&
-           a.settlement_days == b.settlement_days &&
+    return a.day_count_fraction == b.day_count_fraction && a.settlement_days == b.settlement_days &&
            a.business_day_convention == b.business_day_convention &&
            a.end_of_month == b.end_of_month;
 }
@@ -138,7 +151,8 @@ std::expected<Convention, lookup_error> the_one_at(const detail::answerable<Conv
         const auto* named = candidate.reference.index();
         if (named == nullptr || !(*named == wanted))
             continue;
-        if (found != nullptr && same_terms(found->convention, candidate.convention)) {
+        if (found != nullptr && same_terms(found->convention, candidate.convention) &&
+            found->calendar == candidate.calendar) {
             if (candidate.convention.id < found->convention.id)
                 found = &candidate;
             continue;
@@ -162,9 +176,11 @@ std::expected<Convention, lookup_error> the_one_at(const detail::answerable<Conv
 }
 
 convention_lookup::convention_lookup(convention_set conventions)
-    : ibor_indices_(answerable_of(std::move(conventions.ibor_indices)))
+    : ibor_fixing_calendars_(std::move(conventions.ibor_fixing_calendars))
+    , swap_fixed_calendars_(std::move(conventions.swap_fixed_calendars))
+    , ibor_indices_(answerable_of(std::move(conventions.ibor_indices), ibor_fixing_calendars_))
     , overnight_indices_(answerable_of(std::move(conventions.overnight_indices)))
-    , swaps_(answerable_of(std::move(conventions.swaps)))
+    , swaps_(answerable_of(std::move(conventions.swaps), swap_fixed_calendars_))
     , ois_swaps_(answerable_of(std::move(conventions.ois_swaps)))
     , cds_(std::move(conventions.cds))
     , inflation_swaps_(answerable_of(std::move(conventions.inflation_swaps))) {}
@@ -320,6 +336,22 @@ convention_lookup::inflation_swap_convention_of(const market_reference& index) c
                       index,
                       "the address names a datum, not an index");
     return the_one_at(inflation_swaps_, *named, index, "inflation swap convention");
+}
+
+std::string convention_lookup::fixing_calendar_of(const index_definition& definition) const {
+    if (const auto* overnight =
+            std::get_if<refdata::domain::overnight_index_convention>(&definition))
+        return overnight->fixing_calendar;
+    return member_calendar(std::get<refdata::domain::ibor_index_convention>(definition),
+                           ibor_fixing_calendars_);
+}
+
+std::optional<std::string>
+convention_lookup::fixed_calendar_of(const refdata::domain::swap_convention& swap) const {
+    auto calendar = member_calendar(swap, swap_fixed_calendars_);
+    if (calendar.empty())
+        return std::nullopt;
+    return calendar;
 }
 
 }

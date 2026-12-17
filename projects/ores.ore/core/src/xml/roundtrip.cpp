@@ -65,6 +65,7 @@ std::string convert(const std::filesystem::path& file,
         case document_kind::portfolio: {
             const auto t0 = clock_type::now();
             auto written = roundtrip_portfolio(ores::platform::filesystem::file::read_content(file),
+                                               calendars,
                                                file.generic_string());
             summary.export_ms += std::chrono::duration_cast<millis>(clock_type::now() - t0).count();
             summary.trades_mapped += written.trades_mapped;
@@ -151,9 +152,11 @@ std::string convert(const std::filesystem::path& file,
 
 } // namespace
 
-portfolio_roundtrip roundtrip_portfolio(std::string_view text, std::string_view origin) {
-    auto items =
-        domain::portfolio_projection::map(domain::portfolio_projection::read(text, origin), origin);
+portfolio_roundtrip roundtrip_portfolio(std::string_view text,
+                                        const domain::calendar_names& calendars,
+                                        std::string_view origin) {
+    auto items = domain::portfolio_projection::map(
+        domain::portfolio_projection::read(text, origin), calendars, origin);
 
     portfolio_roundtrip result;
     std::vector<trading::messaging::trade_export_item> export_items;
@@ -232,7 +235,7 @@ portfolio_roundtrip roundtrip_portfolio(std::string_view text, std::string_view 
             i, membership->role, membership->sequence_number, structure->second, membership->label);
     }
 
-    result.xml = exporter::export_portfolio(export_items, instruments);
+    result.xml = exporter::export_portfolio(export_items, instruments, calendars);
     return result;
 }
 

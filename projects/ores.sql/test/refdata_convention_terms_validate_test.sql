@@ -61,12 +61,12 @@ create or replace function pg_temp.swap(p_id text, p_frequency text, p_conventio
                              p_float_frequency text)
 returns void language sql as $$
     insert into ores_refdata_swap_conventions_tbl (
-        id, tenant_id, version, party_id, fixed_calendar, fixed_frequency, fixed_convention,
+        id, tenant_id, version, party_id, fixed_frequency, fixed_convention,
         fixed_day_count_fraction, index, float_frequency, sub_periods_coupon_type,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
         p_id, ores_utility_system_tenant_id_fn(), 0, 'a0000000-0000-0000-0000-00000000c0df'::uuid,
-        'TARGET', p_frequency, p_convention, p_day_counter, 'EUR-EURIBOR-6M', p_float_frequency, null,
+        p_frequency, p_convention, p_day_counter, 'EUR-EURIBOR-6M', p_float_frequency, null,
         current_user, current_user, 'system.test', 'pgTAP convention terms fixture'
     );
 $$;

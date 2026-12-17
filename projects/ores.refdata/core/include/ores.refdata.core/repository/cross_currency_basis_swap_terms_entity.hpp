@@ -58,7 +58,6 @@ struct cross_currency_basis_swap_terms_entity {
 
     boost::uuids::uuid party_id;
     int settlement_days = 0;
-    std::optional<std::string> settlement_calendar;
     std::string roll_convention;
     std::optional<bool> eom;
     std::optional<bool> is_resettable;
@@ -81,7 +80,6 @@ struct cross_currency_basis_swap_terms_entity {
                query_builder::bind("convention_id", &e::convention_id) |
                query_builder::bind("party_id", &e::party_id) |
                query_builder::bind("settlement_days", &e::settlement_days) |
-               query_builder::bind("settlement_calendar", &e::settlement_calendar) |
                query_builder::bind("roll_convention", &e::roll_convention) |
                query_builder::bind("eom", &e::eom) |
                query_builder::bind("is_resettable", &e::is_resettable) |

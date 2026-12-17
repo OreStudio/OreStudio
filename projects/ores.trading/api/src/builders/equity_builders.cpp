@@ -630,11 +630,12 @@ equity_result equity_worst_of_basket_swap_builder::build() const {
             "funding_index", definition.error().reference + ": " + definition.error().reason});
     // The funding leg accrues and rolls as its index's convention defines.
     const auto [day_count, calendar, adjustment] = std::visit(
-        [](const auto& index) {
+        [&](const auto& index) {
             std::string rolls = "MF";
             if constexpr (requires { index.business_day_convention; })
                 rolls = index.business_day_convention;
-            return std::tuple{index.day_count_fraction, index.fixing_calendar, rolls};
+            return std::tuple{
+                index.day_count_fraction, conventions_.fixing_calendar_of(*definition), rolls};
         },
         *definition);
 

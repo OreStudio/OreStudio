@@ -53,7 +53,6 @@ struct cross_currency_basis_swap_terms_write {
     boost::uuids::uuid id;
     boost::uuids::uuid convention_id;
     int settlement_days{};
-    std::optional<std::string> settlement_calendar;
     std::string roll_convention;
     std::optional<bool> eom;
     std::optional<bool> is_resettable;
@@ -446,8 +445,6 @@ wire_fields(std::type_identity<cross_currency_basis_swap_terms_write>) {
                               &cross_currency_basis_swap_terms_write::convention_id},
         utility::codec::field{"settlement_days",
                               &cross_currency_basis_swap_terms_write::settlement_days},
-        utility::codec::field{"settlement_calendar",
-                              &cross_currency_basis_swap_terms_write::settlement_calendar},
         utility::codec::field{"roll_convention",
                               &cross_currency_basis_swap_terms_write::roll_convention},
         utility::codec::field{"eom", &cross_currency_basis_swap_terms_write::eom},

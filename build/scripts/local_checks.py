@@ -550,6 +550,8 @@ CATALOGUE: tuple[Check, ...] = (
         paths=(
             "projects/ores.seeder/datasets/conventions/*",
             "projects/ores.sql/populate/refdata/refdata_conventions_artefact_populate.sql",
+            "projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
+            "projects/ores.sql/populate/refdata/refdata_calendar_names_populate.sql",
         ),
         fix="Edit projects/ores.seeder/datasets/conventions/conventions.tsv, run its "
             "generate_sql.py, and commit both.",
@@ -786,7 +788,6 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
     "cmake-sources": ("component_files",),
     "component-drift": ("codegen",),
     "drift-sweep": ("codegen",),
-    "conventions-dataset": ("conventions_dataset",),
 }
 
 COMPASS_CHECK = Check(

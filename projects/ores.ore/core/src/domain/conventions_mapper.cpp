@@ -27,12 +27,12 @@
 
 namespace ores::ore::domain {
 
-namespace xg = xml::generated::conventions;
 using xml::record_reader;
 
 conventions conventions_mapper::read(std::string_view text, std::string_view origin) {
     conventions record;
-    const auto bound = xml::binder::bind(xg::conventions_document(), text, &record);
+    const auto bound =
+        xml::binder::bind(xml::generated::conventions::conventions_document(), text, &record);
     if (!bound) {
         const auto where = origin.empty() ? std::string("conventions") : std::string(origin);
         throw std::invalid_argument(
@@ -43,7 +43,8 @@ conventions conventions_mapper::read(std::string_view text, std::string_view ori
 
 std::string conventions_mapper::write(const conventions& v) {
     std::string out;
-    const auto emitted = xml::emitter::emit(xg::conventions_document(), &v, out);
+    const auto emitted =
+        xml::emitter::emit(xml::generated::conventions::conventions_document(), &v, out);
     if (!emitted)
         throw std::runtime_error(emitted.error().message);
     return out;
@@ -58,7 +59,7 @@ std::map<std::string, std::size_t> conventions_mapper::unmodelled(const conventi
         if (n != 0)
             r.emplace(std::string(name), n);
     };
-    const record_reader root(*xg::conventions_document().root, &v);
+    const record_reader root(*xml::generated::conventions::conventions_document().root, &v);
     count("FxOptionTimeWeighting", root.children("FxOptionTimeWeighting").size());
 
     std::size_t rebasing_events = 0;

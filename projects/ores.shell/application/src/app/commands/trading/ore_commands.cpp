@@ -21,8 +21,11 @@
 #include "ores.ore.api/messaging/ore_import_protocol.hpp"
 #include "ores.ore.api/messaging/run_configuration_protocol.hpp"
 #include "ores.ore.api/net/ore_storage.hpp"
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/planner/import_choices.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
+#include "ores.refdata.api/messaging/calendar_name_protocol.hpp"
+#include "ores.refdata.api/messaging/calendar_protocol.hpp"
 #include "ores.reporting.api/messaging/report_definition_protocol.hpp"
 #include "ores.reporting.api/messaging/report_instance_protocol.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
@@ -66,6 +69,62 @@ constexpr std::chrono::seconds import_request_timeout(60);
 constexpr std::chrono::seconds export_request_timeout(300);
 constexpr std::uint32_t default_export_limit = 10000;
 constexpr std::size_t max_inline_run_input = 900 * 1024;
+
+/**
+ * @brief Every row of one refdata list, page by page, or nothing when a page fails.
+ */
+template <typename Request, typename RowsOf>
+auto ore_commands_read_all(std::ostream& out,
+                           nats_client& session,
+                           Request request,
+                           RowsOf rows_of) {
+    using Rows =
+        std::decay_t<decltype(rows_of(std::declval<const typename Request::response_type&>()))>;
+    constexpr std::uint32_t page_size = 1000;
+    Rows rows;
+    for (std::uint32_t offset = 0;; offset += page_size) {
+        request.offset = offset;
+        request.limit = page_size;
+        const auto page = do_auth_request<typename Request::response_type>(
+            out, session, request.nats_subject, request);
+        if (!page)
+            return std::optional<Rows>();
+        auto found = rows_of(*page);
+        rows.insert(rows.end(), found.begin(), found.end());
+        if (found.size() < page_size)
+            return std::optional<Rows>(std::move(rows));
+    }
+}
+
+/**
+ * @brief The calendar name map refdata holds, or nothing, with the reason
+ * printed, when it holds none.
+ */
+std::optional<ores::ore::domain::calendar_names> ore_commands_calendar_names(std::ostream& out,
+                                                                             nats_client& session) {
+    namespace rd = ores::refdata::messaging;
+    const auto calendars = ore_commands_read_all(
+        out, session, rd::list_calendars_request{}, [](const rd::list_calendars_response& r) {
+            return r.calendars;
+        });
+    const auto names = ore_commands_read_all(
+        out,
+        session,
+        rd::list_calendar_names_request{},
+        [](const rd::list_calendar_names_response& r) { return r.calendar_names; });
+    if (!calendars || !names)
+        return std::nullopt;
+    const auto named = std::ranges::any_of(
+        *calendars, [](const auto& c) { return c.ore_name.has_value() && !c.ore_name->empty(); });
+    if (!named || names->empty()) {
+        fail(out) << "The reference data holds no calendar name map, so the calendars of an ORE "
+                     "document cannot be translated. Publish the calendars and the calendar "
+                     "names first."
+                  << std::endl;
+        return std::nullopt;
+    }
+    return ores::ore::domain::calendar_names(*calendars, *names);
+}
 
 std::optional<boost::uuids::uuid>
 ore_commands_parse_uuid(std::ostream& out, const std::string& value, std::string_view what) {
@@ -694,9 +753,13 @@ void ore_commands::process_export(std::ostream& out,
     // A trade whose instrument cannot be written back refuses the whole
     // document, so the failure is reported here rather than escaping the
     // command and ending the session.
+    const auto calendars = ore_commands_calendar_names(out, session);
+    if (!calendars)
+        return;
     std::string xml;
     try {
-        xml = ores::ore::xml::exporter::export_portfolio(result->items, result->instruments);
+        xml = ores::ore::xml::exporter::export_portfolio(
+            result->items, result->instruments, *calendars);
     } catch (const std::exception& e) {
         fail(out) << "Export failed: " << e.what() << std::endl;
         return;

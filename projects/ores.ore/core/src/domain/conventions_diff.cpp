@@ -26,17 +26,29 @@
 #include <boost/uuid/uuid.hpp>
 #include <algorithm>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ores::ore::domain {
 
 namespace {
 
-/// The distinct element names a document carries, and how often each appears.
-std::map<std::string, int> element_counts(const std::string& xml) {
-    std::map<std::string, int> names;
+/// How often a document states each element, kept apart from how often it
+/// leaves one empty.
+///
+/// ORE reads an empty optional element as an absent one, and a column holds
+/// null for both, so an empty element in a document may be dropped by an
+/// export or written with the value ORE reads for it.
+struct element_tally {
+    std::map<std::string, int> stated;
+    std::map<std::string, int> empty;
+};
+
+element_tally element_counts(const std::string& xml) {
+    element_tally tally;
     std::size_t at = 0;
     while ((at = xml.find('<', at)) != std::string::npos) {
         if (xml.compare(at, 4, "<!--") == 0) {
@@ -44,24 +56,35 @@ std::map<std::string, int> element_counts(const std::string& xml) {
             at = end == std::string::npos ? xml.size() : end + 3;
             continue;
         }
-        if (at + 1 < xml.size() && (xml[at + 1] == '?' || xml[at + 1] == '!')) {
+        if (at + 1 < xml.size() &&
+            (xml[at + 1] == '?' || xml[at + 1] == '!' || xml[at + 1] == '/')) {
             const auto end = xml.find('>', at);
             at = end == std::string::npos ? xml.size() : end + 1;
             continue;
         }
-        std::size_t name_at = at + 1;
-        if (name_at < xml.size() && xml[name_at] == '/')
-            ++name_at;
+        const std::size_t name_at = at + 1;
         const auto end = xml.find_first_of(" \t\r\n/>", name_at);
-        if (end == std::string::npos) {
+        const auto close = end == std::string::npos ? end : xml.find('>', end);
+        if (close == std::string::npos) {
             at = xml.size();
             continue;
         }
-        if (end > name_at)
-            ++names[xml.substr(name_at, end - name_at)];
-        at = end;
+        const auto name = xml.substr(name_at, end - name_at);
+        const auto attributes = std::string_view(xml).substr(end, close - end);
+        const bool bare = attributes.find_first_not_of(" \t\r\n/") == std::string_view::npos;
+        const auto closing_tag = "</" + name + ">";
+        const bool empty = bare && (xml[close - 1] == '/' ||
+                                    xml.compare(close + 1, closing_tag.size(), closing_tag) == 0);
+        if (!name.empty())
+            ++(empty ? tally.empty : tally.stated)[name];
+        at = close + 1;
     }
-    return names;
+    return tally;
+}
+
+int count_of(const std::map<std::string, int>& counts, const std::string& name) {
+    const auto found = counts.find(name);
+    return found == counts.end() ? 0 : found->second;
 }
 
 /// The package without the joined kinds, whose central and part rows carry a
@@ -146,16 +169,20 @@ std::string conventions_difference(const conventions& original,
     // free to normalise a value, and not free to drop one.
     const auto from_document = element_counts(conventions_mapper::write(original));
     const auto from_export = element_counts(conventions_mapper::write(exported));
-    for (const auto& [name, count] : from_document) {
-        const auto found = from_export.find(name);
-        const int written = found == from_export.end() ? 0 : found->second;
-        if (written != count)
-            return path + ": <" + name + "> appears " + std::to_string(count) +
-                   " time(s) in the document and " + std::to_string(written) + " in the export";
-    }
-    for (const auto& [name, count] : from_export) {
-        if (!from_document.contains(name))
+    std::set<std::string> names;
+    for (const auto* counts :
+         {&from_document.stated, &from_document.empty, &from_export.stated, &from_export.empty})
+        for (const auto& [name, count] : *counts)
+            names.insert(name);
+    for (const auto& name : names) {
+        const int stated = count_of(from_document.stated, name);
+        const int empty = count_of(from_document.empty, name);
+        const int written = count_of(from_export.stated, name) + count_of(from_export.empty, name);
+        if (stated + empty == 0)
             return path + ": the export writes <" + name + ">, which the document did not have";
+        if (written < stated || written > stated + empty)
+            return path + ": <" + name + "> appears " + std::to_string(stated + empty) +
+                   " time(s) in the document and " + std::to_string(written) + " in the export";
     }
 
     // The two documents are the same when the same mapper reads the same

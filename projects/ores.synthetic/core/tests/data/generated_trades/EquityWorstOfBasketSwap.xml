@@ -134,7 +134,7 @@
       </InitialPrices>
       <FloatingPeriodSchedule>
         <Dates>
-          <Calendar>US,UK</Calendar>
+          <Calendar>GBP,USD</Calendar>
           <Convention>MF</Convention>
           <Dates>
             <Date>2026-01-02</Date>
@@ -171,7 +171,7 @@
       </FloatingPeriodSchedule>
       <FloatingPayDates>
         <Dates>
-          <Calendar>US,UK</Calendar>
+          <Calendar>GBP,USD</Calendar>
           <Convention>MF</Convention>
           <Dates>
             <Date>2026-01-02</Date>

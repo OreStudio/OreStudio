@@ -170,8 +170,7 @@ std::chrono::year_month_day{std::chrono::year{2060}/12/31}
 :END:
 
 The codes of the calendars the engine read, joined by commas, in order and
-each once. A name of ORE in the stated schedule gives the codes it stands for.
-The fixing dates of a leg also hold the codes of its period dates, because
+each once. The fixing dates of a leg also hold the codes of its period dates, because
 they are derived from them. Empty when the dates were read from no calendar.
 
 A change to a materialised day of one of these calendars, inside the horizon,

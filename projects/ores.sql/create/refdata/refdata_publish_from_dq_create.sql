@@ -5423,14 +5423,21 @@ declare
     v_atom_inserted bigint := 0;
     v_atom_skipped bigint := 0;
     v_atom_deleted bigint := 0;
+    -- The stem of each live table published by copying its artefact table, in
+    -- the order published. The calendar members of a swap or ibor index
+    -- convention are tables of their own, one row per member calendar.
     v_kinds text[] := array[
-        'average_ois', 'bma_basis_swap', 'bond_yield', 'cds',
-        'cms_spread_option', 'commodity_forward',
-        'deposit', 'fra',
-        'future', 'fx_option', 'ibor_index', 'inflation_swap',
-        'intraday_power_load', 'ois', 'overnight_index', 'swap', 'swap_index',
-        'tenor_basis_two_swap', 'zero',
-        'zero_inflation_index'];
+        'average_ois_conventions', 'bma_basis_swap_conventions',
+        'bond_yield_conventions', 'cds_conventions',
+        'cms_spread_option_conventions', 'commodity_forward_conventions',
+        'deposit_conventions', 'fra_conventions',
+        'future_conventions', 'fx_option_conventions', 'ibor_index_conventions',
+        'ibor_index_convention_fixing_calendars', 'inflation_swap_conventions',
+        'intraday_power_load_conventions', 'ois_conventions',
+        'overnight_index_conventions', 'swap_conventions',
+        'swap_convention_fixed_calendars', 'swap_index_conventions',
+        'tenor_basis_two_swap_conventions', 'zero_conventions',
+        'zero_inflation_index_conventions'];
 begin
     perform ores_utility_allow_version_replace_fn();
 
@@ -5452,8 +5459,8 @@ begin
     v_commentary := 'Imported from DQ dataset: ' || v_dataset_name;
 
     foreach v_kind in array v_kinds loop
-        v_artefact := format('ores_dq_%s_conventions_artefact_tbl', v_kind);
-        v_target := format('ores_refdata_%s_conventions_tbl', v_kind);
+        v_artefact := format('ores_dq_%s_artefact_tbl', v_kind);
+        v_target := format('ores_refdata_%s_tbl', v_kind);
 
         select exists (
             select 1 from information_schema.columns c
@@ -5862,6 +5869,10 @@ begin
         where a.dataset_id = p_dataset_id
         union all
         select 1
+        from ores_dq_cross_currency_fix_float_calendars_artefact_tbl a
+        where a.dataset_id = p_dataset_id
+        union all
+        select 1
         from ores_dq_cross_currency_fix_float_fixed_legs_artefact_tbl a
         where a.dataset_id = p_dataset_id
         union all
@@ -5898,12 +5909,12 @@ begin
     -- The swap terms both legs share.
     insert into ores_refdata_cross_currency_fix_float_swap_terms_tbl (
         tenant_id, id, version, convention_id, party_id,
-        settlement_days, settlement_calendar, settlement_convention, eom, is_resettable,
+        settlement_days, settlement_convention, eom, is_resettable,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
         p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id,
-        a.settlement_days, a.settlement_calendar, a.settlement_convention, a.eom, a.is_resettable,
+        a.settlement_days, a.settlement_convention, a.eom, a.is_resettable,
         coalesce(ores_iam_current_service_fn(), current_user), current_user,
         'system.external_data_import', v_commentary
     from ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl a
@@ -5918,6 +5929,34 @@ begin
           select 1 from ores_refdata_cross_currency_fix_float_swap_terms_tbl o
           where o.tenant_id = p_target_tenant_id
             and o.convention_id = c.id
+            and o.valid_to = ores_utility_infinity_timestamp_fn())
+    on conflict do nothing;
+
+    get diagnostics v_batch = row_count;
+    v_inserted_part := v_inserted_part + v_batch;
+
+    -- The settlement calendar, one row per member of a joint calendar.
+    insert into ores_refdata_cross_currency_fix_float_calendars_tbl (
+        tenant_id, id, version, convention_id, party_id, calendar_code,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select
+        p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id, a.calendar_code,
+        coalesce(ores_iam_current_service_fn(), current_user), current_user,
+        'system.external_data_import', v_commentary
+    from ores_dq_cross_currency_fix_float_calendars_artefact_tbl a
+    join ores_refdata_conventions_tbl c
+      on c.tenant_id = p_target_tenant_id
+     and c.party_id = v_party_id
+     and c.kind_code = a.kind_code
+     and c.name = a.convention_name
+     and c.valid_to = ores_utility_infinity_timestamp_fn()
+    where a.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_cross_currency_fix_float_calendars_tbl o
+          where o.tenant_id = p_target_tenant_id
+            and o.convention_id = c.id
+            and o.calendar_code = a.calendar_code
             and o.valid_to = ores_utility_infinity_timestamp_fn())
     on conflict do nothing;
 
@@ -6056,6 +6095,10 @@ begin
         where a.dataset_id = p_dataset_id
         union all
         select 1
+        from ores_dq_cross_currency_basis_calendars_artefact_tbl a
+        where a.dataset_id = p_dataset_id
+        union all
+        select 1
         from ores_dq_cross_currency_basis_flat_legs_artefact_tbl a
         where a.dataset_id = p_dataset_id
         union all
@@ -6092,12 +6135,12 @@ begin
     -- The swap terms both legs share.
     insert into ores_refdata_cross_currency_basis_swap_terms_tbl (
         tenant_id, id, version, convention_id, party_id,
-        settlement_days, settlement_calendar, roll_convention, eom, is_resettable,
+        settlement_days, roll_convention, eom, is_resettable,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
         p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id,
-        a.settlement_days, a.settlement_calendar, a.roll_convention, a.eom, a.is_resettable,
+        a.settlement_days, a.roll_convention, a.eom, a.is_resettable,
         coalesce(ores_iam_current_service_fn(), current_user), current_user,
         'system.external_data_import', v_commentary
     from ores_dq_cross_currency_basis_swap_terms_artefact_tbl a
@@ -6112,6 +6155,34 @@ begin
           select 1 from ores_refdata_cross_currency_basis_swap_terms_tbl o
           where o.tenant_id = p_target_tenant_id
             and o.convention_id = c.id
+            and o.valid_to = ores_utility_infinity_timestamp_fn())
+    on conflict do nothing;
+
+    get diagnostics v_batch = row_count;
+    v_inserted_part := v_inserted_part + v_batch;
+
+    -- The settlement calendar, one row per member of a joint calendar.
+    insert into ores_refdata_cross_currency_basis_calendars_tbl (
+        tenant_id, id, version, convention_id, party_id, calendar_code,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select
+        p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id, a.calendar_code,
+        coalesce(ores_iam_current_service_fn(), current_user), current_user,
+        'system.external_data_import', v_commentary
+    from ores_dq_cross_currency_basis_calendars_artefact_tbl a
+    join ores_refdata_conventions_tbl c
+      on c.tenant_id = p_target_tenant_id
+     and c.party_id = v_party_id
+     and c.kind_code = a.kind_code
+     and c.name = a.convention_name
+     and c.valid_to = ores_utility_infinity_timestamp_fn()
+    where a.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_cross_currency_basis_calendars_tbl o
+          where o.tenant_id = p_target_tenant_id
+            and o.convention_id = c.id
+            and o.calendar_code = a.calendar_code
             and o.valid_to = ores_utility_infinity_timestamp_fn())
     on conflict do nothing;
 

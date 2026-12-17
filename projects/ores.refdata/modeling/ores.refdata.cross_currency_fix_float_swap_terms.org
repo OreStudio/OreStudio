@@ -20,7 +20,7 @@
 #+updated: 2026-11-01
 
 The terms a cross-currency fix-float swap states once for both legs, as ORE's
-=SettlementDays=, =SettlementCalendar=, =SettlementConvention=, =EOM= and
+=SettlementDays=, =SettlementConvention=, =EOM= and
 =IsResettable=. It is a part because its fields hold one invariant: each
 applies to the whole swap at once, so neither leg can hold it alone. The
 settlement fields fix the settlement date, the end of month rule rolls the
@@ -97,19 +97,6 @@ Number of business days between a trade and its settlement.
 2
 #+end_src
 
-** settlement_calendar
-:PROPERTIES:
-:type:     text
-:cpp_type: std::string
-:nullable: false
-:END:
-
-Calendars both legs settle on, comma separated when there is more than one.
-
-#+begin_src cpp :name generator
-std::string("US,UK,TRY")
-#+end_src
-
 ** settlement_convention
 :PROPERTIES:
 :type:     text
@@ -172,12 +159,6 @@ table must carry the same payload.
 ** settlement_days
 :PROPERTIES:
 :type:     integer
-:nullable: false
-:END:
-
-** settlement_calendar
-:PROPERTIES:
-:type:     text
 :nullable: false
 :END:
 

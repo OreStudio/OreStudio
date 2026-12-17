@@ -336,6 +336,7 @@ std::optional<domain::future_convention> future_convention_repository::read_at_v
     return entities.front();
 }
 
+
 future_convention_repository::remove_status future_convention_repository::remove(
     const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
     ORES_LOG_SEV(lg(), debug) << "Removing future convention. " << "id: " << id;

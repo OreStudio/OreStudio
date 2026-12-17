@@ -2441,3 +2441,19 @@ tangled into the runnable script library
 * Comparison Signoffs
 
 - [[id:F0D3540E-E802-5C2E-82B7-5DAAA36CDC90][How do I run the comparison_signoffs commands from the shell?]]
+
+* Cross Currency Basis Calendars
+
+- [[id:41117CEF-AE39-56DD-8693-50A01AD7EE5A][How do I run the cross_currency_basis_calendars commands from the shell?]]
+
+* Cross Currency Fix Float Calendars
+
+- [[id:2C671F08-F5E3-58D8-918A-97807C61221B][How do I run the cross_currency_fix_float_calendars commands from the shell?]]
+
+* Ibor Index Convention Fixing Calendars
+
+- [[id:14AD8142-5643-5D14-8230-3D92E9CC6620][How do I run the ibor_index_convention_fixing_calendars commands from the shell?]]
+
+* Swap Convention Fixed Calendars
+
+- [[id:723AE4BC-1821-5F79-A9DF-6BE912634E18][How do I run the swap_convention_fixed_calendars commands from the shell?]]

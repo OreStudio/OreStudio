@@ -365,8 +365,9 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
 
         const auto projection =
             ores::ore::service::messaging::ore_projection_of(owners, req.definition_id);
+        const auto calendars = ores::ore::service::messaging::calendar_names_of(owners);
         auto written = ores::ore::xml::exporter::export_portfolio_leaving_out(
-            rows.items, rows.instruments, projection);
+            rows.items, rows.instruments, calendars, projection);
         const auto& portfolio = written.xml;
         {
             const auto target = stage_dir / places.portfolio;

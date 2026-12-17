@@ -146,8 +146,10 @@ value sets and their database guards answer it for every writer, as
 and [[id:E693B10B-7C28-4F21-95EC-ED9579E23D1A][Database enforcement of value sets]]
 describe. For calendars the guard is =ores_refdata_calendar_code_exists_fn=,
 which a column's insert trigger calls to refuse a code that names no calendar.
-=ores_refdata_calendar_expression_valid_fn= is defined beside it for a column
-that may hold a joint calendar; no column calls it yet.
+A trade column calls =ores_refdata_calendar_expression_valid_fn= instead,
+because a trade leg may name a joint calendar as its member codes joined by
+commas; the function refuses the value unless every member passes the code
+check.
 
 ** Calendars
 
@@ -171,8 +173,8 @@ table resolves to its own row's code, so an exported name imports as the code it
 was written from, and lists the calendars ORE reads no name for.
 
 A caller loads both lists from refdata once per import or export and builds a
-=calendar_names= value from them. The conventions entry points take it as an
-argument, and the root reader or writer of the document carries it, so every
+=calendar_names= value from them. The conventions and portfolio entry points
+take it as an argument, and the root reader or writer of the document carries it, so every
 child reader or writer the mappers reach translates through the same map.
 Holding the map in the store, rather than in a table compiled into the codec,
 keeps one copy of it: a change to a calendar's =ore_name=, or to the names ORE
@@ -180,15 +182,43 @@ accepts, reaches the next document with no rebuild. A store that names no calend
 and the load refuses rather than export platform codes ORE cannot read. The
 mappers read and write through =calendar_fields.hpp=: =platform_calendar= on
 read and =ore_calendar= on write, each of which raises =calendar_refused= for a
-value it cannot translate.
+value it cannot translate. The instrument projections do the same at every
+calendar element; a product whose terms are listed in a table marks a calendar
+term as such, so the read and the write of that table translate it. An
+untranslatable calendar on import leaves its trade without an instrument, with
+the calendar named in the log; on export it leaves the trade out of the run's
+portfolio, named, or refuses the requested document. A convention with such a
+calendar is left out alone, on import and on export, and the log names it; the
+rest of the document still crosses. The corpus of ORE examples exercises this:
+it names calendars, such as =AMD= and =PEN=, for which ORE's own calendar parser
+builds no calendar, so the seed of names holds them without a platform
+calendar. An empty element names no calendar, and its column holds null.
 
-Two convention columns may hold a joint calendar: the fixed calendar of a swap
-convention and the fixing calendar of an IBOR index convention. Each is held as
-member rows, one per calendar, in
-=ores_refdata_swap_convention_fixed_calendars_tbl= and
-=ores_refdata_ibor_index_convention_fixing_calendars_tbl=. The mapper splits the
+The conventions seed is translated the same way.
+=projects/ores.seeder/datasets/conventions/generate_sql.py= reads =conventions.tsv=,
+which keeps ORE's words because it is a curation of ORE XML, translates each
+calendar through the two calendar seeds, stages a joint calendar's members as
+rows of their own, and leaves out, naming it, a convention whose calendar the
+platform lacks.
+
+Four convention elements may hold a joint calendar: the fixed calendar of a
+swap convention, the fixing calendar of an IBOR index convention and the
+settlement calendar of each cross-currency convention. Each is held as member
+rows, one per calendar, in =ores_refdata_swap_convention_fixed_calendars_tbl=,
+=ores_refdata_ibor_index_convention_fixing_calendars_tbl=,
+=ores_refdata_cross_currency_basis_calendars_tbl= and
+=ores_refdata_cross_currency_fix_float_calendars_tbl=. A
+cross-currency member names its convention's central row by id, as the
+convention's other parts do. The mapper splits the
 element into members on import, and on export joins the members in code order
-before translating the joint calendar back.
+before translating the joint calendar back. The member rows carry no position,
+so the order a document stated is not kept: =US,UK= returns as =UK,US=. The
+order carries no meaning, because a joint calendar's holidays are the union of
+its members' holidays whatever their order (OREData, =calendarparser.cpp=,
+=parseCalendar=). Two ORE names for one platform calendar likewise collapse to
+one member, so a re-exported joint calendar can name fewer members than the
+document did. The export is therefore canonical: equal calendars export as
+equal text, which is what the recorded export digests depend on.
 
 ** The details of each entity
 
@@ -196,7 +226,7 @@ before translating the joint calendar back.
 |----------+--------+---------------------+-------+-------|
 | =conventions.xml= | one family per convention kind | =conventions_family_<kind>.cpp=, through =conventions_mapper= | =ores.refdata= | one payload per row in the bundle |
 | =conventions.xml= | composite families: commodity future, cross-currency basis, cross-currency fix-float, tenor basis swap | the family unit, one central row and its parts | =ores.refdata= | a part names its convention by name and kind |
-| =conventions.xml= | member families: swap fixed calendar, IBOR fixing calendar | written with their parent convention | =ores.refdata= | joined back in code order on export |
+| =conventions.xml= | member families: swap fixed calendar, IBOR fixing calendar, cross-currency settlement calendars | written with their parent convention | =ores.refdata= | joined back in code order on export |
 | =conventions.xml= | =<FX>= | =conventions_fx_projection.cpp= | =ores.refdata=, as currency pairs | no family of its own; the advance calendars are members of the pair |
 | =curveconfig.xml= | curve configurations | =curve_configuration_projection= | =ores.refdata= | renderings are normalised by the guard, not the codec |
 | =todaysmarket.xml=, =pricingengine.xml= | market and engine configurations | =todays_market_projection=, =pricing_engine_projection= | =ores.analytics= | |
@@ -233,13 +263,11 @@ a partial one would mislead.
 ** Where the current state falls short
 
 The rule is stated above as the target. The current state departs from it in
-three places.
+two places.
 
-- *Trade calendars are not translated.* The instrument projections copy a
-  calendar as text, so a trade row holds ORE's name. The commodity projection
-  writes the ORE names =USD= and =US-NYSE= as literals on export.
-- *The seed generator does not yet translate calendars.* It copies them from
-  =conventions.tsv= as ORE writes them.
+- *Curve configurations hold ORE's calendar names.* The curve configuration
+  projection copies a calendar as text, so a stored curve configuration holds
+  the name ORE wrote.
 - *A member import does not remove a member a later document drops.* The
   member rows of a party's convention are written, never deleted, by an import.
 

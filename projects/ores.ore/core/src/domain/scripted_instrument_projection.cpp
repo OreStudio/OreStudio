@@ -18,6 +18,7 @@
  *
  */
 #include "ores.ore.core/domain/barrier_block_projection.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
 #include "ores.ore.core/domain/portfolio_instrument_projection.hpp"
@@ -157,13 +158,14 @@ void append_leaf(xml::record_writer& w, std::string_view name, const std::string
 /// The terms of a derived schedule, each kept on its own column.
 struct derived_term {
     std::string_view element;
-    std::optional<std::string> scripted_parameter::*column;
+    std::optional<std::string> scripted_parameter::* column;
+    bool is_calendar = false;
 };
 
 constexpr derived_term derived_terms[] = {
     {"BaseSchedule", &scripted_parameter::base_schedule},
     {"Shift", &scripted_parameter::shift},
-    {"Calendar", &scripted_parameter::calendar},
+    {"Calendar", &scripted_parameter::calendar, true},
     {"Convention", &scripted_parameter::convention},
     {"RemoveFirstDate", &scripted_parameter::remove_first_date},
     {"RemoveLastDate", &scripted_parameter::remove_last_date},
@@ -206,9 +208,8 @@ auto stated_value_of(const scripted_parameter& parameter, const std::string& val
     return names_an_index(parameter.declared_type) ? ore_name_of(value) : value;
 }
 
-auto make_parameter(scripted_instrument_data& data,
-                    std::string name,
-                    std::string type) -> scripted_parameter& {
+auto make_parameter(scripted_instrument_data& data, std::string name, std::string type)
+    -> scripted_parameter& {
     scripted_parameter row;
     row.sequence_number = static_cast<int>(data.parameters.size()) + 1;
     row.name = std::move(name);
@@ -245,8 +246,12 @@ void read_event(scripted_instrument_data& data,
     } else if (const auto derived = holder.child("DerivedSchedule")) {
         auto& row = data.parameters.back();
         row.shape = "derived_schedule";
-        for (const auto& term : derived_terms)
-            row.*(term.column) = scalar_text(*derived, term.element);
+        for (const auto& term : derived_terms) {
+            auto text = scalar_text(*derived, term.element);
+            row.*(term.column) = term.is_calendar ?
+                                     platform_calendar(derived->calendars(), text, term.element) :
+                                     text;
+        }
     }
 }
 
@@ -320,8 +325,8 @@ void read_named_parameters(scripted_instrument_data& data, const xml::record_rea
     }
 }
 
-auto values_of(const scripted_instrument_data& data,
-               int parameter_sequence_number) -> std::vector<std::string> {
+auto values_of(const scripted_instrument_data& data, int parameter_sequence_number)
+    -> std::vector<std::string> {
     std::vector<const scripted_parameter_value*> rows;
     for (const auto& row : data.parameter_values)
         if (row.parameter_sequence_number == parameter_sequence_number)
@@ -348,7 +353,11 @@ void write_event(xml::record_writer& holder,
         auto derived = holder.child("DerivedSchedule");
         for (const auto& term : derived_terms)
             if (const auto& value = parameter.*(term.column))
-                set_scalar_text(derived, term.element, *value);
+                set_scalar_text(derived,
+                                term.element,
+                                term.is_calendar ?
+                                    ore_calendar(derived.calendars(), *value, term.element) :
+                                    *value);
     }
 }
 
@@ -401,8 +410,8 @@ void write_named_parameters(xml::record_writer& product, const scripted_instrume
 }
 namespace {
 
-auto read_scripted_row(xml::record_reader trade,
-                       std::string_view trade_type) -> std::optional<scripted_instrument> {
+auto read_scripted_row(xml::record_reader trade, std::string_view trade_type)
+    -> std::optional<scripted_instrument> {
     if (trade_type != "ScriptedTrade")
         return std::nullopt;
 

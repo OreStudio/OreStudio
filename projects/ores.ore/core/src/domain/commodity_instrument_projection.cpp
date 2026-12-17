@@ -18,6 +18,7 @@
  *
  */
 #include "ores.ore.core/domain/barrier_block_projection.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/leg_block_projection.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
@@ -88,22 +89,22 @@ auto commodity_instrument_projection_to_ore_date(
     return ores::platform::time::datetime::to_iso8601_date(*d);
 }
 
-auto commodity_instrument_projection_text_of(const record_reader& r,
-                                             std::string_view name) -> std::string {
+auto commodity_instrument_projection_text_of(const record_reader& r, std::string_view name)
+    -> std::string {
     if (const auto value = r.text(name))
         return *value;
     return {};
 }
 
-auto commodity_instrument_projection_spelling_of(const record_reader& r,
-                                                 std::string_view name) -> std::string {
+auto commodity_instrument_projection_spelling_of(const record_reader& r, std::string_view name)
+    -> std::string {
     if (const auto value = r.spelling(name))
         return *value;
     return {};
 }
 
-auto optional_date_of(const record_reader& r,
-                      std::string_view name) -> std::optional<std::chrono::year_month_day> {
+auto optional_date_of(const record_reader& r, std::string_view name)
+    -> std::optional<std::chrono::year_month_day> {
     return commodity_instrument_projection_to_domain_date(
         commodity_instrument_projection_text_of(r, name));
 }
@@ -112,8 +113,8 @@ auto optional_decimal_of(const record_reader& r, std::string_view name) -> std::
     return r.decimal(name);
 }
 
-auto commodity_instrument_projection_decimal_of(const record_reader& r,
-                                                std::string_view name) -> decimal {
+auto commodity_instrument_projection_decimal_of(const record_reader& r, std::string_view name)
+    -> decimal {
     if (const auto value = r.decimal(name))
         return *value;
     return decimal{};
@@ -936,7 +937,9 @@ void write_commodity_variance_swap(record_writer& trade, const commodity_instrum
     set_decimal_from_double(data, "Notional", v.quantity);
     // The document states the calendar it accrues under and the row does not,
     // so the mapper's own default is what the export writes.
-    data.set_text("Calendar", "USD");
+    data.set_text(
+        "Calendar",
+        ore_calendar(data.calendars(), std::string("UnitedStates.Settlement"), "Calendar"));
 }
 
 void write_commodity_digital_option(record_writer& trade, const commodity_instrument& v) {
@@ -961,10 +964,14 @@ void write_average_price_option(record_writer& trade,
     data.set_spelling("PriceType", "FutureSettlement", "price type");
     data.set_text("StartDate", commodity_instrument_projection_to_ore_date(v.averaging_start_date));
     data.set_text("EndDate", commodity_instrument_projection_to_ore_date(v.averaging_end_date));
-    data.set_text("PaymentCalendar", "US-NYSE");
+    data.set_text(
+        "PaymentCalendar",
+        ore_calendar(data.calendars(), std::string("UnitedStates.NYSE"), "PaymentCalendar"));
     data.set_text("PaymentLag", "5");
     data.set_spelling("PaymentConvention", "Following", "payment convention");
-    data.set_text("PricingCalendar", "US-NYSE");
+    data.set_text(
+        "PricingCalendar",
+        ore_calendar(data.calendars(), std::string("UnitedStates.NYSE"), "PricingCalendar"));
 }
 
 void write_commodity_average_price_option(record_writer& trade, const commodity_instrument& v) {
@@ -1454,7 +1461,7 @@ const commodity_product* commodity_product_of(std::string_view trade_type) {
 
 /// The single-valued terms a commodity product row keeps, by its element.
 constexpr scalar_terms::term<commodity_instrument> commodity_terms[] = {
-    {"Calendar", &commodity_instrument::calendar},
+    {"Calendar", scalar_terms::calendar<commodity_instrument>{&commodity_instrument::calendar}},
     {"MomentType", &commodity_instrument::moment_type},
     {"AddPastDividends", &commodity_instrument::add_past_dividends},
     {"CommodityPayRelativeTo", &commodity_instrument::pay_relative_to},

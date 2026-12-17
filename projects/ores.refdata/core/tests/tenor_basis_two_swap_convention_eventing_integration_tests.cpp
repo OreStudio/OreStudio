@@ -41,11 +41,25 @@
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_two_swap_convention_repository.hpp"
 #include "ores.refdata.core/service/tenor_basis_two_swap_convention_service.hpp"
+#include "test_suite.hpp"
+// FK-parent sentinel seed: a seeded calendar parent's insert trigger
+// validates country_code against the countries table for the write
+// tenant, and the synthetic calendar generator always emits the ZZ
+// sentinel -- seed it before the parent write or the parent insert is
+// rejected. Like the entity-level sentinel seed, the country generator
+// and repository are used regardless of the child's generator facet,
+// hence the fully-qualified refdata paths.
+#include "ores.refdata.api/generators/country_generator.hpp"
+#include "ores.refdata.core/repository/country_repository.hpp"
+// Soft-FK parent seeding (ores_refdata_calendars_tbl): the parent may live in another
+// component, so its own component names the headers. A system-tenant parent
+// is read rather than generated, so it needs no generator.
+#include "ores.refdata.api/generators/calendar_generator.hpp"
+#include "ores.refdata.core/repository/calendar_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include "ores.utility/generation/generation_context.hpp"
-#include "test_suite.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <string>
@@ -85,6 +99,7 @@ ores::database::context tenor_basis_two_swap_convention_write_test_party_and_sco
 using namespace ores::refdata::generators;
 using ores::refdata::domain::tenor_basis_two_swap_convention;
 using ores::refdata::repository::tenor_basis_two_swap_convention_repository;
+using ores::refdata::repository::country_repository;
 using ores::testing::scoped_database_helper;
 using namespace ores::logging;
 
@@ -138,6 +153,22 @@ TEST_CASE("write_tenor_basis_two_swap_convention_publishes_an_event", "[eventing
     auto v = generate_synthetic_tenor_basis_two_swap_convention(ctx);
     v.change_reason_code = "system.test";
     v.party_id = *party_ctx.party_id();
+    // Seed the active calendar row ores_refdata_calendars_tbl references:
+    // the insert trigger's existence check rejects a synthetic key that
+    // matches no active row, so the parent must be written first.
+    auto calendar_parent = ores::refdata::generators::generate_synthetic_calendar(ctx);
+    // The parent calendar's insert trigger validates country_code
+    // against the countries table for the write tenant, and the
+    // synthetic calendar generator always emits the ZZ sentinel --
+    // seed it before the parent write or the parent insert is
+    // rejected. Distinct name from the entity-level sentinel seed
+    // block: both are in scope when the entity also carries the
+    // seed_country_sentinel flag.
+    country_repository calendar_cty_repo;
+    calendar_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    ores::refdata::repository::calendar_repository calendar_repo;
+    calendar_repo.write(party_ctx, calendar_parent);
+    v.calendar = calendar_parent.code;
     const auto id_str = v.id;
     ORES_LOG_SEV(lg, debug) << "Two-Tenor Basis Swap Convention: " << v;
 

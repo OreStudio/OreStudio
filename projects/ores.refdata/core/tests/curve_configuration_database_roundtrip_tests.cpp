@@ -50,6 +50,7 @@
 #include "ores.refdata.core/repository/swaption_volatility_smile_repository.hpp"
 #include "ores.refdata.core/repository/yield_curve_config_repository.hpp"
 #include "ores.refdata.core/service/curve_configuration_document_service.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/conventions_rows.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -202,7 +203,7 @@ void write_missing_commodity_futures(ores::testing::scoped_database_helper& h,
 // name nothing else.
 void write_conventions(const ores::database::context& ctx) {
     const auto mapped = split_conventions(load_conventions(example + "conventions.xml"),
-                                          ores::ore::domain::calendar_names({}, {}));
+                                          ores::testing::seeded_calendar_names());
     write_missing(ctx,
                   deposit_convention_repository(),
                   rows_of<ores::refdata::domain::deposit_convention>(mapped, "deposit"));
@@ -219,7 +220,7 @@ void write_conventions(const ores::database::context& ctx) {
 void write_input_conventions(const ores::database::context& ctx) {
     const auto mapped =
         split_conventions(load_conventions("external/ore/examples/Input/conventions.xml"),
-                          ores::ore::domain::calendar_names({}, {}));
+                          ores::testing::seeded_calendar_names());
     write_missing(
         ctx,
         inflation_swap_convention_repository(),
@@ -426,8 +427,8 @@ TEST_CASE("equity and commodity volatility configurations and the report configu
     ores::testing::scoped_database_helper h;
 
     const auto c = load_conventions("external/ore/examples/Products/Input/conventions.xml");
-    write_missing_commodity_futures(
-        h, split_conventions(c, ores::ore::domain::calendar_names({}, {})));
+    write_missing_commodity_futures(h,
+                                    split_conventions(c, ores::testing::seeded_calendar_names()));
 
     const auto full = load_document(products_example);
     curve_document original;

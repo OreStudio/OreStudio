@@ -45,7 +45,6 @@ domain::swap_convention swap_convention_mapper::map(const swap_convention_entity
     r.tenant_id = v.tenant_id;
     r.id = v.id;
     r.party_id = v.party_id;
-    r.fixed_calendar = v.fixed_calendar;
     r.fixed_frequency = v.fixed_frequency;
     r.fixed_convention = v.fixed_convention;
     r.fixed_day_count_fraction = v.fixed_day_count_fraction;
@@ -71,7 +70,6 @@ swap_convention_entity swap_convention_mapper::map(const domain::swap_convention
     r.tenant_id = v.tenant_id;
     r.version = v.version;
     r.party_id = v.party_id;
-    r.fixed_calendar = v.fixed_calendar;
     r.fixed_frequency = v.fixed_frequency;
     r.fixed_convention = v.fixed_convention;
     r.fixed_day_count_fraction = v.fixed_day_count_fraction;

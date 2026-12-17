@@ -126,6 +126,7 @@ public:
     std::optional<domain::swap_index_convention>
     read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
 
+
     /**
      * @brief Whether a list of swap index conventions can be ordered by a field.
      *

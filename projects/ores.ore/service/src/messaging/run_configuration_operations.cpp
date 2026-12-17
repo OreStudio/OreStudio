@@ -329,15 +329,8 @@ domain::conventions_package read_conventions(nats_client& owners, const std::str
     return package;
 }
 
-/**
- * @brief The calendar name map, as refdata holds it now.
- *
- * Read once per import or export, so a change to a calendar's ORE name, or to
- * the names ORE accepts, reaches the next document with no rebuild. A store
- * that names no calendar for ORE has not been seeded with the map, and a
- * document translated through it would carry platform codes ORE cannot read,
- * so the read refuses with the reason.
- */
+}
+
 domain::calendar_names calendar_names_of(nats_client& owners) {
     const auto calendars =
         read_all(owners, rd::list_calendars_request{}, [](const rd::list_calendars_response& r) {
@@ -363,6 +356,8 @@ domain::calendar_names calendar_names_of(nats_client& owners) {
         << " calendars carry an ORE name, and ORE accepts " << names.size() << " names.";
     return domain::calendar_names(calendars, names);
 }
+
+namespace {
 
 /**
  * @brief The calendar name map, read the first time a document needs it.

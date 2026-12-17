@@ -29,20 +29,35 @@ namespace {
 
 using ores::analytics::quant::domain::fixing_observation;
 using ores::refdata::domain::ibor_index_convention;
+using ores::refdata::domain::ibor_index_convention_fixing_calendar;
 using ores::refdata::domain::overnight_index_convention;
 using ores::trading::service::all_pages;
 using ores::trading::service::index_conventions_of;
 
 const std::string index_conventions_family = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
 
-ibor_index_convention
-index_conventions_term(const std::string& address, const std::string& calendar, int days) {
-    ibor_index_convention row;
-    row.oresmd_uri = address;
-    row.fixing_calendar = calendar;
-    row.settlement_days = days;
-    return row;
-}
+/// Term conventions and the member rows of their fixing calendars.
+struct index_conventions_terms final {
+    std::vector<ibor_index_convention> conventions;
+    std::vector<ibor_index_convention_fixing_calendar> calendars;
+
+    ibor_index_convention&
+    add(const std::string& address, const std::vector<std::string>& calendar, int days) {
+        ibor_index_convention row;
+        row.id = "CONVENTION-" + std::to_string(conventions.size());
+        row.oresmd_uri = address;
+        row.settlement_days = days;
+        for (const auto& code : calendar) {
+            ibor_index_convention_fixing_calendar m;
+            m.id = row.id + "|" + code;
+            m.convention_id = row.id;
+            m.calendar_code = code;
+            calendars.push_back(m);
+        }
+        conventions.push_back(row);
+        return conventions.back();
+    }
+};
 
 overnight_index_convention index_conventions_overnight(const std::string& address,
                                                        const std::string& calendar) {
@@ -70,22 +85,39 @@ struct index_conventions_paged_list final {
 } // namespace
 
 TEST_CASE("an_index_convention_answers_the_address_it_states", "[service]") {
-    const std::vector term{index_conventions_term(index_conventions_family + "&tenor=3M", "UK", 2)};
+    index_conventions_terms term;
+    term.add(index_conventions_family + "&tenor=3M", {"UnitedKingdom.Settlement"}, 2);
     const std::vector<overnight_index_convention> overnight;
     const std::vector<std::string> addresses{index_conventions_family + "&tenor=3M"};
 
-    const auto answers = index_conventions_of(addresses, term, overnight);
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
 
     REQUIRE(answers.size() == 1);
     REQUIRE(answers[0]);
     CHECK(answers[0]->observation == fixing_observation::per_period);
-    CHECK(answers[0]->fixing_calendar == "UK");
+    CHECK(answers[0]->fixing_calendar == "UnitedKingdom.Settlement");
     CHECK(answers[0]->fixing_days == 2);
 }
 
+TEST_CASE("a_joint_fixing_calendar_is_its_members_in_code_order", "[service]") {
+    index_conventions_terms term;
+    term.add(index_conventions_family, {"UnitedStates.Settlement", "UnitedKingdom.Settlement"}, 2);
+    term.add("oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR", {"TARGET"}, 2);
+    const std::vector<overnight_index_convention> overnight;
+    const std::vector<std::string> addresses{index_conventions_family};
+
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
+
+    REQUIRE(answers[0]);
+    CHECK(answers[0]->fixing_calendar == "UnitedKingdom.Settlement,UnitedStates.Settlement");
+}
+
 TEST_CASE("an_index_convention_of_a_family_answers_each_tenor", "[service]") {
-    const std::vector term{index_conventions_term(index_conventions_family, "UK", 2),
-                           index_conventions_term(index_conventions_family + "&tenor=1M", "US", 1)};
+    index_conventions_terms term;
+    term.add(index_conventions_family, {"UnitedKingdom.Settlement"}, 2);
+    term.add(index_conventions_family + "&tenor=1M", {"UnitedStates.Settlement"}, 1);
     const std::vector<overnight_index_convention> overnight;
     const std::vector<std::string> addresses{
         index_conventions_family + "&tenor=6M",
@@ -93,52 +125,59 @@ TEST_CASE("an_index_convention_of_a_family_answers_each_tenor", "[service]") {
         "oresmd://ir/USD?tenor=6M&type=fixing&index=ibor&name=LIBOR",
         "oresmd://ir/USD?type=fixing&tenor=6M&index=ibor&name=LIBOR"};
 
-    const auto answers = index_conventions_of(addresses, term, overnight);
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
 
     REQUIRE(answers[0]);
-    CHECK(answers[0]->fixing_calendar == "UK");
+    CHECK(answers[0]->fixing_calendar == "UnitedKingdom.Settlement");
     REQUIRE(answers[1]);
-    CHECK(answers[1]->fixing_calendar == "US");
+    CHECK(answers[1]->fixing_calendar == "UnitedStates.Settlement");
     REQUIRE(answers[2]);
-    CHECK(answers[2]->fixing_calendar == "UK");
+    CHECK(answers[2]->fixing_calendar == "UnitedKingdom.Settlement");
     REQUIRE(answers[3]);
-    CHECK(answers[3]->fixing_calendar == "UK");
+    CHECK(answers[3]->fixing_calendar == "UnitedKingdom.Settlement");
 }
 
 TEST_CASE("an_overnight_index_convention_fixes_daily", "[service]") {
-    const std::vector<ibor_index_convention> term;
-    const std::vector overnight{
-        index_conventions_overnight("oresmd://ir/USD?type=fixing&index=ibor&name=SOFR", "US")};
+    const index_conventions_terms term;
+    const std::vector overnight{index_conventions_overnight(
+        "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR", "UnitedStates.Settlement")};
     const std::vector<std::string> addresses{"oresmd://ir/USD?type=fixing&index=ibor&name=SOFR"};
 
-    const auto answers = index_conventions_of(addresses, term, overnight);
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
 
     REQUIRE(answers[0]);
     CHECK(answers[0]->observation == fixing_observation::daily);
-    CHECK(answers[0]->fixing_calendar == "US");
+    CHECK(answers[0]->fixing_calendar == "UnitedStates.Settlement");
 }
 
 TEST_CASE("an_index_convention_of_the_party_is_read_before_one_of_the_platform", "[service]") {
-    auto own = index_conventions_term(index_conventions_family, "OWN", 1);
-    own.tenant_id =
+    index_conventions_terms term;
+    const auto tenant =
         ores::utility::uuid::tenant_id::from_uuid(boost::uuids::random_generator()()).value();
-    const std::vector term{own, index_conventions_term(index_conventions_family, "PLATFORM", 2)};
+    term.add(index_conventions_family, {"Japan"}, 1).tenant_id = tenant;
+    term.calendars.back().tenant_id = tenant;
+    term.add(index_conventions_family, {"UnitedKingdom.Settlement"}, 2);
     const std::vector<overnight_index_convention> overnight;
     const std::vector<std::string> addresses{index_conventions_family};
 
-    const auto answers = index_conventions_of(addresses, term, overnight);
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
 
     REQUIRE(answers[0]);
-    CHECK(answers[0]->fixing_calendar == "OWN");
+    CHECK(answers[0]->fixing_calendar == "Japan");
 }
 
 TEST_CASE("an_address_no_index_convention_states_has_a_reason", "[service]") {
-    const std::vector term{index_conventions_term(index_conventions_family, "UK", 2)};
+    index_conventions_terms term;
+    term.add(index_conventions_family, {"UnitedKingdom.Settlement"}, 2);
     const std::vector<overnight_index_convention> overnight;
     const std::vector<std::string> addresses{"oresmd://ir/JPY?type=fixing&index=ibor&name=TIBOR",
                                              "TERM"};
 
-    const auto answers = index_conventions_of(addresses, term, overnight);
+    const auto answers =
+        index_conventions_of(addresses, term.conventions, term.calendars, overnight);
 
     REQUIRE(answers.size() == 2);
     CHECK_FALSE(answers[0]);

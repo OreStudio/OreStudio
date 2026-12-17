@@ -236,7 +236,7 @@ std::vector<configuration_gap> configuration_gaps(const input_files& files) {
         built.insert(y.curve_id);
 
     using config = generated::todays_market::configuration_type;
-    const auto configured = [&](std::string config::* member) {
+    const auto configured = [&](std::string config::*member) {
         for (const auto& c : market.configuration)
             if (c.id == "default" && !(c.*member).empty())
                 return c.*member;

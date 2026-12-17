@@ -128,8 +128,9 @@ auto record_reader::calendars() const -> const domain::calendar_names& {
     return *calendars_;
 }
 
-auto record_reader::descend(const record_type& type, const void* record, const void* columns) const
-    -> record_reader {
+auto record_reader::descend(const record_type& type,
+                            const void* record,
+                            const void* columns) const -> record_reader {
     record_reader r(type, record, columns);
     r.calendars_ = calendars_;
     return r;
@@ -370,8 +371,9 @@ auto record_writer::calendars() const -> const domain::calendar_names& {
     return *calendars_;
 }
 
-auto record_writer::descend(const record_type& type, void* record, void* columns) const
-    -> record_writer {
+auto record_writer::descend(const record_type& type,
+                            void* record,
+                            void* columns) const -> record_writer {
     record_writer w(type, record, columns);
     w.calendars_ = calendars_;
     return w;

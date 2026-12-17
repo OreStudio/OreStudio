@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 1CDDCBA7-A248-4043-B754-3B5C7A499586
+:END:
+#+title: The ores.refdata.core.tests case 'a calendar nobody material…
+#+description: The ores.refdata.core.tests case 'a calendar nobody materialised refuses the whole convention' (service_tenor_resolution_service_tests.cpp:611) fails in some random orders of the full suite: outcome code is empty instead of calendar_not_materialised and no field is named. It passes alone and in other full runs (seen 2026-12-17 on 725730918f plus an unrelated bundle change). Likely shared state: another case materialises the calendar the fixture expects to be missing, or caches the calendar set. Make the fixture use a calendar no other case materialises, or isolate the state.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

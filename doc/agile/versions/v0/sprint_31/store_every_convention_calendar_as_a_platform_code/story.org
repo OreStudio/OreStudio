@@ -113,6 +113,10 @@ drift.
 
 * Decisions
 
+- A convention's calendar members follow the write rule of the convention. Swap conventions are
+  party rows an import replaces, so a re-import closes the members it drops. IBOR index
+  conventions are world rows an import keeps when held, so the members of a held IBOR convention
+  are neither added nor closed. Decided by the product owner on 2026-12-17.
 - Platform codes, not ORE names, are the stored vocabulary. The platform defines its calendars
   (=ores_refdata_calendars_tbl=, their rules and dates) and ORE is one consumer of them, so ORE's
   spelling belongs at the ORE boundary. This is the shape the FX conventions already have.

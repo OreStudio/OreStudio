@@ -112,6 +112,15 @@ via its "Verifies task" field.
 
 * Result
 
+/Correction after merge./ IBOR index conventions are world rows: an import
+keeps a convention the tenant holds and adds only the ones it lacks. Closing the
+fixing calendar members of a held IBOR convention gave its members a different
+rule from the convention row, so on the user's decision the members now follow
+the convention. A new IBOR convention takes the document's members, and the
+members of a held one are neither added nor closed and are reported as kept.
+The swap member closure stands. The IBOR test now proves the world rule, and
+fails when the skip is disabled.
+
 A re-import now makes a convention's swap fixed calendar and IBOR fixing
 calendar members equal what the document states. The bundle apply closes each
 live member of a carried convention that the bundle omits, bitemporally, and

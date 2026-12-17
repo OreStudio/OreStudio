@@ -220,13 +220,17 @@ one member, so a re-exported joint calendar can name fewer members than the
 document did. The export is therefore canonical: equal calendars export as
 equal text, which is what the recorded export digests depend on.
 
-A document states a convention's whole joint calendar, so an import makes the
-members it carries for a convention all of that convention's members. After the
-writes, the bundle apply in =conventions_bundle_service.cpp= closes each live
-swap fixed calendar and IBOR fixing calendar member of a carried convention that
-the bundle no longer names. The close is bitemporal, so the dropped member's
-history stays readable. A convention the bundle does not carry keeps its members,
-and where the member row is held per party only the acting party's rows close.
+A document states a convention's whole joint calendar, and a convention's
+members follow the write rule of the convention itself. A swap convention is a
+party row that an import replaces, so after the writes the bundle apply in
+=conventions_bundle_service.cpp= closes each of the acting party's live swap
+fixed calendar members of a carried convention that the bundle no longer names.
+The close is bitemporal, so the dropped member's history stays readable, and a
+convention the bundle does not carry keeps its members. An IBOR index convention
+is a world row, which an import adds only when the tenant lacks it and otherwise
+keeps as it is. Its fixing calendar members follow it: a new convention takes the
+members the document states, and the members of a held convention are neither
+added nor closed, and are reported as kept.
 
 ** The details of each entity
 

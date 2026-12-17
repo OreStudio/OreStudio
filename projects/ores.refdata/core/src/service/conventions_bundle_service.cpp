@@ -29,6 +29,7 @@
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
 #include "ores.refdata.core/repository/convention_repository.hpp"
 #include "ores.refdata.core/repository/ibor_index_convention_fixing_calendar_repository.hpp"
+#include "ores.refdata.core/repository/ibor_index_convention_repository.hpp"
 #include "ores.refdata.core/repository/swap_convention_fixed_calendar_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_long_short_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_pay_receive_repository.hpp"
@@ -36,6 +37,7 @@
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -160,6 +162,40 @@ void close_dropped_members(const ores::database::context& ctx,
     }
 }
 
+
+/**
+ * @brief The IBOR index conventions the tenant holds before the bundle writes.
+ */
+std::set<std::string> held_ibor_conventions(const ores::database::context& ctx) {
+    std::set<std::string> held;
+    for (const auto& row : ibor_index_convention_repository().read_latest(ctx))
+        held.insert(row.id);
+    return held;
+}
+
+/**
+ * @brief The member's id, when the row is a fixing calendar member of an IBOR
+ * convention the tenant already holds.
+ *
+ * IBOR conventions are world rows: an import keeps a convention the tenant
+ * holds as it is and adds only the ones it lacks. A convention's fixing
+ * calendar members follow it, so the members of a held convention are neither
+ * added nor closed, and a new convention takes the members the document states.
+ */
+std::optional<std::string> member_of_held_ibor(const conventions_bundle_row& row,
+                                               const std::set<std::string>& held) {
+    if (row.family != "ibor_index_fixing_calendar")
+        return std::nullopt;
+    const auto member =
+        ores::utility::codec::json::try_read<domain::ibor_index_convention_fixing_calendar>(
+            row.payload);
+    if (!member)
+        throw std::runtime_error(
+            "Bundle payload for family \"ibor_index_fixing_calendar\" does not decode.");
+    if (!held.contains(member->convention_id))
+        return std::nullopt;
+    return member->id;
+}
 }
 
 conventions_bundle_service::conventions_bundle_service(const context& ctx)
@@ -221,9 +257,7 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
     const auto swaps = ids_in<domain::swap_convention>(bundle, "swap");
     const auto swap_members =
         ids_in<domain::swap_convention_fixed_calendar>(bundle, "swap_fixed_calendar");
-    const auto ibors = ids_in<domain::ibor_index_convention>(bundle, "ibor_index");
-    const auto ibor_members =
-        ids_in<domain::ibor_index_convention_fixing_calendar>(bundle, "ibor_index_fixing_calendar");
+    const auto held_ibors = held_ibor_conventions(ctx_);
 
     auto central = decode_family<domain::convention>(bundle, central_family, ctx_);
     auto pay_receive =
@@ -245,6 +279,10 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
     for (const auto& row : bundle.rows) {
         if (belongs_to_the_tenor_bundle(row.family))
             continue;
+        if (const auto kept = member_of_held_ibor(row, held_ibors)) {
+            result.world_kept.push_back(*kept);
+            continue;
+        }
         if (!apply_staged_family(ctx_, row.family, row.payload, result))
             throw std::runtime_error("The registry does not know the convention family '" +
                                      row.family + "'.");
@@ -252,8 +290,6 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
 
     close_omitted_leg_forms(ctx_, forms);
     close_dropped_members(ctx_, swap_convention_fixed_calendar_repository(), swaps, swap_members);
-    close_dropped_members(
-        ctx_, ibor_index_convention_fixing_calendar_repository(), ibors, ibor_members);
     return result;
 }
 

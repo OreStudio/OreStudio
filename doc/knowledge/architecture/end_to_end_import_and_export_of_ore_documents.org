@@ -220,6 +220,14 @@ one member, so a re-exported joint calendar can name fewer members than the
 document did. The export is therefore canonical: equal calendars export as
 equal text, which is what the recorded export digests depend on.
 
+A document states a convention's whole joint calendar, so an import makes the
+members it carries for a convention all of that convention's members. After the
+writes, the bundle apply in =conventions_bundle_service.cpp= closes each live
+swap fixed calendar and IBOR fixing calendar member of a carried convention that
+the bundle no longer names. The close is bitemporal, so the dropped member's
+history stays readable. A convention the bundle does not carry keeps its members,
+and where the member row is held per party only the acting party's rows close.
+
 ** The details of each entity
 
 | Document | Entity | Read and written by | Owner | Notes |
@@ -268,8 +276,11 @@ two places.
 - *Curve configurations hold ORE's calendar names.* The curve configuration
   projection copies a calendar as text, so a stored curve configuration holds
   the name ORE wrote.
-- *A member import does not remove a member a later document drops.* The
-  member rows of a party's convention are written, never deleted, by an import.
+- *A composite convention does not resolve to the row the party holds.* Only
+  the tenor basis swap resolves its central row by party, kind and name. A
+  cross-currency or commodity future convention keeps the provisional key the
+  mapper gave it, so a second import of the same convention is refused by the
+  unique index on party, kind and name.
 
 * See also
 

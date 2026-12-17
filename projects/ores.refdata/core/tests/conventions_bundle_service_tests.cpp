@@ -54,6 +54,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -376,6 +377,28 @@ TEST_CASE("a cross currency convention imported again resolves to the one the pa
     CHECK(held_members.front().calendar_code == "Australia");
     CHECK(held_members.front().convention_id == convention);
     CHECK_FALSE(members.read_all(ctx, boost::uuids::to_string(dropped->id)).empty());
+}
+
+TEST_CASE("a part that names no carried convention refuses the bundle before any write",
+          "[refdata][conventions][bundle][database]") {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+
+    // The swap terms name a central row the bundle does not carry, so the
+    // bundle is refused and the convention it does carry is not written.
+    auto bundle = cross_currency_basis_bundle(gen, {"Australia"});
+    auto terms = ores::refdata::generators::generate_synthetic_cross_currency_basis_swap_terms(gen);
+    bundle.rows.push_back({.family = "cross_currency_basis_swap_terms",
+                           .sequence = 1,
+                           .payload = ores::utility::codec::json::write(terms)});
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    CHECK_THROWS_WITH(service.apply(bundle),
+                      Catch::Matchers::ContainsSubstring("names a central row the bundle does"));
+
+    ores::refdata::repository::convention_repository conventions;
+    CHECK(conventions.read_latest(ctx).empty());
 }
 
 TEST_CASE("a commodity future convention imported again replaces its parts",

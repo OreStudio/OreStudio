@@ -97,6 +97,12 @@ via its "Verifies task" field.
 | 1 | Local review: the commodity contract terms generator emitted ICE_FuturesUS, an ORE name | ores.refdata.commodity_future_contract_terms.org | Accepted | The model now states the platform code ICE.FuturesUS; regenerated |
 | 2 | Local review: relink reads the held parts once per row | conventions_identity.cpp | Declined | A document holds a few hundred composite rows; the read is by convention id |
 | 3 | Seen while testing: two order-dependent refdata core cases | service_tenor_resolution, service_calendar_materialisation tests | Deferred | Filed as captures; both fail on the base tree too |
+| 4 | Review 1: single parts take the held row; confirm one live row per convention | conventions_identity.cpp | Confirmed | Every single-part table has a unique index on tenant and convention for live rows; the mapper drops a repeated calendar code before it emits members |
+| 5 | Review 2: test the orphan-part refusal | conventions_bundle_service_tests.cpp | Accepted | New case: a part naming no carried convention refuses the bundle and nothing is written |
+| 6 | Review 3: about 15 reads per carried convention | conventions_identity.cpp | Declined | A few hundred rows per document; each read is by convention id |
+| 7 | Review 4: no transaction around the writes | conventions_identity.cpp | Confirmed | apply runs inside the import's unit of work, which rolls back on a throw |
+| 8 | Review 5: comment that repositories are stateless; check tenor_basis_swap_kind is used | conventions_identity.cpp | Declined, confirmed | Repositories are built per use across the service layer; the kind is used by the bundle read |
+| 9 | Review: a fix-float case | conventions_bundle_service_tests.cpp | Declined | The fix-float families run through the same table-driven code, and the static assertion keeps them listed |
 
 * Result
 

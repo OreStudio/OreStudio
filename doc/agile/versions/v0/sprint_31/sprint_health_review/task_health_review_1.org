@@ -134,6 +134,15 @@ books and portfolios all shipped. "The grid" has no story that names it. The
 two service screens (/Describe a service/, /Read the telemetry logs/) have no
 Acceptance and one open task each, so that half of G2 is uncovered.
 
+Correction, 2026-12-17: the grid screens do have stories, but none of them is
+in this sprint. Three stories carried out of sprint 30 hold them, all in the
+product backlog inbox:
+[[id:C203DAF2-B554-46B0-91D8-1B31044F51CC][Account for the grid's usage — the remaining work]],
+[[id:D74BD97E-EA25-4F08-BF00-183A02DB4D75][Browse and follow the grid's jobs — the remaining work]] and
+[[id:92AE6188-834F-4DD9-B63D-C3A8CB1282F6][Draw the node heatmap and carry the engine run statistics]].
+Sprint planning did not pull them in. The RED row therefore means the mission
+named work that the sprint did not take up, not that the work has no story.
+
 A large share of the sprint serves neither goal: /Fix the foundations of
 synthetic volatility/ (50 tasks), /Housekeeping: bound every store/ (50),
 /See the latent market/ (38), the external identity provider (21), the

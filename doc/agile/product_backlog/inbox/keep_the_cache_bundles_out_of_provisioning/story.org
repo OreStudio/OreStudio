@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 0A207171-9383-4CA2-A13B-4AD43ADA0BAC
+:END:
+#+title: Story: Keep the cache bundles out of provisioning
+#+description: The cache bundles are their own bundles, carried by no other bundle and named by no provisioning script, and a check fails when a script grows a reference to one.
+#+type: story
+#+level: s2
+#+filetags: :dq:provisioning:inbox:product_backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: CB9ABBD0-826B-4F80-A9F6-B7CE58086823
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][Install one DQ dataset out of its bundle]], which closed at the sprint 31 close with this work open.
+
+* Goal
+
+The cache bundles are their own bundles. No existing bundle carries a cache dataset, no provisioning script names a cache bundle, and a check keeps it that way, so a provision never installs a cache that a service builds on demand.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | ABANDONED                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing until a sprint takes it up. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- The cache bundles are their own bundles, carried by no existing bundle and named by no provisioning script.
+- A check fails when a bootstrap or a seed profile grows a reference to a cache bundle.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BCC90F3C-8BCC-453F-9105-866B69CE6421][Keep the cache bundles out of provisioning]] | BACKLOG | | | No existing bundle carries a cache dataset and no provisioning script names a cache bundle. State the bundles the cache uses, and add a check that fails when a bootstrap or a seed profile grows a reference to one. |
+
+* Decisions
+
+* Out of scope
+
+- What [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][Install one DQ dataset out of its bundle]] shipped, which its Result records.
+

@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 1CABE781-A947-4F69-8DB8-4C65D06C1780
+:END:
+#+title: Story: Prove the as-of read after a withdrawal
+#+description: A read by as-of after a withdrawal never takes the withdrawn set, for every kind that names a withdrawal, and a test proves it.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:publishing:withdrawal:inbox:product_backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: A3C64267-3320-4CD1-944E-EB2CB79E43A1
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a forward set or a volatility surface]], which closed at the sprint 31 close with this work open.
+
+* Goal
+
+After a withdrawal, a read by as-of never takes the withdrawn set, for each of the three kinds that publish. A test states the rule for each kind.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | ABANDONED                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing until a sprint takes it up. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- For each kind, a test shows that the withdrawn set is never taken, the newest remaining set at or before the as-of is, and the set a superseded withdrawal left behind becomes live again.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:03F6149D-99F1-495C-BECD-13C40E1BD74B][Prove the as-of read after a withdrawal]] | BACKLOG | | | For each kind, prove that the read rule follows the withdrawal page, including the set that becomes live again. |
+
+* Decisions
+
+* Out of scope
+
+- What [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a forward set or a volatility surface]] shipped, which its Result records.
+

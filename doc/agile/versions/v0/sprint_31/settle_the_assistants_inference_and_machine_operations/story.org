@@ -1,18 +1,20 @@
 :PROPERTIES:
 :ID: 711FBD4C-2794-4D9E-B69B-715189B0E593
 :END:
-#+title: Story: Settle the assistant's inference server and its machine operations
-#+description: Decide which server hosts the model, and tell a machine's call apart from the user's own.
+#+title: Story: Settle the assistant's inference server and its conversations
+#+description: The assistant answers in a panel of ores.web from a local model, streams its cited answer, and keeps each conversation on the server.
 #+type: story
 #+level: s2
 #+filetags: :agent:llm:assistant:http:web:sprint_31:v0:
 #+created: 2026-11-24
-#+updated: 2026-12-07
+#+updated: 2026-12-17
 #+environment: brave_hopper
 #+todo: BACKLOG STARTED | DONE ABANDONED
 #+predecessor: BBEDFA8E-D43D-4F48-8FD7-1A3CC9F47E3E
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued by: [[id:2CB9444D-7330-423F-8A9F-5792FB18C545][Let the assistant call an operation under a grant]].
 
 Continued from: [[id:BBEDFA8E-D43D-4F48-8FD7-1A3CC9F47E3E][Bring the assistant into ores.web on the target architecture]].
 
@@ -33,12 +35,12 @@ operations.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Promoted on 2026-12-07; the first slice is planned. |
-| Waiting on    | Nothing.                               |
-| Next          | Answer from the catalogue as a stream. |
-| Last touched  | 2026-12-07 |
+| Now           | Nothing. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. The open work continues in [[id:2CB9444D-7330-423F-8A9F-5792FB18C545][Let the assistant call an operation under a grant]]. |
+| Last touched  | 2026-12-17 |
 
 * Acceptance
 
@@ -46,8 +48,6 @@ operations.
 - The model is a local llama.cpp server that ORE's settings name. A person sees in the panel whether it answers, and how to start it when it does not.
 - A conversation belongs to the server, to its tenant and its person. A reload restores it, and the person lists and deletes their conversations.
 - The assistant answers from what ORE holds and cites it. When nothing matches, it says so and does not answer from its own knowledge.
-- The assistant calls an operation only through the checks =/mcp= applies, under an agent grant of the person, and a write is held for approval as any agent's write is.
-- The gates cover the new code, and the prototype in =projects/ores.agent= is retired or reduced to what the design keeps.
 
 * Tasks
 
@@ -57,9 +57,12 @@ operations.
 | [[id:42E5C016-B911-4CF7-8119-313E196973DC][Answer a question about ORE's operations as a stream]] | DONE | 2026-12-07 | 2026-12-07 | ores.http searches the operation catalogue the person may call, hands the matches to a local llama.cpp server, and streams the cited answer as server-sent events. |
 | [[id:FB4E2B61-C214-4949-8DC1-9D98FC167DFB][Keep the assistant's conversations on the server]] | DONE | 2026-12-08 | 2026-12-08 | A conversation and its turns are stored for a tenant and a person; the stream settles each turn off the io thread, and the model is given the newest exchanges within a budget. |
 | [[id:A5B45A37-A8CA-4F4A-935A-CCF674A7494A][Talk to the assistant in a panel of ores.web]] | DONE | 2026-12-08 | 2026-12-08 | A panel of ores.web asks the assistant, draws the streamed answer with its citations, thinking and context, and manages the person's conversations. |
-| [[id:2C2FC5DE-2259-4AE2-A983-D2FBA640F867][Let the assistant call an operation under a grant]] | BACKLOG | | | The agent loop gains tool calls: the model calls the five catalogue operations through the checks /mcp applies, under an agent grant the panel creates, and a write is held for approval. |
 | [[id:38FF8397-9367-41EF-A908-B43DE88268D7][Serve the assistant with Qwen4 and a large context]] | DONE | 2026-12-08 | 2026-12-08 | The model server runs Qwen4 35B-A3B on stock llama.cpp with a context of 256K tokens or more on the 11 GB card, and the assistant's settings name it. |
 | [[id:2A4F4AAA-5A7A-4162-B132-A4E49597ABCF][Investigate how the assistant retrieves ORE's documents]] | DONE | 2026-12-08 | 2026-12-08 | The assistant answers only from the operation catalogue, so a question about ORE Studio itself finds nothing. Decide how it searches the documents as compass does, and how the two retrievals join in one answer. |
+
+* Result
+
+The assistant answers in a panel of ores.web from a local llama.cpp server, Qwen4 with a large context, and streams a cited answer from the operation catalogue. Conversations belong to the server, its tenant and its person. The architecture analysis and the retrieval investigation are recorded. Calling an operation under an agent grant, and retiring the ores.agent prototype, continue in the successor.
 
 * Decisions
 

@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: 6423607E-8372-4433-83FF-587EB192E678
+:END:
+#+title: Story: Follow a derived cube to its surface, and watch a second class
+#+description: A person follows a derived swaption cube to the surface fitted from it, and a second asset class is derived and watched without a change to the page.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:volatility:derivation:inbox:product_backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: 6DA34BE7-4F67-42B6-9BCB-20D7EDA55783
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]], which closed at the sprint 31 close with this work open.
+
+* Goal
+
+A person reading a derived swaption cube follows it to the surface a party calibrated from it and sees how well that surface fits the derived quotes. The production page shows a second asset class with the panels, ladders and chain states the FX sheet uses, and the page learns nothing about the class.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | ABANDONED                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing until a sprint takes it up. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- A derived swaption cube links to the surface a party calibrated from it, and the link states the fit errors against the derived quotes.
+- A swaption quote set renders on the production page with the FX sheet's panels, ladders and chain states, and no page code names the asset class.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:46EDCBA7-0CA3-42D9-833C-8FA0B10A6C51][Follow a derived cube to the surface fitted from it]] | BACKLOG | | | Link a derived swaption cube to the surface a party calibrated from it, with each cell's fit residual and whether the surface was published, held back or withdrawn. |
+| [[id:A49B1E52-4C34-4EA9-B238-D250689B1852][Watch the second class without touching the page]] | BLOCKED | | | Interest rates is the first class the production page was not built for. Add the swaption quote set to the page by adding nothing to it: the surface declares an expiry and a term where an FX surface declares an expiry and a delta. A field the page lacks goes into the surface description, never into a branch. |
+
+* Decisions
+
+* Out of scope
+
+- What [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] shipped, which its Result records.
+

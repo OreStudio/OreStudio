@@ -1,0 +1,52 @@
+:PROPERTIES:
+:ID: CD182672-0A4B-4CAF-A3B8-0C9D868FC143
+:END:
+#+title: Story: Serve every environment from one compass, and search the documents it ships
+#+description: One compass on one machine port answers every environment with that environment's documents and the documents compass ships, and reads no other environment's working tree.
+#+type: story
+#+level: s2
+#+filetags: :compass:environments:inbox:product_backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: 074CB808-FBA8-4783-8029-90EFCD1C58E0
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Take the newest compass release]], which closed at the sprint 31 close with this work open.
+
+* Goal
+
+One compass, installed once, answers every environment on one port. A person or an agent reads its own environment's documents together with the ones compass owns, without naming a checkout that belongs to another environment.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | ABANDONED                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing until a sprint takes it up. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- One port serves compass for the machine, stated once, outside the range an environment offsets from.
+- A search from an environment answers with that environment's documents and with the documents compass owns, and reads no other environment's working tree.
+- An environment that has not started compass still reads the same answers.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:37028220-0881-4371-A685-81EC07E579A4][Search the documents that ship with compass]] | BACKLOG | | | The documents that belong to compass rather than to ORE Studio are moving into compass, and an agent that changes codegen needs them; today they reach a checkout by hand and are not in any index. |
+| [[id:B0E5C08A-4155-49A4-9B41-FBAAC152EC63][Serve every environment from one compass]] | BACKLOG | | | Every environment takes its own port range, so compass is expected to take a port of its own in each; one compass answers for all of them at once instead. |
+
+* Decisions
+
+* Out of scope
+
+- What [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Take the newest compass release]] shipped, which its Result records.
+

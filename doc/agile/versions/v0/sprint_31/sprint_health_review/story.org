@@ -24,9 +24,9 @@ velocity, story and task balance, and focus, with a verdict per dimension.
 |---------------+----------------------------------------|
 | State         | DONE                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Complete.                              |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Act on the close recommendations in health review 1. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-17                             |
 
 * Acceptance
@@ -38,6 +38,7 @@ velocity, story and task balance, and focus, with a verdict per dimension.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:5A3C9F23-3DAE-4C49-81EF-3EE13A503249][Health review 1 — sprint 31 close analysis]] | DONE | 2026-12-17 | 2026-12-17 | System 2 health review 1 of sprint 31. |
+| [[id:864C0173-28BE-4B9C-983B-384C46B616CC][Split the idle stories at the sprint 31 close]] | DONE | 2026-12-17 | 2026-12-17 | Every story no environment is working on leaves sprint 31: a story with finished work closes DONE on what it shipped and hands its open tasks to an inbox successor named for them; a story with no finished work moves to the inbox whole. |
 
 * Decisions
 

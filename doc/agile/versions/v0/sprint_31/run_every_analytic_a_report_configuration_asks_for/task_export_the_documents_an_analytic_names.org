@@ -8,7 +8,7 @@
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
 #+branch: feature/export-the-documents-an-analytic-names
-#+pr:
+#+pr: 5755
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -112,7 +112,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5755][#5755]] | [ore] Export the documents an analytic names |
 
 * Review
 

@@ -48,7 +48,6 @@ domain::cross_currency_fix_float_swap_terms generate_synthetic_cross_currency_fi
     r.convention_id = ctx.generate_uuid();
     r.party_id = ctx.generate_uuid();
     r.settlement_days = 2;
-    r.settlement_calendar = std::string("US,UK,TRY");
     r.settlement_convention = std::string("Following");
     r.eom = std::nullopt;
     r.is_resettable = std::nullopt;

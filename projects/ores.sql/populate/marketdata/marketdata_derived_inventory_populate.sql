@@ -156,11 +156,21 @@ select distinct
                   else '&dimension=Smile&strike_level=' || (trim(s.strike)::numeric)::text
               end
 from ores_refdata_ir_vol_surface_blueprints_tbl b
+-- Only a blueprint that reads the derived series is the derived source's: a currency no
+-- history derives reads a vendor's quotes, and the source has nothing to state for it.
+join ores_marketdata_market_series_tbl src
+  on src.tenant_id = b.tenant_id
+ and src.id = b.source_series_id
+ and src.provider_code = 'orestudio'
+ and src.valid_to = ores_utility_infinity_timestamp_fn()
 cross join lateral unnest(string_to_array(b.output_expiries, ',')) as e(expiry)
 cross join lateral unnest(string_to_array(b.output_terms, ',')) as t(term)
 cross join lateral unnest(string_to_array(b.output_strike_levels, ',')) as s(strike)
 where b.tenant_id = ores_utility_system_tenant_id_fn()
-  and b.valid_to = ores_utility_infinity_timestamp_fn();
+  and b.valid_to = ores_utility_infinity_timestamp_fn()
+  -- Only a swaption blueprint's grid is the derived source's; a pass_through one is a cap
+  -- surface, which the derived source does not state.
+  and b.smile_model = 'normal_essvi';
 
 do $$
 begin

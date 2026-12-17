@@ -31,7 +31,7 @@ import { irSurfaceStateKey } from './PublishedIrSurfacesPage.js';
 import { cubeOf } from './irSurfacePlot.js';
 
 const blueprint = '0c9f8a71-2d3e-4b6a-8f10-5e2b7c4d9a01';
-const asOf = '2026-12-01 23:46:23Z';
+const asOf = '2026-12-01T23:46:23Z';
 
 const EXPIRIES = ['1Y', '5Y', '10Y'];
 const TERMS = ['2Y', '30Y'];
@@ -40,11 +40,11 @@ const LEVELS = ['-1', 'ATM', '+1'];
 /** A surface whose level rises with the expiry and the level, with no holes. */
 const surface: PublishedIrSurfaceGrid = {
     blueprint_name: 'USD-SWAPTION',
-    model: 'normal_skew',
+    model: 'normal_essvi',
     publish_request_id: '4b7a1d20-6f3c-4c88-9a51-2d0e7f6b8c34',
     as_of: asOf,
     series_id: 'e9c02e6b-ed19-56e7-99c8-1d0193b2d30a',
-    published_at: '2026-12-01 23:46:24Z',
+    published_at: '2026-12-01T23:46:24Z',
     published_by: 'ores_bright_faraday_marketdata_service',
     superseded_at: null,
     expiries: EXPIRIES,
@@ -70,12 +70,26 @@ function draw(node: React.ReactNode): string {
 
 describe('reading one interest rate surface', () => {
     it('states the ladder in basis points, an expiry a row and a term a column', () => {
-        const page = draw(<LadderReading cube={cube} level={1} />);
+        const page = draw(<LadderReading cube={cube} level={1} marks={new Map()} />);
+        expect(page).not.toContain('data-mark');
         expect(page).toContain('2Y');
         expect(page).toContain('30Y');
         // The 1Y row at the money, and the 10Y row at the money.
         expect(page).toContain('82.0');
         expect(page).toContain('102.0');
+    });
+
+    it('marks the cell of the ladder a measure doubts, by its expiry and its term', () => {
+        const marks = new Map([
+            [
+                `${EXPIRIES[0] ?? ''} x ${TERMS[0] ?? ''}`,
+                [{ code: 'arbitrage', grade: 'red' as const }],
+            ],
+        ]);
+
+        const page = draw(<LadderReading cube={cube} level={1} marks={marks} />);
+
+        expect(page.match(/data-mark="red"/g) ?? []).toHaveLength(1);
     });
 
     it('draws one line per term for the expiry, and states its slope', () => {
@@ -119,7 +133,7 @@ describe('the published interest rate surface page', () => {
                 <TranslationProvider>
                     <MemoryRouter
                         initialEntries={[
-                            `/market-data/published-ir-surfaces/${blueprint}/${encodeURIComponent(asOf)}`,
+                            `/market-data/published-ir-surfaces/${blueprint}/${encodeURIComponent(asOf)}?tab=shape`,
                         ]}
                     >
                         <Routes>
@@ -133,7 +147,7 @@ describe('the published interest rate surface page', () => {
             </QueryClientProvider>,
         );
         expect(page).toContain('USD-SWAPTION');
-        expect(page).toContain('normal_skew');
+        expect(page).toContain('normal_essvi');
         for (const level of LEVELS) expect(page).toContain(level);
         expect(page).toContain('Ladder');
         expect(page).toContain('Skew');

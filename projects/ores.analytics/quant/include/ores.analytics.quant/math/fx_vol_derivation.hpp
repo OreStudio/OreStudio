@@ -24,6 +24,7 @@
 #include "ores.analytics.quant/math/return_moments.hpp"
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -47,6 +48,12 @@ struct fx_derivation_settings final {
     double trading_days_per_year = 252.0;
     /// The shortest window the level is read over, in returns.
     int minimum_window = 21;
+    /// How many robust standard deviations from the median a return may lie before the shape
+    /// reads it at that distance, or nothing to read every return as it is.
+    std::optional<double> shape_clip = 8.0;
+    /// How fast the daily shape fades over an expiry: one for independent days, less for days
+    /// whose variance clusters.
+    double shape_decay = 0.85;
 };
 
 /**

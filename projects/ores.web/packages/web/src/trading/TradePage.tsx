@@ -31,6 +31,7 @@ import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { PATHS } from '../shell/paths.js';
 import { Button, Fact, Field, Notice, Select, Tag } from '../ui/Primitives.js';
 import { useTabs } from '../ui/Tabs.js';
+import { instrumentTermsOf, type TermFact } from './instrumentTerms.js';
 
 /** The page's tabs, in the order the prototype settled: the trade first, then its parts. */
 const TABS = ['details', 'instrument', 'identifiers', 'links', 'history'] as const;
@@ -88,14 +89,6 @@ function PartTable({
             )}
         </section>
     );
-}
-
-/** The value, unless it is a uuid, which is not something to put on a screen. */
-function withoutId(value: string): string {
-    const looksLikeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        value,
-    );
-    return looksLikeId ? '' : value;
 }
 
 /**
@@ -327,31 +320,77 @@ function stateTone(state: string): 'up' | 'warn' | 'muted' | 'neutral' {
  * quantity, and a rate swap states an amount per leg per period, which is a
  * schedule and not a number. A screen that draws one "notional" column for every
  * family draws a column of dashes, so a family that has no single number states
- * nothing here.
+ * nothing here. The members a size reads are named, so the terms beside it do
+ * not state them a second time.
  */
 function sizeOf(terms: Readonly<Record<string, unknown>>):
     | {
           readonly labelKey: string;
           readonly value: string;
+          readonly members: readonly string[];
       }
     | undefined {
     const text = (given: unknown): string =>
         given === undefined || given === null ? '' : String(given);
     if (text(terms['notional']) !== '') {
-        return { labelKey: 'trading.page.notional', value: text(terms['notional']) };
+        return {
+            labelKey: 'trading.page.notional',
+            value: text(terms['notional']),
+            members: ['notional'],
+        };
     }
-    const bought = text(terms['bought_amount']);
-    const sold = text(terms['sold_amount']);
+    const amount = (side: string): string =>
+        [text(terms[`${side}_amount`]), text(terms[`${side}_currency`])]
+            .filter((one) => one !== '')
+            .join(' ');
+    const bought = text(terms['bought_amount']) === '' ? '' : amount('bought');
+    const sold = text(terms['sold_amount']) === '' ? '' : amount('sold');
     if (bought !== '' || sold !== '') {
         return {
             labelKey: 'trading.page.boughtSold',
             value: [bought, sold].filter((one) => one !== '').join(' / '),
+            members: ['bought_amount', 'bought_currency', 'sold_amount', 'sold_currency'],
         };
     }
     if (text(terms['quantity']) !== '') {
-        return { labelKey: 'trading.page.quantity', value: text(terms['quantity']) };
+        return {
+            labelKey: 'trading.page.quantity',
+            value: text(terms['quantity']),
+            members: ['quantity'],
+        };
     }
     return undefined;
+}
+
+/**
+ * The members whose label the catalogue already translates. Every other term is
+ * named by its member, read as a sentence.
+ */
+const TRANSLATED_TERMS: Readonly<Record<string, string>> = {
+    security_id: 'trading.page.securityId',
+    issuer: 'trading.page.issuer',
+    face_value: 'trading.page.faceValue',
+    issue_date: 'trading.page.issueDate',
+    settlement_days: 'trading.page.settlementDays',
+    calendar: 'trading.page.calendar',
+    credit_group: 'trading.page.creditGroup',
+    notional: 'trading.page.notional',
+    quantity: 'trading.page.quantity',
+};
+
+/** One term, with a calendar linked to its own page. */
+function TermValue({ fact }: { readonly fact: TermFact }): ReactNode {
+    if (fact.key === 'calendar') {
+        return (
+            <Link
+                className="text-accent hover:text-accent-bright"
+                to={`${PATHS.calendars}/${encodeURIComponent(fact.value)}`}
+            >
+                {fact.value}
+            </Link>
+        );
+    }
+    return fact.value;
 }
 
 /**
@@ -362,7 +401,7 @@ function sizeOf(terms: Readonly<Record<string, unknown>>):
  * instead, because the two are different facts about the trade.
  */
 function InstrumentTab({ record }: { readonly record: TradePageRecord }): ReactNode {
-    const { t } = useTranslation();
+    const { t, has } = useTranslation();
     const terms = record.terms;
     if (record.refused) {
         return <Notice tone="info">{t('trading.page.instrumentRefused')}</Notice>;
@@ -377,10 +416,14 @@ function InstrumentTab({ record }: { readonly record: TradePageRecord }): ReactN
     if (terms === null) {
         return <Notice tone="info">{t('trading.page.instrumentNoTerms')}</Notice>;
     }
-    const issue = terms['issue'] as Readonly<Record<string, unknown>> | null | undefined;
-    const value = (given: unknown): string =>
-        given === undefined || given === null ? '' : String(given);
-    const calendar = value(issue?.['calendar']);
+    const instrument = instrumentTermsOf(terms, record.parts);
+    const labelOf = (fact: TermFact): string => {
+        const key = TRANSLATED_TERMS[fact.key];
+        return key !== undefined && has(key) ? t(key) : fact.label;
+    };
+    const size = sizeOf(
+        (terms['instrument'] as Readonly<Record<string, unknown>> | undefined) ?? terms,
+    );
     return (
         <div className="space-y-6">
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -388,55 +431,41 @@ function InstrumentTab({ record }: { readonly record: TradePageRecord }): ReactN
                     label={t('trading.page.tradeTypeCode')}
                     value={record.trade.instrument_type}
                 />
-                {sizeOf(terms) !== undefined && (
-                    <Fact label={t(sizeOf(terms)!.labelKey)} value={sizeOf(terms)!.value} />
-                )}
-            </dl>
-            <section className="space-y-3">
-                <h2 className="text-sm font-medium text-ink">{t('trading.page.issue')}</h2>
-                {issue === null || issue === undefined ? (
-                    <Notice tone="info">{t('trading.page.issueMissing')}</Notice>
-                ) : (
-                    <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                        <Fact
-                            label={t('trading.page.securityId')}
-                            value={value(issue['security_id'])}
-                        />
-                        <Fact
-                            label={t('trading.page.issuer')}
-                            value={withoutId(value(issue['issuer']))}
-                        />
-                        <Fact
-                            label={t('trading.page.faceValue')}
-                            value={value(issue['face_value'])}
-                        />
-                        <Fact
-                            label={t('trading.page.issueDate')}
-                            value={value(issue['issue_date'])}
-                        />
-                        <Fact
-                            label={t('trading.page.settlementDays')}
-                            value={value(issue['settlement_days'])}
-                        />
-                        <Fact label={t('trading.page.calendar')}>
-                            {calendar === '' ? (
-                                '—'
-                            ) : (
-                                <Link
-                                    className="text-accent hover:text-accent-bright"
-                                    to={`${PATHS.calendars}/${encodeURIComponent(calendar)}`}
-                                >
-                                    {calendar}
-                                </Link>
-                            )}
+                {size !== undefined && <Fact label={t(size.labelKey)} value={size.value} />}
+                {instrument.facts
+                    .filter((fact) => !(size?.members.includes(fact.key) ?? false))
+                    .map((fact) => (
+                        <Fact key={fact.key} label={labelOf(fact)}>
+                            <TermValue fact={fact} />
                         </Fact>
-                        <Fact
-                            label={t('trading.page.creditGroup')}
-                            value={value(issue['credit_group'])}
-                        />
+                    ))}
+            </dl>
+            {'issue' in terms && terms['issue'] === null && (
+                <Notice tone="info">{t('trading.page.issueMissing')}</Notice>
+            )}
+            {instrument.groups.map((group) => (
+                <section key={group.key} className="space-y-3">
+                    <h2 className="text-sm font-medium text-ink">
+                        {group.key === 'issue' ? t('trading.page.issue') : group.label}
+                    </h2>
+                    <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                        {group.facts.map((fact) => (
+                            <Fact key={fact.key} label={labelOf(fact)}>
+                                <TermValue fact={fact} />
+                            </Fact>
+                        ))}
                     </dl>
-                )}
-            </section>
+                </section>
+            ))}
+            {instrument.tables.map((table) => (
+                <PartTable
+                    key={table.key}
+                    caption={table.label}
+                    columns={table.columns.map(labelOf)}
+                    rows={table.rows}
+                    empty=""
+                />
+            ))}
         </div>
     );
 }

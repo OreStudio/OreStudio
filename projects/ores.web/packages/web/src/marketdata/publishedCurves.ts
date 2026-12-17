@@ -20,6 +20,7 @@
  */
 
 import type { PublishedCurvePoint, PublishedCurveSet } from '../api/client.js';
+import { compareTenors } from './curveBlueprintCheck.js';
 
 /**
  * The reading a published set takes, from
@@ -227,9 +228,8 @@ export interface CompareRow {
  * The points of two sets compared, one line for each pillar either holds.
  *
  * A pillar only one set holds is drawn and not hidden: a comparison that hides a
- * removal is not a comparison. The pillars are ordered by the baseline's own and
- * then by the candidate's additions, so a new pillar stands where it was added
- * rather than at the end.
+ * removal is not a comparison. The pillars are ordered by tenor, so a new pillar
+ * stands where it falls on the curve and not at the end.
  */
 export function comparePoints(
     published: readonly PublishedCurvePoint[],
@@ -237,9 +237,7 @@ export function comparePoints(
 ): readonly CompareRow[] {
     const publishedOf = new Map(published.map((point) => [point.pillar, point]));
     const candidateOf = new Map(candidate.map((point) => [point.pillar, point]));
-    const pillars: string[] = [];
-    for (const point of published) if (!pillars.includes(point.pillar)) pillars.push(point.pillar);
-    for (const point of candidate) if (!pillars.includes(point.pillar)) pillars.push(point.pillar);
+    const pillars = pillarsOf([published, candidate]);
 
     return pillars.map((pillar) => {
         const left = publishedOf.get(pillar);
@@ -297,20 +295,28 @@ export function somethingChanged(rows: readonly CompareRow[]): boolean {
     return changed + added + dropped > 0;
 }
 
+/** The points of a set from the shortest tenor to the longest, which is the order a curve reads in. */
+export function byTenor(points: readonly PublishedCurvePoint[]): readonly PublishedCurvePoint[] {
+    return [...points].sort((left, right) => compareTenors(left.pillar, right.pillar));
+}
+
+/** Each pillar any of the sets holds, once, from the shortest tenor to the longest. */
+function pillarsOf(sets: readonly (readonly PublishedCurvePoint[])[]): readonly string[] {
+    const pillars = new Set(sets.flatMap((points) => points.map((point) => point.pillar)));
+    return [...pillars].sort(compareTenors);
+}
+
 /**
  * The pillars a chart draws, and each series' values over them.
  *
- * The pillars are the first set's, and then any the later sets add; a set that
+ * The pillars are those any set holds, from the shortest tenor to the longest; a set that
  * holds no pillar is a gap in its line and never a zero, because a missing point
  * and a point at zero are different facts.
  */
 export function alignOnPillars(
     sets: readonly { readonly points: readonly PublishedCurvePoint[] }[],
 ): { readonly pillars: readonly string[]; readonly values: readonly (number | null)[][] } {
-    const pillars: string[] = [];
-    for (const set of sets)
-        for (const point of set.points)
-            if (!pillars.includes(point.pillar)) pillars.push(point.pillar);
+    const pillars = pillarsOf(sets.map((set) => set.points));
 
     const values = sets.map((set) => {
         const byPillar = new Map(set.points.map((point) => [point.pillar, numberOf(point.value)]));

@@ -172,6 +172,8 @@ ir_curve_bootstrap_config_web_query(messaging::list_ir_curve_bootstrap_configs_r
                                                 "curve_family_role",
                                                 "funding_basis_code",
                                                 "discount_curve_config_id",
+                                                "foreign_anchor_config_id",
+                                                "index_curve_config_id",
                                                 ""};
         if (std::find(std::begin(filters), std::end(filters) - 1, member) == std::end(filters) - 1)
             rr::invalid("ir-curve-bootstrap-configs cannot be filtered by " + member + ".");
@@ -196,6 +198,18 @@ ir_curve_bootstrap_config_web_query(messaging::list_ir_curve_bootstrap_configs_r
             msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
         msg.filter->discount_curve_config_id =
             rr::read<boost::uuids::uuid>(raw, "f.discount_curve_config_id");
+    }
+    if (const auto raw = req.get_query_param("f.foreign_anchor_config_id"); !raw.empty()) {
+        if (!msg.filter)
+            msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+        msg.filter->foreign_anchor_config_id =
+            rr::read<boost::uuids::uuid>(raw, "f.foreign_anchor_config_id");
+    }
+    if (const auto raw = req.get_query_param("f.index_curve_config_id"); !raw.empty()) {
+        if (!msg.filter)
+            msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+        msg.filter->index_curve_config_id =
+            rr::read<boost::uuids::uuid>(raw, "f.index_curve_config_id");
     }
     return msg;
 }

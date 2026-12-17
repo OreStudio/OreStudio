@@ -67,6 +67,8 @@ to accept a new writer, and state its reason.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where the write function is the store half of the repository.
+- [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] — the generated write function, the store half of the repository, through which every set of a temporal entity is written.
 - [[id:8866D24E-D95B-43C6-A65B-546807E049DD][No service reads or writes another component's tables]] — the sibling rule for whose table a component may reach.
 - [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]] — the relational database and what reaches it.
 - [[id:B28747DF-A735-1C84-4E43-11ADFA8B05E3][PostgreSQL Row-Level Security]] — the policies a written row is held to.

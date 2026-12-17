@@ -623,8 +623,8 @@ describe("a run's step", () => {
             <RunStep
                 step={{
                     ...step,
-                    started_at: '2026-11-01 17:00:00.000000Z',
-                    completed_at: '2026-11-01 17:00:41.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
+                    completed_at: '2026-11-01T17:00:41.000000Z',
                 }}
                 words={(sentence) => sentence}
             />,
@@ -639,7 +639,7 @@ describe("a run's step", () => {
                 step={{
                     ...step,
                     status: 'in_progress',
-                    started_at: '2026-11-01 17:00:00.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
                     completed_at: null,
                 }}
                 words={(sentence) => sentence}
@@ -655,7 +655,7 @@ describe("a run's step", () => {
                 step={{
                     ...step,
                     status: 'in_progress',
-                    started_at: '2026-11-01 17:00:00.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
                     completed_at: null,
                 }}
                 words={(sentence) => sentence}
@@ -671,8 +671,8 @@ describe("a run's step", () => {
             <RunStep
                 step={{
                     ...step,
-                    started_at: '2026-11-01 17:00:00.000000Z',
-                    completed_at: '2026-11-01 17:00:41.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
+                    completed_at: '2026-11-01T17:00:41.000000Z',
                     log: [
                         { level: 'info', message: 'Read 3 legal entities.', context: '' },
                         { level: 'info', message: 'Wrote 3 parties.', context: '' },
@@ -696,7 +696,7 @@ describe("a run's step", () => {
                 step={{
                     ...step,
                     status: 'failed',
-                    started_at: '2026-11-01 17:00:00.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
                     error: 'Two were not given: Plc: NZDJPY_SSVI: no series; Plc: AUDJPY_SSVI: no series',
                 }}
                 words={(s) => s}
@@ -714,7 +714,7 @@ describe("a run's step", () => {
     it('says a step that logged nothing logged nothing', () => {
         const html = render(
             <RunStep
-                step={{ ...step, started_at: '2026-11-01 17:00:00.000000Z' }}
+                step={{ ...step, started_at: '2026-11-01T17:00:00.000000Z' }}
                 words={(s) => s}
             />,
         );
@@ -734,7 +734,7 @@ describe("a run's step", () => {
                 step={{
                     ...step,
                     status: 'in_progress',
-                    started_at: '2026-11-01 17:00:00.000000Z',
+                    started_at: '2026-11-01T17:00:00.000000Z',
                     progress: 'ACME: surfaces',
                     progress_done: 3,
                     progress_total: 10,
@@ -752,7 +752,7 @@ describe("a run's step", () => {
 
 describe("a run's summary", () => {
     const at = (seconds: number): string =>
-        `2026-11-01 17:${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}.000000Z`;
+        `2026-11-01T17:${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}.000000Z`;
     const base = {
         name: 'step',
         label: '',

@@ -43,7 +43,7 @@ using ores::iam::workflow::parse_report_schedule_arguments;
 using ores::iam::workflow::parse_set_staff_passwords_arguments;
 using ores::iam::workflow::parse_staff_assignments;
 using ores::iam::workflow::parse_step_bundles;
-using ores::iam::workflow::parse_trade_generation_assignments;
+using ores::iam::workflow::parse_trade_generation_step;
 using ores::iam::workflow::provision_step_action;
 
 std::vector<ores::iam::workflow::provision_tenant_parameter> parameters(std::string name,
@@ -288,6 +288,31 @@ TEST_CASE("a market data step reads its provider", "[provision_step]") {
     CHECK(arguments.source == "bloomberg-a");
 }
 
+TEST_CASE("a market data step reads the parties that subscribe to every fixing publisher",
+          "[provision_step]") {
+    const auto arguments = parse_market_data_arguments(R"({
+        "provider": "bloomberg", "source": "bloomberg-a",
+        "fixing_subscribers": ["Acme Corporation Plc", "ACME Corporation UK plc"]})");
+
+    CHECK(arguments.fixing_subscribers ==
+          std::vector<std::string>{"Acme Corporation Plc", "ACME Corporation UK plc"});
+}
+
+TEST_CASE(
+    "a market data step that names no fixing subscriber subscribes no party to the publishers",
+    "[provision_step]") {
+    const auto arguments =
+        parse_market_data_arguments(R"({"provider": "bloomberg", "source": "bloomberg-a"})");
+
+    CHECK(arguments.fixing_subscribers.empty());
+}
+
+TEST_CASE("a market data step refuses fixing subscribers that are not a list of names",
+          "[provision_step]") {
+    CHECK_THROWS(parse_market_data_arguments(
+        R"({"provider": "bloomberg", "source": "bloomberg-a", "fixing_subscribers": "Acme"})"));
+}
+
 TEST_CASE("a market data step reads the provider and source it names for each party",
           "[provision_step]") {
     // The demonstration's entities take their data from different vendors, so the step states one
@@ -467,8 +492,8 @@ TEST_CASE("a party step that names no bundle is refused", "[provision_step]") {
 
 TEST_CASE("a trade generation step reads each config's recipe in the order it names them",
           "[provision_step]") {
-    const auto assignments = parse_trade_generation_assignments(
-        R"({"configs": [
+    const auto assignments = parse_trade_generation_step(
+                                 R"({"configs": [
             {"party": "Acme Corporation Plc", "name": "ACME ACMCOR bond population",
              "asset_class_code": "bond", "book": "Group Intercompany Loans",
              "min_tenor_code": "1Y", "max_tenor_code": "10Y",
@@ -478,7 +503,8 @@ TEST_CASE("a trade generation step reads each config's recipe in the order it na
              "min_tenor_code": "1Y", "max_tenor_code": "10Y",
              "min_notional": "100000", "max_notional": "10000000", "seed": 42,
              "as_of_date": "2026-10-15", "trades_per_book": 24}
-        ]})");
+        ]})")
+                                 .configs;
 
     REQUIRE(assignments.size() == 2);
     CHECK(assignments[0].party == "Acme Corporation Plc");
@@ -501,7 +527,7 @@ TEST_CASE("a trade generation step reads each config's recipe in the order it na
 
 TEST_CASE("a trade generation step refuses a count per book of zero", "[provision_step]") {
     CHECK_THROWS_WITH(
-        parse_trade_generation_assignments(
+        parse_trade_generation_step(
             R"({"configs": [
             {"party": "Acme Corporation Plc", "name": "ACME ACMCOR bond population",
              "asset_class_code": "bond", "book": "Group Intercompany Loans",
@@ -512,8 +538,46 @@ TEST_CASE("a trade generation step refuses a count per book of zero", "[provisio
         "The step's config 'ACME ACMCOR bond population' states a trades_per_book of 0.");
 }
 
+TEST_CASE("a trade generation step reads its kept configs apart from the shared ones",
+          "[provision_step]") {
+    const auto step = parse_trade_generation_step(
+        R"({"configs": [
+            {"party": "Acme Corporation Plc", "name": "shared",
+             "asset_class_code": "bond", "book": "Group Intercompany Loans",
+             "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+             "min_notional": "100000", "max_notional": "10000000", "seed": 42}
+        ], "kept_configs": [
+            {"party": "ACME Corporation UK plc", "name": "display",
+             "asset_class_code": "bond", "book": "Instrument Display",
+             "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+             "min_notional": "100000", "max_notional": "10000000", "seed": 70,
+             "trades_per_book": 11}
+        ]})");
+
+    REQUIRE(step.configs.size() == 1);
+    CHECK(step.configs[0].name == "shared");
+    REQUIRE(step.kept_configs.size() == 1);
+    CHECK(step.kept_configs[0].name == "display");
+    CHECK(step.kept_configs[0].trades_per_book == 11);
+}
+
+TEST_CASE("a trade generation step refuses a half-written kept config", "[provision_step]") {
+    CHECK_THROWS_WITH(parse_trade_generation_step(
+                          R"({"configs": [
+            {"party": "Acme Corporation Plc", "name": "shared",
+             "asset_class_code": "bond", "book": "Group Intercompany Loans",
+             "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+             "min_notional": "100000", "max_notional": "10000000", "seed": 42}
+        ], "kept_configs": [
+            {"party": "ACME Corporation UK plc", "name": "display",
+             "asset_class_code": "bond", "book": "Instrument Display",
+             "min_tenor_code": "1Y", "max_tenor_code": "10Y", "seed": 70}
+        ]})"),
+                      "The step's config 'display' states no notional band.");
+}
+
 TEST_CASE("a trade generation step that states no config is refused", "[provision_step]") {
-    CHECK_THROWS_WITH(parse_trade_generation_assignments(R"({"configs": []})"),
+    CHECK_THROWS_WITH(parse_trade_generation_step(R"({"configs": []})"),
                       "The step names no config in its 'configs' argument.");
 }
 
@@ -662,6 +726,37 @@ TEST_CASE("a mix states each class's share of the total, remainder first", "[pop
     CHECK(fx[1] == 69);
     CHECK(fx[2] == 69);
     CHECK(fx[3] == 68);
+}
+
+TEST_CASE("a kept config stays out of its class's share", "[population_knobs]") {
+    ores::iam::workflow::trade_generation_step_arguments step{.configs = all_configs()};
+    auto display = four_configs("bond").front();
+    display.name = "bond display";
+    display.trades_per_book = 23;
+    step.kept_configs.push_back(display);
+
+    apply_population_knobs(
+        step, read_population_knobs(page_mix(1100, "population_fx_percent", 25)), codes_of);
+
+    // The four bond configs share the class's forty-four trades as they did
+    // before the display config joined, and the display config books its own
+    // count, which no share of the class would give it.
+    for (const auto count : counts_of(step.configs, "bond"))
+        CHECK(count == 11);
+    REQUIRE(step.kept_configs.size() == 1);
+    CHECK(step.kept_configs[0].trades_per_book == 23);
+}
+
+TEST_CASE("a kept config shorter than its codes is refused", "[population_knobs]") {
+    ores::iam::workflow::trade_generation_step_arguments step{.configs = all_configs()};
+    auto display = four_configs("bond").front();
+    display.trades_per_book = 3;
+    step.kept_configs.push_back(display);
+
+    CHECK_THROWS_WITH(
+        apply_population_knobs(
+            step, read_population_knobs(page_mix(1100, "population_fx_percent", 25)), codes_of),
+        Catch::Matchers::ContainsSubstring("drops the rest"));
 }
 
 TEST_CASE("a mix that does not sum to a hundred is scaled, not refused", "[population_knobs]") {

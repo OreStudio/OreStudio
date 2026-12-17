@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 87DE313A-5BAC-413E-9A3E-3A6B170BF2B0
+:END:
+#+title: A session that waits for a decision is limited only by holdi…
+#+description: A session that waits for a decision is limited only by holding no permission, so it reaches every operation that asks for none: the upload of an image, the write of its own profile and contact information, the change of its own password. A person no one has admitted can therefore write to the tenant's image store without a bound on count. Decide the operations a waiting token may call and refuse the rest by name where the request context is made, as the party selection audience is refused. The provider picture step uses the upload and the profile write, so those two stay on the list or move to a service identity. Found by the review of the task Decide a waiting sign-up on a page of steps.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

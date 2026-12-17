@@ -28,6 +28,7 @@
           <Rule>Forward</Rule>
         </Rules>
       </ValuationSchedule>
+      <PayoffLimit>5</PayoffLimit>
       <SettlementDate>2027-10-07</SettlementDate>
       <PayCcy>EUR</PayCcy>
     </EquityPairwiseVarianceSwapData>
@@ -60,6 +61,7 @@
           <Rule>Forward</Rule>
         </Rules>
       </ValuationSchedule>
+      <PayoffLimit>5</PayoffLimit>
       <SettlementDate>2033-01-07</SettlementDate>
       <PayCcy>USD</PayCcy>
     </EquityPairwiseVarianceSwapData>

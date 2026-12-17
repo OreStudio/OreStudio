@@ -23,8 +23,11 @@
 #include <array>
 #include <cctype>
 #include <chrono>
+#include <optional>
 #include <sstream>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace ores::marketdata::official::domain {
 
@@ -60,19 +63,20 @@ struct cached_source final {
 };
 
 /**
- * @brief The sources the cache holds: the public FX history of four publishers, one dataset
- * each.
+ * @brief The sources the cache holds: the public FX history of four publishers and the US
+ * Treasury's par yield curve, one dataset each.
  *
  * The publisher alone does not name a cache, because two sources share one: the ECB's ESTR
  * series and the Boc's Corra carry the codes of the cached FX sources but are read by their own
  * portals, and they hold no history the cache carries. A source missing from this table has no
  * horizon, so it reads its backfill window rather than skipping years no cache holds.
  */
-constexpr std::array<cached_source, 4> cached_sources{{
+constexpr std::array<cached_source, 5> cached_sources{{
     {"marketdata.public_history_ecb", "frankfurter"},
     {"marketdata.public_history_imf", "frankfurter"},
     {"marketdata.public_history_boc", "boc_valet_fx"},
     {"marketdata.public_history_tcmb", "frankfurter"},
+    {"marketdata.public_history_ustreasury", "fred_cmt"},
 }};
 
 }
@@ -115,11 +119,46 @@ source_feed::answer(const messaging::adapter_demand_request& request) const {
 }
 
 messaging::adapter_demand_response
-source_feed::demand(const messaging::adapter_demand_request& request) {
+source_feed::demand(const messaging::adapter_demand_request& request,
+                    std::chrono::steady_clock::time_point now,
+                    std::size_t* resent) {
     auto response = answer(request);
     demanded_.clear();
     for (const auto& id : response.accepted)
         demanded_.insert(id.external_id);
+    const auto before = std::exchange(held_, {});
+    for (const auto& held : request.held_through)
+        if (held.id.id_scheme == reader_.id_scheme() && held.id.field == reader_.field() &&
+            demanded_.contains(held.id.external_id))
+            held_.insert_or_assign(held.id.external_id, held.date);
+
+    const auto day_of = [](const auto& days, const std::string& id) {
+        const auto found = days.find(id);
+        return found == days.end() ? std::nullopt : std::optional{found->second};
+    };
+    const bool settled = sent_at_ && now - *sent_at_ >= settle_time;
+    std::size_t lost = 0;
+    for (auto sent = last_sent_.begin(); sent != last_sent_.end();) {
+        const auto& id = sent->first;
+        const auto held = day_of(held_, id);
+        if (!demanded_.contains(id) || (held && *held >= sent->second)) {
+            resends_.erase(id);
+            ++sent;
+            continue;
+        }
+        if (held != day_of(before, id))
+            resends_.erase(id);
+        else if (settled && resends_[id] < resend_limit) {
+            ++resends_[id];
+            ++lost;
+            read_through_.erase(id);
+            sent = last_sent_.erase(sent);
+            continue;
+        }
+        ++sent;
+    }
+    if (resent)
+        *resent = lost;
     return response;
 }
 
@@ -147,74 +186,157 @@ std::string source_feed::read_statement(std::chrono::year_month_day from,
     return line.str();
 }
 
-std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_month_day today,
-                                                             const publish_fn& publish) {
+std::optional<std::chrono::year_month_day>
+source_feed::start_of(const std::string& id, std::chrono::year_month_day today) const {
     using std::chrono::days;
     using std::chrono::sys_days;
-    if (demanded_.empty())
-        return 0;
-    // The cache holds this source's history up to its horizon, so the window starts the day
-    // after it: a source with a horizon asks the publisher for the gap, not for the years the
-    // cache holds. A horizon ahead of today describes a store the publishers cannot fill yet,
-    // so the read is refused rather than asked for a window with no days in it.
-    if (horizon_ && horizon_->as_of > today)
-        return std::unexpected("The cache horizon " + text_of(horizon_->as_of) + " of dataset '" +
-                               horizon_->dataset + "' is ahead of today, " + text_of(today) +
-                               ", so no window of '" + source_.source_name + "' is fetched");
-    const auto window_start =
-        horizon_ ? std::chrono::year_month_day{sys_days{horizon_->as_of} + days{1}} :
-                   std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
-    // An id starts after the later of the last day it sent and the last day it was read
-    // through, so one that publishes nothing costs a read of a day, not of the window.
     const auto after = [](std::chrono::year_month_day d) {
         return std::chrono::year_month_day{sys_days{d} + days{1}};
     };
-    auto from = today;
-    for (const auto& id : demanded_) {
-        auto start = window_start;
-        if (const auto sent = last_sent_.find(id); sent != last_sent_.end())
-            start = std::max(start, after(sent->second));
-        if (const auto read = read_through_.find(id); read != read_through_.end())
-            start = std::max(start, after(read->second));
-        from = std::min(from, start);
-    }
-    if (from > today)
-        return 0;
+    // The store is the only party that knows what it holds, so an id it holds starts the day
+    // after its last day. One it holds nothing of starts where the history does: the cache's
+    // first day, or the backfill window of a source with no cache.
+    std::optional<std::chrono::year_month_day> start;
+    if (const auto held = held_.find(id); held != held_.end())
+        start = after(held->second);
+    else if (!horizon_)
+        start = std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
+    // An id starts after the later of the last day it sent and the last day its publisher has
+    // settled, so one that publishes nothing costs a read of the open days, not of the window.
+    for (const auto* seen : {&last_sent_, &read_through_})
+        if (const auto found = seen->find(id); found != seen->end())
+            start = start ? std::max(*start, after(found->second)) : after(found->second);
+    return start;
+}
 
-    // Every read of a publisher states the window it asks for and what came back, so a
-    // publisher that hangs, times out or answers an error is a line in the log rather than a
-    // silence between two polls.
-    const auto started = std::chrono::steady_clock::now();
-    const auto seconds = [&started] {
-        return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-    };
-    ORES_LOG_SEV(source_feed_lg(), ores::logging::info) << read_statement(from, today);
-    auto fixings = reader_.fixings(source_.key, from, today);
-    if (!fixings) {
-        ORES_LOG_SEV(source_feed_lg(), ores::logging::warn)
-            << "The read of '" << source_.source_name << "', key " << source_.key << ", from "
-            << from << " to " << today << " failed in " << seconds() << "s: " << fixings.error();
-        return std::unexpected(fixings.error());
-    }
-    ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
-        << "Read " << fixings->size() << " fixing(s) of '" << source_.source_name << "', key "
-        << source_.key << ", from " << from << " to " << today << " in " << seconds() << "s";
-    std::ranges::stable_sort(*fixings, {}, &published_fixing::date);
+std::size_t source_feed::send(std::vector<published_fixing> fixings,
+                              std::chrono::year_month_day today,
+                              const publish_fn& publish) {
+    std::ranges::stable_sort(fixings, {}, &published_fixing::date);
     std::size_t sent = 0;
-    for (const auto& fixing : *fixings) {
+    for (const auto& fixing : fixings) {
         if (!demanded_.contains(fixing.external_id))
             continue;
-        const auto last = last_sent_.find(fixing.external_id);
-        if (last != last_sent_.end() && fixing.date <= last->second)
+        if (const auto start = start_of(fixing.external_id, today); start && fixing.date < *start)
             continue;
         publish(tick_of(fixing, ++sequence_));
         last_sent_.insert_or_assign(fixing.external_id, fixing.date);
         ++sent;
     }
-    // Today's value may not be published yet, so a read counts only through yesterday.
-    const auto yesterday = std::chrono::year_month_day{sys_days{today} - days{1}};
-    for (const auto& id : demanded_)
-        read_through_.insert_or_assign(id, yesterday);
+    if (sent > 0)
+        sent_at_ = std::chrono::steady_clock::now();
+    return sent;
+}
+
+std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_month_day today,
+                                                             const publish_fn& publish,
+                                                             const cache_read_fn& read_cache) {
+    using std::chrono::days;
+    using std::chrono::sys_days;
+    if (demanded_.empty())
+        return 0;
+    // A horizon ahead of today describes a cache the publishers cannot have filled yet, so
+    // the read is refused rather than trusted.
+    if (horizon_ && horizon_->as_of > today)
+        return std::unexpected("The cache horizon " + text_of(horizon_->as_of) + " of dataset '" +
+                               horizon_->dataset + "' is ahead of today, " + text_of(today) +
+                               ", so no window of '" + source_.source_name + "' is fetched");
+    // The window starts at the earliest day any demanded id still owes; nothing means an id
+    // owes the whole cache.
+    std::optional<std::chrono::year_month_day> from = today;
+    for (const auto& id : demanded_) {
+        const auto start = start_of(id, today);
+        if (!start) {
+            from = std::nullopt;
+            break;
+        }
+        from = std::min(*from, *start);
+    }
+
+    std::size_t sent = 0;
+    const auto started = std::chrono::steady_clock::now();
+    const auto seconds = [&started] {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    };
+
+    // The days up to the horizon are the cache's. Each answer is parsed by the fetcher that
+    // parses a live one and sent as it is read, so a replay holds one answer at a time.
+    if (horizon_ && (!from || *from <= horizon_->as_of)) {
+        if (!read_cache)
+            return std::unexpected("'" + source_.source_name + "' owes days up to the cache " +
+                                   "horizon of '" + horizon_->dataset +
+                                   "' and has no reader of the cache");
+        auto cursor = from.value_or(std::chrono::year_month_day{
+            std::chrono::year{1900}, std::chrono::January, std::chrono::day{1}});
+        std::size_t answers = 0;
+        std::size_t replayed = 0;
+        while (cursor <= horizon_->as_of) {
+            auto answer = read_cache(cursor, horizon_->as_of);
+            if (!answer)
+                return std::unexpected(answer.error());
+            if (!*answer)
+                break;
+            auto fixings = reader_.parse(source_.key, (*answer)->body);
+            if (!fixings)
+                return std::unexpected("A cached answer of '" + horizon_->dataset + "' from " +
+                                       text_of((*answer)->first_date) +
+                                       " does not parse: " + fixings.error());
+            std::erase_if(*fixings, [&](const published_fixing& f) {
+                return f.date < cursor || f.date > horizon_->as_of;
+            });
+            replayed += send(std::move(*fixings), today, publish);
+            ++answers;
+            // An answer always ends on or after the day asked for, so the cursor moves on.
+            cursor = std::chrono::year_month_day{sys_days{(*answer)->last_date} + days{1}};
+        }
+        ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
+            << "Replayed " << replayed << " fixing(s) of '" << source_.source_name << "' from "
+            << answers << " cached answer(s) of " << horizon_->dataset << " up to the horizon "
+            << horizon_->as_of << " in " << seconds() << "s";
+        sent += replayed;
+        // The cache is read through its horizon for every id, so an id it holds no value of
+        // is not replayed again on the next poll.
+        for (const auto& id : demanded_) {
+            auto& through = read_through_[id];
+            through = std::max(through, horizon_->as_of);
+        }
+        from = std::chrono::year_month_day{sys_days{horizon_->as_of} + days{1}};
+    }
+    if (!from || *from > today)
+        return sent;
+
+    // Every read of a publisher states the window it asks for and what came back, so a
+    // publisher that hangs, times out or answers an error is a line in the log rather than a
+    // silence between two polls.
+    ORES_LOG_SEV(source_feed_lg(), ores::logging::info) << read_statement(*from, today);
+    auto fixings = reader_.fixings(source_.key, *from, today);
+    if (!fixings) {
+        ORES_LOG_SEV(source_feed_lg(), ores::logging::warn)
+            << "The read of '" << source_.source_name << "', key " << source_.key << ", from "
+            << *from << " to " << today << " failed in " << seconds() << "s: " << fixings.error();
+        return std::unexpected(fixings.error());
+    }
+    ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
+        << "Read " << fixings->size() << " fixing(s) of '" << source_.source_name << "', key "
+        << source_.key << ", from " << *from << " to " << today << " in " << seconds() << "s";
+    // Only the publisher says how far it has published: a rate is stated hours or days after
+    // its date, and a weekend or a holiday widens that. The last day it states for any id is
+    // therefore still open, because another id of that day may follow, and every day before it
+    // is settled. An answer that states nothing settles nothing, and a value dated after today
+    // settles no day past today, because the days between are still to come.
+    std::optional<std::chrono::year_month_day> stated_through;
+    for (const auto& fixing : *fixings) {
+        const auto stated = std::min(fixing.date, today);
+        stated_through = stated_through ? std::max(*stated_through, stated) : stated;
+    }
+    sent += send(std::move(*fixings), today, publish);
+    if (stated_through) {
+        const auto settled = std::chrono::year_month_day{sys_days{*stated_through} - days{1}};
+        for (const auto& id : demanded_) {
+            auto& through = read_through_.try_emplace(id, settled).first->second;
+            through = std::max(through, settled);
+        }
+    }
     return sent;
 }
 

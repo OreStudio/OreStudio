@@ -40,7 +40,7 @@ namespace {
 std::optional<std::chrono::system_clock::time_point> parse_timestamp(const std::string& str) {
     if (str.empty())
         return std::nullopt;
-    return ores::platform::time::datetime::from_iso8601_utc(str);
+    return ores::platform::time::datetime::from_db_string(str);
 }
 
 }

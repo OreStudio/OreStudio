@@ -219,7 +219,7 @@ begin
         last_instance_id := null;
         if has_run then
             last_published_at := to_char(v_last.published_at at time zone 'UTC',
-                                         'YYYY-MM-DD HH24:MI:SS.MS"Z"');
+                                         'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
             last_published_by := coalesce(v_last.published_by, '');
             last_outcome := coalesce(v_last.outcome, '');
             last_inserted := coalesce(v_last.records_inserted, 0);

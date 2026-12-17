@@ -41,6 +41,7 @@ export interface SeriesClassificationRuleWrite {
     asset_class_source: string;
     asset_class_code: string | null;
     series_subclass_code: string;
+    probability_measure_code: string;
     description: string;
 }
 

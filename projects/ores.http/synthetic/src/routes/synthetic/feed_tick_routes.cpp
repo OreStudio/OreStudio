@@ -21,6 +21,7 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.api/domain/fx_spot_generation_config_codec.hpp"
 #include "ores.synthetic.api/domain/ir_curve_generation_config_codec.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
@@ -32,7 +33,6 @@
 #include <boost/uuid/string_generator.hpp>
 #include <algorithm>
 #include <charconv>
-#include <format>
 #include <map>
 #include <set>
 
@@ -46,6 +46,7 @@ namespace forwarding = ores::http::forwarding;
 namespace json = ores::utility::codec::json;
 namespace rr = ores::http::net::record_routes;
 namespace synthetic_messaging = ores::synthetic::messaging;
+using ores::platform::time::datetime;
 
 namespace {
 
@@ -108,10 +109,6 @@ subjects_of(const std::map<std::string, std::vector<std::string>, std::less<>>& 
     return found == runs.end() ? std::vector<std::string>{} : found->second;
 }
 
-}
-
-std::string feed_tick_routes::instant_text(std::chrono::system_clock::time_point at) {
-    return std::format("{:%FT%T}Z", std::chrono::floor<std::chrono::milliseconds>(at));
 }
 
 void feed_tick_routes::register_routes(
@@ -178,7 +175,7 @@ void feed_tick_routes::register_routes(
                         for (const auto& tick :
                              buffers->ticks(source, static_cast<std::size_t>(limit))) {
                             ticks += ticks.size() == 1 ? "{" : ",{";
-                            ticks += "\"at\":" + json::write(instant_text(tick.at));
+                            ticks += "\"at\":" + json::write(datetime::to_iso8601_utc(tick.at));
                             ticks += ",\"value\":" + json::write(tick.value);
                             ticks += ",\"uri\":" + json::write(tick.uri) + "}";
                         }
@@ -231,8 +228,8 @@ void feed_tick_routes::register_routes(
                         if (runs_now) {
                             buffers->watch(row.source_name, subjects_of(runs, row.source_name));
                             for (const auto& at : buffers->arrival_times(row.source_name, since))
-                                times +=
-                                    (times.size() == 1 ? "" : ",") + json::write(instant_text(at));
+                                times += (times.size() == 1 ? "" : ",") +
+                                         json::write(datetime::to_iso8601_utc(at));
                         }
                         feeds += feeds.size() == 1 ? "{" : ",{";
                         feeds += "\"id\":" + json::write(row.id);

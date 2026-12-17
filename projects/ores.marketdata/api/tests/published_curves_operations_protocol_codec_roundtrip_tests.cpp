@@ -39,6 +39,10 @@ TEST_CASE("ores::marketdata::messaging::published_curve_set", "[codec][roundtrip
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::published_curve_set>();
 }
 
+TEST_CASE("ores::marketdata::messaging::published_curve_shape", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::published_curve_shape>();
+}
+
 TEST_CASE("ores::marketdata::messaging::list_published_curves_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<

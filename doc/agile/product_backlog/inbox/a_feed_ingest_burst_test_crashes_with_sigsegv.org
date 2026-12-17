@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 7F614603-6C24-4EE1-A84D-3E15C986BE51
+:END:
+#+title: ores.marketdata.service.tests crashes with SIGSEGV in app_fe…
+#+description: ores.marketdata.service.tests crashes with SIGSEGV in app_feed_ingest_loop_tests.cpp:1342, a burst case: the wait for tap.count() == sent fails, then the process gets SIGSEGV, so every later case of the binary is lost. Seen on 2026-12-09 on the branch of PR 5569, based on main at 298db841cf, with the 26 services of the environment running; that PR does not touch the feed ingest loop. The blame report The ingest bursts fail when the machine is loaded is DONE, so nothing tracks this crash. A failed wait should fail one case, not end the process.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -212,7 +212,10 @@ DESKS = [
 # Scandies and the emerging markets of the region. A book's currency is its
 # leaf's. A book name that contains "Sweep" is the sweep target.
 #
-# London alone holds option books and the XVA desk (design rules D8 and D13).
+# London alone holds rates and other option books and the XVA desk (design rules D8 and D13).
+# Each regional G10 FX desk also holds an FX options book, which draws the pairs its
+# entity builds a volatility surface for: USD crosses in New York, Asian and Pacific
+# pairs in Hong Kong.
 OFFICE_TREE = {
     "acme_uk": {
         "currency": "GBP",
@@ -269,7 +272,7 @@ OFFICE_TREE = {
             "commodity_derivatives": [],
             "scripted_derivatives": [],
             "fx_rates": [
-                ("g10_americas", "G10 FX Americas", "USD", "USNY", ["G10 Americas Spot Forward"]),
+                ("g10_americas", "G10 FX Americas", "USD", "USNY", ["G10 Americas Spot Forward", "G10 Americas Options"]),
                 ("latam_fx", "LatAm FX", "USD", "USNY", ["LatAm Spot Forward", "LatAm NDF"]),
             ],
         },
@@ -294,7 +297,7 @@ OFFICE_TREE = {
             "commodity_derivatives": [],
             "scripted_derivatives": [],
             "fx_rates": [
-                ("g10_apac", "G10 FX APAC", "USD", "HKHK", ["G10 APAC Spot Forward"]),
+                ("g10_apac", "G10 FX APAC", "USD", "HKHK", ["G10 APAC Spot Forward", "G10 APAC Options"]),
                 ("asia_em_fx", "Asia EM FX", "USD", "HKHK", ["Asia EM Spot Forward", "Asia EM NDF"]),
             ],
         },
@@ -681,6 +684,9 @@ def build_office(office, faker, group_ceo_username=None):
 
     build_tree_org(office, business_units, portfolios, books, add_account,
                    head_of_trading_username)
+    if company_code == DISPLAY_BOOK_COMPANY:
+        add_display_book(office, portfolios, books)
+    add_manual_valuation_books(company_code, books)
 
     for func in SUPPORT_FUNCTIONS:
         func_code = f"{company_code}.{func['code']}"
@@ -741,6 +747,75 @@ def build_office(office, faker, group_ceo_username=None):
                     reports_to_username=func_head_reports_to)
 
     return lei, lei_entity, business_units, portfolios, books, accounts
+
+
+DISPLAY_BOOK_COMPANY = "acme_uk"
+
+
+def add_display_book(office, portfolios, books):
+    """A book that holds one trade of every product the group books, so a person
+    can open each product's terms. Its purpose is Test: it carries no risk, so no
+    run values it and the trade generator draws its trades whatever market data
+    the party expects. It sits under a root of its own, outside the Global
+    Portfolio whose subtree every report reads. The products it permits are
+    curated in books.json, as every book's are."""
+    company_code = office["code"]
+    code = f"{company_code}.instrument_display"
+    portfolios.append({
+        "company_code": company_code,
+        "id": new_uuid(f"portfolio:{code}"),
+        "name": "Instrument Display Portfolio",
+        "parent_portfolio_code": None,
+        "portfolio_code": code,
+        "owner_unit_code": f"{company_code}.global_markets",
+        "aggregation_ccy": OFFICE_TREE[company_code]["currency"],
+        "is_virtual": False,
+    })
+    books.append({
+        "company_code": company_code,
+        "id": new_uuid(f"book:{code}"),
+        "name": "Instrument Display",
+        "portfolio_code": code,
+        "functional_currency": OFFICE_TREE[company_code]["currency"],
+        "gl_account_ref": None,
+        "cost_center": "CC-UK-DISPLAY",
+        "book_status": "Active",
+        "regulatory_book_type": "Trading",
+        "is_sweepable": False,
+        "rates_centre_code": "GBLO",
+        "book_purpose_type": "Test",
+    })
+
+
+# The books whose market data the party does not expect for every type they
+# permit. Each gets a sibling that takes the types the engine cannot value.
+MANUAL_VALUATION_BOOKS = {
+    "acme_uk": ["Liquidity Buffer Bonds", "GBP Inflation Swaps", "Cross Asset Solutions",
+                "GBP Equity Derivatives", "USD Commodity Derivatives", "IG CDS EMEA"],
+    "acme_us": ["Liquidity Buffer Bonds"],
+    "acme_hk": ["Liquidity Buffer Bonds"],
+}
+
+
+def manual_valuation_sibling(book):
+    """The sibling of a book whose types the party's market data cannot all
+    value. It sits beside the book, in the same portfolio and permitting the same
+    products, with the same purpose, and is valued from external marks rather
+    than by the engine: the trade generator books into it the types its book
+    cannot value, so every type exists and no report run sends it to the
+    engine. The route, not the purpose, is what sets it apart."""
+    sibling = dict(book)
+    sibling["name"] = f"{book['name']} Manual Valuation"
+    sibling["id"] = new_uuid(f"book:{book['portfolio_code']}.{sibling['name']}")
+    sibling["valuation_route"] = "Manual"
+    return sibling
+
+
+def add_manual_valuation_books(company_code, books):
+    """Adds the manual valuation sibling of each book the entity names."""
+    for name in MANUAL_VALUATION_BOOKS.get(company_code, []):
+        book = next(b for b in books if b["company_code"] == company_code and b["name"] == name)
+        books.append(manual_valuation_sibling(book))
 
 
 def build_tree_org(office, business_units, portfolios, books, add_account,

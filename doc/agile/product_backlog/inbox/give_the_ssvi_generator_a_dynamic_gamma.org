@@ -13,7 +13,7 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-=fx_vol_surface_generator= in =ores.analytics.quant= draws the synthetic FX
+=latent_surface_generator= in =ores.analytics.quant= draws the synthetic FX
 volatility surface as SSVI with gamma fixed at 1/2, so the curvature is
 phi(theta) = eta / sqrt(theta). =make= ignores the start's gamma. Make gamma
 move. An analysis by Gemini, pasted on 2026-11-20, gives three ways to do it:
@@ -21,7 +21,7 @@ move. An analysis by Gemini, pasted on 2026-11-20, gives three ways to do it:
 1. /A bounded mean-reverting driver/, beside =skew_driver_= and
    =curvature_driver_=. It reverts to the start's gamma and maps onto an open
    interval such as (0.1, 0.9) or (0.25, 0.75) through a logistic function.
-   =fx_vol_surface_dynamics= gains =gamma_reversion= and =gamma_volatility=, the
+   =latent_surface_dynamics= gains =gamma_reversion= and =gamma_volatility=, the
    correlation matrix and =factor_count()= grow by one (the gamma factor after
    the curvature factor), =make= validates the start's gamma instead of
    ignoring it, and =publish()= writes the driver into the surface's gamma.
@@ -51,9 +51,9 @@ because the consumers assume arbitrage-free quotes.
 
 * References
 
-- =projects/ores.analytics/quant/include/ores.analytics.quant/service/fx_vol_surface_generator.hpp=
+- =projects/ores.analytics/quant/include/ores.analytics.quant/service/latent_surface_generator.hpp=
 - The generator task, which kept gamma at 1/2 on purpose:
-  =doc/agile/versions/v0/sprint_30/support_volatility_surfaces-remaining/task_build_the_fx_vol_surface_generator.org=
+  =doc/agile/versions/v0/sprint_30/support_volatility_surfaces-remaining/task_build_the_latent_surface_generator.org=
 - The calibration engine task, which fits gamma:
   =doc/agile/versions/v0/sprint_30/support_volatility_surfaces-remaining/task_build_the_ssvi_calibration_engine.org=
 

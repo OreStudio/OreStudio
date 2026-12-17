@@ -1,0 +1,165 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 598FA282-F0C0-4C80-99BC-74C59217BEDD
+:ores.sql.schema.domain_entity_artefact_create.enabled: true
+:ores.cpp.convention-family.enabled: true
+:END:
+#+title: ores.refdata.swap_convention_fixed_calendar
+#+description: Codegen entity model for the refdata =ores.refdata.swap_convention_fixed_calendar= table: one member of the calendar a swap convention names in its FixedCalendar.
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+brief: One member calendar of a swap convention's FixedCalendar.
+#+entity_singular: swap_convention_fixed_calendar
+#+entity_plural: swap_convention_fixed_calendars
+#+entity_title: Swap Convention Fixed Calendar
+#+convention_family: swap_fixed_calendar
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+One platform calendar of the calendar a swap convention states in ORE's
+=<FixedCalendar>=. ORE writes a calendar there as one name or as several joined, and
+a joint calendar's business days are those of every member. The platform holds
+each member as a row of its own, so each is checked against
+=ores_refdata_calendars_tbl=, as the advance calendars of a currency pair
+convention are held. A convention with one calendar has one row.
+
+The rows of a convention are written whole: the conventions document states
+every member, and the platform translates each to and from ORE's names at the
+ORE boundary. A member a later document no longer states is not removed by
+that document's import, as no family's import removes a row the document does
+not name.
+
+* Flags
+:PROPERTIES:
+:schema:           public
+:product:          ores
+:component:        refdata
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:END:
+
+The member's key: the convention's id and the calendar code joined by a
+vertical bar, so a convention holds a calendar once and an import that states
+the same member replaces its row.
+
+#+begin_src cpp :name generator
+std::string("EUR-6M-SWAP-CONVENTIONS|TARGET")
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:nullable:    false
+:sql_key: true
+:END:
+
+The party that owns the convention. Set from the session that writes the
+document, and enforced by row level security.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** convention_id
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:END:
+
+The id of the swap convention this calendar belongs to, as
+=ores_refdata_swap_conventions_tbl.id= holds it.
+
+#+begin_src cpp :name generator
+std::string("EUR-6M-SWAP-CONVENTIONS")
+#+end_src
+
+** calendar_code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:END:
+
+The platform code of the member calendar, such as =TARGET= or
+=UnitedKingdom.Settlement=.
+
+#+begin_src cpp :name generator
+std::string("NullCalendar")
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_swap_convention_fixed_calendars_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation: true
+:END:
+
+* Foreign keys
+
+** calendar_code
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        false
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid calendar_code: %. It is not a platform calendar code.
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: swap_convention_fixed_calendar
+:entity_plural_short:   swap_convention_fixed_calendars
+:entity_singular_words: swap convention fixed calendar
+:entity_plural_words:   swap convention fixed calendars
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: mc
+:END:
+
+** Table display
+
+| column        | header      |
+|---------------+-------------|
+| convention_id | Convention  |
+| calendar_code | Calendar    |
+| modified_by   | Modified By |
+| version       | Version     |
+
+* See also
+
+- [[id:F68E18C5-A704-40E8-A37B-4B8F5DCB5089][ores.refdata.swap_convention]] — the convention these calendars belong to.
+- [[id:F7B4DEEB-CDA5-4E7E-AC75-52EC8DA8F394][ores.refdata.currency_pair_convention_calendar]] — the advance calendars held the same way.

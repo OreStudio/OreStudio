@@ -1,0 +1,159 @@
+:PROPERTIES:
+:ID: A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C
+:END:
+#+title: Task: Find why the overnight fixings of the day before are missing
+#+description: Initial task for: Price every generated trade, and the FX options
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch: feature/find-why-the-overnight-fixings-of-the-day-before-are-missing
+#+pr: 5682
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An end-of-day round values every overnight trade, whichever day its index publishes a fixing on.
+
+The Headline round of 2026-12-15 21:40, priced as of 2026-12-15, failed 42 GBP swaps and caps
+for want of the GBP-SONIA fixing of 2026-12-14, 6 cross currency swaps for the JPY-TONAR fixing
+of 2026-12-14, and 3 for the CLP-CAMARA fixing of 2026-08-21. The day before the as-of is not
+today's fixing, which ORE projects; it is a past fixing, which ORE requires. SONIA and TONAR are
+published on the next business day, so the store may not hold the day before when the round runs.
+The CLP day is older and is a different cause.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The cause of each missing fixing is stated with evidence: when the source publishes it, when the
+  store receives it, which day the round asks for, and how ORE treats a fixing that is not there.
+- Whether the platform supports a projected fixing is answered, and the choice for an index
+  published the next business day is written down: wait for it, run later, or project it.
+- The choice is built, and a Headline round on a fresh Acme provision fails no trade for a missing
+  overnight fixing.
+
+* Plan
+
+Findings, from the store and the round of 2026-12-15 21:40, priced as of 2026-12-15:
+
+- The store's newest GBP-SONIA fixing is 2026-12-11 and its newest JPY-TONA fixing is 2026-12-11,
+  both written at the provision of 19:49. The Bank of England publishes SONIA for a day at 09:00 on
+  the next business day, and the Bank of Japan publishes TONA on the next business day, so a
+  fixing of the day before is never in the store when the feed has not run since. The owner
+  confirmed on 2026-12-15 that this is expected: the feeds are infrequent, and the round must cope.
+- CLP-CAMARA has no fixing for 2026-08-21, between 08-20 and 08-24: a one-day hole in the source's
+  history, not a lag.
+- ORE implies only the fixing of the valuation date (=implyTodaysFixings=); a past fixing it lacks
+  fails the coupon. It cannot project a past fixing from a curve.
+- ORE's =enrichIndexFixings= fills a gap with the previous fixing, or the next when there is none
+  before it, within =ignoreFixingLag= and =ignoreFixingLead= days. That is the market's fallback
+  for an overnight rate that was not published: the last published rate. The platform already
+  carries the three settings from a party's engine settings into ORE's run document; the ACME
+  dataset left them unset, which is off.
+
+The flag alone fills nothing. On a fresh provision with the flag on, ORE logged
+=enrichIndexFixings = true=, =ignoreFixingLag = 7= and =ignoreFixingLead = 7= and still failed the
+same trades, with no "Using fallback fixing" warning. A plain ORE 1.8.17 run of the MinimalSetup
+example, with one fixing two days before the one the swap needs, fails the same way. The cause is
+in ORE: =Analytic::setUp()= fills the gaps, and =AnalyticsManager::runAnalytics()= calls it through
+=todaysMarketParams()= before =populateLoader()= loads the fixings, so every index history is empty
+when the fill looks. A second cause stops it earlier: a run from =ore.xml= sets =allFixings=, and
+=setUp()= fills only when =allFixings= is off, so in a file-driven run the fill never starts. The
+code is unchanged in 1.8.18. The report and the repro went to the ORE
+session on 2026-12-15 for an issue and a fix PR; ORE Studio carries no ORE patch.
+
+Decided with the owner on 2026-12-15:
+
+- The engine settings keep the flag on, within seven days either side, so ORE fills the gaps
+  itself once a released package carries the fix. The rule lives in =ENGINE_FIXINGS= of
+  =generate_risk_config_data.py=.
+- Until then the market data export fills the gaps: with a valuation date, each weekday of the
+  year before it without a fixing takes the last fixing before it, when that fixing is at most
+  seven days older (=fill_fixing_gaps=, =fixing_fallback.hpp=). The fill lives only in the run's
+  file, so a real fixing that arrives later wins. Each index's fills are a warning in the market
+  data service log ("market data export: filled N missing weekday fixing(s), holidays included, of <index>"), and the export
+  states how many of its fixings were filled. It goes when ORE is fixed.
+- Projecting a missing fixing from the curve, and making a fill visible to a system user, is the
+  capture [[id:B63B9375-A5C3-4262-AB3C-3EEA690F8DE1][Project a missing past fixing from the published curve]].
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Trades failed, Headline round 21:40, before | 68 of 701, 51 for a missing fixing | psql query on ores_reporting_report_error_events_tbl, severity error, joined to ores_trading_trades_tbl | e3e2578c92 |
+| Trades failed, round 22:20, flag on, no fill | 72, 55 for a missing fixing | the same query | e3e2578c92 plus the flag |
+| Trades failed, round 23:10, flag on and fill | 19, 0 for a missing fixing | the same query | e3e2578c92 plus this branch |
+| Fill warnings, round 23:10 | 12 indices, 6 to 32 days each | journalctl of ores.marketdata.service, grep "filled" | e3e2578c92 plus this branch |
+| Fill unit tests | 5 cases, 25 assertions passed | ores.marketdata.core.tests "[fixing_fallback]" | e3e2578c92 plus this branch |
+| Export tests | 21 cases, 100 assertions passed | ores.marketdata.core.tests "[ore_export]" | e3e2578c92 plus this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5682][#5682]] | [marketdata] Fill a missing past fixing with the last one within a week |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Log a gap the fill refuses | ore_export_service.cpp | Declined | ORE's own "Missing ... fixing" error names the index and the day for each failed trade. |
+| 2 | Fill count includes holiday weekdays | ore_export_service.cpp | Accepted | The warning now says "missing weekday fixing(s), holidays included". |
+| 3 | Reserve the added vector | fixing_fallback.cpp | Declined | A few dozen fills a run; no measured cost. |
+| 4 | Test the lag boundary, a single fixing, the window start | service_fixing_fallback_tests.cpp | Declined | Covered: 1 Dec fills 8 Dec and not 9 Dec from a single fixing; the March 2025 case is inside the lag but outside the year. |
+| 5 | Confirm the regeneration is clean | acme engine settings SQL | Checked | A second run of generate_report_data.py and generate_sql.py leaves no diff. |
+| 6 | Link the upstream ORE report | fixing_fallback.hpp | Declined for now | No issue exists yet; the task's Plan records the report, and the link is added when the ORE session files it. |
+
+* Result
+
+The cause is in ORE, not in the feeds alone. SONIA and TONAR publish on the next business day, so
+an end-of-day round lacks the day before, and the CLP-CAMARA series has a hole. ORE's
+=enrichIndexFixings= is meant to fill both from a neighbouring fixing, but in 1.8.17 and 1.8.18 it
+fills nothing in a run driven by =ore.xml=. The report, the repro and the analysis went to the ORE
+session, which has a fix with a regression test awaiting the owner's approval to publish to
+OpenSourceRisk/Engine. The platform has no projected past fixing; ORE implies only today's.
+
+Shipped: the Acme engine settings turn the flag on within seven days either side, and the market
+data export fills each gap with the last fixing within seven days until a released ORE carries the
+fix (=fill_fixing_gaps=). Each fill is a warning in the market data service log. The Headline round
+of 23:10 failed no trade for a missing fixing; the 19 trades left fail for missing indices and the
+ZAR calendar, which the story's next tasks own. Projecting a fixing from the curve, and showing a
+fill to a user, is the capture [[id:B63B9375-A5C3-4262-AB3C-3EEA690F8DE1][Project a missing past fixing from the published curve]].

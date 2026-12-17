@@ -59,6 +59,9 @@ TEST_CASE("feed_filter refuses what a query must not be given", "[feed_filter]")
     f.asset_class = "fx' or '1'='1";
     CHECK_FALSE(filter_problem(f).empty());
     f = {};
+    f.kind = "fx_vol_view' or true --";
+    CHECK_FALSE(filter_problem(f).empty());
+    f = {};
     f.state = "running";
     CHECK_FALSE(filter_problem(f).empty());
     f = {};
@@ -101,6 +104,15 @@ TEST_CASE("feed_filter narrows by provider and asset class", "[feed_filter]") {
     const auto where = where_clause(f, {}, true);
     CHECK_THAT(where, ContainsSubstring("provider_code = E'bloomberg'"));
     CHECK_THAT(where, ContainsSubstring("asset_class_code = E'fx'"));
+}
+
+TEST_CASE("feed_filter narrows by the kind of a feed", "[feed_filter]") {
+    feed_filter f;
+    CHECK_THAT(where_clause(f, {}, true), !ContainsSubstring("kind ="));
+    f.kind = "fx_vol_view";
+    CHECK(filter_problem(f).empty());
+    CHECK(selection_problem(f).empty());
+    CHECK_THAT(where_clause(f, {}, true), ContainsSubstring("kind = E'fx_vol_view'"));
 }
 
 TEST_CASE("feed_filter decides started and stopped by the running names", "[feed_filter]") {

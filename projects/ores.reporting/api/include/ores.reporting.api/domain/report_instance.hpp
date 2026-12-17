@@ -207,6 +207,34 @@ struct report_instance final {
     std::optional<std::chrono::system_clock::time_point> cut_timepoint;
 
     /**
+     * @brief The app version the run executes, resolved once when the run was admitted: the run's
+     * pin, else its report's pin, else the tenant's default, else the platform's. The compute step
+     * submits this version and the run's cut states it, so the two cannot disagree. Null only for a
+     * run admitted before the resolution existed.
+     *
+     * The app version belongs to the compute component, so this column is not a checked foreign
+     * key.
+     */
+    std::optional<boost::uuids::uuid> app_version_id;
+
+    /**
+     * @brief The composite run that started this run, when a composite report launched it as one of
+     * its members. Null for a run a person or the scheduler started.
+     *
+     * A run's parent is another instance of this table, written at admission and never changed; the
+     * composite reads its children by this column. See
+     * [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]].
+     */
+    std::optional<boost::uuids::uuid> parent_instance_id;
+
+    /**
+     * @brief The role this run fills in its parent composite, such as baseline or candidate; the
+     * role of the member row the composite launched it for. Null exactly when the run has no
+     * parent.
+     */
+    std::optional<std::string> member_role;
+
+    /**
      * @brief Username of the person who last modified this report instance.
      */
     std::string modified_by;

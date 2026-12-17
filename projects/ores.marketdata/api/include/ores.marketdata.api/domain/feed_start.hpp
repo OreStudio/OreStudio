@@ -60,6 +60,12 @@ struct variance_start final {
     double persistence = 0.0;
     /// The first day's variance over the long-run level.
     double initial_ratio = 1.0;
+    /// The persistence of the long-run level, when the variance has two components.
+    std::optional<double> long_run_persistence;
+    /// The long-run level's reaction to a day's surprise, when the variance has two components.
+    std::optional<double> long_run_reaction;
+    /// The first day's long-run level over the long-run variance, when it has two components.
+    std::optional<double> initial_level_ratio;
     /// The daily returns the fit read; zero when nothing was fitted.
     int returns = 0;
     /// Why the authored shape was kept, when it was.

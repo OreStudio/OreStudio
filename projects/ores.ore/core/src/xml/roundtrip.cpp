@@ -57,12 +57,15 @@ using millis = std::chrono::milliseconds;
  * exporter. It throws when either half fails, so the caller decides what a
  * failure means rather than reading it out of a shared counter.
  */
-std::string
-convert(const std::filesystem::path& file, document_kind kind, roundtrip_summary& summary) {
+std::string convert(const std::filesystem::path& file,
+                    document_kind kind,
+                    const domain::calendar_names& calendars,
+                    roundtrip_summary& summary) {
     switch (kind) {
         case document_kind::portfolio: {
             const auto t0 = clock_type::now();
             auto written = roundtrip_portfolio(ores::platform::filesystem::file::read_content(file),
+                                               calendars,
                                                file.generic_string());
             summary.export_ms += std::chrono::duration_cast<millis>(clock_type::now() - t0).count();
             summary.trades_mapped += written.trades_mapped;
@@ -121,11 +124,11 @@ convert(const std::filesystem::path& file, document_kind kind, roundtrip_summary
         }
         case document_kind::conventions: {
             const auto t0 = clock_type::now();
-            auto mc = importer::import_conventions(file);
+            auto mc = importer::import_conventions(file, calendars);
             summary.import_ms += std::chrono::duration_cast<millis>(clock_type::now() - t0).count();
 
             const auto t1 = clock_type::now();
-            auto xml = exporter::export_conventions(mc);
+            auto xml = exporter::export_conventions(mc, calendars);
             summary.export_ms += std::chrono::duration_cast<millis>(clock_type::now() - t1).count();
             ++summary.convention_files;
             return xml;
@@ -149,9 +152,11 @@ convert(const std::filesystem::path& file, document_kind kind, roundtrip_summary
 
 } // namespace
 
-portfolio_roundtrip roundtrip_portfolio(std::string_view text, std::string_view origin) {
-    auto items =
-        domain::portfolio_projection::map(domain::portfolio_projection::read(text, origin), origin);
+portfolio_roundtrip roundtrip_portfolio(std::string_view text,
+                                        const domain::calendar_names& calendars,
+                                        std::string_view origin) {
+    auto items = domain::portfolio_projection::map(
+        domain::portfolio_projection::read(text, origin), calendars, origin);
 
     portfolio_roundtrip result;
     std::vector<trading::messaging::trade_export_item> export_items;
@@ -230,12 +235,13 @@ portfolio_roundtrip roundtrip_portfolio(std::string_view text, std::string_view 
             i, membership->role, membership->sequence_number, structure->second, membership->label);
     }
 
-    result.xml = exporter::export_portfolio(export_items, instruments);
+    result.xml = exporter::export_portfolio(export_items, instruments, calendars);
     return result;
 }
 
 roundtrip_summary roundtrip(const std::filesystem::path& input_dir,
-                            const std::filesystem::path& output_dir) {
+                            const std::filesystem::path& output_dir,
+                            const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Starting roundtrip. Input: " << input_dir
                               << " Output: " << output_dir;
 
@@ -267,7 +273,7 @@ roundtrip_summary roundtrip(const std::filesystem::path& input_dir,
                 continue;
             }
 
-            const auto xml = convert(file, *kind, summary);
+            const auto xml = convert(file, *kind, calendars, summary);
 
             const auto out_path = output_dir / relative;
             std::filesystem::create_directories(out_path.parent_path());

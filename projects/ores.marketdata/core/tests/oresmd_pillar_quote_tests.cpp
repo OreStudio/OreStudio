@@ -122,3 +122,15 @@ TEST_CASE("a_pillar_the_schema_refuses_is_refused_where_the_datum_is_built", "[p
     bad.index_tenor = "FOMC";
     CHECK_FALSE(pillar_quote_datum(bad).has_value());
 }
+
+TEST_CASE("an_xccy_pillars_quote_is_a_basis_spread_against_usd_at_its_maturity", "[pillar_quote]") {
+    auto pillar = pillar_quote{"EUR", "1D", "SPOT", "2Y", first_day, later_day, "XCCY"};
+    const auto d = datum_of(pillar);
+
+    CHECK(d.type() == ores::marketdata::datum::instrument_type::cc_basis_swap);
+    CHECK(uri_of(d).find("maturity=2Y") != std::string::npos);
+    CHECK(uri_of(d).find("flat_ccy=USD") != std::string::npos);
+
+    pillar.start_tenor_code = "1Y";
+    CHECK_FALSE(pillar_quote_datum(pillar).has_value());
+}

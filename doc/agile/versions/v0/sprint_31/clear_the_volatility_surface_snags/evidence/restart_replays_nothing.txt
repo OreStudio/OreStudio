@@ -1,0 +1,15 @@
+# First start on the rebuilt database
+2026-12-07 07:52:48.915981 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 97758 fixing(s) of 'ustreasury-par-yield' from 1 cached answer(s) of marketdata.public_history_ustreasury up to the horizon 2026-12-03 in 0.55268s
+2026-12-07 07:52:51.925933 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 264295 fixing(s) of 'ecb-frankfurter' from 28 cached answer(s) of marketdata.public_history_ecb up to the horizon 2026-12-04 in 2.45612s
+2026-12-07 07:52:54.271111 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 237874 fixing(s) of 'imf-frankfurter' from 24 cached answer(s) of marketdata.public_history_imf up to the horizon 2026-12-04 in 2.21687s
+2026-12-07 07:52:55.235937 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 59344 fixing(s) of 'boc-fx' from 10 cached answer(s) of marketdata.public_history_boc up to the horizon 2026-12-04 in 0.816889s
+2026-12-07 07:52:56.546891 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 113850 fixing(s) of 'tcmb-frankfurter' from 31 cached answer(s) of marketdata.public_history_tcmb up to the horizon 2026-12-04 in 1.21968s
+
+# Start after the Acme, Northwind and Smokehouse runs (services stopped 08:08:32, started 08:08:40)
+2026-12-07 08:08:45.995221 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 0 fixing(s) of 'ecb-frankfurter' from 26 cached answer(s) of marketdata.public_history_ecb up to the horizon 2026-12-04 in 2.72829s
+2026-12-07 08:08:46.360096 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 0 fixing(s) of 'boc-fx' from 7 cached answer(s) of marketdata.public_history_boc up to the horizon 2026-12-04 in 0.22723s
+2026-12-07 08:08:56.752083 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 0 fixing(s) of 'imf-frankfurter' from 8 cached answer(s) of marketdata.public_history_imf up to the horizon 2026-12-04 in 0.782968s
+
+# compass sql -f restart_check.sql, before the stop and 3 minutes after the start
+fixings 1051686, newest_write 2026-12-07 08:01:06.185813+00 (both reads)
+written since 2026-12-07 08:08:26+00: 0 rows, 0 series

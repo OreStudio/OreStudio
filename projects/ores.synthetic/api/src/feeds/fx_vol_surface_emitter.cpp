@@ -18,19 +18,22 @@
  *
  */
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace ores::synthetic::feed {
 
-using ores::analytics::quant::service::fx_vol_noise_profile_error;
 using ores::analytics::quant::service::fx_vol_slice_market;
-using ores::analytics::quant::service::fx_vol_surface_generator;
 using ores::analytics::quant::service::fx_vol_surface_quotes;
-using ores::analytics::quant::service::observe_fx_vol_point;
-using ores::analytics::quant::service::ssvi_parameters;
+using ores::analytics::quant::service::latent_surface_generator;
+using ores::analytics::quant::service::observe_contributor_point;
+using ores::analytics::quant::service::essvi_surface;
 
 namespace {
 
@@ -45,28 +48,58 @@ std::string fx_vol_point_label(double delta, bool butterfly) {
         "{}{}", static_cast<int>(std::lround(delta * 100.0)), butterfly ? "BF" : "RR");
 }
 
+std::vector<latent_value> fx_vol_smile_values(std::span<const std::string> expiry_ids,
+                                              std::span<const double> deltas,
+                                              std::span<const double> clean) {
+    const std::size_t per_expiry = 1 + 2 * deltas.size();
+    std::vector<std::size_t> by_delta(deltas.size());
+    for (std::size_t k = 0; k < by_delta.size(); ++k)
+        by_delta[k] = k;
+    std::ranges::sort(by_delta,
+                      [&](std::size_t a, std::size_t b) { return deltas[a] < deltas[b]; });
+
+    std::vector<latent_value> out;
+    out.reserve(expiry_ids.size() * per_expiry);
+    for (std::size_t i = 0; i < expiry_ids.size(); ++i) {
+        const std::size_t base = i * per_expiry;
+        if (base + per_expiry > clean.size())
+            break;
+        const double atm = clean[base];
+        const auto wing = [&](std::size_t k, bool call) {
+            const double rr = clean[base + 1 + 2 * k];
+            const double bf = clean[base + 2 + 2 * k];
+            const auto percent = static_cast<int>(std::lround(deltas[k] * 100.0));
+            return latent_value{
+                .label = std::format("{} {}{}", expiry_ids[i], percent, call ? "C" : "P"),
+                .value = atm + bf + (call ? 0.5 : -0.5) * rr};
+        };
+        for (const auto k : by_delta)
+            out.push_back(wing(k, false));
+        out.push_back({.label = expiry_ids[i] + " " + std::string(fx_vol_atm_label), .value = atm});
+        for (auto k = by_delta.rbegin(); k != by_delta.rend(); ++k)
+            out.push_back(wing(*k, true));
+    }
+    return out;
+}
+
 std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(
-    ssvi_parameters start,
-    ores::analytics::quant::service::fx_vol_surface_dynamics dynamics,
+    latent_surface_spec spec,
     double dt,
     std::vector<ores::analytics::quant::math::fx_quote_convention> conventions,
-    std::vector<double> deltas,
-    std::vector<fx_vol_contributor_spec> contributors) {
+    std::vector<double> deltas) {
     for (const double delta : deltas)
         if (!(delta > 0.0 && delta <= atm_delta))
             return std::unexpected(std::format("The delta {} is not inside (0, 0.5].", delta));
-    if (contributors.empty())
-        return std::unexpected(std::string("A surface needs at least one contributor."));
+    if (const auto fits = check_latent_surface(spec); !fits)
+        return std::unexpected(fits.error());
+    const auto& start = spec.law;
+    auto& dynamics = spec.state;
+    auto& contributors = spec.contributors;
     if (conventions.size() != start.expiries.size())
         return std::unexpected(
             std::format("A surface of {} expiries needs one convention for each, not {}.",
                         start.expiries.size(),
                         conventions.size()));
-    for (const auto& c : contributors)
-        if (const auto why = fx_vol_noise_profile_error(c.profile); why)
-            return std::unexpected(
-                std::format("Contributor '{}' cannot be applied: {}.", c.source_name, *why));
-
     const auto& correlation = dynamics.correlation;
     if (correlation.rows() != correlation.cols() || correlation.rows() == 0 ||
         !correlation.isIdentity(identity_tolerance))
@@ -74,11 +107,19 @@ std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(
             "A surface's shocks arrive correlated from the latent market, so its own matrix must "
             "be the identity. Correlating them here as well would apply the correlation twice."));
 
-    auto generator = fx_vol_surface_generator::make(start, std::move(dynamics), dt);
+    auto generator = latent_surface_generator::make(start, std::move(dynamics), dt);
     if (!generator)
         return std::unexpected(generator.error());
 
-    fx_vol_surface_emitter emitter(std::move(*generator));
+    std::vector<ores::analytics::quant::service::latent_surface_expiry> law_expiries;
+    law_expiries.reserve(start.expiries.size());
+    for (const auto& e : start.expiries)
+        law_expiries.push_back({.expiry_id = e.expiry_id, .years = e.years});
+    auto law = ores::analytics::quant::service::surface_law::make(law_expiries);
+    if (!law)
+        return std::unexpected(law.error());
+
+    fx_vol_surface_emitter emitter(std::move(*generator), std::move(*law));
     // The slices are laid out once: the expiry and the convention are fixed, and a step only
     // writes the market into them, so a tick copies no string.
     emitter.slices_.reserve(start.expiries.size());
@@ -159,8 +200,12 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
             const std::size_t index = base + local;
             auto& point = points_[index];
             const double years = surface.expiries[local / per_expiry].years;
-            const auto observed = observe_fx_vol_point(
-                clean_[local], point.delta, years, published_[index], profiles_[c], streams_[c]);
+            const auto observed = observe_contributor_point(clean_[local],
+                                                            0.5 - point.delta,
+                                                            years,
+                                                            published_[index],
+                                                            profiles_[c],
+                                                            streams_[c]);
             point.value = observed.value;
             point.stale = observed.stale;
             if (observed.value)
@@ -170,10 +215,31 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
     return points_;
 }
 
-fx_vol_surface_emitter::fx_vol_surface_emitter(fx_vol_surface_generator generator)
-    : generator_(std::move(generator)) {}
+std::optional<messaging::latent_law> latent_law_of(const fx_vol_surface_emitter& emitter,
+                                                   const std::string& underlying) {
+    if (!emitter.followed())
+        return std::nullopt;
+    const std::array parts{latent_law_part{.law = &emitter.law(), .surface = &emitter.surface()}};
+    return latent_law_of(*emitter.followed(), parts, underlying);
+}
 
-const ssvi_parameters& fx_vol_surface_emitter::surface() const noexcept {
+fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator,
+                                               ores::analytics::quant::service::surface_law law)
+    : generator_(std::move(generator))
+    , law_(std::move(law)) {}
+
+std::expected<void, std::string>
+fx_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state) {
+    if (auto read = law_.read(state); !read) {
+        // A failed read may leave some readings of the new state, so they describe no state.
+        followed_.reset();
+        return std::unexpected(read.error());
+    }
+    followed_ = state;
+    return generator_.follow(law_.slices());
+}
+
+const essvi_surface& fx_vol_surface_emitter::surface() const noexcept {
     return generator_.surface();
 }
 

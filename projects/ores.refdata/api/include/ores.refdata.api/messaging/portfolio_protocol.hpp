@@ -87,8 +87,11 @@ struct portfolio_lookup {
 
 struct portfolios_filter {
     std::optional<std::optional<boost::uuids::uuid>> sandbox_id;
+    std::optional<std::string> status;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> sandbox_id_one_of;
+    std::optional<std::vector<std::string>> status_one_of;
+    std::optional<std::string> search;
 
     friend bool operator==(const portfolios_filter&, const portfolios_filter&) = default;
 };
@@ -481,8 +484,11 @@ inline constexpr std::string_view deleted = "refdata.v1.events.portfolios.delete
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<portfolios_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"sandbox_id", &portfolios_filter::sandbox_id},
+        utility::codec::field{"status", &portfolios_filter::status},
         utility::codec::field{"id_one_of", &portfolios_filter::id_one_of},
         utility::codec::field{"sandbox_id_one_of", &portfolios_filter::sandbox_id_one_of},
+        utility::codec::field{"status_one_of", &portfolios_filter::status_one_of},
+        utility::codec::field{"search", &portfolios_filter::search},
     };
 }
 

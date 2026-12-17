@@ -22,22 +22,23 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-    readBatches,
-    reportBookReadinessViewSchema,
-    reportHealthWordSchema,
-    reportRunErrorViewSchema,
-    reportRunRowViewSchema,
-    reportRunDetailViewSchema,
-    marketReadinessViewSchema,
-    marketReadinessBreakViewSchema,
     marketReadinessBookViewSchema,
+    marketReadinessBreakViewSchema,
     marketReadinessGapViewSchema,
     marketReadinessTradeViewSchema,
-    type ReportBookReadinessView,
-    type ReportRunErrorView,
-    type ReportRunRowView,
-    type ReportRunDetailView,
     type MarketReadinessView,
+    marketReadinessViewSchema,
+    readBatches,
+    type ReportBookReadinessView,
+    reportBookReadinessViewSchema,
+    reportHealthWordSchema,
+    type ReportRunDetailView,
+    reportRunDetailViewSchema,
+    type ReportRunErrorView,
+    reportRunErrorViewSchema,
+    type ReportRunRowView,
+    reportRunRowViewSchema,
+    wireMillis,
 } from '@ores/wire-protocol';
 import { subjects as definitionSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_definition_protocol';
 import { subjects as instanceSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_instance_protocol';
@@ -87,6 +88,10 @@ async function readRuns(
                 cut_id: null,
                 cut_id_one_of: null,
                 kind_one_of: null,
+                app_version_id: null,
+                app_version_id_one_of: null,
+                parent_instance_id: null,
+                parent_instance_id_one_of: null,
             },
             as_of: null,
             offset: 0,
@@ -123,6 +128,10 @@ export async function triggerReportRun(
             covered_date: '',
             scope_code: '',
             business_centre_code: '',
+            app_version_id: '',
+            parent_instance_id: '',
+            member_role: '',
+            cut_id: '',
         } satisfies TriggerReportInstanceRequest,
         z.looseObject({
             result: resultSchema,
@@ -265,6 +274,10 @@ async function readRunsOfDefinition(
                 cut_id: null,
                 cut_id_one_of: null,
                 kind_one_of: null,
+                app_version_id: null,
+                app_version_id_one_of: null,
+                parent_instance_id: null,
+                parent_instance_id_one_of: null,
             },
             as_of: null,
             offset: 0,
@@ -350,7 +363,7 @@ function durationMs(started: string | null, completed: string | null): number | 
     if (started === null || completed === null) {
         return null;
     }
-    const elapsed = Date.parse(completed) - Date.parse(started);
+    const elapsed = wireMillis(completed) - wireMillis(started);
     return Number.isNaN(elapsed) || elapsed < 0 ? null : elapsed;
 }
 

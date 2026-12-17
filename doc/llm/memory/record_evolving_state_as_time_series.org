@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 661DD04E-640D-4803-A55C-691BF7516CEC
+:END:
+#+title: Record evolving state as time series
+#+description: Anything that evolves over time is recorded in a time series table, never as JSON, and no architectural exception is made without sign-off.
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :architecture:sql:timeseries:housekeeping:memory:feedback:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+Anything that evolves over time is recorded as a time series, in the appropriate PostgreSQL table type (a TimescaleDB hypertable, modelled with the codegen timeseries shape), with narrow typed columns and never as JSON. The same tables serve every reader of that state, the live view and the history alike, and the housekeeping catalogue bounds them.
+
+*Why:* The latent market history was first recorded as one JSON row per object a minute, beside an in-memory health watch, and the user rejected both: they are exceptions to the architecture made without sign-off.
+
+*How to apply:* Before storing any state that changes over time, model it as a timeseries entity, declare it in the retained store catalogue, and make the screens read it. If the design seems to need an exception, stop and ask for sign-off first.

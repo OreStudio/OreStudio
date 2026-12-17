@@ -66,11 +66,7 @@ begin
           and s.oresmd_uri = p_value
           and (v_party_id is null or s.party_id = v_party_id)
           and s.valid_to = ores_utility_infinity_timestamp_fn()
-          and s.oresmd_uri like 'oresmd://ir/%?type=series&instrument=%'
-          and (s.oresmd_uri like '%&instrument=zero&%'
-               or s.oresmd_uri like '%&instrument=discount&%')
-          and s.oresmd_uri like '%&curve_id=%'
-          and position('&curve_id=&' in s.oresmd_uri) = 0
+          and ores_marketdata_is_curve_series_uri_fn(s.oresmd_uri)
     ) then
         raise exception 'Invalid reference_curve_id: %. No curve series of this tenant and party names that curve. A curve series reads oresmd://ir/<currency>?type=series&instrument=zero&quote=rate&curve_id=<curve>&day_counter=<day counter>.', p_value
             using errcode = '23503';

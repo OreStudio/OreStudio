@@ -55,22 +55,17 @@ make_utc(int year, int mon, int mday, int hour, int min, int sec) {
 
 TEST_CASE("to_iso8601_utc_known_fixed_point", "[time][datetime]") {
     const auto tp = make_utc(2026, 1, 15, 14, 30, 0);
-    CHECK(datetime::to_iso8601_utc(tp) == "2026-01-15 14:30:00.000000Z");
+    CHECK(datetime::to_iso8601_utc(tp) == "2026-01-15T14:30:00.000000Z");
 }
 
 TEST_CASE("to_iso8601_utc_dst_edge_point", "[time][datetime]") {
     const auto tp = make_utc(2026, 3, 29, 1, 0, 0);
-    CHECK(datetime::to_iso8601_utc(tp) == "2026-03-29 01:00:00.000000Z");
+    CHECK(datetime::to_iso8601_utc(tp) == "2026-03-29T01:00:00.000000Z");
 }
 
 TEST_CASE("to_iso8601_utc_midnight", "[time][datetime]") {
     const auto tp = make_utc(2026, 12, 31, 0, 0, 0);
-    CHECK(datetime::to_iso8601_utc(tp) == "2026-12-31 00:00:00.000000Z");
-}
-
-TEST_CASE("from_iso8601_utc_accepts_Z_suffix", "[time][datetime]") {
-    const auto expected = make_utc(2026, 4, 8, 10, 30, 0);
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:00Z") == expected);
+    CHECK(datetime::to_iso8601_utc(tp) == "2026-12-31T00:00:00.000000Z");
 }
 
 TEST_CASE("from_iso8601_utc_accepts_T_separator", "[time][datetime]") {
@@ -78,38 +73,61 @@ TEST_CASE("from_iso8601_utc_accepts_T_separator", "[time][datetime]") {
     CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00Z") == expected);
 }
 
+TEST_CASE("from_iso8601_utc_refuses_the_space_separator", "[time][datetime]") {
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:00Z"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:00+00"), std::invalid_argument);
+}
+
+TEST_CASE("from_iso8601_utc_refuses_text_outside_the_wire_shape", "[time][datetime]") {
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00xyZ"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-4-8T1:2:3Z"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00.1234567Z"),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00 +00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00Z "), std::invalid_argument);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00.1Z") ==
+          make_utc(2026, 4, 8, 10, 30, 0) + std::chrono::microseconds{100000});
+}
+
+TEST_CASE("from_db_string_refuses_text_outside_the_column_shape", "[time][datetime]") {
+    CHECK_THROWS_AS(datetime::from_db_string("2026-04-08 10:30:00xy+00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_db_string("2026-4-8 1:2:3+00"), std::invalid_argument);
+    CHECK(datetime::from_db_string("2026-04-08 10:30:00 +00") == make_utc(2026, 4, 8, 10, 30, 0));
+}
+
 TEST_CASE("from_iso8601_utc_accepts_plus_00_00_suffix", "[time][datetime]") {
     const auto expected = make_utc(2026, 4, 8, 10, 30, 0);
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:00+00:00") == expected);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00+00:00") == expected);
 }
 
 TEST_CASE("from_iso8601_utc_accepts_plus_00_suffix", "[time][datetime]") {
     const auto expected = make_utc(2026, 4, 8, 10, 30, 0);
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:00+00") == expected);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00+00") == expected);
 }
 
-TEST_CASE("from_iso8601_utc_accepts_space_before_offset", "[time][datetime]") {
-    const auto expected = make_utc(2026, 4, 8, 10, 30, 0);
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:00 +00") == expected);
+TEST_CASE("from_db_string_reads_the_text_a_postgres_column_returns", "[time][datetime]") {
+    const auto expected = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{652076};
+    CHECK(datetime::from_db_string("2026-04-08 10:30:45.652076+00") == expected);
+    CHECK(datetime::from_db_string("2026-04-08 10:30:45.652076+00:00") == expected);
 }
 
 TEST_CASE("to_iso8601_utc_from_iso8601_utc_round_trip", "[time][datetime]") {
     const auto original = make_utc(2026, 4, 8, 10, 30, 45);
     const auto serialised = datetime::to_iso8601_utc(original);
-    CHECK(serialised == "2026-04-08 10:30:45.000000Z");
+    CHECK(serialised == "2026-04-08T10:30:45.000000Z");
     CHECK(datetime::from_iso8601_utc(serialised) == original);
 }
 
 TEST_CASE("from_iso8601_utc_throws_on_missing_designator", "[time][datetime]") {
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00"), std::invalid_argument);
 }
 
 TEST_CASE("from_iso8601_utc_throws_on_non_utc_positive_offset", "[time][datetime]") {
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 11:30:00+01"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T11:30:00+01"), std::invalid_argument);
 }
 
 TEST_CASE("from_iso8601_utc_throws_on_non_utc_negative_offset", "[time][datetime]") {
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 05:30:00-05:00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T05:30:00-05:00"), std::invalid_argument);
 }
 
 TEST_CASE("from_iso8601_utc_throws_on_empty_string", "[time][datetime]") {
@@ -122,19 +140,19 @@ TEST_CASE("from_iso8601_utc_throws_on_malformed_string", "[time][datetime]") {
 
 TEST_CASE("to_db_string_known_fixed_point", "[time][datetime]") {
     const auto tp = make_utc(2026, 1, 15, 14, 30, 0);
-    CHECK(datetime::to_db_string(tp) == "2026-01-15 14:30:00.000000");
+    CHECK(datetime::to_db_string(tp) == "2026-01-15T14:30:00.000000");
 }
 
 TEST_CASE("to_db_string_has_no_timezone_suffix", "[time][datetime]") {
     const auto tp = make_utc(2026, 4, 8, 10, 30, 45);
     const auto s = datetime::to_db_string(tp);
-    CHECK(s == "2026-04-08 10:30:45.000000");
+    CHECK(s == "2026-04-08T10:30:45.000000");
     CHECK(s.size() == 26);
 }
 
 TEST_CASE("to_db_string_is_utc_regardless_of_host_timezone", "[time][datetime]") {
     const auto tp = make_utc(2026, 3, 29, 1, 0, 0);
-    CHECK(datetime::to_db_string(tp) == "2026-03-29 01:00:00.000000");
+    CHECK(datetime::to_db_string(tp) == "2026-03-29T01:00:00.000000");
 }
 
 TEST_CASE("to_iso8601_date_formats_calendar_date", "[time][datetime]") {
@@ -220,13 +238,13 @@ TEST_CASE("from_iso8601_utc_still_refuses_the_designatorless_form", "[time][date
     // The database form is not the wire form, and the reader that requires a
     // designator must keep requiring it: that check is what stops an ambiguous
     // local time being read as UTC.
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00"), std::invalid_argument);
 }
 
 TEST_CASE("from_utc_format_reads_a_month_name_as_a_utc_instant", "[time][datetime]") {
     const auto tp = datetime::from_utc_format("2026-Oct-11 16:52:50", "%Y-%b-%d %H:%M:%S");
     CHECK(tp == make_utc(2026, 10, 11, 16, 52, 50));
-    CHECK(datetime::to_iso8601_utc(tp) == "2026-10-11 16:52:50.000000Z");
+    CHECK(datetime::to_iso8601_utc(tp) == "2026-10-11T16:52:50.000000Z");
 }
 
 TEST_CASE("from_utc_format_refuses_text_that_does_not_match_the_format", "[time][datetime]") {
@@ -237,32 +255,32 @@ TEST_CASE("from_utc_format_refuses_text_that_does_not_match_the_format", "[time]
 
 TEST_CASE("to_iso8601_utc_writes_the_microsecond", "[time][datetime]") {
     const auto tp = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{652076};
-    CHECK(datetime::to_iso8601_utc(tp) == "2026-04-08 10:30:45.652076Z");
+    CHECK(datetime::to_iso8601_utc(tp) == "2026-04-08T10:30:45.652076Z");
 }
 
 TEST_CASE("a_microsecond_survives_the_round_trip", "[time][datetime]") {
     const auto original = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{1};
     const auto serialised = datetime::to_iso8601_utc(original);
-    CHECK(serialised == "2026-04-08 10:30:45.000001Z");
+    CHECK(serialised == "2026-04-08T10:30:45.000001Z");
     CHECK(datetime::from_iso8601_utc(serialised) == original);
 }
 
 TEST_CASE("a_microsecond_survives_the_db_string_round_trip", "[time][datetime]") {
     const auto original = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{999999};
     const auto serialised = datetime::to_db_string(original);
-    CHECK(serialised == "2026-04-08 10:30:45.999999");
+    CHECK(serialised == "2026-04-08T10:30:45.999999");
     CHECK(datetime::from_db_string(serialised) == original);
 }
 
 TEST_CASE("from_iso8601_utc_reads_fewer_than_six_digits", "[time][datetime]") {
     const auto expected = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{500000};
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:45.5Z") == expected);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:45.5Z") == expected);
 }
 
 TEST_CASE("from_iso8601_utc_reads_postgres_fraction_with_offset", "[time][datetime]") {
     const auto expected = make_utc(2026, 4, 8, 10, 30, 45) + std::chrono::microseconds{652076};
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:45.652076+00") == expected);
-    CHECK(datetime::from_iso8601_utc("2026-04-08 10:30:45.652076+00:00") == expected);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:45.652076+00") == expected);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:45.652076+00:00") == expected);
 }
 
 TEST_CASE("from_iso8601_utc_keeps_the_second_when_no_fraction_is_stated", "[time][datetime]") {
@@ -272,8 +290,8 @@ TEST_CASE("from_iso8601_utc_keeps_the_second_when_no_fraction_is_stated", "[time
 }
 
 TEST_CASE("from_iso8601_utc_refuses_a_malformed_fraction", "[time][datetime]") {
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:45.Z"), std::invalid_argument);
-    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:45.12xZ"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:45.Z"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:45.12xZ"), std::invalid_argument);
 }
 
 TEST_CASE("to_iso8601_utc_writes_the_same_bytes_whatever_the_process_timezone",
@@ -283,7 +301,7 @@ TEST_CASE("to_iso8601_utc_writes_the_same_bytes_whatever_the_process_timezone",
     // a zone with a positive or negative offset. Every writer in the system
     // goes through this function, so pinning it here covers them all.
     const auto instant = make_utc(2026, 10, 17, 13, 0, 9) + std::chrono::microseconds{512000};
-    constexpr auto expected = "2026-10-17 13:00:09.512000Z";
+    constexpr auto expected = "2026-10-17T13:00:09.512000Z";
 
     const auto original = tests::c_runtime_environment_variable("TZ");
     const std::string saved = original.value_or("");

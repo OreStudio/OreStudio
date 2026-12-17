@@ -63,7 +63,7 @@ function batch(id: string, ref: string, status = 'closed'): BatchView {
         party_name: null,
         status,
         modified_by: 'tenant_admin',
-        recorded_at: '2026-10-13 02:27:27.000000Z' as BatchView['recorded_at'],
+        recorded_at: '2026-10-13T02:27:27.000000Z' as BatchView['recorded_at'],
     };
 }
 
@@ -78,7 +78,7 @@ function workunit(id: string, overrides: Partial<WorkunitView> = {}): WorkunitVi
         target_redundancy: 1,
         canonical_result_id: null,
         modified_by: 'tenant_admin',
-        recorded_at: '2026-10-13 02:27:28.000000Z' as WorkunitView['recorded_at'],
+        recorded_at: '2026-10-13T02:27:28.000000Z' as WorkunitView['recorded_at'],
         ...overrides,
     };
 }
@@ -93,18 +93,18 @@ function result(id: string, overrides: Partial<ResultView> = {}): ResultView {
         outcome: 1,
         output_uri: '/api/v1/storage/ores/compute/output/result.tar.gz',
         error_message: null,
-        received_at: '2026-10-13 02:28:00.000000Z' as NonNullable<ResultView['received_at']>,
+        received_at: '2026-10-13T02:28:00.000000Z' as NonNullable<ResultView['received_at']>,
         started_at: null,
         duration_ms: null,
         modified_by: 'ores_compute_service',
-        recorded_at: '2026-10-13 02:28:00.000000Z' as ResultView['recorded_at'],
+        recorded_at: '2026-10-13T02:28:00.000000Z' as ResultView['recorded_at'],
         ...overrides,
     };
 }
 
 function pageOf<Row>(rows: readonly Row[], total = rows.length, offset = 0, limit = 15) {
     return {
-        read_at: '2026-10-13 03:00:00.000000Z' as BatchPage['read_at'],
+        read_at: '2026-10-13T03:00:00.000000Z' as BatchPage['read_at'],
         rows: [...rows],
         total,
         offset,
@@ -137,7 +137,7 @@ function render(
                 description: '',
                 permissionCodes: [...permissions],
                 givenBy: 'system',
-                givenAt: '2026-10-05 09:30:00Z',
+                givenAt: '2026-10-05T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },

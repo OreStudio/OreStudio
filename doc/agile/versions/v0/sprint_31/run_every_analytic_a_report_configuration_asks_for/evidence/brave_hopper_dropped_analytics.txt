@@ -1,0 +1,9 @@
+Dropped-analytic warnings in brave_hopper's ORE service log, counted at 2026-12-17T10:48:04Z
+      3 historicalSimulationVar
+      4 parametricVar
+      3 pfe
+     33 portfolioDetails
+     14 saccr
+    270 sensitivity
+      6 simulation
+      3 xva

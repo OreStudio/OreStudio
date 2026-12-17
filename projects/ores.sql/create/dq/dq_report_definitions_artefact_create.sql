@@ -42,7 +42,9 @@ create table if not exists "ores_dq_report_definitions_artefact_tbl" (
     "tier" text not null default 'trading',
     "applicable_jurisdiction" text null,
     "regulatory_book_type" text null,
-    "cut_kind_code" text null
+    "cut_kind_code" text null,
+    "engine_version" text null,
+    "members" text null
     ,"change_reason_code" text
     ,"change_commentary" text
     ,"modified_by" text

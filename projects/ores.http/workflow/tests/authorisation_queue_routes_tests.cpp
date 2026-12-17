@@ -82,7 +82,7 @@ TEST_CASE("a_queue_row_states_the_deal_and_whether_it_moved", "[workflow_queue]"
     row.kind_code = "trading.operational_authorisation";
     row.state_code = "waiting";
     row.requested_by = "alice";
-    row.requested_at = "2026-11-18 09:00:00.000000Z";
+    row.requested_at = "2026-11-18T09:00:00.000000Z";
     row.reason = "a booking awaits Operations";
     row.trade_id = "22222222-2222-4222-8222-222222222222";
     row.reference = "IRS-1";

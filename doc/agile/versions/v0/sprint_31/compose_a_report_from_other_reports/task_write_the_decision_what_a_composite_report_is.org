@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 3BAD2CC5-39E7-4569-BAF9-FF87E2EBA8EC
+:END:
+#+title: Task: Write the decision: what a composite report is
+#+description: State the composite as a report definition with members, the two ways a member's run is obtained, the group type that combines them and the two kinds of output, with the three group types the model must hold.
+#+type: task
+#+level: s1
+#+filetags: :reporting:composite:design:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch: feature/write-the-decision-what-a-composite-report-is
+#+pr: 5703
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Write a knowledge page that states the composite report: a report definition with members, the launch and latest modes, the group type as the combiner, metrics or a comparison as the output, and how the three group types (diff, partition, overlay) fit it. The page carries the diagram of a composite run and its children.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A knowledge page under =doc/knowledge= states the model in the house style, with a PlantUML diagram of a composite run.
+- It shows each of the three group types against the model, and says which invariant each checks.
+- It links [[id:061CE0DF-F9DE-4AC7-9536-B2EB6C547531][Investigation: the target report configuration model]], [[id:5E3514FB-4237-4DCF-9380-C197A4931F57][Intraday valuation of options expiring today]] and [[id:AF985F3D-6667-4AE7-B93C-37C0E3F664E8][Support multiple ORE "toolchains"]].
+- It lists which report types write their results to =ores_reporting_report_metrics_tbl= and which keep them only in files, because only the first can be diffed.
+
+* Plan
+
+1. Read the report processing cluster, the cuts cluster, the workflow engine's
+   waiting and step pages and the target configuration investigation, and check
+   each assumption of the story against the schema and the code.
+2. Write three atomic pages rather than one: the model and the dependency graph,
+   the execution of a run, and the group types with what a diff can compare.
+3. Extend the pages that the model changes: the structure note, the definition
+   and schedule page, the orchestration page and the cut model.
+4. Carry the decisions the pages settle back into the story and the tasks that
+   build them.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Output families in the catalogue | 69 | =python3 -I evidence/family_stores.py <repo>=, output in =evidence/family_stores.tsv= | =7a4601cf27= |
+| Families routed to metrics, cashflows, text values, market state | 56, 2, 6, 5 | same | =7a4601cf27= |
+| Report types seeded | 1 (=risk=, workflow =report_execution_workflow=) | =reporting_report_types_populate.sql= | =7a4601cf27= |
+| Report instance kinds seeded | 2 (=production=, =package=) | =reporting_report_instance_kinds_populate.sql= | =7a4601cf27= |
+
+* Notes
+
+The research found four facts that changed the story's design.
+
+- *The report type already selects the workflow.* =ores_reporting_report_types_tbl= carries =workflow_type=, so a group type is a row of that table, and the instance kind (=production=, =package=) is a separate axis that keeps its meaning. The story's "instance of kind composite" is dropped.
+- *A cut's body includes its engine, and the trigger enforces it* (=cut_engine_mismatch= in =report_instance_trigger_handler.hpp=). Two members on two engines cannot share one cut, so the composite retakes its cut under each other engine; the retake shares the data part references. The cut model page gains the rules of a retake.
+- *The engine pin lives on the definition* (=app_version_id=, =app_id=), with the precedence the engine story settled, so the member row carries no pin.
+- *A run's results go to three stores, not one* (=run_output_reader.cpp=): metrics, cashflows and text values, with market state routed to =ores.marketdata= and unmodelled files left in the archive. What a diff compares is decided by the output family.
+
+The batch bridge (=batch_workflow_bridge.cpp=) polls, against the rule of the waiting page; the composite's wait is pushed by the children's terminal transitions instead.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5703][#5703]] | [doc] State the composite report: model, run and group types |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The ores.marketdata id link is broken | group_types_of_a_composite_report_diff_partition_and_overlay.org | Declined | The id is the =:ID:= of =projects/ores.marketdata/modeling/component_overview.org=; compass-ng resolves it |
+| 2 | Cite the source of "only the count of series" | group_types_of_a_composite_report_diff_partition_and_overlay.org | Accepted | Names =trade_versions= and =series_count= on the bundle table |
+| 3 | Label the comparison-member refusal as target state | composite_reports_definitions_composed_of_member_reports.org | Declined | A page states the target state, and its What exists today section says no member table exists |
+| 4 | Reflow the Artzner sentence; name the SR 11-7 section | group_types_of_a_composite_report_diff_partition_and_overlay.org | Accepted | Split into two sentences; section V on model validation |
+| 5 | Align the diff diagram's classes with the class table | composite_report_diff_combination.puml | Accepted | Keys are moved, unchanged or in one run only; failed in one run only is a class of trade |
+| 6 | Give the await deadline a rule | execution_of_a_composite_report_run.org | Accepted | The largest sum of a launched member's step deadlines, with a margin for admission; queueing counts against it |
+| 7 | The restart sweep is missing from What exists today | execution_of_a_composite_report_run.org | Accepted | Added |
+
+* Result
+
+Three knowledge pages state the composite report:
+[[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]] (the model and the dependency graph),
+[[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] (resolve, launch, await, combine, the retaken cut, the push wait and failure) and
+[[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]] (the invariant and output of each, and what a diff can compare).
+Six PlantUML diagrams draw the model, a dependency graph, the run sequence, a retaken cut, the await step and the diff's combination.
+The report processing structure note orders the three pages; the definition, orchestration and cut model pages and the Process Manager pattern link them.
+The story gains decisions 9 to 12, and tasks 2 to 4 carry them in their goals and acceptance.

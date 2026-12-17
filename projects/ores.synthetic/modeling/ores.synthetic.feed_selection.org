@@ -89,6 +89,14 @@ verbs do and reports what it did.
 /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids are named. */
 #+end_src
 
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. Used when no feed ids are named. */
+#+end_src
+
 *** feed_ids
 :PROPERTIES:
 :cpp_type: std::vector<std::string>
@@ -224,6 +232,14 @@ verbs do and reports what it did.
 :END:
 #+begin_src cpp :name comment
 /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids are named. */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. Used when no feed ids are named. */
 #+end_src
 
 *** feed_ids

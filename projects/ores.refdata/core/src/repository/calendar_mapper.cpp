@@ -52,6 +52,7 @@ domain::calendar calendar_mapper::map(const calendar_entity& v) {
     r.source = v.source;
     r.is_editable = v.is_editable;
     r.base_calendar_code = v.base_calendar_code;
+    r.ore_name = v.ore_name;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -76,6 +77,7 @@ calendar_entity calendar_mapper::map(const domain::calendar& v) {
     r.source = v.source;
     r.is_editable = v.is_editable;
     r.base_calendar_code = v.base_calendar_code;
+    r.ore_name = v.ore_name;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

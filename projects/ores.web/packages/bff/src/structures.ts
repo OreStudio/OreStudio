@@ -22,6 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { toWireTimestamp } from '@ores/wire-protocol';
 import { subjects as counterpartySubjects } from '@ores/wire-protocol/generated/refdata/protocol/counterparty_protocol';
 import { subjects as identifierSubjects } from '@ores/wire-protocol/generated/trading/protocol/structure_identifier_protocol';
 import { subjects as memberSubjects } from '@ores/wire-protocol/generated/trading/protocol/structure_member_protocol';
@@ -657,7 +658,7 @@ export function registerStructureRoutes(
                     performed_by: '',
                     change_reason_code: 'system.new_record',
                     change_commentary: 'Grouped from the grouping screen.',
-                    recorded_at: new Date().toISOString(),
+                    recorded_at: toWireTimestamp(new Date()),
                 },
                 legs: body.tradeIds.map((tradeId, index) => ({
                     version: 0,
@@ -670,7 +671,7 @@ export function registerStructureRoutes(
                     performed_by: '',
                     change_reason_code: 'system.new_record',
                     change_commentary: '',
-                    recorded_at: new Date().toISOString(),
+                    recorded_at: toWireTimestamp(new Date()),
                 })),
                 leg_count: body.tradeIds.length,
                 change_reason_code: 'system.new_record',

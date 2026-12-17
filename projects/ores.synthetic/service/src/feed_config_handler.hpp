@@ -33,6 +33,7 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
@@ -93,6 +94,10 @@ variance_of(const ores::marketdata::domain::feed_start& start) {
                                                       .beta = v.beta,
                                                       .persistence = v.persistence,
                                                       .initial_ratio = v.initial_ratio,
+                                                      .long_run_persistence =
+                                                          v.long_run_persistence,
+                                                      .long_run_reaction = v.long_run_reaction,
+                                                      .initial_level_ratio = v.initial_level_ratio,
                                                       .returns = v.returns,
                                                       .note = v.note};
 }
@@ -709,8 +714,10 @@ private:
         }
         // A run that finds no feed has nothing to calibrate, so it is refused by name rather
         // than answered with an empty success: a class with no FX spot feed, whether a rate
-        // class or an FX class with no configs yet, and a config the class does not hold.
-        if (resp.feeds.empty()) {
+        // class or an FX class with no configs yet, and a config the class does not hold. A
+        // read of a whole class applies nothing, and a class with no FX spot feed answers it
+        // with no feed: the screen of a rate class reads its policy and its curves from it.
+        if (resp.feeds.empty() && (req.apply || !req.config_id.empty())) {
             resp.success = false;
             resp.message = req.config_id.empty() ?
                                "No FX spot feed belongs to the class " + asset_class_code +
@@ -758,11 +765,13 @@ private:
             stored_stdevs.push_back(c.stdev);
         const auto change = feed::change_of(
             in.config.gmm_initial_price, stored_stdevs, resolved.level, resolved.stdevs);
-        const auto fixing = std::format("the {} fixing of {}{}",
-                                        src.provider_code,
-                                        src.fixing_date ? std::format("{:%F}", *src.fixing_date) :
-                                                          std::string("an unknown date"),
-                                        src.inverted ? ", inverted" : "");
+        const auto fixing =
+            std::format("the {} fixing of {}{}",
+                        src.provider_code,
+                        src.fixing_date ? ores::platform::time::datetime::to_iso8601_date(
+                                              std::chrono::year_month_day{*src.fixing_date}) :
+                                          std::string("an unknown date"),
+                        src.inverted ? ", inverted" : "");
         if (change.empty()) {
             one.outcome = "unchanged";
             one.outcome_message = "The level and the mixture already match " + fixing + ".";
@@ -870,7 +879,9 @@ private:
                                        .provider_code = src.provider_code,
                                        .inverted = src.inverted,
                                        .window_days = policy.variance_window_days,
-                                       .window_end = std::format("{:%F}", *src.fixing_date)};
+                                       .window_end =
+                                           ores::platform::time::datetime::to_iso8601_date(
+                                               std::chrono::year_month_day{*src.fixing_date})};
         auto delegated = auth_nats_.with_delegation({});
         const auto window =
             ores::marketdata::client::market_data_client(delegated).get_fixing_window(
@@ -911,6 +922,10 @@ private:
         v.gamma = fit.gamma;
         v.beta = fit.beta;
         v.persistence = fit.persistence;
+        if (fit.long_run) {
+            v.long_run_persistence = fit.long_run->persistence;
+            v.long_run_reaction = fit.long_run->reaction;
+        }
         v.starting_variance_ratio = fit.starting_variance_ratio;
         v.starts = fit.starts;
         v.starts_agreed = fit.starts_agreed;
@@ -983,21 +998,28 @@ private:
     static std::string
     variance_words(const ores::synthetic::messaging::variance_calibration_summary& v) {
         const auto id = v.calibration_id.substr(0, 8);
+        const auto shape =
+            v.long_run_persistence ?
+                std::format("two components, persistence {:.4f} around a level "
+                            "of persistence {:.4f}",
+                            v.persistence.value_or(0.0),
+                            *v.long_run_persistence) :
+                std::format("one component, persistence {:.4f}", v.persistence.value_or(0.0));
         if (v.state == "proposed")
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} waits for review.",
+                               "{}: calibration {} waits for review.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "rejected")
             return "GJR-GARCH daily variance rejected: " + v.state_reason;
         if (v.state == "approved" && v.state_reason.starts_with(policy_approval_prefix))
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} approved by the class policy.",
+                               "{}: calibration {} approved by the class policy.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "failed")
             return v.state_reason;
@@ -1021,11 +1043,12 @@ private:
                       std::chrono::year_month_day window_end,
                       double p_minus) {
         const boost::uuids::name_generator_sha1 name(variance_calibration_namespace());
-        const auto input = name(std::format("input|{}|{}|{:%F}|{}",
-                                            boost::uuids::to_string(cfg.party_id),
-                                            item,
-                                            window_end,
-                                            window_days));
+        const auto input =
+            name(std::format("input|{}|{}|{}|{}",
+                             boost::uuids::to_string(cfg.party_id),
+                             item,
+                             ores::platform::time::datetime::to_iso8601_date(window_end),
+                             window_days));
         const auto calibration =
             name(std::format("calibration|{}|gjr_garch_qmle|{}|{:.12f}",
                              boost::uuids::to_string(input),
@@ -1060,7 +1083,8 @@ private:
                 v.provider_code = in.provider_code;
                 v.inverted = in.inverted;
                 v.window_days = in.window_days;
-                v.window_end = std::format("{:%F}", in.window_end);
+                v.window_end = ores::platform::time::datetime::to_iso8601_date(
+                    std::chrono::year_month_day{in.window_end});
                 v.point_count = in.point_count;
                 v.used_count = in.used_count;
             }
@@ -1098,6 +1122,8 @@ private:
         v.gamma = stored.gamma;
         v.beta = stored.beta;
         v.persistence = stored.persistence;
+        v.long_run_persistence = stored.long_run_persistence;
+        v.long_run_reaction = stored.long_run_reaction;
         v.starting_variance_ratio = stored.starting_variance_ratio;
         v.starts = stored.starts;
         v.starts_agreed = stored.starts_agreed;
@@ -1133,19 +1159,21 @@ private:
         const auto input_id = ids.input;
         const auto calibration_id = ids.calibration;
         const auto point_id = [&](std::chrono::year_month_day date) {
-            return name(std::format("point|{}|{:%F}", boost::uuids::to_string(input_id), date));
+            return name(std::format("point|{}|{}",
+                                    boost::uuids::to_string(input_id),
+                                    ores::platform::time::datetime::to_iso8601_date(date)));
         };
         const precondition absent{.kind = precondition_kind::must_not_exist};
         const ores::utility::domain::change_intent intent{
             .reason_code = "system.calibration",
             .commentary = std::format(
-                "Captured {} {} fixing(s) of {} over {} day(s) to {:%F}, {} usable as returns, "
+                "Captured {} {} fixing(s) of {} over {} day(s) to {}, {} usable as returns, "
                 "for the GJR-GARCH fit of {}.",
                 v.point_count,
                 v.provider_code,
                 v.item,
                 policy.variance_window_days,
-                window_end,
+                ores::platform::time::datetime::to_iso8601_date(window_end),
                 v.used_count,
                 cfg.source_name)};
         const ores::utility::domain::change_intent calibration_intent{
@@ -1154,13 +1182,14 @@ private:
                 fit.fitted ?
                     std::format(
                         "GJR-GARCH fit of {} from {} return(s): alpha {:.4f}, gamma {:.4f}, "
-                        "beta {:.4f}, persistence {:.4f}. Proposed; it waits for review.",
+                        "beta {:.4f}, persistence {:.4f}; {}. Proposed; it waits for review.",
                         cfg.source_name,
                         fit.returns_used,
                         fit.alpha.value_or(0.0),
                         fit.gamma.value_or(0.0),
                         fit.beta.value_or(0.0),
-                        fit.persistence.value_or(0.0)) :
+                        fit.persistence.value_or(0.0),
+                        fit.components_reason) :
                     std::format("GJR-GARCH fit of {} rejected: {}", cfg.source_name, fit.reason)};
         try {
             const bool input_stored = !repo::variance_calibration_input_repository{}
@@ -1222,6 +1251,14 @@ private:
             }
             v.input_id = boost::uuids::to_string(input_id);
 
+            std::optional<double> long_run_persistence;
+            std::optional<double> long_run_reaction;
+            std::optional<double> starting_level_ratio;
+            if (fit.long_run) {
+                long_run_persistence = fit.long_run->persistence;
+                long_run_reaction = fit.long_run->reaction;
+                starting_level_ratio = fit.long_run->starting_level_ratio;
+            }
             const auto existing = repo::variance_calibration_repository{}.read_latest(
                 req_ctx, boost::uuids::to_string(calibration_id));
             if (!existing.empty()) {
@@ -1241,9 +1278,12 @@ private:
                                               .gamma = fit.gamma,
                                               .beta = fit.beta,
                                               .persistence = fit.persistence,
+                                              .long_run_persistence = long_run_persistence,
+                                              .long_run_reaction = long_run_reaction,
                                               .long_run_variance = fit.long_run_variance,
                                               .starting_variance_ratio =
                                                   fit.starting_variance_ratio,
+                                              .starting_level_ratio = starting_level_ratio,
                                               .log_likelihood = fit.log_likelihood,
                                               .returns_used = fit.returns_used,
                                               .starts = fit.starts,

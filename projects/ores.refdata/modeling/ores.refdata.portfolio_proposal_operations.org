@@ -1,0 +1,358 @@
+:PROPERTIES:
+:ID: 44054B54-F102-4EB8-A46F-BA2C9899C4BC
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.refdata.portfolio_proposal_operations
+#+description: Codegen operation model for proposing changes to portfolios -- a preview that runs the real write and writes nothing, and a raise that holds the lines in an approval request -- rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: refdata
+#+subcomponent: api
+#+entity_singular: portfolio_proposal_operations
+#+namespace: ores::refdata::messaging
+#+brief: Propose and preview changes to portfolios.
+#+filetags: :model:operation:refdata:
+#+created: 2026-10-10
+#+updated: 2026-10-10
+
+The operations a person takes to propose a change to a portfolio instead of writing
+it. A line is a pending portfolio change: the portfolio's own columns, the operation (put
+or delete) and the version the person read. The preview runs the real write for
+each line in a transaction it never commits and answers each line's refusal and
+the parts the policy names. The raise previews, then holds the lines in an
+approval request.
+
+The handler is hand-written beside this model, because each operation applies
+the rules of the four-eyes framework.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include "ores.refdata.api/domain/portfolio_change.hpp"
+#include "ores.utility/domain/protocol.hpp"
+#include <optional>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** portfolio_line_outcome
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the real write said about one proposed line.
+ *
+ * The refusal is empty when the write would stand. The columns are the ones
+ * the line changes, which is what the policy reads to name the parts.
+ */
+#+end_src
+
+*** line_no
+:PROPERTIES:
+:cpp_type: int
+:END:
+
+*** operation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** entity_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+*** columns
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+*** refusal
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** part_codes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The parts the policy names for this line alone, which decide it. The
+ * request needs the union over its lines.
+ */
+#+end_src
+
+** preview_portfolio_changes_request
+:PROPERTIES:
+:subject:  refdata.v1.ops.preview_portfolio_changes
+:response: preview_portfolio_changes_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Runs each proposed line through the real write and writes nothing.
+ *
+ * A put line needs the permission to write portfolios, a delete line the permission
+ * to delete them. The lines are checked in order inside one transaction that is
+ * never committed.
+ */
+#+end_src
+
+*** lines
+:PROPERTIES:
+:cpp_type: std::vector<ores::refdata::domain::portfolio_change>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The proposed writes. The request, line number and part of a line are
+ * not read: the server numbers the lines and the policy names the parts.
+ */
+#+end_src
+
+** preview_portfolio_changes_response
+:PROPERTIES:
+:END:
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** lines
+:PROPERTIES:
+:cpp_type: std::vector<portfolio_line_outcome>
+:END:
+
+*** part_codes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The parts the policy needs for the lines together. Empty when no
+ * policy row gates them.
+ */
+#+end_src
+
+** raise_portfolio_changes_request
+:PROPERTIES:
+:subject:  refdata.v1.ops.raise_portfolio_changes
+:response: raise_portfolio_changes_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Holds the proposed lines in an approval request.
+ *
+ * Previews first. A refused line, or lines no policy row gates, raise nothing.
+ */
+#+end_src
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the person asks, in their words.
+ */
+#+end_src
+
+*** lines
+:PROPERTIES:
+:cpp_type: std::vector<ores::refdata::domain::portfolio_change>
+:END:
+
+** raise_portfolio_changes_response
+:PROPERTIES:
+:END:
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::optional<boost::uuids::uuid>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The id of the request as raised, when the outcome is ok. The inbox
+ * operations read the request itself.
+ */
+#+end_src
+
+*** lines
+:PROPERTIES:
+:cpp_type: std::vector<portfolio_line_outcome>
+:END:
+
+*** part_codes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+** portfolio_field_delta
+
+#+begin_src cpp :name comment
+/**
+ * @brief One column of a proposed line beside the live portfolio's value.
+ *
+ * The values are text whatever the column's type, because a screen draws them
+ * and does not compute with them. The before is empty when the line creates
+ * the portfolio.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** before
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** after
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** changed
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+** portfolio_change_delta
+
+#+begin_src cpp :name comment
+/**
+ * @brief One line of a request as the decider reads it: the operation, the portfolio
+ * it names, and each column beside the live value.
+ */
+#+end_src
+
+*** line_no
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+*** operation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** entity_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+*** base_version
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+*** applied
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+*** fields
+:PROPERTIES:
+:cpp_type: std::vector<portfolio_field_delta>
+:END:
+
+** get_portfolio_changes_request
+:PROPERTIES:
+:subject:  refdata.v1.ops.get_portfolio_changes
+:response: get_portfolio_changes_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reads the lines a request holds, each beside the live portfolio.
+ *
+ * Answered to the person who raised the request, to whoever may decide its
+ * kind, and to whoever may read the tenant's requests. Answered as not found
+ * otherwise, as opening the request is.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** get_portfolio_changes_response
+:PROPERTIES:
+:END:
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** changes
+:PROPERTIES:
+:cpp_type: std::vector<portfolio_change_delta>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The lines in line order.
+ */
+#+end_src
+
+** recheck_portfolio_changes_request
+:PROPERTIES:
+:subject:  refdata.v1.ops.recheck_portfolio_changes
+:response: recheck_portfolio_changes_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Runs the lines a request holds through the real write again and
+ * writes nothing.
+ *
+ * The live portfolio may have moved since the request was raised, so the checks a
+ * decider reads are run now. Answered to the same callers as the lines are.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** recheck_portfolio_changes_response
+:PROPERTIES:
+:END:
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** lines
+:PROPERTIES:
+:cpp_type: std::vector<portfolio_line_outcome>
+:END:
+
+*** part_codes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+

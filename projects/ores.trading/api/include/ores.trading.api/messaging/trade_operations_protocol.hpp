@@ -660,6 +660,54 @@ struct resolve_market_data_requirements_response {
 };
 
 /**
+ * @brief Reads the instruments of a set of trades, as the export reads them.
+ *
+ * Each trade's type routes it to its instrument table, and the rows of that
+ * table and of every child table beneath it come back keyed by trade id. A
+ * composite trade brings the instruments of its components with it.
+ */
+struct get_trade_instruments_request {
+    using response_type = struct get_trade_instruments_response;
+    static constexpr std::string_view nats_subject = "trading.v1.ops.get_trade_instruments";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The trades whose instruments to read.
+     */
+    std::vector<std::string> trade_ids;
+
+    friend bool operator==(const get_trade_instruments_request&,
+                           const get_trade_instruments_request&) = default;
+};
+
+/**
+ * @brief The instruments of the trades the request named.
+ */
+struct get_trade_instruments_response {
+    /**
+     * @brief Whether the read ran.
+     */
+    bool success = false;
+    /**
+     * @brief Why the read failed, when it did.
+     */
+    std::string message;
+    /**
+     * @brief The trades' instruments, one typed array per instrument entity and
+     * per child table, every element keyed by its trade id.
+     */
+    ores::trading::domain::instrument_batch instruments;
+
+    friend bool operator==(const get_trade_instruments_response&,
+                           const get_trade_instruments_response&) = default;
+};
+
+/**
  * @brief Asks which trades a set of books holds.
  *
  * A run decides which trades its market can answer before it exports any, so it
@@ -1068,6 +1116,36 @@ wire_fields(std::type_identity<resolve_market_data_requirements_response>) {
 }
 
 /**
+ * @brief The members of get_trade_instruments_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_trade_instruments_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"trade_ids", &get_trade_instruments_request::trade_ids},
+    };
+}
+
+/**
+ * @brief The members of get_trade_instruments_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_trade_instruments_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_trade_instruments_response::success},
+        ::ores::utility::codec::field{"message", &get_trade_instruments_response::message},
+        ::ores::utility::codec::field{"instruments", &get_trade_instruments_response::instruments},
+    };
+}
+
+/**
  * @brief The members of list_book_trade_ids_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -1318,6 +1396,32 @@ struct ORES_TRADING_API_EXPORT
     static std::string
     write_msgpack(const ores::trading::messaging::resolve_market_data_requirements_response& v);
     static ores::trading::messaging::resolve_market_data_requirements_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TRADING_API_EXPORT
+    wire_traits<ores::trading::messaging::get_trade_instruments_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::trading::messaging::get_trade_instruments_request& v);
+    static ores::trading::messaging::get_trade_instruments_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::trading::messaging::get_trade_instruments_request& v);
+    static ores::trading::messaging::get_trade_instruments_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TRADING_API_EXPORT
+    wire_traits<ores::trading::messaging::get_trade_instruments_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::trading::messaging::get_trade_instruments_response& v);
+    static ores::trading::messaging::get_trade_instruments_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::trading::messaging::get_trade_instruments_response& v);
+    static ores::trading::messaging::get_trade_instruments_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

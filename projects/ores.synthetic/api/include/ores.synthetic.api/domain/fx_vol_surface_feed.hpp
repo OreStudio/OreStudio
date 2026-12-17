@@ -158,12 +158,6 @@ struct fx_vol_surface_feed final {
     double curvature_volatility{};
 
     /**
-     * @brief The correlation of spot with every forward variance. It has no universal sign in FX: a
-     * crisis lifts the volatility of a pair whichever way its safe-haven currency moves.
-     */
-    double spot_variance_correlation{};
-
-    /**
      * @brief The correlation of spot with the skew driver, which moves the risk reversal toward the
      * side the market buys protection on.
      */

@@ -1184,6 +1184,7 @@ a per-check opinion.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this protocol's batching rules are what a set write keeps.
 - [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:8883F219-5D1F-4C29-B3F9-47D1622C9248][NATS Wire Format]] — the envelope and the payload encoding this
   specification assumes.

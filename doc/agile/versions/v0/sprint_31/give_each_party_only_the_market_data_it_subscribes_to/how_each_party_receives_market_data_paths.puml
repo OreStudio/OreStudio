@@ -1,0 +1,67 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title How each party receives market data: the storage paths (2026-12-09)
+
+left to right direction
+skinparam componentStyle rectangle
+
+rectangle "Adapters" as adapters {
+  component "Vendor feed\n(bloomberg, ice, ...)" as vendor
+  component "Publisher feed\n(ecb, nyfed, emmi, wmr, ...)" as publisher
+  component "Derived feed\n(orestudio)" as derived
+}
+
+component "Ingest loop" as ingest
+
+rectangle "Installation" as inst {
+  database "Ticks\n(no tenant, no RLS,\n90 days)" as ticks
+}
+
+rectangle "System tenant" as sys {
+  database "Fixings of the\nsystem party\n(236 series, durable)" as sysfix
+}
+
+rectangle "Tenant (Acme)" as acme {
+  database "Fixings of each\nrouted party\n(27 indices x 4 parties)" as partyfix
+  database "Party fixings\n(fixings manager)" as pf
+}
+
+vendor --> ingest
+publisher --> ingest
+derived --> ingest
+ingest --> ticks : quote tick,\nonce per source
+ingest --> sysfix : fixing, once per\nconsumer (system party)
+ingest --> partyfix : fixing, once per\nconsumer (each party)
+
+note right of ticks
+  Path 1. Stored once.
+  Read through the subscription.
+end note
+note right of sysfix
+  Path 2. Stored once because only
+  the system party routes to publishers.
+  Every tenant reads it with no check.
+end note
+note right of partyfix
+  Path 3. A copy for each party
+  that routes to the vendor.
+end note
+
+@enduml

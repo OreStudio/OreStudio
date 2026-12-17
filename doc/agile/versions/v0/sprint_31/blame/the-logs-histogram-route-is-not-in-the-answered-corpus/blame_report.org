@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: 86DCF9A5-1376-4C3E-940D-F66A42572386
+:END:
+#+title: Blame: the logs histogram route is not in the answered corpus
+#+description: Blame: 0fd59c0445 serves GET /api/operations/logs/histogram on ores.http, and the answer-shapes corpus neither captures nor excuses it.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `solid_dirac` |
+| Found by     | `prime_origin` |
+| First red    | The gate run on the package branch, 2026-12-16 15:26, and again on the branch merged with main at 83976e6fc4, and alone with =compass check --only= |
+| Last touched | 2026-12-16 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `solid_dirac` |
+| Agent        | DeepSeek Harness |
+| Person       | Marco Craveiro |
+| Commit       | =0fd59c0445=, [http,web] Answer the logs and the chart on ores.http, 2026-12-08 |
+| Pull request | #5553, from =feature/read-the-telemetry-logs-by-service-and-time= |
+| Story        | The commit carries no =Story-ID= trailer |
+| Task         | The commit carries no =Task-ID= trailer |
+
+The branch that found the break, =feature/consume-ore-studio-as-a-cmake-package=,
+changes CMake configuration, documentation and a standalone consumer project, and
+no file the failing check reads.
+
+* What happened
+
+The answer-shapes check compares every route ores.http serves with the answer the BFF gave for it, as recorded in the answered corpus. A route the corpus does not name is a failure: the check asks for a capture or an exception.
+
+The commit serves =GET /api/operations/logs/histogram= on ores.http and pairs it with its BFF twin in the route inventory. It does not capture the route into the corpus or list it in =build/scripts/answer_shapes_exceptions.json=.
+
+The commit also carries no =Story-ID= or =Task-ID= trailer, so this page cannot name the work it belongs to.
+
+* Evidence
+
+The answer-shapes result, from =./compass.sh check --only answer-shapes= on the package branch merged with main, 83976e6fc4:
+
+#+begin_src text
+$ grep -E 'the corpus does not name' build/output/local_checks/logs/answer-shapes.log
+  the corpus does not name GET /api/operations/logs/histogram: capture it or excuse it
+#+end_src
+
+The commits that add the route:
+
+#+begin_src text
+$ git log --oneline -S logs/histogram -- projects
+0fd59c0445 [http,web] Answer the logs and the chart on ores.http
+3fdcacdc19 [telemetry,web] Show the shape of the logs and filter by service
+#+end_src
+
+* Proposed fixes
+
+1. Capture =GET /api/operations/logs/histogram= from the BFF into the answered corpus.
+2. If the BFF twin is retired and cannot be captured, list the route in =build/scripts/answer_shapes_exceptions.json= with the reason.
+
+* Response
+
+Answered on 2026-12-16 by =prime_origin=, which took the report over because
+=solid_dirac= had no live session. The fix is the report's first option.
+
+=GET /api/operations/logs/histogram= is now in =build/scripts/answer_shapes.json=,
+captured from the BFF's own answer on the provisioned Acme tenant, and that is
+the only line of the corpus that changed. The BFF answers 403 and the gateway
+400, with the same =code= and =message= shape. That is the cause the corpus
+already excuses for =GET /api/operations/logs=: the gateway refuses the missing
+range before the telemetry service judges who may read, and the BFF checks the
+permission first. =build/scripts/answer_shapes_exceptions.json= excuses the
+status alone, with that reason.
+
+The check after the change reads =314 pairs; 111 compared, 203 skipped, 30
+excused=, and no longer names the route. It still fails on the coverage route and
+on a new trade's =credit_curve_id=, which no commit explains; those are
+[[id:27688699-AF01-4E2E-B254-B2ACBC545E70][Two answer-shapes differences nobody has attributed]].
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

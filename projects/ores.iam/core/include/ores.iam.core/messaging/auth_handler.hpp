@@ -47,6 +47,7 @@
 #include "ores.iam.core/repository/role_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
+#include "ores.iam.core/repository/tenant_repository.hpp"
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
@@ -136,6 +137,40 @@ auth_external_account_refusal(const ores::database::context& ctx,
                               std::string("This deployment cannot say whether that account may "
                                           "sign in."));
     }
+}
+
+/**
+ * @brief How refresh treats a session whose account waited for a decision.
+ *
+ * A waiting session reaches only the person's own state, so renewing it grants
+ * nothing and it is renewed for as long as the decision is outstanding. Once
+ * the account is authorised it is a session of the ordinary kind, with a party
+ * the person must choose, and a refresh cannot choose one: the session ends and
+ * the person signs in again. The two are told apart by the account's own state,
+ * which is what the decision writes.
+ */
+enum class awaiting_refresh {
+    /// The token is an ordinary session's, and this rule has nothing to say.
+    not_awaiting,
+    /// The account still waits, so the session is renewed as what it is.
+    still_waiting,
+    /// The account is no longer waiting, so the session ends here.
+    ended
+};
+
+inline awaiting_refresh auth_awaiting_refresh(const ores::database::context& ctx,
+                                              const ores::security::jwt::jwt_claims& claims) {
+    if (!claims.awaiting_authorisation)
+        return awaiting_refresh::not_awaiting;
+    const auto tenant = ores::utility::uuid::tenant_id::from_string(claims.tenant_id.value_or(""));
+    if (!tenant)
+        return awaiting_refresh::ended;
+    repository::account_repository accounts;
+    const auto rows = accounts.read_latest(ctx.with_tenant(*tenant, claims.username.value_or("")),
+                                           claims.subject);
+    if (rows.empty() || rows.front().account_status != "pending")
+        return awaiting_refresh::ended;
+    return awaiting_refresh::still_waiting;
 }
 
 /**
@@ -248,6 +283,36 @@ auth_lookup_tenant_by_hostname(const ores::database::context& ctx, const std::st
     return std::nullopt;
 }
 
+/**
+ * @brief The tenant a sign-in's qualified name names, by address or by code.
+ *
+ * A person writes the tenant they belong to as =username@tenant=, and the name
+ * they know is the one the deployment calls the tenant by: the code its
+ * administrator chose. The address is what routes a request to a tenant, and on
+ * a deployment that gives each tenant its own address the two are the same, so
+ * the address is asked first and the code second. A code names a tenant the
+ * deployment holds and no other, and the account is then looked up inside it, so
+ * neither form reaches past the tenant it names.
+ */
+inline std::optional<ores::iam::domain::tenant>
+auth_lookup_tenant_by_name_or_host(const ores::database::context& ctx, const std::string& name) {
+    if (name.empty())
+        return std::nullopt;
+    if (auto tenant = auth_lookup_tenant_by_hostname(ctx, name))
+        return tenant;
+    try {
+        repository::tenant_repository tenants;
+        const auto found = tenants.read_latest_by_code(ctx, name);
+        for (const auto& tenant : found)
+            if (tenant.status == "active")
+                return tenant;
+    } catch (const std::exception& e) {
+        using namespace ores::logging;
+        ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to look up tenant by code: " << e.what();
+    }
+    return std::nullopt;
+}
+
 inline bool auth_is_tenant_bootstrap_mode(const ores::database::context& ctx,
                                           const std::string& tenant_id_str) {
     try {
@@ -341,18 +406,20 @@ auth_bootstrap_party_id(bool in_tenant_bootstrap,
  * Nothing when the door is open, and the code and the sentence when it is shut.
  * Split from the read so the decision can be tested without a database, and so
  * the handler asks in one place.
+ *
+ * A deployment that approves accounts by hand still opens the door: the person
+ * registers, the account waits, and the approval the destination raises decides
+ * it. The flag travel with the answer rather than refusing it, because the
+ * screen says what will happen to the account and the waiting state is the
+ * feature, not a reason to send somebody away.
  */
 inline std::optional<std::pair<std::string, std::string>>
 auth_registration_refusal(bool signups_enabled, bool authorization_required) {
+    (void)authorization_required;
     if (!signups_enabled) {
         return std::make_pair(std::string("signup_disabled"),
-                              std::string("User registration is currently disabled."));
-    }
-    if (authorization_required) {
-        return std::make_pair(
-            std::string("signup_requires_authorization"),
-            std::string("This deployment approves new accounts by hand, and the approval step "
-                        "does not exist yet. Ask an administrator to create your account."));
+                              std::string("This deployment does not accept new accounts. Ask an "
+                                          "administrator."));
     }
     return std::nullopt;
 }
@@ -410,16 +477,23 @@ auth_registration_destination_refusal(bool has_tenant, bool has_role) {
 /**
  * @brief The tenant a registration lands in, given the address it arrived at.
  *
- * The address names a tenant first, which is the multi-tenant case and needs
- * no configuration at all. When it names none, the tenant flagged
- * =is_registration_default= is used. When neither exists there is no
- * destination, and the caller refuses rather than placing the registration in
- * the system tenant by omission.
+ * The address names a tenant, which is the multi-tenant case and needs no
+ * configuration at all, and that tenant receives its own people. The platform
+ * tenant is the exception: it owns the installation's registers and its service
+ * accounts, nobody works in it, and its address is the deployment's own. So an
+ * address that names it means "this deployment", and the tenant flagged
+ * =is_registration_default= receives the person — which is the only way a
+ * deployment that serves one address can admit anybody at all.
+ *
+ * When neither names a tenant there is no destination, and the caller refuses
+ * rather than placing the registration in the platform tenant by omission.
  */
 inline std::optional<domain::tenant> auth_registration_tenant(const ores::database::context& ctx,
                                                               const std::string& hostname) {
+    static const std::string platform(database::service::tenant_context::system_tenant_id);
     if (!hostname.empty()) {
-        if (auto t = auth_lookup_tenant_by_hostname(ctx, hostname))
+        if (auto t = auth_lookup_tenant_by_hostname(ctx, hostname);
+            t && boost::uuids::to_string(t->id) != platform)
             return t;
     }
     const auto defaults = repository::read_registration_default_tenant(ctx);
@@ -779,17 +853,36 @@ public:
                 reply(nats_, msg, resp);
                 return;
             }
-            const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant->id);
-            if (!tid) {
-                resp.message = "The tenant this address names could not be read.";
-                resp.error_code = "no_tenant";
-                reply(nats_, msg, resp);
-                return;
+
+            const auto doors_of = [this](const boost::uuids::uuid& tenant_id) {
+                std::vector<domain::identity_provider> rows;
+                const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant_id);
+                if (!tid)
+                    return rows;
+                repository::identity_provider_repository providers;
+                rows = providers.read_latest(ctx_.with_tenant(*tid, ""));
+                return rows;
+            };
+
+            /*
+             * The door belongs to the tenant that receives the person, because a
+             * door that leads to another tenant's destination lies about where
+             * the person will end up. At a deployment address that names the
+             * platform tenant, that tenant is the one flagged for registrations.
+             * A tenant that states no door of its own keeps the address's, which
+             * is what an installation provisioned before this rule relies on.
+             */
+            auto door = *tenant;
+            auto rows = doors_of(door.id);
+            if (const auto receiving = auth_registration_tenant(ctx_, hostname);
+                receiving && receiving->id != tenant->id) {
+                if (auto held = doors_of(receiving->id); !held.empty()) {
+                    door = *receiving;
+                    rows = std::move(held);
+                }
             }
 
-            const auto tenant_ctx = ctx_.with_tenant(*tid, "");
-            repository::identity_provider_repository providers;
-            for (auto& provider : providers.read_latest(tenant_ctx))
+            for (auto& provider : rows)
                 if (provider.is_enabled)
                     resp.providers.push_back(std::move(provider));
 
@@ -1168,7 +1261,8 @@ public:
     domain::account register_external_account(const ores::database::context& login_ctx,
                                               const domain::identity_provider& provider,
                                               const std::string& subject,
-                                              const std::string& email) {
+                                              const std::string& email,
+                                              const std::string& full_name) {
         const auto destination = auth_registration_destination(login_ctx);
         auto flags = std::make_shared<variability::service::system_settings_service>(
             ctx_, database::service::tenant_context::system_tenant_id);
@@ -1214,7 +1308,8 @@ public:
                                                          // has no account yet.
                                                          service_actor(),
                                                          signups_enabled,
-                                                         waits_for_approval);
+                                                         waits_for_approval,
+                                                         full_name);
             if (result.success)
                 work.commit();
         } catch (const service::login_error&) {
@@ -1285,6 +1380,38 @@ public:
             throw service::login_error(ores::utility::serialization::error_code::database_error,
                                        "The account that registered could not be read back.");
         return rows.front();
+    }
+
+    /**
+     * @brief The tenant a provider's proof is read in, when the address names
+     * the platform tenant and that tenant holds no link for the pair.
+     *
+     * The platform tenant's address is the deployment's own, and the door a
+     * browser is shown there is the receiving tenant's. A pair the platform
+     * tenant has linked signs its account in where it is; any other pair
+     * belongs to the tenant flagged for registrations, which is where its link
+     * is looked for and where a first sign-in registers. Nothing is answered
+     * for an address that names a tenant of its own.
+     *
+     * @throws service::login_error when the deployment flags no tenant, because
+     * a person is never placed in the platform tenant by omission.
+     */
+    std::optional<ores::database::context>
+    receiving_context_of_unlinked_pair(const ores::database::context& login_ctx,
+                                       const std::string& hostname,
+                                       const std::string& issuer,
+                                       const std::string& subject) {
+        if (!login_ctx.tenant_id().is_system())
+            return std::nullopt;
+        if (external_identity_account(login_ctx, issuer, subject))
+            return std::nullopt;
+        auto receiving = auth_registration_context(ctx_, hostname);
+        if (!receiving) {
+            const auto refusal = auth_registration_destination_refusal(false, false);
+            throw service::login_error(ores::utility::serialization::error_code::invalid_request,
+                                       refusal->second);
+        }
+        return receiving;
     }
 
     /**
@@ -1368,10 +1495,30 @@ public:
         const auto& username = principal.username;
         ores::database::context login_ctx = ctx_;
         if (principal.has_hostname) {
-            if (auto t = auth_lookup_tenant_by_hostname(ctx_, principal.hostname)) {
+            if (auto t = auth_lookup_tenant_by_name_or_host(ctx_, principal.hostname)) {
                 auto tid_result = ores::utility::uuid::tenant_id::from_uuid(t->id);
                 if (tid_result)
                     login_ctx = ctx_.with_tenant(*tid_result, "");
+            }
+        } else {
+            /*
+             * A bare name is the platform tenant's first, which is where the
+             * administrator the installation creates lives. A deployment that
+             * receives its people at the tenant flagged for registrations has
+             * them there and not in the platform tenant, so a name the platform
+             * tenant does not hold is looked for in that tenant -- the same
+             * exception the registration itself makes, stated here so a person
+             * who types the name they know is not refused for it.
+             */
+            repository::account_repository accounts;
+            if (accounts.read_latest_by_username(ctx_, principal.username).empty()) {
+                const auto defaults = repository::read_registration_default_tenant(ctx_);
+                if (!defaults.empty()) {
+                    auto tid_result =
+                        ores::utility::uuid::tenant_id::from_uuid(defaults.front().id);
+                    if (tid_result)
+                        login_ctx = ctx_.with_tenant(*tid_result, "");
+                }
             }
         }
         try {
@@ -1393,6 +1540,11 @@ public:
                  * pair ORE has never seen asks the deployment's policy whether it
                  * registers, and in what state.
                  */
+                if (auto receiving = receiving_context_of_unlinked_pair(login_ctx,
+                                                                        principal.hostname,
+                                                                        *req->provider_issuer,
+                                                                        *req->provider_subject))
+                    login_ctx = std::move(*receiving);
                 const auto provider = enabled_provider(login_ctx, *req->provider_issuer);
                 const auto email = req->provider_email.value_or(std::string{});
                 const auto linked =
@@ -1406,8 +1558,11 @@ public:
                             ores::utility::serialization::error_code::invalid_request,
                             "The provider stated no address for this person, so no account can be "
                             "registered for them.");
-                    acct = register_external_account(
-                        login_ctx, provider, *req->provider_subject, email);
+                    acct = register_external_account(login_ctx,
+                                                     provider,
+                                                     *req->provider_subject,
+                                                     email,
+                                                     req->provider_name.value_or(std::string{}));
                 }
                 if (const auto refusal = auth_external_account_refusal(login_ctx, acct); refusal)
                     throw service::login_error(refusal->first, refusal->second);
@@ -1438,22 +1593,31 @@ public:
             auto account_parties = ap_repo.read_latest_by_account(acct.id);
 
             /*
-             * A pending account is refused before a party-less one, and with
-             * its own code. The person learns they are waiting for an
-             * administrator to finish setting the account up, rather than
-             * being told to ask about a party they have never heard of. The
-             * two are different states and only one of them has an
-             * administrator already working on it.
+             * An account that waits for a decision signs in. Its identity is
+             * established and its authorisation is not, and the session it
+             * holds says exactly that: the person is authenticated and
+             * unauthorised, which is a state a screen can describe, rather
+             * than anonymous, which leaves the client to guess from a
+             * refusal. Every read that consults a permission refuses it by
+             * the ordinary rule, because an account with no role holds none
+             * (Account lifecycle).
+             *
+             * It is refused before a party-less account is, and with its own
+             * mark, so the client states a wait rather than sending the person
+             * to ask about a party they have never heard of.
              */
-            if (acct.account_status == "pending") {
-                ORES_LOG_SEV(auth_handler_lg(), warn)
-                    << "Login rejected for " << username << ": account is pending";
-                throw service::login_error(
-                    ores::utility::serialization::error_code::account_pending,
-                    "Your account is waiting for an administrator to finish setting it up.");
-            }
+            const bool awaiting_authorisation = acct.account_status == "pending";
+            if (awaiting_authorisation)
+                ORES_LOG_SEV(auth_handler_lg(), info)
+                    << "Signing in " << username << " to an account that waits for a decision";
 
-            if (account_parties.empty()) {
+            /*
+             * An account that works in no party cannot be placed, so the
+             * session it would open names nothing to act in. A waiting account
+             * holds no party on purpose, and is the one exception: it is
+             * admitted to a session that reaches only its own state.
+             */
+            if (account_parties.empty() && !awaiting_authorisation) {
                 ORES_LOG_SEV(auth_handler_lg(), warn)
                     << "Login rejected for " << username << ": account has no party assignment";
                 throw service::login_error(
@@ -1518,11 +1682,58 @@ public:
                 auth_bootstrap_party_id(in_tenant_bootstrap, available_parties);
 
             /*
-             * One party is not a choice, and neither is the system party a
-             * tenant being set up signs in to: both open the session here
-             * rather than sending the person to the picker.
+             * The session of an account that holds nothing. It names no party
+             * and carries no permission, and the one claim that marks it is
+             * what tells a reader the empty claims are the point rather than a
+             * fault. Everything the person may read is what a session without
+             * a permission can read about itself: the account's own state and
+             * the request that waits for a decision.
              */
-            if (account_parties.size() == 1 || bootstrap_party_id) {
+            if (awaiting_authorisation) {
+                security::jwt::jwt_claims claims;
+                claims.subject = boost::uuids::to_string(acct.id);
+                claims.issued_at = now;
+                claims.expires_at = now + std::chrono::seconds(token_settings()->access_lifetime_s);
+                claims.username = acct.username;
+                claims.email = acct.email;
+                claims.tenant_id = acct.tenant_id.to_string();
+                claims.session_id = session_id_str;
+                claims.session_start_time = now;
+                claims.awaiting_authorisation = true;
+                auto token = signer_.create_token(claims).value_or("");
+
+                login_response resp;
+                resp.success = true;
+                resp.token = token;
+                resp.account_id = boost::uuids::to_string(acct.id);
+                resp.tenant_id = acct.tenant_id.to_string();
+                resp.tenant_name = auth_lookup_tenant_name(login_ctx, acct.tenant_id.to_uuid());
+                resp.version = utility::version::full_version_string();
+                resp.database = db_info;
+                resp.username = acct.username;
+                resp.email = acct.email;
+                resp.tenant_bootstrap_mode = in_tenant_bootstrap;
+                resp.tenant_bootstrapping = tenant_bootstrapping;
+                if (previous_login)
+                    resp.previous_login =
+                        ores::platform::time::datetime::to_iso8601_utc(*previous_login);
+                resp.access_lifetime_s = token_settings()->access_lifetime_s;
+                resp.session_id = session_id_str;
+                // The answer and the token state the same fact, written here
+                // together: a client renders from the answer and a service
+                // reads the token, and neither may disagree with the other.
+                resp.awaiting_authorisation = true;
+                ORES_LOG_SEV(auth_handler_lg(), debug) << "Completed " << msg.subject;
+                record_auth_event(login_ctx, "login_success", [&](auto& ev_repo) {
+                    ev_repo.record_login_success(now,
+                                                 acct.tenant_id.to_string(),
+                                                 boost::uuids::to_string(acct.id),
+                                                 acct.username,
+                                                 session_id_str,
+                                                 "");
+                });
+                reply(nats_, msg, resp);
+            } else if (account_parties.size() == 1 || bootstrap_party_id) {
                 const auto party_id =
                     bootstrap_party_id ? *bootstrap_party_id : account_parties.front().party_id;
                 auto visible = auth_compute_visible_party_ids(
@@ -1850,6 +2061,31 @@ public:
 
             // Issue a fresh token carrying the same identity claims.
             security::jwt::jwt_claims new_claims;
+
+            /*
+             * A session that waits for a decision is renewed as what it is,
+             * for as long as the decision is outstanding: it reaches only the
+             * person's own state, so renewing it grants nothing. Once the
+             * account is authorised it is a session of the ordinary kind, with
+             * a party the person must choose, and this call cannot choose one:
+             * the person signs in again and is given the choice.
+             */
+            if (claims_result->awaiting_authorisation) {
+                const auto state = auth_awaiting_refresh(ctx_, *claims_result);
+                if (state == awaiting_refresh::ended) {
+                    ORES_LOG_SEV(auth_handler_lg(), info)
+                        << "Refresh ended the waiting session of " << claims_result->subject
+                        << ": the account no longer waits for a decision.";
+                    reply(nats_,
+                          msg,
+                          refresh_response{.success = false,
+                                           .message = "The account is no longer waiting. Sign in "
+                                                      "again to continue."});
+                    return;
+                }
+                new_claims.awaiting_authorisation = true;
+            }
+
             new_claims.subject = claims_result->subject;
             new_claims.issued_at = now;
             new_claims.expires_at = now + std::chrono::seconds(token_settings()->access_lifetime_s);

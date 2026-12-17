@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: CE51A4DF-020D-4976-93EB-3C6D1A8DB25C
+:END:
+#+title: The Add and Edit dialogs of a portfolio ask Status as free t…
+#+description: The Add and Edit dialogs of a portfolio ask Status as free text, because the server holds it as plain text with no classification. RS-WRITE-01 says a field that names a classification is a select and never free text. A book's status is a select. Found on the sign off sheet of the portfolios screens, 2026-12-09. Give the portfolio status a classification, as the book has, so the dialog draws a select.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

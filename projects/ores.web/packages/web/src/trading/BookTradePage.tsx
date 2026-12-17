@@ -1,3 +1,4 @@
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -12,7 +13,7 @@ import { Button, Field, Input, Notice, Select } from '../ui/Primitives.js';
 
 /** Today, as a date control states it. */
 function today(): string {
-    return new Date().toISOString().slice(0, 10);
+    return toWireDate(new Date());
 }
 
 /**

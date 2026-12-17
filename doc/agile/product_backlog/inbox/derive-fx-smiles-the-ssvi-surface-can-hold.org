@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :fx:volatility:derivation:ssvi:calibration:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-07
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
@@ -42,6 +42,12 @@ Two routes were measured and neither is ready.
 What the fix has to settle: a skewness term structure that is measured robustly and is
 consistent with the kurtosis one, or a surface model that can hold the quotes as they are,
 such as SSVI with a correlation for each expiry, with its arbitrage conditions stated.
+
+*Outcome, 2026-12-07.* [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] took neither route. It slowed the decay of both
+moments together with one exponent, 0.85, at which every surface fits, and held the shape to a
+robust band, which removed EURTRY's butterfly violation. The question this capture asks stays
+open, because the history asks for a slower decay than the surface can hold:
+[[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]].
 
 * Why
 

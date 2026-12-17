@@ -114,7 +114,7 @@ const source = {
     provider_code: 'derived',
     provider_kind: 'derived',
     series_id: 's-1',
-    as_of: '2026-11-13 10:00:00Z',
+    as_of: '2026-11-13T10:00:00Z',
     age_seconds: 900,
     stale: false,
 };
@@ -139,7 +139,7 @@ const INSTRUMENTS = {
             sources: [source],
             party_id: 'p-1',
             stale: false,
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
     ],
 };
@@ -150,7 +150,7 @@ const LADDER = {
     currency: 'USD',
     instrument_type: 'discount',
     forward_start: '',
-    as_of: '2026-11-13 23:59:59Z',
+    as_of: '2026-11-13T23:59:59Z',
     provider_count: 1,
     tenor_convention: 'RATES_SPOT_FORWARD',
     day_count_convention: 'A365F',
@@ -163,7 +163,7 @@ const LADDER = {
                 {
                     provider_code: 'ore',
                     value: 0.0432,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-2',
@@ -178,8 +178,8 @@ const MONTAGE = {
     success: true,
     message: '',
     base_currency: 'EUR',
-    as_of: '2026-11-13 23:59:59Z',
-    change_since: '2026-11-13 00:00:00Z',
+    as_of: '2026-11-13T23:59:59Z',
+    change_since: '2026-11-13T00:00:00Z',
     pairs: [
         {
             pair_name: 'EUR/USD',
@@ -189,7 +189,7 @@ const MONTAGE = {
                 {
                     provider_code: 'ore',
                     value: 1.085,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-3',
@@ -208,7 +208,7 @@ const ANALYTICS = {
     message: '',
     instrument_id: 'c-1',
     name: 'USD-SOFR',
-    as_of: '2026-11-13 23:59:59Z',
+    as_of: '2026-11-13T23:59:59Z',
     stale: false,
     conventions: {
         index_name: 'USD-SOFR',
@@ -227,7 +227,7 @@ const ANALYTICS = {
             rate: 0.0432,
             provider_code: 'ore',
             series_id: 's-4',
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
     ],
     bootstrapped: [
@@ -270,7 +270,7 @@ describe('the market read routes', () => {
         const harness = buildTestServer(REPLIES);
         const response = await post(harness, '/api/market/rate-ladder', {
             currency: 'USD',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(200);
@@ -287,13 +287,13 @@ describe('the market read routes', () => {
         const harness = buildTestServer(REPLIES);
         const response = await post(harness, '/api/market/fx-montage', {
             base_currency: 'EUR',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toMatchObject({
             base_currency: 'EUR',
-            change_since: '2026-11-13 00:00:00Z',
+            change_since: '2026-11-13T00:00:00Z',
         });
         expect(response.json().pairs[0]).toMatchObject({
             pair_name: 'EUR/USD',
@@ -312,7 +312,7 @@ describe('the market read routes', () => {
         });
         const response = await post(harness, '/api/market/fx-montage', {
             base_currency: 'EUR',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.json().pairs[0]).toMatchObject({
@@ -326,7 +326,7 @@ describe('the market read routes', () => {
         const harness = buildTestServer(REPLIES);
         const response = await post(harness, '/api/market/curve-analytics', {
             instrument_id: 'c0000000-0000-0000-0000-000000000001',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(200);
@@ -351,7 +351,7 @@ describe('the market read routes', () => {
         });
         const response = await post(harness, '/api/market/curve-analytics', {
             instrument_id: 'c0000000-0000-0000-0000-000000000001',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(422);
@@ -371,7 +371,7 @@ describe('the market read routes', () => {
         });
         const response = await post(harness, '/api/market/rate-ladder', {
             currency: 'USD',
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(422);
@@ -383,7 +383,7 @@ describe('the market read routes', () => {
     it('refuses a request that states no currency', async () => {
         const harness = buildTestServer(REPLIES);
         const response = await post(harness, '/api/market/rate-ladder', {
-            as_of: '2026-11-13 23:59:59Z',
+            as_of: '2026-11-13T23:59:59Z',
         });
 
         expect(response.statusCode).toBe(400);

@@ -421,6 +421,36 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'compute.v1.app_defaults.list': {
+        asOf: true,
+        filter: ['app_id', 'id_one_of', 'app_id_one_of'],
+        rows: ['app_defaults'],
+    },
+    'compute.v1.app_defaults.list_by_app_id': {
+        asOf: false,
+        filter: ['app_id', 'id_one_of', 'app_id_one_of'],
+        rows: ['app_defaults'],
+    },
+    'compute.v1.app_defaults_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'compute.v1.app_version_expected_changes.list': {
+        asOf: true,
+        filter: ['app_version_id', 'id_one_of', 'app_version_id_one_of'],
+        rows: ['expected_changes'],
+    },
+    'compute.v1.app_version_expected_changes.list_by_app_version_id': {
+        asOf: false,
+        filter: ['app_version_id', 'id_one_of', 'app_version_id_one_of'],
+        rows: ['expected_changes'],
+    },
+    'compute.v1.app_version_expected_changes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'compute.v1.app_version_platforms.list': {
         asOf: false,
         filter: ['app_version_id', 'app_version_id_one_of'],
@@ -1414,6 +1444,28 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'marketdata.v1.build_messages.list': {
+        asOf: true,
+        filter: [
+            'party_id',
+            'kind_code',
+            'subject_key',
+            'as_of',
+            'id_one_of',
+            'party_id_one_of',
+            'kind_code_one_of',
+            'subject_key_one_of',
+            'as_of_one_of',
+            'as_of_from',
+            'as_of_to',
+        ],
+        rows: ['messages'],
+    },
+    'marketdata.v1.build_messages_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'marketdata.v1.composite_inputs.list': {
         asOf: true,
         filter: [
@@ -1645,6 +1697,22 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'marketdata.v1.ir_curve_candidates.list': {
+        asOf: true,
+        filter: [
+            'bootstrap_config_id',
+            'party_id',
+            'id_one_of',
+            'bootstrap_config_id_one_of',
+            'party_id_one_of',
+        ],
+        rows: ['candidates'],
+    },
+    'marketdata.v1.ir_curve_candidates_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'marketdata.v1.ir_vol_surface_calibrations.list': {
         asOf: true,
         filter: ['party_id', 'id_one_of', 'party_id_one_of'],
@@ -1802,7 +1870,13 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'marketdata.v1.market_series.list': {
         asOf: true,
-        filter: ['provider_code', 'id_one_of', 'provider_code_one_of'],
+        filter: [
+            'provider_code',
+            'probability_measure',
+            'id_one_of',
+            'provider_code_one_of',
+            'probability_measure_one_of',
+        ],
         rows: ['market_series'],
     },
     'marketdata.v1.market_series_asset_classes.list': {
@@ -1845,30 +1919,116 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['instruments'],
     },
+    'marketdata.v1.ops.list_party_fixing_states': {
+        asOf: false,
+        filter: [],
+        rows: ['fixings'],
+    },
+    'marketdata.v1.ops.list_party_fixing_subjects': {
+        asOf: false,
+        filter: [],
+        rows: ['subjects'],
+    },
+    'marketdata.v1.ops.list_produced_objects': {
+        asOf: false,
+        filter: [],
+        rows: ['objects', 'health_counts', 'measure_counts', 'lacks'],
+    },
     'marketdata.v1.ops.list_published_curves': {
         asOf: false,
         filter: [],
-        rows: ['sets'],
+        rows: ['sets', 'shapes'],
     },
     'marketdata.v1.ops.list_published_fx_vol_surfaces': {
         asOf: false,
         filter: [],
-        rows: ['surfaces'],
+        rows: ['surfaces', 'shapes'],
     },
     'marketdata.v1.ops.list_published_ir_vol_surfaces': {
         asOf: false,
         filter: [],
-        rows: ['surfaces'],
+        rows: ['surfaces', 'shapes'],
     },
     'marketdata.v1.ops.list_series_identities': {
         asOf: false,
         filter: [],
         rows: ['series'],
     },
+    'marketdata.v1.ops.list_series_sources': {
+        asOf: false,
+        filter: [],
+        rows: ['sources'],
+    },
     'marketdata.v1.ops.list_watchable_feeds': {
         asOf: false,
         filter: [],
         rows: ['feeds'],
+    },
+    'marketdata.v1.party_fixing_withdrawals.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: ['party_fixing_withdrawals'],
+    },
+    'marketdata.v1.party_fixing_withdrawals.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: [],
+    },
+    'marketdata.v1.party_fixing_withdrawals_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'marketdata.v1.party_fixings.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'party_id',
+            'oresmd_uri',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'party_id_one_of',
+            'oresmd_uri_one_of',
+            'reason_code_one_of',
+        ],
+        rows: ['party_fixings'],
+    },
+    'marketdata.v1.party_fixings.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'party_id',
+            'oresmd_uri',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'party_id_one_of',
+            'oresmd_uri_one_of',
+            'reason_code_one_of',
+        ],
+        rows: [],
+    },
+    'marketdata.v1.party_fixings_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
     },
     'marketdata.v1.providers.list': {
         asOf: true,
@@ -2020,6 +2180,30 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['suppliers'],
     },
     'marketdata.v1.suppliers_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'marketdata.v1.surface_resolutions.list': {
+        asOf: true,
+        filter: [
+            'blueprint_id',
+            'as_of',
+            'resolution_kind',
+            'party_id',
+            'surface_kind',
+            'id_one_of',
+            'blueprint_id_one_of',
+            'as_of_one_of',
+            'resolution_kind_one_of',
+            'party_id_one_of',
+            'surface_kind_one_of',
+            'as_of_from',
+            'as_of_to',
+        ],
+        rows: ['resolutions'],
+    },
+    'marketdata.v1.surface_resolutions_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -2283,12 +2467,26 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.book_changes.list': {
         asOf: true,
-        filter: ['request_id', 'id_one_of', 'request_id_one_of'],
+        filter: [
+            'request_id',
+            'book_status',
+            'id_one_of',
+            'request_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['book_changes'],
     },
     'refdata.v1.book_changes.list_by_request_id': {
         asOf: false,
-        filter: ['request_id', 'id_one_of', 'request_id_one_of'],
+        filter: [
+            'request_id',
+            'book_status',
+            'id_one_of',
+            'request_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: [],
     },
     'refdata.v1.book_changes_versions.list': {
@@ -2333,12 +2531,26 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.books.list': {
         asOf: true,
-        filter: ['parent_portfolio_id', 'id_one_of', 'parent_portfolio_id_one_of'],
+        filter: [
+            'parent_portfolio_id',
+            'book_status',
+            'id_one_of',
+            'parent_portfolio_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['books'],
     },
     'refdata.v1.books.list_by_parent_portfolio_id': {
         asOf: false,
-        filter: ['parent_portfolio_id', 'id_one_of', 'parent_portfolio_id_one_of'],
+        filter: [
+            'parent_portfolio_id',
+            'book_status',
+            'id_one_of',
+            'parent_portfolio_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['books'],
     },
     'refdata.v1.books_versions.list': {
@@ -2974,6 +3186,21 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.cross_currency_basis_calendars.list': {
+        asOf: true,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_basis_calendars'],
+    },
+    'refdata.v1.cross_currency_basis_calendars.list_by_convention_id': {
+        asOf: false,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_basis_calendars'],
+    },
+    'refdata.v1.cross_currency_basis_calendars_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.cross_currency_basis_flat_legs.list': {
         asOf: true,
         filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
@@ -3015,6 +3242,21 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['cross_currency_basis_swap_terms'],
     },
     'refdata.v1.cross_currency_basis_swap_terms_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars.list': {
+        asOf: true,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_fix_float_calendars'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars.list_by_convention_id': {
+        asOf: false,
+        filter: ['convention_id', 'id_one_of', 'convention_id_one_of'],
+        rows: ['cross_currency_fix_float_calendars'],
+    },
+    'refdata.v1.cross_currency_fix_float_calendars_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -3674,6 +3916,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.derivation_method_notes.list': {
+        asOf: true,
+        filter: [],
+        rows: ['notes'],
+    },
+    'refdata.v1.derivation_method_notes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.diary_entry_types.list': {
         asOf: true,
         filter: ['code_one_of'],
@@ -3784,6 +4036,23 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.fx_forward_blueprints.list': {
+        asOf: true,
+        filter: [
+            'base_currency_code',
+            'quote_currency_code',
+            'id_one_of',
+            'base_currency_code_one_of',
+            'quote_currency_code_one_of',
+            'search',
+        ],
+        rows: ['blueprints'],
+    },
+    'refdata.v1.fx_forward_blueprints_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.fx_option_conventions.list': {
         asOf: true,
         filter: ['id_one_of'],
@@ -3847,6 +4116,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['fx_volatility_smiles'],
     },
     'refdata.v1.fx_volatility_smiles_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.ibor_index_convention_fixing_calendars.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['ibor_index_convention_fixing_calendars'],
+    },
+    'refdata.v1.ibor_index_convention_fixing_calendars_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -3958,11 +4237,15 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
             'curve_family_role',
             'funding_basis_code',
             'discount_curve_config_id',
+            'foreign_anchor_config_id',
+            'index_curve_config_id',
             'id_one_of',
             'currency_code_one_of',
             'curve_family_role_one_of',
             'funding_basis_code_one_of',
             'discount_curve_config_id_one_of',
+            'foreign_anchor_config_id_one_of',
+            'index_curve_config_id_one_of',
             'search',
         ],
         rows: ['bootstrap_configs'],
@@ -4320,6 +4603,35 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.portfolio_changes.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'status',
+            'id_one_of',
+            'request_id_one_of',
+            'status_one_of',
+            'search',
+        ],
+        rows: ['portfolio_changes'],
+    },
+    'refdata.v1.portfolio_changes.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'status',
+            'id_one_of',
+            'request_id_one_of',
+            'status_one_of',
+            'search',
+        ],
+        rows: [],
+    },
+    'refdata.v1.portfolio_changes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.portfolio_rights.list': {
         asOf: true,
         filter: [
@@ -4360,15 +4672,39 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.portfolios.list': {
         asOf: true,
-        filter: ['sandbox_id', 'id_one_of', 'sandbox_id_one_of'],
+        filter: [
+            'sandbox_id',
+            'status',
+            'id_one_of',
+            'sandbox_id_one_of',
+            'status_one_of',
+            'search',
+        ],
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios.list_by_sandbox_id': {
         asOf: false,
-        filter: ['sandbox_id', 'id_one_of', 'sandbox_id_one_of'],
+        filter: [
+            'sandbox_id',
+            'status',
+            'id_one_of',
+            'sandbox_id_one_of',
+            'status_one_of',
+            'search',
+        ],
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.probability_measure_codes.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['probability_measures'],
+    },
+    'refdata.v1.probability_measure_codes_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -4514,6 +4850,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['bodies'],
     },
     'refdata.v1.supervisory_bodies_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.swap_convention_fixed_calendars.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['swap_convention_fixed_calendars'],
+    },
+    'refdata.v1.swap_convention_fixed_calendars_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -4726,6 +5072,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.valuation_routes.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['types'],
+    },
+    'refdata.v1.valuation_routes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.yield_curve_configs.list': {
         asOf: true,
         filter: ['id_one_of'],
@@ -4772,6 +5128,33 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['types'],
     },
     'reporting.v1.analytic_types_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'reporting.v1.comparison_signoffs.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'composite_instance_id',
+            'id_one_of',
+            'request_id_one_of',
+            'composite_instance_id_one_of',
+        ],
+        rows: ['signoffs'],
+    },
+    'reporting.v1.comparison_signoffs.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'composite_instance_id',
+            'id_one_of',
+            'request_id_one_of',
+            'composite_instance_id_one_of',
+        ],
+        rows: [],
+    },
+    'reporting.v1.comparison_signoffs_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -5425,10 +5808,14 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
             'definition_id',
             'kind',
             'cut_id',
+            'app_version_id',
+            'parent_instance_id',
             'id_one_of',
             'definition_id_one_of',
             'kind_one_of',
             'cut_id_one_of',
+            'app_version_id_one_of',
+            'parent_instance_id_one_of',
         ],
         rows: ['instances'],
     },
@@ -5436,6 +5823,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
+    },
+    'reporting.v1.report_members.list': {
+        asOf: false,
+        filter: ['composite_definition_id', 'composite_definition_id_one_of'],
+        rows: ['report_members'],
+    },
+    'reporting.v1.report_members.list_by_composite_definition_id': {
+        asOf: false,
+        filter: ['composite_definition_id', 'composite_definition_id_one_of'],
+        rows: ['report_members'],
     },
     'reporting.v1.report_metrics.list': {
         asOf: true,
@@ -5672,6 +6069,32 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'synthetic.v1.cap_floor_vol_surface_feeds.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['cap_floor_vol_surface_feeds'],
+    },
+    'synthetic.v1.cap_floor_vol_surface_feeds_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'synthetic.v1.cap_floor_vol_views.list': {
+        asOf: true,
+        filter: [
+            'feed_id',
+            'contributor_id',
+            'id_one_of',
+            'feed_id_one_of',
+            'contributor_id_one_of',
+        ],
+        rows: ['cap_floor_vol_views'],
+    },
+    'synthetic.v1.cap_floor_vol_views_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'synthetic.v1.feed_configs.list': {
         asOf: false,
         filter: [],
@@ -5703,16 +6126,6 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['fx_spot_generation_configs'],
     },
     'synthetic.v1.fx_spot_generation_configs_versions.list': {
-        asOf: false,
-        filter: ['version', 'from_version', 'to_version'],
-        rows: ['versions'],
-    },
-    'synthetic.v1.fx_vol_contributors.list': {
-        asOf: true,
-        filter: ['id_one_of'],
-        rows: ['fx_vol_contributors'],
-    },
-    'synthetic.v1.fx_vol_contributors_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -5848,6 +6261,32 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'synthetic.v1.swaption_vol_surface_feeds.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['swaption_vol_surface_feeds'],
+    },
+    'synthetic.v1.swaption_vol_surface_feeds_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'synthetic.v1.swaption_vol_views.list': {
+        asOf: true,
+        filter: [
+            'feed_id',
+            'contributor_id',
+            'id_one_of',
+            'feed_id_one_of',
+            'contributor_id_one_of',
+        ],
+        rows: ['swaption_vol_views'],
+    },
+    'synthetic.v1.swaption_vol_views_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'synthetic.v1.trade_generation_books.list': {
         asOf: true,
         filter: ['config_id', 'id_one_of', 'config_id_one_of'],
@@ -5939,6 +6378,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['variance_calibrations'],
     },
     'synthetic.v1.variance_calibrations_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'synthetic.v1.vol_contributors.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['vol_contributors'],
+    },
+    'synthetic.v1.vol_contributors_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
@@ -6979,6 +7428,31 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['fx_worst_of_basket_swap_instruments'],
     },
     'trading.v1.fx_worst_of_basket_swap_instruments_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'trading.v1.generated_schedule_dates.list': {
+        asOf: true,
+        filter: ['trade_id', 'id_one_of', 'trade_id_one_of'],
+        rows: ['generated_schedule_dates'],
+    },
+    'trading.v1.generated_schedule_dates.list_by_trade_id': {
+        asOf: false,
+        filter: ['trade_id', 'id_one_of', 'trade_id_one_of'],
+        rows: ['generated_schedule_dates'],
+    },
+    'trading.v1.generated_schedules.list': {
+        asOf: true,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedules'],
+    },
+    'trading.v1.generated_schedules.list_by_trade_id': {
+        asOf: false,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedules'],
+    },
+    'trading.v1.generated_schedules_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

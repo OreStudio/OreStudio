@@ -2,48 +2,51 @@
 :ID: 75B93092-45D8-47CF-8D61-E364CC22DF70
 :END:
 #+title: Task: Manage a currency's families from one builder
-#+description: One screen per currency shows the families, the relations between them and each family's members, and an operator adds, removes and builds them.
+#+description: One screen per currency shows the families, the relations between them and each family's members, with each member's health and last build.
 #+type: task
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/multicurve-builder
-#+pr:
+#+pr: 5599
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-One screen shows a currency's families, the relations between them and each family's members, and an operator adds, removes and builds them from there.
+One screen shows a currency's families, the relations between them and each family's members. The edits the operator makes from it are the [[id:DE87FC41-307F-4723-B27E-D57C0B636B9D][follow-up task]].
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
 - The currency screen lists the families by basis and draws the relation between them, from the same plan the build uses.
 - A selected family shows its anchor and its members as the grid, and each member's health and last build.
-- The operator adds a projection member, removes one, and starts a build, and a deferred member says which input kept it out.
+- A member the plan cannot build says which input kept it out.
+- Moved to [[id:DE87FC41-307F-4723-B27E-D57C0B636B9D][Add and remove a family member from the builder]]: the operator adds a projection member, removes one, and starts a build. The journey needs a member check and a removal guard that the service does not have, so the edits are their own change.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. One service read answers the screen: =marketdata.v1.ops.get_currency_curve_families=. It reads the party's blueprints, the newest candidate of each, and the published set of each output series.
+2. The read plans the members with =plan_curve_builds=, the same plan the batch build uses. So the relations band and the build order cannot disagree.
+3. A family is an anchor: a blueprint that discounts off no other. Its members are the anchor and the projections that discount off it.
+4. A member whose input the party does not hold is not dropped. It comes back with =blocked_by= naming the input.
+5. The grid reads each member's points from its newest published set, through the existing published curve sets read. A pillar a member does not publish stays an empty cell; nothing is interpolated.
 
 * Measurements
 
@@ -57,7 +60,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Curve family reader cases | 5 cases, 31 assertions pass | =ores.marketdata.service.tests "[curve_family_reader]"= | 2decd80fb9 + working tree |
+| Marketdata service suite | 563 cases, 3136 assertions pass | =ores.marketdata.service.tests "~[feed_ingest_loop]"= | 2decd80fb9 + working tree |
+| Web suite | 264 files, 3303 tests pass | =npx vitest run= in packages/web | 2decd80fb9 + working tree |
+| BFF curves tests | 49 pass | =npx vitest run src/curves.test.ts= in packages/bff | 2decd80fb9 + working tree |
+| Acme USD on the live screen | 2 families (OIS 3 members, UNSECURED 2), 3 edges, 8 grid pillars | headless browser on =/market-data/curve-families?currency=USD= | 2decd80fb9 + working tree |
 
 * Notes
 
@@ -76,12 +83,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5599][#5599]] | [marketdata] Show a currency's curve families on one screen |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A named party_id may read another party | curve_family_reader.cpp | Accept | Row-level security already limits the configs, but the read now refuses a party the session does not see, in the pure =party_to_read=, with its own test. |
+| 2 | One candidate and one publish read per member; =_one_of= unused | curve_family_reader.cpp | Decline | A currency holds a handful of members. The =_one_of= filter is generated by the filterable flag, not added by hand. |
+| 3 | Blocked members get level 0 | curve_family_reader.cpp | Decline | =level= is optional and stays empty for a blocked member; a test pins it. |
+| 4 | A stale =family= in the address shows an empty grid | CurveFamiliesPage.tsx | Accept | Falls back to the first family, with a test. |
+| 5 | =sets.at(-1)= depends on the read's order | CurveFamiliesPage.tsx | Accept | The read counts from the newest and returns oldest first; a comment states it. |
+| 6 | =toFixed(6)= goes through a double | CurveFamiliesPage.tsx | Decline | Display only; the published value stays the record. |
+| 7 | A refusal may not reach the page | CurveFamiliesPage.tsx | No change | The BFF turns =success=false= into an error, which the page's notice shows. |
+| 8 | Linear anchor lookup per row | CurveFamiliesPage.tsx | Decline | A few rows. |
 
 * Result
+
+The read side of the builder shipped. The curve families screen, under Market data, lists the currencies the party holds blueprints in. For the chosen currency it shows one family per funding basis, the relations the build plan follows, and the selected family as a grid: one column per member, with its state, its published and last built as-of, and the discount factor it published at each pillar. A pillar a member does not publish is an empty cell.
+
+One service read, =marketdata.v1.ops.get_currency_curve_families=, answers the screen. It plans the members with the same =plan_curve_builds= the batch build uses, and a member whose input the party does not hold comes back blocked, naming the input. The candidate filter gained =bootstrap_config_id=, so the read finds a member's newest candidate without a scan.
+
+Acceptance bullets one and two are met. The third, the edits, moved to [[id:DE87FC41-307F-4723-B27E-D57C0B636B9D][Add and remove a family member from the builder]], with the member check and the removal guard the service still needs.

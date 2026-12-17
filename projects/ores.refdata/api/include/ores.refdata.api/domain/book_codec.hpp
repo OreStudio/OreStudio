@@ -62,6 +62,7 @@ namespace ores::refdata::domain {
         utility::codec::field{"regulatory_book_type", &book::regulatory_book_type},
         utility::codec::field{"book_purpose_type", &book::book_purpose_type},
         utility::codec::field{"ledger_feed_type", &book::ledger_feed_type},
+        utility::codec::field{"valuation_route", &book::valuation_route},
         utility::codec::field{"is_sweepable", &book::is_sweepable},
         utility::codec::field{"restricts_product_types", &book::restricts_product_types},
         utility::codec::field{"rates_centre_code", &book::rates_centre_code},

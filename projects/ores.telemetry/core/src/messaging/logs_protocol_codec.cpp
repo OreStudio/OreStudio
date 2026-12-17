@@ -115,6 +115,58 @@ wire_traits<ores::telemetry::messaging::get_telemetry_logs_response>::read_msgpa
     return object::read_msgpack<ores::telemetry::messaging::get_telemetry_logs_response>(data);
 }
 
+std::string
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_request>::write_json(
+    const ores::telemetry::messaging::get_telemetry_logs_histogram_request& v) {
+    return object::write_json(v);
+}
+
+ores::telemetry::messaging::get_telemetry_logs_histogram_request
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::telemetry::messaging::get_telemetry_logs_histogram_request>(
+        text);
+}
+
+std::string
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_request>::write_msgpack(
+    const ores::telemetry::messaging::get_telemetry_logs_histogram_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::telemetry::messaging::get_telemetry_logs_histogram_request
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::telemetry::messaging::get_telemetry_logs_histogram_request>(
+        data);
+}
+
+std::string
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_response>::write_json(
+    const ores::telemetry::messaging::get_telemetry_logs_histogram_response& v) {
+    return object::write_json(v);
+}
+
+ores::telemetry::messaging::get_telemetry_logs_histogram_response
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::telemetry::messaging::get_telemetry_logs_histogram_response>(
+        text);
+}
+
+std::string
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_response>::write_msgpack(
+    const ores::telemetry::messaging::get_telemetry_logs_histogram_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::telemetry::messaging::get_telemetry_logs_histogram_response
+wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::telemetry::messaging::get_telemetry_logs_histogram_response>(
+        data);
+}
+
 std::string wire_traits<ores::telemetry::messaging::publish_log_entry_item>::write_json(
     const ores::telemetry::messaging::publish_log_entry_item& v) {
     return object::write_json(v);

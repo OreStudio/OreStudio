@@ -23,7 +23,6 @@
 #include "ores.iam.api/domain/tenant_json_io.hpp" // IWYU pragma: keep.
 #include "ores.iam.api/messaging/run_grant_operations_protocol.hpp"
 #include "ores.iam.api/messaging/tenant_protocol.hpp"
-#include "ores.iam.api/messaging/tenant_session_protocol.hpp"
 #include "ores.iam.client/client/run_grant_creator.hpp"
 #include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -35,6 +34,7 @@
 #include "ores.reporting.core/service/report_definition_service.hpp"
 #include "ores.reporting.core/service/report_run_grant_service.hpp"
 #include "ores.reporting.core/service/scheduling_plan.hpp"
+#include "ores.reporting.core/service/tenant_service_session.hpp"
 #include "ores.scheduler.api/messaging/job_definition_protocol.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
@@ -201,32 +201,6 @@ report_scheduling_service::report_scheduling_service(
     : ctx_(ctx)
     , svc_nats_(std::move(svc_nats))
     , person_nats_(std::move(person_nats)) {}
-
-std::expected<ores::nats::service::nats_client, std::string>
-report_scheduling_service::client_for(const ores::utility::uuid::tenant_id& tenant) {
-    // The service's own session is the system tenant, and the jobs it writes
-    // there are the platform's, so no entry is needed.
-    if (tenant == ores::utility::uuid::tenant_id::system())
-        return svc_nats_;
-
-    const auto& codec = ores::nats::default_wire_codec();
-    const auto reply = svc_nats_.authenticated_request(
-        ores::iam::messaging::enter_tenant_as_service_request::nats_subject,
-        codec.encode(ores::iam::messaging::enter_tenant_as_service_request{
-            .tenant_id = tenant.to_string(), .party_id = {}}));
-    const auto entered =
-        codec.decode<ores::iam::messaging::enter_tenant_as_service_response>(reply.data);
-    if (!entered)
-        return std::unexpected("Entering tenant " + tenant.to_string() +
-                               " answered with an unreadable message.");
-    if (!entered->success || entered->token.empty())
-        return std::unexpected("Entering tenant " + tenant.to_string() +
-                               " was refused: " + entered->message);
-
-    // The entry gives a session of the tenant that carries the service's own
-    // permissions, so the write lands there and is still the service's to make.
-    return svc_nats_.with_delegation(entered->token);
-}
 
 std::optional<ores::scheduler::messaging::job_definition_change>
 report_scheduling_service::build_job_change(const domain::report_definition& def,
@@ -405,7 +379,7 @@ report_scheduling_service::schedule_one(const domain::report_definition& def,
                 << " stays active after a failed schedule: " << revoked.error();
     };
 
-    const auto entered = client_for(def.tenant_id);
+    const auto entered = enter_tenant_as_service(svc_nats_, def.tenant_id);
     if (!entered) {
         withdraw_grant();
         return std::unexpected(entered.error());
@@ -455,7 +429,7 @@ report_scheduling_service::unschedule_one(const domain::report_definition& def,
         return false;
     }
 
-    const auto entered = client_for(def.tenant_id);
+    const auto entered = enter_tenant_as_service(svc_nats_, def.tenant_id);
     if (!entered)
         return std::unexpected(entered.error());
     auto tenant_nats = *entered;
@@ -621,7 +595,7 @@ boost::asio::awaitable<void> report_scheduling_service::reconcile() {
         // Step 3: the report jobs the tenant holds, by name. Reading is all or
         // nothing: a list this pass cannot read leaves the tenant's jobs alone
         // rather than acting on a list it cannot see.
-        const auto entered = client_for(tenant_id);
+        const auto entered = enter_tenant_as_service(svc_nats_, tenant_id);
         if (!entered) {
             ++total_failed;
             ORES_LOG_SEV(lg(), warn) << entered.error();

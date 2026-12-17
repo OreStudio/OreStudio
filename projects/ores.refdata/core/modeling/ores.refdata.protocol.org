@@ -174,12 +174,13 @@ materialisation service writes its rows through the repository.
 
 * Non-entity protocols
 
-Three protocols carry no entity, because no table backs them.
+Four protocols carry no entity, because no table backs them.
 
 | Protocol | Subject | Payload |
 |----------+---------+---------|
 | =asset_class= | =refdata.v1.asset-classes.list= | =asset_class_info=, a joined catalogue row |
 | =calendar_adjustment= | =refdata.v1.ops.get_calendar_adjustments= | =calendar_adjustment=, a transient DTO built from calendar and calendar_exception rows |
+| =business_day= | =refdata.v1.ops.get_business_days= | =business_day_calendar=, the business days of a calendar expression as one bit per day |
 | =calendar_materialisation= | =refdata.v1.ops.regenerate_calendar_dates= | A command with no payload type |
 
 * Useful Pages

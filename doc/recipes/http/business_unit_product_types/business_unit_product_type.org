@@ -1,0 +1,244 @@
+:PROPERTIES:
+:ID: FD40055F-BF8B-5E56-A180-15603C417F0A
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the business_unit_product_types endpoints over HTTP?
+#+description: Every endpoint the business_unit_product_types resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:business_unit_product_types:
+
+This file documents the business_unit_product_types resource over HTTP, one section per endpoint. Every section exports its own Hurl file into =projects/ores.http/scripts/library/=. Running a file sends that one request, so a failure names the endpoint it came from.
+
+* Endpoints
+
+** =GET /api/v1/reference-data/business_unit_product_types=
+:PROPERTIES:
+:ID: EBDB16E9-F247-5273-8866-0C3901A51FE9
+:END:
+
+List business unit product types. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/business_unit_product_types
+#+end_example
+
+#+name: business_unit_product_types-list
+#+begin_src hurl :tangle business_unit_product_types-list.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/business_unit_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: 943A2D85-0DFF-51FA-8954-A72CCA001D8B
+:END:
+
+Get one business unit product type. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: business_unit_product_types-get
+#+begin_src hurl :tangle business_unit_product_types-get.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/business_unit_product_types/get-many=
+:PROPERTIES:
+:ID: 15F881A3-6659-57C0-AFF2-DC79F16E92ED
+:END:
+
+Get many business unit product types. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.get_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/business_unit_product_types/get-many
+#+end_example
+
+#+name: business_unit_product_types-get-many
+#+begin_src hurl :tangle business_unit_product_types-get-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/business_unit_product_types/get-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/business_unit_product_types=
+:PROPERTIES:
+:ID: B0B73C0C-C7A5-5E6E-8024-601E28B52387
+:END:
+
+Create one business unit product type. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.put=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/business_unit_product_types
+#+end_example
+
+#+name: business_unit_product_types-add
+#+begin_src hurl :tangle business_unit_product_types-add.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/business_unit_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =PUT /api/v1/reference-data/business_unit_product_types=
+:PROPERTIES:
+:ID: AFE1F3D0-28AE-5605-97A4-02F8168947A9
+:END:
+
+Replace one business unit product type. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.put=.
+
+The request is:
+
+#+begin_example
+PUT /api/v1/reference-data/business_unit_product_types
+#+end_example
+
+#+name: business_unit_product_types-set
+#+begin_src hurl :tangle business_unit_product_types-set.hurl :exports none
+PUT {{base_url}}/api/v1/reference-data/business_unit_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/business_unit_product_types/put-many=
+:PROPERTIES:
+:ID: 0FC0AD68-CAC7-5168-A755-4E52FF2FF637
+:END:
+
+Write many business unit product types. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.put_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/business_unit_product_types/put-many
+#+end_example
+
+#+name: business_unit_product_types-put-many
+#+begin_src hurl :tangle business_unit_product_types-put-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/business_unit_product_types/put-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =DELETE /api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: CAF4FD21-13C1-5F29-8F0A-9AA704BA7EB8
+:END:
+
+Delete one business unit product type. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.delete=.
+
+The request is:
+
+#+begin_example
+DELETE /api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: business_unit_product_types-delete
+#+begin_src hurl :tangle business_unit_product_types-delete.hurl :exports none
+DELETE {{base_url}}/api/v1/reference-data/business_unit_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/business_unit_product_types/delete-many=
+:PROPERTIES:
+:ID: B4E98B6F-5AED-518A-B575-6C48DAEF6E00
+:END:
+
+Delete many business unit product types. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.delete_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/business_unit_product_types/delete-many
+#+end_example
+
+#+name: business_unit_product_types-delete-many
+#+begin_src hurl :tangle business_unit_product_types-delete-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/business_unit_product_types/delete-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/business_unit_product_types/by-business-unit-id/00000000-0000-0000-0000-000000000000=
+:PROPERTIES:
+:ID: 40CA8C93-7F95-5DF8-819D-DE4F10AFE0CF
+:END:
+
+List the business unit product types that reference one business unit id. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.list_by_business_unit_id=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/business_unit_product_types/by-business-unit-id/00000000-0000-0000-0000-000000000000
+#+end_example
+
+#+name: business_unit_product_types-by-business-unit-id
+#+begin_src hurl :tangle business_unit_product_types-by-business-unit-id.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/business_unit_product_types/by-business-unit-id/00000000-0000-0000-0000-000000000000
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/business_unit_product_types/by-product-type-code/__none__=
+:PROPERTIES:
+:ID: B79413A6-0382-5DA1-B672-FA8D6CD092A6
+:END:
+
+List the business unit product types that reference one product type code. It needs a session.
+
+It forwards to =refdata.v1.business_unit_product_types.list_by_product_type_code=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/business_unit_product_types/by-product-type-code/__none__
+#+end_example
+
+#+name: business_unit_product_types-by-product-type-code
+#+begin_src hurl :tangle business_unit_product_types-by-product-type-code.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/business_unit_product_types/by-product-type-code/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

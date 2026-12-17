@@ -20,6 +20,9 @@
 # Template: cmake_component_files_tests.mustache
 # To modify, update the template and regenerate.
 set(files
+    "assistant_answer_tests.cpp"
+    "assistant_llama_tests.cpp"
+    "assistant_turn_tests.cpp"
     "catalogue_rules_tests.cpp"
     "classification_routes_tests.cpp"
     "client_address_tests.cpp"
@@ -34,11 +37,16 @@ set(files
     "http_request_tests.cpp"
     "http_response_tests.cpp"
     "http_server_blocking_tests.cpp"
+    "http_server_concurrent_reads_tests.cpp"
     "http_server_options_tests.cpp"
     "http_streamed_body_tests.cpp"
     "main.cpp"
     "mcp_catalogue_tools_tests.cpp"
     "mcp_endpoint_tests.cpp"
+    "oauth_authorization_request_tests.cpp"
+    "oauth_client_document_tests.cpp"
+    "oauth_metadata_tests.cpp"
+    "oauth_token_request_tests.cpp"
     "oidc_base64url_pkce_tests.cpp"
     "oidc_id_token_tests.cpp"
     "oidc_jwks_tests.cpp"

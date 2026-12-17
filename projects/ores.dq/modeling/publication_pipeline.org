@@ -290,6 +290,7 @@ Every file the pipeline touches for one artefact type, in pipeline order.
 
 * See also
 
+- [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] — the target state of the function stage: generated publish functions that hand the rows to the entity's write function.
 - [[id:7287B58F-964C-4D42-8EC4-6C5DA53EEE2D][Reference data classification by publication level]] — owns the model this page follows.
 - [[id:78E47817-A984-4325-AA73-B8B87C56BC3B][Data classification by substitutability]] — when a table belongs in this pipeline at all.
 - [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — the one way to add an artefact, and the patterns it retired.

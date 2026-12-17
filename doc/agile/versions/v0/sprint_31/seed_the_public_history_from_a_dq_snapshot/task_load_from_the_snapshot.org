@@ -8,7 +8,7 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/load-the-snapshot-before-the-first-fetch
-#+pr: 5433
+#+pr: 5453
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -29,12 +29,12 @@ when the store holds the history.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Waiting on the account the adapter signs in with. |
-| Waiting on   | [[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give the official adapter an account of its own]] |
-| Next         | Call the install for the system tenant, wait on its instance, and report a refusal. |
-| Last touched | 2026-12-04                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -91,8 +91,75 @@ task and name that file in the Command column.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
+| The component and its tests, after the install call | build succeeded; 1 suite, 2.7 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | eeb42519b6 |
+| The formatter on the install call | passed, class =cpp= | =./compass.sh check --only format= | eeb42519b6 |
+| The live install into the rebuilt database, with the ECB terms accepted | 241 570 fixings, 345 series; oldest 1996-12-02, newest 2026-12-04 | =compass sql= over =ores_marketdata_market_fixings_tbl= and =ores_marketdata_market_series_tbl= | 02:52 on 2026-12-05 |
+| The gap the adapter fetched after a horizon of 2026-12-02 | two days, 2026-12-03 and 2026-12-04 | the newest fixing above, against =ores_dq_datasets_tbl.as_of_date= | 02:52 on 2026-12-05 |
 
 * Notes
+
+** The answer the adapter waits on is the horizon, not the instance, 2026-12-05
+
+The plan said the adapter waits on the workflow instance the install answers. It
+does not, and this is why. An instance's state is a =state_id= that names a row
+of =ores_workflow_fsm_states_tbl= (=workflow_instance.hpp:89-91=), so waiting on
+it means reading a second protocol to learn a word the adapter has no use for.
+The store already answers the question the fetch asks: the horizon of the cache
+dataset. So the adapter dispatches the install, reads the horizon, and starts
+its window there, and the next pass reads the horizon the install moved.
+
+That keeps one source of truth and one read. It also settles what a refusal
+means: the source stops before it fetches, because a fetch past a refused
+install would rebuild by download the history the install exists to spare. The
+request is =publish_datasets_request= with the =dataset_code= the source caches,
+=mode= =upsert=, and =published_by= the adapter's own name, and the store
+answers =success=, =message= and =instance_id=
+(=publish_datasets_protocol.hpp:43-97=).
+
+** What the store already does, verified on 2026-12-05
+
+Two of this task's acceptance bullets were feared to need new code and do not.
+
+- The publisher's series. =ores_marketdata_publish_from_dq_fn= looks the series
+  up by URI, and when it finds none it inserts the row itself, with the asset
+  class read off the URI's own authority and the subclass from the same pair
+  (=marketdata_publish_from_dq_create.sql:144-190=). So a cache installed into a
+  machine that holds no series creates them as it writes, which is the same
+  effect a first tick has. A URI whose authority is neither =fx= nor =ir= is
+  refused by name at =:145=, which is the "says which series is missing" half.
+- The party. The publish needs one, and =p_params.party_id= may be empty: an
+  install into the system tenant takes the system party
+  (=marketdata_publish_from_dq_create.sql:82-88=). The adapter installs as the
+  system tenant, which its account's own tenant is, so it passes no params and
+  the store resolves the party.
+
+The refusal reaches the adapter as the store's own words.
+=ores_dq_refuse_unaccepted_licences_fn= raises a message that names the licence,
+its code, the terms page and the accept code
+(=dq_licence_refusal_create.sql:60-64=), and the publish handler puts that text
+on =publish_datasets_response.message=, which is what the adapter logs before it
+stops the source.
+
+** What the live run found, 2026-12-05
+
+The run is the first proof of this arc, and it caught two defects that no
+reading would have.
+
+- The unit never received =ORES_VAULT_PASSWORD_SECRET=. The registry stated the
+  secret and the generator read it, but =fetch_service_definitions= copies each
+  field the renderer uses into its own row and did not copy that one, so the
+  renderer always saw an empty secret. The adapter therefore refused to start:
+  "The platform states no ORES_VAULT_PASSWORD_SECRET".
+- A refused install was retried every few seconds. The refusal returned early,
+  before the failed-read path that increments =failed_reads=, so the backoff the
+  feed uses for a failing publisher never applied. A licence that is not accepted
+  now paces its retries like any other failure.
+
+The run also confirmed the three readings: the account signed in, the store
+accepted the ECB install and answered an instance, the publish created the
+series as it wrote, and the refusal carried the licence, its code, the terms
+page and the accept code.
+
 
 ** The identity moved to a task of its own, on 2026-12-04
 
@@ -187,6 +254,95 @@ is created by the first tick that lands in it. The publisher's series must exist
 before the cache is installed, so the install either creates it or refuses with
 a message that names it.
 
+** The install contract, in one place, 2026-12-05
+
+The investigation into why the cache is not reused asked for one statement of
+this seam, because both halves were verified alone and the seam was nobody's.
+This is that statement. The adapter side cites it from
+=official_adapter::install_cache=, and the store side from
+=ores_marketdata_publish_market_data_observations_from_dq_fn=.
+
+- *Who calls it.* =official_adapter=, once per source, in =serve=, before the
+  source's first window. One install is enough because the store upserts, and a
+  source that holds no cache dataset calls nothing.
+- *With which identity.* The account =marketdata_official@system.ores=, whose key
+  pair the vault seals to that account. The DQ service takes the tenant from the
+  session's claims, so the install lands in the tenant the account belongs to and
+  in that tenant's system party. The adapter holds no tenant of its own.
+- *What it sends.* =dq.v1.ops.publish_datasets=, naming the dataset by code, with
+  mode =upsert= and =published_by = ores.marketdata.official=. The DQ service
+  answers with the instance it dispatched; the copy of the rows runs in the
+  workflow's per-dataset step, not in the answer.
+- *What a refusal does.* The answer names the licence, and the adapter writes a
+  line with it and with the terms page, counts a failed read, and waits on the
+  exponential backoff. It does *not* fall back to reading a full window: a fetch
+  past a refusal would rebuild by download the history the install exists to
+  spare. Terms can be accepted later, and the next attempt finds them accepted.
+- *What the adapter reads next.* =dq.v1.datasets.get= for the dataset, whose
+  =as_of_date= is the horizon. The window starts the day after it, so the publisher
+  is asked only for the days the cache does not hold. A horizon ahead of today is
+  refused rather than read as a window with no days in it.
+- *Who makes the horizon true.* The horizon is derived from the rows it describes,
+  not stated beside them: =marketdata_public_history_horizon_populate.sql= sets
+  =as_of_date= to the last fixing date the dataset holds and raises when the cache
+  holds no row. A horizon with nothing behind it therefore cannot be loaded, which
+  is the state that shortened a window in silence before this task.
+- *What the copy records.* Each market series the copy creates carries
+  =change_reason_code = system.external_data_import= and a commentary naming the
+  dataset, stamped with the account that performed it, so the store shows where
+  the row came from without reading a log.
+
+** What the copy needed before it could install, 2026-12-05
+
+The first run on a rebuilt database accepted all four installs and then stored
+nothing. The step that copies a dataset failed with "Series not found for the
+party" on every attempt, because the fixings publish demanded market series that
+the tenant did not hold: a fresh machine carries no FX series, and the cache is
+meant to arrive before the first fetch, so nothing had created them. The gap this
+task calls "the gap the cache does not close on its own" was the thing in the way.
+
+Three changes closed it.
+
+- The fixings publish creates the series the dataset names, as the observations
+  publish already did. It records on each one the dataset it came from and the
+  account that asked for the copy, so the store says where the values came from
+  without a reader opening a log.
+- The series it creates names the publisher, which is the licence the dataset
+  states, and not the store. The ingest loop resolves a series by its URI, its
+  provider and its party, so a series that named the store left the loop nothing
+  to find and it created a second one beside it, with the history in one series
+  and each new day in the other.
+- The copy writes its rows in one statement. A row at a time over 264 295 fixings
+  ran past the 120-second lease a workflow step runs under, so the step was
+  claimed again and the copy restarted, and no attempt ever committed; the run
+  repeated for as long as the service was up. Set based, the same copy finished
+  in 69 seconds.
+
+** The live run, verified on 2026-12-05
+
+A database rebuilt from nothing, provisioned, bootstrapped and accepted now
+installs all four caches from DQ and reads only the gap. Measured between 14:33
+and 14:47.
+
+- Each dataset holds 264 295 rows for the snapshot's own keys, from 1999-01-04 to
+  2026-12-04. The four together are 1 057 180 rows that no environment downloads.
+- The horizon each dataset states is 2026-12-04, the last date its own rows reach,
+  and the horizon check compares the two rather than trusting either.
+- The adapter log states, in this order, "The store accepted the install of the
+  cache dataset '...'", "The cache dataset '...' states 2026-12-04 as of, so '...'
+  reads only the days after it", and "Reading '...', key ..., from 2026-12-05 to
+  2026-12-05, for 44 id(s), after the cache horizon 2026-12-04".
+- The four workflow instances that copy the datasets completed with no error, and
+  each records created_by = ores_merry_newton_marketdata_official_user.
+- The copy's series carry change_reason_code = system.external_data_import and a
+  commentary naming the dataset. modified_by reads the marketdata service, because
+  the step's session carries no actor claim; the requesting account is on the
+  workflow instance, one join away.
+- Two datasets hold one point more than the snapshot, dated before the horizon: the
+  publishers answer with their latest set rather than the window asked for, so a
+  gap read can fill a point the snapshot omitted. That is the store holding more
+  than the snapshot, not less.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -202,6 +358,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5453][#5453]] | [marketdata] Install the public history from the snapshot, and read only the gap |
 | [[https://github.com/OreStudio/OreStudio/pull/5433][#5433]] | [agile] Close the install task, and plan the load |
 
 * Review
@@ -215,3 +372,45 @@ via its "Verifies task" field.
 | 5 | The new correction sits before an older bullet, so the section is not newest-last | the story | Declined | Both 2026-12-04 corrections are adjacent, and the section already carries an older bullet after a newer one; reordering would hide the sequence the corrections describe. |
 
 * Result
+
+The adapter asks the store to install a source's cache before it computes that
+source's window. It sends =publish_datasets_request= with the dataset code the
+source caches, =mode= =upsert= and its own name, once per source, because the
+store upserts and a second install would buy nothing. It then reads the horizon
+from the store, so the window starts after what the cache holds, and the next
+pass reads the horizon the install moved.
+
+A refused install stops the source where it stands. The adapter logs the store's
+own message, which names the licence, its code, the terms page and the accept
+code, and it does not fetch: a fetch past a refused install would rebuild by
+download the history the install exists to spare.
+
+The answer the adapter waits on is the horizon, not the workflow instance the
+install reports. An instance's state is a =state_id= into the FSM table, so
+waiting on it means reading a second protocol for a word the adapter has no use
+for, and the store already answers the question the fetch asks. The task's plan
+asked for the instance; this is the deliberate departure, and the Notes give the
+reason.
+
+Three things the task feared do not need code, and the Notes cite each: the
+publish creates a missing series as it writes and refuses an unclassifiable URI
+by name, the system party resolves itself for an install into the system tenant,
+and the licence refusal already carries the terms page.
+
+What the live run proved, on 2026-12-05 against the rebuilt database: the
+adapter signed in as =ores_merry_newton_marketdata_official_user=, the store
+accepted the ECB install and answered instance
+=714e8d8f-3475-4d9b-857e-e6d90d5b7b16=, the store then held 241 570 fixings
+across 345 series running from 1996-12-02, and the fetch that followed a horizon
+of 2026-12-02 added only 2026-12-03 and 2026-12-04. The three licences nobody
+has accepted were refused by name, with their terms pages and accept codes, and
+their sources did not fetch.
+
+The run also found two defects, now fixed: the unit never received
+=ORES_VAULT_PASSWORD_SECRET=, because the generator copies the registry fields
+it renders into its own row and did not copy that one, and a refused install was
+retried every few seconds instead of on the feed's backoff. The ECB terms were
+accepted in this development database to let the install through, recorded as
+=merry_newton operator=; every other publisher is still refused.
+
+

@@ -42,7 +42,7 @@ package "The run's market" {
 package "Processes and engines" {
     [i_stochastic_process] as process
     [i_yield_curve_process] as ycurve
-    [fx_vol_surface_generator] as engine
+    [latent_surface_generator] as engine
 }
 
 cloud "NATS" {

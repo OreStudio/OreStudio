@@ -147,6 +147,7 @@ domain::market_series market_series_to_domain(const messaging::market_series_wri
     v.oresmd_uri = write.oresmd_uri;
     v.provider_code = write.provider_code;
     v.series_subclass = write.series_subclass;
+    v.probability_measure = write.probability_measure;
     v.derivation_kind = write.derivation_kind;
     v.derivation_config_id = write.derivation_config_id;
     v.derivation_config_version = write.derivation_config_version;
@@ -176,6 +177,13 @@ market_series_service::list_market_series(const messaging::list_market_series_re
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "provider_code_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->probability_measure_one_of &&
+        request.filter->probability_measure_one_of->size() > max_batch_size) {
+        response.result = refuse(
+            outcome_code::filter_too_large,
+            {.field = "probability_measure_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     // A stated instant is checked here, so a malformed one is the caller's

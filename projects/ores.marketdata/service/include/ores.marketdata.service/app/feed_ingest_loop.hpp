@@ -223,6 +223,12 @@ public:
      */
     [[nodiscard]] std::shared_ptr<adapter_tick_translator> translator() const;
 
+    /// The fixing ingest, observed for its counts: how many fixings were stored and how many
+    /// wait.
+    [[nodiscard]] const fixing_ingest& fixings() const {
+        return *fixings_;
+    }
+
     /**
      * @brief Checks and maps the tick of an adapter, and queues it for the store.
      *
@@ -402,6 +408,10 @@ private:
     /// Consumers by source, rebuilt by refresh(). A batch reads one snapshot.
     std::shared_ptr<const consumers_snapshot> consumers_by_source_ =
         std::make_shared<consumers_snapshot>();
+
+    /// The sources whose fixings a party routes and the system party does not, each warned of
+    /// once: their fixings are not stored.
+    std::set<std::string> ownerless_fixing_sources_;
 
     /// One series of a tenant and a party.
     struct series_entry {

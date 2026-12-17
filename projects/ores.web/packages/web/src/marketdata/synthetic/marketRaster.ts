@@ -1,3 +1,4 @@
+import { wireMillis } from '@ores/wire-protocol/browser';
 /** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
  *
  * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
@@ -46,7 +47,7 @@ export function arrivalPositions(
     }
     const positions: number[] = [];
     for (const tick of ticks) {
-        const at = Date.parse(tick);
+        const at = wireMillis(tick);
         if (!Number.isFinite(at)) {
             continue;
         }
@@ -173,7 +174,7 @@ export function rateCurves(
         // One event per instant: a curve tick publishes a tick for every pillar,
         // and the rate a feed asks for is a rate of events, not of pillars.
         for (const tick of new Set(feed.ticks)) {
-            const at = Date.parse(tick);
+            const at = wireMillis(tick);
             if (!Number.isFinite(at) || at < start || at > now) {
                 continue;
             }
@@ -231,7 +232,7 @@ export function heatSeries(
         return [];
     }
     return samples
-        .map((sample) => ({ at: Date.parse(sample.at), heat: sample.heat }))
+        .map((sample) => ({ at: wireMillis(sample.at), heat: sample.heat }))
         .filter(
             (sample) => Number.isFinite(sample.at) && now - sample.at <= span && sample.at <= now,
         )
@@ -264,7 +265,7 @@ export function markGroups(
     }
     const byInstant = new Map<string, number>();
     for (const tick of ticks) {
-        const at = Date.parse(tick);
+        const at = wireMillis(tick);
         if (!Number.isFinite(at)) {
             continue;
         }
@@ -275,6 +276,6 @@ export function markGroups(
         byInstant.set(tick, (byInstant.get(tick) ?? 0) + 1);
     }
     return [...byInstant.entries()]
-        .map(([tick, count]) => ({ position: 1 - (now - Date.parse(tick)) / span, count }))
+        .map(([tick, count]) => ({ position: 1 - (now - wireMillis(tick)) / span, count }))
         .sort((left, right) => left.position - right.position);
 }

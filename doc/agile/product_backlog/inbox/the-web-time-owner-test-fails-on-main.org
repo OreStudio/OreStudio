@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FEA6DCE1-6DE3-43EB-AC3A-D7FC7A42CFCA
+:END:
+#+title: The web time owner test fails on main
+#+description: On main at bd529b1331 the test 'has no module outside time.ts with a reader of an instant that is not wireMillis' in projects/ores.web/packages/wire-protocol/src/time-owner.test.ts fails. It names four readers that call Date.parse: web/src/assistant/conversation.ts line 336, and web/src/marketdata/synthetic/market/LatentObjectPage.tsx lines 71, 74 and 78. The latent object page came in with commits dd88fb8fda, fb72cffced and 71e638e331 of 2026-12-08. Found by the web check of compass check on a branch that changes none of these files. The fix is to read these instants through wireMillis, or to move the readers into time.ts.
+#+type: capture
+#+level: cross
+#+filetags: :web:trunk-break:time:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

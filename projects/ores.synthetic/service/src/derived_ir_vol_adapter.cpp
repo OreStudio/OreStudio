@@ -107,6 +107,7 @@ derived_ir_vol_adapter::~derived_ir_vol_adapter() {
 }
 
 std::expected<std::string, std::string> derived_ir_vol_adapter::system_party() {
+    const std::lock_guard lock(party_mu_);
     if (!system_party_) {
         ores::refdata::repository::party_repository parties;
         const auto system = parties.read_system_party(db_ctx_, db_ctx_.tenant_id().to_string());
@@ -134,28 +135,13 @@ bool derived_ir_vol_adapter::load_universe() {
             if (v.id_scheme == feed::derived_ir_id_scheme && v.field == feed::derived_ir_field)
                 ids.push_back(v.external_id);
 
-        const auto listed = client.list_series();
-        if (!listed) {
-            ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
-                                     << "': " << listed.error();
+        if (!load_term_series(client))
             return false;
-        }
-        // A currency's terms are the fixing series of its terms' own rates, from one source.
-        std::vector<std::pair<std::string, std::string>> stored;
-        stored.reserve(listed->size());
-        for (const auto& s : *listed)
-            stored.emplace_back(s.oresmd_uri, s.provider_code);
-        const auto selection = feed::derived_ir_term_sources(stored);
-        for (const auto& [ccy, curve] : selection.waiting)
-            ORES_LOG_SEV(lg(), info)
-                << "The derived interest rate source waits for the " << curve << " fixings of "
-                << ccy << ", which the store does not hold yet";
-        series_ = selection.sources;
 
         feed_.set_universe(ids);
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
                                  << "' serves " << ids.size() << " quote(s), reading "
-                                 << series_.size() << " term fixing series";
+                                 << terms_.series.size() << " term fixing series";
         return feed_.has_universe();
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Cannot read the universe of '" << source_name_
@@ -164,8 +150,34 @@ bool derived_ir_vol_adapter::load_universe() {
     }
 }
 
+bool derived_ir_vol_adapter::load_term_series(
+    ores::marketdata::client::market_data_client& client) {
+    const auto listed = client.list_series();
+    if (!listed) {
+        ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
+                                 << "': " << listed.error();
+        return false;
+    }
+    // A currency's terms are the fixing series of its terms' own rates, from one source.
+    std::vector<std::pair<std::string, std::string>> stored;
+    stored.reserve(listed->size());
+    for (const auto& s : *listed)
+        stored.emplace_back(s.oresmd_uri, s.provider_code);
+    const auto selection = feed::derived_ir_term_sources(stored);
+    for (const auto& [ccy, curve] : selection.waiting)
+        ORES_LOG_SEV(lg(), info) << "The derived interest rate source waits for the " << curve
+                                 << " fixings of " << ccy << ", which the store does not hold yet";
+    terms_.series = selection.sources;
+    terms_.missing = false;
+    {
+        const std::lock_guard lock(terms_.shared_mu);
+        terms_.shared = {.terms = selection.sources, .waiting = selection.waiting};
+    }
+    return true;
+}
+
 std::expected<std::vector<qm::dated_level>, std::string>
-derived_ir_vol_adapter::read_fixings(const term_series& series) {
+derived_ir_vol_adapter::read_fixings(const term_series& series, bool counted) {
     const auto party = system_party();
     if (!party)
         return std::unexpected(party.error());
@@ -201,9 +213,11 @@ derived_ir_vol_adapter::read_fixings(const term_series& series) {
     levels.reserve(days.size());
     for (const auto& [day, level] : days)
         levels.push_back({.date = day, .level = level});
-    read_.series += 1;
-    read_.points += levels.size();
-    read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
+    if (counted) {
+        read_.series += 1;
+        read_.points += levels.size();
+        read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
+    }
     return levels;
 }
 
@@ -211,7 +225,7 @@ std::expected<std::vector<feed::derived_ir_history>, std::string>
 derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     std::vector<feed::derived_ir_history> histories;
     std::vector<std::string> items;
-    for (const auto& series : series_) {
+    for (const auto& series : terms_.series) {
         if (series.ccy != ccy)
             continue;
         // A surface with a hole where a term failed to read would be stated as whole, so a term
@@ -225,8 +239,10 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
         items.push_back(series.uri + " (" + series.provider_code + ")");
         histories.push_back({.term = series.term, .levels = std::move(*levels)});
     }
-    if (histories.empty())
+    if (histories.empty()) {
+        terms_.missing = true;
         return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
+    }
     std::string read;
     for (const auto& item : items)
         read += (read.empty() ? "" : ", ") + item;
@@ -235,22 +251,47 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     return histories;
 }
 
+std::expected<std::vector<feed::derived_ir_history>, std::string>
+derived_ir_vol_adapter::explained_terms_of(const std::string& ccy) {
+    std::vector<feed::derived_ir_history> histories;
+    for (const auto& series : inputs().terms) {
+        if (series.ccy != ccy)
+            continue;
+        auto levels = read_fixings(series, false);
+        if (!levels)
+            return std::unexpected(std::format("the fixings of {} from {} cannot be read: {}",
+                                               series.uri,
+                                               series.provider_code,
+                                               levels.error()));
+        histories.push_back({.term = series.term, .levels = std::move(*levels)});
+    }
+    if (histories.empty())
+        return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
+    return histories;
+}
+
+std::expected<feed::derived_ir_explanation, std::string>
+derived_ir_vol_adapter::explain(const std::string& ccy,
+                                std::optional<std::chrono::year_month_day> as_of) {
+    if (!ready_.load(std::memory_order_acquire))
+        return std::unexpected("the source has not read its universe yet");
+    const feed::derived_ir_readers readers{
+        .terms = [this](const std::string& c) { return explained_terms_of(c); },
+        .model =
+            [this](const std::string& c) {
+                return model_of(c);
+            }};
+    return feed_.explain(ccy, as_of, &readers);
+}
+
 std::expected<qm::short_rate_projection, std::string>
 derived_ir_vol_adapter::model_of(const std::string& ccy) {
     namespace repo = ores::synthetic::repository;
-    // The curve that discounts the currency runs the process its rates move by: the one that
-    // starts with the service, or any that can, the first by id where two tie.
-    std::vector<ores::synthetic::domain::ir_curve_generation_config> curves;
-    for (auto& cfg : repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_))
-        if (cfg.currency_code == ccy && cfg.enabled && cfg.rate_source == "process" &&
-            feed::ir_curve_discounts_its_currency(cfg))
-            curves.push_back(std::move(cfg));
-    if (curves.empty())
+    const auto curves = repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_);
+    const auto* found = feed::process_curve_of(curves, ccy);
+    if (found == nullptr)
         return std::unexpected(std::format("no curve that runs a process discounts {}", ccy));
-    std::ranges::sort(curves, [](const auto& a, const auto& b) {
-        return a.auto_start != b.auto_start ? a.auto_start : a.id < b.id;
-    });
-    const auto& curve = curves.front();
+    const auto& curve = *found;
     std::map<boost::uuids::uuid, std::string> names;
     for (const auto& d : repo::yield_curve_process_parameter_definition_repository{}.read_latest(
              ores::database::service::tenant_context::with_system_tenant(db_ctx_)))
@@ -299,6 +340,7 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
                  .oresmd_uri = uri,
                  .provider_code = provider_code_,
                  .series_subclass = "volatility",
+                 .probability_measure = std::string(feed::ir_vol_derivation().probability_measure),
                  .derivation_kind = std::string(feed::ir_vol_derivation().code),
                  .derivation_config_id = feed::derived_ir_method_id(),
                  .derivation_config_version = feed::ir_vol_derivation().version},
@@ -372,8 +414,6 @@ void derived_ir_vol_adapter::persist_history() {
     const auto started = clock::now();
     const auto written = feed_.persist();
     const auto took = std::chrono::duration<double>(clock::now() - started).count();
-    for (const auto& failure : feed_.failures())
-        ORES_LOG_SEV(lg(), debug) << "The derived interest rate source left out " << failure;
 
     // One line states every run, whatever it did: what it kept, how many days it found already
     // held, what it left out, and what the read cost. A source that keeps nothing has two ordinary
@@ -383,9 +423,17 @@ void derived_ir_vol_adapter::persist_history() {
         written > 0 ? std::format("kept {} quote(s)", written) : std::string("kept nothing");
     outcome +=
         std::format(" in {:.1f}s, over {} day(s) already held", took, feed_.days_already_held());
-    if (!feed_.failures().empty())
-        outcome += std::format(
-            ", leaving out {} (the first: {})", feed_.failures().size(), feed_.failures().front());
+    // Every reason, not the first: a reader deciding whether the silence is explained has to see
+    // all of them, because one absent input beside one fault is a fault. The line states the
+    // count and then one reason per failure, so the two can be compared.
+    if (!feed_.failures().empty()) {
+        outcome += std::format(", leaving out {}: ", feed_.failures().size());
+        for (std::size_t i = 0; i < feed_.failures().size(); ++i) {
+            if (i)
+                outcome += " | ";
+            outcome += feed_.failures()[i];
+        }
+    }
     outcome += std::format(
         "; read {} series, {} point(s) in {:.1f}s", read_.series, read_.points, read_.seconds);
     ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
@@ -499,12 +547,19 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
     // provisioning waits for those series.
     if (now >= next_refresh_) {
         try {
+            // A fresh store lists a currency's term series only once its ingest has run, which
+            // can be after the universe was read, so a refresh that found none lists them again.
+            if (terms_.missing) {
+                ores::marketdata::client::market_data_client client(svc_nats_);
+                load_term_series(client);
+            }
             const auto sent = feed_.refresh(today, [&](const mm::adapter_tick& tick) {
                 nats_.publish(subjects::adapter_ingress_subject(source_name_, tick.external_id),
                               ores::nats::default_wire_codec().encode(tick));
             });
             for (const auto& failure : feed_.failures())
                 ORES_LOG_SEV(lg(), warn) << "The derived source left out " << failure;
+            state_refresh({}, feed_.failures());
             if (sent > 0)
                 ORES_LOG_SEV(lg(), info)
                     << "Sent " << sent << " derived quote(s) of '" << source_name_ << "'";
@@ -512,6 +567,7 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
             next_refresh_ = now + timing_.refresh_interval;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << source_name_ << "': " << e.what();
+            state_refresh(e.what(), {});
             next_refresh_ = now + timing_.retry_interval;
             return;
         }

@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -36,9 +37,9 @@ refdata::domain::zero_convention conventions_mapper::map_zero(const record_reade
     r.day_count_fraction = day_counter_of(v, "DayCounter");
     assign(r.compounding, opt_compounding(v, "Compounding"));
     assign(r.compounding_frequency, opt_frequency(v, "CompoundingFrequency"));
-    assign(r.tenor_calendar, opt_text(v, "TenorCalendar"));
+    assign(r.tenor_calendar, opt_calendar(v, "TenorCalendar"));
     assign(r.spot_lag, opt_integer(v, "SpotLag"));
-    assign(r.spot_calendar, opt_text(v, "SpotCalendar"));
+    assign(r.spot_calendar, opt_calendar(v, "SpotCalendar"));
     assign(r.roll_convention, opt_bdc(v, "RollConvention"));
     assign(r.end_of_month, opt_flag(v, "EOM"));
     set_audit(r);
@@ -51,9 +52,11 @@ void conventions_mapper::reverse_zero(const refdata::domain::zero_convention& v,
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     put_enum(w, "Compounding", v.compounding, "compounding");
     put_enum(w, "CompoundingFrequency", v.compounding_frequency, "frequency type");
-    w.set_optional_text("TenorCalendar", v.tenor_calendar);
+    w.set_optional_text("TenorCalendar",
+                        ore_calendar(w.calendars(), v.tenor_calendar, "TenorCalendar"));
     w.set_optional_integer("SpotLag", as_integer(v.spot_lag));
-    w.set_optional_text("SpotCalendar", v.spot_calendar);
+    w.set_optional_text("SpotCalendar",
+                        ore_calendar(w.calendars(), v.spot_calendar, "SpotCalendar"));
     put_bdc(w, "RollConvention", v.roll_convention);
     w.set_optional_flag("EOM", v.end_of_month);
 }

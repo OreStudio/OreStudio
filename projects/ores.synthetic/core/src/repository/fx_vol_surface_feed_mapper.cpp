@@ -63,7 +63,6 @@ domain::fx_vol_surface_feed fx_vol_surface_feed_mapper::map(const fx_vol_surface
     r.skew_volatility = v.skew_volatility;
     r.curvature_reversion = v.curvature_reversion;
     r.curvature_volatility = v.curvature_volatility;
-    r.spot_variance_correlation = v.spot_variance_correlation;
     r.spot_skew_correlation = v.spot_skew_correlation;
     r.segment_correlation = v.segment_correlation;
     r.start_skew = v.start_skew;
@@ -107,7 +106,6 @@ fx_vol_surface_feed_entity fx_vol_surface_feed_mapper::map(const domain::fx_vol_
     r.skew_volatility = v.skew_volatility;
     r.curvature_reversion = v.curvature_reversion;
     r.curvature_volatility = v.curvature_volatility;
-    r.spot_variance_correlation = v.spot_variance_correlation;
     r.spot_skew_correlation = v.spot_skew_correlation;
     r.segment_correlation = v.segment_correlation;
     r.start_skew = v.start_skew;

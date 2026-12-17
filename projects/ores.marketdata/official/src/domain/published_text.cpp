@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/published_text.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -223,10 +224,6 @@ std::expected<std::string, std::string> decimal_of_percent(std::string_view text
     if (integral == "0" && decimals.empty())
         sign.clear();
     return sign + integral + (decimals.empty() ? "" : "." + decimals);
-}
-
-std::string iso(std::chrono::year_month_day date) {
-    return std::format("{:%F}", std::chrono::sys_days{date});
 }
 
 std::expected<std::string, std::string> read_body(http::client::net::transport& transport,

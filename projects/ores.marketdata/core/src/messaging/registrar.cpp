@@ -23,6 +23,7 @@
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/publish_operation_protocol.hpp"
 #include "ores.marketdata.core/messaging/adapter_registrar.hpp"
+#include "ores.marketdata.core/messaging/build_message_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_input_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_input_registrar.hpp"
@@ -49,6 +50,8 @@
 #include "ores.marketdata.core/messaging/fx_vol_surface_publish_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/fx_vol_surface_publish_registrar.hpp"
 #include "ores.marketdata.core/messaging/import_handler.hpp"
+#include "ores.marketdata.core/messaging/ir_curve_candidate_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/ir_curve_candidate_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_calibration_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_calibration_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_publish_history_provider_registrar.hpp"
@@ -75,6 +78,10 @@
 #include "ores.marketdata.core/messaging/ore_export_handler.hpp"
 #include "ores.marketdata.core/messaging/oresmd_schema_handler.hpp"
 #include "ores.marketdata.core/messaging/oresmd_uri_handler.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_withdrawal_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_withdrawal_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_terms_handler.hpp"
@@ -103,6 +110,8 @@
 #include "ores.marketdata.core/messaging/subscription_interval_registrar.hpp"
 #include "ores.marketdata.core/messaging/subscription_registrar.hpp"
 #include "ores.marketdata.core/messaging/supplier_registrar.hpp"
+#include "ores.marketdata.core/messaging/surface_resolution_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/surface_resolution_registrar.hpp"
 #include "ores.marketdata.core/messaging/watchable_feeds_handler.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.service/messaging/step_command_stream.hpp"
@@ -170,11 +179,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_series_identity_shape_entry_handlers(nats, ctx, verifier));
     fold(register_market_series_asset_class_handlers(nats, ctx, verifier));
     fold(register_publication_handlers(nats, ctx, verifier));
+    fold(register_build_message_handlers(nats, ctx, verifier));
     fold(register_curve_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_point_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_spot_handlers(nats, ctx, verifier));
+    fold(register_party_fixing_handlers(nats, ctx, verifier));
+    fold(register_party_fixing_withdrawal_handlers(nats, ctx, verifier));
+    fold(register_surface_resolution_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_calibration_handlers(nats, ctx, verifier));
+    fold(register_ir_curve_candidate_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_publish_handlers(nats, ctx, verifier));
     fold(register_ir_vol_surface_calibration_handlers(nats, ctx, verifier));
     fold(register_ir_vol_surface_publish_handlers(nats, ctx, verifier));
@@ -422,8 +436,6 @@ registrar::register_handlers(ores::nats::service::client& nats,
         ores::service::messaging::step_routes routes;
         routes.on(publish_market_data_observations_from_dq_request::nats_subject,
                   [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
-        routes.on(publish_market_fixings_from_dq_request::nats_subject,
-                  [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
         routes.on(publish_adapters_from_dq_request::nats_subject,
                   [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
         routes.on(publish_suppliers_from_dq_request::nats_subject,
@@ -448,7 +460,11 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_fx_forward_publish_history_provider(hist_registry);
         register_fx_forward_publish_point_history_provider(hist_registry);
         register_fx_forward_publish_spot_history_provider(hist_registry);
+        register_party_fixing_history_provider(hist_registry);
+        register_party_fixing_withdrawal_history_provider(hist_registry);
+        register_surface_resolution_history_provider(hist_registry);
         register_fx_vol_surface_calibration_history_provider(hist_registry);
+        register_ir_curve_candidate_history_provider(hist_registry);
         register_fx_vol_surface_publish_history_provider(hist_registry);
         register_ir_vol_surface_calibration_history_provider(hist_registry);
         register_ir_vol_surface_publish_history_provider(hist_registry);

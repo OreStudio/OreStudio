@@ -133,5 +133,6 @@ Open points for the review:
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, whose write functions restate the policy and need no exception here.
 - [[id:0EAAEDFD-7954-4649-A463-9EE377B023F7][Data read across tenants]]: the rule that an exception needs a reason, a review and a sign-off.
 - [[id:7D4D8598-555D-4E86-8006-3BC79E926382][Queueing and claiming in the compute grid]]: the work ledger and the claim.

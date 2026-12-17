@@ -1,0 +1,6 @@
+# =delete-many=
+#
+# GENERATED from doc/recipes/shell/probability_measure_codes/probability_measure_code.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+probability_measure_codes delete-many __none__ system.new_record generated_script

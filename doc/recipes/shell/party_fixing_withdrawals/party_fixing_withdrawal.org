@@ -1,0 +1,140 @@
+:PROPERTIES:
+:ID: 8D8E5756-0B42-53D5-8E16-B6C83713DA87
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the party_fixing_withdrawals commands from the shell?
+#+description: Every command the party_fixing_withdrawals submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:party_fixing_withdrawals:
+
+This file documents the party_fixing_withdrawals resource at the shell, one section per command. Every command is a subcommand of =party_fixing_withdrawals=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 8CF90530-0918-5C25-AC6A-516826F05C84
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals.list=.
+
+#+name: party_fixing_withdrawals-list
+#+begin_src ores-shell :tangle party_fixing_withdrawals-list.ores :exports none
+party_fixing_withdrawals list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: FABF20A7-41F1-54BD-A42A-AAA815C61E07
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals get <id>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals.get=.
+
+#+name: party_fixing_withdrawals-get
+#+begin_src ores-shell :tangle party_fixing_withdrawals-get.ores :exports none
+party_fixing_withdrawals get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: A7ED0853-23B7-5BEA-B853-512CAAACE55C
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals get-many <id>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals.get_many=.
+
+#+name: party_fixing_withdrawals-get-many
+#+begin_src ores-shell :tangle party_fixing_withdrawals-get-many.ores :exports none
+party_fixing_withdrawals get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =by-request-id=
+:PROPERTIES:
+:ID: 083904E4-6661-5E19-BB90-239EB399B3D5
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals by-request-id <request_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals.list_by_request_id=.
+
+#+name: party_fixing_withdrawals-by-request-id
+#+begin_src ores-shell :tangle party_fixing_withdrawals-by-request-id.ores :exports none
+party_fixing_withdrawals by-request-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: A30F966D-3E04-5A4C-8FEE-4CD1A4913078
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals_versions.list=.
+
+#+name: party_fixing_withdrawals-versions
+#+begin_src ores-shell :tangle party_fixing_withdrawals-versions.ores :exports none
+party_fixing_withdrawals versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: F9FBD940-F96C-5AA2-B361-D5480CDF152D
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixing_withdrawals version <id> --version <n>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixing_withdrawals_versions.get=.
+
+#+name: party_fixing_withdrawals-version
+#+begin_src ores-shell :tangle party_fixing_withdrawals-version.ores :exports none
+party_fixing_withdrawals version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

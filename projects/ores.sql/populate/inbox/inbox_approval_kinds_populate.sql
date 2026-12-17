@@ -85,11 +85,31 @@
  * names none, which keeps the rule it had: the raise is the owning component's
  * to gate.
  *
+ * A party fixing is stated by Operations and authorised by Operations, and the
+ * request's own rule keeps the two apart: the person who decides is not the
+ * person who asked. It names a raise permission, so the maker's half is the
+ * kind's and not the screen's. It asks for a comment on an approval, because
+ * the person who authorises a value the platform did not observe says why they
+ * accept it. It does not expire: a day that waits for its fixing is a trade
+ * that does not settle, and a timeout must not hide it. It names no apply
+ * workflow and nothing applies it: the fixing is in force while its request is
+ * approved, so reversing the approval takes it out of force in the same act.
+ * No policy closes it without a person, in any tenant.
+ *
  * A sign-up names no raise permission either: the registration raises it as it
  * writes the waiting account, so the door that admitted the person is the gate.
  * It names no apply workflow, because the apply is a person's act on the person's
  * page — the parties and the roles are chosen there, and a workflow could not
  * choose them. The decision permission is the one that act already requires.
+ *
+ * An engine comparison sign-off is decided by Market Risk, which owns the
+ * numbers a new engine moves. Only the person who started the comparison may
+ * raise it, which the reporting service checks, so the request's own rule keeps
+ * that person from signing it off. It allows a hold and asks for a comment on
+ * an approval, because the signer states why the unexpected differences are
+ * acceptable. It does not expire: an engine nobody signs off stays unadopted,
+ * and the ask must stay visible. It names no apply workflow: the approval is the
+ * record, and the engine is adopted by moving a default or a pin.
  */
 
 \echo '--- Approval Kinds ---'
@@ -122,6 +142,11 @@ insert into ores_inbox_approval_kinds_tbl (
      'A person proposes changes to books', 'inbox::approvals:decide_operations',
      null,
      false, false, 14, 'book_apply_workflow', 24, 1, 'none', 20,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'refdata.portfolio_change', 0, 'Portfolio change',
+     'A person proposes changes to portfolios', 'inbox::approvals:decide_operations',
+     null,
+     false, false, 14, 'portfolio_apply_workflow', 24, 1, 'none', 25,
      current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
     (ores_utility_system_tenant_id_fn(), 'refdata.counterparty_change', 0, 'Counterparty change',
      'A person proposes changes to counterparties, their identifiers and the parties that may trade with them',
@@ -171,6 +196,18 @@ insert into ores_inbox_approval_kinds_tbl (
      'marketdata::fx_vol_surface:publish',
      true, false, null, null, null, 1, 'none', 56,
      current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.party_fixing', 0, 'Party fixing',
+     'Operations states the fixing a day requires, with its reason and explanation, for a second person to authorise',
+     'inbox::approvals:decide_operations',
+     'marketdata::party_fixings:state',
+     false, true, null, null, null, 1, 'none', 57,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.party_fixing_withdrawal', 0, 'Party fixing withdrawal',
+     'Operations asks for an authorised party fixing to be taken out of force, with the reason kept against the act',
+     'inbox::approvals:decide_operations',
+     'marketdata::party_fixings:state',
+     false, true, null, null, null, 1, 'none', 58,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
     (ores_utility_system_tenant_id_fn(), 'trading.operational_authorisation', 0, 'Operational authorisation',
      'Operations is asked to release a live trade',
      'inbox::approvals:decide_operations',
@@ -194,6 +231,12 @@ insert into ores_inbox_approval_kinds_tbl (
      'inbox::approvals:decide_market_risk',
      null,
      true, false, 14, 'engine_settings_apply_workflow', 24, 1, 'none', 60,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'reporting.engine_comparison_signoff', 0, 'Engine comparison sign-off',
+     'A person asks for the comparison of two engines on one data body to be signed off',
+     'inbox::approvals:decide_market_risk',
+     null,
+     true, true, null, null, null, 1, 'none', 63,
      current_user, current_user, 'system.initial_load', 'Initial population of approval kinds')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :cmake:build:architecture:knowledge:
 #+created: 2026-05-18
-#+updated: 2026-07-12
+#+updated: 2026-12-16
 
 ORE Studio uses CMake with CMakePresets to drive its build across
 Linux, macOS, and Windows. Presets fix the compiler, build type, and
@@ -122,6 +122,73 @@ export CTEST_PARALLEL_LEVEL=$(nproc)
 #+end_src
 
 CI workflows set these automatically via =$(nproc)=.
+
+** Development package
+
+A downstream project, such as Hedgr, builds against ORE Studio through an
+installed CMake package. The module [[proj:cmake/ores_package.cmake][=cmake/ores_package.cmake=]] runs after
+every component is added. It exports each shared =ores.*.lib= library, and
+each ORE Studio target that a library's interface links name, as an =ores::=
+target named for its component: =ores.iam.client.lib= becomes
+=ores::iam.client=. A new library joins the export with no edit of its own.
+
+The export runs on Linux and macOS. Windows builds some libraries static and
+ships its DLLs another way, so the root =CMakeLists.txt= leaves the module
+out there until the export is proven on that platform.
+
+The =devel= install component holds the package:
+
+| Path                   | Contents                                                |
+|------------------------+---------------------------------------------------------|
+| =lib/=                 | every exported library                                  |
+| =include/=             | the public headers of every exported library            |
+| =lib/cmake/OreStudio/= | =OreStudioTargets.cmake=, =OreStudioConfig.cmake= and its version file |
+
+=OreStudioConfig.cmake= calls =find_dependency= for each third-party package
+the exported targets link. The module generates that list from the links. A
+link to a package the module's =ores_package_dependencies= table does not name
+fails configure. A table entry that no link uses also fails configure. The
+config file therefore cannot drift from the libraries in either direction.
+Header-only packages that a library includes without a link, immer and
+Catch2 today, reach a consumer through its own vcpkg include directory, as
+they reach ORE Studio's own targets.
+
+The install RPATH is relative (=$ORIGIN= on Linux, =@loader_path= on macOS),
+so an installed tree works wherever it is unpacked.
+
+Two targets use the package:
+
+- =package_devel= installs the =devel= component into a staging directory and
+  writes =packages/OreStudio-devel-<version>-<system>-<processor>.tar.gz=.
+- =check_package_devel= installs the =devel= component into an empty prefix,
+  then configures, builds and runs [[proj:cmake/package_consumer][=cmake/package_consumer=]] against it. The
+  consumer sees ORE Studio only through that prefix.
+
+Until CI publishes the package, the Linux Clang release presets publish it
+locally. They inherit the hidden =publish-devel-package= preset, which sets
+=ORES_DEVEL_PUBLISH_DIR= to =~/.local/share/OreStudio/devel/<checkout>=, where
+=<checkout>= is the name of the source directory, such as
+=ores_dev_prime_origin=. With the variable set, the =publish_devel= target runs
+in every build and installs the =devel= component there. Each checkout has its
+own directory, so worktrees on different branches do not overwrite each other.
+The install runs in place: an unchanged file keeps its timestamp, so the
+consumer rebuilds only what changed, but a file ORE Studio deletes stays behind
+until the directory is removed. A build directory configured before the preset
+gained the variable needs =cmake --preset <preset>= once to pick it up.
+
+A consumer adds the unpacked prefix, or a checkout's publish directory, to
+=CMAKE_PREFIX_PATH= and calls:
+
+#+begin_src cmake
+find_package(OreStudio CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE ores::iam.client)
+#+end_src
+
+The version file requires the exact ORE Studio version, because the headers
+must match the libraries they were built with. For the same reason the config asks
+for the Boost version ORE Studio was built with, and Boost's own version file
+accepts that release only: the libraries carry Boost statically, so a consumer
+compiling against other Boost headers would break the one definition rule.
 
 ** Test logging
 

@@ -235,6 +235,49 @@ TEST_CASE("the_states_come_from_the_routes_that_hold_a_subscription_with_a_right
     CHECK_FALSE(states.front().non_display);
 }
 
+TEST_CASE("a_subscription_with_no_route_is_priced_on_the_providers_default_source",
+          "[app][usage_planner]") {
+    app_usage_planner_fixture f;
+    demand_catalogue c;
+    ores::marketdata::domain::feed other;
+    other.id = f.gen();
+    other.publisher_code = "ecb";
+    ores::marketdata::domain::feed source = other;
+    source.id = f.gen();
+    source.is_default = true;
+    c.feeds = {other, source};
+    ores::marketdata::domain::subscription s;
+    s.party_id = f.party;
+    s.provider_code = "ecb";
+    s.non_display = true;
+    c.subscriptions = {s};
+
+    const auto states = ores::marketdata::service::app::subscription_states(c);
+
+    REQUIRE(states.size() == 1);
+    CHECK(states.front().party_id == f.party);
+    CHECK(states.front().provider_code == "ecb");
+    CHECK(states.front().feed_id == source.id);
+    CHECK(states.front().non_display);
+}
+
+TEST_CASE("a_subscription_with_no_route_and_no_default_source_has_no_state",
+          "[app][usage_planner]") {
+    app_usage_planner_fixture f;
+    demand_catalogue c;
+    ores::marketdata::domain::feed source;
+    source.id = f.gen();
+    source.publisher_code = "ecb";
+    c.feeds = {source};
+    ores::marketdata::domain::subscription s;
+    s.party_id = f.party;
+    s.provider_code = "ecb";
+    s.display = true;
+    c.subscriptions = {s};
+
+    CHECK(ores::marketdata::service::app::subscription_states(c).empty());
+}
+
 TEST_CASE("a_tenant_whose_close_fails_opens_nothing_until_the_next_sync", "[app][usage_planner]") {
     using ores::marketdata::domain::subscription_interval;
     using ores::marketdata::service::app::interval_plan;

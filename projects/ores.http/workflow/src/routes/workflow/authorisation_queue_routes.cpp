@@ -25,6 +25,7 @@
 #include "ores.http/routes/workflow/request_joins.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
 #include "ores.refdata.api/messaging/party_product_type_deal_class_protocol.hpp"
@@ -62,6 +63,7 @@ namespace trading_domain = ores::trading::domain;
 namespace refdata_domain = ores::refdata::domain;
 
 using ores::http::domain::http_request;
+using ores::platform::time::datetime;
 using ores::http::domain::http_response;
 using ores::nats::service::nats_client;
 
@@ -91,11 +93,6 @@ auto& queue_lg() {
     static auto instance =
         ores::logging::make_logger("ores.http.workflow.authorisation_queue_routes");
     return instance;
-}
-
-/// The instant as the wire states it.
-std::string instant_text(const std::chrono::system_clock::time_point& at) {
-    return ores::utility::codec::text_form<std::chrono::system_clock::time_point>::to_text(at);
 }
 
 /// One request of the page and the deal it names, as trading keeps the pair.
@@ -427,7 +424,8 @@ void authorisation_queue_routes::register_routes(
                                     row.kind_code = request->kind_code;
                                     row.state_code = request->state_code;
                                     row.requested_by = requested_by;
-                                    row.requested_at = instant_text(request->requested_at);
+                                    row.requested_at =
+                                        datetime::to_iso8601_utc(request->requested_at);
                                     row.reason = request->reason;
                                     row.trade_id = pair.trade_id;
                                     row.reference = reference == references.end() ?

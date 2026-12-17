@@ -21,8 +21,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { Account, SessionMode } from '@ores/wire-protocol/browser';
 import { api } from '../api/client.js';
+import { signUps } from '../api/signUps.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { RecordList, type ListColumn, type ListSource } from '../refdata/RecordList.js';
 import { useAreaParts } from '../shell/AreaTrail.js';
@@ -55,6 +57,43 @@ export const PEOPLE: ListSource<Account> = {
     watches: [{ component: 'iam', entity: 'accounts' }],
     recordKey: (account) => ({ username: account.username }),
 };
+
+/**
+ * The people a registration left waiting, stated above the roster.
+ *
+ * A waiting account cannot sign in, so it is the one row of this list that needs
+ * somebody to act. The count comes from the read that owns the question rather
+ * than from the accounts list, which takes no state filter, and each name is the
+ * way to the page where the decision is taken. A read that fails says nothing:
+ * the roster is still the answer to who is here, and a person who cannot read
+ * the waiting is not helped by a warning about it.
+ */
+function WaitingStrip(): ReactNode {
+    const { t } = useTranslation();
+    const waiting = useQuery({
+        queryKey: ['waiting-accounts', 'roster'],
+        queryFn: () => signUps.waitingPage(1, 20),
+        meta: { quiet: true },
+    });
+    const total = waiting.data?.total ?? 0;
+    if (total === 0) return null;
+    return (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-warn/50 bg-warn/10 px-3 py-2 text-sm">
+            <span className="font-medium">
+                {t('access.people.waiting', { count: String(total) })}
+            </span>
+            {(waiting.data?.rows ?? []).map((row) => (
+                <Link
+                    key={row.account_id}
+                    to={personPath(row.username)}
+                    className="font-medium text-accent-bright hover:underline"
+                >
+                    {row.username}
+                </Link>
+            ))}
+        </div>
+    );
+}
 
 /**
  * Who can sign in, and the roles each one holds: the shared record list, so it
@@ -100,40 +139,43 @@ export function PeoplePage({ mode }: { readonly mode: SessionMode }): ReactNode 
           ? t('access.people.lead')
           : t('access.people.leadNoRoles');
     return (
-        <RecordList
-            source={PEOPLE}
-            title={title}
-            lead={lead}
-            crumbs={trail}
-            pathOf={(account) => personPath(account.username)}
-            columns={[
-                ...personColumns(t),
-                ...(system
-                    ? []
-                    : [
-                          {
-                              id: 'parties',
-                              header: t('access.people.partiesColumn'),
-                              cell: (account: Account) => (
-                                  <span className="flex flex-wrap gap-1">
-                                      {partiesOf(account.id).map((name) => (
-                                          <Tag key={name}>{name}</Tag>
-                                      ))}
-                                  </span>
-                              ),
-                          },
-                      ]),
-                ...(mayReadRoles
-                    ? [
-                          {
-                              id: 'roles',
-                              header: t('access.people.roles'),
-                              cell: (account: Account) => <HeldRoles accountId={account.id} />,
-                          },
-                      ]
-                    : []),
-            ]}
-        />
+        <>
+            <WaitingStrip />
+            <RecordList
+                source={PEOPLE}
+                title={title}
+                lead={lead}
+                crumbs={trail}
+                pathOf={(account) => personPath(account.username)}
+                columns={[
+                    ...personColumns(t),
+                    ...(system
+                        ? []
+                        : [
+                              {
+                                  id: 'parties',
+                                  header: t('access.people.partiesColumn'),
+                                  cell: (account: Account) => (
+                                      <span className="flex flex-wrap gap-1">
+                                          {partiesOf(account.id).map((name) => (
+                                              <Tag key={name}>{name}</Tag>
+                                          ))}
+                                      </span>
+                                  ),
+                              },
+                          ]),
+                    ...(mayReadRoles
+                        ? [
+                              {
+                                  id: 'roles',
+                                  header: t('access.people.roles'),
+                                  cell: (account: Account) => <HeldRoles accountId={account.id} />,
+                              },
+                          ]
+                        : []),
+                ]}
+            />
+        </>
     );
 }
 

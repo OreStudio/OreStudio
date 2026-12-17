@@ -69,7 +69,7 @@ Fifteen public sessions serve sixteen publishers. Two publishers, the ECB and th
 | BCCh (Camara) | =bcch-bde= | =bcch_bde= | 1 | 400 d | vault | not read | ships, accepted |
 | CNB (CZEONIA) | =cnb-czeonia= | =cnb_czeonia= | 1 | 400 d | none | not read | ships, accepted |
 | MAS (SORA) | =mas-dir= | =mas_dir= | 1 | 400 d | none | not read | ships, accepted |
-| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | none | not read; usable on the owner's judgement | ships, accepted |
+| US Treasury (par yield) | =ustreasury-fred-cmt= | =fred_cmt= | 11 | 13515 d | none | not read; usable on the owner's judgement | fetched in full every time; not cached |
 
 Totals:
 
@@ -95,13 +95,30 @@ The adapters read daily series, so the rows a window yields are its business day
 
 The number of requests is small, because each adapter asks for a series and not for a day. Frankfurter takes one request for a provider's window; each overnight publisher takes one; the Treasury fetcher takes one yearly file for each year of its window, about ten.
 
+* Correction: the Treasury is not cached, and it is the largest download
+
+The table above carried the figures of the adapter the Treasury was read through
+before =fred_cmt= replaced it, and it classified the Fed as shipping a cache. The
+running feed is =ustreasury:fred_cmt:CMT:13515=: eleven series from 1990, over a
+window of 13515 days. A fresh environment therefore reads about 98 000 fixings of
+it, which makes the Treasury the largest single download in this story and not the
+smallest. The totals above belong to the retired adapter and are left as they were
+measured; the present figures are 164 items, and the Treasury's rows are the ones
+the 13515-day window states rather than the ones a ten-year window stated.
+
+The decision is one, and it is this: the rates history is fetched every time and is
+never cached. The FRED aggregator was rejected on terms, so the values may be read
+and may not be stored, and =cached_sources= in the official adapter holds the four
+FX publishers and not this one. A fresh environment asks for its whole window, and
+no environment installs it from a snapshot.
+
 So the cost is not the request count. It is about 76 000 rows and 166 series of history, fetched again by every environment and every rig, and the ten years of Treasury history dominate it while the one year of FX history is the widest.
 
 * Paths taken
 
 - The counts come from the populate SQL, and not from a running database. A database answers what one installation already holds, and the story asks what a fresh environment fetches, so the seed SQL is both the right source and a reproducible one.
 - The terms were first read as a hard stop, which held back the IMF and the TCMB. They constrain commercial reuse, and the project's use of the values is non-commercial, so every one of the 166 series became cacheable.
-- The Fed looked like a gap in the catalogue. The history shows a decision instead: the FRED aggregator was rejected on terms, and the Board's own H.10 pages are read by a tool that builds a pinned vintage. It stays out of this story.
+- The Fed looked like a gap in the catalogue. The history shows a decision instead: the FRED aggregator was rejected on terms, and the Board's own H.10 pages are read by a tool that builds a pinned vintage. Rates history is fetched on every environment and is never cached; see *Correction* above for what that costs.
 
 * Conclusions
 

@@ -212,6 +212,7 @@ private:
         s.party_id = party_id_;
         s.oresmd_uri = surface_series_uri();
         s.series_subclass = "volatility";
+        s.probability_measure = "risk_neutral";
         s.provider_code = "ore";
         s.derivation_kind = "OBSERVED";
         s.derivation_config_id = boost::uuids::nil_uuid();

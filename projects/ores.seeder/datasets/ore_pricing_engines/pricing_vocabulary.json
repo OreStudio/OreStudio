@@ -9172,6 +9172,15 @@
       "options": [],
       "required": false,
       "text": "The sensitivity template of the product. The sensitivity configuration sets shift sizes and schemes for each template."
+     },
+     {
+      "scope": "engine",
+      "name": "TimeGridPerYear",
+      "kind": "text",
+      "usual": "100",
+      "options": [],
+      "required": true,
+      "text": "Number of finite difference time steps per year; the total number of steps is this value times the time to horizon, with a minimum of TimeGridMinimumSize. Required."
      }
     ]
    }
@@ -9276,6 +9285,15 @@
       "options": [],
       "required": false,
       "text": "The sensitivity template of the product. The sensitivity configuration sets shift sizes and schemes for each template."
+     },
+     {
+      "scope": "engine",
+      "name": "TimeGridPerYear",
+      "kind": "text",
+      "usual": "100",
+      "options": [],
+      "required": true,
+      "text": "Number of finite difference time steps per year; the total number of steps is this value times the time to horizon, with a minimum of TimeGridMinimumSize. Required."
      }
     ]
    },
@@ -10494,9 +10512,96 @@
   "used_by": "FxAsianOption if payoffType2 is Arithmetric and payoffType is Asian.",
   "pairs": [
    {
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticAPEngine",
     "usual": true,
+    "note": "Prices the arithmetic average price option by Monte Carlo on the Garman-Kohlhagen process of the currency pair, with the geometric option as its control variate.",
+    "settings": [
+     {
+      "scope": "engine",
+      "name": "BrownianBridge",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use Brownian Bridge for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "AntitheticVariate",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use antithetic variates for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "ControlVariate",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use control variate for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredSamples",
+      "kind": "number",
+      "usual": "10000",
+      "options": [],
+      "required": true,
+      "text": "Minimum number of samples for MC simulation, if 0 (not specified) RequiredTolerance must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredTolerance",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max tolerance for MC error, if 0 (not specified) RequiredSamples must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "MaxSamples",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max number of samples for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "Seed",
+      "kind": "number",
+      "usual": "42",
+      "options": [],
+      "required": true,
+      "text": "The seed of the random number generator."
+     }
+    ]
+   },
+   {
+    "model": "GarmanKohlhagen",
+    "engine": "TurnbullWakemanAsianEngine",
+    "usual": false,
+    "note": "Prices the arithmetic average price option in closed form by the Turnbull-Wakeman moment match, reading the Black volatility of the surface and no local volatility.",
+    "settings": []
+   },
+   {
+    "model": "BlackScholesMerton",
+    "engine": "MCDiscreteArithmeticAPEngine",
+    "usual": false,
     "note": "Builds a MCDiscreteArithmeticAPEngine using Sobol sequences.",
     "settings": [
      {
@@ -10715,9 +10820,77 @@
   "used_by": "FxAsianOption if payoffType2 is Arithmetric and payoffType is AverageStrike.",
   "pairs": [
    {
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteArithmeticASEngine",
     "usual": true,
+    "note": "Prices the arithmetic average strike option by Monte Carlo on the Garman-Kohlhagen process of the currency pair.",
+    "settings": [
+     {
+      "scope": "engine",
+      "name": "BrownianBridge",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use Brownian Bridge for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "AntitheticVariate",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use antithetic variates for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredSamples",
+      "kind": "number",
+      "usual": "10000",
+      "options": [],
+      "required": true,
+      "text": "Minimum number of samples for MC simulation, if 0 (not specified) RequiredTolerance must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredTolerance",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max tolerance for MC error, if 0 (not specified) RequiredSamples must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "MaxSamples",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max number of samples for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "Seed",
+      "kind": "number",
+      "usual": "42",
+      "options": [],
+      "required": true,
+      "text": "The seed of the random number generator."
+     }
+    ]
+   },
+   {
+    "model": "BlackScholesMerton",
+    "engine": "MCDiscreteArithmeticASEngine",
+    "usual": false,
     "note": "Builds a MCDiscreteArithmeticASEngine using Sobol sequences.",
     "settings": [
      {
@@ -10919,9 +11092,77 @@
   "used_by": "FxAsianOption if payoffType2 is Geometric and payoffType is Asian.",
   "pairs": [
    {
-    "model": "BlackScholesMerton",
+    "model": "GarmanKohlhagen",
     "engine": "MCDiscreteGeometricAPEngine",
     "usual": true,
+    "note": "Prices the geometric average price option by Monte Carlo on the Garman-Kohlhagen process of the currency pair.",
+    "settings": [
+     {
+      "scope": "engine",
+      "name": "BrownianBridge",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use Brownian Bridge for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "AntitheticVariate",
+      "kind": "select",
+      "usual": "true",
+      "options": [
+       "true",
+       "false"
+      ],
+      "required": true,
+      "text": "Whether to use antithetic variates for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredSamples",
+      "kind": "number",
+      "usual": "10000",
+      "options": [],
+      "required": true,
+      "text": "Minimum number of samples for MC simulation, if 0 (not specified) RequiredTolerance must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "RequiredTolerance",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max tolerance for MC error, if 0 (not specified) RequiredSamples must be given."
+     },
+     {
+      "scope": "engine",
+      "name": "MaxSamples",
+      "kind": "number",
+      "usual": "0",
+      "options": [],
+      "required": true,
+      "text": "Max number of samples for MC simulation."
+     },
+     {
+      "scope": "engine",
+      "name": "Seed",
+      "kind": "number",
+      "usual": "42",
+      "options": [],
+      "required": true,
+      "text": "The seed of the random number generator."
+     }
+    ]
+   },
+   {
+    "model": "BlackScholesMerton",
+    "engine": "MCDiscreteGeometricAPEngine",
+    "usual": false,
     "note": "Builds a MCDiscreteGeometricAPEngine using Sobol sequences.",
     "settings": [
      {
@@ -11157,6 +11398,13 @@
   "used_by": "FxAsianOption if payoffType2 is Geometric and payoffType is AverageStrike.",
   "pairs": [
    {
+    "model": "GarmanKohlhagen",
+    "engine": "AnalyticDiscreteGeometricASEngine",
+    "usual": true,
+    "note": "Prices the geometric average strike option in closed form on the Garman-Kohlhagen process of the currency pair.",
+    "settings": []
+   },
+   {
     "model": "BlackScholesMerton",
     "engine": "AnalyticDiscreteGeometricASEngine",
     "usual": false,
@@ -11360,6 +11608,15 @@
       "options": [],
       "required": false,
       "text": "The sensitivity template of the product. The sensitivity configuration sets shift sizes and schemes for each template."
+     },
+     {
+      "scope": "engine",
+      "name": "TimeGridPerYear",
+      "kind": "text",
+      "usual": "100",
+      "options": [],
+      "required": true,
+      "text": "Number of finite difference time steps per year; the total number of steps is this value times the time to horizon, with a minimum of TimeGridMinimumSize. Required."
      }
     ]
    }
@@ -12665,6 +12922,18 @@
       "text": "The sensitivity template of the product. The sensitivity configuration sets shift sizes and schemes for each template."
      }
     ]
+   }
+  ]
+ },
+ "FxPairwiseVarianceSwap": {
+  "used_by": "FxPairwiseVarianceSwap",
+  "pairs": [
+   {
+    "model": "BlackScholes",
+    "engine": "PairwiseVarianceSwapEngine",
+    "usual": true,
+    "note": "Prices the two variance legs and the basket leg on Black-Scholes processes of the two currency pairs, joined by their correlation.",
+    "settings": []
    }
   ]
  }

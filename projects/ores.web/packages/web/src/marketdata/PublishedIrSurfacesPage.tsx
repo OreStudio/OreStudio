@@ -23,17 +23,24 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, type PublishedIrSurface } from '../api/client.js';
+import { shapeColumn } from './listShape.js';
 import { useTranslation } from '../i18n/Provider.js';
 import type { Translate } from '../inbox/kinds.js';
 import {
     RecordList,
     type ListColumn,
     type ListNote,
+    type ListFilter,
     type ListSource,
 } from '../refdata/RecordList.js';
+import { PARTY_COLUMN_ID, partyIdOf, usePartyScope } from '../refdata/partyScope.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
+import { ScreenFrame } from '../shell/ScreenFrame.js';
+import { Crumbs } from '../refdata/shared.js';
+import { Notice } from '../ui/Primitives.js';
 import { publishedIrSurfacePath } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
+import { healthColumn, healthFilterOf, readWithHealth, type WithHealth } from './listHealth.js';
 import { usePartyName } from './PublicationsPage.js';
 
 /**
@@ -57,7 +64,7 @@ function columnsOf(
     t: Translate,
     language: string,
     partyName: (id: string) => string,
-): readonly ListColumn<PublishedIrSurface>[] {
+): readonly ListColumn<WithHealth<PublishedIrSurface>>[] {
     return [
         {
             id: 'asOf',
@@ -76,6 +83,11 @@ function columnsOf(
             header: t('marketdata.surfaces.columns.blueprint'),
             cell: (row) => row.blueprint_name,
         },
+        shapeColumn(
+            t,
+            (row) => row.shape,
+            (row) => t('marketdata.listShape.surface', { name: row.blueprint_name }),
+        ),
         {
             id: 'currency',
             header: t('marketdata.irSurfaces.columns.currency'),
@@ -92,7 +104,7 @@ function columnsOf(
             cell: (row) => row.smile_model,
         },
         {
-            id: 'party',
+            id: PARTY_COLUMN_ID,
             header: t('marketdata.surfaces.columns.party'),
             cell: (row) => partyName(row.party_id),
         },
@@ -106,6 +118,7 @@ function columnsOf(
             header: t('marketdata.surfaces.columns.publishedAt'),
             cell: (row) => formatDateTime(row.published_at, language),
         },
+        healthColumn(t),
         {
             id: 'state',
             header: t('marketdata.surfaces.columns.state'),
@@ -118,19 +131,29 @@ function notesOf(t: Translate): readonly ListNote[] {
     return [{ tone: 'info', text: t('marketdata.irSurfaces.readOnly') }];
 }
 
-function sourceOf(): ListSource<PublishedIrSurface> {
+/** The list's reads, narrowed to the party the party filter names. */
+export function sourceOf(
+    t: Translate,
+    partyFilter: ListFilter | undefined,
+): ListSource<WithHealth<PublishedIrSurface>> {
     return {
         key: 'published-ir-surfaces',
-        read: async (page) => {
-            const answer = await api.publishedIrSurfaces({
-                offset: page.offset,
-                limit: page.limit,
-                search: page.search,
+        read: (page) => {
+            const partyId = partyIdOf(page.filters) ?? '';
+            return readWithHealth('ir_vol_surface', page, partyId, t, async (publishIds) => {
+                const answer = await api.publishedIrSurfaces({
+                    ...(partyId === '' ? {} : { partyId }),
+                    offset: page.offset,
+                    limit: page.limit,
+                    search: page.search,
+                    ...(publishIds === undefined ? {} : { publishIds }),
+                });
+                return { rows: answer.surfaces, total: answer.total };
             });
-            return { rows: answer.surfaces, total: answer.total };
         },
         search: true,
         sortable: [],
+        filters: [...(partyFilter === undefined ? [] : [partyFilter]), healthFilterOf(t)],
         mayAdd: false,
     };
 }
@@ -138,14 +161,38 @@ function sourceOf(): ListSource<PublishedIrSurface> {
 export function PublishedIrSurfacesPage(): ReactNode {
     const { t, language } = useTranslation();
     const partyName = usePartyName();
+    const scope = usePartyScope({
+        label: t('marketdata.irSurfaces.columns.party'),
+        all: t('marketdata.published.allParties'),
+    });
     const trail = [...useAreaRoot('marketdata'), { label: t('marketdata.irSurfaces.title') }];
+    if (scope.pending || scope.error !== null) {
+        return (
+            <ScreenFrame
+                trail={<Crumbs parts={trail} />}
+                title={t('marketdata.irSurfaces.title')}
+                description={t('marketdata.irSurfaces.lead')}
+            >
+                {scope.error === null ? (
+                    <p className="text-sm text-ink-muted" role="status">
+                        {t('common.loading')}
+                    </p>
+                ) : (
+                    <Notice tone="error">{scope.error}</Notice>
+                )}
+            </ScreenFrame>
+        );
+    }
+    const columns = columnsOf(t, language, partyName);
     return (
         <RecordList
-            source={sourceOf()}
+            source={sourceOf(t, scope.filter)}
             title={t('marketdata.irSurfaces.title')}
             lead={t('marketdata.irSurfaces.lead')}
             crumbs={trail}
-            columns={columnsOf(t, language, partyName)}
+            columns={
+                scope.several ? columns : columns.filter((column) => column.id !== PARTY_COLUMN_ID)
+            }
             notes={notesOf(t)}
             pathOf={(row) => publishedIrSurfacePath(row.blueprint_id, row.as_of)}
         />

@@ -77,20 +77,24 @@ create table if not exists "{{junction.product}}_{{junction.component}}_{{juncti
 {{/junction.history}}
 {{#junction.has_tenant_id}}
     primary key (tenant_id, {{junction.left.column}}, {{junction.right.column}}, valid_from),
+{{^junction.sql.no_history_exclusion}}
     exclude using gist (
         tenant_id WITH =,
         {{junction.left.column}} WITH =,
         {{junction.right.column}} WITH =,
         tstzrange(valid_from, valid_to) WITH &&
     ),
+{{/junction.sql.no_history_exclusion}}
 {{/junction.has_tenant_id}}
 {{^junction.has_tenant_id}}
     primary key ({{junction.left.column}}, {{junction.right.column}}, valid_from),
+{{^junction.sql.no_history_exclusion}}
     exclude using gist (
         {{junction.left.column}} WITH =,
         {{junction.right.column}} WITH =,
         tstzrange(valid_from, valid_to) WITH &&
     ),
+{{/junction.sql.no_history_exclusion}}
 {{/junction.has_tenant_id}}
     check ("valid_from" < "valid_to")
 );
@@ -271,6 +275,41 @@ do instead
   and tenant_id = ores_iam_current_tenant_id_fn()
 {{/junction.system_tenant_visible}}
   and valid_to = ores_utility_infinity_timestamp_fn();
+{{#junction.sql.no_history_exclusion}}
+
+{{! The table carries no exclusion on its validity ranges. The insert trigger
+    and the write function stamp valid_from and valid_to themselves, and close
+    the current row at an instant later than its start; the partial unique
+    index keeps one current row per key. An update is then the one way left to
+    make two rows of a key overlap, so this trigger lets an update close a
+    current row and nothing else: it may set valid_to and closed_by of a row
+    whose valid_to is still infinity, and valid_to no later than now, since a
+    close in the future would overlap the row inserted after it. }}
+create or replace function {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_fn()
+returns trigger as $$
+declare
+    v_closed "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl";
+begin
+    v_closed := old;
+    v_closed.valid_to := new.valid_to;
+{{#junction.history}}
+    v_closed.closed_by := new.closed_by;
+{{/junction.history}}
+    if old.valid_to <> ores_utility_infinity_timestamp_fn()
+       or v_closed is distinct from new
+       or new.valid_to > clock_timestamp() then
+        raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl: an update may only close a current row'
+            using errcode = '55000';
+    end if;
+    return new;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+create or replace trigger {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_trg
+before update on "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl"
+for each row
+execute function {{junction.product}}_{{junction.component}}_{{junction.name}}_history_guard_fn();
+{{/junction.sql.no_history_exclusion}}
 {{#junction.sql.rls_tenant_isolation}}
 
 -- =============================================================================
@@ -334,6 +373,245 @@ with check (
 );
 {{/junction.sql.rls_party_isolation}}
 {{/junction.sql.rls_tenant_isolation}}
+{{#junction.sql.set_write}}
+
+{{! The write function does for a whole set what the insert trigger above does
+    for one row, in the trigger's order: the tenant, the actor, the references,
+    the change reason and the validations, each over the distinct values of its
+    column; then the claims against the locked current rows, the close and the
+    insert, at one instant for the call. A row equal to the current row of its
+    key is skipped. It runs under the replica role so that the row triggers do
+    not repeat the work row by row; the role is set for the call alone. Its
+    owner skips row-level security, so the function states the policy's tenant
+    check itself. Junctions carry no notify trigger, so the set is not
+    announced. It takes an array for each column the repository binds, so
+    p_performed_by and p_closed_by arrive unused: the function stamps those
+    two itself, as the trigger does. }}
+create or replace function {{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn(
+    p_{{junction.left.column}} {{junction.left.type}}[],
+{{#junction.has_tenant_id}}
+    p_tenant_id text[],
+{{/junction.has_tenant_id}}
+    p_{{junction.right.column}} {{junction.right.type}}[],
+    p_version integer[],
+{{#junction.columns}}
+{{^sql_only}}
+    p_{{name}} {{#is_text_stored}}text{{/is_text_stored}}{{^is_text_stored}}{{type}}{{/is_text_stored}}[],
+{{/sql_only}}
+{{/junction.columns}}
+    p_modified_by text[],
+    p_performed_by text[],
+    p_change_reason_code text[],
+    p_change_commentary text[]{{#junction.history}},
+    p_closed_by text[]{{/junction.history}}
+)
+returns table (action text, row_count bigint) as $$
+#variable_conflict use_column
+declare
+    v_now constant timestamptz := clock_timestamp();
+    v_rows constant integer := coalesce(cardinality(p_{{junction.left.column}}), 0);
+    v_performed_by constant text := coalesce(ores_iam_current_service_fn(), current_user);
+    v_acting_agent constant text := coalesce(ores_iam_current_agent_fn(), '');
+    v_key text;
+    v_claimed integer;
+    v_current integer;
+    v_skipped bigint;
+    v_updated bigint;
+    v_written bigint;
+begin
+    if v_rows > {{junction.sql.set_write_bound}} then
+        raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn: % rows exceed the bound of {{junction.sql.set_write_bound}}', v_rows
+            using errcode = '54000';
+    end if;
+    if {{#junction.has_tenant_id}}coalesce(cardinality(p_tenant_id), 0) <> v_rows
+       or {{/junction.has_tenant_id}}coalesce(cardinality(p_{{junction.right.column}}), 0) <> v_rows
+       or coalesce(cardinality(p_version), 0) <> v_rows
+{{#junction.columns}}
+{{^sql_only}}
+       or coalesce(cardinality(p_{{name}}), 0) <> v_rows
+{{/sql_only}}
+{{/junction.columns}}
+       or coalesce(cardinality(p_modified_by), 0) <> v_rows
+       or coalesce(cardinality(p_change_reason_code), 0) <> v_rows
+       or coalesce(cardinality(p_change_commentary), 0) <> v_rows
+    then
+        raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn: the column arrays differ in length'
+            using errcode = '22023';
+    end if;
+    if v_rows = 0 then
+        return;
+    end if;
+
+    if to_regclass('pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set') is not null then
+        drop table pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set;
+    end if;
+    create temporary table {{junction.product}}_{{junction.component}}_{{junction.name}}_write_set on commit drop as
+    select u.*, null::integer as current_version, 'created'::text as change
+    from unnest(p_{{junction.left.column}}{{#junction.has_tenant_id}}, p_tenant_id::uuid[]{{/junction.has_tenant_id}}, p_{{junction.right.column}}, p_version{{#junction.columns}}{{^sql_only}}, p_{{name}}{{#is_text_stored}}::{{type}}[]{{/is_text_stored}}{{/sql_only}}{{/junction.columns}}, p_modified_by, p_change_reason_code, p_change_commentary)
+        as u({{junction.left.column}}{{#junction.has_tenant_id}}, tenant_id{{/junction.has_tenant_id}}, {{junction.right.column}}, version{{#junction.columns}}{{^sql_only}}, {{name}}{{/sql_only}}{{/junction.columns}}, modified_by, change_reason_code, change_commentary);
+    analyze pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set;
+{{#junction.has_tenant_id}}
+
+    update pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    set tenant_id = r.resolved
+    from (select d.tenant_id, ores_iam_validate_tenant_fn(d.tenant_id) as resolved
+          from (select distinct tenant_id from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set) d) r
+    where s.tenant_id is not distinct from r.tenant_id
+      and s.tenant_id is distinct from r.resolved;
+{{#junction.sql.rls_tenant_isolation}}
+
+    if exists (select 1 from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set
+               where tenant_id is distinct from ores_iam_current_tenant_id_fn()) then
+        raise exception 'new row violates row-level security policy for table "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl"'
+            using errcode = '42501';
+    end if;
+{{/junction.sql.rls_tenant_isolation}}
+{{/junction.has_tenant_id}}
+
+    update pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    set modified_by = r.resolved
+    from (select d.modified_by, ores_iam_validate_account_username_fn(d.modified_by) as resolved
+          from (select distinct modified_by from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set) d) r
+    where s.modified_by is not distinct from r.modified_by
+      and s.modified_by is distinct from r.resolved;
+
+    if exists (select 1 from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set
+               group by {{#junction.has_tenant_id}}tenant_id, {{/junction.has_tenant_id}}{{junction.left.column}}, {{junction.right.column}}
+               having count(*) > 1) then
+        raise exception '{{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn: the set holds a key more than once'
+            using errcode = '23505';
+    end if;
+
+    update pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    set change_reason_code = r.resolved
+    from (select d.{{#junction.has_tenant_id}}tenant_id, d.{{/junction.has_tenant_id}}change_reason_code,
+                 ores_dq_validate_change_reason_fn({{#junction.has_tenant_id}}d.tenant_id, {{/junction.has_tenant_id}}d.change_reason_code) as resolved
+          from (select distinct {{#junction.has_tenant_id}}tenant_id, {{/junction.has_tenant_id}}change_reason_code
+                from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set) d) r
+    where {{#junction.has_tenant_id}}s.tenant_id = r.tenant_id
+      and {{/junction.has_tenant_id}}s.change_reason_code is not distinct from r.change_reason_code
+      and s.change_reason_code is distinct from r.resolved;
+{{#junction.foreign_keys}}
+
+    -- Validate {{column}} ({{#nullable}}optional {{/nullable}}soft FK to {{table}})
+    select d.{{column}}::text into v_key
+    from (select distinct {{#junction.has_tenant_id}}tenant_id, {{/junction.has_tenant_id}}{{column}}
+          from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set
+          where {{column}} is not null) d
+{{#exists_function}}
+    where not {{exists_function}}(d.{{column}})
+{{/exists_function}}
+{{^exists_function}}
+    where not exists (
+        select 1 from {{table}} t
+        where {{#use_system_tenant}}t.tenant_id = ores_utility_system_tenant_id_fn()
+          and {{/use_system_tenant}}{{^use_system_tenant}}{{#nullable}}{{#system_tenant_visible}}(t.tenant_id = d.tenant_id
+               or t.tenant_id = ores_utility_system_tenant_id_fn())
+          and {{/system_tenant_visible}}{{^system_tenant_visible}}{{#junction.has_tenant_id}}t.tenant_id = d.tenant_id
+          and {{/junction.has_tenant_id}}{{/system_tenant_visible}}{{/nullable}}{{^nullable}}{{#junction.has_tenant_id}}t.tenant_id = d.tenant_id
+          and {{/junction.has_tenant_id}}{{/nullable}}{{/use_system_tenant}}t.{{target_column}} = d.{{column}}
+          and t.valid_to = ores_utility_infinity_timestamp_fn())
+{{/exists_function}}
+    limit 1;
+    if found then
+        raise exception '{{error_message}}', v_key
+            using errcode = '23503';
+    end if;
+{{/junction.foreign_keys}}
+{{#junction.insert_trigger.validations}}
+
+    -- Validate {{column}}
+    update pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    set {{column}} = r.resolved
+    from (select d.{{#junction.has_tenant_id}}tenant_id, d.{{/junction.has_tenant_id}}{{column}},
+                 {{validation_function}}({{#junction.has_tenant_id}}d.tenant_id, {{/junction.has_tenant_id}}d.{{column}}) as resolved
+          from (select distinct {{#junction.has_tenant_id}}tenant_id, {{/junction.has_tenant_id}}{{column}}
+                from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set) d) r
+    where {{#junction.has_tenant_id}}s.tenant_id = r.tenant_id
+      and {{/junction.has_tenant_id}}s.{{column}} is not distinct from r.{{column}}
+      and s.{{column}} is distinct from r.resolved;
+{{/junction.insert_trigger.validations}}
+
+    -- The current rows of the set's keys are locked in key order, so two calls
+    -- over overlapping keys wait on each other rather than deadlock.
+    update pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    set current_version = c.version,
+        change = case when true{{#junction.columns}}{{^sql_only}}
+                           and c.{{name}} is not distinct from s.{{name}}{{/sql_only}}{{/junction.columns}}
+                      then 'unchanged' else 'updated' end
+    from (select t.*
+          from "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl" t
+          join pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set w
+            on {{#junction.has_tenant_id}}t.tenant_id = w.tenant_id
+           and {{/junction.has_tenant_id}}t.{{junction.left.column}} = w.{{junction.left.column}}
+           and t.{{junction.right.column}} = w.{{junction.right.column}}
+          where t.valid_to = ores_utility_infinity_timestamp_fn()
+          order by {{#junction.has_tenant_id}}t.tenant_id, {{/junction.has_tenant_id}}t.{{junction.left.column}}, t.{{junction.right.column}}
+          for update of t) c
+    where {{#junction.has_tenant_id}}c.tenant_id = s.tenant_id
+      and {{/junction.has_tenant_id}}c.{{junction.left.column}} = s.{{junction.left.column}}
+      and c.{{junction.right.column}} = s.{{junction.right.column}};
+
+    -- Version zero means that no current row exists, so a create that meets
+    -- one is refused unless the writer states that it replaces whatever is
+    -- there. Any other version must be the current one.
+    if not ores_utility_version_replace_allowed_fn() then
+        select s.{{junction.left.column}}::text into v_key
+        from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+        where s.version = 0 and s.current_version is not null
+        limit 1;
+        if found then
+            perform ores_outcome_raise_fn('already_exists', '{{junction.name}}', '{{junction.left.column}}');
+        end if;
+    end if;
+    select s.version, s.current_version into v_claimed, v_current
+    from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    where s.version <> 0 and s.current_version is not null and s.version <> s.current_version
+    limit 1;
+    if found then
+        perform ores_outcome_raise_fn('version_conflict', '{{junction.name}}', '{{junction.left.column}}',
+                                      v_claimed::text, v_current::text);
+    end if;
+
+    delete from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set where change = 'unchanged';
+    get diagnostics v_skipped = row_count;
+    analyze pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set;
+
+    update "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl" t
+    set valid_to = v_now
+    from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set s
+    where s.change = 'updated'
+      and {{#junction.has_tenant_id}}t.tenant_id = s.tenant_id
+      and {{/junction.has_tenant_id}}t.{{junction.left.column}} = s.{{junction.left.column}}
+      and t.{{junction.right.column}} = s.{{junction.right.column}}
+      and t.valid_to = ores_utility_infinity_timestamp_fn()
+      and t.valid_from < v_now;
+    get diagnostics v_updated = row_count;
+
+    insert into "{{junction.product}}_{{junction.component}}_{{junction.name}}_tbl" (
+        {{junction.left.column}}{{#junction.has_tenant_id}}, tenant_id{{/junction.has_tenant_id}}, {{junction.right.column}}, version{{#junction.columns}}{{^sql_only}}, {{name}}{{/sql_only}}{{/junction.columns}},
+        modified_by, performed_by, acting_agent, change_reason_code, change_commentary, valid_from, valid_to)
+    select {{junction.left.column}}{{#junction.has_tenant_id}}, tenant_id{{/junction.has_tenant_id}}, {{junction.right.column}}, coalesce(current_version, 0) + 1{{#junction.columns}}{{^sql_only}}, {{name}}{{/sql_only}}{{/junction.columns}},
+           modified_by, v_performed_by, v_acting_agent, change_reason_code, change_commentary, v_now,
+           ores_utility_infinity_timestamp_fn()
+    from pg_temp.{{junction.product}}_{{junction.component}}_{{junction.name}}_write_set;
+    get diagnostics v_written = row_count;
+
+    return query values ('created', v_written - v_updated),
+                        ('updated', v_updated),
+                        ('skipped', v_skipped);
+end;
+$$ language plpgsql security definer
+set search_path = public, pg_temp
+set session_replication_role = replica
+-- Every join here matches the set on its whole key, so a hash join is the
+-- plan. Rows written moments before have no statistics yet, and the planner
+-- then takes a merge join on the leading columns alone, which compares every
+-- pair of a set that shares them.
+set enable_mergejoin = off;
+
+revoke execute on function {{junction.product}}_{{junction.component}}_{{junction.name}}_write_fn from public;
+{{/junction.sql.set_write}}
 #+end_src
 
 * See also

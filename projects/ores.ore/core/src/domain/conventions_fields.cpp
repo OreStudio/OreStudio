@@ -19,7 +19,7 @@
  */
 #include "conventions_fields.hpp"
 #include "conventions_renderings.hpp"
-#include "ores.ore.core/domain/calendar_names.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.utility/uuid/uuid_v7_generator.hpp"
 #include <format>
 #include <sstream>
@@ -33,6 +33,14 @@ std::string text_of(const record_reader& v, std::string_view name) {
 
 std::optional<std::string> opt_text(const record_reader& v, std::string_view name) {
     return v.text(name);
+}
+
+std::string calendar_of(const record_reader& v, std::string_view name) {
+    return platform_calendar(v.calendars(), v.text(name).value_or(std::string()), name);
+}
+
+std::optional<std::string> opt_calendar(const record_reader& v, std::string_view name) {
+    return platform_calendar(v.calendars(), v.text(name), name);
 }
 
 int integer_of(const record_reader& v, std::string_view name) {
@@ -225,43 +233,6 @@ void put_decimal(record_writer& w, std::string_view name, const std::optional<do
 boost::uuids::uuid provisional_uuid() {
     static thread_local ores::utility::uuid::uuid_v7_generator generator;
     return generator();
-}
-
-}
-
-namespace ores::ore::domain {
-
-std::string ore_calendar_name(const std::string& code) {
-    // The spellings ORE states for the calendars its own index catalogue quotes,
-    // for the codes whose QuantLib name ORE does not read. A code that names the
-    // same thing in both vocabularies is absent here and returned unchanged.
-    static const std::map<std::string, std::string, std::less<>> aliases{
-        {"Australia", "Australia settlement"},
-        {"Canada.Settlement", "Canada"},
-        {"China.IB", "China inter bank market"},
-        {"HongKong", "Hong Kong stock exchange"},
-        {"India", "National Stock Exchange of India"},
-        {"Indonesia.BEJ", "Jakarta stock exchange"},
-        {"Mexico", "Mexican stock exchange"},
-        {"NewZealand", "New Zealand (Wellington)"},
-        {"Poland", "Poland Settlement"},
-        {"Romania", "Bucharest stock exchange"},
-        {"Russia", "Russian settlement"},
-        {"SaudiArabia", "Tadawul"},
-        {"Singapore", "Singapore exchange"},
-        {"Slovakia", "Bratislava stock exchange"},
-        {"SouthAfrica", "South Africa"},
-        {"SouthKorea.Settlement", "South-Korean settlement"},
-        {"Taiwan", "Taiwan stock exchange"},
-        {"Thailand", "Thailand stock exchange"},
-        {"UnitedKingdom.Exchange", "London stock exchange"},
-        {"UnitedKingdom.Settlement", "UK settlement"},
-        {"UnitedStates.FederalReserve", "Federal Reserve Bankwire System"},
-        {"UnitedStates.GovernmentBond", "US government bond market"},
-        {"UnitedStates.Settlement", "US settlement"},
-        {"UnitedStates.SOFR", "SOFR fixing calendar"}};
-    const auto found = aliases.find(code);
-    return found == aliases.end() ? code : found->second;
 }
 
 }

@@ -1,0 +1,129 @@
+:PROPERTIES:
+:ID: 442CA0A5-0631-4E3B-AAE1-5D634AB2A46A
+:END:
+#+title: Task: Give each vendor a noise profile per surface kind
+#+description: A vendor's quote noise is stated per surface kind, so swaption quotes carry rate-vol noise rather than a scaled FX profile.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:volatility:vendors:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/vendor-noise-per-surface-kind
+#+pr: 5638
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-11
+#+updated: 2026-12-11
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One volatility contributor table holds each vendor's noise profile per surface kind, keyed by provider and kind. FX views read the FX rows and swaption views read the swaption rows, stated in normal volatility. The swaption feed's noise scale, which turned an FX profile into a swaption one, is removed.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11                               |
+
+* Acceptance
+
+- Each Acme swaption surface's vendor quotes disagree across vendors by about the swaption profile's noise at every expiry.
+- No swaption view reads an FX row, and no feed scales a profile.
+
+* Plan
+
+The swaption feed borrowed each vendor's FX profile and multiplied it by a
+noise scale of 0.1. The FX profile widens its noise by half for each year past
+one, because long-dated FX options trade thinly; carried onto swaptions it gave
+11 to 16 bp of normal volatility noise at ten years, where a real swaption grid
+is quoted as tightly as at one year. The vendor calibration then held back every
+surface, since no slice fits quotes that disagree by 10 to 20 bp.
+
+1. Rename =fx_vol_contributor= to =vol_contributor= across model, SQL, C++,
+   HTTP routes, shell commands, web screens and recipes, by a script, so one
+   table holds every kind.
+2. Add =surface_kind= (=fx= or =swaption=) to the natural key. FX rows keep
+   their ids, so their noise streams are unchanged.
+3. Seed swaption rows in normal volatility: 0.5 to 0.7 bp at the money, a
+   wider wing, no expiry widening, labelled as this project's assumption.
+4. Remove the swaption feed's =noise_scale= and the code that scaled a profile.
+   A view whose contributor row is of another kind is refused with a reason.
+5. Carry each view's profile on the latent record, so the market board shows
+   what each vendor was set to do beside what it did.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Cross-vendor ATM spread of USD swaptions, mean per expiry, 1M to 10Y | 0.25 to 0.80 bp, flat across expiries | stddev across vendor streams of each ATM cell's minute mean, last 15 minutes, over =ores_marketdata_ticks_tbl= | e0c340008e plus this branch, fresh database |
+| Same spread before the change | 2 to 4 bp short, 10 to 20 bp at 7Y to 10Y | the same measure on the vendor branch | 82a5e4b7cb |
+| Recorded swaption view profiles | 0.50, 0.60, 0.70 bp noise, no expiry widening; worst fresh point 1.8 to 2.3 bp off clean | =ores_synthetic_latent_views_tbl=, latest sample of each view | this branch |
+| Synthetic suites | api 1291/1291, core 184/186 (2 skipped), http 189/189, shell 459/459 | =ores.synthetic.*.tests=, =ores.http.synthetic.tests=, =ores.shell.synthetic.tests= | this branch |
+| Web suites | web market data and records tests pass; bff 1394/1394 | =npx vitest run= | this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5638][#5638]] | [synthetic] Give each vendor a noise profile per surface kind |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the refusal of a view that reads a row of another kind had no test | feed_config_handler_tests.cpp | Accept | The swaption handler test points the view at the FX row and checks the reason. |
+| 2 | Local review: the board named each view by a contributor id nobody recognises | LatentObjectPage.tsx | Accept | Views and profiles show the vendor and kind of the row. |
+| 3 | Local review: the FX view picker offered swaption rows with the same label | viewFeeds.tsx | Accept | A record picker takes a =where=; the FX view offers FX rows only. |
+| 4 | Two service tests fail on a live environment: an adapter announce is answered by the running service, and Finland is materialised | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Neither touches this change; both depend on the running fleet and the provisioned calendars. |
+| 5 | PR review: a view could be written pointing at a contributor row of another kind | synthetic_*_vol_views_create.sql | Accept | A model foreign key takes =:target_where:=, and =:target_seed:= for generated tests; both view tables refuse a row of another kind on write. |
+| 6 | PR review: only the last wrong-kind reason was kept | feed_kind_registry.cpp | Accept | The skip reason joins every wrong-kind view. |
+| 7 | PR review: no upgrade path for existing databases | SQL | No change | Environments are recreated from the schema; there is no migration path in this project. |
+| 8 | PR review: no negative test for the wrong-kind refusal | feed_config_handler_tests.cpp | No change | The swaption handler test already covered it; it now checks the write-time refusal. |
+| 9 | PR review: outliers may trip the views check | latent_checks.hpp | No change | The allowed distance includes the outlier size; the live record shows 1.8 to 2.3 bp worst against 7.7 to 8.1 bp allowed. |
+
+* Result
+
+One table, =vol_contributor=, holds each vendor's noise profile per surface
+kind, keyed by provider and kind. FX rows keep their ids and values; swaption
+rows state 0.5 to 0.7 bp of normal volatility at the money with no expiry
+widening. The swaption feed's noise scale and the code that scaled a profile
+are gone, and a view whose row is of another kind is refused with a reason.
+
+Each recorded view carries its profile, so the market board's object page shows
+a noise profile card beside the vendor views, with each view named by vendor and
+kind. The contributor page follows its row's kind, and the bff serves the
+swaption feeds and views read-only for it.
+
+On a fresh Acme environment the USD swaption vendors now disagree by 0.25 to
+0.80 bp at the money at every expiry, against 10 to 20 bp at long expiries
+before.
+

@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 2CC9A815-8FDB-4650-AC2A-9C72EFF8210C
+:END:
+#+title: Task: Copy a staff photo into the tenant
+#+description: ensure_image read the tenant's and the system tenant's images by code, took the system template for the tenant's own copy and answered its id, so the first Acme staff account refused it and attach_photos left 73 of 74 staff without a picture.
+#+type: task
+#+level: s1
+#+filetags: :assets:provisioning:images:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: fix/provision-a-fresh-acme-tenant-without-faults
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+ensure_image answers only an image the tenant itself holds, and copies the system template otherwise.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A test shows ensure_image copies a template the system tenant holds as an image into the caller's tenant.
+- A fresh Acme provisioning attaches a picture to every staff account.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the term list flag needs no lock | derived_ir_vol_adapter.cpp | No change | serve() and persist_history() both run on the loop thread, the only thread that touches terms_. |
+| 2 | Local review: get_image_by_code takes front() of a tenant-or-system read, so its tenant-copy-wins rule depends on row order | image_operations_service.cpp | Declined here | Predates the branch and fails no provisioning step; out of this story's scope. |
+| 3 | Local review: misspell check | all changed files | No change | Clean. |
+| 4 | Claude review 1: a refresh lists the store each cycle while a currency has no series; consider a backoff | derived_ir_vol_adapter.cpp | Declined | A refresh runs on demand, and the list runs only while a currency has none; on the live run that was one refresh, 08:40 to 08:42. |
+| 5 | Claude review 2: the result of load_term_series is ignored in serve | derived_ir_vol_adapter.cpp | Declined | A failed listing logs a warning, and the refresh then reports the currency left out; the comments stay sparse. |
+| 6 | Claude review 3: a client is built on each retry | derived_ir_vol_adapter.cpp | Declined | Matches load_universe, and the retry is rare. |
+| 7 | Claude review 4: the avatar test covers today's system accounts | iam_system_account_pictures_test.sql | No change | The reviewer agrees; a new system account is a system account, so the test covers it. |
+| 8 | Claude review 5: explain the values in the curve key test | datum_ore_key_codec_tests.cpp | Declined | They are the role, basis and index a published curve carries, and the test name states the rule. |
+
+* Result
+
+ensure_image answers only an image of the caller's tenant and copies the system template otherwise. The test ensure_image_copies_a_template_the_system_tenant_holds_as_an_image fails without the change and passes with it, with the 11 assets service test cases. The fresh Acme provisioning attached 73 staff photos, and 74 of 74 Acme accounts hold a picture, against 1 of 74 before.

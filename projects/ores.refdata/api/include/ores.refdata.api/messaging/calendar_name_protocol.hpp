@@ -51,6 +51,7 @@ struct calendar_name_key {
 struct calendar_name_write {
     std::string code;
     std::string description;
+    std::string calendar_expression;
 
     friend bool operator==(const calendar_name_write&, const calendar_name_write&) = default;
 };
@@ -377,6 +378,7 @@ inline constexpr std::string_view deleted = "refdata.v1.events.calendar_names.de
     return ::ores::utility::codec::field_list{
         utility::codec::field{"code", &calendar_name_write::code},
         utility::codec::field{"description", &calendar_name_write::description},
+        utility::codec::field{"calendar_expression", &calendar_name_write::calendar_expression},
     };
 }
 

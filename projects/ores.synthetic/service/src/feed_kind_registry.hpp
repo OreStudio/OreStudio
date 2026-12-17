@@ -20,6 +20,7 @@
 #ifndef ORES_SYNTHETIC_SERVICE_FEED_KIND_REGISTRY_HPP
 #define ORES_SYNTHETIC_SERVICE_FEED_KIND_REGISTRY_HPP
 
+#include "inputs_awaited.hpp"
 #include "ores.analytics.quant/domain/i_stochastic_process.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
@@ -31,6 +32,7 @@
 #include "ores.synthetic.api/domain/market_data_generation_config.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/index_fixing_feed.hpp"
+#include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include "ores.synthetic.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <cstdint>
@@ -39,6 +41,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -53,7 +56,22 @@ struct feed_build_outcome final {
     std::optional<feed::feed_build_input> input;
     /** The rejection message the on-demand start verb replies with verbatim. */
     std::string skip_reason;
+    /**
+     * Whether the row waits on reference data a tenant's provisioning supplies, such as a
+     * calendar's dates, rather than being refused for a fault of its own.
+     */
+    bool waiting = false;
 };
+
+/**
+ * @brief Throws why @p outcome built nothing: as inputs_awaited where it waits, and as a
+ * fault otherwise.
+ */
+[[noreturn]] inline void throw_build_refusal(const feed_build_outcome& outcome) {
+    if (outcome.waiting)
+        throw inputs_awaited(outcome.skip_reason);
+    throw std::runtime_error(outcome.skip_reason);
+}
 
 /**
  * @brief The block a feed declares in the run's latent market, as its row states it.
@@ -63,11 +81,15 @@ struct feed_build_outcome final {
  * run can build one market from every surface before any feed starts.
  */
 struct feed_latent_block final {
+    /// The block's name in the market, or empty for the feed's own source name. A feed of
+    /// several blocks names each, and the market hands it their drivers in order.
+    std::string name;
+    /// The source name of the feed the surface is struck against, whose series anchors the block.
+    std::string anchor;
     /// The surface's forward variances, one for each expiry row.
     std::size_t segments = 0;
-    double spot_variance = 0.0;
-    double spot_skew = 0.0;
-    double neighbour = 0.0;
+    /// The surface's loadings on its anchor, as the latent surface contract states them.
+    ores::synthetic::feed::latent_surface_correlation correlation;
 };
 
 /**
@@ -95,6 +117,8 @@ struct surface_inputs final {
     std::string base_curve;
     /** The discounting curve of the quote currency, as the config names it. */
     std::string quote_curve;
+    /** The latent surface whose state this surface shares, such as a cap surface's swaption. */
+    std::string shared_surface;
 };
 
 // compass:except(wide_types/over_ceiling) expires=2027-05-23 approver=marco reason=each kind adds the fields only it reads, the fixing item of a curve the latest; grouping them by kind is its own refactor
@@ -111,8 +135,8 @@ struct feed_kind_candidate final {
     std::optional<boost::uuids::uuid> folder_id;
     /** The asset class an FX feed belongs to. Other kinds leave it empty. */
     std::string asset_class_code;
-    /** The block the feed declares in the run's market, or nothing when it declares none. */
-    std::optional<feed_latent_block> block;
+    /** The blocks the feed declares in the run's market, in the order it reads their drivers. */
+    std::vector<feed_latent_block> blocks;
     /** The currency pair of an FX feed, base then quote. Other kinds leave it empty. */
     std::optional<std::pair<std::string, std::string>> fx_pair;
     /** The feeds a surface reads, by their source names. Empty for other kinds. */
@@ -132,6 +156,10 @@ struct feed_kind_candidate final {
      * kinds leave both empty.
      */
     std::vector<ores::marketdata::vendor::fx_option_quote> option_points;
+    /** The points of a swaption volatility surface feed, offered as option_points are. */
+    std::vector<ores::marketdata::vendor::swaption_quote> swaption_points;
+    /** The points of a cap and floor volatility surface feed, offered as option_points are. */
+    std::vector<ores::marketdata::vendor::cap_floor_quote> cap_floor_points;
     /**
      * @brief The address of the fixings a curve states its index's rate for, or nothing.
      *

@@ -115,7 +115,8 @@ script owns its directory."
       (while (re-search-forward
               "^[ \t]*#\\+begin_src[ \t]+ores-shell\\b[^\n]*" nil t)
         (let ((header (match-string 0)))
-          (when (string-match ":tangle[ \t]+\\([^ \t\n]+\\)" header)
+          (when (and (string-match ":tangle[ \t]+\\([^ \t\n]+\\)" header)
+                     (not (string= (match-string 1 header) "no")))
             (push (match-string 1 header) targets))))
       (nreverse targets))))
 

@@ -26,6 +26,7 @@
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.core/service/curve_build_planner.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
@@ -65,9 +66,6 @@ using ores::service::messaging::log_handler_entry;
 using ores::service::messaging::reply;
 using ores::marketdata::service::curve_build_refusal;
 using ores::marketdata::service::curve_build_refusal_kind;
-using ores::marketdata::service::app::curve_batch_outcome;
-using ores::marketdata::service::app::curve_batch_status;
-using ores::marketdata::service::app::prepared_curve;
 using ores::marketdata::service::app::prepared_state;
 using ores::marketdata::service::app::apply_publication_in;
 using ores::marketdata::service::app::publication_status;
@@ -182,6 +180,23 @@ public:
             return resp;
         }
 
+        // Every candidate of the firing is stored before any is raised, so a raise
+        // names numbers that exist, and in one transaction, so a fault stores none.
+        // One curve that cannot be stored therefore holds back the firing; the next
+        // firing states a new instant, so it starts from what was last published.
+        try {
+            ores::database::repository::unit_of_work uow(req_ctx);
+            for (const auto& built : batch.outcomes)
+                curve_candidate_service::store_in(uow.ctx(), built);
+            uow.commit();
+        } catch (const std::exception& e) {
+            resp.success = false;
+            resp.message = std::string("The firing stored no candidate: ") + e.what();
+            ORES_LOG_SEV(publish_due_curves_handler_lg(), error)
+                << "Curve republish refused: " << resp.message;
+            return resp;
+        }
+
         std::size_t published = 0;
         std::size_t deferred = 0;
         std::size_t failed = 0;
@@ -208,15 +223,13 @@ public:
             resp.curves.push_back(std::move(outcome));
         };
 
-        // A firing states one instant and commits once, so every candidate is
-        // written in one transaction. Authorising a curve is not the firing's to
-        // batch: the inbox rebinds the tenant on the reads a raise makes, and a
-        // context bound to a transaction refuses that. So each raise is its own
-        // act, taken before the writing begins.
+        // A firing states one instant and commits its publishes once. Authorising a
+        // curve is not the firing's to batch: the inbox rebinds the tenant on the
+        // reads a raise makes, and a context bound to a transaction refuses that.
+        // So each raise is its own act, taken before the publishing begins.
         struct authorised_curve final {
             publication_subject subject;
             std::string request_id;
-            prepared_curve payload;
         };
         std::vector<std::optional<authorised_curve>> authorised(batch.outcomes.size());
         std::vector<curve_republish_outcome> outcomes(batch.outcomes.size());
@@ -224,17 +237,24 @@ public:
         for (std::size_t i = 0; i < batch.outcomes.size(); ++i) {
             const auto& built = batch.outcomes[i];
             auto& outcome = outcomes[i];
-            outcome.bootstrap_config_id = boost::uuids::to_string(built.config_id);
-            outcome.name = built.name;
+            outcome.bootstrap_config_id = boost::uuids::to_string(built.config.id);
+            outcome.name = built.config.name;
             // One instant for every curve of the firing, so the published sets
             // and the as-of they are recorded at cannot disagree.
             outcome.as_of = as_of;
 
-            if (built.status == curve_batch_status::failed) {
+            if (built.state == prepared_state::failed) {
                 // The firing knows the build broke, so it raises no request for a
                 // set that could never apply: a break is reported, not queued.
                 outcome.status = std::string(publish_status_failed);
                 outcome.message = built.reason;
+                continue;
+            }
+            if (built.state == prepared_state::deferred) {
+                // An input has not arrived, so there is no candidate to raise; the
+                // next firing builds it again.
+                outcome.status = std::string(publish_status_deferred);
+                outcome.message = "Deferred. " + built.reason;
                 continue;
             }
 
@@ -247,16 +267,14 @@ public:
                     {},
                     set_raise::keep_acceptable);
                 if (raised.state_code != "approved") {
-                    // The gate took it, so no candidate is written and the decider
+                    // The gate took it, so the candidate waits for the decider, who
                     // answers for the set on their own time.
                     outcome.status = std::string(publish_status_raised);
                     outcome.message = "Raised. The publish waits on the decision.";
                     continue;
                 }
-                authorised[i] =
-                    authorised_curve{.subject = raised.raised.front(),
-                                     .request_id = raised.request_id,
-                                     .payload = prepared_of(built, configs_by_id, as_of)};
+                authorised[i] = authorised_curve{.subject = raised.raised.front(),
+                                                 .request_id = raised.request_id};
             } catch (const std::exception& e) {
                 outcome.status = std::string(publish_status_failed);
                 outcome.message = e.what();
@@ -282,8 +300,7 @@ public:
                                                               auth.subject,
                                                               {},
                                                               acts[config->party_id],
-                                                              "scheduled",
-                                                              &auth.payload);
+                                                              "scheduled");
                     // The first set of a party begins the act and every set after it
                     // joins, so the act the apply published under is carried forward.
                     if (!applied.publication_id.is_nil())
@@ -349,25 +366,6 @@ private:
     static std::string name_of(const std::string& config_id, const config_by_id& configs_by_id) {
         const auto it = configs_by_id.find(config_id);
         return it == configs_by_id.end() ? config_id : it->second->name;
-    }
-
-    /// The set the firing solved, in the shape the apply writes it.
-    ///
-    /// A curve that solved is stated as solved, and one that waits on an input is
-    /// stated as deferred with the input named. A broken curve never reaches here:
-    /// the firing reports it rather than raising a request for it.
-    static prepared_curve prepared_of(const curve_batch_outcome& built,
-                                      const config_by_id& configs_by_id,
-                                      std::chrono::system_clock::time_point as_of) {
-        prepared_curve out;
-        out.config = *configs_by_id.at(boost::uuids::to_string(built.config_id));
-        out.as_of = as_of;
-        out.state = built.status == curve_batch_status::solved ? prepared_state::solved :
-                                                                 prepared_state::deferred;
-        out.reason = built.reason;
-        out.points = built.points;
-        out.source_series_ids = built.source_series_ids;
-        return out;
     }
 
     /// Why the firing could not order its curves, naming them so the fault is

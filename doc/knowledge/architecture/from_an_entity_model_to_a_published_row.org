@@ -110,8 +110,10 @@ family keeps one.
 The id is a surrogate because the store cannot name a staged row any other way.
 Of the 192 staging tables, none declared a primary or unique constraint before
 this; of the 187 models that own one, 185 declare no unique artefact index, and
-the two that do --- =assets.tags= and =marketdata.market_fixings= --- key on
-=(tenant_id, dataset_id, <domain columns>)=. The natural key is not merely
+the two that did --- =assets.tags= and =marketdata.market_fixings= --- keyed on
+=(tenant_id, dataset_id, <domain columns>)=. The second no longer stages: the
+public history it held is kept as the publishers' answers and replayed, as
+[[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] sets out. The natural key is not merely
 undeclared but absent: the columns a family keys on do not identify a row of the
 staging table. =lei_bic= holds 1,280 duplicated groups on =lei= and 64 on =bic=,
 =report_configurations= 212 on =report_name=, and =lei_relationships= 15,332 on
@@ -254,6 +256,8 @@ bundles, artefact types and publications, not the rows they carry.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this route is the feed of the write function.
+- [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] — the target state of the publish function: the artefact read, then one call of the owning entity's write function.
 - [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]] — the structure note this page belongs to
 - [[id:5B8F3C2A-6E1D-4A9F-8C3B-1D7A9E2F4B6C][ores.sql.schema.domain_entity_artefact_create]] — the archetype that generates an artefact table from its owning model
 - [[id:AAF28605-81BE-4B7F-9B6E-7B9B1D99D7C3][ores.dq]] — the component that owns datasets, bundles and publications

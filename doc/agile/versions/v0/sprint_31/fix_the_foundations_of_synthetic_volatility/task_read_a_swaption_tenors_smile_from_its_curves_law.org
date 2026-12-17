@@ -1,0 +1,127 @@
+:PROPERTIES:
+:ID: 7A01A752-1CC0-4C77-B2A7-0198E0D13A26
+:END:
+#+title: Task: Read a swaption tenor's smile from its curve's law
+#+description: Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-a-swaption-tenors-smile-from-its-curves-law
+#+pr: 5626
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A swaption tenor's law gives each pillar its level, skew and curvature from the curve's state, and its expiries are held free of butterfly arbitrage each alone, so the swaption feed can follow it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The law reads a rate in Bachelier volatility from the forward variance expansion's integrals, each expiry scaled by its pillar's projection factor, and matches Hagan's normal SABR smile in the limit of a still variance.
+- A rate's backbone adds the skew and curvature its level gives at the expiry's forward, matching Hagan's CEV factor.
+- A swaption tenor's surface states a ladder of own underlyings: its ATM total variance may fall with the expiry, the generator accepts it, and no calendar condition holds it or is reported.
+- The components page and the story's decisions state the reading and the ladder.
+
+* Plan
+
+1. *The ladder.* =essvi_surface= states an =expiry_ladder=: =one_underlying=, as every surface so
+   far, or =own_underlyings=, as a swaption tenor. On the second, =hold_essvi_surface= holds each
+   slice alone, =essvi_violations= reports no calendar, and the generator moves each expiry's
+   variance to it instead of the forward variance between two expiries, so the ATM total
+   variance need not rise.
+2. *The normal reading.* =surface_law::make= takes a =law_underlying=: the ladder and, for a
+   rate, a scale per expiry. A rate is read in Bachelier volatility from the same three
+   integrals: the skew keeps the expansion's first order only, the curvature is the price's,
+   and each integral is scaled by the power of the variance it carries.
+3. *The backbone.* For a rate whose backbone is not zero, =read= takes each expiry's forward and
+   adds the CEV part of normal SABR, kept apart on the reading as =backbone_skew= and
+   =backbone_curvature=.
+4. *The swaption law.* =swaption_tenor_law= builds a tenor's law with its pillars' projection
+   factors as scales; =start_swaption_tenor= reads it.
+
+The derivation of the Bachelier reading. With $D = \partial_v P_N$ and the moneyness
+$m = K - F$, Bachelier's Greeks give $\partial_x \partial_v P / D = m/v$,
+$\partial_v D / D = (m^2 - v)/(2v^2)$ and $\partial_x^2 = 2\partial_v$. Bergomi and Guyon's
+second-order price, $P = [1 + C^{x\xi}\partial_x\partial_v + \tfrac12 C^{\xi\xi}\partial_v^2 +
+C^{\mu}\partial_x^2\partial_v + \tfrac12 (C^{x\xi})^2 \partial_x^2\partial_v^2] P_N$, inverted for
+the implied total variance and its root, gives the skew $C^{x\xi}/(2v^{3/2})$ of the total
+deviation with no second-order term, and the curvature
+$(4C^{\mu}v + C^{\xi\xi}v - 6(C^{x\xi})^2)/(8v^{7/2})$, the price's. Divided by $\sqrt{T}$ they are
+the reading's skew and curvature in Bachelier volatility.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Reading against Hagan's normal SABR, a still variance, 3M to 5Y | skew within 2e-6, curvature within 4e-6, relative | =ores.analytics.quant.tests= with the tolerance set to 1e-6 | this branch |
+| The same test with the price's second-order skew kept | fails at 1Y (7.5e-5) and 5Y (3e-4) | the test against the branch with the normal branch disabled | this branch |
+| Quant suite | 988 cases, 2,344,452 assertions, all pass | =ores.analytics.quant.tests= | this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5626][#5626]] | [quant] Read a swaption tenor's smile from its curve's law |
+
+* Review
+
+- Local review. =start_swaption_tenor= refuses a rate whose backbone is not zero when no
+  forwards are given. Accepted as stated: the refusal names the missing forwards, the swaption
+  feed passes the curve's forward swap rates, and no caller reads a rate law today.
+- Misspell over the changed files: clean.
+- Round 1, Claude review of PR #5626, verdict "looks good".
+  - The forwards a backbone needs were stated only on the parameter. Fixed: the brief says a
+    square-root or lognormal rate given no forwards is refused.
+  - The expiries are checked twice in =swaption_tenor_law=. Kept, with a comment: the projection
+    refuses a bad expiry too, but in its own words, and the law's are the ones a reader sees.
+  - The lognormal butterfly bounds on normal variance. Captured as
+    =check_a_rate_slice_by_the_bachelier_density_condition= in the inbox.
+  - A test that a backbone's negative curvature is held. Added to the backbone test, and the
+    premise did not hold: at $\beta = 0.5$ the skew is steep enough for a slice to curve down,
+    so only $\rho$'s bound holds each slice, the curvature floor never fires, and the held
+    surface has no violations. The test asserts that.
+  - Formatting of =swaption_tenor_law=. Not changed: clang-format wrote it, and the format
+    check passes.
+
+* Result
+
+A swaption tenor's law is implemented. =surface_law= reads a rate in Bachelier volatility from
+the curve's state, each expiry scaled by its pillar's projection factor, and adds its backbone's
+smile at the expiry's forward. It agrees with Hagan's normal SABR in the limit of a still
+variance to within 4e-6, and with Hagan's CEV factor for a square-root rate. =essvi_surface=
+states its ladder; a swaption tenor's slices are held each alone, its ATM total variance may
+fall with the expiry, the generator accepts it, and no calendar is reported. The story's
+decisions and the components page state the reading and the ladder. No feed reads the law yet:
+the swaption feed is the next task.
+

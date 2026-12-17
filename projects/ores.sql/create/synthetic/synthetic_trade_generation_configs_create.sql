@@ -68,6 +68,7 @@ create table if not exists "ores_synthetic_trade_generation_configs_tbl" (
     "seed" bigint not null,
     "trades_per_book" integer not null,
     "structures_per_book" integer not null,
+    "ibor_share" double precision not null,
     "enabled" boolean not null,
     "reference_curve_id" text null,
     "modified_by" text not null,
@@ -91,7 +92,8 @@ create table if not exists "ores_synthetic_trade_generation_configs_tbl" (
     check ("min_notional" >= 0),
     check ("max_notional" >= "min_notional"),
     check ("seed" > 0),
-    check ("trades_per_book" > 0)
+    check ("trades_per_book" > 0),
+    check ("ibor_share" between 0 and 1)
 );
 
 -- Composite natural key: unique combination for active records

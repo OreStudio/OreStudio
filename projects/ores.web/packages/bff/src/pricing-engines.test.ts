@@ -136,7 +136,7 @@ const header = {
     config_variant: 'eod',
     configuration_id: HEADER_ID,
     modified_by: 'quant',
-    recorded_at: '2026-10-19 10:00:00.000000Z',
+    recorded_at: '2026-10-19T10:00:00.000000Z',
     change_reason_code: 'common.correction',
     change_commentary: 'Fix the grid',
 };

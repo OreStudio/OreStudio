@@ -80,7 +80,7 @@ function document(): Record<string, unknown> {
             name: 'CurveConfiguration',
             description: 'Imported from ORE XML',
             modified_by: 'analyst',
-            recorded_at: '2026-10-27 09:00:00.000000Z',
+            recorded_at: '2026-10-27T09:00:00.000000Z',
         },
         sections: [
             { section_code: 'YieldCurves' },
@@ -124,7 +124,7 @@ function document(): Record<string, unknown> {
                 position: 0,
                 // The document carries the instant the row was recorded, which no
                 // ORE element holds, so it is not a leaf of the segment.
-                recorded_at: '2026-10-30 10:26:32.965385Z',
+                recorded_at: '2026-10-30T10:26:32.965385Z',
             },
             {
                 id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',

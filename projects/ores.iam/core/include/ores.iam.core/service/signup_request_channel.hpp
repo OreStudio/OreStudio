@@ -23,6 +23,7 @@
 #include "ores.iam.core/export.hpp"
 #include "ores.utility/domain/protocol.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <chrono>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -65,10 +66,20 @@ struct raised_request {
 
 /**
  * @brief Where a request stands, as the inbox states it.
+ *
+ * The two instants are the wait's own: when somebody was asked, and when the
+ * question lapses. They travel with the state because the person waiting is
+ * told both -- the length of the wait and its end are what make it a state with
+ * an end rather than an indefinite silence.
  */
 struct request_state {
     std::string state_code;
     int version = 0;
+    std::chrono::system_clock::time_point requested_at;
+    /**
+     * @brief When the request closes unanswered, or nothing when it does not.
+     */
+    std::optional<std::chrono::system_clock::time_point> expires_at;
 };
 
 /**

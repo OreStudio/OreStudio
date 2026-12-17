@@ -22,214 +22,229 @@
 import { z } from 'zod';
 import { siteStateSchema, type SiteState } from '@ores/contracts';
 import {
+    type Account,
+    type AccountAccess,
     accountAccessSchema,
-    permissionPageSchema,
-    rolePageSchema,
-    roleHoldersSchema,
-    accountSignInsSchema,
-    accountWriteViewSchema,
-    contactViewSchema,
-    contactWriteViewSchema,
-    imageUploadPolicyViewSchema,
-    imageUploadViewSchema,
-    myPartiesSchema,
-    reportingTreeSchema,
     type AccountContactInformation,
+    accountSchema,
     type AccountSignIns,
+    accountSignInsSchema,
     type AccountWriteView,
-    type ClaimedContactWrite,
-    type ContactWrite,
-    type ContactWriteView,
-    type ImageUploadPolicy,
-    type ImageUploadView,
-    type MyParties,
-    type ReportingLineWrite,
-    type ReportingTree,
-    type ProfileWrite,
-    permissionEntrySchema,
-    roleSummarySchema,
-    badgePresentationSchema,
-    classificationListSchema,
-    classificationRowSchema,
-    historyVersionSchema,
-    sensitivityTemplateSchema,
-    sensitivityTemplateChoicesSchema,
-    inboxNotificationPageSchema,
-    bookPreviewViewSchema,
-    bookRaiseViewSchema,
-    inboxRequestPageSchema,
-    inboxRequestQueueSchema,
-    inboxRequestStorySchema,
-    inboxRequestViewSchema,
-    requestChangesViewSchema,
-    requestChecksViewSchema,
-    timelineSchema,
+    accountWriteViewSchema,
+    type AppVersionPageView,
+    appVersionPageViewSchema,
+    type AuthEvent,
+    authEventSchema,
     type BadgePresentation,
-    type ClassificationList,
-    type ClassificationRow,
-    type HistoryVersion,
-    type SensitivityTemplate,
-    type SensitivityTemplateChoices,
-    type Timeline,
-    type InboxNotificationView,
-    type InboxPage,
+    badgePresentationSchema,
+    type BatchPage,
+    batchPageSchema,
+    type BatchView,
+    batchViewSchema,
     type BookLineInput,
     type BookPreview,
+    bookPreviewViewSchema,
     type BookRaise,
-    type InboxRequestQueue,
-    type RequestChange,
-    type RequestChecks,
-    type InboxRequestStory,
-    type InboxRequestView,
-    type AccountAccess,
-    type PermissionPage,
-    type RoleHolders,
-    type RolePage,
-    type PermissionEntry,
-    type RoleSummary,
-    accountSchema,
-    bootstrapStatusSchema,
-    initialAdministratorSchema,
-    loginResultSchema,
-    leiEntitiesResponseSchema,
-    passwordPolicySchema,
-    provisionPartyResultSchema,
-    provisionTenantResultSchema,
-    registrationPolicyViewSchema,
-    retryWorkflowInstanceResultSchema,
-    seedProfilesResponseSchema,
-    sessionViewSchema,
-    signupResultSchema,
-    partyPageSchema,
-    tenantDetailResponseSchema,
-    tenantPageSchema,
-    tenantSetupRunSchema,
-    deploymentOverviewSchema,
-    tenantStatusesResponseSchema,
-    tenantTypesResponseSchema,
-    serviceRosterViewSchema,
-    storeBoundsViewSchema,
-    storeSamplesViewSchema,
-    storeBoundResultSchema,
-    capacityViewSchema,
-    largestRelationsViewSchema,
-    type CapacityView,
-    type LargestRelationsView,
-    type StoreBoundsView,
-    type StoreRange,
-    type StoreSamplesView,
-    type StoreBoundResult,
-    type StoreBoundWrite,
-    gridSeriesViewSchema,
-    gridUsageViewSchema,
-    gridViewSchema,
-    appVersionPageViewSchema,
-    reportBookReadinessViewSchema,
-    marketReadinessViewSchema,
-    reportRunDetailViewSchema,
-    reportRunErrorViewSchema,
-    reportRunFileInfoViewSchema,
-    reportRunFilesViewSchema,
-    reportRunRowViewSchema,
-    batchPageSchema,
-    batchViewSchema,
-    resultPageSchema,
-    resultViewSchema,
-    workunitPageSchema,
-    workunitViewSchema,
-    busViewSchema,
-    logsViewSchema,
-    workflowProgressSchema,
-    loginInfoSchema,
-    sessionSchema,
-    authEventSchema,
-    sessionStatisticsSchema,
-    type Account,
-    type AuthEvent,
+    bookRaiseViewSchema,
     type BootstrapStatus,
-    type CreateAdministratorRequest,
-    type InitialAdministrator,
-    type LeiEntityChoice,
-    type LoginInfo,
-    type LoginResult,
-    type Session,
-    type SessionStatisticsRow,
-    type PasswordPolicy,
-    type ProvisionPartyRequest,
-    type ProvisionPartyResult,
-    type ProvisionTenantRequest,
-    type ProvisionTenantResult,
-    type RegistrationPolicyView,
-    type RetryWorkflowInstanceResult,
-    type SeedProfileChoice,
-    type ServiceRosterRow,
-    type GridSeriesView,
-    type GridUsageView,
-    type AppVersionPageView,
-    type ReportBookReadinessView,
-    type MarketReadinessView,
-    type ReportRunDetailView,
-    type ReportRunErrorView,
-    type ReportRunFileInfoView,
-    type ReportRunFilesView,
-    type ReportRunRowView,
-    type BatchPage,
-    type BatchView,
-    type ResultPage,
-    type ResultView,
-    type WorkunitPage,
-    type WorkunitView,
-    type GridView,
-    type SeriesRange,
+    bootstrapStatusSchema,
+    type PortfolioLineInput,
     type BusView,
-    type LogsView,
-    type SessionView,
-    type SignupRequest,
-    type SignupResult,
-    type PartyPage,
-    type TenantDetailResponse,
-    type TenantPage,
-    type TenantSetupRun,
-    type DeploymentOverview,
-    type TenantStatus,
-    type TenantType,
-    type WorkflowProgress,
-    type WireTimestamp,
-    wireTimestampSchema,
-    nullableWireTimestampSchema,
-    configurationDetailSchema,
-    reportConfigurationBindingsSchema,
-    reportDetailSchema,
-    reportHealthTallySchema,
-    reportNameChoicesSchema,
-    reportScheduleOutcomeSchema,
-    reportsPageSchema,
+    busViewSchema,
+    type CapacityView,
+    capacityViewSchema,
+    type ClaimedContactWrite,
+    type ClassificationList,
+    classificationListSchema,
+    type ClassificationRow,
+    classificationRowSchema,
     type ConfigurationDetail,
-    type ReportConfigurationBinding,
-    type ReportDetail,
-    type ReportHealthTally,
-    type ReportNameChoice,
-    type ReportScheduleOutcome,
-    type ReportsPage,
-    cutKindsPageSchema,
-    cutKindRecordSchema,
-    cutKindChoicesSchema,
-    cutKindRowSchema,
-    cutsPageSchema,
-    cutRecordSchema,
-    cutTakeRequestSchema,
-    cutTakeSchema,
-    cutRunsSchema,
-    type CutKindRow,
-    type CutKindRecord,
+    configurationDetailSchema,
+    contactViewSchema,
+    type ContactWrite,
+    type ContactWriteView,
+    contactWriteViewSchema,
+    type CreateAdministratorRequest,
     type CutKindChoices,
-    type CutKindWrite,
+    cutKindChoicesSchema,
+    type CutKindRecord,
+    cutKindRecordSchema,
+    type CutKindRow,
+    cutKindRowSchema,
     type CutKindsPage,
+    cutKindsPageSchema,
+    type CutKindWrite,
     type CutRecord,
+    cutRecordSchema,
     type CutRuns,
+    cutRunsSchema,
+    type CutsPage,
+    cutsPageSchema,
     type CutTake,
     type CutTakeRequest,
-    type CutsPage,
+    cutTakeRequestSchema,
+    cutTakeSchema,
+    type DeploymentOverview,
+    deploymentOverviewSchema,
+    type GridSeriesView,
+    gridSeriesViewSchema,
+    type GridUsageView,
+    gridUsageViewSchema,
+    type GridView,
+    gridViewSchema,
+    type HistoryVersion,
+    historyVersionSchema,
+    type ImageUploadPolicy,
+    imageUploadPolicyViewSchema,
+    type ImageUploadView,
+    imageUploadViewSchema,
+    inboxNotificationPageSchema,
+    type InboxNotificationView,
+    type InboxPage,
+    inboxRequestPageSchema,
+    type InboxRequestQueue,
+    inboxRequestQueueSchema,
+    type InboxRequestStory,
+    inboxRequestStorySchema,
+    type InboxRequestView,
+    inboxRequestViewSchema,
+    type InitialAdministrator,
+    initialAdministratorSchema,
+    type LargestRelationsView,
+    largestRelationsViewSchema,
+    leiEntitiesResponseSchema,
+    type LeiEntityChoice,
+    type LoginInfo,
+    loginInfoSchema,
+    type LoginResult,
+    loginResultSchema,
+    type LogsHistogramView,
+    logsHistogramViewSchema,
+    type LogsView,
+    logsViewSchema,
+    type MarketReadinessView,
+    marketReadinessViewSchema,
+    type MyParties,
+    myPartiesSchema,
+    nullableWireTimestampSchema,
+    type PartyPage,
+    partyPageSchema,
+    type PasswordPolicy,
+    passwordPolicySchema,
+    type PermissionEntry,
+    permissionEntrySchema,
+    type PermissionPage,
+    permissionPageSchema,
+    type ProfileWrite,
+    type ProvisionPartyRequest,
+    type ProvisionPartyResult,
+    provisionPartyResultSchema,
+    type ProvisionTenantRequest,
+    type ProvisionTenantResult,
+    provisionTenantResultSchema,
+    type RegistrationPolicyView,
+    registrationPolicyViewSchema,
+    type ReportBookReadinessView,
+    reportBookReadinessViewSchema,
+    type ReportConfigurationBinding,
+    reportConfigurationBindingsSchema,
+    type ReportDetail,
+    reportDetailSchema,
+    type ReportHealthTally,
+    reportHealthTallySchema,
+    type ReportingLineWrite,
+    type ReportingTree,
+    reportingTreeSchema,
+    type ReportNameChoice,
+    reportNameChoicesSchema,
+    type ComparisonLevel,
+    type ReportRunDetailView,
+    type RunComparisonView,
+    runComparisonViewSchema,
+    type ComparisonSignoffView,
+    comparisonSignoffListSchema,
+    type ComparisonSignoffRaised,
+    comparisonSignoffRaisedSchema,
+    reportRunDetailViewSchema,
+    type ReportRunErrorView,
+    reportRunErrorViewSchema,
+    type ReportRunFileInfoView,
+    reportRunFileInfoViewSchema,
+    type ReportRunFilesView,
+    reportRunFilesViewSchema,
+    type ReportRunRowView,
+    reportRunRowViewSchema,
+    type ReportScheduleOutcome,
+    reportScheduleOutcomeSchema,
+    type ReportsPage,
+    reportsPageSchema,
+    type RequestChange,
+    requestChangesViewSchema,
+    type RequestChecks,
+    requestChecksViewSchema,
+    type ResultPage,
+    resultPageSchema,
+    type ResultView,
+    resultViewSchema,
+    type RetryWorkflowInstanceResult,
+    retryWorkflowInstanceResultSchema,
+    type RoleHolders,
+    roleHoldersSchema,
+    type RolePage,
+    rolePageSchema,
+    type RoleSummary,
+    roleSummarySchema,
+    type SeedProfileChoice,
+    seedProfilesResponseSchema,
+    type SensitivityTemplate,
+    type SensitivityTemplateChoices,
+    sensitivityTemplateChoicesSchema,
+    sensitivityTemplateSchema,
+    type SeriesRange,
+    type ServiceRosterRow,
+    serviceRosterViewSchema,
+    type ServiceDetails,
+    serviceDetailsViewSchema,
+    type ServiceSummary,
+    serviceCatalogueViewSchema,
+    type Session,
+    sessionSchema,
+    type SessionStatisticsRow,
+    sessionStatisticsSchema,
+    type SessionView,
+    sessionViewSchema,
+    type SignupRequest,
+    type SignupResult,
+    signupResultSchema,
+    type StoreBoundResult,
+    storeBoundResultSchema,
+    type StoreBoundsView,
+    storeBoundsViewSchema,
+    type StoreBoundWrite,
+    type StoreRange,
+    type StoreSamplesView,
+    storeSamplesViewSchema,
+    type TenantDetailResponse,
+    tenantDetailResponseSchema,
+    type TenantPage,
+    tenantPageSchema,
+    type TenantSetupRun,
+    tenantSetupRunSchema,
+    type TenantStatus,
+    tenantStatusesResponseSchema,
+    type TenantType,
+    tenantTypesResponseSchema,
+    type Timeline,
+    timelineSchema,
+    wireMillis,
+    type WireTimestamp,
+    wireTimestampSchema,
+    type WorkflowProgress,
+    workflowProgressSchema,
+    type WorkunitPage,
+    workunitPageSchema,
+    type WorkunitView,
+    workunitViewSchema,
 } from '@ores/wire-protocol/browser';
 import { ApiFailure, request, requestFile, type ServedFile } from './transport.js';
 
@@ -255,6 +270,24 @@ export interface ServerPage {
  */
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
+
+/** The shape of one row of a list of published sets, as the list answer carries it. */
+const publishedShapeSchema = z.object({
+    publish_id: z.string().default(''),
+    values: z.array(z.number()).default([]),
+});
+
+/**
+ * Each row with the shape the answer carries for it. The shapes travel beside
+ * the rows, so a row with no shape keeps an empty one and draws no plot.
+ */
+function withShapes<Row extends { readonly publish_id: string }>(
+    rows: readonly Row[],
+    shapes: readonly z.infer<typeof publishedShapeSchema>[],
+): (Row & { readonly shape: readonly number[] })[] {
+    const held = new Map(shapes.map((one) => [one.publish_id, one.values]));
+    return rows.map((row) => ({ ...row, shape: held.get(row.publish_id) ?? [] }));
+}
 
 /**
  * One pillar of a published set.
@@ -312,6 +345,12 @@ const publishedCurveSetSchema = z.object({
     superseded_by_request_id: z.string().default(''),
     superseded_as_of: nullableWireTimestampSchema,
     points: z.array(publishedCurvePointSchema).default([]),
+    /**
+     * The value of each pillar in the order of the tenors, for the small plot of
+     * a line of the list. The wire carries it beside the rows and the client
+     * joins it here.
+     */
+    shape: z.array(z.number()).default([]),
 });
 
 const fxForwardCurveSourceSchema = z.object({
@@ -379,7 +418,7 @@ const fxForwardLadderSchema = z
         ...set,
         spot: set.spot_rate,
         spot_observed_at:
-            [...set.spots].sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at))[0]
+            [...set.spots].sort((a, b) => wireMillis(a.observed_at) - wireMillis(b.observed_at))[0]
                 ?.observed_at ?? set.as_of,
     }));
 
@@ -388,8 +427,563 @@ export type FxForwardSpotSource = z.infer<typeof fxForwardSpotSourceSchema>;
 export type FxForwardLadderRow = z.infer<typeof fxForwardLadderRowSchema>;
 export type FxForwardLadder = z.infer<typeof fxForwardLadderSchema>;
 
+/**
+ * One member of a curve family: what it reads, where the build plan places it,
+ * and what its last build and publish left. A member the plan cannot place has
+ * no level and names what keeps it out.
+ */
+const curveFamilyMemberSchema = z.object({
+    config_id: z.string().default(''),
+    name: z.string().default(''),
+    curve_family_role: z.string().default(''),
+    funding_basis_code: z.string().default(''),
+    index_tenor: z.string().default(''),
+    discount_config_id: z.string().default(''),
+    output_series_id: z.string().default(''),
+    level: z.int().nonnegative().nullable().default(null),
+    blocked_by: z.string().default(''),
+    candidate_as_of: nullableWireTimestampSchema,
+    candidate_failure: z.string().default(''),
+    published_as_of: nullableWireTimestampSchema,
+    published_at: nullableWireTimestampSchema,
+});
+
+/** One family of a currency: its basis, its anchor and how many members it holds. */
+const curveFamilySchema = z.object({
+    funding_basis_code: z.string().default(''),
+    anchor_config_id: z.string().default(''),
+    anchor_name: z.string().default(''),
+    member_count: z.int().nonnegative().default(0),
+});
+
+/** A currency's families, their members in plan order, and the edges the plan orders by. */
+const currencyCurveFamiliesSchema = z.object({
+    currency_code: z.string().default(''),
+    currencies: z.array(z.string()).default([]),
+    families: z.array(curveFamilySchema).default([]),
+    members: z.array(curveFamilyMemberSchema).default([]),
+    edges: z.array(z.object({ config_id: z.string(), input_config_id: z.string() })).default([]),
+});
+
+export type CurveFamilyMember = z.infer<typeof curveFamilyMemberSchema>;
+export type CurveFamily = z.infer<typeof curveFamilySchema>;
+export type CurrencyCurveFamilies = z.infer<typeof currencyCurveFamiliesSchema>;
+
+const curveFamilyBuildOutcomeSchema = z.object({
+    config_id: z.string(),
+    name: z.string(),
+    state: z.enum(['solved', 'deferred', 'failed']),
+    reason: z.string(),
+});
+
+const curveFamilyBuildSchema = z.object({
+    outcomes: z.array(curveFamilyBuildOutcomeSchema).default([]),
+});
+
+/** How each member of a family build ended, in the plan's order. */
+export type CurveFamilyBuild = z.infer<typeof curveFamilyBuildSchema>;
+
+const curveFamilyMemberCheckSchema = z.object({
+    outcome: curveFamilyBuildOutcomeSchema,
+});
+
+/** Whether a projection would build as a member of a family. */
+export type CurveFamilyMemberCheck = z.infer<typeof curveFamilyMemberCheckSchema>;
+
+const curveFamilyMemberAddSchema = z.object({
+    config_id: z.string(),
+    workflow_instance_id: z.string(),
+});
+
+/** The run that adds a member, and the identifier the member will have. */
+export type CurveFamilyMemberAdd = z.infer<typeof curveFamilyMemberAddSchema>;
+
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
+
+const producedHealthSchema = z.enum(['green', 'amber', 'red', 'none']);
+const producedGradeSchema = z.enum(['green', 'amber', 'red']);
+const producedKindSchema = z.enum([
+    'curve',
+    'fx_forward',
+    'fx_vol_surface',
+    'ir_vol_surface',
+    'fx_spot',
+]);
+
+/** The series of an object: its address, and the provider that tells apart the series of one address. */
+const producedSeriesSchema = z
+    .object({ uri: z.string().default(''), provider: z.string().default('') })
+    .default({ uri: '', provider: '' });
+const producedAssetClassSchema = z.enum(['fx', 'rates']);
+
+/** The data a message of a build is about: a curve or a spot. */
+const producedMessageAboutSchema = z
+    .object({
+        kind: z.string().default(''),
+        key: z.string().default(''),
+        name: z.string().default(''),
+        party_id: z.string().default(''),
+    })
+    .transform((o) => ({ kind: o.kind, key: o.key, name: o.name, partyId: o.party_id }));
+
+/** One message of the last attempt to build an object that moved no set. */
+const producedMessageSchema = z.object({
+    severity: z.enum(['error', 'warning']),
+    at: z.string().default(''),
+    step: z.string().default(''),
+    code: z.string().default(''),
+    text: z.string().default(''),
+    about: producedMessageAboutSchema.optional(),
+});
+
+/** One thing a build measures of itself: a value against a limit, with a grade. */
+const producedMeasureSchema = z.object({
+    code: z.string(),
+    value: z.number().default(0),
+    limit: z.number().default(0),
+    sense: z.string().default(''),
+    unit: z.string().default(''),
+    grade: producedGradeSchema,
+    where: z.array(z.string()).default([]),
+    messages: z.array(producedMessageSchema).default([]),
+});
+
+/** The name of another produced object, with what a screen needs to open it. */
+const producedRefSchema = z
+    .object({
+        kind: producedKindSchema,
+        subject_id: z.string().default(''),
+        party_id: z.string().default(''),
+        name: z.string().default(''),
+        in_use: z.boolean().default(false),
+        series: producedSeriesSchema,
+    })
+    .transform((r) => ({
+        kind: r.kind,
+        subjectId: r.subject_id,
+        partyId: r.party_id,
+        name: r.name,
+        inUse: r.in_use,
+        series: r.series,
+    }));
+
+/** One curve, ladder, surface or spot in use, with its health and what it inherits. */
+const producedObjectSchema = z
+    .object({
+        kind: producedKindSchema,
+        asset_class: producedAssetClassSchema,
+        name: z.string().default(''),
+        subject_id: z.string().default(''),
+        publish_id: z.string().default(''),
+        party_id: z.string().default(''),
+        party: z.string().default(''),
+        series: producedSeriesSchema,
+        as_of: z.string().default(''),
+        built_at: z.string().default(''),
+        health: producedHealthSchema,
+        own_health: producedHealthSchema,
+        measures: z.array(producedMeasureSchema).default([]),
+        inputs: z.array(producedRefSchema).default([]),
+        inherited: z
+            .array(
+                z.object({
+                    source: producedRefSchema,
+                    measure: z.string().default(''),
+                    grade: producedGradeSchema,
+                    chain: z.array(producedRefSchema).default([]),
+                }),
+            )
+            .default([]),
+    })
+    .transform((o) => ({
+        kind: o.kind,
+        assetClass: o.asset_class,
+        name: o.name,
+        subjectId: o.subject_id,
+        publishId: o.publish_id,
+        partyId: o.party_id,
+        party: o.party,
+        series: o.series,
+        asOf: o.as_of,
+        // An object with no set in use was never built, so it states no instant of a build.
+        builtAt: o.publish_id === '' ? '' : o.built_at,
+        health: o.health,
+        ownHealth: o.own_health,
+        measures: o.measures,
+        inputs: o.inputs,
+        inherited: o.inherited,
+        // The messages of the last build travel on the measure they grade.
+        messages: o.measures.flatMap((measure) => measure.messages),
+    }));
+
+/**
+ * One input a party is not set up with, and the objects that were never built
+ * for the lack of it.
+ */
+const producedLackSchema = z
+    .object({
+        kind: z.string().default(''),
+        key: z.string().default(''),
+        object_kind: z.string().default(''),
+        asset_class: z.string().default(''),
+        party_id: z.string().default(''),
+        party: z.string().default(''),
+        objects: z.array(z.string()).default([]),
+    })
+    .transform((o) => ({
+        kind: o.kind,
+        key: o.key,
+        objectKind: o.object_kind,
+        assetClass: o.asset_class,
+        partyId: o.party_id,
+        party: o.party,
+        objects: o.objects,
+    }));
+
+/** The kinds of latent object the generator runs. */
+export const LATENT_KINDS = [
+    'fx_spot',
+    'ir_curve',
+    'fx_vol_surface',
+    'swaption_vol_surface',
+    'cap_floor_vol_surface',
+    'derived_fx_vol',
+    'derived_ir_vol',
+] as const;
+export type LatentKind = (typeof LATENT_KINDS)[number];
+
+const latentGradeSchema = z.enum(['green', 'amber', 'red']);
+export type LatentGrade = z.infer<typeof latentGradeSchema>;
+
+const latentLawSliceSchema = z.object({ theta: z.number(), rho: z.number(), psi: z.number() });
+
+const latentLawSchema = z
+    .object({
+        underlying: z.string().default(''),
+        factors: z
+            .array(
+                z.object({
+                    variance: z.number(),
+                    long_run_variance: z.number(),
+                    reversion: z.number(),
+                    volatility_of_variance: z.number(),
+                    correlation: z.number(),
+                }),
+            )
+            .default([]),
+        factor_correlation: z.number().default(0),
+        skewness: z.number().default(0),
+        excess_kurtosis: z.number().default(0),
+        expiries: z
+            .array(
+                z.object({
+                    expiry_id: z.string(),
+                    years: z.number(),
+                    atm_volatility: z.number(),
+                    skew: z.number(),
+                    curvature: z.number(),
+                    expansion_skew: z.number(),
+                    expansion_curvature: z.number(),
+                    skewness: z.number(),
+                    excess_kurtosis: z.number(),
+                    matched: latentLawSliceSchema,
+                    held: latentLawSliceSchema,
+                    held_by: z.array(z.string()).default([]),
+                    quoted: latentLawSliceSchema,
+                }),
+            )
+            .default([]),
+        settings: z
+            .array(
+                z.object({
+                    name: z.string(),
+                    value: z.number(),
+                    set_in: z.string(),
+                    bound: z.string().default(''),
+                    acted: z.boolean().default(false),
+                }),
+            )
+            .default([]),
+    })
+    .transform((law) => ({
+        underlying: law.underlying,
+        factors: law.factors.map((f) => ({
+            variance: f.variance,
+            longRunVariance: f.long_run_variance,
+            reversion: f.reversion,
+            volatilityOfVariance: f.volatility_of_variance,
+            correlation: f.correlation,
+        })),
+        factorCorrelation: law.factor_correlation,
+        skewness: law.skewness,
+        excessKurtosis: law.excess_kurtosis,
+        expiries: law.expiries.map((e) => ({
+            expiryId: e.expiry_id,
+            years: e.years,
+            atmVolatility: e.atm_volatility,
+            skew: e.skew,
+            curvature: e.curvature,
+            expansionSkew: e.expansion_skew,
+            expansionCurvature: e.expansion_curvature,
+            skewness: e.skewness,
+            excessKurtosis: e.excess_kurtosis,
+            matched: e.matched,
+            held: e.held,
+            heldBy: e.held_by,
+            quoted: e.quoted,
+        })),
+        settings: law.settings.map((s) => ({
+            name: s.name,
+            value: s.value,
+            setIn: s.set_in,
+            bound: s.bound,
+            acted: s.acted,
+        })),
+    }));
+export type LatentLaw = z.infer<typeof latentLawSchema>;
+
+const latentObjectSchema = z
+    .object({
+        name: z.string(),
+        // A kind this build does not know is listed under its own code.
+        kind: z.string(),
+        // An object with no sample states the state of its node, which a stop can starve.
+        state: z.enum(['running', 'stopped', 'starved', 'failing']),
+        // none: the generator holds no sample of the object, so it has no grade.
+        health: producedHealthSchema,
+        reason: z.string().default(''),
+        observed_at: z.string(),
+        watched_since: z.string().default(''),
+        values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
+        views: z
+            .array(
+                z.object({
+                    name: z.string(),
+                    expected: z.number(),
+                    delivered: z.number(),
+                    stale: z.number(),
+                    distance: z.number(),
+                    allowed: z.number(),
+                    noise: z.number().default(0),
+                    wing_widening: z.number().default(0),
+                    expiry_widening: z.number().default(0),
+                    quote_step: z.number().default(0),
+                    missing_probability: z.number().default(0),
+                    stale_probability: z.number().default(0),
+                    outlier_probability: z.number().default(0),
+                    outlier_size: z.number().default(0),
+                    bias: z.number().default(0),
+                }),
+            )
+            .default([]),
+        checks: z
+            .array(
+                z.object({
+                    code: z.string(),
+                    grade: latentGradeSchema,
+                    reason: z.string(),
+                    where: z.array(z.string()).default([]),
+                }),
+            )
+            .default([]),
+        changes: z
+            .array(
+                z.object({
+                    at: z.string(),
+                    code: z.string(),
+                    grade: latentGradeSchema,
+                    reason: z.string(),
+                    from: latentGradeSchema.default('green'),
+                }),
+            )
+            .default([]),
+        law: latentLawSchema.nullish(),
+    })
+    .transform((o) => ({
+        name: o.name,
+        kind: o.kind,
+        state: o.state,
+        health: o.health,
+        reason: o.reason,
+        observedAt: o.observed_at,
+        watchedSince: o.watched_since,
+        values: o.values,
+        // Each view states what it did and the noise profile it was set to apply.
+        views: o.views.map((view) => ({
+            name: view.name,
+            expected: view.expected,
+            delivered: view.delivered,
+            stale: view.stale,
+            distance: view.distance,
+            allowed: view.allowed,
+            profile: {
+                noise: view.noise,
+                wingWidening: view.wing_widening,
+                expiryWidening: view.expiry_widening,
+                quoteStep: view.quote_step,
+                missingProbability: view.missing_probability,
+                staleProbability: view.stale_probability,
+                outlierProbability: view.outlier_probability,
+                outlierSize: view.outlier_size,
+                bias: view.bias,
+            },
+        })),
+        checks: o.checks,
+        changes: o.changes,
+        law: o.law ?? undefined,
+    }));
+export type LatentObject = z.infer<typeof latentObjectSchema>;
+
+/** The latent objects of the generator, as it graded them at one instant. */
+const latentMarketSchema = z.object({
+    asOf: z.string().default(''),
+    objects: z.array(latentObjectSchema).default([]),
+});
+export type LatentMarket = z.infer<typeof latentMarketSchema>;
+
+const latentValueSchema = z.object({ label: z.string(), value: z.number() });
+
+/** One latent object over its last hour, and the last grading where it turned from green. */
+const derivedIrCellSchema = z.object({
+    expiry: z.string(),
+    term: z.string(),
+    window: z.number().default(0),
+    level: z.number().default(0),
+    expiry_factor: z.number().default(0),
+    atm: z.number().default(0),
+    risk_premium: z.number().default(0),
+    implied_atm: z.number().default(0),
+    alpha: z.number().default(0),
+    rho: z.number().default(0),
+    nu: z.number().default(0),
+    quotes: z.array(z.object({ strike: z.string(), volatility: z.number() })).default([]),
+});
+
+/** How a currency's derived swaption surface was projected, cell by cell. */
+const derivedIrProjectionSchema = z.object({
+    success: z.boolean().default(false),
+    message: z.string().default(''),
+    ccy: z.string().default(''),
+    as_of: z.string().default(''),
+    method_version: z.number().default(0),
+    model: z.string().default(''),
+    mean_reversion: z.number().default(0),
+    expiries: z.array(z.string()).default([]),
+    terms: z.array(z.string()).default([]),
+    cells: z.array(derivedIrCellSchema).default([]),
+    refusals: z.array(z.string()).default([]),
+    co_terminals: z
+        .array(
+            z.object({
+                expiry: z.string(),
+                term: z.string(),
+                first_term: z.string(),
+                second_expiry: z.string(),
+                second_term: z.string(),
+                residual: z.number(),
+            }),
+        )
+        .default([]),
+});
+
+export type DerivedIrProjection = z.infer<typeof derivedIrProjectionSchema>;
+export type DerivedIrCell = z.infer<typeof derivedIrCellSchema>;
+
+const latentTraceSchema = z.object({
+    asOf: z.string().default(''),
+    paths: z
+        .array(
+            z.object({
+                label: z.string(),
+                points: z.array(z.object({ at: z.string(), value: z.number() })).default([]),
+            }),
+        )
+        .default([]),
+    turn: z
+        .object({
+            last_good_at: z.string(),
+            first_bad_at: z.string(),
+            last_good: z.array(latentValueSchema).default([]),
+            first_bad: z.array(latentValueSchema).default([]),
+            failed: z
+                .array(
+                    z.object({
+                        code: z.string(),
+                        grade: latentGradeSchema,
+                        reason: z.string(),
+                        where: z.array(z.string()).default([]),
+                    }),
+                )
+                .default([]),
+        })
+        .transform((turn) => ({
+            lastGoodAt: turn.last_good_at,
+            firstBadAt: turn.first_bad_at,
+            lastGood: turn.last_good,
+            firstBad: turn.first_bad,
+            failed: turn.failed,
+        }))
+        .nullable()
+        .default(null),
+});
+export type LatentTrace = z.infer<typeof latentTraceSchema>;
+
+/** A page of produced objects, with the counts of the whole set the filters select. */
+const producedObjectsSchema = z
+    .object({
+        objects: z.array(producedObjectSchema).default([]),
+        total: z.number().default(0),
+        health_counts: z
+            .array(
+                z.object({
+                    asset_class: producedAssetClassSchema,
+                    kind: producedKindSchema,
+                    health: producedHealthSchema,
+                    count: z.number().default(0),
+                }),
+            )
+            .default([]),
+        measure_counts: z
+            .array(
+                z.object({
+                    code: z.string(),
+                    asset_class: producedAssetClassSchema,
+                    stated: z.number().default(0),
+                    not_green: z.number().default(0),
+                }),
+            )
+            .default([]),
+        lacks: z.array(producedLackSchema).default([]),
+    })
+    .transform((a) => ({
+        objects: a.objects,
+        total: a.total,
+        healthCounts: a.health_counts.map((c) => ({
+            assetClass: c.asset_class,
+            kind: c.kind,
+            health: c.health,
+            count: c.count,
+        })),
+        measureCounts: a.measure_counts.map((c) => ({
+            code: c.code,
+            assetClass: c.asset_class,
+            stated: c.stated,
+            notGreen: c.not_green,
+        })),
+        lacks: a.lacks,
+    }));
+
+export type ProducedHealth = z.infer<typeof producedHealthSchema>;
+export type ProducedKind = z.infer<typeof producedKindSchema>;
+export type ProducedAssetClass = z.infer<typeof producedAssetClassSchema>;
+export type ProducedMeasure = z.infer<typeof producedMeasureSchema>;
+export type ProducedMessage = z.infer<typeof producedMessageSchema>;
+export type ProducedMessageAbout = z.infer<typeof producedMessageAboutSchema>;
+export type ProducedRef = z.infer<typeof producedRefSchema>;
+export type ProducedLack = z.infer<typeof producedLackSchema>;
+export type ProducedObject = z.infer<typeof producedObjectSchema>;
+export type ProducedObjects = z.infer<typeof producedObjectsSchema>;
 
 /** One published volatility surface as the list draws it. */
 const publishedSurfaceSchema = z.object({
@@ -411,6 +1005,11 @@ const publishedSurfaceSchema = z.object({
     max_abs_error: z.number().default(0),
     pillars_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
     published_at: wireTimestampSchema,
@@ -493,6 +1092,11 @@ const publishedIrSurfaceSchema = z.object({
     max_cell_error: z.number().default(0),
     cells_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     missing_cell_count: z.int().nonnegative().default(0),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
@@ -630,17 +1234,35 @@ export type AuditPeriod = 'hour' | 'day' | 'week' | 'all';
  *
  * An empty level or source means the filter is not applied rather than a value
  * to match, because the read's fields are optional and combine with AND. The
- * component, tag and message are the text the person searched for.
+ * component, tag and message are the text the person searched for. The services
+ * are the source names the person picked, and an empty list is every service.
+ *
+ * The start and end are the window a click on the chart drilled into. They are
+ * absent while the read covers the range preset.
  */
 export interface LogsQuery {
     readonly range: LogsRange;
     readonly level: string;
     readonly source: string;
+    readonly services: readonly string[];
     readonly component: string;
     readonly tag: string;
     readonly message: string;
+    readonly start?: string;
+    readonly end?: string;
     readonly offset: number;
     readonly limit: number;
+}
+
+/** The filter the histogram reads, which states no page. */
+export interface LogsHistogramQuery {
+    readonly range: LogsRange;
+    readonly level: string;
+    readonly source: string;
+    readonly services: readonly string[];
+    readonly component: string;
+    readonly tag: string;
+    readonly message: string;
 }
 
 /** One node of the synthetic feed graph, with the state the service derives for it. */
@@ -659,6 +1281,8 @@ export type FeedGraphNode = z.infer<typeof feedGraphNodeSchema>;
 export const feedGraphSchema = z.object({
     nodes: z.array(feedGraphNodeSchema).default([]),
     edges: z.array(z.object({ node: z.string(), input: z.string(), role: z.string() })).default([]),
+    /** The node the read is centred on; empty for the whole graph or when none was found. */
+    node: z.string().default(''),
 });
 export type FeedGraph = z.infer<typeof feedGraphSchema>;
 
@@ -996,6 +1620,9 @@ export const feedStartSchema = z.object({
             beta: z.number(),
             persistence: z.number(),
             initial_ratio: z.number(),
+            long_run_persistence: z.number().nullish(),
+            long_run_reaction: z.number().nullish(),
+            initial_level_ratio: z.number().nullish(),
             returns: z.int(),
             note: z.string(),
         })
@@ -1034,6 +1661,8 @@ const varianceCalibrationSchema = z.object({
     gamma: z.number().nullish(),
     beta: z.number().nullish(),
     persistence: z.number().nullish(),
+    long_run_persistence: z.number().nullish(),
+    long_run_reaction: z.number().nullish(),
     starting_variance_ratio: z.number().nullish(),
     starts: z.int().default(0),
     starts_agreed: z.boolean().default(false),
@@ -1062,7 +1691,7 @@ const calibratedFeedSchema = z.object({
 
 export type CalibratedFeed = z.infer<typeof calibratedFeedSchema>;
 
-/** One currency's IR curve: its source, its config, its latest publish and the gap that stops it. */
+/** One currency's IR curve: its source, its config, its latent curve and the gap that stops it. */
 const irCurveCoverageRowSchema = z.object({
     currency_code: z.string(),
     config_id: z.string(),
@@ -1070,8 +1699,8 @@ const irCurveCoverageRowSchema = z.object({
     provider_code: z.string(),
     bootstrap_config_id: z.string(),
     bootstrap_config_name: z.string(),
-    published_as_of: z.string(),
-    published_state: z.string(),
+    latent_health: z.string().default(''),
+    latent_observed_at: z.string().default(''),
     gap: z.string(),
     gap_reason: z.string(),
     curves: z
@@ -1082,10 +1711,6 @@ const irCurveCoverageRowSchema = z.object({
                 role: z.string(),
                 index_tenor: z.string(),
                 discount_curve_name: z.string(),
-                published_as_of: z.string(),
-                published_state: z.string(),
-                gap: z.string(),
-                gap_reason: z.string(),
             }),
         )
         .default([]),
@@ -1318,6 +1943,8 @@ export interface FeedFilter {
     readonly folder?: string;
     readonly provider?: string;
     readonly assetClass?: string;
+    /** A feed kind, as the feed list names it: fx_spot, ir_curve, fx_vol_surface or fx_vol_view. */
+    readonly kind?: string;
     readonly state?: 'all' | 'started' | 'stopped';
     /** Only the feeds that are enabled, start on their own, and are not running. */
     readonly shouldRun?: boolean;
@@ -1336,6 +1963,7 @@ function filterQuery(filter: FeedFilter): URLSearchParams {
         ['folder', filter.folder],
         ['provider', filter.provider],
         ['assetClass', filter.assetClass],
+        ['kind', filter.kind],
         ['state', filter.state],
         ['search', filter.search],
     ];
@@ -1355,6 +1983,7 @@ function selectionBody(selection: FeedSelection): Record<string, unknown> {
         folder: selection.folder ?? '',
         provider: selection.provider ?? '',
         assetClass: selection.assetClass ?? '',
+        kind: selection.kind ?? '',
         state: selection.state ?? '',
         shouldRun: selection.shouldRun ?? false,
         search: selection.search ?? '',
@@ -2308,6 +2937,38 @@ export const api = {
         );
     },
 
+    /**
+     * Runs the proposed portfolio writes through the real service and writes
+     * nothing. A removal of a portfolio that holds a book or a portfolio is
+     * refused here.
+     */
+    async previewPortfolioChanges(lines: readonly PortfolioLineInput[]): Promise<BookPreview> {
+        return bookPreviewViewSchema.parse(
+            await request('/api/portfolio-changes/preview', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ lines }),
+            }),
+        );
+    },
+
+    /**
+     * Raises one request that holds the proposed portfolio writes. A refusal
+     * comes back as an answer with its reason and no request.
+     */
+    async raisePortfolioChanges(input: {
+        readonly reason: string;
+        readonly lines: readonly PortfolioLineInput[];
+    }): Promise<BookRaise> {
+        return bookRaiseViewSchema.parse(
+            await request('/api/portfolio-changes', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify(input),
+            }),
+        );
+    },
+
     /** Approves, refuses, holds or resumes a request, against the version read. */
     async decideRequest(
         requestId: string,
@@ -3002,6 +3663,18 @@ export const api = {
     },
 
     /**
+     * The synthetic feed graph around the node that makes one stored series, named by its
+     * address and its provider. The answer names that node, and is empty when no node of the
+     * graph makes the series.
+     */
+    async feedGraphOfSeries(uri: string, provider: string): Promise<FeedGraph> {
+        const query = `series=${encodeURIComponent(uri)}&provider=${encodeURIComponent(provider)}`;
+        return feedGraphSchema.parse(
+            await request(`/api/synthetic/feed-graph?${query}`, { method: 'GET' }),
+        );
+    },
+
+    /**
      * Stops a feed node, a simulated source or a vendor view, until someone starts it, with the
      * person's reason.
      */
@@ -3066,6 +3739,111 @@ export const api = {
         ).fixings;
     },
 
+    /**
+     * Every fixing the session's party stated, with the state each stands in.
+     *
+     * The asset class narrows the list to the fixings of one desk; empty lists
+     * every class. The state is the server's, read where a valuation reads the
+     * day, so the screen never says in force for a value a trade would not use.
+     */
+    async partyFixings(assetClass: string): Promise<readonly PartyFixing[]> {
+        const suffix = assetClass === '' ? '' : `?asset_class=${encodeURIComponent(assetClass)}`;
+        return partyFixingsSchema.parse(
+            await request(`/api/party-fixings${suffix}`, { method: 'GET' }),
+        ).fixings;
+    },
+
+    /**
+     * States a fixing for the session's party, and answers the request raised.
+     *
+     * Nothing is in force until a second person approves the request, unless
+     * the tenant does not enforce approvals, in which case the answer says the
+     * request is already approved.
+     */
+    async statePartyFixing(statement: {
+        readonly oresmdUri: string;
+        readonly fixingDate: string;
+        readonly value: string;
+        readonly reasonCode: string;
+        readonly explanation: string;
+    }): Promise<PartyFixingRaised> {
+        return partyFixingRaisedSchema.parse(
+            await request('/api/party-fixings', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    party_id: '',
+                    oresmd_uri: statement.oresmdUri,
+                    fixing_date: statement.fixingDate,
+                    value: statement.value,
+                    reason_code: statement.reasonCode,
+                    explanation: statement.explanation,
+                }),
+            }),
+        );
+    },
+
+    /** Asks for an authorised fixing to leave force, and answers the request raised. */
+    async withdrawPartyFixing(ask: {
+        readonly fixingRequestId: string;
+        readonly reasonCode: string;
+        readonly explanation: string;
+    }): Promise<PartyFixingRaised> {
+        return partyFixingRaisedSchema.parse(
+            await request('/api/party-fixings/withdraw', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    fixing_request_id: ask.fixingRequestId,
+                    reason_code: ask.reasonCode,
+                    explanation: ask.explanation,
+                }),
+            }),
+        );
+    },
+
+    /**
+     * The reasons of the fixing category: those a statement may carry, or those
+     * a withdrawal may, in display order.
+     */
+    async fixingReasons(
+        act: 'state' | 'withdraw',
+    ): Promise<readonly { readonly code: string; readonly description: string }[]> {
+        return api.changeReasons('fixing', act);
+    },
+
+    /**
+     * The reasons of a category: those a new record may carry, or those a
+     * withdrawal may, in display order.
+     */
+    async changeReasons(
+        category: string,
+        act: 'state' | 'withdraw',
+    ): Promise<readonly { readonly code: string; readonly description: string }[]> {
+        const answer = z
+            .object({
+                reasons: z.array(
+                    z.object({
+                        code: z.string(),
+                        description: z.string(),
+                        categoryCode: z.string(),
+                        appliesToNew: z.boolean(),
+                        appliesToDelete: z.boolean(),
+                        displayOrder: z.number(),
+                    }),
+                ),
+            })
+            .parse(await request('/api/change-reasons', { method: 'GET' }));
+        return answer.reasons
+            .filter(
+                (reason) =>
+                    reason.categoryCode === category &&
+                    (act === 'state' ? reason.appliesToNew : reason.appliesToDelete),
+            )
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+            .map(({ code, description }) => ({ code, description }));
+    },
+
     /** Every FX and IR fixing series the platform states, with the filters a screen offers. */
     async fixingObservations(filters: {
         readonly assetClass?: string;
@@ -3088,9 +3866,13 @@ export const api = {
         ).series;
     },
 
-    /** One stored item, named by its oresmd URI. */
-    async fixingSeries(uri: string): Promise<FixingSeries> {
+    /**
+     * One stored item, named by its oresmd URI. Several providers publish a series of one
+     * address: a provider names which, and none answers the first the store lists.
+     */
+    async fixingSeries(uri: string, provider = ''): Promise<FixingSeries> {
         const query = new URLSearchParams({ uri });
+        if (provider !== '') query.set('provider', provider);
         return fixingSeriesSchema.parse(
             await request(`/api/marketdata/fixing-series?${query.toString()}`, { method: 'GET' }),
         );
@@ -3931,12 +4713,15 @@ export const api = {
         readonly publishedTo?: string;
         /** The act whose sets are wanted: one row, so its sets are a join. */
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly sets: readonly PublishedCurveSet[]; readonly total: number }> {
         const answer = z
             .object({
                 sets: z.array(publishedCurveSetSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -3952,12 +4737,79 @@ export const api = {
                         published_from: query.publishedFrom ?? null,
                         published_to: query.publishedTo ?? null,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
                 }),
             );
-        return { sets: answer.sets, total: answer.total };
+        return { sets: withShapes(answer.sets, answer.shapes), total: answer.total };
+    },
+
+    /**
+     * Every latent object of the generator with its state, its values now and a
+     * grade for each check. The generator grades, and only a system session
+     * reads it.
+     */
+    async latentMarket(): Promise<LatentMarket> {
+        return latentMarketSchema.parse(
+            await request('/api/synthetic/latent-market', { method: 'GET' }),
+        );
+    },
+
+    /**
+     * How a currency's derived swaption surface was projected from its history,
+     * replayed at a day when one is given. A refused read answers its reason.
+     */
+    async derivedIrProjection(ccy: string, asOf: string): Promise<DerivedIrProjection> {
+        const query = new URLSearchParams({ ccy });
+        if (asOf !== '') query.set('asOf', asOf);
+        return derivedIrProjectionSchema.parse(
+            await request(`/api/synthetic/derived-ir-projection?${query.toString()}`, {
+                method: 'GET',
+            }),
+        );
+    },
+
+    async latentTrace(name: string): Promise<LatentTrace> {
+        return latentTraceSchema.parse(
+            await request(`/api/synthetic/latent-trace?name=${encodeURIComponent(name)}`, {
+                method: 'GET',
+            }),
+        );
+    },
+
+    /**
+     * The curves, the ladders and the surfaces in use, the least healthy first,
+     * with the counts of the whole set. The counts ignore the health asked for,
+     * so a screen states each health beside the one it shows.
+     */
+    async producedObjects(
+        query: {
+            readonly partyId?: string;
+            readonly assetClass?: ProducedAssetClass;
+            readonly kind?: ProducedKind;
+            readonly health?: ProducedHealth;
+            readonly search?: string;
+            readonly offset?: number;
+            readonly limit?: number;
+        } = {},
+    ): Promise<ProducedObjects> {
+        return producedObjectsSchema.parse(
+            await request('/api/marketdata/produced-objects', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    party_id: query.partyId ?? '',
+                    asset_class: query.assetClass ?? '',
+                    kind: query.kind ?? '',
+                    health: query.health ?? '',
+                    search: query.search ?? '',
+                    offset: query.offset ?? 0,
+                    limit: query.limit ?? 50,
+                }),
+            }),
+        );
     },
 
     /** The acts of publishing, newest first, and the size of the list. */
@@ -3994,12 +4846,15 @@ export const api = {
         readonly search?: string;
         readonly includeEnded?: boolean;
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4011,11 +4866,13 @@ export const api = {
                         search: query.search ?? '',
                         include_ended: query.includeEnded ?? false,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /** One blueprint's published surface at an as-of, with its grid. */
@@ -4051,12 +4908,15 @@ export const api = {
         readonly search?: string;
         readonly includeEnded?: boolean;
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedIrSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedIrSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4068,11 +4928,13 @@ export const api = {
                         search: query.search ?? '',
                         include_ended: query.includeEnded ?? false,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /**
@@ -4294,6 +5156,81 @@ export const api = {
                 }),
             );
         return { sets: answer.sets, publishedCount: answer.published_count };
+    },
+
+    /**
+     * The curve families the session party holds in one currency, or, for an
+     * empty currency, only the currencies it holds blueprints in.
+     */
+    /** Builds a currency's members now; each solved member is stored as a candidate. */
+    async buildCurveFamilies(currencyCode: string): Promise<CurveFamilyBuild> {
+        return curveFamilyBuildSchema.parse(
+            await request('/api/curves/families/build', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ currency_code: currencyCode }),
+            }),
+        );
+    },
+
+    /** Builds a projection as a member of a family in memory; writes nothing. */
+    async checkCurveFamilyMember(
+        anchorConfigId: string,
+        sourceConfigId: string,
+    ): Promise<CurveFamilyMemberCheck> {
+        return curveFamilyMemberCheckSchema.parse(
+            await request('/api/curves/families/check-member', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    anchor_config_id: anchorConfigId,
+                    source_config_id: sourceConfigId,
+                }),
+            }),
+        );
+    },
+
+    /** Starts the run that adds a projection member to a family. */
+    async addCurveFamilyMember(member: {
+        readonly anchorConfigId: string;
+        readonly sourceConfigId: string;
+        readonly name: string;
+        readonly commentary: string;
+    }): Promise<CurveFamilyMemberAdd> {
+        return curveFamilyMemberAddSchema.parse(
+            await request('/api/curves/families/add-member', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    anchor_config_id: member.anchorConfigId,
+                    source_config_id: member.sourceConfigId,
+                    name: member.name,
+                    intent: { reason_code: 'system.new_record', commentary: member.commentary },
+                }),
+            }),
+        );
+    },
+
+    /** Retires one member's blueprint; refused while a member discounts off it. */
+    async removeCurveFamilyMember(
+        configId: string,
+        intent: { readonly reason_code: string; readonly commentary: string },
+    ): Promise<void> {
+        await request('/api/curves/families/remove-member', {
+            method: 'POST',
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ config_id: configId, intent }),
+        });
+    },
+
+    async curveFamilies(currencyCode: string): Promise<CurrencyCurveFamilies> {
+        return currencyCurveFamiliesSchema.parse(
+            await request('/api/curves/families', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ currency_code: currencyCode }),
+            }),
+        );
     },
 
     /**
@@ -4658,6 +5595,37 @@ export const api = {
     },
 
     /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The catalogue belongs to the deployment, so the read names a service
+     * rather than a tenant. A name the catalogue does not carry answers with no
+     * service, which the screen states as an unknown service rather than an
+     * error.
+     */
+    async serviceDetails(name: string): Promise<ServiceDetails | null> {
+        const payload = serviceDetailsViewSchema.parse(
+            await request(`/api/operations/services/details?service=${encodeURIComponent(name)}`, {
+                method: 'GET',
+            }),
+        );
+        return payload.service;
+    },
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * The list is the screen's way in: it opens on the entries rather than on a
+     * name the caller already knows. A disabled entry keeps its row, because the
+     * catalogue describes a process the installation chose not to run.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const payload = serviceCatalogueViewSchema.parse(
+            await request('/api/operations/services/catalogue', { method: 'GET' }),
+        );
+        return payload.services;
+    },
+
+    /**
      * The stores the installation keeps, each with what bounds it, what that
      * bound last did and how large the store is.
      *
@@ -4962,6 +5930,60 @@ export const api = {
         };
     },
 
+    /**
+     * The comparison of a diff composite's baseline and candidate, at a level.
+     * Two runs that read different inputs are an answer, naming each input.
+     */
+    async reportRunComparison(
+        id: string,
+        by: ComparisonLevel,
+        tolerance: number,
+        onlyMoved: boolean,
+        classify = false,
+    ): Promise<RunComparisonView> {
+        const query = new URLSearchParams({
+            by,
+            tolerance: String(tolerance),
+            only_moved: String(onlyMoved),
+        });
+        if (classify) query.set('classify', 'true');
+        return runComparisonViewSchema.parse(
+            await request(
+                `/api/reporting/runs/${encodeURIComponent(id)}/comparison?${query.toString()}`,
+                { method: 'GET' },
+            ),
+        );
+    },
+
+    /** The sign-off requests raised for a diff composite's comparison, newest first. */
+    async reportRunComparisonSignoffs(id: string): Promise<ComparisonSignoffView[]> {
+        const payload = await request(
+            `/api/reporting/runs/${encodeURIComponent(id)}/comparison/signoffs`,
+            { method: 'GET' },
+        );
+        return comparisonSignoffListSchema.parse(payload).signoffs;
+    },
+
+    /**
+     * Asks for a diff composite's comparison to be signed off. Only the person
+     * who started the composite may ask, and that person cannot decide it.
+     */
+    async raiseComparisonSignoff(
+        id: string,
+        reason: string,
+        tolerance: number,
+    ): Promise<ComparisonSignoffRaised> {
+        const payload = await request(
+            `/api/reporting/runs/${encodeURIComponent(id)}/comparison/signoff`,
+            {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ reason, tolerance }),
+            },
+        );
+        return comparisonSignoffRaisedSchema.parse(payload);
+    },
+
     /** Every file a report run read and wrote, inputs first. */
     async reportRunFiles(id: string): Promise<ReportRunFilesView> {
         return reportRunFilesViewSchema.parse(
@@ -5079,8 +6101,10 @@ export const api = {
      * reason the bus range does: the window is the deployment's to compute.
      * Every other filter travels only when the person set it, because an empty
      * one means the filter is off and a value the store cannot match is worse
-     * than no filter at all. The source is offered as `server` alone, the one
-     * word the store stamps today.
+     * than no filter at all. The services travel as one comma-separated
+     * parameter, so every server reads them from one map entry. A drilled
+     * window replaces the preset with the two instants the person picked on the
+     * chart.
      */
     async logs(query: LogsQuery): Promise<LogsView> {
         const params = new URLSearchParams({
@@ -5094,6 +6118,9 @@ export const api = {
         if (query.source !== '') {
             params.set('source', query.source);
         }
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
+        }
         if (query.component !== '') {
             params.set('component', query.component);
         }
@@ -5103,8 +6130,46 @@ export const api = {
         if (query.message !== '') {
             params.set('message', query.message);
         }
+        if (query.start !== undefined && query.end !== undefined) {
+            params.set('start', query.start);
+            params.set('end', query.end);
+        }
         return logsViewSchema.parse(
             await request(`/api/operations/logs?${params.toString()}`, { method: 'GET' }),
+        );
+    },
+
+    /**
+     * The entries the same filter selects, counted per time bucket and level.
+     *
+     * The read is the list's filter without its page, so the chart covers the
+     * whole range however far the person has paged. It travels as its own
+     * request, so paging through the entries never re-reads the chart.
+     */
+    async logsHistogram(query: LogsHistogramQuery): Promise<LogsHistogramView> {
+        const params = new URLSearchParams({ range: query.range });
+        if (query.level !== '') {
+            params.set('level', query.level);
+        }
+        if (query.source !== '') {
+            params.set('source', query.source);
+        }
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
+        }
+        if (query.component !== '') {
+            params.set('component', query.component);
+        }
+        if (query.tag !== '') {
+            params.set('tag', query.tag);
+        }
+        if (query.message !== '') {
+            params.set('message', query.message);
+        }
+        return logsHistogramViewSchema.parse(
+            await request(`/api/operations/logs/histogram?${params.toString()}`, {
+                method: 'GET',
+            }),
         );
     },
 
@@ -5304,8 +6369,8 @@ export const api = {
         return provisionPartyResultSchema.parse(payload);
     },
 
-    /** The state of a provisioning run, as its journey's rail renders it. */
-    async provisionTenantProgress(instanceId: string): Promise<WorkflowProgress> {
+    /** The state of a workflow run and of each of its steps. */
+    async workflowProgress(instanceId: string): Promise<WorkflowProgress> {
         return workflowProgressSchema.parse(
             await request(`/api/workflow/${encodeURIComponent(instanceId)}`, {
                 method: 'GET',
@@ -5319,10 +6384,7 @@ export const api = {
      * A refusal is an answer rather than a failure: a run that has not stopped,
      * or a step it does not hold, is something the person asking can see.
      */
-    async retryProvisionTenant(
-        instanceId: string,
-        stepName = '',
-    ): Promise<RetryWorkflowInstanceResult> {
+    async retryWorkflow(instanceId: string, stepName = ''): Promise<RetryWorkflowInstanceResult> {
         const payload = await request(`/api/workflow/${encodeURIComponent(instanceId)}/retry`, {
             method: 'POST',
             headers: JSON_HEADERS,
@@ -5795,6 +6857,61 @@ const fixingObservationsSchema = z.object({
 /** One fixing series as the system view lists it. */
 export type FixingObservation = z.infer<typeof fixingObservationSchema>;
 
+/**
+ * One fixing a party stated, as the fixings manager lists it.
+ *
+ * The request that states the fixing is its identity. The platform's value of
+ * the same day is empty where the platform holds none.
+ */
+const partyFixingSchema = z.object({
+    request_id: z.string().default(''),
+    party_id: z.string().default(''),
+    oresmd_uri: z.string().default(''),
+    asset_class: z.string().default(''),
+    fixing_date: z.string().default(''),
+    value: z.string().default(''),
+    reason_code: z.string().default(''),
+    explanation: z.string().default(''),
+    stated_by: z.string().default(''),
+    stated_at: wireTimestampSchema,
+    state: z.string().default(''),
+    authorised_at: nullableWireTimestampSchema.optional(),
+    /** The request that asks for the fixing to leave force; both empty when none does. */
+    withdrawal: z
+        .object({
+            request_id: z.string().default(''),
+            state: z.string().default(''),
+        })
+        .default({ request_id: '', state: '' }),
+    platform_value: z.string().default(''),
+    /** The rule that approved the request without a person, or empty. */
+    auto_approval_code: z.string().default(''),
+    /** Why the platform's value is empty: not_subscribed, or empty. */
+    platform_reason: z.string().default(''),
+});
+const partyFixingsSchema = z.object({
+    fixings: z.array(partyFixingSchema).default([]),
+});
+const partyFixingRaisedSchema = z.object({
+    request_id: z.string().default(''),
+    state_code: z.string().default(''),
+});
+
+export type PartyFixing = z.infer<typeof partyFixingSchema>;
+export type PartyFixingRaised = z.infer<typeof partyFixingRaisedSchema>;
+
+/**
+ * One series a derived series was made from: a step of the trace of a quote.
+ */
+const fixingSeriesSourceSchema = z.object({
+    series_id: z.string(),
+    oresmd_uri: z.string().default(''),
+    provider_code: z.string().default(''),
+    derivation_kind: z.string().default('OBSERVED'),
+    points: z.number().default(0),
+});
+export type FixingSeriesSource = z.infer<typeof fixingSeriesSourceSchema>;
+
 const fixingSeriesSchema = z.object({
     series: z
         .object({
@@ -5803,6 +6920,7 @@ const fixingSeriesSchema = z.object({
             provider_code: z.string(),
             version: z.number(),
             derivation_kind: z.string().default('OBSERVED'),
+            derivation_config_version: z.int().default(0),
         })
         .nullable(),
     publisher: z.object({ code: z.string(), name: z.string() }).nullable().optional(),
@@ -5828,6 +6946,11 @@ const fixingSeriesSchema = z.object({
             }),
         )
         .default([]),
+    /** The series the last set of points of a derived series was made from. */
+    sources: z.array(fixingSeriesSourceSchema).default([]),
+    sources_as_of: z.string().nullable().default(null),
+    /** False when the read of the sources failed, so an empty list is not an answer. */
+    sources_read: z.boolean().default(true),
 });
 
 /** One stored item, named by its oresmd URI: the series, its fixings and the feeds that carry it. */

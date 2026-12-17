@@ -208,6 +208,35 @@ std::optional<double>(0.9)
 std::optional<double>(0.96)
 #+end_src
 
+** long_run_persistence
+:PROPERTIES:
+:type:     double precision
+:cpp_type: std::optional<double>
+:nullable: true
+:END:
+
+The persistence of the long-run level of a two-component shape, the Engle and Lee
+component: above =persistence= and below one, so the level moves slower than the
+variance around it. Absent for a shape of one component.
+
+#+begin_src cpp :name generator
+std::optional<double>(0.995)
+#+end_src
+
+** long_run_reaction
+:PROPERTIES:
+:type:     double precision
+:cpp_type: std::optional<double>
+:nullable: true
+:END:
+
+The long-run level's reaction to a day's surprise, the squared shock less the day's
+variance; not negative. Present exactly when =long_run_persistence= is.
+
+#+begin_src cpp :name generator
+std::optional<double>(0.02)
+#+end_src
+
 ** long_run_variance
 :PROPERTIES:
 :type:     double precision
@@ -232,6 +261,21 @@ std::optional<double>(0.00004)
 
 The variance at the end of the input's history over the long-run level: where a
 feed's first day starts. One for an authored shape.
+
+#+begin_src cpp :name generator
+std::optional<double>(1.0)
+#+end_src
+
+** starting_level_ratio
+:PROPERTIES:
+:type:     double precision
+:cpp_type: std::optional<double>
+:nullable: true
+:END:
+
+The long-run level at the end of the input's history over the long-run variance:
+where a feed's first day starts its slow component. One for an authored shape;
+present exactly when =long_run_persistence= is.
 
 #+begin_src cpp :name generator
 std::optional<double>(1.0)
@@ -346,10 +390,12 @@ std::string("")
 | "returns_used" >= 0 and "starts" >= 0 and (not "starts_agreed" or "starts" > 0)                                                                                                                                                                                                                                                                                                                                                                 |
 | "method" <> 'authored' or ("starts" = 0 and "returns_used" = 0 and "log_likelihood" is null)                                                                                                                                                                                                                                                                                                                                                    |
 | "method" = 'authored' or "state" = 'rejected' or ("starts" > 0 and "returns_used" > 0 and "log_likelihood" is not null)                                                                                                                                                                                                                                                                                                                         |
-| coalesce("alpha", 0) < 'Infinity'::double precision and coalesce("gamma", 0) < 'Infinity'::double precision and coalesce("beta", 0) < 'Infinity'::double precision and coalesce("persistence", 0) < 'Infinity'::double precision and coalesce("long_run_variance", 0) < 'Infinity'::double precision and coalesce("starting_variance_ratio", 0) < 'Infinity'::double precision and coalesce("log_likelihood", 0) < 'Infinity'::double precision |
+| coalesce("alpha", 0) < 'Infinity'::double precision and coalesce("gamma", 0) < 'Infinity'::double precision and coalesce("beta", 0) < 'Infinity'::double precision and coalesce("persistence", 0) < 'Infinity'::double precision and coalesce("long_run_variance", 0) < 'Infinity'::double precision and coalesce("starting_variance_ratio", 0) < 'Infinity'::double precision and coalesce("log_likelihood", 0) < 'Infinity'::double precision and coalesce("long_run_persistence", 0) < 'Infinity'::double precision and coalesce("long_run_reaction", 0) < 'Infinity'::double precision and coalesce("starting_level_ratio", 0) < 'Infinity'::double precision |
 | "state" = 'rejected' or coalesce("alpha" >= 0 and "alpha" < 1 and "beta" >= 0 and "beta" < 1 and "alpha" + "gamma" >= 0 and "alpha" + "gamma" < 'Infinity'::double precision, false)                                                                                                                                                                                                                                                            |
 | "state" = 'rejected' or coalesce("persistence" >= 0 and "persistence" < 1, false)                                                                                                                                                                                                                                                                                                                                                               |
 | "state" = 'rejected' or "method" = 'authored' or coalesce("long_run_variance" > 0 and "long_run_variance" < 'Infinity'::double precision, false)                                                                                                                                                                                                                                                                                                |
+| ("long_run_persistence" is null) = ("long_run_reaction" is null) and ("long_run_persistence" is null) = ("starting_level_ratio" is null) |
+| "state" = 'rejected' or "long_run_persistence" is null or coalesce("long_run_persistence" > "persistence" and "long_run_persistence" < 1 and "long_run_reaction" >= 0 and "starting_level_ratio" > 0, false) |
 | "state" = 'rejected' or coalesce("starting_variance_ratio" > 0 and "starting_variance_ratio" < 'Infinity'::double precision, false)                                                                                                                                                                                                                                                                                                             |
 
 ** Indexes

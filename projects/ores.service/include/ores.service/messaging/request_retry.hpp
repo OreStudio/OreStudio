@@ -86,6 +86,17 @@ inline request_failure_class classify_request_failure(const std::exception& fail
 }
 
 /**
+ * @brief Whether a failed request ran out of time waiting for its reply.
+ *
+ * A timeout says nothing of whether the service got the request: it may still
+ * be doing the work. A missing responder, by contrast, says no service took it.
+ */
+inline bool is_request_timeout(const std::exception& failure) {
+    const auto* transport = dynamic_cast<const ores::nats::service::nats_connect_error*>(&failure);
+    return transport && transport->kind() == ores::nats::service::nats_error_kind::request_timeout;
+}
+
+/**
  * @brief How many attempts a request gets, how long it waits between them, and
  * how it waits.
  *
@@ -99,6 +110,10 @@ struct request_retry_policy {
     std::chrono::milliseconds first_delay{500};
     /// The longest wait between two attempts.
     std::chrono::milliseconds max_delay{4000};
+    /// Whether a request that timed out is asked again. Turn it off for work
+    /// the service keeps doing after the caller stops waiting: a repeat starts
+    /// that work a second time on a service that is already slow.
+    bool retry_timeouts = true;
     /// How the wait is spent. A test replaces this with a recorder.
     std::function<void(std::chrono::milliseconds)> wait = [](std::chrono::milliseconds delay) {
         std::this_thread::sleep_for(delay);
@@ -195,7 +210,9 @@ auto call_with_retry(Operation&& operation, const retry_call_options& options)
             const auto kind = classify_request_failure(failure);
             const auto remaining = options.deadline - std::chrono::steady_clock::now();
             const bool last_attempt = attempt >= options.policy.max_attempts;
-            if (kind != request_failure_class::transient || last_attempt ||
+            const bool unrepeatable_timeout =
+                !options.policy.retry_timeouts && is_request_timeout(failure);
+            if (kind != request_failure_class::transient || unrepeatable_timeout || last_attempt ||
                 remaining <= std::chrono::steady_clock::duration::zero()) {
                 throw std::runtime_error(options.what + " failed after " + std::to_string(attempt) +
                                          (attempt == 1 ? " attempt: " : " attempts: ") +
@@ -240,9 +257,8 @@ auto call_with_retry(Operation&& operation, const retry_call_options& options)
  * @param work Does the work and answers its result.
  */
 template <typename ReadBack, typename Work>
-auto do_unless_already_done(const retry_attempt& attempt,
-                            ReadBack&& read_back,
-                            Work&& work) -> std::invoke_result_t<Work> {
+auto do_unless_already_done(const retry_attempt& attempt, ReadBack&& read_back, Work&& work)
+    -> std::invoke_result_t<Work> {
     if (attempt.number > 1) {
         if (auto found = read_back())
             return std::move(*found);

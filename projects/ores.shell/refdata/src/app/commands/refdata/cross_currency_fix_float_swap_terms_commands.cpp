@@ -142,24 +142,24 @@ void cross_currency_fix_float_swap_terms_commands::register_commands(cli::Menu& 
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <convention_id> <settlement_days> <settlement_calendar> <settlement_convention> <eom> "
-        "<is_resettable> <reason> <commentary>");
+        "add <convention_id> <settlement_days> <settlement_convention> <eom> <is_resettable> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <convention_id> <settlement_days> <settlement_calendar> <settlement_convention> "
-        "<eom> <is_resettable> <reason> <commentary> [--version <n>]");
+        "set <id> <convention_id> <settlement_days> <settlement_convention> <eom> <is_resettable> "
+        "<reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
-        "put-many --count <n> <id> <convention_id> <settlement_days> <settlement_calendar> "
-        "<settlement_convention> <eom> <is_resettable> <reason> <commentary>");
+        "put-many --count <n> <id> <convention_id> <settlement_days> <settlement_convention> <eom> "
+        "<is_resettable> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -365,8 +365,8 @@ void cross_currency_fix_float_swap_terms_commands::process_add(
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 6 + 2) {
-            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 5 + 2) {
+            fail(out) << "Expected " << (5 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -375,9 +375,6 @@ void cross_currency_fix_float_swap_terms_commands::process_add(
             req.change.write.convention_id, parsed->positionals[next++], "convention_id");
         cross_currency_fix_float_swap_terms_read_token(
             req.change.write.settlement_days, parsed->positionals[next++], "settlement_days");
-        cross_currency_fix_float_swap_terms_read_token(req.change.write.settlement_calendar,
-                                                       parsed->positionals[next++],
-                                                       "settlement_calendar");
         cross_currency_fix_float_swap_terms_read_token(req.change.write.settlement_convention,
                                                        parsed->positionals[next++],
                                                        "settlement_convention");
@@ -428,8 +425,8 @@ void cross_currency_fix_float_swap_terms_commands::process_set(
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 6 + 2) {
+            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -439,9 +436,6 @@ void cross_currency_fix_float_swap_terms_commands::process_set(
             req.change.write.convention_id, parsed->positionals[next++], "convention_id");
         cross_currency_fix_float_swap_terms_read_token(
             req.change.write.settlement_days, parsed->positionals[next++], "settlement_days");
-        cross_currency_fix_float_swap_terms_read_token(req.change.write.settlement_calendar,
-                                                       parsed->positionals[next++],
-                                                       "settlement_calendar");
         cross_currency_fix_float_swap_terms_read_token(req.change.write.settlement_convention,
                                                        parsed->positionals[next++],
                                                        "settlement_convention");
@@ -504,8 +498,8 @@ void cross_currency_fix_float_swap_terms_commands::process_put_many(
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 7 + 2) {
-            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 6 + 2) {
+            fail(out) << "Expected " << (change_count * 6 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -517,9 +511,6 @@ void cross_currency_fix_float_swap_terms_commands::process_put_many(
                 change.write.convention_id, parsed->positionals[next++], "convention_id");
             cross_currency_fix_float_swap_terms_read_token(
                 change.write.settlement_days, parsed->positionals[next++], "settlement_days");
-            cross_currency_fix_float_swap_terms_read_token(change.write.settlement_calendar,
-                                                           parsed->positionals[next++],
-                                                           "settlement_calendar");
             cross_currency_fix_float_swap_terms_read_token(change.write.settlement_convention,
                                                            parsed->positionals[next++],
                                                            "settlement_convention");

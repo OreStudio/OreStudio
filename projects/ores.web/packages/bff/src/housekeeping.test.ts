@@ -87,11 +87,11 @@ const wireStore = {
     },
     last_run: {
         outcome: 'applied',
-        ran_at: '2026-11-27 03:00:00.000000Z',
+        ran_at: '2026-11-27T03:00:00.000000Z',
         removed: 2,
         detail: '',
     },
-    size: { size_bytes: 32768, measure_count: 27, sampled_at: '2026-11-27 03:15:00.000000Z' },
+    size: { size_bytes: 32768, measure_count: 27, sampled_at: '2026-11-27T03:15:00.000000Z' },
 };
 
 type Answers = Readonly<Record<string, unknown>>;
@@ -101,11 +101,11 @@ const ANSWERS: Answers = {
     'scheduler.v1.store_samples.list': {
         success: true,
         message: '',
-        from_at: '2026-11-27 03:00:00.000000Z',
-        to_at: '2026-11-27 04:00:00.000000Z',
+        from_at: '2026-11-27T03:00:00.000000Z',
+        to_at: '2026-11-27T04:00:00.000000Z',
         samples: [
             {
-                sampled_at: '2026-11-27 03:15:00.000000Z',
+                sampled_at: '2026-11-27T03:15:00.000000Z',
                 size_bytes: 32768,
                 measure_count: 27,
             },

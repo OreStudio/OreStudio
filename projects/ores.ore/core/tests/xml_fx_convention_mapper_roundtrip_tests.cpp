@@ -17,11 +17,13 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "test_suite.hpp"
 #include <catch2/catch_approx.hpp>
@@ -64,7 +66,8 @@ conventions xml_fx_convention_mapper_roundtrip_load_conventions() {
 
 record_reader xml_fx_convention_mapper_roundtrip_root_of(const conventions& document) {
     return record_reader(*ores::ore::xml::generated::conventions::conventions_document().root,
-                         &document);
+                         &document)
+        .with_calendars(ores::testing::seeded_calendar_names());
 }
 
 /**
@@ -76,7 +79,8 @@ conventions roundtrip_single(const record_reader& original) {
 
     ores::ore::domain::conventions_package wrapper;
     wrapper.fx.push_back(mapped);
-    auto reversed = ores::ore::domain::join_conventions(wrapper);
+    auto reversed =
+        ores::ore::domain::join_conventions(wrapper, ores::testing::seeded_calendar_names());
 
     REQUIRE(reversed.fx.size() == 1);
     return reversed;
@@ -108,7 +112,11 @@ TEST_CASE("fx_convention_roundtrip_real_example_file_field_values",
 
         if (fx.has("AdvanceCalendar")) {
             REQUIRE(roundtripped.has("AdvanceCalendar"));
-            CHECK(roundtripped.text("AdvanceCalendar") == fx.text("AdvanceCalendar"));
+            // The export writes the one ORE name the platform chose for the
+            // calendar, so the two compare as the platform calendar they name.
+            const auto& names = ores::testing::seeded_calendar_names();
+            CHECK(names.to_platform(roundtripped.text("AdvanceCalendar").value_or("")) ==
+                  names.to_platform(fx.text("AdvanceCalendar").value_or("")));
         } else {
             CHECK(!roundtripped.has("AdvanceCalendar"));
         }

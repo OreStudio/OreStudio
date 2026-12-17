@@ -337,6 +337,61 @@ TEST_CASE("a_pair_the_feed_cannot_derive_is_named_and_the_others_are_still_sent"
     CHECK(feed.failures()[0].starts_with("GBPUSD: "));
 }
 
+TEST_CASE("a_pair_whose_levels_are_refused_is_rejected_until_its_levels_can_be_read",
+          derived_tags) {
+    const auto fixings = derived_fixings(1300, 9);
+    bool jpy_refused = true;
+    auto readers = derived_readers_of(fixings);
+    const auto read = readers.levels;
+    readers.levels = [&](const derived_fx_pair& pair,
+                         year_month_day to) -> std::expected<dated_series, levels_failure> {
+        if (pair.quote == "JPY" && jpy_refused)
+            return std::unexpected(levels_failure("no publisher quotes both sides", true));
+        return read(pair, to);
+    };
+    derived_fx_vol_feed feed("derived-fx-vol", "derived", readers);
+    const auto eurusd = derived_ids_of({.base = "EUR", .quote = "USD"});
+    const auto usdjpy = derived_ids_of({.base = "USD", .quote = "JPY"});
+    std::vector<std::string> universe = eurusd;
+    universe.insert(universe.end(), usdjpy.begin(), usdjpy.end());
+    feed.set_universe(universe);
+    const auto demand = derived_demand_of({"EURUSD/3M/ATM", "USDJPY/3M/ATM"});
+    const auto day = fixings.at("EURUSD").dates.back();
+    std::size_t sent = 0;
+    const auto count = [&](const mm::adapter_tick&) {
+        ++sent;
+    };
+
+    CHECK(feed.demand(demand).rejected.empty());
+    feed.refresh(day, count);
+    const auto refused = feed.answer(demand);
+    REQUIRE(refused.rejected.size() == 1);
+    CHECK(refused.rejected[0].id.external_id == "USDJPY/3M/ATM");
+    CHECK(refused.rejected[0].reason ==
+          "underivable: the levels of USD/JPY: no publisher quotes both sides");
+
+    feed.demand(demand);
+    jpy_refused = false;
+    sent = 0;
+    feed.refresh(day, count);
+    CHECK(sent == 1);
+    CHECK(feed.answer(demand).rejected.empty());
+}
+
+TEST_CASE("a_pair_whose_levels_have_not_arrived_is_not_rejected", derived_tags) {
+    const auto fixings = derived_fixings(1300, 9);
+    derived_fx_vol_feed feed("derived-fx-vol", "derived", derived_readers_of(fixings));
+    const auto gbpusd = derived_ids_of({.base = "GBP", .quote = "USD"});
+    feed.set_universe(gbpusd);
+    const auto demand = derived_demand_of({"GBPUSD/3M/ATM"});
+    feed.demand(demand);
+
+    feed.refresh(fixings.at("EURUSD").dates.back(), [](const mm::adapter_tick&) {});
+
+    CHECK(feed.failures().size() == 1);
+    CHECK(feed.answer(demand).rejected.empty());
+}
+
 TEST_CASE("an_id_demanded_after_its_pair_was_sent_is_sent_at_once_and_alone", derived_tags) {
     const auto fixings = derived_fixings(1300, 11);
     derived_fx_vol_feed feed("derived-fx-vol", "derived", derived_readers_of(fixings));

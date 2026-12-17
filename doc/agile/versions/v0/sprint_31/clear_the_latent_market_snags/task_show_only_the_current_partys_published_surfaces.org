@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: E445992D-F2FC-4DD5-A45E-7F9E28D5AC37
+:END:
+#+title: Task: Show only the current party's published surfaces
+#+description: The published surfaces lists show the surfaces of every party of the tenant. Scope them to the current party, as the published curves list is.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_latent_market_snags:sprint_31:v0:
+#+owner: marco
+#+branch: feature/clear-the-latent-market-snags
+#+pr: 5581
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person who works in several parties reads the published FX and interest rate surfaces of the party they work in, as the published curves list already reads curves, and may still ask for every party.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- Both published surface lists open on the current party, and their read and their health read name that party to the server.
+- The party column and filter show only to an account that works in several parties.
+
+* Plan
+
+The published curves list already narrows by =usePartyScope=: a party filter that opens on the account's default party, and a read that names the party it holds. The two surface lists take the same scope; the server's reads already accept the party and narrow by it (=published_surface_reader.cpp=), so no server change is needed. The read is narrowed at the server, never after paging, so the count is the party's.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Published FX surfaces of the three Acme entities the list mixed before | ACCOHK 70, ACCOUK 32, ACCOUS 70 | =compass sql= over the FX surface publishes by party | f58305468e |
+| Party test of the two lists | 4 pass | =vitest run src/marketdata/publishedSurfacesParty.test.ts= | f58305468e |
+| Published surface and curve screen tests | 46 pass | =vitest run= on the three screen tests | f58305468e |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5581][#5581]] | [web] Show only the current party's published surfaces |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR #5581: the pending frame and the column filter repeat across three party-scoped pages. | surface lists | Decline | Five pages take the party scope, each with its own frame; one frame for all of them is a refactor of its own. |
+| 2 | PR #5581: the party is read twice in each list read. | surface lists | Accept | Read once. |
+| 3 | PR #5581: no test of the party column for one party, or of the loading and error frames. | party test | Decline | The test proves the reads, which is where the party decides what is counted; the frames are the curves page's, unchanged. |
+| 4 | PR #5581: check the list opens on the current party. | RecordList | No change | It does: a choice filter with no value in the address takes its default (=RecordList.tsx=, the page filters). |
+| 5 | PR #5581: run compass check and open the screens. | | Decline | The project's instructions keep compass check out of agent runs. |
+
+* Result
+
+The published FX and interest rate surface lists open on the party the account works in, and ask the server for that party's surfaces and that party's health only; an account in several parties may still choose every party. The lists were reading every party of the tenant: the three Acme entities hold 70, 32 and 70 published FX surfaces.
+
+The screen was not opened in a browser; the test proves the reads name the party, and the server narrows by it.

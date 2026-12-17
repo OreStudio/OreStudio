@@ -50,6 +50,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
 struct market_fixing_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_market_fixings_tbl";
+    constexpr static const char* write_function = "ores_marketdata_market_fixings_write_fn";
 
     boost::uuids::uuid id;
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();

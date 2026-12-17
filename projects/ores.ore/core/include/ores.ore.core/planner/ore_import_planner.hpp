@@ -21,6 +21,7 @@
 #define ORES_ORE_CORE_PLANNER_ORE_IMPORT_PLANNER_HPP
 
 #include "ores.logging/logger.hpp"
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include "ores.ore.core/export.hpp"
 #include "ores.ore.core/planner/import_choices.hpp"
 #include "ores.ore.core/planner/ore_import_plan.hpp"
@@ -59,10 +60,12 @@ public:
      * @param scan_result        Result of ore_directory_scanner::scan().
      * @param existing_iso_codes ISO codes already present in the database.
      * @param choices            User-supplied import options.
+     * @param calendars          The calendar name map the trades are read through.
      */
     explicit ore_import_planner(scanner::scan_result scan_result,
                                 std::set<std::string> existing_iso_codes,
-                                import_choices choices);
+                                import_choices choices,
+                                domain::calendar_names calendars);
 
     /**
      * @brief Builds the import plan.
@@ -78,6 +81,7 @@ private:
     scanner::scan_result scan_result_;
     std::set<std::string> existing_iso_codes_;
     import_choices choices_;
+    domain::calendar_names calendars_;
 };
 
 }

@@ -24,6 +24,7 @@
  * an oresmd link opens; the publisher and the feeds are provenance, not the item.
  */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,6 +48,10 @@ import {
 } from '../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
+import { MethodNote } from './MethodNote.js';
+import { ProjectionPanel, projectionTarget } from './ProjectionPanel.js';
+import { SeriesGenerator } from './seriesGenerator.js';
+import { SeriesSources } from './seriesSources.js';
 
 /** The most values the table lists; the count states the rest. */
 const LATEST = 100;
@@ -188,7 +193,9 @@ export function FixingSeriesPage(): ReactNode {
     const { t } = useTranslation();
     const [params] = useSearchParams();
     const uri = params.get('uri') ?? '';
+    const projected = projectionTarget(uri);
     const label = params.get('label') ?? '';
+    const provider = params.get('provider') ?? '';
     /*
      * The page states the item, not the shape of the page: a reader arrives
      * from a list that named the item, so the name they clicked is the name the
@@ -198,8 +205,8 @@ export function FixingSeriesPage(): ReactNode {
     const item = label !== '' ? label : uri;
     const isFixing = uri.includes('type=fixing');
     const query = useQuery({
-        queryKey: ['fixing-series', uri],
-        queryFn: () => api.fixingSeries(uri),
+        queryKey: provider === '' ? ['fixing-series', uri] : ['fixing-series', uri, provider],
+        queryFn: () => api.fixingSeries(uri, provider),
         enabled: uri !== '',
     });
     const trail =
@@ -289,7 +296,7 @@ export function FixingSeriesPage(): ReactNode {
                                     xs={(data.values?.rows ?? []).map((row) =>
                                         Date.parse(`${row.date}T12:00:00Z`),
                                     )}
-                                    xFormat={(epoch) => new Date(epoch).toISOString().slice(0, 10)}
+                                    xFormat={(epoch) => toWireDate(new Date(epoch))}
                                     format={(value) =>
                                         Math.abs(value) >= 100
                                             ? value.toFixed(2)
@@ -366,6 +373,23 @@ export function FixingSeriesPage(): ReactNode {
                         )}
                     </section>
                     <StateDay uri={uri} />
+                    <MethodNote
+                        kind={data.series.derivation_kind}
+                        version={data.series.derivation_config_version}
+                    />
+                    {data.series.derivation_kind === 'IR_VOL_DERIVATION' && projected && (
+                        <ProjectionPanel target={projected} />
+                    )}
+                    <SeriesSources
+                        sources={data.sources}
+                        asOf={data.sources_as_of}
+                        read={data.sources_read}
+                        derived={data.series.derivation_kind !== 'OBSERVED'}
+                    />
+                    <SeriesGenerator
+                        uri={data.series.oresmd_uri}
+                        provider={data.series.provider_code}
+                    />
                     <section className="card space-y-3 p-6">
                         <h2 className="text-sm font-medium">
                             {t('marketdata.fixingSeries.provenance')}

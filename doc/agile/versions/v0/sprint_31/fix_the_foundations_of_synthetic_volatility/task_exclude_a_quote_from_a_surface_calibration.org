@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: F3CC746F-E3A2-4195-B413-5DEA37895794
+:END:
+#+title: Task: Exclude a quote from a surface calibration
+#+description: A calibration leaves out each quote a standing exclusion names, and a cell fit names its worst quote so a finding can point at it.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/exclude-a-quote-from-a-surface-calibration
+#+pr: 5652
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An outlier quote shows as a finding that names it, and excluding it makes the next calibration of the same as-of fit without it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- An injected outlier quote makes its cell beyond tolerance, and the cell fit names that quote.
+- With the quote excluded, a rerun of the calibration at the same as-of fits the cell within tolerance.
+
+* Plan
+
+- The IR calibration reads the resolutions that stand for its blueprint and
+  as-of, and leaves out each source quote an =exclude_quote= names, by its
+  oresmd address. The response lists the addresses it left out
+  (=excluded_quotes=).
+- =fit_cell= names the distance of the quote the smile misses most, and the
+  calibration turns it back into that quote's address: the cell fit's
+  =worst_quote=. The stored cell fits carry it too, so the screen reads it.
+- The FX calibration is split into its own subtask, Exclude a quote from an
+  FX surface calibration. An FX pillar mixes the quotes of several sources and
+  a batch shares one snapshot of them, so there is no single quote per pillar
+  to name. Until it lands, the record act refuses an FX exclusion, so no
+  resolution stands that nothing applies.
+- The live run found that the marketdata service role cannot read
+  =ores_dq_change_reasons_tbl=. A =security definer= function,
+  =ores_dq_change_reason_applies_fn=, now answers whether a reason of a
+  category applies to a new record or a deletion, as the change reason
+  validation already does for the triggers.
+- The resolution acts gain shell commands, and the REPL registers them and
+  the entity's own commands.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| USD-SWAPTION 10Yx2Y cell at 17:20, no exclusion | 1.54 bp, beyond the 1 bp tolerance; worst quote the -1 level | =calibrate-ir-vol-surface= on Acme | branch head |
+| Same cell, same as-of, -1 quote excluded | 0.91 bp, within tolerance; 4 quotes | =record-surface-resolution=, then =calibrate-ir-vol-surface= | branch head |
+| Cells beyond tolerance on the surface | 4 before, 3 after | as above | branch head |
+| Fit and resolution tests | 17 cases passed | =ores.marketdata.service.tests "[ir_vol_fit],[surface_resolution_record]"= | branch head |
+| Marketdata api, core, shell suites | 1429, 548, 548 cases passed | the suites | branch head |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5652][#5652]] | [marketdata] Exclude a quote from an IR surface calibration |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Confirm surface reasons are seeded under the system tenant | dq_change_reasons_populate.sql | No change | Confirmed: every surface reason is upserted with ores_utility_system_tenant_id_fn(). |
+| 2 | withdraw passes 'delete'; the words differ | surface_resolution_record.cpp | Accepted | A comment above the call says why. |
+| 3 | excluded_quotes may repeat an address | ir_vol_surface_calibration_service.cpp | Declined | read_as_of returns one observation per address, so an address is read once. |
+| 4 | An exclusion of an address the source does not hold is inert | surface_resolution_record.cpp | Accepted | The record act refuses it: the source series must hold a quote at the address at the as-of. Test added. |
+| 5 | address_by_distance.at could throw | ir_vol_surface_calibration_service.cpp | Accepted | find with no worst quote as the fallback. |
+| 6 | Ties in the worst quote | ir_vol_surface_calibration_fit.cpp | No change | Deterministic, as the review says. |
+| 7 | No service-level test of a standing exclusion | tests | Declined | No harness calibrates an IR surface against the database; the live run on Acme is the evidence, recorded in Measurements. |
+
+* Result
+
+The IR calibration now leaves out each quote a party excludes, and each cell
+fit names the quote its smile misses most. On the provisioned Acme tenant the
+USD swaption surface's 10Yx2Y cell was 1.54 bp from its quotes, beyond
+tolerance, and named its -1 quote; with that quote excluded, a rerun at the
+same as-of fitted the cell at 0.91 bp. Both acceptance items are met for the
+IR calibration. The FX calibration is its own subtask; until it lands, an FX
+exclusion is refused.

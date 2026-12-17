@@ -20,7 +20,6 @@
 #include "ores.compute.core/messaging/report_submit_handler.hpp"
 #include "ores.compute.api/domain/batch_codec.hpp"
 #include "ores.compute.api/domain/workunit_codec.hpp"
-#include "ores.compute.core/repository/app_version_repository.hpp"
 #include "ores.compute.core/repository/workflow_batch_link_repository.hpp"
 #include "ores.compute.core/service/batch_service.hpp"
 #include "ores.compute.core/service/workunit_service.hpp"
@@ -35,9 +34,9 @@
 #include "ores.service/messaging/workflow_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/lexical_cast.hpp>
+#include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
-#include <algorithm>
 #include <chrono>
 #include <format>
 #include <optional>
@@ -86,6 +85,17 @@ void report_submit_handler::submit(ores::nats::delivery delivery) {
             return;
         }
 
+        // The run resolved its app version when it was admitted, and its cut
+        // states the same one. Choosing a version here would let the two
+        // disagree, so a request that names none is refused.
+        if (req.app_version_id.empty()) {
+            wf->fail("submit_compute: the run names no app version; it was admitted before "
+                     "runs resolved one, so run it again");
+            std::move(delivery).commit();
+            return;
+        }
+        const auto app_version_uuid = boost::uuids::string_generator()(req.app_version_id);
+
         ores::service::service::cache::run_token_step_scope step_tokens(run_tokens_,
                                                                         req.report_instance_id);
         const ores::service::service::cache::run_token_key key{.grant_id = req.run_grant_id,
@@ -119,24 +129,6 @@ void report_submit_handler::submit(ores::nats::delivery delivery) {
         batch_svc.save_batch(batch);
 
         ORES_LOG_SEV(lg(), info) << "Created compute batch: " << batch_id;
-
-        // ── Resolve the application version ───────────────────────────
-        // A workunit must name one and the table refuses a nil value. The
-        // report configuration states no version to run yet, so the highest
-        // engine version stands in; a field on the configuration would make
-        // the choice explicit rather than implied. App versions are a global
-        // registry: the platform publishes the canonical ones under the system
-        // tenant, and the repository reads the caller's own rows together with
-        // those, which its row-level policy exposes to every tenant.
-        repository::app_version_repository app_versions;
-        const auto candidates = app_versions.read_latest(tenant_ctx);
-        if (candidates.empty()) {
-            wf->fail("submit_compute: no application version is available to run");
-            std::move(delivery).commit();
-            return;
-        }
-        const auto app_version_uuid =
-            std::ranges::max_element(candidates, {}, &domain::app_version::engine_version)->id;
 
         // ── Create workunits and publish assignments ───────────────────
         service::workunit_service wu_svc(tenant_ctx);

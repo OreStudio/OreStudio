@@ -55,7 +55,6 @@ struct swap_convention_entity {
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
     int version = 0;
     boost::uuids::uuid party_id;
-    std::optional<std::string> fixed_calendar;
     std::string fixed_frequency;
     std::optional<std::string> fixed_convention;
     std::string fixed_day_count_fraction;
@@ -80,7 +79,6 @@ struct swap_convention_entity {
                query_builder::bind("tenant_id", &e::tenant_id) |
                query_builder::bind("version", &e::version) |
                query_builder::bind("party_id", &e::party_id) |
-               query_builder::bind("fixed_calendar", &e::fixed_calendar) |
                query_builder::bind("fixed_frequency", &e::fixed_frequency) |
                query_builder::bind("fixed_convention", &e::fixed_convention) |
                query_builder::bind("fixed_day_count_fraction", &e::fixed_day_count_fraction) |

@@ -8,12 +8,12 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/idiomatic-curve-families
-#+pr:
+#+pr: 5597
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,25 +26,60 @@ Every currency we cover holds the families its market quotes, built from the ins
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
 - Each covered currency's OIS family is built from its overnight index and the instruments that index is quoted on.
 - The legacy IBOR family exists for the currencies that had one, and its discount and projection members are the same curve's two roles.
-- The USD-collateral and onshore families are seeded where the market quotes them, and the two-level relation to the OIS family is recorded.
+- The USD-collateral and onshore families move to [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Build the USD-collateral and onshore families]], because the engine prices neither instrument they are built from.
 - The seed's curve count and build duration are measured and recorded, so coverage can be traded against cost.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** What the tenant held at the start
+
+Every covered currency already held its =OIS= family: an anchor built from its
+overnight index (20 currencies), and, for USD, GBP, EUR, CHF, JPY and HKD, the
+IBOR projections that discount off it (18 curves). No other basis was seeded.
+
+** What can be built
+
+The engine prices deposits, FRAs and swaps (=bootstrap_curve_role_code=). An
+=UNSECURED= family is built from those alone, because its anchor discounts its
+own instruments. A =USD= family needs the cross-currency basis swap and an
+=ONSHORE= family the onshore swap point; neither is priced, and the blueprint
+cannot name an anchor in another currency. Those two families are a new task.
+
+** The unsecured family, derived rather than written out
+
+Each =UNSECURED= member is derived in SQL from the IBOR blueprint of the same
+index: the same quotes, the same pillars, the same conventions, a name with the
+suffix =-UNSECURED=, and ids derived from the source's. A hand-written seed would
+repeat about 1,700 lines of the IBOR seed and drift from it.
+
+| Currency | Anchor | Why |
+|----------+--------+-----|
+| GBP, EUR, CHF | 6M | The benchmark tenor, seeded |
+| HKD | 3M | The benchmark tenor, seeded |
+| USD | 6M | The 3M benchmark is not seeded; 6M is the seeded tenor nearest to it that is no shorter than 3M |
+| JPY | 3M | The 6M benchmark is not seeded; 3M is the longest seeded tenor |
+
+The output series are written by a marketdata script that runs after the
+reference data, because the blueprints name them by id.
+
+** A second anchor per currency
+
+A currency now holds two FUNDING rows. Three readers find a currency's funding
+curve: the synthetic feed needs an empty index tenor, which an unsecured anchor
+never has; the forward ladder filters on =OIS=; the synthetic coverage route
+took the first funding curve by name, which for USD and GBP is now the unsecured
+anchor, so it now takes the =OIS= anchor.
 
 * Measurements
 
@@ -58,7 +93,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| System blueprints | 38 before, 56 after (6 =UNSECURED= anchors, 12 projections) | the claim notice of =compass db recreate= | affecaaeff + working tree |
+| Acme's blueprints | 123 =OIS= and 55 =UNSECURED=: 178, 45% more | count by tenant and basis over =ores_refdata_ir_curve_bootstrap_configs_tbl= | affecaaeff + working tree |
+| Acme's candidates and publishes | 178 and 178, no failure | count of candidates and publishes by basis | affecaaeff + working tree |
+| Publish window during provisioning | 19:28:52 to 19:31:26, 154 s, paced by quote arrival | first and last =published_at= | affecaaeff + working tree |
+| EUR-EURIBOR-6M zero rate, =UNSECURED= less =OIS= | 0 to 12M; -0.13 bp at 2Y, -0.18 bp at 5Y, -0.24 bp at 10Y | =health_pillars= of the two candidates of one party | affecaaeff + working tree |
+| pgTAP suite | 151 files, 1,446 tests, all pass | =projects/ores.sql/test/run_tests.sh= | affecaaeff + working tree |
 
 * Notes
 
@@ -77,12 +117,41 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5597][#5597]] | [sql,http] Seed an unsecured curve family for each IBOR currency |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local: a second FUNDING row per currency changes which curve a reader takes as "the" funding curve | =ir_curve_coverage.cpp= | Accepted | The coverage route now takes the =OIS= anchor; the synthetic feed and the forward ladder already filter it. A test covers the case. |
+| 2 | Local: the overnight seed test selected every FUNDING row | =refdata_overnight_curve_configs_test.sql= | Accepted | It now selects the =OIS= basis. |
+| 3 | Local: the insert trigger refuses a rerun before =on conflict= applies | both populate scripts | Accepted | Each insert selects only the rows that do not exist; a rerun writes nothing. |
+| 4 | PR 5597: show the coverage test fails without the fix | =ir_curve_coverage_tests.cpp= | Done | With =ir_curve_coverage.cpp= at main the test fails: the row names =USD-LIBOR-6M-UNSECURED=. |
+| 5 | PR 5597: coverage ignores a currency whose only anchor has another basis | =ir_curve_coverage.cpp= | Deferred | Noted on the USD-collateral and onshore task, the first that seeds such an anchor. |
+| 6 | PR 5597: the derived ids are not version-4 UUIDs | both populate scripts | No change | The store does not set version nibbles on other ids either, and all 178 curves built and published. |
+| 7 | PR 5597: the anchor table is hard-coded | =refdata_ir_curve_unsecured_families_populate.sql= | No change | The header gives the reason for each anchor, and the seed fails when an anchor blueprint is missing. |
+| 8 | PR 5597: test idempotence and distinct output series | =refdata_unsecured_curve_families_test.sql= | Partly accepted | A test now checks no other blueprint writes to a member's output series. A rerun is checked by running the scripts twice, not in pgTAP, which cannot run a populate script. |
+| 9 | PR 5597: re-wrap the populate header | =refdata_ir_curve_unsecured_families_populate.sql= | Accepted | |
 
 * Result
+
+Six currencies now hold an =UNSECURED= family beside their =OIS= family:
+USD, GBP, EUR, CHF, JPY and HKD, which are the currencies the IBOR seed covers.
+Each family has one anchor, built from its index's own deposits, FRAs and swaps,
+and the currency's other IBOR tenors project under it. A seed script derives
+every member from the IBOR blueprint of the same index, so the two families read
+the same quotes. A second script writes the members' output series.
+
+Acceptance:
+
+- Each covered currency's =OIS= family was already built from its overnight
+  index: 20 currencies, unchanged.
+- The legacy IBOR family exists for the six currencies that had one, and its
+  anchor is both the discount curve and its index's projection curve.
+- The =USD= and =ONSHORE= families moved to
+  [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Build the USD-collateral and onshore families]],
+  because the engine prices neither instrument they are built from.
+- The curve count is measured: Acme holds 178 curves, 45% more, and all built
+  and published. The build duration is not measured. This environment has no
+  scheduler job for the sweep, and the provisioning step that built the curves
+  waits for quotes, so its 154 s measures quote arrival and not the build.

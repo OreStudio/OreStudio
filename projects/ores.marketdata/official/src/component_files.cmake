@@ -43,6 +43,7 @@ set(files
     "domain/riksbank.cpp"
     "domain/secret.cpp"
     "domain/source_feed.cpp"
+    "domain/stoppable_transport.cpp"
     "domain/treasury.cpp"
     "main.cpp"
 )
@@ -74,6 +75,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/domain/riksbank.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/domain/secret.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/domain/source_feed.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/domain/stoppable_transport.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/domain/treasury.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/export.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.official/ores.marketdata.official.hpp"

@@ -126,7 +126,7 @@ The datum's canonical oresmd URI, matching the =market_observation= row's own
 and the only writer in the tree sets a real pillar.
 
 #+begin_src cpp :name generator
-std::string("")
+std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=spot")
 #+end_src
 
 ** point_source_kind

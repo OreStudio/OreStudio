@@ -66,6 +66,17 @@ struct rejected_id {
 };
 
 /**
+ * @brief An id, and the last date the store holds a value of it for every party that
+ * demands it.
+ */
+struct held_id {
+    vendor_id id;
+    std::chrono::year_month_day date = {};
+
+    friend bool operator==(const held_id&, const held_id&) = default;
+};
+
+/**
  * @brief An adapter announces itself, its provider and its universe.
  *
  * The universe is the set of ids the adapter can serve. The service checks it
@@ -106,6 +117,7 @@ struct adapter_announce_response {
 struct adapter_demand_request {
     std::vector<vendor_id> ids;
     std::vector<vendor_id> image;
+    std::vector<held_id> held_through;
 
     friend bool operator==(const adapter_demand_request&, const adapter_demand_request&) = default;
 };
@@ -243,6 +255,21 @@ struct list_adapter_status_response {
 }
 
 /**
+ * @brief The members of held_id, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<held_id>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"id", &held_id::id},
+        ::ores::utility::codec::field{"date", &held_id::date},
+    };
+}
+
+/**
  * @brief The members of adapter_announce_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -289,6 +316,7 @@ struct list_adapter_status_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"ids", &adapter_demand_request::ids},
         ::ores::utility::codec::field{"image", &adapter_demand_request::image},
+        ::ores::utility::codec::field{"held_through", &adapter_demand_request::held_through},
     };
 }
 
@@ -418,6 +446,15 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::rejec
     static ores::marketdata::messaging::rejected_id read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::rejected_id& v);
     static ores::marketdata::messaging::rejected_id read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::held_id> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::held_id& v);
+    static ores::marketdata::messaging::held_id read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::held_id& v);
+    static ores::marketdata::messaging::held_id read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_MARKETDATA_API_EXPORT

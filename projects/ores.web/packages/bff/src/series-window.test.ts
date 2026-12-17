@@ -29,10 +29,10 @@ const NOW = Date.parse('2026-10-18T12:00:00Z');
 describe('the series window rule', () => {
     it('names one earliest instant per window, counted back from the clock it is given', () => {
         const expected: Readonly<Record<SeriesWindow, string | null>> = {
-            hour: '2026-10-18 11:00:00.000000Z',
-            day: '2026-10-17 12:00:00.000000Z',
-            month: '2026-09-18 12:00:00.000000Z',
-            year: '2025-10-18 12:00:00.000000Z',
+            hour: '2026-10-18T11:00:00.000000Z',
+            day: '2026-10-17T12:00:00.000000Z',
+            month: '2026-09-18T12:00:00.000000Z',
+            year: '2025-10-18T12:00:00.000000Z',
             all: null,
         };
         for (const window of SERIES_WINDOWS) {

@@ -50,11 +50,11 @@ function snapshotOf(
     values: readonly string[],
 ): CurveSnapshot {
     return {
-        as_of: wireTimestamp('2026-10-10 12:00:00Z'),
+        as_of: wireTimestamp('2026-10-10T12:00:00Z'),
         coordinate_fields: [...axes],
         nodes: nodes.map((coordinates) => ({ coordinates: [...coordinates], status: '' })),
         values: [...values],
-        recorded_at: values.map(() => wireTimestamp('2026-10-10 09:00:00Z')),
+        recorded_at: values.map(() => wireTimestamp('2026-10-10T09:00:00Z')),
         provenance: [],
         oldest_age_seconds: 0,
         spread_seconds: 0,

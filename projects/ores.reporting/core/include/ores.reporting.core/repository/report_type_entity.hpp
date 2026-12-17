@@ -57,6 +57,8 @@ struct report_type_entity {
     std::string description;
     int display_order = 0;
     std::string workflow_type;
+    std::string output_kind;
+    std::string member_roles;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -76,6 +78,8 @@ struct report_type_entity {
                query_builder::bind("description", &e::description) |
                query_builder::bind("display_order", &e::display_order) |
                query_builder::bind("workflow_type", &e::workflow_type) |
+               query_builder::bind("output_kind", &e::output_kind) |
+               query_builder::bind("member_roles", &e::member_roles) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

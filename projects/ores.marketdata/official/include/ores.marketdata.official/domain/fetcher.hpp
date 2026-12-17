@@ -71,6 +71,22 @@ public:
     /// What the publisher behind @p key published from @p from to @p to, both included.
     [[nodiscard]] virtual std::expected<std::vector<published_fixing>, std::string> fixings(
         std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) = 0;
+
+    /**
+     * @brief The values one answer of the publisher behind @p key holds, from the body exactly
+     * as the publisher sent it.
+     *
+     * A live read parses the body it fetched with this, and a replay parses a body the cache
+     * kept with it, so a value is the same whichever source delivered its answer. A fetcher
+     * whose answers no cache keeps says so.
+     */
+    [[nodiscard]] virtual std::expected<std::vector<published_fixing>, std::string>
+    parse(std::string_view key, std::string_view body) {
+        (void)key;
+        (void)body;
+        return std::unexpected("the adapter '" + std::string(adapter_code()) +
+                               "' replays no cached answer");
+    }
 };
 
 }

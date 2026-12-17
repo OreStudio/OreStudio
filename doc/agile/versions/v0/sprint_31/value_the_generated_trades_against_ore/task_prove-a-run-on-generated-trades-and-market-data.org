@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: D42DC42B-1729-4B1C-9EE8-658208319355
+:END:
+#+title: Task: Prove a run on generated trades and market data
+#+description: Every end-to-end run so far has depended on hand-seeded ACME data, which is why a run fails for a data reason rather than a chain reason. The synthetic component already generates the trade population (bond books, counterparties, trade generation configs) and publishes market data (IR curve and FX spot generation configs, feeds into ores.marketdata). Prove a report runs to completion on data the system generates: generate the trades, generate the market data they need, point a report definition at those books, and run it. Record what the generated data cannot yet express, which is the gap a gather has to respect.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/prove-a-run-on-generated-trades-and-market-data
+#+pr: 5582
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-10-25
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A report runs to completion on data the system generates rather than on data
+seeded by hand: a bond book, the counterparties it names and the market data its
+trades need. What the generated data cannot yet express is written down, because
+that gap is what a gather must respect.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- A report runs to completion on generated trades and the market data provisioning generates for them, with no hand-seeded trade or quote.
+- The run values each generated bond type.
+- What the generated data cannot yet express is named, with the task that owns it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Headline Position runs of UK, US and HK at 16:00 that completed | 3 of 3 | =evidence/headline.sql= | 47545d9557 |
+| Generated trades those runs value | 521 of 701 | =evidence/headline.sql= | 47545d9557 |
+| Generated bond type trades that fail in those runs | 0 of 33, over Bond, BondFuture, BondFutureOption, BondOption, BondPosition, BondRepo, BondTRS and ForwardBond | =evidence/headline.sql= | 47545d9557 |
+| Trades that fail, all CapFloor and Swaption for want of volatility | 180 | =evidence/headline_causes.sql= | 47545d9557 |
+
+* Notes
+
+- Two PRs merged on a branch named for this task, and neither delivers it: the
+  one that tells one analytic's failure from another's, and the one that
+  collapses a batch's repeated reasons. Both repair how a run's errors are
+  recorded, not how a run is fed, so the task states no PR of its own and stays
+  open.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5582][#5582]] | [agile] Close the run proof and block the story on volatility |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Last touched and updated are stale | task file | Accepted | Both read 2026-12-09. |
+| 3 | The PR table keeps its placeholder row | task file | Accepted | Removed. |
+| 4 | The Result names the owning task only in prose | task file | Accepted | Linked by id. |
+| 5 | The commit hash is 10 characters | task file | Declined | It is the abbreviation git log prints for this repository. |
+| 6 | The story's Next is a fragment | =story.org= | Accepted | Rewritten as an instruction. |
+
+* Result
+
+The Headline Position reports of the three trading parties run to completion on
+the trades the generator books and the market data provisioning generates, with
+no hand-seeded trade or quote. At 16:00 the three runs completed and valued 521
+of the 701 generated trades, including every trade of the eight bond types. The
+180 that fail are every CapFloor and Swaption, for want of cap and swaption
+volatility, which [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] owns.
+

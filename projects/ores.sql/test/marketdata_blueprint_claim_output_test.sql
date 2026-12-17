@@ -51,22 +51,22 @@ create temp table t_party on commit drop as
 select ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()) as id;
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, oresmd_uri, series_subclass, provider_code,
+    id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000f9001', ores_utility_system_tenant_id_fn(), 0,
     id, 'oresmd://ir/TST?type=series&instrument=ir_swap&quote=rate&fwd_start=0D',
-    'yield', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'yield', 'physical', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Blueprint claim pgTAP fixture'
 from t_party;
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, oresmd_uri, series_subclass, provider_code,
+    id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000f9002', ores_utility_system_tenant_id_fn(), 0,
     id, 'oresmd://ir/TST?type=series&instrument=ir_swap&quote=rate&fwd_start=1D',
-    'yield', 'ore', 'FX_VOL_DERIVATION', '00000000-0000-0000-0000-0000000f9ff1', 1,
+    'yield', 'physical', 'ore', 'FX_VOL_DERIVATION', '00000000-0000-0000-0000-0000000f9ff1', 1,
     current_user, current_user, 'system.new_record', 'Blueprint claim pgTAP fixture'
 from t_party;
 

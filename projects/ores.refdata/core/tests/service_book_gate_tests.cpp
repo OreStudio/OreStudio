@@ -57,6 +57,7 @@ ores::refdata::messaging::book_write write_of(const ores::refdata::domain::book_
             .regulatory_book_type = l.regulatory_book_type,
             .book_purpose_type = l.book_purpose_type,
             .ledger_feed_type = l.ledger_feed_type,
+            .valuation_route = l.valuation_route,
             .is_sweepable = l.is_sweepable,
             .rates_centre_code = l.rates_centre_code,
             .sandbox_id = l.sandbox_id};
@@ -163,22 +164,6 @@ TEST_CASE("a_change_to_a_column_no_policy_names_is_written_directly", "[book_gat
 
     CHECK(response.result.outcome == outcome::ok);
     CHECK(svc.get_book(live.id)->description == "Only the words change");
-}
-
-TEST_CASE("a_removal_is_written_directly_when_the_policy_names_no_part_for_it", "[book_gate]") {
-    ores::testing::scoped_database_helper h;
-    const auto w = seed_world(h);
-    book_service svc(w.ctx);
-    const auto live = make_live(w, new_book_line(h, w));
-    ores::refdata::messaging::delete_book_request req;
-    req.removal.key.name = live.name;
-    req.removal.precondition = reads(live.version);
-    req.intent = {"system.test", "A gate test"};
-
-    const auto response = svc.delete_book(req);
-
-    CHECK(response.result.outcome == outcome::ok);
-    CHECK_FALSE(svc.get_book(live.id).has_value());
 }
 
 TEST_CASE("a_removal_the_policy_gates_is_refused_and_the_row_stays", "[book_gate]") {

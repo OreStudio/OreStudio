@@ -19,6 +19,7 @@
  */
 
 \ir ./marketdata_requirement_coverage_functions_drop.sql
+\ir ./marketdata_market_fixings_subscribed_read_drop.sql
 
 -- Drop observations, fixings and the asset-class junction before series
 -- (they reference it).
@@ -57,10 +58,18 @@
 \ir ./marketdata_suppliers_drop.sql
 \ir ./marketdata_adapters_notify_trigger_drop.sql
 \ir ./marketdata_adapters_drop.sql
+\ir ./marketdata_surface_resolutions_notify_trigger_drop.sql
+\ir ./marketdata_surface_resolutions_drop.sql
+\ir ./marketdata_party_fixing_withdrawals_notify_trigger_drop.sql
+\ir ./marketdata_party_fixing_withdrawals_drop.sql
+\ir ./marketdata_party_fixings_notify_trigger_drop.sql
+\ir ./marketdata_party_fixings_drop.sql
 \ir ./marketdata_market_fixings_notify_trigger_drop.sql
 \ir ./marketdata_market_fixings_drop.sql
 \ir ./marketdata_fx_vol_surface_publishes_notify_trigger_drop.sql
 \ir ./marketdata_fx_vol_surface_publishes_drop.sql
+\ir ./marketdata_ir_curve_candidates_notify_trigger_drop.sql
+\ir ./marketdata_ir_curve_candidates_drop.sql
 \ir ./marketdata_fx_vol_surface_calibrations_notify_trigger_drop.sql
 \ir ./marketdata_fx_vol_surface_calibrations_drop.sql
 \ir ./marketdata_ir_vol_surface_calibrations_notify_trigger_drop.sql
@@ -75,6 +84,8 @@
 \ir ./marketdata_fx_forward_publishes_drop.sql
 \ir ./marketdata_curve_publishes_notify_trigger_drop.sql
 \ir ./marketdata_curve_publishes_drop.sql
+\ir ./marketdata_build_messages_notify_trigger_drop.sql
+\ir ./marketdata_build_messages_drop.sql
 -- The act every publish row names, dropped after the rows that name it.
 \ir ./marketdata_publications_notify_trigger_drop.sql
 \ir ./marketdata_publications_drop.sql
@@ -98,6 +109,7 @@
 \ir ./marketdata_market_series_drop.sql
 \ir ./marketdata_validate_curve_series_fn_drop.sql
 \ir ./marketdata_curve_series_drop.sql
+\ir ./marketdata_curve_series_uri_drop.sql
 \ir ./marketdata_curve_quote_coverage_drop.sql
 \ir ./marketdata_surface_series_drop.sql
 \ir ./marketdata_series_classification_rules_notify_trigger_drop.sql

@@ -55,7 +55,7 @@ generate_synthetic_fx_forward_publish(utility::generation::generation_context& c
     r.base_curve_publish_id = ctx.generate_uuid();
     r.quote_curve_publish_id = ctx.generate_uuid();
     r.convention_version = 1;
-    r.calendar_codes = std::string("TARGET,US");
+    r.calendar_codes = std::string("TARGET,UnitedStates.Settlement");
     r.method_code = std::string("covered_interest_parity");
     r.published_by = std::string("");
     r.published_at = std::nullopt;

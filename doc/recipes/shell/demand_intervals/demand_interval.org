@@ -86,14 +86,14 @@ Writes a row. The change states that the row must not exist, so a create that co
 The command is shaped like this:
 
 #+begin_example
-demand_intervals add <party_id> <provider_code> <oresmd_uri> <interval_from> <feed_id> <interval_to> <reason> <commentary>
+demand_intervals add <party_id> <provider_code> <feed_id> <oresmd_uri> <interval_from> <interval_to> <reason> <commentary>
 #+end_example
 
 It is addressed at =marketdata.v1.demand_intervals.put=.
 
 #+name: demand_intervals-add
 #+begin_src ores-shell :tangle demand_intervals-add.ores :exports none
-demand_intervals add 00000000-0000-0000-0000-000000000000 __none__ __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 - system.new_record generated_script
+demand_intervals add 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z - system.new_record generated_script
 #+end_src
 
 ** =set=
@@ -107,14 +107,14 @@ Writes a row. The change states no precondition, so it replaces whatever row the
 The command is shaped like this:
 
 #+begin_example
-demand_intervals set <id> <party_id> <provider_code> <oresmd_uri> <interval_from> <feed_id> <interval_to> <reason> <commentary> [--version <n>]
+demand_intervals set <id> <party_id> <provider_code> <feed_id> <oresmd_uri> <interval_from> <interval_to> <reason> <commentary> [--version <n>]
 #+end_example
 
 It is addressed at =marketdata.v1.demand_intervals.put=.
 
 #+name: demand_intervals-set
 #+begin_src ores-shell :tangle demand_intervals-set.ores :exports none
-demand_intervals set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 - system.new_record generated_script
+demand_intervals set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z - system.new_record generated_script
 #+end_src
 
 ** =put-many=
@@ -128,14 +128,14 @@ Writes several rows in one request. The count states how many field groups follo
 The command is shaped like this:
 
 #+begin_example
-demand_intervals put-many --count <n> <id> <party_id> <provider_code> <oresmd_uri> <interval_from> <feed_id> <interval_to> <reason> <commentary>
+demand_intervals put-many --count <n> <id> <party_id> <provider_code> <feed_id> <oresmd_uri> <interval_from> <interval_to> <reason> <commentary>
 #+end_example
 
 It is addressed at =marketdata.v1.demand_intervals.put_many=.
 
 #+name: demand_intervals-put-many
 #+begin_src ores-shell :tangle demand_intervals-put-many.ores :exports none
-demand_intervals put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 - system.new_record generated_script
+demand_intervals put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z - system.new_record generated_script
 #+end_src
 
 ** =delete=

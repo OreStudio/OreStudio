@@ -1,0 +1,100 @@
+The US Treasury's par yield history replayed from the DQ cache, 2026-12-06.
+
+Two runs, each on a database rebuilt from nothing, with the vault provisioned, the services
+started and the Acme Corporation holding group provisioned from the library script
+how_do_i_provision_the_system_with_acme_corporation_holding_group.ores.
+
+1. A snapshot that stops on 2026-11-27, so the feed must read later days from the Fed
+----------------------------------------------------------------------------------
+
+The snapshot was downloaded with tools/fetch_fred_history.py --last-day 2026-11-27 and packed
+with tools/pack_public_history.py, at the tree of b2a52eff3a. It was not committed. From
+ores.marketdata.official.0.log:
+
+2026-12-06 20:08:07.812726 [INFO] [ores.marketdata.official.app.official_adapter] The cache dataset 'marketdata.public_history_ustreasury' serves 'ustreasury-par-yield' up to 2026-11-27, and the publisher the days after it
+2026-12-06 20:09:41.573042 [INFO] [ores.marketdata.official.domain.source_feed] Replayed 97714 fixing(s) of 'ustreasury-par-yield' from 1 cached answer(s) of marketdata.public_history_ustreasury up to the horizon 2026-11-27 in 0.406686s
+2026-12-06 20:09:41.573078 [INFO] [ores.marketdata.official.domain.source_feed] Reading 'ustreasury-par-yield', key CMT, from 2026-11-28 to 2026-12-06, for 11 id(s), after the cache horizon 2026-11-27 of marketdata.public_history_ustreasury
+2026-12-06 20:09:42.823414 [INFO] [ores.marketdata.official.domain.source_feed] Read 44 fixing(s) of 'ustreasury-par-yield', key CMT, from 2026-11-28 to 2026-12-06 in 1.65706s
+2026-12-06 20:09:42.823657 [INFO] [ores.marketdata.official.app.official_adapter] Sent 97758 fixing(s) of 'ustreasury-par-yield'
+
+The store then held 97,758 fixings. compare_usd_history.py against the Fed's eleven series:
+
+window start 1990-01-02 db 97758 fed 97758
+missing in store 0 []
+extra in store 0 []
+value differences 0 []
+non-positive 121 min 0 max 0.0918
+weekend fixings 0
+
+So 97,714 fixings came from the cache and 44 from the Fed, four days of eleven series, and
+together they are the Fed's history with no value missing, extra or different.
+
+2. The committed snapshot, which reaches 2026-12-03, at c7fce5702e
+-----------------------------------------------------------------
+
+From ores.marketdata.official.0.log:
+
+2026-12-06 20:19:29 The cache dataset 'marketdata.public_history_ustreasury' serves 'ustreasury-par-yield' up to 2026-12-03, and the publisher the days after it
+2026-12-06 20:21:06 Replayed 97758 fixing(s) of 'ustreasury-par-yield' from 1 cached answer(s) of marketdata.public_history_ustreasury up to the horizon 2026-12-03 in 0.419488s
+2026-12-06 20:21:06 Reading 'ustreasury-par-yield', key CMT, from 2026-12-04 to 2026-12-06, for 11 id(s), after the cache horizon 2026-12-03 of marketdata.public_history_ustreasury
+2026-12-06 20:21:07 Read 0 fixing(s) of 'ustreasury-par-yield', key CMT, from 2026-12-04 to 2026-12-06 in 1.7316s
+2026-12-06 20:21:07 Sent 97758 fixing(s) of 'ustreasury-par-yield'
+
+From ores.synthetic.service.0.log:
+
+2026-12-06 20:21:45 Sent 180 derived quote(s) of 'derived-ir-vol'
+2026-12-06 20:21:47 The derived interest rate source 'derived-ir-vol': kept 495 quote(s) in 1.6s, over 0 day(s) already held; read 11 series, 97758 point(s) in 1.4s
+
+The provisioning completed 3 of 3 system steps and 17 of 17 tenant steps, and published 30
+of 36 surfaces for each of four parties. Its 24 warnings all name an FX surface.
+
+The reads of fresh_tenant_proof.sql:
+
+ term | provider_code | fixings | first_day  |  last_day
+------+---------------+---------+------------+------------
+ 10Y  | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 1Y   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 2Y   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 30Y  | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 3M   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 3Y   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 5Y   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 6M   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 7Y   | ustreasury    |    9236 | 1990-01-02 | 2026-12-03
+ 20Y  | ustreasury    |    8297 | 1993-10-01 | 2026-12-03
+ 1M   | ustreasury    |    6337 | 2001-07-31 | 2026-12-03
+
+ derived-ir-vol |   180 ticks |  180 coordinates | 2026-12-03 17:00:00+00
+
+    party     |     name     | stated_quotes | fitted_points
+--------------+--------------+---------------+---------------
+ ACCOHK       | USD-SWAPTION |             0 |           180
+ ACCOUK       | USD-SWAPTION |             0 |           180
+ ACCOUS       | USD-SWAPTION |             0 |           180
+ ACMCOR       | USD-SWAPTION |             0 |           180
+ system_party | USD-SWAPTION |           495 |             0
+
+ party  |     name     | cells_beyond_tolerance | violation_count | missing_cell_count
+--------+--------------+------------------------+-----------------+--------------------
+ ACCOHK | USD-SWAPTION |                      0 |               0 |                  0
+ ACCOUK | USD-SWAPTION |                      0 |               0 |                  0
+ ACCOUS | USD-SWAPTION |                      0 |               0 |                  0
+ ACMCOR | USD-SWAPTION |                      0 |               0 |                  0
+
+compare_usd_history.py printed the same six lines as in the first run: 97,758 of 97,758, with
+0 missing, 0 extra and 0 different.
+
+3. How the Fed answers a list of series
+---------------------------------------
+
+Measured 2026-12-06 with the request method of the download tools.
+
+id=<eleven series>&cosd=2026-11-27&coed=2026-12-06, one pair of days for the list:
+  975,317 bytes, the first line 1962-01-02. The whole history of every series.
+id=<eleven series>&cosd=<2026-11-27, eleven times>&coed=<2026-12-06, eleven times>:
+  411 bytes, five days from 2026-11-27 to 2026-12-03. The window.
+The same with 1990-01-01 to 1990-01-12:
+  171,437 bytes. The nine days of the window, and then the whole history of the one month
+  rate from 2001-07-31, because that series holds no day of the window.
+The same with 2026-12-05 to 2026-12-06, a weekend:
+  975,317 bytes, the first line 1962-01-02. No series holds a day of the window.

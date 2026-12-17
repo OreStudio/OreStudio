@@ -213,7 +213,7 @@ function stored(
         performed_by: 'ores_analytics_service',
         change_reason_code: 'common.rectification',
         change_commentary: 'Tidy up',
-        recorded_at: '2026-10-04 09:05:00.000000Z',
+        recorded_at: '2026-10-04T09:05:00.000000Z',
     };
 }
 
@@ -251,7 +251,7 @@ describe('GET /api/analytics/sensitivity-templates', () => {
                     performedBy: 'ores_analytics_service',
                     reasonCode: 'common.rectification',
                     commentary: 'Tidy up',
-                    recordedAt: '2026-10-04 09:05:00.000000Z',
+                    recordedAt: '2026-10-04T09:05:00.000000Z',
                 },
             ],
             total: 19,
@@ -834,7 +834,7 @@ describe('GET /api/analytics/sensitivity-templates/:code/history', () => {
                     {
                         version: 2,
                         modified_by: 'priya',
-                        recorded_at: '2026-10-04 09:05:00.000000Z',
+                        recorded_at: '2026-10-04T09:05:00.000000Z',
                         fields: [{ name: 'Description', value: 'Grid keys' }],
                         changes: {
                             entries: [
@@ -849,7 +849,7 @@ describe('GET /api/analytics/sensitivity-templates/:code/history', () => {
                     {
                         version: 1,
                         modified_by: 'priya',
-                        recorded_at: '2026-10-01 09:05:00.000000Z',
+                        recorded_at: '2026-10-01T09:05:00.000000Z',
                         fields: [{ name: 'Description', value: '' }],
                         changes: { entries: [] },
                     },

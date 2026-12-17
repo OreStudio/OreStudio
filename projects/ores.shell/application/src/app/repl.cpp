@@ -26,7 +26,9 @@
 #include "ores.shell/app/commands/assets/assets_commands.hpp"
 #include "ores.shell/app/commands/bundles_commands.hpp"
 #include "ores.shell/app/commands/compute/app_commands.hpp"
+#include "ores.shell/app/commands/compute/app_default_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_commands.hpp"
+#include "ores.shell/app/commands/compute/app_version_expected_change_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_platform_commands.hpp"
 #include "ores.shell/app/commands/compute/batch_commands.hpp"
 #include "ores.shell/app/commands/compute/host_commands.hpp"
@@ -66,8 +68,10 @@
 #include "ores.shell/app/commands/marketdata/fx_forward_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/fx_vol_surface_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/ir_vol_surface_operation_operations_commands.hpp"
+#include "ores.shell/app/commands/marketdata/produced_object_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/provider_terms_operations_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/public_terms_commands.hpp"
+#include "ores.shell/app/commands/marketdata/surface_resolution_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata_commands.hpp"
 #include "ores.shell/app/commands/navigation_commands.hpp"
 #include "ores.shell/app/commands/ore/ore_file_category_commands.hpp"
@@ -84,6 +88,7 @@
 #include "ores.shell/app/commands/rbac_commands.hpp"
 #include "ores.shell/app/commands/refdata/refdata_commands.hpp"
 #include "ores.shell/app/commands/reporting/analytic_type_commands.hpp"
+#include "ores.shell/app/commands/reporting/comparison_signoff_commands.hpp"
 #include "ores.shell/app/commands/reporting/concurrency_policy_commands.hpp"
 #include "ores.shell/app/commands/reporting/configuration_analytic_parameter_commands.hpp"
 #include "ores.shell/app/commands/reporting/configuration_commands.hpp"
@@ -111,10 +116,12 @@
 #include "ores.shell/app/commands/reporting/report_error_scope_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_instance_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_instance_kind_commands.hpp"
+#include "ores.shell/app/commands/reporting/report_member_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_operations_operations_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_trigger_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_configuration_type_commands.hpp"
+#include "ores.shell/app/commands/reporting/run_comparison_operations_commands.hpp"
 #include "ores.shell/app/commands/scheduler_commands.hpp"
 #include "ores.shell/app/commands/script_commands.hpp"
 #include "ores.shell/app/commands/storage/storage_commands.hpp"
@@ -192,6 +199,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     pricing_engines_commands::register_commands(*root, session_);
     report_instance_commands::register_commands(*root, session_);
     report_type_configuration_type_commands::register_commands(*root, session_);
+    report_member_commands::register_commands(*root, session_);
     report_trigger_type_commands::register_commands(*root, session_);
     report_instance_kind_commands::register_commands(*root, session_);
     report_configuration_commands::register_commands(*root, session_);
@@ -217,11 +225,13 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     configuration_market_binding_commands::register_commands(*root, session_);
     report_type_commands::register_commands(*root, session_);
     report_operations_operations_commands::register_commands(*root, session_);
+    run_comparison_operations_commands::register_commands(*root, session_);
     cut_family_commands::register_commands(*root, session_);
     cut_resolution_rule_commands::register_commands(*root, session_);
     cut_kind_commands::register_commands(*root, session_);
     cut_commands::register_commands(*root, session_);
     cut_approval_detail_commands::register_commands(*root, session_);
+    comparison_signoff_commands::register_commands(*root, session_);
     cut_gap_commands::register_commands(*root, session_);
     event_channel_commands::register_commands(*root, session_);
     rbac_commands::register_commands(*root, session_, pagination_);
@@ -260,6 +270,8 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     compute_commands::register_commands(*root, session_);
     app_commands::register_commands(*root, session_);
     app_version_commands::register_commands(*root, session_);
+    app_default_commands::register_commands(*root, session_);
+    app_version_expected_change_commands::register_commands(*root, session_);
     app_version_platform_commands::register_commands(*root, session_);
     batch_commands::register_commands(*root, session_);
     host_commands::register_commands(*root, session_);
@@ -271,8 +283,10 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     fx_forward_operation_operations_commands::register_commands(*root, session_);
     fx_vol_surface_operation_operations_commands::register_commands(*root, session_);
     ir_vol_surface_operation_operations_commands::register_commands(*root, session_);
+    produced_object_operation_operations_commands::register_commands(*root, session_);
     provider_terms_operations_operations_commands::register_commands(*root, session_);
     public_terms_commands::register_commands(*root, session_);
+    surface_resolution_operation_operations_commands::register_commands(*root, session_);
     synthetic_commands::register_commands(*root, session_);
     synthetic_entity_commands::register_commands(*root, session_);
     provision_commands::register_commands(*root, session_);

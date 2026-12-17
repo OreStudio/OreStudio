@@ -87,16 +87,17 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <party_id> <oresmd_uri> <provider_code> <series_subclass> <derivation_kind>
-     * <derivation_config_id> <derivation_config_version> <reason> <commentary>
+     * @brief add <party_id> <oresmd_uri> <provider_code> <series_subclass> <probability_measure>
+     * <derivation_kind> <derivation_config_id> <derivation_config_version> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <party_id> <oresmd_uri> <provider_code> <series_subclass> <derivation_kind>
-     * <derivation_config_id> <derivation_config_version> <reason> <commentary> [--version <n>]
+     * @brief set <id> <party_id> <oresmd_uri> <provider_code> <series_subclass>
+     * <probability_measure> <derivation_kind> <derivation_config_id> <derivation_config_version>
+     * <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -104,7 +105,8 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <party_id> <oresmd_uri> <provider_code> <series_subclass>
-     * <derivation_kind> <derivation_config_id> <derivation_config_version> <reason> <commentary>
+     * <probability_measure> <derivation_kind> <derivation_config_id> <derivation_config_version>
+     * <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

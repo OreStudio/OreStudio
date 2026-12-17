@@ -82,6 +82,14 @@ render_report_instance_fields(const domain::report_instance& v) {
                       .value = v.cut_timepoint ? ores::platform::time::datetime::to_iso8601_utc(
                                                      *v.cut_timepoint) :
                                                  std::string{}});
+    fields.push_back(
+        {.name = "App Version ID",
+         .value = v.app_version_id ? boost::uuids::to_string(*v.app_version_id) : std::string{}});
+    fields.push_back({.name = "Parent Instance ID",
+                      .value = v.parent_instance_id ?
+                                   boost::uuids::to_string(*v.parent_instance_id) :
+                                   std::string{}});
+    fields.push_back({.name = "Member Role", .value = v.member_role.value_or(std::string{})});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

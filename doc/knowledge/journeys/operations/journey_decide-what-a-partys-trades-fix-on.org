@@ -1,0 +1,186 @@
+:PROPERTIES:
+:ID: B1A55B3F-6DC3-49CD-9757-9FB49F2B7295
+:END:
+#+title: User Journey: Decide what a party's trades fix on
+#+description: A person in a party's operations states the fixing a day requires where the platform stated none or the trade's terms name another value, a second person authorises it in the inbox, and either of them asks for an authorised fixing to leave force.
+#+type: user_journey
+#+level: cross
+#+filetags: :user_journey:operations:fixings:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A person in a party's operations states the fixing a day requires where the platform stated none or the trade's terms name another value, a second person authorises it in the inbox, and either of them asks for an authorised fixing to leave force.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"This day has no fixing, or the wrong one for us: what do our trades fix at?"
+The journey is done when the party's value for the day is in force, or when the
+person has read why it is not: it waits on a second person, it was declined, a
+later statement replaced it, or a withdrawal ended it.
+
+The journey decides for one party. A party's fixing reaches that party's trades
+alone, and the platform's own observation of the day is read here and never
+written. *This is the fixings manager, not the system view.* The four surfaces
+that touch fixings, and the question each answers, are set out in
+[[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]].
+
+* Actor and trigger
+
+The actor is a person in the party's operations, signed in to the party. A
+second person of the same party decides each request; the person who asked
+cannot.
+
+The trigger is a day the platform never stated, such as a derived index whose
+curve feed stopped; a publisher's correction that has not arrived; or a trade
+whose terms name a fallback for the day. The journey starts at *Operations /
+Fixings manager* and ends on the same page, when the row reads the state the
+person expected.
+
+* Steps
+
+1. *Open the fixings manager.* The system lists every fixing the party stated,
+   the latest day first: the fixing, the day, the party's value, the platform's
+   value for the same day, the state, who stated it and why. A line above the
+   list says how many requests wait on a second person, per asset class.
+   The person chooses =All asset classes= or one class, because each desk works its own
+   fixings: an FX desk and a rates desk today. The page offers every class the
+   party's fixings and the platform's series hold, so a new class needs no
+   change to it. The choice narrows the list and the fixings the
+   dialog offers, and each row states its class.
+2. *Read a row.* The state is one word. =Waits on a second person= and =Held=
+   are not in force. =In force= is what the party's trades read. =Overridden=
+   was authorised and a later statement of the same day replaced it. =Out of
+   force= was authorised and an approved withdrawal ended it. Any other state
+   is how the request closed: declined, taken back or expired.
+3. *Open a row.* The person reads the explanation, what the trades read for the
+   day now, and the acts in the order they happened.
+4. *State a fixing.* The person names the fixing, the day, the value, a reason
+   of the fixing category and an explanation. Before the person asks, the
+   dialog says whether the platform holds the day, that the value reaches this
+   party's trades alone, and that the platform's value is not changed. The
+   system raises an approval request and the row appears as waiting. A day with
+   a statement that waits refuses a second one, and the refusal names the
+   request that waits.
+5. *A second person decides.* The second person opens the request in the inbox,
+   reads the fixing it details and approves or declines. This step is the
+   inbox's own journey and is not drawn on this page. The row then reads =In
+   force= or =Declined=.
+6. *Override.* The person states the same fixing and day again with another
+   value. When the second statement is authorised it is the one in force, and
+   the first reads =Overridden=.
+7. *Ask for a fixing to leave force.* On a row in force the person chooses
+   Withdraw and gives a reason and an explanation. The fixing stays in force,
+   and the row says a withdrawal waits. When a second person approves, the row
+   reads =Out of force=, and the day reads what it read before: the party's
+   earlier fixing, the platform's value, or nothing.
+8. *Take a statement back.* The person who stated a fixing that still waits
+   opens its request and withdraws it in the inbox. The row reads =Taken back=.
+
+The request carries the state between the two people, so the journey needs no
+workflow of its own.
+
+In a tenant that does not enforce approvals, the system approves a request as it
+is raised and records that the tenant's policy did so. Step 5 then has no
+person, and the row reads =In force= at once. The page must say so, because a
+person who expects a second pair of eyes has none.
+
+* Screens and wireframes
+
+One list with two dialogs. The second and third tabs are drawn and not built.
+
+#+caption: The fixings manager: the party's statements with the state of each and the platform's value beside them, and the dialog that states a fixing.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/operations/wireframe_decide-what-a-partys-trades-fix-on.png]]
+
+Source: [[./wireframe_decide-what-a-partys-trades-fix-on.puml][=wireframe_decide-what-a-partys-trades-fix-on.puml=]].
+
+| Step | Shape on the screen |
+|------+---------------------|
+| Open the fixings manager | Breadcrumb, title, the party, one primary act, three tabs, a notice of what waits |
+| Read a row | Table, one row per statement, a state badge, a legend that says what each state means |
+| Open a row | A panel under the list: the facts of the statement, and its acts in order |
+| State a fixing | A dialog with five fields and a sentence that says what will happen |
+| A second person decides | The inbox's request page, which states the fixing |
+| Ask for a fixing to leave force | A dialog with a reason and an explanation, offered on a row in force only |
+| Take a statement back | The inbox's request page |
+
+* Prototype
+
+A static page: mock data only, no backend, no build step and no session. The
+acts change the rows in memory, so a person can walk a fixing from stated to in
+force to out of force.
+
+- States :: =ok=, =empty= (a party that stated nothing), each state of a row
+- Address :: =?state=empty=, =?class=<class>=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
+- Source :: =doc/prototypes/operations/fixings-manager/index.html=
+- Address in the product :: =/operations/fixings-manager=
+- Note :: [[file:../../../prototypes/operations/fixings-manager.org][Fixings manager prototype]]
+
+The owner signed off this journey and its prototype on 2026-12-07, with the
+screen under Operations and the rows split by asset class.
+
+* Entities composed
+
+#+ATTR_HTML: :class hug-leading
+| Entity | What it contributes | Model |
+|--------+---------------------+-------|
+| =party_fixing= | The statement: the party, the fixing, the day, the value, the reason and the explanation | [[id:DCFE789B-3331-4164-B183-95B90F42D7B8][ores.marketdata.party_fixing]] |
+| =party_fixing_withdrawal= | The request that asks for an authorised fixing to leave force, and why | [[id:15F02BB5-A173-4045-9F3D-101966666F28][ores.marketdata.party_fixing_withdrawal]] |
+| approval request | The state of a statement and of a withdrawal, and who decided | the inbox |
+| =market_fixing= | The platform's value for the day, read only | the fixing series |
+
+* Operations and messages
+
+#+ATTR_HTML: :class hug-leading
+| Step | Operation | Subject | Status |
+|------+-----------+---------+--------|
+| Open the fixings manager | the party's fixings with the state of each, for one asset class or every one | =marketdata.v1.ops.list_party_fixing_states=, =GET /api/party-fixings?asset_class== | exists |
+| Open the fixings manager | the platform's value beside each row | the same read, in each row | exists |
+| Open a row | who authorised, replaced and withdrew, by name | the inbox's decisions | partial |
+| State a fixing, Override | the statement and its request, in one act | =marketdata.v1.ops.state_party_fixing=, =POST /api/party-fixings= | exists |
+| State a fixing | the fixing series a person may pick | =marketdata.v1.ops.list_fixing_series_summaries= | exists |
+| State a fixing | the reasons of the fixing category | the change reasons | exists |
+| A second person decides | approve or decline a request | the inbox's decide operation | exists |
+| A second person decides | the fixing a request is about, in the queue and on the request page | =marketdata.v1.ops.list_party_fixing_subjects=, joined into =GET /api/requests= and =GET /api/requests/:id= | exists |
+| Ask for a fixing to leave force | the withdrawal and its request, in one act | =marketdata.v1.ops.withdraw_party_fixing=, =POST /api/party-fixings/withdraw= | exists |
+| Take a statement back | withdraw a request that waits | =inbox.v1.ops.withdraw_approval= | exists |
+
+The three subjects of the market data service are defined by
+[[id:AC4ECA47-A847-4A09-8DEE-527D9A4AFF73][ores.marketdata.party_fixing_operations]].
+
+* What is missing
+
+- *The names in a row's history.* The list carries when a fixing was authorised
+  and which request withdraws it. Who decided is the inbox's to answer.
+- *The days the trades require.* No trade states a fixing schedule the platform
+  can read, so the page cannot list the days nobody fixed. A person names the
+  day. The list waits on the schedule engine.
+- *A name for a fixing the platform holds no series for.* The dialog offers the
+  series the platform holds and the fixings the party already stated. A person
+  names any other fixing by its address, and the row shows that address,
+  because no series gives it a label. A person who may not read the platform's
+  series sees every fixing by its address.
+- *The trades a fixing affects, and the controls.* The second and third tabs are
+  drawn and not built.
+
+* Related journeys
+
+- [[id:2B8F5C71-4A6D-4E39-9B12-6C7D0E3A5F84][See the fixing observations the platform states]] — what the sources published, and the days they did not.
+- [[id:9E66EB4C-D456-41DB-AC46-8936B61FD80F][Review a trade and its history]] — the trade a fixing settles.
+
+* Related knowledge
+
+- [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] — the four surfaces and the manager's three tabs.
+- [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]] — what the manager lists and the reports that check it.
+- [[id:CA61B445-B6DC-41D3-ACF9-D3FB32D0D342][The fixing process: observation, authorisation, application and reversal]] — the lifecycle the page drives.
+
+* See also
+
+- [[id:5E970C7F-68EA-42BF-B73E-997C4A003762][Operations journeys]] — the group this journey belongs to.
+- [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] — the story that builds it.

@@ -152,6 +152,7 @@ select ores_utility_allow_version_replace_fn();
 \ir ../refdata/refdata_regulatory_book_types_populate.sql
 \ir ../refdata/refdata_book_purpose_types_populate.sql
 \ir ../refdata/refdata_ledger_feed_types_populate.sql
+\ir ../refdata/refdata_valuation_routes_populate.sql
 \ir ../refdata/refdata_sub_periods_coupon_types_populate.sql
 
 -- Product catalogue: asset_class_codes and curve_roles before instrument_codes (FK).
@@ -170,9 +171,11 @@ select ores_utility_allow_version_replace_fn();
 -- Derivation kinds, producer kinds and series subclass codes: before
 -- marketdata's market_series (FK via validation function).
 \ir ../refdata/refdata_derivation_kinds_populate.sql
+\ir ../refdata/refdata_derivation_method_notes_populate.sql
 \ir ../refdata/refdata_producer_kinds_populate.sql
 \ir ../refdata/refdata_source_kinds_populate.sql
 \ir ../refdata/refdata_series_subclass_codes_populate.sql
+\ir ../refdata/refdata_probability_measure_codes_populate.sql
 
 \ir ../refdata/refdata_business_unit_types_populate.sql
 \ir ../refdata/refdata_system_business_centre_populate.sql

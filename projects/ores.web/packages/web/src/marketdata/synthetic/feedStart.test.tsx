@@ -37,7 +37,7 @@ const START: FeedStart = {
     value: '1.15',
     inverted: false,
     fixing_date: '2026-10-27',
-    received_at: '2026-10-27 16:05:00.000000Z',
+    received_at: '2026-10-27T16:05:00.000000Z',
     window_days: 400,
     used: 261,
     hourly_spread: 0.0004,

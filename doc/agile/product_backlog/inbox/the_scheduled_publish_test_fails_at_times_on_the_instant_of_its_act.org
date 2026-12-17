@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 352CFF5C-D981-4B95-A06B-4872D71DAD1E
+:END:
+#+title: The scheduled publish test fails at times on the instant of its act
+#+description: The test one_firing_publishes_every_set_it_moves_under_one_act failed once in the local gate of pull request 5470 at messaging_publish_due_curves_tests.cpp line 153: the instant of the act was not the instant of its first set. It passed on two reruns alone. Find whether the act and the set take their instant from two reads of the clock, and make the test or the code state one instant.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:test:flaky:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

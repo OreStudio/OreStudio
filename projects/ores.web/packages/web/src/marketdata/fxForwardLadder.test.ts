@@ -21,13 +21,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FxForwardLadder } from '../api/client.js';
 import {
-    asOfInstant,
     daysBetween,
     forwardForwardPoints,
     forwardForwardTenors,
     rowsFromStart,
     sortedPairs,
 } from './fxForwardLadder.js';
+import { asOfInstant } from './readScreen.js';
 
 const row = (tenor: string, near: string, value: string, rate: number, swap: number) => ({
     tenor,
@@ -63,7 +63,7 @@ const ladder: FxForwardLadder = {
     request_id: '01a1c2f9-0929-7792-83b2-668856c67b19',
     spot_rate: 1.085,
     published_by: 'henry.jones',
-    published_at: '2026-11-09 16:01:38Z',
+    published_at: '2026-11-09T16:01:38Z',
     convention_version: 1,
     calendar_codes: 'TARGET,UnitedStates.Settlement',
     method_code: 'covered_interest_parity',
@@ -77,7 +77,7 @@ const ladder: FxForwardLadder = {
             leg_code: 'direct',
             pair_code: 'EUR/USD',
             series_id: 'ab2c2d4a-90ca-4a20-bdbb-cf0092917815',
-            observed_at: '2026-11-09 16:00:02Z',
+            observed_at: '2026-11-09T16:00:02Z',
             value: 1.085,
         },
     ],
@@ -141,7 +141,7 @@ describe('the helpers', () => {
     });
 
     it('reads an as-of to the end of its day', () => {
-        expect(asOfInstant('2026-11-09')).toBe('2026-11-09 23:59:59Z');
+        expect(asOfInstant('2026-11-09')).toBe('2026-11-09T23:59:59.000000Z');
     });
 
     it('counts calendar days', () => {

@@ -204,7 +204,6 @@ select gen_random_uuid(), ores_utility_system_tenant_id_fn(), p.id,
 from ores_iam_seed_profiles_tbl p
 cross join (values
     ('empty_operational', 'system_provision', 5, '{}'::jsonb),
-    ('empty_operational', 'publish_system_curves', 6, '{}'::jsonb),
     ('empty_operational', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}"]}'::jsonb),
     ('empty_operational', 'build_calendars', 15, '{}'::jsonb),
     ('empty_operational', 'import_lei_hierarchy', 20, '{"bundles": ["lei_hierarchy"]}'::jsonb),
@@ -226,7 +225,6 @@ cross join (values
     ]}'::jsonb),
     ('empty_operational', 'end_auto_approval', 70, '{}'::jsonb),
     ('gleif_entity', 'system_provision', 5, '{}'::jsonb),
-    ('gleif_entity', 'publish_system_curves', 6, '{}'::jsonb),
     ('gleif_entity', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}"]}'::jsonb),
     ('gleif_entity', 'build_calendars', 15, '{}'::jsonb),
     ('gleif_entity', 'import_lei_hierarchy', 20, '{"bundles": ["lei_hierarchy"]}'::jsonb),
@@ -237,7 +235,6 @@ cross join (values
     -- curves, build the forward sets, calibrate the surfaces. The trades come
     -- last because each one reads the data published above it.
     ('smokehouse', 'system_provision', 5, '{}'::jsonb),
-    ('smokehouse', 'publish_system_curves', 6, '{}'::jsonb),
     ('smokehouse', 'start_auto_approval', 8, '{}'::jsonb),
     ('smokehouse', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny"]}'::jsonb),
     ('smokehouse', 'build_calendars', 15, '{}'::jsonb),
@@ -312,7 +309,6 @@ cross join (values
     ]}'::jsonb),
     ('smokehouse', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_demo', 'system_provision', 5, '{}'::jsonb),
-    ('acme_demo', 'publish_system_curves', 6, '{}'::jsonb),
     ('acme_demo', 'start_auto_approval', 8, '{}'::jsonb),
     ('acme_demo', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_demo', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties", "marketdata.reference_vintage_2026_05_05"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}", "ore.counterparty_aliases"]}'::jsonb),
@@ -337,17 +333,21 @@ cross join (values
         {"name": "ACME Corporation US Inc", "dataset": "acme.acme_us.accounts"},
         {"name": "ACME Corporation HK Ltd", "dataset": "acme.acme_hk.accounts"}
     ]}'::jsonb),
-    -- Each synthetic feeds collection quotes the markets its own feeds serve: the group and Hong
-    -- Kong read Bloomberg, London reads the uniform demo collection and New York reads LSEG. Only
-    -- Bloomberg quotes the IR ladders and USD spots of all 20 funding currencies, so London and
-    -- New York take it as well, for their own funding curves and forwards. ICE and Tradeweb quote
+    -- Each synthetic feeds collection quotes the markets its own feeds serve: the group, London
+    -- and Hong Kong read Bloomberg, and New York reads LSEG. Only Bloomberg quotes the IR ladders
+    -- and USD spots of all 20 funding currencies, so New York takes it as well, for its own
+    -- funding curves and forwards. No entity reads the uniform demo collection: it quotes the
+    -- overnight swaps and USD spots Bloomberg quotes, from another law, and an export that took
+    -- both would write two values for one key. ICE and Tradeweb quote
     -- the IBOR ladders Bloomberg leaves out, and a curve reads the quotes of its own party, so
     -- every entity takes both: without them its IBOR curves wait for series nobody delivered. The
     -- step's own provider is the one a party the row does not name takes, so a fifth entity lands
-    -- on Bloomberg without this row changing -- and on no IBOR quotes.
+    -- on Bloomberg without this row changing -- and on no IBOR quotes. Every entity books trades
+    -- that fix, and it reads a fixing only through a subscription to its publisher, so each one
+    -- subscribes to every fixing publisher. The fixings are the system party's, acquired once, so
+    -- the entities take no route to a publisher.
     ('acme_demo', 'subscribe_market_data', 60, '{"provider": "bloomberg", "source": "bloomberg-a", "parties": [
         {"party": "Acme Corporation Plc", "provider": "bloomberg", "source": "bloomberg-a"},
-        {"party": "ACME Corporation UK plc", "provider": "demo", "source": "demo-a"},
         {"party": "ACME Corporation UK plc", "provider": "bloomberg", "source": "bloomberg-a"},
         {"party": "ACME Corporation US Inc", "provider": "lseg", "source": "lseg-a"},
         {"party": "ACME Corporation US Inc", "provider": "bloomberg", "source": "bloomberg-a"},
@@ -368,12 +368,19 @@ cross join (values
         {"party": "ACME Corporation US Inc", "provider": "tradeweb", "source": "tradeweb-a"},
         {"party": "ACME Corporation HK Ltd", "provider": "ice", "source": "ice-a"},
         {"party": "ACME Corporation HK Ltd", "provider": "tradeweb", "source": "tradeweb-a"}
+    ], "fixing_subscribers": [
+        "Acme Corporation Plc",
+        "ACME Corporation UK plc",
+        "ACME Corporation US Inc",
+        "ACME Corporation HK Ltd"
     ]}'::jsonb),
     -- A curve is derived data, so each legal entity bootstraps its own funding curves from the
     -- quotes its subscriptions deliver, and publishes them under the run's auto-approval. The
     -- curves are the system's blueprints, copied into each party.
     -- A surface is derived data too: each legal entity gets its own copy of the system's surface
-    -- blueprints, reading the volatility quotes its subscription to the derived source delivers.
+    -- blueprints. An FX surface reads the volatility quotes its subscription to the derived source
+    -- delivers; a swaption surface reads the first vendor the entity subscribes to, Bloomberg,
+    -- ICE or Tradeweb, and the derived source only when it subscribes to none.
     ('acme_demo', 'give_party_surface_blueprints', 66, '{"parties": [
         "Acme Corporation Plc",
         "ACME Corporation UK plc",
@@ -457,6 +464,16 @@ cross join (values
         "ACME Corporation US Inc",
         "ACME Corporation HK Ltd"
     ]}'::jsonb),
+    -- The UK entity's display configs book one trade of every type their class
+    -- holds into the Instrument Display book, so a person can open each type's
+    -- terms. The book's purpose is Test: no run values it, so its trades are
+    -- drawn whatever market data the party expects, and it sits outside the
+    -- Global Portfolio every report reads. Each config states its class's whole
+    -- cycle, one trade per type, and keeps that count whatever population the
+    -- run states, so they are the step's kept configs. They group no trades
+    -- into structures of their own; a container
+    -- type still writes the structure its legs need. A class that gains a type
+    -- refuses the run until its count holds the new type.
     ('acme_demo', 'generate_trades', 80, '{"configs": [
         {"party": "Acme Corporation Plc", "name": "ACME ACMCOR bonds",
          "description": "The bonds the group books, in its intercompany book.",
@@ -510,6 +527,16 @@ cross join (values
          "asset_class_code": "fx", "book": "Cable Spot Forward",
          "min_tenor_code": "1M", "max_tenor_code": "2Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 47, "trades_per_book": 63, "structures_per_book": 2},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK FX options",
+         "description": "The FX options the UK entity books, in its G10 majors options book, on the pairs it builds a volatility surface for.",
+         "asset_class_code": "fx", "book": "G10 Majors Options",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 78, "trades_per_book": 23, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK cable options",
+         "description": "The FX options the UK entity books, in its cable options book, on the pairs it builds a volatility surface for.",
+         "asset_class_code": "fx", "book": "Cable Options",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 79, "trades_per_book": 23, "structures_per_book": 0},
         {"party": "ACME Corporation US Inc", "name": "ACME ACCOUS bonds",
          "description": "The bonds the US entity books, in its own bonds book.",
          "asset_class_code": "bond", "book": "Liquidity Buffer Bonds",
@@ -525,6 +552,11 @@ cross join (values
          "asset_class_code": "fx", "book": "G10 Americas Spot Forward",
          "min_tenor_code": "1M", "max_tenor_code": "2Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 50, "trades_per_book": 62, "structures_per_book": 2},
+        {"party": "ACME Corporation US Inc", "name": "ACME ACCOUS FX options",
+         "description": "The FX options the US entity books, in its Americas options book, on the pairs it builds a volatility surface for.",
+         "asset_class_code": "fx", "book": "G10 Americas Options",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 80, "trades_per_book": 23, "structures_per_book": 0},
         {"party": "ACME Corporation HK Ltd", "name": "ACME ACCOHK bonds",
          "description": "The bonds the Hong Kong entity books, in its own bonds book.",
          "asset_class_code": "bond", "book": "Liquidity Buffer Bonds",
@@ -539,7 +571,53 @@ cross join (values
          "description": "The foreign exchange trades the Hong Kong entity books, in its Asia forward book.",
          "asset_class_code": "fx", "book": "Asia EM Spot Forward",
          "min_tenor_code": "1M", "max_tenor_code": "2Y",
-         "min_notional": "1000000", "max_notional": "50000000", "seed": 53, "trades_per_book": 62, "structures_per_book": 2}
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 53, "trades_per_book": 62, "structures_per_book": 2},
+        {"party": "ACME Corporation HK Ltd", "name": "ACME ACCOHK FX options",
+         "description": "The FX options the Hong Kong entity books, in its APAC options book, on the pairs it builds a volatility surface for.",
+         "asset_class_code": "fx", "book": "G10 APAC Options",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 81, "trades_per_book": 23, "structures_per_book": 0}
+    ], "kept_configs": [
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display bonds",
+         "description": "One trade of every bonds type, in the instrument display book, which no run values.",
+         "asset_class_code": "bond", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "100000", "max_notional": "10000000", "seed": 70, "trades_per_book": 11, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display rates",
+         "description": "One trade of every rates type, in the instrument display book, which no run values.",
+         "asset_class_code": "interest_rates", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 71, "trades_per_book": 11, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display inflation",
+         "description": "One trade of every inflation type, in the instrument display book, which no run values.",
+         "asset_class_code": "inflation", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 72, "trades_per_book": 1, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display scripted",
+         "description": "One trade of every scripted type, in the instrument display book, which no run values.",
+         "asset_class_code": "scripted", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "5Y",
+         "min_notional": "1000000", "max_notional": "25000000", "seed": 73, "trades_per_book": 5, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display equity",
+         "description": "One trade of every equity type, in the instrument display book, which no run values.",
+         "asset_class_code": "equity", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 74, "trades_per_book": 33, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display commodity",
+         "description": "One trade of every commodity type, in the instrument display book, which no run values.",
+         "asset_class_code": "commodity", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 75, "trades_per_book": 24, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display credit",
+         "description": "One trade of every credit type, in the instrument display book, which no run values.",
+         "asset_class_code": "credit", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "5Y",
+         "min_notional": "1000000", "max_notional": "25000000", "seed": 76, "trades_per_book": 8, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display FX",
+         "description": "One trade of every FX type, in the instrument display book, which no run values.",
+         "asset_class_code": "fx", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 77, "trades_per_book": 26, "structures_per_book": 0}
     ]}'::jsonb),
     -- Northwind Traders: the second demonstration tenant. Lighter than ACME --
     -- one legal entity, one party, nine staff and thirteen books -- and its party
@@ -553,7 +631,6 @@ cross join (values
     -- the group's books needs. The group party's bundle carries its books, and
     -- the ORE samples bundle the counterparties the ORE examples name.
     ('acme_minimal', 'system_provision', 5, '{}'::jsonb),
-    ('acme_minimal', 'publish_system_curves', 6, '{}'::jsonb),
     ('acme_minimal', 'start_auto_approval', 8, '{}'::jsonb),
     ('acme_minimal', 'end_auto_approval', 9000, '{}'::jsonb),
     ('acme_minimal', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny", "ore.counterparty_aliases"]}'::jsonb),
@@ -564,7 +641,6 @@ cross join (values
         {"name": "Acme Corporation Plc", "bundles": ["acme_group", "ore_samples"], "default": true}
     ]}'::jsonb),
     ('northwind', 'system_provision', 5, '{}'::jsonb),
-    ('northwind', 'publish_system_curves', 6, '{}'::jsonb),
     ('northwind', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.tiny"]}'::jsonb),
     ('northwind', 'build_calendars', 15, '{}'::jsonb),
     ('northwind', 'import_lei_hierarchy', 20, '{"bundles": ["northwind_lei_import"], "root_lei": "9695NORTHWIND0000065"}'::jsonb),

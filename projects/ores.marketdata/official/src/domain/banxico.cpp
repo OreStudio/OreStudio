@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/banxico.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -101,8 +102,8 @@ std::expected<std::vector<published_fixing>, std::string> banxico_fetcher::fixin
                           std::format("{}/SieAPIRest/service/v1/series/{}/datos/{}/{}?token={}",
                                       base_url_,
                                       key,
-                                      iso(from),
-                                      iso(to),
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to),
                                       *token_));
     if (!body)
         return std::unexpected(body.error());

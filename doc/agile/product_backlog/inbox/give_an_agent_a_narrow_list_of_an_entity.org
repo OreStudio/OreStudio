@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 3FF2C49D-4E9A-4676-877A-E2D4585C5E41
+:END:
+#+title: An agent that reaches ORE through MCP cannot read a whole li…
+#+description: An agent that reaches ORE through MCP cannot read a whole list. Found on 2026-12-07 with Claude Code signed in through the authorization server, under the AgentReader role. (1) The catalogue offers the agent no list of books: list_books is not an operation it may call, and the only operations on books are web_get_books_id and web_get_books_tree. (2) web_get_books_tree answers every portfolio before any book, takes no page size, and the answer was cut after about 12 portfolios, so no book arrived. (3) list_currencies answers 330 rows of about 750 characters each, audit columns included; an MCP answer is cut at about 10 000 characters, so about 11 rows fit and a full list needs about 30 calls. limit works; no offset or field selection was found. (4) web_get_books_pick_lists is about 460 000 characters. Wanted: a narrow list for agents (the key and the name), or a field selection and a page on call_operation, and a list of books the agent's role may call.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

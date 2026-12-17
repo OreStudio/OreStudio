@@ -97,7 +97,6 @@
 \ir ./dq_bundle_credits_create.sql
 
 -- Moving a cache's horizon to a release date
-\ir ./dq_move_horizon_create.sql
 
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
@@ -144,19 +143,23 @@
 \ir ./dq_cross_currency_basis_flat_legs_artefact_create.sql
 \ir ./dq_cross_currency_basis_spread_legs_artefact_create.sql
 \ir ./dq_cross_currency_basis_swap_terms_artefact_create.sql
+\ir ./dq_cross_currency_basis_calendars_artefact_create.sql
 \ir ./dq_cross_currency_fix_float_fixed_legs_artefact_create.sql
 \ir ./dq_cross_currency_fix_float_float_legs_artefact_create.sql
 \ir ./dq_cross_currency_fix_float_swap_terms_artefact_create.sql
+\ir ./dq_cross_currency_fix_float_calendars_artefact_create.sql
 \ir ./dq_deposit_conventions_artefact_create.sql
 \ir ./dq_fra_conventions_artefact_create.sql
 \ir ./dq_future_conventions_artefact_create.sql
 \ir ./dq_fx_option_conventions_artefact_create.sql
 \ir ./dq_ibor_index_conventions_artefact_create.sql
+\ir ./dq_ibor_index_convention_fixing_calendars_artefact_create.sql
 \ir ./dq_inflation_swap_conventions_artefact_create.sql
 \ir ./dq_intraday_power_load_conventions_artefact_create.sql
 \ir ./dq_ois_conventions_artefact_create.sql
 \ir ./dq_overnight_index_conventions_artefact_create.sql
 \ir ./dq_swap_conventions_artefact_create.sql
+\ir ./dq_swap_convention_fixed_calendars_artefact_create.sql
 \ir ./dq_swap_index_conventions_artefact_create.sql
 \ir ./dq_tenor_basis_two_swap_conventions_artefact_create.sql
 \ir ./dq_zero_conventions_artefact_create.sql
@@ -214,15 +217,19 @@
 \ir ./dq_ir_curve_generation_configs_artefact_create.sql
 \ir ./dq_fx_vol_surface_feeds_artefact_create.sql
 \ir ./dq_fx_vol_surface_feed_expiries_artefact_create.sql
-\ir ./dq_fx_vol_contributors_artefact_create.sql
+\ir ./dq_vol_contributors_artefact_create.sql
 \ir ./dq_fx_vol_views_artefact_create.sql
+\ir ./dq_cap_floor_vol_surface_feeds_artefact_create.sql
+\ir ./dq_cap_floor_vol_views_artefact_create.sql
+\ir ./dq_swaption_vol_surface_feeds_artefact_create.sql
+\ir ./dq_swaption_vol_views_artefact_create.sql
 \ir ./dq_ir_curve_template_entries_artefact_create.sql
 
 -- Market data artefact tables
 \ir ./dq_adapters_artefact_create.sql
 \ir ./dq_suppliers_artefact_create.sql
 \ir ./dq_market_observations_artefact_create.sql
-\ir ./dq_market_fixings_artefact_create.sql
+\ir ./dq_cached_answers_artefact_create.sql
 \ir ./dq_crm_topology_configs_artefact_create.sql
 
 -- GLEIF LEI artefact tables
@@ -303,6 +310,7 @@
 \ir ./dq_fx_vol_surface_blueprints_artefact_create.sql
 \ir ./dq_fx_vol_surface_pillars_artefact_create.sql
 \ir ./dq_fx_vol_surface_pillar_sources_artefact_create.sql
+\ir ./dq_fx_forward_blueprints_artefact_create.sql
 \ir ./dq_base_correlation_configs_artefact_create.sql
 \ir ./dq_curve_correlation_configs_artefact_create.sql
 \ir ./dq_curve_report_configurations_artefact_create.sql

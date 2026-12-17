@@ -36,6 +36,7 @@
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/adapter_target.hpp"
 #include "ores.synthetic.api/feeds/fixing_calibration.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
@@ -181,12 +182,27 @@ public:
         start_source_ = std::move(s);
     }
 
+    /** Where the feed states its latent values as it ticks; none by default. */
+    void set_watch(std::shared_ptr<latent_watch> watch) {
+        watch_ = std::move(watch);
+    }
+
 private:
-    /// The curve this feed puts on the run's board, and where it publishes.
-    std::optional<ores::analytics::quant::domain::market_board::member_id> board_member_;
-    std::chrono::year_month_day board_spot_date_;
-    /// Reused every tick so publishing a curve allocates nothing after the first.
-    std::vector<ores::analytics::quant::domain::curve_point> board_points_;
+    /// What this feed publishes on the run's board, each member taken once when it is built.
+    struct board_members final {
+        /// The curve, under its source name: a surface struck against a discounting curve or
+        /// priced on a projection curve reads it by that name.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> curve;
+        /// Where the curve states its index's rate, or nothing when it states none.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> index_rate;
+        /// The physical volatility state of the process, under the feed's source name; none
+        /// when the process states none.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> volatility;
+        std::chrono::year_month_day spot_date;
+        /// Reused every tick so publishing a curve allocates nothing after the first.
+        std::vector<ores::analytics::quant::domain::curve_point> points;
+    };
+    board_members board_;
     ores::nats::service::client& nats_;
     std::string source_name_;
     std::string nats_subject_;
@@ -215,13 +231,11 @@ private:
     std::optional<std::size_t> handle_;
     /// Ticks this feed has published.
     std::atomic<std::uint64_t> published_{0};
+    std::shared_ptr<latent_watch> watch_;
     std::vector<ir_curve_resolved_entry> entries_;
     /// The adapter id of each entry, in the same order, or nothing for an entry that publishes a
     /// market tick. Empty for every entry when the feed serves no adapter.
     std::vector<std::optional<ir_pillar_quote_target>> adapter_targets_;
-    /// The fixings of the curve's own index, which the service writes when it starts the feed.
-    /// Where the curve states its index's rate on the board, or nothing when it states none.
-    std::optional<ores::analytics::quant::domain::market_board::member_id> index_rate_member_;
     /// The last adapter tick of each pillar, by its external id, so a repeated tick is the one the
     /// pillar made before.
     std::map<std::string, ores::marketdata::messaging::adapter_tick> previous_ticks_;

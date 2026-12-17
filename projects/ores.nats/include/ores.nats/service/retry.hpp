@@ -41,8 +41,12 @@ namespace ores::nats::service {
  * @param initial_delay Delay before the first retry.
  * @param max_delay Upper bound on the per-retry delay.
  * @param max_retries Maximum number of retries (-1 = retry indefinitely).
+ * @param level The severity each failed attempt is logged at. A failure is a
+ *              warning by default; a caller whose attempt fails while it waits
+ *              for something expected to arrive, such as data a later step
+ *              writes, logs it lower.
  *
- * Logs each failure at WARN level and waits before the next attempt.
+ * Logs each failure at @p level and waits before the next attempt.
  * Throws the last exception if max_retries is exhausted.
  */
 template <typename Fn>
@@ -51,7 +55,8 @@ retry_with_backoff(Fn&& fn,
                    std::string_view operation_name,
                    std::chrono::milliseconds initial_delay = std::chrono::seconds(1),
                    std::chrono::milliseconds max_delay = std::chrono::seconds(30),
-                   int max_retries = -1) {
+                   int max_retries = -1,
+                   ores::logging::severity_level level = ores::logging::warn) {
 
     using namespace ores::logging;
     // Named for the retry rather than for the logger it makes: a unity build
@@ -79,7 +84,7 @@ retry_with_backoff(Fn&& fn,
                 throw;
             if (max_retries >= 0 && attempt >= max_retries)
                 throw;
-            ORES_LOG_SEV(lg, warn)
+            ORES_LOG_SEV(lg, level)
                 << operation_name << " failed (attempt " << (attempt + 1) << "): " << e.what()
                 << ". Retrying in " << delay.count() << " ms.";
             failed = true;
@@ -87,7 +92,7 @@ retry_with_backoff(Fn&& fn,
             if (max_retries >= 0 && attempt >= max_retries)
                 throw;
 
-            ORES_LOG_SEV(lg, warn)
+            ORES_LOG_SEV(lg, level)
                 << operation_name << " failed (attempt " << (attempt + 1) << "): " << e.what()
                 << ". Retrying in " << delay.count() << " ms.";
             failed = true;

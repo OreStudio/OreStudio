@@ -343,6 +343,8 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Synthetic Feeds: Latent Volatility Surfaces (read from the refdata blueprints) ---'
 \ir synthetic/synthetic_feeds_latent_populate.sql
 \ir marketdata/marketdata_vendor_volatility_instruments_populate.sql
+\ir marketdata/marketdata_vendor_swaption_instruments_populate.sql
+\ir marketdata/marketdata_vendor_cap_floor_instruments_populate.sql
 
 \echo ''
 \echo '--- Market Data: Fixing Publishers (read from the staged configs and currency pairs) ---'
@@ -384,6 +386,7 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Compute Layer ---'
 \ir compute/compute_platforms_seed.sql
 \ir compute/compute_ore_app_seed.sql
+\ir compute/compute_ore_app_expected_changes_seed.sql
 
 -- Housekeeping as platform data. The datasets register first, because the
 -- artefact rows name the dataset they belong to, and both publish into the
@@ -424,6 +427,18 @@ select ores_utility_allow_version_replace_fn();
 \echo ''
 \echo '--- Publishing the platform and world levels ---'
 \ir dq/dq_bootstrap_publish_populate.sql
+
+-- The unsecured families' blueprints name output series by id, so their series are
+-- written once the reference data that derives the blueprints has run.
+\echo ''
+\echo '--- Unsecured Curve Output Series ---'
+\ir marketdata/marketdata_market_series_unsecured_curves_populate.sql
+
+-- The USD-collateral families name their output series and their basis ladders by id, so
+-- both are written once the reference data that derives the blueprints has run.
+\echo ''
+\echo '--- USD-Collateral Curve Series ---'
+\ir marketdata/marketdata_market_series_usd_collateral_curves_populate.sql
 
 -- The administrators publish the term indices the platform computes, so their
 -- fixing addresses are installed once the dataset publish above has written the

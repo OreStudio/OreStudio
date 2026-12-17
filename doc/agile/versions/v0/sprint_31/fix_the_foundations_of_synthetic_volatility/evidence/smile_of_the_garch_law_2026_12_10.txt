@@ -1,0 +1,35 @@
+# python3 smile_of_the_garch_law.py, run 2026-12-10 from this directory.
+# Gamma is 0. Where the correlation is not 0, curv and 25BF are the zero-correlation
+# curvature; read only skew and 25RR in those blocks.
+
+system GJR-GARCH: reversion 12.93 a year, vol of variance 1.12, volatility 10%, correlation 0.0
+     T     skew     curv    25RR    25BF  (RR, BF in vol points)
+ 0.019   0.0000   0.4375    0.00    0.00
+ 0.083   0.0000   0.2524    0.00    0.01
+ 0.250   0.0000   0.0845    0.00    0.01
+ 1.000   0.0000   0.0083    0.00    0.00
+ 5.000   0.0000   0.0004    0.00    0.00
+
+system GJR-GARCH: reversion 12.93 a year, vol of variance 1.12, volatility 10%, correlation -0.3
+     T     skew     curv    25RR    25BF  (RR, BF in vol points)
+ 0.019  -0.0776   0.4375   -0.15    0.00
+ 0.083  -0.0606   0.2524   -0.24    0.01
+ 0.250  -0.0366   0.0845   -0.25    0.01
+ 1.000  -0.0120   0.0083   -0.16   -0.00
+ 5.000  -0.0026   0.0004   -0.08   -0.01
+
+a slow factor: reversion 1.00 a year, vol of variance 1.50, volatility 10%, correlation 0.0
+     T     skew     curv    25RR    25BF  (RR, BF in vol points)
+ 0.019   0.0000   0.9241    0.00    0.01
+ 0.083   0.0000   0.8811    0.00    0.03
+ 0.250   0.0000   0.7805    0.01    0.09
+ 1.000   0.0000   0.4728    0.06    0.22
+ 5.000   0.0000   0.0791    0.12    0.18
+
+a slow factor: reversion 1.00 a year, vol of variance 1.50, volatility 10%, correlation -0.3
+     T     skew     curv    25RR    25BF  (RR, BF in vol points)
+ 0.019  -0.1118   0.9241   -0.21    0.01
+ 0.083  -0.1094   0.8811   -0.42    0.03
+ 0.250  -0.1037   0.7805   -0.69    0.08
+ 1.000  -0.0828   0.4728   -1.05    0.17
+ 5.000  -0.0361   0.0791   -0.97    0.09

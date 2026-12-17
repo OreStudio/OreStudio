@@ -55,7 +55,8 @@ public:
     browser_session_routes(ores::nats::service::nats_client& session,
                            std::shared_ptr<http::domain::session_store> sessions,
                            verifier_finder find_verifier,
-                           http::domain::cookie_settings cookie);
+                           http::domain::cookie_settings cookie,
+                           ores::http::client::net::transport* provider_transport = nullptr);
 
     void register_routes(std::shared_ptr<http::net::router> router,
                          std::shared_ptr<http::openapi::endpoint_registry> registry);
@@ -94,6 +95,8 @@ private:
     std::shared_ptr<http::domain::session_store> sessions_;
     verifier_finder find_verifier_;
     http::domain::cookie_settings cookie_;
+    /// What a provider's picture is read through, or null where none is read.
+    ores::http::client::net::transport* provider_transport_;
 };
 
 }

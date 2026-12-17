@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FB96ED83-748A-484A-8EAE-0805D592D3F8
+:END:
+#+title: ores.refdata.core.tests 'regenerate_leaves_a_saturday_rule_w…
+#+description: ores.refdata.core.tests 'regenerate_leaves_a_saturday_rule_where_it_is_when_only_sundays_move' (service_calendar_materialisation_service_tests.cpp:251) failed four runs in a row, alone and in a full run, on the clever_dijkstra database at main d5de43d456, then passed in the next full run: the Monday after the first Saturday of June 2027 reads as not a business day. It also passed in full runs earlier the same day, and main changed nothing in calendar materialisation in between, so shared state in the test database is the likely cause (for example a synthetic calendar code reused across runs, holding days a previous run materialised). Check whether the case reads rows another run wrote, and give it a calendar no other run can hold.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

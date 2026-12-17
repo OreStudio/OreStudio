@@ -1,0 +1,44 @@
+# Live answers after provisioning acme_demo on a recreated database, 2026-12-15.
+# Queries: book_pairs.sql and readiness_by_route.sql beside this file,
+# run with ./compass.sh sql -- -f <file>.
+# Measured before the PR review fixes, when the three Liquidity Buffer Bonds
+# siblings carried the purpose Trading; live_answers_after_review_fixes.txt
+# holds the answers on main after them.
+
+== Each pair: types in both books (expect none) and permitted types in neither
+           name            | in_both |                          in_neither
+---------------------------+---------+--------------------------------------------------------------
+ Cross Asset Solutions     |       0 | BalanceGuaranteedSwap, CompositeTrade, ContractForDifference
+ GBP Equity Derivatives    |       0 | EuropeanOptionBarrier
+ GBP Inflation Swaps       |       0 | Swap
+ IG CDS EMEA               |       0 |
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ USD Commodity Derivatives |       0 | CommodityPairwiseVarianceSwap
+
+# A type in neither book is one the config feeding the pair does not plan:
+# its asset class is another config's, and that config's own book refuses it
+# (provisioning_manual_books.txt and the provisioning log name the reason).
+
+== Readiness rows by book route, all runs
+ route | readiness_rows | incomplete
+-------+----------------+------------
+ Grid  |           8290 |        374
+
+== Gaps by the route of the book their trade sits in, all runs
+ route | gaps
+-------+------
+ Grid  |  408
+
+== Incomplete trades in UK run 2e26053c, by book and type
+          book          |    trade_type    | trades
+------------------------+------------------+--------
+ Liquidity Buffer Bonds | Bond             |      2
+ Liquidity Buffer Bonds | BondFuture       |      1
+ Liquidity Buffer Bonds | BondFutureOption |      1
+ Liquidity Buffer Bonds | BondOption       |      2
+ Liquidity Buffer Bonds | BondPosition     |      1
+ Liquidity Buffer Bonds | BondRepo         |      1
+ Liquidity Buffer Bonds | BondTRS          |      1
+ Liquidity Buffer Bonds | ForwardBond      |      2

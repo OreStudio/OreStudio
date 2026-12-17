@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 2B31DD77-6046-4DBB-BC35-5F33EBBDEEFE
+:END:
+#+title: A screen that sets a tenant's approvals mode
+#+description: A tenant's administrator sets whether the tenant enforces approvals or approves every request as it is raised, from a screen. The setting exists as system.approvals.mode; only the shell and SQL write it today. Not urgent.
+#+type: capture
+#+level: cross
+#+filetags: :fixings:approval:auto_approval:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A screen where a tenant's administrator sets the tenant's approvals mode,
+=enforced= or =auto_approved=, with a reason. The setting is the existing
+=system.approvals.mode=. The web shell already shows a notice while a tenant
+approves automatically (=ApprovalsModeNotice=), and no screen writes the mode.
+
+* Why
+
+The owner asked for a global setting that allows automatic approval, after the
+fixings manager showed a party's fixing waiting on a second person. The setting
+exists and the fixing kinds obey it: a fixing stated while the mode is
+=auto_approved= reads =In force, by the tenant's policy=. What is missing is a
+way to set the mode without the shell. The owner chose this over a setting for
+the fixing kinds alone, and said it is not urgent.
+
+* References
+
+- [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] — the five rules, the mode, and how every screen shows it.
+
+* See also
+
+- [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] — the story the ask came from.

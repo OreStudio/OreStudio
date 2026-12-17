@@ -1,0 +1,49 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title An ingest writes a set through its repository
+
+participant "ingest\n(fixing ingest)" as caller
+participant "generated repository\nwrite" as repo
+participant "ores.database" as db
+participant "write function\nSECURITY DEFINER\nreplica role for the call" as fn
+database "entity table" as tbl
+participant "postgres_event_source" as es
+
+caller -> repo : rows and their claims,\nin parts of the configured bound
+activate repo
+repo -> db : one call per part,\none binary array per column
+db -> fn : execute, in the caller's transaction
+activate fn
+fn -> fn : bound, scope, references,\nduplicates (set-based)
+fn -> tbl : lock current rows, check claims
+fn -> tbl : one UPDATE: close changed keys
+fn -> tbl : one INSERT: new current rows
+note right of tbl
+  Unique and exclusion constraints
+  hold under the replica role;
+  no row trigger fires.
+end note
+fn -> es : one notice per tenant and party
+fn --> repo : counts: inserted, updated, skipped
+deactivate fn
+repo --> caller : counts; the caller commits
+deactivate repo
+
+@enduml

@@ -58,6 +58,8 @@ struct ir_curve_bootstrap_config_write {
     std::string curve_family_role;
     std::string funding_basis_code;
     std::optional<boost::uuids::uuid> discount_curve_config_id;
+    std::optional<boost::uuids::uuid> foreign_anchor_config_id;
+    std::optional<boost::uuids::uuid> index_curve_config_id;
     std::string interpolation_method;
     std::string day_count_convention;
     std::string tenor_convention_code;
@@ -96,11 +98,15 @@ struct ir_curve_bootstrap_configs_filter {
     std::optional<std::string> curve_family_role;
     std::optional<std::string> funding_basis_code;
     std::optional<std::optional<boost::uuids::uuid>> discount_curve_config_id;
+    std::optional<std::optional<boost::uuids::uuid>> foreign_anchor_config_id;
+    std::optional<std::optional<boost::uuids::uuid>> index_curve_config_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<std::string>> currency_code_one_of;
     std::optional<std::vector<std::string>> curve_family_role_one_of;
     std::optional<std::vector<std::string>> funding_basis_code_one_of;
     std::optional<std::vector<boost::uuids::uuid>> discount_curve_config_id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> foreign_anchor_config_id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> index_curve_config_id_one_of;
     std::optional<std::string> search;
 
     friend bool operator==(const ir_curve_bootstrap_configs_filter&,
@@ -418,6 +424,10 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
                               &ir_curve_bootstrap_config_write::funding_basis_code},
         utility::codec::field{"discount_curve_config_id",
                               &ir_curve_bootstrap_config_write::discount_curve_config_id},
+        utility::codec::field{"foreign_anchor_config_id",
+                              &ir_curve_bootstrap_config_write::foreign_anchor_config_id},
+        utility::codec::field{"index_curve_config_id",
+                              &ir_curve_bootstrap_config_write::index_curve_config_id},
         utility::codec::field{"interpolation_method",
                               &ir_curve_bootstrap_config_write::interpolation_method},
         utility::codec::field{"day_count_convention",
@@ -492,6 +502,10 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
                               &ir_curve_bootstrap_configs_filter::funding_basis_code},
         utility::codec::field{"discount_curve_config_id",
                               &ir_curve_bootstrap_configs_filter::discount_curve_config_id},
+        utility::codec::field{"foreign_anchor_config_id",
+                              &ir_curve_bootstrap_configs_filter::foreign_anchor_config_id},
+        utility::codec::field{"index_curve_config_id",
+                              &ir_curve_bootstrap_configs_filter::index_curve_config_id},
         utility::codec::field{"id_one_of", &ir_curve_bootstrap_configs_filter::id_one_of},
         utility::codec::field{"currency_code_one_of",
                               &ir_curve_bootstrap_configs_filter::currency_code_one_of},
@@ -501,6 +515,10 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
                               &ir_curve_bootstrap_configs_filter::funding_basis_code_one_of},
         utility::codec::field{"discount_curve_config_id_one_of",
                               &ir_curve_bootstrap_configs_filter::discount_curve_config_id_one_of},
+        utility::codec::field{"foreign_anchor_config_id_one_of",
+                              &ir_curve_bootstrap_configs_filter::foreign_anchor_config_id_one_of},
+        utility::codec::field{"index_curve_config_id_one_of",
+                              &ir_curve_bootstrap_configs_filter::index_curve_config_id_one_of},
         utility::codec::field{"search", &ir_curve_bootstrap_configs_filter::search},
     };
 }

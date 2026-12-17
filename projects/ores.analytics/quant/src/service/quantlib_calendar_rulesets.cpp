@@ -18,6 +18,7 @@
  *
  */
 #include "ores.analytics.quant/service/quantlib_calendar_rulesets.hpp"
+#include "ores.analytics.quant/service/calendar_rule_engine.hpp"
 
 namespace ores::analytics::quant::service {
 
@@ -159,6 +160,120 @@ domain::calendar_ruleset quantlib_calendar_rulesets::united_states_settlement() 
                       .day = 25u,
                       .shift = observance_shift::nearest_weekday},
     };
+    return cal;
+}
+
+domain::calendar_ruleset quantlib_calendar_rulesets::united_states_government_bond() {
+    calendar_ruleset cal;
+    cal.rules = {
+        // New Year's Day (Monday if Sunday; a Saturday closes nothing)
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = January,
+                      .day = 1u,
+                      .shift = observance_shift::sunday_to_monday},
+        // Martin Luther King's birthday (third Monday in January), from 1983
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = January,
+                      .weekday = Monday,
+                      .occurrence = 3u,
+                      .effective_from = year{1983}},
+        // Washington's birthday: February 22nd (adjusted) pre-1971...
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = February,
+                      .day = 22u,
+                      .shift = observance_shift::nearest_weekday,
+                      .effective_to = year{1970}},
+        // ...third Monday in February from 1971
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = February,
+                      .weekday = Monday,
+                      .occurrence = 3u,
+                      .effective_from = year{1971}},
+        // Good Friday; the years it stays open are exceptions below
+        calendar_rule{.kind = calendar_rule_kind::easter_offset, .day_offset = -2},
+        // Memorial Day: May 30th (adjusted) pre-1971...
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = May,
+                      .day = 30u,
+                      .shift = observance_shift::nearest_weekday,
+                      .effective_to = year{1970}},
+        // ...last Monday in May from 1971
+        calendar_rule{.kind = calendar_rule_kind::last_weekday_of_month,
+                      .month = May,
+                      .weekday = Monday,
+                      .effective_from = year{1971}},
+        // Juneteenth, from 2022
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = June,
+                      .day = 19u,
+                      .shift = observance_shift::nearest_weekday,
+                      .effective_from = year{2022}},
+        // Independence Day
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = July,
+                      .day = 4u,
+                      .shift = observance_shift::nearest_weekday},
+        // Labor Day (first Monday in September)
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = September,
+                      .weekday = Monday,
+                      .occurrence = 1u},
+        // Columbus Day (second Monday in October), from 1971
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = October,
+                      .weekday = Monday,
+                      .occurrence = 2u,
+                      .effective_from = year{1971}},
+        // Veterans Day: November 11th (Monday if Sunday) up to 1970...
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = November,
+                      .day = 11u,
+                      .shift = observance_shift::sunday_to_monday,
+                      .effective_to = year{1970}},
+        // ...fourth Monday in October from 1971 to 1977...
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = October,
+                      .weekday = Monday,
+                      .occurrence = 4u,
+                      .effective_from = year{1971},
+                      .effective_to = year{1977}},
+        // ...back to November 11th (Monday if Sunday) from 1978
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = November,
+                      .day = 11u,
+                      .shift = observance_shift::sunday_to_monday,
+                      .effective_from = year{1978}},
+        // Thanksgiving Day (fourth Thursday in November)
+        calendar_rule{.kind = calendar_rule_kind::nth_weekday_of_month,
+                      .month = November,
+                      .weekday = Thursday,
+                      .occurrence = 4u},
+        // Christmas
+        calendar_rule{.kind = calendar_rule_kind::fixed_date,
+                      .month = December,
+                      .day = 25u,
+                      .shift = observance_shift::nearest_weekday},
+    };
+    cal.exceptions = {
+        // President Reagan's funeral
+        calendar_exception{.date = year{2004} / June / 11, .is_business_day = false},
+        // Hurricane Sandy
+        calendar_exception{.date = year{2012} / October / 30, .is_business_day = false},
+        // President Bush's funeral
+        calendar_exception{.date = year{2018} / December / 5, .is_business_day = false},
+    };
+
+    // Since 1996 a Good Friday in the first seven days of April is an early
+    // close and not a holiday, because it is the day of the April payrolls
+    // release. The four rule kinds cannot state a condition on the day a
+    // rule lands, so each such year is an exception that reopens the day.
+    for (year y{1996}; y <= year{2200}; ++y) {
+        const year_month_day good_friday{sys_days{calendar_rule_engine::easter_sunday(y)} -
+                                         days{2}};
+        if (good_friday.month() == April && good_friday.day() <= day{7})
+            cal.exceptions.push_back(
+                calendar_exception{.date = good_friday, .is_business_day = true});
+    }
     return cal;
 }
 

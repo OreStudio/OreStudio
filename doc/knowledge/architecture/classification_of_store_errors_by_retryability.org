@@ -51,5 +51,6 @@ A timeout that the caller set is retryable; the store did not refuse the work.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this page says what a caller does with a refused set.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
 - [[id:37D08E01-F99C-4D2D-8ACA-E19E252BBE3D][Repositories within the unit of work]] — where the error is returned.

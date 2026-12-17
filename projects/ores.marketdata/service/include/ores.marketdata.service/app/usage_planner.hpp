@@ -129,8 +129,11 @@ plan_outcome write_plan(const interval_plan<Interval>& plan, Write&& write, Repo
     return out;
 }
 
-/// The routes that hold a subscription with at least one right, with the rights of the
-/// subscription.
+/// The subscriptions with at least one right, each on the sources it reaches, with its rights.
+///
+/// A subscription reaches the source of each of its routes. A subscription with no route reaches
+/// the provider's default source, whose card prices it; a provider with no default source is
+/// reached by none.
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<subscription_state>
 subscription_states(const demand_catalogue& catalogue);
 

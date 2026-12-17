@@ -47,7 +47,6 @@ generate_synthetic_ibor_index_convention(utility::generation::generation_context
         utility::uuid::tenant_id::from_string(tid_str).value_or(utility::uuid::tenant_id::system());
     const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
     r.id = std::string("EUR-EURIBOR") + "-" + std::to_string(idx);
-    r.fixing_calendar = std::string("TARGET");
     r.day_count_fraction = std::string("ACT/360");
     r.settlement_days = 2;
     r.business_day_convention = std::string("ModifiedFollowing");

@@ -131,7 +131,7 @@ const signedInAccount: Account = {
     changeReasonCode: 'common.non_material_update',
     changeCommentary: '',
     performedBy: 'marco',
-    recordedAt: '2026-10-05 09:30:00Z',
+    recordedAt: '2026-10-05T09:30:00Z',
 };
 
 function home(
@@ -203,14 +203,14 @@ function storeBound(overrides: Partial<StoreBound> = {}): StoreBound {
         },
         last_run: {
             outcome: 'applied',
-            ran_at: '2026-10-10 03:00:00.000000Z',
+            ran_at: '2026-10-10T03:00:00.000000Z',
             removed: 3,
             detail: '',
         },
         size: {
             size_bytes: 17874944,
             measure_count: 28799,
-            sampled_at: '2026-10-10 03:15:00.000000Z',
+            sampled_at: '2026-10-10T03:15:00.000000Z',
         },
         ...overrides,
     };
@@ -236,7 +236,7 @@ const unboundedStore = storeBound({
     size: {
         size_bytes: 293601280,
         measure_count: 486540,
-        sampled_at: '2026-10-10 03:15:00.000000Z',
+        sampled_at: '2026-10-10T03:15:00.000000Z',
     },
 });
 
@@ -251,7 +251,7 @@ function seedHealthy(client: QueryClient): void {
     client.setQueryData(GRID_QUERY_KEY, gridView({ total_hosts: 5, online_hosts: 5 }));
     client.setQueryData([BUS_QUERY_KEY, '15m'], busView({ slow_consumers: 0 }));
     client.setQueryData(HOUSEKEEPING_STORES_QUERY_KEY, {
-        read_at: '2026-10-10 12:00:00Z',
+        read_at: '2026-10-10T12:00:00Z',
         rows: [storeBound()],
     });
     client.setQueryData(['operations', 'housekeeping', 'capacity', '24h'], capacityView());
@@ -267,7 +267,7 @@ function capacityView(): {
     return {
         samples: [
             {
-                sampled_at: '2026-10-10 10:00:00.000000Z',
+                sampled_at: '2026-10-10T10:00:00.000000Z',
                 database_name: 'ores_dev_solid_dirac',
                 host_name: 'Wiener',
                 measured_path: '/',
@@ -277,7 +277,7 @@ function capacityView(): {
                 note: '',
             },
             {
-                sampled_at: '2026-10-10 11:00:00.000000Z',
+                sampled_at: '2026-10-10T11:00:00.000000Z',
                 database_name: 'ores_dev_solid_dirac',
                 host_name: 'Wiener',
                 measured_path: '/',
@@ -287,8 +287,8 @@ function capacityView(): {
                 note: '',
             },
         ],
-        from_at: '2026-10-09 12:00:00.000000Z',
-        to_at: '2026-10-10 12:00:00.000000Z',
+        from_at: '2026-10-09T12:00:00.000000Z',
+        to_at: '2026-10-10T12:00:00.000000Z',
     };
 }
 
@@ -310,7 +310,7 @@ function serviceRow(name: string, state: 'running' | 'lost' | 'missing'): Servic
 
 function gridView(overrides: Partial<GridView> = {}): GridView {
     return {
-        sampled_at: '2026-10-10 12:00:00Z',
+        sampled_at: '2026-10-10T12:00:00Z',
         total_hosts: 0,
         online_hosts: 0,
         idle_hosts: 0,
@@ -327,13 +327,13 @@ function gridView(overrides: Partial<GridView> = {}): GridView {
 
 function busView(newest: { readonly slow_consumers: number } | null): BusView {
     return {
-        sampled_at: newest === null ? null : '2026-10-10 12:00:00Z',
+        sampled_at: newest === null ? null : '2026-10-10T12:00:00Z',
         samples:
             newest === null
                 ? []
                 : [
                       {
-                          sampled_at: '2026-10-10 12:00:00Z',
+                          sampled_at: '2026-10-10T12:00:00Z',
                           in_msgs: 1,
                           out_msgs: 1,
                           in_bytes: 1,
@@ -420,7 +420,7 @@ describe("the system administrator's home", () => {
         const html = home('system-administration', quiet, undefined, (client) => {
             seedHealthy(client);
             client.setQueryData(HOUSEKEEPING_STORES_QUERY_KEY, {
-                read_at: '2026-10-10 12:00:00Z',
+                read_at: '2026-10-10T12:00:00Z',
                 rows: [unboundedStore, storeBound()],
             });
         });

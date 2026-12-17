@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
-#+branch: feature/manage-the-product-approval-matrix
-#+pr:
+#+branch: feature/approval-matrix-prototype
+#+pr: 5492
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
 #+updated: 2026-11-25
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,24 +26,60 @@ A person reads and changes both sets on the running web, in English, French and 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
 
 * Acceptance
 
 - Both screens are built from the shared parts, and the strings exist in English, French and Portuguese before the screen ships.
 - The harness on each screen has no failure that is the screen's, and a check exists for every rule the build relies on.
 - An attempt to widen a book past its party is refused on the screen, in the person's words, naming the party's set.
+- Both surfaces answer the screens: the BFF route and the ores.http route for the party's set and the book's, with [[id:34CB899A-D114-4B54-9A0E-E3BEE5FF49F2][the route inventory]] showing no gap for the approvals resource.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read before writing any of it, because it decides the size of the work:
+
+1. *The chain and the resolution are the server's already.*
+   =projects/ores.sql/create/refdata/refdata_product_approvals_create.sql=
+   holds the whole chain: =ores_refdata_party_allowed_product_types_fn=, the
+   desk's, =ores_refdata_book_parent_allowed_product_types_fn= -- the set a
+   book inherits from its desk where it names one, else its party -- and
+   =ores_refdata_book_allowed_product_types_fn=. The service already answers
+   the resolved set over the wire as =refdata.v1.ops.get_book_product_approvals=,
+   which the synthetic planner reads. So no rule is written twice: the screens
+   read the answer, and the database refuses a bad write on its own.
+
+2. *The sets reach the screens through the record registry, not per-entity
+   code.* A related set is a row in =REFDATA_RECORDS=
+   (=packages/wire-protocol/src/records.ts=) plus a write schema in the BFF's
+   =WRITES=, both hand-written and both guarded by a test. The three junctions
+   are registered there, so the BFF serves their reads and writes over the
+   generic =/api/refdata/:resource[/by/:parent]= routes.
+
+3. *The book's ceiling is its own read.* =/api/books/:id/product-approvals=
+   answers the resolved set and keeps the resolution's distinction: null means
+   no level restricts and the book may carry every type, an empty list means it
+   may carry none. The panel must not fold the two together.
+
+4. *The set panel is a new shared part, and the prototype settled it.* The
+   journey requires the flag and the set to be written by one /Save/ (steps 3
+   and 5), which the links panel (=LinkPanel=) cannot do: it writes a link as
+   soon as it is added. So the tab and the panel need a panel that stages its
+   changes and writes them together, which the prototype drew and the owner
+   accepted at the sign-off on 2026-11-25.
+
+5. *The book's words name the level that constrains it.* The prototype's
+   refusal says "its party permits", which the desk level makes false for a
+   book that names a desk. The panel names the set the book inherits -- its
+   desk's where it has one, else its party's -- and the level it came from.
+
+The order is the plumbing first, then the panel, then the two screens, then the
+strings, then the checks: each step is verifiable on its own.
 
 * Measurements
 
@@ -57,9 +93,177 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Wiring the three sets had before this task | 0 files each, on ores.http, the BFF and the web | =for pat in party_product_types business_unit_product_types book_product_types; do grep -rl "$pat" projects/ores.http projects/ores.web/packages/bff/src projects/ores.web/packages/web/src; done= | =909a582700= |
+| Junctions the record registry states | 10, up from 7 | =cd projects/ores.web/packages/wire-protocol && npx vitest run src/records.test.ts= | =830cb6714d= |
+| Suites green after the registry and the route | wire-protocol 234, BFF 1371, books 11 | =npm test --workspace @ores/wire-protocol=, =--workspace @ores/bff=, =npx vitest run src/books.test.ts= | =fdafd11757= |
+| Web suite after the screens and the strings | 2970 passed, 236 files | =cd projects/ores.web/packages/web && npm test= | =52a099c90c= |
+| Checks on the approval screens | 7, each titled with its rule | =grep -c "test('\[RS-" projects/ores.web/packages/harness/tests/approvals.spec.ts= | =e4a5d1ddd8= |
+| Record addresses the generator writes per junction | 6: list, key, by-parent, put, delete, and the published collection | =./compass.sh generate --scope projects/ores.refdata/modeling/ores.refdata.party_product_type_junction.org= | this commit |
+| The refdata library after the generated units | builds clean: 339 targets, 5:01 | =./compass.sh build ores.http.refdata.lib= | this commit |
+| Checks on the approval screens after the drive | 15 passed, on three consecutive runs | =cd projects/ores.web/packages/harness && npx playwright test approvals= | this commit |
+| The local gate on the branch | 17 checks selected; 15 passed and 2 failed on the first run, the 2 passed after =baee9e45c0=, and the 2 that commit added passed | =./compass.sh check=, then =--only= for the failed checks and the added ones | =7e186878dd=, then =baee9e45c0= |
+| The book approvals route on both surfaces | 133 of 133 ids of the book tree answer alike on the BFF and on ores.http | a scratch script over =session_at= of =build/scripts/check_answer_shapes.py= | =5591947e1e= |
 
 * Notes
+
+Landed so far, each with its own commit:
+
+1. The three sets are in the record registry, with their write schemas in the
+   BFF, so the screens can read and write them (=830cb6714d=).
+2. =/api/books/:id/product-approvals= answers the set a book may carry, and
+   keeps null apart from the empty list (=fdafd11757=).
+
+3. The staged set panel, the party's /Market approvals/ tab and the book's
+   panel under its facts are live, with their words in English, French and
+   Portuguese (=52a099c90c=).
+4. The harness places the three junctions, and checks the two screens by rule
+   without writing (=e4a5d1ddd8=).
+5. Both surfaces answer the sets: the three junction models state
+   =ores.cpp.http-route.enabled=, so the generator writes each record address
+   and the published collection, and the inventory pairs them with the BFF's
+   generic routes (=23= to =26= per family).
+
+** 2026-12-05 -- the wire names the set's list =approvals=, not =book_product_approvals=
+
+The route that reads a book's set was written against a guessed field name.
+The model's message is =book_product_approval= and its list member is
+=approvals=; both the generated C++ and the generated TypeScript say so, and
+only the route said otherwise. Its test passed because the canned reply stated
+the same wrong name, which is the failure a test makes when it asserts the
+implementation rather than the wire. The route now reads =approvals=, and the
+test states the reply as the service states it.
+
+** 2026-12-05 -- one Save writes the rows first and the flag last
+
+The two writes are separate calls and the server holds no transaction across
+them, so the order is the whole guarantee. A save that states a set adds its
+rows before the flag names the set, so a refusal at the flag leaves rows no
+level reads. A save that drops rows has them refused while the old set still
+stands, so a refusal changes nothing. The order lives once, in =writeProductSet=.
+
+** 2026-12-05 -- a level that withdraws its set is refused while a child holds one
+
+The database refuses to drop a party's row for a type a desk or a book still
+carries, and it does not consult the party's own flag first. So a party cannot
+stop stating a set while a book of it states one, even though permitting every
+type can never leave a book too wide: the person must widen the book first. The
+trigger's comment says what it does, and this build does not change it. It is
+worth a capture, because the words a person reads in that case name a book and
+not the widening they asked for.
+
+** 2026-12-05 -- the harness ran, and the server refused three of its checks
+
+The database was rebuilt from this checkout and the tenant provisioned from the
+=acme_demo= starting point. The screens were published into the served bundle.
+The harness then ran ten checks: seven pass, three answer 502.
+
+The three are not screen failures. The refdata service registers no request
+handler for the three approval junctions: their handler and registrar units are
+generated and present, and the generated aggregator
+=(projects/ores.refdata/core/src/messaging/registrar.cpp)= never calls them. So
+=party_product_types.list=, =book_product_types.list= and their =list_by_*=
+subjects answer nothing. Capture:
+[[id:0F80E055-8BA3-4D6F-8B25-F6A83823A46D][Register the approval junctions' request handlers]].
+
+What the seven prove is the screen side: the tab is a tab of the party and its
+address opens it, /Change/ draws the state as a select of two labels, the book's
+page draws the set under its facts and keeps no history of it, and a book that
+states no set draws its parent's set as carried.
+
+The provisioning warned three times, all of it the public sources this
+environment lacks: 35 surface blueprints waited for quotes that never came, 140
+were not given, and no surface was published. The trades were still generated
+from the sets that could be read, and the books' approval matrices refused the
+product types the screens are about, so the data a person needs is there.
+
+** 2026-12-05 -- three lines closed the gap, and the harness passed ten of ten
+
+The aggregator =projects/ores.refdata/core/src/messaging/registrar.cpp= is
+written by hand, not generated, so the missing calls were three includes and
+three =append(register_*_handlers(...))= lines. The refdata service subscribes
+to the twelve subjects, and the harness then passed every check: the tab and its
+address, the party's two states, the set read by code with its name, /Change/ as
+a select of two labels, /Save/ and /Discard/ at the foot with Discard writing
+nothing, the book's panel under its facts without a history of its own, and a
+book that states no set drawing its parent's set as carried.
+
+The capture that recorded the gap is corrected: it said the aggregator was
+generated, and it is not, which is why regenerating changed nothing.
+
+** 2026-12-05 -- a save stops on the wire timestamp, which this task does not own
+
+Pressing Save on a screen that carries a timestamp stops the page on
+/Not a wire timestamp: "2026-12-05T16:42:07.630Z"/. The record is sent back as
+it was read, and the check that validates its timestamps refuses the ISO form
+the reply carries.
+
+The timestamp work owns this, and this task waits for it rather than reaching
+around it. What it costs here: the eleven harness checks read, and they pass,
+but none of them drives a /Save/, so the acceptance's refusal path -- a book
+widened past its party, refused in the person's words -- is the one act still
+unproven. A read-only review of the screens is unaffected.
+
+Still to do: drive the refusal once the check stops refusing the row, then
+record the sign off sheet and run the gate.
+
+** 2026-12-07 -- main carries the timestamp fix, and a Save now writes
+
+The branch took main at =2f73a053e5=. A book's set was saved through the
+browser six times, two of them changes of state that write the book record,
+and none stopped on the wire timestamp.
+
+Three things stood between the merge and a green harness, and none was the
+screens':
+
+1. The provisioning handler saved a party without two of its fields, so the
+   logo step cleared the approval flag the dataset publish had set. Every
+   party of a fresh tenant read as permitting every type (=591985b9ca=).
+2. The harness signed in to the first party the chooser offered, which is
+   now the tenant's system party. It names the London entity instead
+   (=5fc16ab61d=).
+3. Three checks counted a button or a link before the panel drew it, and
+   skipped at random (=5fc16ab61d=).
+
+** 2026-12-07 -- the drive found three defects, and all three are fixed
+
+A Save was driven for the first time, and it showed what the read-only
+checks could not.
+
+1. /A book could not take back a type it dropped./ The panel's permitted
+   column read the book's own resolved set, so a dropped type left the table
+   and no control could add it again. The answer of
+   =refdata.v1.ops.get_book_product_approvals= now also states
+   =inherited_product_types=, read from the new
+   =ores_refdata_book_inherited_product_types_fn=, and the panel lists that
+   set. The BFF route and the ores.http route both state it.
+2. /A refusal read as the store reported it./ The panel showed the store's
+   label, the server's ERROR line, the CONTEXT of the function and the
+   statement's parameters. =approvalRefusal.ts= now takes the sentence the
+   database raised and says each refusal of the approval chain in the
+   catalogue's words, in three languages. A refusal nobody wrote a message
+   for reads as the raised sentence alone.
+3. /Another party's tab stated a falsehood./ A session reads the set of the
+   party it acts in and no other, so the tab of another party drew a stated
+   set as permitting nothing. It now says the set is not read from this
+   session, and offers nothing to change.
+
+What the drive observed after the fixes: the party's attempt to drop =Bond=
+is refused with /A desk of this party permits Bond, so the party cannot drop
+it. Take it out of the desk first./, and the party keeps its 120 rows. The
+book drops =Bond= and takes it back.
+
+The acceptance's case of a book widened past its party cannot be attempted
+from the screen: the table offers only the types the level above permits,
+which is decision 4 of the story. The refusal the screen can reach is the
+party's, and its words for the book's case are covered by a unit test.
+
+Two things this task found and did not change:
+
+- The store's wrapping of a refused write reaches every screen, not only
+  these two: the generated handlers reply with the exception's text. The fix
+  here is the panel's, and the wider one belongs to the store.
+- =refdata_book_product_types_seed_test.sql= fails test 11 on a provisioned
+  database, with and without this task's change (have 4, want 8).
 
 * Test Scenarios
 
@@ -76,12 +280,46 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5492][#5492]] | [web] Build the approval matrix screens |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Minor. The inherited read joins the books table by id alone, so a session that sees one book id in two tenants would read each inherited type twice. | =projects/ores.sql/create/refdata/refdata_product_approvals_create.sql= | Decline | RLS confines a service session to one tenant, and the sibling read names no tenant either. The same shape is the likely cause of the seed test capture, which is where a fix belongs. |
+| 2 | Minor. The ores.http route for a book's approvals was proved by a unit of its parts and never called on a running server; the answer shape check skips an address with a path parameter. | =projects/ores.http/trading/src/routes/trading/book_routes.cpp= | Accept | Called on both servers for every id the book tree names: 133 of 133 answers equal. The two servers word the refusal of a bad id differently, with the same status and code. |
+| 3 | Minor. The misspell check over the changed files. | all | Accept | =misspell-fixer= over the files of the diff: exit 0, nothing to replace. |
+
+Verdict: ready to merge. The review of the local pass found no critical or important finding, and the gate's two failures are fixed in =baee9e45c0=.
 
 * Result
+
+The party record has an /Approvals/ tab and the book record a product set
+panel, both built on one new shared part, =ProductSetPanel=, which stages the
+flag and the rows and writes them with one /Save/. The strings exist in English,
+French and Portuguese. The three junctions reach the screens through the record
+registry on the BFF and through generated routes on ores.http, and the book's
+resolved set and inherited set have their own read on both.
+
+Against the acceptance:
+
+- /Shared parts and three languages/: met.
+- /Harness/: met. Fifteen checks, each titled with its rule, pass on three
+  consecutive runs against the running environment.
+- /A widening is refused in the person's words/: met in part. The panel offers a
+  book only the types it inherits, so the screen gives no way to attempt a
+  widening. A refusal the database raises reads in the person's words and names
+  the set: the party's refusal was read in the browser, and the book's words are
+  proved by a unit test of =approvalRefusal=, not by a browser run.
+- /Both surfaces/: met. The route inventory shows no gap for the approvals
+  resource, and the book's read answers alike on both servers.
+
+The drive of the first Save found three defects, all fixed here: the table
+listed the set a book carries where it must list the set it inherits, a refusal
+reached the person as the store's report, and the tab of a party the session
+does not act in read as an empty set.
+
+Left for others, each as a capture: the store's report reaches every other
+screen unchanged; the book product types seed test fails on a provisioned
+database; the edit hook calls a live exception stale. The sign off sheet is the
+work of [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]].

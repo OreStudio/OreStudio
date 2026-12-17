@@ -359,10 +359,35 @@ TEST_CASE(
 
     command_feedback::reset();
     ir_vol_surface_operation_operations_commands::process_list_published_ir_vol_surfaces(
-        out, session, std::vector<std::string>{});
+        out,
+        session,
+        std::vector<std::string>{
+            "sample",
+        });
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("ir_vol_surface_operation_operations_process_list_published_ir_vol_surfaces_reports_the_"
+          "expected_count",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    ir_vol_surface_operation_operations_commands::process_list_published_ir_vol_surfaces(
+        out, session, {});
+
+    ORES_LOG_SEV(lg, debug) << "Output for an empty argument list: " << out.str();
+    CHECK(out.str().find("Expected 1 arguments, got 0.") != std::string::npos);
     CHECK(command_feedback::failed());
 }
 
@@ -380,7 +405,11 @@ TEST_CASE("ir_vol_surface_operation_operations_process_list_published_ir_vol_sur
 
     command_feedback::reset();
     ir_vol_surface_operation_operations_commands::process_list_published_ir_vol_surfaces(
-        out, session, std::vector<std::string>{});
+        out,
+        session,
+        std::vector<std::string>{
+            "sample",
+        });
 
     ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
     // Whether the command carries a token or not, everything ahead of the

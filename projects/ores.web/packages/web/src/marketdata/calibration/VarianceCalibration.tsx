@@ -59,25 +59,84 @@ export function ParameterTable({
     );
 }
 
-/** A GJR-GARCH shape as the rows of a parameter table: alpha, gamma, beta and persistence. */
+/** The market days a variance takes to close half its gap at a daily persistence. */
+export function halfLifeDays(persistence: number | null | undefined): string {
+    if (
+        persistence === null ||
+        persistence === undefined ||
+        !(persistence > 0 && persistence < 1)
+    ) {
+        return '—';
+    }
+    return String(Math.round(Math.log(0.5) / Math.log(persistence)));
+}
+
+/**
+ * A GJR-GARCH shape as the rows of a parameter table: alpha, gamma, beta and persistence, with
+ * the half-life the persistence gives; and, for a shape of two components, the long-run level's
+ * persistence, its half-life and its reaction.
+ */
 export function garchRows(
-    t: (key: string) => string,
+    t: (key: string, values?: Record<string, string>) => string,
     shape: {
         readonly alpha?: number | null | undefined;
         readonly gamma?: number | null | undefined;
         readonly beta?: number | null | undefined;
         readonly persistence?: number | null | undefined;
+        readonly long_run_persistence?: number | null | undefined;
+        readonly long_run_reaction?: number | null | undefined;
     },
 ): { label: string; value: string }[] {
-    return [
+    const rows = [
         { label: t('marketdata.calibration.variance.alpha'), value: garchText(shape.alpha) },
         { label: t('marketdata.calibration.variance.gamma'), value: garchText(shape.gamma) },
         { label: t('marketdata.calibration.variance.beta'), value: garchText(shape.beta) },
         {
             label: t('marketdata.calibration.variance.persistence'),
-            value: garchText(shape.persistence),
+            value: t('marketdata.calibration.variance.withHalfLife', {
+                value: garchText(shape.persistence),
+                days: halfLifeDays(shape.persistence),
+            }),
         },
     ];
+    if (shape.long_run_persistence !== null && shape.long_run_persistence !== undefined) {
+        rows.push(
+            {
+                label: t('marketdata.calibration.variance.levelPersistence'),
+                value: t('marketdata.calibration.variance.withHalfLife', {
+                    value: garchText(shape.long_run_persistence),
+                    days: halfLifeDays(shape.long_run_persistence),
+                }),
+            },
+            {
+                label: t('marketdata.calibration.variance.levelReaction'),
+                value: garchText(shape.long_run_reaction),
+            },
+        );
+    }
+    return rows;
+}
+
+/**
+ * How many components a shape has, as a tag: two when it carries a long-run level that moves,
+ * one when its variance reverts to a fixed level.
+ */
+export function VarianceComponentsTag({
+    longRunPersistence,
+}: {
+    readonly longRunPersistence: number | null | undefined;
+}): ReactNode {
+    const { t } = useTranslation();
+    const two = longRunPersistence !== null && longRunPersistence !== undefined;
+    return (
+        <Tag tone={two ? 'accent' : 'muted'} small>
+            {t(
+                two
+                    ? 'marketdata.calibration.variance.components.two'
+                    : 'marketdata.calibration.variance.components.one',
+            )}
+        </Tag>
+    );
 }
 
 const STATE_TONES: Readonly<Record<string, 'up' | 'down' | 'warn' | 'muted' | 'accent'>> = {
@@ -123,6 +182,9 @@ export function VarianceCalibrationFacts({
                     <Tag tone="muted" small>
                         {t(`marketdata.calibration.variance.method.${variance.method}`)}
                     </Tag>
+                )}
+                {shaped && (
+                    <VarianceComponentsTag longRunPersistence={variance.long_run_persistence} />
                 )}
                 {variance.state_reason !== '' && (
                     <span className="text-sm text-ink-muted">{variance.state_reason}</span>

@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/datum/schema.hpp"
 #include "ores.marketdata.api/datum/value.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -160,6 +161,8 @@ std::string braced(const std::vector<std::string>& values) {
     return out;
 }
 
+}
+
 /**
  * @brief The curve's name: the curve id its output series carries.
  *
@@ -180,6 +183,19 @@ std::string curve_name_of(const std::string& series_uri) {
             return datum::text_of(field.held);
     return series_uri;
 }
+
+std::string id_array_of(const std::vector<std::string>& ids) {
+    std::string out{"{"};
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        if (i > 0)
+            out += ',';
+        out += ids[i];
+    }
+    out += '}';
+    return out;
+}
+
+namespace {
 
 /**
  * @brief One stored point as a reader draws it: where it stands and what its
@@ -322,7 +338,8 @@ list_published_curves(const ores::database::context& ctx,
         "   and (cardinality($6::uuid[]) = 0 or cp.request_id = any($6::uuid[]))"
         "   and ($7::timestamptz is null or cp.published_at >= $7::timestamptz)"
         "   and ($8::timestamptz is null or cp.published_at < $8::timestamptz)"
-        "   and ($9::uuid is null or cp.publication_id = $9::uuid)";
+        "   and ($9::uuid is null or cp.publication_id = $9::uuid)"
+        "   and (cardinality($10::uuid[]) = 0 or cp.id = any($10::uuid[]))";
     const std::vector<std::optional<std::string>> filter_params{
         tenant,
         party,
@@ -332,12 +349,13 @@ list_published_curves(const ores::database::context& ctx,
         request_ids,
         published_from,
         published_to,
-        publication};
+        publication,
+        id_array_of(request.publish_id_one_of)};
 
     const auto page_sql = std::string("select") + set_columns + set_from + filter +
                           " order by (cp.published_at is null), cp.published_at desc nulls last,"
                           " cp.as_of desc, coalesce(s.oresmd_uri, '')"
-                          " offset $10::bigint limit $11::bigint";
+                          " offset $11::bigint limit $12::bigint";
     auto page_params = filter_params;
     page_params.push_back(std::to_string(request.offset));
     page_params.push_back(std::to_string(std::max(1U, request.limit)));
@@ -350,6 +368,13 @@ list_published_curves(const ores::database::context& ctx,
     for (const auto& r : rows)
         sets.push_back(set_of(r));
     name_parties(ctx, sets);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(sets.size());
+    for (const auto& one : sets)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] : read_surface_shapes(
+             ctx, "ores_marketdata_curve_publishes_tbl", shape_axis::term, publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.sets = std::move(sets);
 
     // The total is the whole filtered set and not the page, so a screen pages

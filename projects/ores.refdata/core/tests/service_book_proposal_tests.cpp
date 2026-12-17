@@ -363,6 +363,49 @@ TEST_CASE("an_apply_writes_every_line_once_and_marks_each_applied", "[book_propo
     CHECK(books.get_book(line.entity_id)->version == written->version);
 }
 
+TEST_CASE("an_apply_keeps_the_product_type_restriction_of_a_book_it_changes", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    auto created = new_book_line(h, w);
+    created.restricts_product_types = true;
+    const auto live = make_live(w, created);
+    REQUIRE(live.restricts_product_types);
+    auto edit = edit_line(live, created);
+    edit.book_status = live.book_status == "Active" ? "Frozen" : "Active";
+
+    const auto preview = svc.preview({edit});
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].columns == std::vector<std::string>{"book_status"});
+
+    const auto proposal = svc.raise({edit}, "Change the status");
+    REQUIRE(proposal.request);
+    approve_every_part(w, h, *proposal.request);
+    REQUIRE(svc.apply(boost::uuids::to_string(proposal.request->id)).applied);
+
+    ores::refdata::service::book_service books(w.ctx);
+    const auto written = books.get_book(live.id);
+    REQUIRE(written.has_value());
+    CHECK(written->book_status == edit.book_status);
+    CHECK(written->restricts_product_types);
+}
+
+TEST_CASE("a_change_to_the_product_type_restriction_names_that_column", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    const auto created = new_book_line(h, w);
+    const auto live = make_live(w, created);
+    auto edit = edit_line(live, created);
+    edit.restricts_product_types = !live.restricts_product_types;
+
+    const auto preview = svc.preview({edit});
+
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].refusal.empty());
+    CHECK(preview.lines[0].columns == std::vector<std::string>{"restricts_product_types"});
+}
+
 TEST_CASE("a_refused_line_rolls_the_whole_apply_back_and_fails_the_request", "[book_proposal]") {
     ores::testing::scoped_database_helper h;
     const auto w = seed_world(h);
@@ -611,4 +654,49 @@ TEST_CASE("a_line_that_has_applied_still_shows_what_it_changed", "[book_proposal
     CHECK(status->changed);
     CHECK(status->before == live.book_status);
     CHECK(status->after == edit.book_status);
+}
+
+TEST_CASE("a_preview_refuses_a_book_under_a_portfolio_that_is_not_there", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    auto line = new_book_line(h, w);
+    // The pending line no longer checks its portfolio, because a portfolio may
+    // itself wait on a request. The real write still does.
+    line.parent_portfolio_id = boost::uuids::random_generator()();
+
+    const auto preview = svc.preview({line});
+
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].refusal.find("parent_portfolio_id") != std::string::npos);
+    CHECK(preview.refused());
+
+    const auto proposal = svc.raise({line}, "Open the desk");
+    CHECK_FALSE(proposal.request.has_value());
+}
+
+TEST_CASE("a_raise_where_approvals_are_not_enforced_is_approved_with_no_part_and_applies",
+          "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    ores::inbox::service::approval_lifecycle lifecycle(w.ctx);
+    lifecycle.set_approvals_mode(true, "A test bed asks nobody");
+    book_proposal_service svc(w.ctx);
+    const auto line = new_book_line(h, w);
+
+    const auto proposal = svc.raise({line}, "Open the desk");
+
+    REQUIRE(proposal.request);
+    CHECK(proposal.request->state_code == "approved");
+    CHECK(proposal.request->auto_approval_code == "tenant");
+    const auto id = boost::uuids::to_string(proposal.request->id);
+    CHECK(lifecycle.parts_of(id).empty());
+
+    const auto applied = svc.apply(id);
+
+    CHECK(applied.applied);
+    CHECK(applied.lines_applied == 1);
+    ores::refdata::service::book_service live(w.ctx);
+    CHECK(live.get_book(line.entity_id).has_value());
+    lifecycle.set_approvals_mode(false, "People decide from here on");
 }

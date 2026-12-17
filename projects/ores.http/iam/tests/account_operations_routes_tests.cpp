@@ -70,7 +70,7 @@ TEST_CASE("account_operations_routes_registers_every_declared_operation", "[rout
     const auto table = account_operations_registered_routes(session);
     const auto& routes = table->routes();
 
-    REQUIRE(routes.size() == 10);
+    REQUIRE(routes.size() == 12);
 
     // The router's own list is the only public view of what was registered,
     // so a route that is missing from it was never registered.
@@ -94,7 +94,11 @@ TEST_CASE("account_operations_routes_registers_every_declared_operation", "[rout
              account_operations_expected_route{
                  http_method::post, std::string{"/api/v1/iam/ops/waiting_accounts"}, true},
              account_operations_expected_route{
+                 http_method::post, std::string{"/api/v1/iam/ops/sign_up_account"}, true},
+             account_operations_expected_route{
                  http_method::post, std::string{"/api/v1/iam/ops/decide_sign_up"}, true},
+             account_operations_expected_route{
+                 http_method::post, std::string{"/api/v1/iam/ops/my_sign_up"}, true},
          }) {
         const auto found = std::find_if(routes.begin(), routes.end(), [&](const auto& route) {
             return route.method == expected.method && route.pattern == expected.pattern;
@@ -102,7 +106,7 @@ TEST_CASE("account_operations_routes_registers_every_declared_operation", "[rout
         CHECK(found != routes.end());
     }
 
-    ORES_LOG_SEV(lg, debug) << "Registered 10 route(s).";
+    ORES_LOG_SEV(lg, debug) << "Registered 12 route(s).";
 }
 
 TEST_CASE("account_operations_routes_requires_a_session_where_the_message_does", "[routes]") {
@@ -135,7 +139,11 @@ TEST_CASE("account_operations_routes_requires_a_session_where_the_message_does",
              account_operations_expected_route{
                  http_method::post, std::string{"/api/v1/iam/ops/waiting_accounts"}, true},
              account_operations_expected_route{
+                 http_method::post, std::string{"/api/v1/iam/ops/sign_up_account"}, true},
+             account_operations_expected_route{
                  http_method::post, std::string{"/api/v1/iam/ops/decide_sign_up"}, true},
+             account_operations_expected_route{
+                 http_method::post, std::string{"/api/v1/iam/ops/my_sign_up"}, true},
          }) {
         const auto found = std::find_if(routes.begin(), routes.end(), [&](const auto& route) {
             return route.method == expected.method && route.pattern == expected.pattern;
@@ -147,5 +155,5 @@ TEST_CASE("account_operations_routes_requires_a_session_where_the_message_does",
         CHECK(found->auth_declared);
     }
 
-    ORES_LOG_SEV(lg, debug) << "Checked the auth flag of 10 route(s).";
+    ORES_LOG_SEV(lg, debug) << "Checked the auth flag of 12 route(s).";
 }

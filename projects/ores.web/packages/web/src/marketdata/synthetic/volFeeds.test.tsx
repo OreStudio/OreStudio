@@ -34,6 +34,7 @@ import {
     SURFACE_FIELDS,
     VolFeedPage,
     completeVolFeed,
+    keptBeside,
     tenorDays,
     upstreamsOf,
 } from './volFeeds.js';
@@ -61,7 +62,7 @@ const REGISTRY = [
     resource('fx-vol-surface-feeds', 'fx_vol_surface_feed'),
     resource('fx-vol-surface-feed-expiries', 'fx_vol_surface_feed_expiry'),
     resource('fx-vol-views', 'fx_vol_view'),
-    resource('fx-vol-contributors', 'fx_vol_contributor'),
+    resource('vol-contributors', 'vol_contributor'),
 ];
 
 function access(codes: string[]): AccountAccess {
@@ -102,7 +103,6 @@ const feed: RecordRow = {
     skew_volatility: 0.6,
     curvature_reversion: 3,
     curvature_volatility: 0.4,
-    spot_variance_correlation: 0.3,
     spot_skew_correlation: -0.4,
     segment_correlation: 0.9,
     start_skew: -0.1,
@@ -266,6 +266,40 @@ describe('the vol surface feed screens', () => {
         expect(write).not.toHaveProperty('gamma');
     });
 
+    it('carries every field of the row in a save that edits none of them', () => {
+        // The write of a surface feed, field by field: fx_vol_surface_feed_write in
+        // ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp owns this list.
+        const written = [
+            'id',
+            'config_id',
+            'base_currency_code',
+            'quote_currency_code',
+            'source_name',
+            'ticks_per_hour',
+            'enabled',
+            'auto_start',
+            'folder_id',
+            'asset_class_code',
+            'arrival_mode',
+            'branching_ratio',
+            'decay',
+            'sensitivity',
+            'skew_reversion',
+            'skew_volatility',
+            'curvature_reversion',
+            'curvature_volatility',
+            'spot_skew_correlation',
+            'segment_correlation',
+            'start_skew',
+            'start_curvature',
+            'spot_oresmd_uri',
+            'spot_provider_code',
+            'base_curve_name',
+            'quote_curve_name',
+        ];
+        expect([...keptBeside([])].sort()).toEqual([...written].sort());
+    });
+
     it('offers a reader no change to the surface', () => {
         const html = render(`/market-data/synthetic/vol/${FEED_ID}?tab=surface`, (client) => {
             client.setQueryData(['my-access'], access(['synthetic::fx_vol_surface_feeds:read']));
@@ -314,7 +348,7 @@ describe('the vol surface feed screens', () => {
                 ],
             );
             client.setQueryData(
-                ['records', 'fx-vol-contributors'],
+                ['records', 'vol-contributors'],
                 [
                     contributor(BLOOMBERG, 'bloomberg', 0.002),
                     contributor(ICE, 'ice', 0.0025),
@@ -532,7 +566,7 @@ describe('a vol surface feed among the other feeds', () => {
         expect(refused('start_curvature', '1.5')).toEqual(['start_curvature']);
         expect(refused('start_curvature', '0')).toEqual(['start_curvature']);
         expect(refused('start_skew', '-1')).toEqual(['start_skew']);
-        expect(refused('spot_variance_correlation', '1')).toEqual(['spot_variance_correlation']);
+        expect(refused('spot_skew_correlation', '1')).toEqual(['spot_skew_correlation']);
         expect(refused('segment_correlation', '-0.1')).toEqual(['segment_correlation']);
         expect(refused('segment_correlation', '0')).toEqual([]);
         expect(refused('skew_volatility', '-0.1')).toEqual(['skew_volatility']);

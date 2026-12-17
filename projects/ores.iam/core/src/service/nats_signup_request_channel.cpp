@@ -89,7 +89,9 @@ nats_signup_request_channel::state(const std::string& token, const boost::uuids:
     if (answer.result.outcome != ores::utility::domain::outcome::ok || !answer.request)
         return std::nullopt;
     return request_state{.state_code = answer.request->state_code,
-                         .version = answer.request->version};
+                         .version = answer.request->version,
+                         .requested_at = answer.request->requested_at,
+                         .expires_at = answer.request->expires_at};
 }
 
 std::optional<ores::utility::domain::result>

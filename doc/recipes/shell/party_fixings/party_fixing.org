@@ -1,0 +1,140 @@
+:PROPERTIES:
+:ID: A8B9AA88-E1FD-59DB-A44A-E28E361EEEF9
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the party_fixings commands from the shell?
+#+description: Every command the party_fixings submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:party_fixings:
+
+This file documents the party_fixings resource at the shell, one section per command. Every command is a subcommand of =party_fixings=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 705E8C0F-2B16-54FA-A319-873F54BF4C38
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings.list=.
+
+#+name: party_fixings-list
+#+begin_src ores-shell :tangle party_fixings-list.ores :exports none
+party_fixings list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 2C7DAC3C-3EAF-5EF8-9ACB-2EFA3E3E2CFE
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings get <id>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings.get=.
+
+#+name: party_fixings-get
+#+begin_src ores-shell :tangle party_fixings-get.ores :exports none
+party_fixings get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: C2648D44-FD56-5361-8AAC-6A58D778EAA4
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings get-many <id>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings.get_many=.
+
+#+name: party_fixings-get-many
+#+begin_src ores-shell :tangle party_fixings-get-many.ores :exports none
+party_fixings get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =by-request-id=
+:PROPERTIES:
+:ID: 88421488-1005-5C3D-AADF-570DED137B96
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings by-request-id <request_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings.list_by_request_id=.
+
+#+name: party_fixings-by-request-id
+#+begin_src ores-shell :tangle party_fixings-by-request-id.ores :exports none
+party_fixings by-request-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: FE46380D-4B59-5B6F-80F7-DFE874ED275F
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings_versions.list=.
+
+#+name: party_fixings-versions
+#+begin_src ores-shell :tangle party_fixings-versions.ores :exports none
+party_fixings versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 2EA0C645-A02A-5641-9479-9E89A4046410
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+party_fixings version <id> --version <n>
+#+end_example
+
+It is addressed at =marketdata.v1.party_fixings_versions.get=.
+
+#+name: party_fixings-version
+#+begin_src ores-shell :tangle party_fixings-version.ores :exports none
+party_fixings version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

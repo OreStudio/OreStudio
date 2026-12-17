@@ -1,0 +1,6 @@
+# =list=
+#
+# GENERATED from doc/recipes/shell/portfolio_changes/portfolio_change.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+portfolio_changes list --limit 1

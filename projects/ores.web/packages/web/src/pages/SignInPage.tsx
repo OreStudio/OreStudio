@@ -37,15 +37,6 @@ import type { PartySummary } from '@ores/wire-protocol/browser';
 export const SIGN_IN_PROVIDERS_QUERY_KEY = ['sign-in-providers'] as const;
 
 /**
- * The refusal the server states for an account that registered and waits.
- *
- * A provider's door answers on another origin, so the outcome arrives in the
- * address rather than in a state a reload keeps. The code is the server's; the
- * words for it are this screen's, in all three catalogues.
- */
-export const ACCOUNT_PENDING = 'account_pending';
-
-/**
  * Signing in.
  *
  * The screen the Entry story finishes. What it does here is the path that
@@ -71,6 +62,17 @@ export interface SignInPageProps {
     readonly onChooseParty: (partyId: string, parties: readonly PartySummary[]) => Promise<void>;
     /** Whether the person is here because their session ended while they used it. */
     readonly sessionEnded?: boolean;
+    /**
+     * The choice of party a session already open still owes.
+     *
+     * A provider's door sends the browser back to the application and not to
+     * this form, so the session states the choice and the screen opens on the
+     * picker. It is the same picker a password sign-in reaches.
+     */
+    readonly owedChoice?: {
+        readonly parties: readonly PartySummary[];
+        readonly lifetimeSeconds: number;
+    };
 }
 
 /**
@@ -127,23 +129,26 @@ export function SignInPage({
     onSignIn,
     onChooseParty,
     sessionEnded = false,
+    owedChoice,
 }: SignInPageProps): ReactNode {
     const { t } = useTranslation();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [parties, setParties] = useState<readonly PartySummary[] | undefined>(undefined);
-    const [lifetimeSeconds, setLifetimeSeconds] = useState(0);
+    const [parties, setParties] = useState<readonly PartySummary[] | undefined>(
+        owedChoice?.parties,
+    );
+    const [lifetimeSeconds, setLifetimeSeconds] = useState(owedChoice?.lifetimeSeconds ?? 0);
     const [failure, setFailure] = useState<string | undefined>(undefined);
     const [busy, setBusy] = useState(false);
 
     /*
-     * What the provider's door said when it sent the person back. Nothing is
-     * signed in by a registration, so the account that waits is a state this
-     * screen has to state, not an error it can leave to the form.
+     * What the provider's door said when it sent the person back. A person whose
+     * account waits is not sent here at all: their sign-in succeeds and the shell
+     * states the wait, because a provider that proved who somebody is leaves them
+     * signed in rather than refused.
      */
     const [query] = useSearchParams();
     const arrival = query.get('auth') ?? '';
-    const waiting = arrival === ACCOUNT_PENDING;
 
     /*
      * The deployment states which providers it enables, and the screen offers
@@ -316,29 +321,12 @@ export function SignInPage({
     );
 
     /*
-     * An account that waits for an administrator is not one the form can help:
-     * it would take a password, refuse it, and say what this screen says first.
-     * So the wait replaces the form, and the way back clears the code.
-     */
-    const awaiting = (
-        <>
-            <h1 className="text-lg font-semibold text-ink">{t('signIn.awaitingTitle')}</h1>
-            <p className="mt-2 text-sm text-ink-muted">{t('signIn.awaitingLead')}</p>
-            <p className="mt-5 text-sm">
-                <Link to="/login" className="font-medium text-accent-bright hover:underline">
-                    {t('signIn.awaitingBack')}
-                </Link>
-            </p>
-        </>
-    );
-
-    /*
-     * Every other refusal keeps the form: most of them are a door that did not
+     * A provider's refusal keeps the form: most of them are a door that did not
      * answer, which a second try can fix. The sentence says what the screen
      * knows for sure, and the log holds which door it was.
      */
     const arrivalRefused =
-        arrival !== '' && !waiting ? (
+        arrival !== '' ? (
             <div className="mb-5">
                 <Notice tone="error">{t('signIn.providerRefused')}</Notice>
             </div>
@@ -349,9 +337,7 @@ export function SignInPage({
             <div className="mb-5 border-b border-line pb-5">
                 <JourneySplash />
             </div>
-            {waiting ? (
-                awaiting
-            ) : parties !== undefined ? (
+            {parties !== undefined ? (
                 picker
             ) : (
                 <>

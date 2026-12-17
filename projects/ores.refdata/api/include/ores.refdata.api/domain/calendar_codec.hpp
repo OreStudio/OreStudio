@@ -57,6 +57,7 @@ namespace ores::refdata::domain {
         utility::codec::field{"source", &calendar::source},
         utility::codec::field{"is_editable", &calendar::is_editable},
         utility::codec::field{"base_calendar_code", &calendar::base_calendar_code},
+        utility::codec::field{"ore_name", &calendar::ore_name},
         utility::codec::field{"modified_by", &calendar::modified_by},
         utility::codec::field{"performed_by", &calendar::performed_by},
         utility::codec::field{"change_reason_code", &calendar::change_reason_code},

@@ -136,47 +136,22 @@ curve_market_snapshot read_market_snapshot(const ores::database::context& ctx,
 }
 
 std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const curve_market_snapshot& snapshot,
-                    const boost::uuids::uuid& output_series_id,
-                    const curve_republish_refdata_context& refctx) {
-    const auto found = snapshot.observations_by_series.find(output_series_id);
-    if (found == snapshot.observations_by_series.end())
-        return {};
-
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    for (const auto& obs : found->second) {
+discount_curve_of(const std::vector<domain::market_observation>& points,
+                  const curve_republish_refdata_context& refctx) {
+    std::vector<ores::analytics::quant::service::bootstrapped_point> curve;
+    curve.reserve(points.size());
+    for (const auto& obs : points) {
         ores::analytics::quant::service::bootstrapped_point p;
         p.point_id = discount_point_of(obs);
         p.date = resolve_tenor_date(refctx, p.point_id);
         p.discount_factor = observation_value(obs);
-        points.push_back(p);
+        curve.push_back(p);
     }
-    std::sort(points.begin(), points.end(), [](const auto& a, const auto& b) {
+    std::sort(curve.begin(), curve.end(), [](const auto& a, const auto& b) {
         return std::chrono::sys_days(a.date) < std::chrono::sys_days(b.date);
     });
-    return points;
+    return curve;
 }
-
-std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const ores::database::context& ctx,
-                    const boost::uuids::uuid& output_series_id,
-                    std::chrono::system_clock::time_point as_of,
-                    const curve_republish_refdata_context& refctx) {
-    repository::market_observation_repository obs_repo;
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    for (const auto& obs : obs_repo.read_as_of(ctx, output_series_id, as_of)) {
-        ores::analytics::quant::service::bootstrapped_point p;
-        p.point_id = discount_point_of(obs);
-        p.date = resolve_tenor_date(refctx, p.point_id);
-        p.discount_factor = observation_value(obs);
-        points.push_back(p);
-    }
-    std::sort(points.begin(), points.end(), [](const auto& a, const auto& b) {
-        return std::chrono::sys_days(a.date) < std::chrono::sys_days(b.date);
-    });
-    return points;
-}
-
 
 double observation_value(const domain::market_observation& obs) {
     const auto value = ores::platform::numeric::parse_double(obs.value);
@@ -214,11 +189,18 @@ read_pillar_rates(const curve_market_snapshot& snapshot,
         if (observations != snapshot.observations_by_series.end()) {
             for (const auto& obs : observations->second) {
                 const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
-                if (!named || named->is_series() || !named->holds(datum::field::term))
+                if (!named || named->is_series())
                     continue;
-                if (datum::text_of(named->at(datum::field::term)) != term)
+                // A cross-currency basis key holds the index term in its term
+                // slot and the rung in its maturity slot; every other curve
+                // instrument names the rung by its term.
+                const auto rung = named->holds(datum::field::maturity) ? datum::field::maturity :
+                                                                         datum::field::term;
+                if (!named->holds(rung) || datum::text_of(named->at(rung)) != term)
                     continue;
                 out.rates_by_point_id.insert_or_assign(p.end_tenor_code, observation_value(obs));
+                out.observed_at_by_point_id.insert_or_assign(p.end_tenor_code,
+                                                             obs.observation_datetime);
                 found = true;
             }
         }

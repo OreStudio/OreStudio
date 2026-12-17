@@ -1,0 +1,163 @@
+:PROPERTIES:
+:ID: 09EF8736-B2BA-4E07-9EEF-DD3F4DD44580
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.iam.assistant_conversation
+#+description: Codegen entity model for the iam assistant_conversations table, one conversation a person holds with the assistant.
+#+type: ores.codegen.entity
+#+component: iam
+#+filetags: :model:entity:iam:agents:assistant:
+#+entity_singular: assistant_conversation
+#+entity_plural: assistant_conversations
+#+entity_title: Assistant Conversation
+#+brief: One conversation a person holds with the assistant of ORE Studio, acting for one party.
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+A row is one conversation of a person with the assistant. It belongs to the
+tenant, the account and the party that the person acted for when it began, and
+nobody else reads or deletes it: every statement of the store filters by the
+three. Its exchanges are rows of [[id:D6C51E92-7AC7-4FA3-A896-9E58754CD874][ores.iam.assistant_turn]].
+
+Its =tenant_id= is an ordinary text column isolated by a policy in
+=iam_rls_policies_create.sql=, as the agent call log is. Only ores.http writes
+it, through a session of the conversation's own tenant.
+
+The table is internal, so only the data layer and the SQL schema are generated.
+The reads and the changes stay hand-written in =assistant_conversation_store=.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     iam
+:has_tenant_id: false
+:subcomponent:  api
+:END:
+
+* Columns
+
+** tenant_id
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:primary_key:     true
+:skip_uuid_check: true
+:END:
+
+The tenant the conversation belongs to.
+
+It begins the key, so a row's tenant is part of what identifies it.
+
+** id
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:primary_key:     true
+:skip_uuid_check: true
+:END:
+
+The conversation's id, a uuid in its text form.
+
+** party_id
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:nullable:        false
+:default:         ''
+:END:
+
+The party the person acted for. An answer names the operations that party may call.
+
+** account_id
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:nullable:        false
+:default:         ''
+:END:
+
+The person the conversation belongs to.
+
+** title
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:nullable:        false
+:default:         ''
+:END:
+
+The first question, cut short, which names the conversation in a list.
+
+** created_at
+:PROPERTIES:
+:type:            timestamp with time zone
+:cpp_type:        std::chrono::system_clock::time_point
+:nullable:        false
+:END:
+
+When the conversation began.
+
+** updated_at
+:PROPERTIES:
+:type:            timestamp with time zone
+:cpp_type:        std::chrono::system_clock::time_point
+:nullable:        false
+:END:
+
+When its last exchange was asked. The list is ordered by it.
+
+* C++
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: conv
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:                   ores_iam_assistant_conversations_tbl
+:current_state:               true
+:no_audit_columns:            true
+:suppress_nk_index:           true
+:END:
+
+** Indexes
+
+| name | columns | unique | current_only | where_extra |
+|------+---------+--------+--------------+-------------|
+| owner | tenant_id, account_id, party_id, updated_at desc | false | false | |
+
+* Physical space
+
+The table is internal, so only the data layer and the SQL schema are generated.
+
+| Address                             | Enabled |
+|-------------------------------------+---------|
+| ores.cpp.service                    | false   |
+| ores.cpp.protocol                   | false   |
+| ores.cpp.nats-handler               | false   |
+| ores.cpp.nats-sub-registrar         | false   |
+| ores.cpp.nats-event-registrar       | false   |
+| ores.cpp.nats-eventing              | false   |
+| ores.cpp.nats-event-cache           | false   |
+| ores.cpp.history-provider-registrar | false   |
+| ores.cpp.presentation               | false   |
+| ores.cpp.eventing-integration-test  | false   |
+| ores.cpp.shell-command              | false   |
+| ores.sql.schema.notify_trigger      | false   |
+| ores.sql.schema.notify_trigger_drop | false   |
+| ores.ts.protocol                    | false   |
+
+* See also
+
+- [[id:BD9653B7-C92B-4A71-9B5D-7ADB4EBCB94F][ores.iam]] — component group overview.

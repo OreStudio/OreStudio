@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: B63B9375-A5C3-4262-AB3C-3EEA690F8DE1
+:END:
+#+title: Project a missing past fixing from the published curve
+#+description: The export fills a missing past fixing with the last published one, a fallback a system user cannot see in the market data. Explore projecting it from the party's published curve, and making every filled or projected fixing visible to the user.
+#+type: capture
+#+level: cross
+#+filetags: :pricing:marketdata:fixings:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Estimate a missing past fixing of an index from the party's published curve, the overnight
+forward for that day, in place of carrying the last published fixing forward, and make every
+fixing a run used but the source did not publish visible to a system user: which index, which
+day, what value, and how it was made.
+
+* Why
+
+The feeds are infrequent and an overnight index publishes on the next business day, so an
+end-of-day run often lacks the fixing of the day before. ORE's enrichIndexFixings should fill it
+but fills nothing in 1.8.17 and 1.8.18, because it runs before the fixings load; the bug was sent
+to the ORE session on 2026-12-15 for an issue and a fix. Until a released ORE carries the fix, the
+market data export fills each gap with the last fixing within seven days, which ORE's own
+fallback also does once fixed.
+
+The owner expects that fallback to bite: it lives only in the file a run reads, so a person
+looking at the market data or a trade's valuation cannot see that a fixing was carried. When
+rates move between the last fixing and the gap, the carried value is wrong by the move, and a
+projection from the curve would track it. The first step is visibility; the projection is the
+second.
+
+* References
+
+- [[id:A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C][Find why the overnight fixings of the day before are missing]], the task that chose the
+  carry-forward stop-gap and found the ORE bug.
+- [[https://github.com/OpenSourceRisk/Engine/issues/390][OpenSourceRisk/Engine issue 390]] and [[https://github.com/OpenSourceRisk/Engine/pull/391][pull request 391]], the upstream report and fix.
+
+* See also
+
+- [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]]

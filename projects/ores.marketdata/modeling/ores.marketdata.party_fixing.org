@@ -1,0 +1,342 @@
+:PROPERTIES:
+:ID: DCFE789B-3331-4164-B183-95B90F42D7B8
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.party_fixing
+#+description: The fixing a party states for a day, with its reason and explanation: the subject a marketdata.party_fixing approval request names.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags: :model:entity:marketdata:
+#+entity_singular: party_fixing
+#+entity_plural: party_fixings
+#+entity_title: Party Fixing
+#+brief: The fixing a party states for a day, in force while its request is approved.
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+The detail row of one =marketdata.party_fixing= approval request: the value a
+party states for one fixing on one day, the reason it states it and the
+explanation it gives.
+
+The row is the party's own act and never the platform's observation. What a
+publisher stated stays in =market_fixing=, which this entity does not write. The
+subject is the party, the fixing's oresmd address and the day. The address is
+kept as the trade's leg states it, so a day no series holds can still be stated,
+and the series that answers the address is resolved when the fixing is read.
+
+Nothing is applied. The row is in force while its request is =approved=: a
+request that waits, or was withdrawn or refused, fixes nothing, and reversing an
+approval takes the row out of force in the same act. =request_id= is the natural
+key, so a request authorises one fixing. A later request for the same party,
+address and day overrides an earlier one, and the read answers the one approved
+last.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       uuid-identified-lookup
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this row.
+
+** request_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:END:
+
+The approval request this fixing is the subject of.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The party that states the fixing. Two parties that state the same fixing on the same day state two rows, and neither reads the other's.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** oresmd_uri
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:filterable: true
+:END:
+
+The fixing the value is for, as its oresmd address, such as
+=oresmd://ir/USD?type=fixing&index=overnight&name=SOFR=. It is the address a
+floating leg names, stored as the leg stores it.
+
+#+begin_src cpp :name generator
+std::string("oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M")
+#+end_src
+
+** fixing_date
+:PROPERTIES:
+:type:     date
+:cpp_type: std::chrono::year_month_day
+:nullable: false
+:sortable: true
+:END:
+
+The day the value fixes.
+
+#+begin_src cpp :name generator
+std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(ctx.past_timepoint())}
+#+end_src
+
+** value
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The value the party states, as a decimal string, in the form =market_fixing=
+holds a publisher's value.
+
+#+begin_src cpp :name generator
+std::to_string(faker::number::decimal<double>(0.0, 100.0))
+#+end_src
+
+** reason_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:filterable: true
+:END:
+
+Why the party states the value: a change reason of the =fixing= category, such
+as =fixing.not_published=. It is the reason for the fixing, where
+=change_reason_code= is the reason this row was written.
+
+#+begin_src cpp :name generator
+std::string("fixing.not_published")
+#+end_src
+
+** explanation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The party's explanation, in its own words: where the value came from and why
+the platform's value is absent or not used.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_party_fixings_tbl
+:rls_tenant_isolation: true
+:END:
+
+The record is tenant-scoped, as a publish record is: the person who authorises a
+fixing holds a tenant function, so the subject names its party instead of hiding
+behind it.
+
+** Checks
+
+| expression                                |
+|-------------------------------------------|
+| "value" ~ '^-?[0-9]+(\.[0-9]+)?$'         |
+| "oresmd_uri" like 'oresmd://%type=fixing%' |
+| "reason_code" like 'fixing.%'             |
+| "explanation" <> ''                       |
+
+** Indexes
+
+| name                  | columns                                      | unique | current_only |
+|-----------------------+----------------------------------------------+--------+--------------|
+| party_fixings_subject | tenant_id, party_id, oresmd_uri, fixing_date | false  | true         |
+
+The read asks by party, address and day, so the lookup goes by the subject and
+not by the request.
+
+* Insert trigger
+** Validations
+
+| column     | validation_function                    |
+|------------+----------------------------------------|
+| oresmd_uri | ores_marketdata_validate_oresmd_uri_fn |
+| reason_code | ores_dq_validate_change_reason_fn      |
+
+The reason is validated as every change reason is, against the system tenant's
+catalogue, and the check above keeps it to the =fixing= category.
+
+* Foreign keys
+
+** request_id
+:PROPERTIES:
+:table:         ores_inbox_approval_requests_tbl
+:target_column: id
+:nullable:      false
+:list_by:       true
+:error_message: Invalid request_id: %. No approval request found with this id.
+:END:
+
+The request the fixing is the subject of. A row that names a request the store
+does not hold is in force for nobody.
+
+#+begin_src cpp :name parent_seed_includes
+#include "ores.iam.api/generators/account_generator.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.inbox.api/generators/approval_request_generator.hpp"
+#include "ores.inbox.core/repository/approval_kind_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_state_repository.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
+#+end_src
+
+#+begin_src cpp :name parent_seed
+    {
+        auto asker = ores::iam::generators::generate_synthetic_account(ctx);
+        asker.account_type = "service";
+        asker.change_reason_code = "system.test";
+        ores::iam::repository::account_repository asker_repo;
+        asker_repo.write(party_ctx, asker);
+
+        auto request = ores::inbox::generators::generate_synthetic_approval_request(ctx);
+        request.change_reason_code = "system.test";
+        request.requested_by = asker.id;
+
+        const auto system_ctx =
+            party_ctx.with_tenant(ores::utility::uuid::tenant_id::system(), h.db_user());
+        const auto kinds =
+            ores::inbox::repository::approval_kind_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(kinds.empty());
+        request.kind_code = kinds.front().code;
+        const auto states =
+            ores::inbox::repository::approval_request_state_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(states.empty());
+        request.state_code = states.front().code;
+
+        ores::inbox::repository::approval_request_repository request_repo;
+        request_repo.write(party_ctx, request);
+        v.request_id = request.id;
+    }
+#+end_src
+
+** party_id
+:PROPERTIES:
+:table:          ores_refdata_parties_tbl
+:parent_entity:  party
+:reuse_existing: true
+:nullable:       false
+:error_message:  Invalid party_id: %. No active party found with this id.
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: party_fixing
+:entity_plural_short:   party_fixings
+:entity_singular_words: party fixing
+:entity_plural_words:   party fixings
+:END:
+
+*** read_latest_by_request
+:PROPERTIES:
+:ID: 02712B8A-35CA-4893-8C13-B188129A936F
+:END:
+
+Reads the fixing of one request, if the store holds one.
+
+#+begin_src cpp :name declaration :implements DCA78C69-E508-48D9-9972-A9B8094D91FB
+std::optional<domain::party_fixing>
+read_latest_by_request(const context& ctx, const std::string& request_id);
+#+end_src
+
+#+begin_src cpp :name impl_includes :implements 6141050C-0ED4-4680-B387-7DDDA3A69806
+#include <optional>
+#include <string>
+#+end_src
+
+#+begin_src cpp :name implementation :implements F2EB1914-5E94-42CA-9C77-46BDB364BF9E
+std::optional<domain::party_fixing>
+party_fixing_repository::read_latest_by_request(const context& ctx, const std::string& request_id) {
+    static constexpr auto max = db_timestamp::max();
+    const auto tid = ctx.tenant_id().to_string();
+    const auto query = query_builder::read<std::vector<party_fixing_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "request_id"_c == request_id &&
+                                            "valid_to"_c == max);
+    auto rows = query_builder::execute_read_query<party_fixing_entity, domain::party_fixing>(
+        ctx,
+        query,
+        [](const auto& entities) { return party_fixing_mapper::map(entities); },
+        lg(),
+        "Reading the party fixing of a request.");
+    if (rows.empty())
+        return std::nullopt;
+    return rows.front();
+}
+#+end_src
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: pf
+:END:
+
+** Table display
+
+| column      | header      |
+|-------------+-------------|
+| oresmd_uri  | Fixing      |
+| fixing_date | Fixing Date |
+| value       | Value       |
+| reason_code | Reason      |
+| modified_by | Modified By |
+
+* See also
+
+- [[id:C3D4E5F6-A7B8-9012-C3D4-E5F6A7B89012][ores.marketdata.market_fixing]] -- the platform's observation, which this entity never writes.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] -- the record this row details.

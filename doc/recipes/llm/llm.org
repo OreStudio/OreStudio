@@ -29,3 +29,7 @@ operating inside this repo.
 
 - [[id:5295951B-CD43-4FDC-B1E9-0FFF9BEEFE02][How do I update Claude Code permissions?]]
 - [[id:7742AC84-C722-4CFA-8D70-8AB1C6DFD45A][How do I report on skill selection?]]
+
+* Local models
+
+- [[id:3CB7CF6A-D92B-418A-B889-3D5325C1920E][How do I refresh the local llama.cpp build?]]

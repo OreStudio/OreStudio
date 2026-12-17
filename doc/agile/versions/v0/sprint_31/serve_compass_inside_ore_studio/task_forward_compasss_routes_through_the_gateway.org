@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: C0D8D350-EC64-4DE5-AD71-3F5A2B2A1EEB
+:END:
+#+title: Task: Forward compass's routes through the gateway
+#+description: The gateway gains a route family under /api/compass/ that requires a signed-in person, drops what the browser sent about itself, adds the shared secret, the person's view and identity, and passes compass's answer back, streamed.
+#+type: task
+#+level: s1
+#+filetags: :serve_compass_inside_ore_studio:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The gateway has no HTTP forwarder: it forwards to the domain services over NATS, and its one HTTP client reads a whole body. Compass's task Serve compass behind ORE Studio's gateway (MASD-Project/compass, done 2026-12-01) hands ORE this step, and its stand-in, =projects/compass.web/packages/web/gateway/gateway.mjs= in compass's repository and not in this one, is the executable form of it. For each request under =/api/compass/= the route:
+
+- requires a signed-in caller, and keeps the gateway's rule for a write on the session cookie;
+- drops the browser's =Cookie=, =Authorization= and every =Compass-*= header;
+- adds =Compass-Secret=, =Compass-View=, =Compass-Subject= from the claims' subject and, when the token acts for an agent, =Compass-Actor=;
+- forwards the path after the prefix unchanged and passes compass's status and body back unchanged, as a stream where compass streams;
+- answers 503 with =Retry-After= and the code =upstream-unavailable= when compass does not answer.
+
+The view comes from [[id:FCEDBA67-28F4-4779-9E86-8A4A183F4CF7][Map ORE's roles to compass's views]]; until that task lands the route sends one view that its settings name.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The gateway's settings name compass's address, and the secret is read from the vault as the OIDC client secret is.
+- With no address the routes are not registered, and the status route of the documentation says that compass is not set up.
+- A request with no session is refused by the gateway and never reaches compass; a header the browser sends about its view or its identity never reaches compass.
+- A read, a write with =X-Ores-Request= and a streamed answer pass through, proved against a running compass with a secret.
+- compass's refusals keep their own codes, and the route inventory lists the family.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

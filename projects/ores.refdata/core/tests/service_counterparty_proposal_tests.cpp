@@ -324,3 +324,28 @@ TEST_CASE("a_request_that_removes_a_counterparty_and_its_link_removes_the_link_f
     CHECK(preview.lines[1].entity_type == "party_counterparty");
     CHECK_FALSE(preview.refused());
 }
+
+TEST_CASE("a_raise_where_approvals_are_not_enforced_is_approved_with_no_part_and_applies",
+          "[counterparty_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    ores::inbox::service::approval_lifecycle lifecycle(w.ctx);
+    lifecycle.set_approvals_mode(true, "A test bed asks nobody");
+    counterparty_proposal_service svc(w.ctx);
+    const auto lines = whole_request(h, w);
+
+    const auto proposal = svc.raise(lines, "Onboard the clearing house");
+
+    REQUIRE(proposal.request);
+    CHECK(proposal.request->state_code == "approved");
+    CHECK(proposal.request->auto_approval_code == "tenant");
+    const auto id = boost::uuids::to_string(proposal.request->id);
+    CHECK(lifecycle.parts_of(id).empty());
+
+    const auto applied = svc.apply(id);
+
+    CHECK(applied.applied);
+    CHECK(applied.lines_applied == 3);
+    CHECK(exists(w, lines.counterparties.front().entity_id));
+    lifecycle.set_approvals_mode(false, "People decide from here on");
+}

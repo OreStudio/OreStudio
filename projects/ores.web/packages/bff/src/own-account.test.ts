@@ -84,7 +84,7 @@ function wireAccount(id: string, username: string, image: string | null = null) 
         change_reason_code: 'system.new_record',
         change_commentary: '',
         performed_by: 'system',
-        recorded_at: '2026-10-09 12:00:00Z',
+        recorded_at: '2026-10-09T12:00:00Z',
     };
 }
 

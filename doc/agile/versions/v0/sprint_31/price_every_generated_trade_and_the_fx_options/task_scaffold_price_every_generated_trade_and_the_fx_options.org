@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: FBA556EF-A5B9-4DDE-AEB8-8B005DF9CCBB
+:END:
+#+title: Task: Scaffold story: Price every generated trade, and the FX options
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch: feature/price-every-generated-trade-and-the-fx-options
+#+pr: 5679
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The story's documents exist and are wired into the sprint, so its tasks can start.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The story, its four tasks and its sprint row are committed and merged.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Trades in the Headline round of 2026-12-15 21:40 (three parties) | 701 | =select count(*) from ores_reporting_report_trade_market_readinesses_tbl= joined to the round's report instances | 510bac3ce1 |
+| Trades that failed, by distinct trade id | 68: 42 missing SONIA, 6 TONAR, 3 CAMARA fixings; 12 missing indices; 3 ZAR curve; 2 more SONIA on a cross currency swap | =select count(distinct subject_id) from ores_reporting_report_error_events_tbl where scope_code='Trade' and severity='error'= for the round | 510bac3ce1 |
+| Trades that failed for want of a volatility | 0 | the same query, by message | 510bac3ce1 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5679][#5679]] | [agile] File Price every generated trade, and the FX options |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR 5679: story STARTED, sprint row BACKLOG | sprint.org | Accepted | The sprint row is STARTED. |
+| 2 | PR 5679: the scaffold task is DONE before the merge | task_scaffold | Declined | The convention closes the scaffold task before the merge; the PR is recorded on it. |
+| 3 | PR 5679: the 633 of 701 figure has no source | task_scaffold | Accepted | The Measurements table states the counts and the queries. |
+| 4 | PR 5679: add a catch-all acceptance | story.org | Accepted | The round values every trade, whatever the cause of a failure. |
+| 5 | PR 5679: name the out-of-scope trade types | story.org | Declined | The books' types are listed by the round; any type they do not hold is out of scope, so a list would only go stale. |
+
+* Result
+
+The story, its four tasks and its sprint row are filed. The tasks come from the Headline round of
+2026-12-15 21:40: its 68 failures by cause, and the FX options the books do not hold.

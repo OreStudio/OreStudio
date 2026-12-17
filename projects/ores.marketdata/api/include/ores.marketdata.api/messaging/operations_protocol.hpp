@@ -879,11 +879,12 @@ struct get_crm_rates_response {
 };
 
 /**
- * @brief Request to bootstrap and republish an ir_curve_bootstrap_config's
- * output as of a given snapshot -- the on-demand trigger for
- * curve_republish_service::republish(), callable identically from the shell,
- * an HTTP caller, or a scheduler job. No review/approval gate here; that is a
- * separate, later layer on top of this always-auto-publishing mechanism.
+ * @brief Request to bootstrap an ir_curve_bootstrap_config as of a given
+ * snapshot and store the result as the curve's candidate.
+ *
+ * The candidate is the points on the output series and the record of what the
+ * bootstrap found; no reader sees it until a publish request that names it is
+ * decided and applied. Success means the bootstrap converged.
  */
 struct republish_curve_request {
     using response_type = struct republish_curve_response;
@@ -1659,6 +1660,13 @@ struct export_market_data_to_storage_response {
      */
     std::string message;
     int series_count = 0;
+    /**
+     * @brief The id of every series the export read, in the order it read them.
+     *
+     * A report run records them, so a comparison of two runs can say whether both
+     * read the same series.
+     */
+    std::vector<std::string> series_ids;
     std::string storage_key;
     /**
      * @brief Where the fixings body was written.
@@ -3499,6 +3507,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
         ::ores::utility::codec::field{"message", &export_market_data_to_storage_response::message},
         ::ores::utility::codec::field{"series_count",
                                       &export_market_data_to_storage_response::series_count},
+        ::ores::utility::codec::field{"series_ids",
+                                      &export_market_data_to_storage_response::series_ids},
         ::ores::utility::codec::field{"storage_key",
                                       &export_market_data_to_storage_response::storage_key},
         ::ores::utility::codec::field{"fixings_storage_key",

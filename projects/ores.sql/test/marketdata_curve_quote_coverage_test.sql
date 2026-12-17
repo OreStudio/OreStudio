@@ -188,12 +188,13 @@ select results_eq(
 
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, provider_code, series_subclass,
+    probability_measure,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary,
     valid_from, valid_to)
 select c.foreign_series, ores_utility_system_tenant_id_fn(), 0, c.other_party_id,
     'oresmd://ir/ZZZ?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
-    'lseg', 'yield', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'lseg', 'yield', 'physical', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.initial_load', 'pgTAP fixture',
     now(), ores_utility_infinity_timestamp_fn()
 from t_ctx c
@@ -211,12 +212,13 @@ end;
 
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, provider_code, series_subclass,
+    probability_measure,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary,
     valid_from, valid_to)
 select c.party_series, ores_utility_system_tenant_id_fn(), 0, c.party_id,
     'oresmd://ir/ZZZ?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
-    'lseg', 'yield', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'lseg', 'yield', 'physical', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.initial_load', 'pgTAP fixture',
     now(), ores_utility_infinity_timestamp_fn()
 from t_ctx c;

@@ -22,6 +22,10 @@ title Auto-approval: the rule a raise is closed under
 start
 :A request is raised;
 if (The request names parts?) then (yes)
+  if (The mode in force, the tenant's or\nelse the installation's, is auto_approved?) then (yes)
+    :Write the request with no part and\napprove under **tenant** or **deployment**;
+    stop
+  endif
   :Wait for the people\nwho answer the parts;
   stop
 endif

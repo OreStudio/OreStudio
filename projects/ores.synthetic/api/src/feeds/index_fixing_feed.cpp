@@ -36,6 +36,8 @@
 
 namespace ores::synthetic::feed {
 
+using namespace ores::logging;
+
 namespace {
 
 auto& index_fixing_feed_lg() {
@@ -375,6 +377,8 @@ fixing_walk walk_for(ores::analytics::quant::domain::market_member_kind kind) no
             return price_fixing_walk;
         case market_member_kind::index_rate:
         case market_member_kind::curve:
+        case market_member_kind::volatility_state:
+        case market_member_kind::latent_surface:
             return rate_fixing_walk;
     }
     return rate_fixing_walk;

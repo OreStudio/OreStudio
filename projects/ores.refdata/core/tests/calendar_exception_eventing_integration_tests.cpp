@@ -172,8 +172,8 @@ TEST_CASE("write_calendar_exception_publishes_an_event", "[eventing][integration
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository calendar_code_cty_repo;
+    calendar_code_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
     ores::refdata::repository::calendar_repository calendar_code_repo;
     calendar_code_repo.write(party_ctx, calendar_code_parent);
     v.calendar_code = calendar_code_parent.code;

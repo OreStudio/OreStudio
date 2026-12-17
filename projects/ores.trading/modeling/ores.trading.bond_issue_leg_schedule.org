@@ -288,6 +288,15 @@ list.
 
 * Foreign keys
 
+** calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
 ** issue_id
 :PROPERTIES:
 :table:         ores_trading_bond_issues_tbl

@@ -56,7 +56,7 @@ function publishRequest(overrides: Partial<InboxRequestView> = {}): InboxRequest
         kindCode: 'marketdata.curve_publish',
         stateCode: 'waiting',
         requestedBy: 'henry.jones',
-        requestedAt: '2026-10-27 16:00:00Z',
+        requestedAt: '2026-10-27T16:00:00Z',
         reason: 'The desk prices off this curve.',
         expiresAt: null,
         roles: [],
@@ -69,7 +69,7 @@ function publishRequest(overrides: Partial<InboxRequestView> = {}): InboxRequest
             party: PARTY,
             party_id: '3f1e2d4c-0000-4000-8000-000000000010',
             series_id: '0a42775e-3da7-4c61-a732-6b62cb9f948f',
-            as_of: '2026-10-27 12:00:00Z',
+            as_of: '2026-10-27T12:00:00Z',
             point_count: 2,
             state_code: 'candidate',
             published_at: null,
@@ -134,7 +134,7 @@ describe('the curve publish in the queue', () => {
         expect(html).toContain('marketdata.curve_publish');
         expect(html).toContain(CURVE);
         expect(html).toContain(PARTY);
-        expect(html).toContain('2026-10-27 12:00:00Z');
+        expect(html).toContain('2026-10-27T12:00:00Z');
         expect(html).toContain('2 points');
         // The kind's badge takes the wider column, and the row says which kind it
         // is beside the code, as the prototype draws it.
@@ -175,7 +175,7 @@ describe('the curve publish in the queue', () => {
         expect(html).toContain(CURVE);
         expect(html).toContain('Open the comparison');
         expect(html).toContain(
-            '/market-data/published-curves/USD-SOFR-ACME?party=ACCOUS&amp;tab=compare&amp;asof=2026-10-27+12%3A00%3A00Z',
+            '/market-data/published-curves/USD-SOFR-ACME?party=ACCOUS&amp;tab=compare&amp;asof=2026-10-27T12%3A00%3A00Z',
         );
     });
 

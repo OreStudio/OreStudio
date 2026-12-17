@@ -185,6 +185,38 @@ begin
     -- Set party_id from session context
     NEW.party_id := current_setting('app.current_party_id')::uuid;
 
+    -- Validate payment_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.payment_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.payment_calendar) then
+            raise exception 'Invalid payment_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.payment_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate pricing_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.pricing_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.pricing_calendar) then
+            raise exception 'Invalid pricing_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.pricing_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate fx_reset_fixing_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.fx_reset_fixing_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.fx_reset_fixing_calendar) then
+            raise exception 'Invalid fx_reset_fixing_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.fx_reset_fixing_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate fixing_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.fixing_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.fixing_calendar) then
+            raise exception 'Invalid fixing_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.fixing_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
     -- Validate trade_id (soft FK to ores_trading_trades_tbl)
     if not exists (
         select 1 from ores_trading_trades_tbl

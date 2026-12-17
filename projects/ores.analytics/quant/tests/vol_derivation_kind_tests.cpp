@@ -46,6 +46,9 @@ TEST_CASE("the platform declares one kind per class it derives", "[vol_derivatio
         CHECK_FALSE(kind.asset_class.empty());
         CHECK_FALSE(kind.smile_model.empty());
         CHECK_FALSE(kind.coordinates.empty());
+        // A series cannot be created without a measure, so a kind that states none could not be
+        // the identity of one.
+        CHECK_FALSE(kind.probability_measure.empty());
         // A code names one kind, or a stored value could not say which wrote it.
         CHECK(codes.emplace(kind.code).second);
     }
@@ -65,6 +68,18 @@ TEST_CASE("each class states the transform its series needs", "[vol_derivation_k
     CHECK(ir_vol_derivation().asset_class == "interest_rates");
     CHECK(coordinate_set(ir_vol_derivation()) ==
           std::set<std::string>{"ccy", "expiry", "term", "strike_level"});
+}
+
+TEST_CASE("a kind states the measure its values are in, and no kind claims a change of measure "
+          "it does not apply",
+          "[vol_derivation_kind]") {
+    // A kind that applies no premium states a physical forecast, and one that applies a premium
+    // states a risk-neutral level: the stamp follows the step, so neither claims what it did not
+    // do.
+    for (const auto& kind : vol_derivation_kinds())
+        CHECK(kind.probability_measure == (kind.risk_premium == 0.0 ? "physical" : "risk_neutral"));
+    CHECK(fx_vol_derivation().probability_measure == "physical");
+    CHECK(ir_vol_derivation().probability_measure == "risk_neutral");
 }
 
 TEST_CASE("a kind is found by the code a stored value states", "[vol_derivation_kind]") {

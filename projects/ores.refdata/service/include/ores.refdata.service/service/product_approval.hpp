@@ -51,19 +51,25 @@ struct product_approval_row final {
  * row states it permits every type takes no set at all, which is what a caller
  * reads as unconstrained.
  *
+ * The two reads have one shape: the set a book permits, and the set it inherits
+ * from the level above it. The answer states one entry per book of the first, and
+ * a book the second does not name inherits nothing.
+ *
  * This is a plain function over the rows so the reading is a thing a test can
  * state without a database: an open book and a shut one are one flag apart, and
  * a mistake between them permits every product in the catalogue.
  */
 ORES_REFDATA_SERVICE_EXPORT std::vector<ores::refdata::messaging::book_product_approval>
-book_product_approvals_from(std::span<const product_approval_row> rows);
+book_product_approvals_from(std::span<const product_approval_row> permitted,
+                            std::span<const product_approval_row> inherited);
 
 /**
  * @brief Reads the product types each book permits, resolved through the book,
  * its desk and its party.
  *
  * The resolution is the database's own, through
- * =ores_refdata_book_product_approvals_fn=, because the chain is one rule and a
+ * =ores_refdata_book_product_approvals_fn= and
+ * =ores_refdata_book_inherited_product_types_fn=, because the chain is one rule and a
  * second statement of it in C++ would drift from the one the write path
  * enforces. A book the caller cannot see resolves to no types, so an unreadable
  * book is answered as a shut one and not as an open one.

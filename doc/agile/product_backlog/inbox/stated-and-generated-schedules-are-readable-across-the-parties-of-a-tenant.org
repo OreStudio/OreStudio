@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 586AE08E-E14C-42F8-AE5B-2554044A4B1B
+:END:
+#+title: Stated and generated schedules are readable across the parties of a tenant
+#+description: A trade and a swap leg carry a party and a party isolation policy. The tables of the stated schedules, their dates, and the generated schedules and their dates carry no party and only a tenant isolation policy. So a session of one party can read the schedule rows of a trade of another party of the same tenant, when it knows or guesses the trade identifier. Found on 2026-12-08: a generate-schedules run as the UK party of the test tenant wrote period dates for the trades of the HK and US parties. The service now keeps a run to the trades whose legs the caller can read. The read path of the tables themselves is unchanged and needs a decision: a party column and policy on each table, or a read through the trade.
+#+type: capture
+#+level: cross
+#+filetags: :trading:schedule:security:defect:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

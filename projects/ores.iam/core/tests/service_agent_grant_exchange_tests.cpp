@@ -25,12 +25,14 @@
 #include "ores.iam.api/generators/role_generator.hpp"
 #include "ores.iam.core/messaging/agent_grant_history_provider_registrar.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.iam.core/repository/agent_key_repository.hpp"
 #include "ores.iam.core/repository/permission_repository.hpp"
 #include "ores.iam.core/repository/role_permission_repository.hpp"
 #include "ores.iam.core/repository/role_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/service/agent_grant_operations_service.hpp"
 #include "ores.iam.core/service/agent_grant_service.hpp"
+#include "ores.iam.core/service/agent_key_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
@@ -170,6 +172,14 @@ struct agent_exchange_fixture {
         return agent_grant_operations_service(*gateway_context, agent_exchange_signer())
             .exchange_agent_key(req);
     }
+
+    ores::iam::messaging::rotate_agent_key_response rotate(const std::string& with_key) {
+        ores::iam::messaging::rotate_agent_key_request req;
+        req.key = with_key;
+        req.client_address = "203.0.113.7";
+        return agent_grant_operations_service(*gateway_context, agent_exchange_signer())
+            .rotate_agent_key(req);
+    }
 };
 
 }
@@ -245,6 +255,116 @@ TEST_CASE("agent_key_exchange_refuses_a_wrong_secret_an_unknown_tenant_and_a_rev
     const auto revoked = f.exchange(f.key);
     CHECK_FALSE(revoked.success);
     CHECK(revoked.message == wrong_secret.message);
+}
+
+TEST_CASE("a_rotated_key_is_replaced_by_one_of_the_same_grant", "[service][agent_grants]") {
+    agent_exchange_fixture f;
+
+    const auto rotated = f.rotate(f.key);
+    INFO(rotated.message);
+    REQUIRE(rotated.success);
+    CHECK(rotated.key != f.key);
+
+    // The token of the new key comes with it, so no second request can fail.
+    const auto with_key = agent_exchange_signer().validate(rotated.token);
+    REQUIRE(with_key);
+    CHECK(with_key->grant_id == f.grant_id);
+    CHECK(rotated.expires_at > 0);
+
+    CHECK_FALSE(f.exchange(f.key).success);
+    const auto exchanged = f.exchange(rotated.key);
+    REQUIRE(exchanged.success);
+    const auto claims = agent_exchange_signer().validate(exchanged.token);
+    REQUIRE(claims);
+    CHECK(claims->grant_id == f.grant_id);
+}
+
+TEST_CASE("a_spent_key_presented_again_ends_the_grant", "[service][agent_grants]") {
+    agent_exchange_fixture f;
+    const auto rotated = f.rotate(f.key);
+    REQUIRE(rotated.success);
+
+    const auto replayed = f.rotate(f.key);
+    CHECK_FALSE(replayed.success);
+    CHECK(replayed.message == "invalid key");
+
+    CHECK_FALSE(f.exchange(rotated.key).success);
+    CHECK_FALSE(f.rotate(rotated.key).success);
+}
+
+TEST_CASE("a_key_presented_by_two_requests_at_once_is_replaced_once", "[service][agent_grants]") {
+    agent_exchange_fixture f;
+    const auto parts = ores::iam::domain::parse_agent_key(f.key);
+    REQUIRE(parts);
+
+    // The second request read the key before the first one revoked it. Its
+    // revocation claims the version it read, as the rotation's does, and the
+    // store's check is what stands between it and a second new key.
+    ores::iam::service::agent_key_service keys(*f.person_context);
+    auto stale = keys.find_key(parts->key_id);
+    REQUIRE(stale);
+    REQUIRE(f.rotate(f.key).success);
+    stale->revoked_at = std::chrono::system_clock::now();
+    stale->modified_by = f.h.db_user();
+    stale->performed_by = f.h.db_user();
+    stale->change_reason_code = "system.test";
+    stale->change_commentary = "Synthetic test data";
+    CHECK_THROWS(ores::iam::repository::agent_key_repository().write(
+        *f.person_context,
+        *stale,
+        {.kind = ores::utility::domain::precondition_kind::must_match_version,
+         .version = static_cast<std::uint32_t>(stale->version)}));
+
+    std::size_t live = 0;
+    for (const auto& k : keys.list_keys_by_grant_id(f.grant_id, 0, 1000))
+        if (k.revoked_at == std::chrono::system_clock::time_point{})
+            ++live;
+    CHECK(live == 1);
+}
+
+TEST_CASE("a_key_is_rotated_only_for_its_secret_and_a_caller_that_may_exchange",
+          "[service][agent_grants]") {
+    agent_exchange_fixture f;
+    const auto parts = ores::iam::domain::parse_agent_key(f.key);
+    REQUIRE(parts);
+
+    auto wrong = *parts;
+    wrong.secret.back() = wrong.secret.back() == '0' ? '1' : '0';
+    CHECK_FALSE(f.rotate(ores::iam::domain::format_agent_key(wrong)).success);
+    CHECK_FALSE(f.rotate("not a key").success);
+
+    ores::iam::messaging::rotate_agent_key_request req;
+    req.key = f.key;
+    req.client_address = "203.0.113.7";
+    CHECK_FALSE(agent_grant_operations_service(*f.person_context).rotate_agent_key(req).success);
+
+    // None of the refusals spent the key.
+    CHECK(f.exchange(f.key).success);
+}
+
+TEST_CASE("a_second_grant_of_an_agent_replaces_the_first_only_when_asked",
+          "[service][agent_grants]") {
+    agent_exchange_fixture f;
+    ores::iam::messaging::create_agent_grant_request req;
+    req.agent_name = "test-agent";
+    req.role = f.agent_role.name;
+    req.valid_days = 7;
+
+    CHECK_FALSE(agent_grant_operations_service(*f.person_context).create_agent_grant(req).success);
+    CHECK(f.exchange(f.key).success);
+
+    req.replace_active = true;
+    const auto replaced = agent_grant_operations_service(*f.person_context).create_agent_grant(req);
+    INFO(replaced.message);
+    REQUIRE(replaced.success);
+    CHECK(replaced.grant_id == f.grant_id);
+
+    CHECK_FALSE(f.exchange(f.key).success);
+    CHECK(f.exchange(replaced.key).success);
+
+    // The replaced key is refused, and it does not end the grant that serves now.
+    CHECK_FALSE(f.rotate(f.key).success);
+    CHECK(f.exchange(replaced.key).success);
 }
 
 TEST_CASE("an_agent_cannot_make_a_grant", "[service][agent_grants]") {

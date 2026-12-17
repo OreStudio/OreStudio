@@ -131,6 +131,22 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate fixing_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.fixing_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.fixing_calendar) then
+            raise exception 'Invalid fixing_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.fixing_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate last_recent_period_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.last_recent_period_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.last_recent_period_calendar) then
+            raise exception 'Invalid last_recent_period_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.last_recent_period_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
     -- Validate trade_id (soft FK to ores_trading_trades_tbl)
     if not exists (
         select 1 from ores_trading_trades_tbl

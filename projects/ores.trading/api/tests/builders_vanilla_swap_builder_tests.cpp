@@ -17,7 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "convention_members.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/cadence.hpp"
@@ -40,6 +43,7 @@ using ores::utility::decimal::decimal;
 
 namespace {
 
+
 const auto tags("[builders][vanilla_swap]");
 constexpr auto euribor_6m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
 constexpr auto euribor = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR";
@@ -47,20 +51,21 @@ constexpr auto euribor = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR";
 conv::convention_set euribor_conventions() {
     ores::refdata::domain::ibor_index_convention index;
     index.id = "EUR-EURIBOR";
-    index.fixing_calendar = "TARGET";
     index.settlement_days = 2;
     index.day_count_fraction = "A360";
     index.business_day_convention = "MF";
     index.oresmd_uri = euribor;
     ores::refdata::domain::swap_convention swap;
     swap.id = "EUR-6M-SWAP";
-    swap.fixed_calendar = "TARGET";
     swap.fixed_frequency = "Annual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "EUR-EURIBOR-6M";
     swap.oresmd_uri = euribor_6m;
-    return {.ibor_indices = {index}, .swaps = {swap}};
+    return {.ibor_indices = {index},
+            .swaps = {swap},
+            .ibor_fixing_calendars = {fixing_member(index, "TARGET")},
+            .swap_fixed_calendars = {fixed_member(swap, "TARGET")}};
 }
 
 vanilla_swap_terms terms(std::string_view address = euribor_6m) {
@@ -260,4 +265,83 @@ TEST_CASE("a_convention_day_count_reads_as_the_code_a_trade_leg_states", "[build
     CHECK(trade_day_count_of("BUS/252") == "Business252");
     CHECK(trade_day_count_of("A365F") == "A365F");
     CHECK_FALSE(trade_day_count_of("ACT/364").has_value());
+}
+
+TEST_CASE("an_overnight_swap_compounds_in_arrears_on_its_ois_convention", tags) {
+    constexpr auto sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "USD-SOFR";
+    index.fixing_calendar = "UnitedStates.GovernmentBond";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = sofr;
+    ores::refdata::domain::ois_convention ois;
+    ois.id = "USD-SOFR-OIS";
+    ois.index = "USD-SOFR";
+    ois.spot_lag = 2;
+    ois.fixed_day_count_fraction = "A360";
+    ois.fixed_frequency = "Annual";
+    ois.payment_lag = 2;
+    ois.oresmd_uri = sofr;
+    conv::convention_lookup lookup(
+        conv::convention_set{.overnight_indices = {index}, .ois_swaps = {ois}});
+
+    auto stated = terms(sofr);
+    stated.currency = std::string("USD");
+    const auto swap = vanilla_swap_builder(lookup, stated).build();
+    REQUIRE(swap.has_value());
+    REQUIRE(swap->legs.size() == 2);
+    CHECK(swap->legs[0].payment_frequency_code == "Annual");
+    CHECK(swap->legs[0].day_count_fraction_code == "A360");
+
+    const auto& floating = swap->legs[1];
+    CHECK(floating.floating_index_code == sofr);
+    CHECK(floating.payment_frequency_code == "Annual");
+    CHECK(floating.is_in_arrears == true);
+    CHECK(floating.fixing_days == 0);
+    CHECK(floating.payment_lag == "2");
+    CHECK(swap->schedules[1].calendar == "UnitedStates.GovernmentBond");
+}
+
+TEST_CASE("an_overnight_index_with_no_ois_convention_fails_and_names_the_term", tags) {
+    constexpr auto sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "USD-SOFR";
+    index.fixing_calendar = "UnitedStates.GovernmentBond";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = sofr;
+    conv::convention_lookup lookup(conv::convention_set{.overnight_indices = {index}});
+    const auto swap = vanilla_swap_builder(lookup, terms(sofr)).build();
+    REQUIRE_FALSE(swap.has_value());
+    CHECK(swap.error().term == "index");
+}
+
+TEST_CASE("an_overnight_index_with_two_ois_conventions_builds_on_the_one_the_terms_name", tags) {
+    constexpr auto saron = "oresmd://ir/CHF?type=fixing&index=ibor&name=SARON";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "CHF-SARON";
+    index.fixing_calendar = "Switzerland";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = saron;
+    ores::refdata::domain::ois_convention annual;
+    annual.id = "CHF-OIS";
+    annual.index = "CHF-SARON";
+    annual.fixed_day_count_fraction = "A360";
+    annual.fixed_frequency = "Annual";
+    annual.oresmd_uri = saron;
+    auto quarterly = annual;
+    quarterly.id = "CHF-OIS-SARON-CONVENTIONS";
+    quarterly.fixed_frequency = "Quarterly";
+    conv::convention_lookup lookup(
+        conv::convention_set{.overnight_indices = {index}, .ois_swaps = {annual, quarterly}});
+
+    auto stated = terms(saron);
+    stated.currency = std::string("CHF");
+    REQUIRE_FALSE(vanilla_swap_builder(lookup, stated).build().has_value());
+
+    stated.convention = "CHF-OIS-SARON-CONVENTIONS";
+    const auto swap = vanilla_swap_builder(lookup, stated).build();
+    REQUIRE(swap.has_value());
+    CHECK(swap->legs[0].payment_frequency_code == "Quarterly");
+    CHECK(swap->legs[1].payment_frequency_code == "Quarterly");
+    CHECK(swap->legs[1].is_in_arrears == true);
 }

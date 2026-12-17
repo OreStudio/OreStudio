@@ -54,6 +54,16 @@ start the client?
    ./projects/ores.compass/compass.sh db recreate -y -k
    #+end_src
 
+   Then provision the deployment's secrets. A recreated database holds no
+   service password and no vault consumer, so a service started without this
+   step waits on the vault and never comes up ("The vault holds no enabled
+   consumer by that name"). The command lists the publishers whose terms nobody
+   accepted; accepting them is a person's act and is not part of this recipe:
+
+   #+begin_src sh :results verbatim
+   ./projects/ores.compass/compass.sh vault provision
+   #+end_src
+
 4. /Start services/ — NATS and all backend services:
 
    #+begin_src sh :results verbatim

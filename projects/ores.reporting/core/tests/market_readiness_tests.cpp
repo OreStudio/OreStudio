@@ -180,3 +180,13 @@ TEST_CASE("an_address_the_market_read_does_not_answer_is_refused", "[market_read
         decide_market_readiness({in_book("trade-1")}, {needs("trade-1", {"EUR-ESTR-6M"})}, {}),
         std::invalid_argument);
 }
+
+TEST_CASE("only_a_grid_book_reaches_the_engine_and_a_manual_book_is_stated_apart",
+          "[market_readiness]") {
+    const auto scope = split_by_valuation_route({{.book_id = "grid", .valuation_route = "Grid"},
+                                                 {.book_id = "manual", .valuation_route = "Manual"},
+                                                 {.book_id = "none", .valuation_route = "None"},
+                                                 {.book_id = "unread", .valuation_route = ""}});
+    CHECK(scope.engine_books == std::vector<std::string>{"grid", "unread"});
+    CHECK(scope.manual_books == std::vector<std::string>{"manual"});
+}

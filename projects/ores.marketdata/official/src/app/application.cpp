@@ -37,6 +37,7 @@
 #include "ores.marketdata.official/domain/rba.hpp"
 #include "ores.marketdata.official/domain/riksbank.hpp"
 #include "ores.marketdata.official/domain/secret.hpp"
+#include "ores.marketdata.official/domain/stoppable_transport.hpp"
 #include "ores.marketdata.official/domain/treasury.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.platform/environment/real_environment_provider.hpp"
@@ -198,7 +199,10 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     const auto placed_vault = vault_from_placed_key(cfg.nats);
     const domain::vault_lookup vault = placed_vault ? *placed_vault : domain::vault_lookup{};
 
-    http::client::net::beast_transport transport;
+    // Every fetcher reads through one transport that a shutdown closes, so a stop does not
+    // wait for the rest of a window's requests.
+    http::client::net::beast_transport network;
+    domain::stoppable_transport transport(network);
     domain::frankfurter_fetcher frankfurter(transport, cfg.frankfurter_url);
     domain::nyfed_fetcher nyfed(transport, cfg.nyfed_url);
     domain::ecb_fetcher ecb(transport, cfg.ecb_url);
@@ -264,7 +268,10 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
             adapter.start();
         },
-        [&]() { adapter.stop(); });
+        [&]() {
+            transport.stop();
+            adapter.stop();
+        });
     co_await std::move(service_run);
     co_return;
 }

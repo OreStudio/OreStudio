@@ -219,7 +219,7 @@ TEST_CASE("a_link_states_its_opening_its_change_and_its_closing", "[workflow_tim
                           "Role",
                           "admin",
                           "Closed At",
-                          "1970-01-01 00:16:40.000000Z",
+                          "1970-01-01T00:16:40.000000Z",
                           "Closed By",
                           "bob"})};
     const auto events = story_link_events("ores.iam.account_role", versions);

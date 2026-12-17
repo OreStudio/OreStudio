@@ -19,6 +19,10 @@
  */
 
 
+drop function if exists ores_synthetic_cap_floor_view_name_fn;
+drop function if exists ores_synthetic_cap_floor_vol_surface_name_fn;
+drop function if exists ores_synthetic_swaption_view_name_fn;
+drop function if exists ores_synthetic_swaption_vol_surface_name_fn;
 drop function if exists ores_synthetic_fx_option_view_name_fn;
 drop function if exists ores_synthetic_fx_vol_surface_name_fn;
 drop function if exists ores_synthetic_yield_curve_name_fn;

@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.official/app/official_adapter.hpp"
+#include "ores.dq.api/messaging/cached_answer_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
@@ -159,6 +160,15 @@ bool official_adapter::announce(served& s) {
     }
 }
 
+ores::nats::message official_adapter::ask(std::string_view subject,
+                                          std::span<const std::byte> body) {
+    // A signed-in client sends the request with the session it holds; a
+    // deployment that placed no key pair asks the store with the bare connection.
+    if (session_)
+        return session_->authenticated_request(subject, body, timing_.reply_timeout);
+    return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
+}
+
 std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::string& dataset) {
     using ores::dq::messaging::get_dataset_request;
     using ores::dq::messaging::get_dataset_response;
@@ -169,15 +179,7 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     try {
         const auto codec = ores::nats::default_wire_codec();
         const auto bytes = codec.encode(request);
-        // A signed-in client sends the request with the session it holds; a
-        // checkout holds none, and asks the store with the bare connection.
-        const auto ask = [&]() {
-            const auto body = std::span<const std::byte>(bytes);
-            if (session_)
-                return session_->authenticated_request(subject, body, timing_.reply_timeout);
-            return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
-        };
-        const auto reply = ask();
+        const auto reply = ask(subject, std::span<const std::byte>(bytes));
         ores::nats::service::throw_if_refused(reply, subject);
         const auto response = codec.decode<get_dataset_response>(reply.data);
         if (!response) {
@@ -204,6 +206,40 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), debug) << "No cache horizon for '" << dataset << "': " << e.what();
         return std::nullopt;
+    }
+}
+
+std::expected<std::optional<domain::cached_answer>, std::string>
+official_adapter::read_cached_answer(const std::string& dataset,
+                                     std::chrono::year_month_day from,
+                                     std::chrono::year_month_day to) {
+    using ores::dq::messaging::cached_answer_request;
+    using ores::dq::messaging::cached_answer_response;
+
+    cached_answer_request request;
+    request.dataset_code = dataset;
+    request.from = from;
+    request.to = to;
+    const auto subject = std::string(cached_answer_request::nats_subject);
+    try {
+        const auto codec = ores::nats::default_wire_codec();
+        const auto bytes = codec.encode(request);
+        const auto reply = ask(subject, std::span<const std::byte>(bytes));
+        ores::nats::service::throw_if_refused(reply, subject);
+        const auto response = codec.decode<cached_answer_response>(reply.data);
+        if (!response)
+            return std::unexpected("The store's answer to a read of the cache dataset '" + dataset +
+                                   "' does not decode");
+        if (!response->success)
+            return std::unexpected("The store refused a read of the cache dataset '" + dataset +
+                                   "': " + response->message);
+        if (!response->found)
+            return std::nullopt;
+        return domain::cached_answer{
+            std::move(response->body), response->first_date, response->last_date};
+    } catch (const std::exception& e) {
+        return std::unexpected("A read of the cache dataset '" + dataset +
+                               "' got no answer: " + e.what());
     }
 }
 
@@ -249,7 +285,12 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
         taken.swap(s.pending);
     }
     if (taken) {
-        s.feed->demand(*taken);
+        std::size_t resent = 0;
+        s.feed->demand(*taken, now, &resent);
+        if (resent > 0)
+            ORES_LOG_SEV(lg(), warn)
+                << "The store stops short of what '" << name << "' sent for " << resent
+                << " id(s) and has not moved: their fixings are sent again from where it stops";
         // A new demand asks for the quotes at once, unless the publisher is failing: then the
         // wait the failure set stands. The service repeats a demand for every route it sees, and
         // a demand that restarted a failing read would ask a publisher that is refusing us one
@@ -262,19 +303,49 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
 
     const auto today = std::chrono::year_month_day{
         std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
-    // The horizon comes from the dataset that caches this source, where the cache holds one.
-    if (const auto dataset = s.feed->cache_dataset())
-        s.feed->set_horizon(read_horizon(*dataset));
-    else
-        s.feed->set_horizon(std::nullopt);
+    // The horizon divides the cache from the publisher: a day on or before it is replayed from
+    // the cache's answers, a later one is read from the publisher. Where the store's fixings
+    // stop comes with the demand, so the horizon says nothing about what the store holds.
+    std::optional<domain::cache_horizon> horizon;
+    domain::source_feed::cache_read_fn read_cache;
+    if (const auto dataset = s.feed->cache_dataset()) {
+        horizon = read_horizon(*dataset);
+        read_cache = [this, dataset = *dataset](std::chrono::year_month_day from,
+                                                std::chrono::year_month_day to) {
+            return read_cached_answer(dataset, from, to);
+        };
+    }
+    s.feed->set_horizon(horizon);
+    // The horizon is what decides how much of the publisher this read asks for, so a change of
+    // it is stated once, with the day the window starts: a reader of the log can tell a gap
+    // fetch from a backfill without reconstructing the arithmetic. A horizon the store stops
+    // stating is stated as gone, so a source that falls back to a backfill says so.
+    const auto horizon_changed = !s.horizon_stated ||
+                                 s.stated_horizon.has_value() != horizon.has_value() ||
+                                 (horizon && (s.stated_horizon->dataset != horizon->dataset ||
+                                              s.stated_horizon->as_of != horizon->as_of));
+    if (horizon_changed) {
+        if (horizon)
+            ORES_LOG_SEV(lg(), info)
+                << "The cache dataset '" << horizon->dataset << "' serves '" << name << "' up to "
+                << horizon->as_of << ", and the publisher the days after it";
+        else
+            ORES_LOG_SEV(lg(), warn) << "'" << name << "' has no cache horizon, so it reads its "
+                                     << "whole backfill window from the publisher";
+        s.stated_horizon = horizon;
+        s.horizon_stated = true;
+    }
     // A publish that fails, such as on a lost connection, ends this refresh only: what was
     // not sent is sent again on the next.
     std::expected<std::size_t, std::string> sent = 0;
     try {
-        sent = s.feed->refresh(today, [&](const messaging::adapter_tick& tick) {
-            nats_.publish(subjects::adapter_ingress_subject(name, tick.external_id),
-                          ores::nats::default_wire_codec().encode(tick));
-        });
+        sent = s.feed->refresh(
+            today,
+            [&](const messaging::adapter_tick& tick) {
+                nats_.publish(subjects::adapter_ingress_subject(name, tick.external_id),
+                              ores::nats::default_wire_codec().encode(tick));
+            },
+            read_cache);
     } catch (const std::exception& e) {
         sent = std::unexpected(std::string(e.what()));
     }

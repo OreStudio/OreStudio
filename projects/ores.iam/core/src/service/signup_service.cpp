@@ -113,11 +113,16 @@ signup_result signup_service::register_user(const std::string& username,
         return result;
     }
 
-    // Check if authorization is required (not yet implemented)
+    /*
+     * A deployment that approves accounts by hand raises the approval on the
+     * provider door, where the account it creates waits and the inbox decides
+     * it. The form does not raise one, so it refuses rather than create an
+     * account that nobody was asked about.
+     */
     if (system_flags_->is_signup_requires_authorization_enabled()) {
-        ORES_LOG_SEV(lg(), warn) << "Signup rejected: authorization workflow not implemented";
-        result.error_message = "Signup authorization workflow is not yet "
-                               "implemented. Please contact an administrator to create an account.";
+        ORES_LOG_SEV(lg(), warn) << "Signup rejected: the form does not raise an approval";
+        result.error_message = "This deployment approves new accounts by hand. Sign in with a "
+                               "provider to ask for one, or ask an administrator to create it.";
         result.error_code = error_code::signup_requires_authorization;
         return result;
     }
@@ -274,7 +279,8 @@ signup_result signup_service::register_external_user(const std::string& issuer,
                                                      const signup_destination& destination,
                                                      const std::string& actor,
                                                      bool signups_enabled,
-                                                     bool waits_for_approval) {
+                                                     bool waits_for_approval,
+                                                     const std::string& full_name) {
     ORES_LOG_SEV(lg(), info) << "First sign-in through " << issuer << ", registering an account";
 
     signup_result result;
@@ -390,6 +396,8 @@ signup_result signup_service::register_external_user(const std::string& issuer,
     new_account.id = id;
     new_account.username = username;
     new_account.email = email;
+    if (!full_name.empty())
+        new_account.full_name = full_name;
     new_account.account_status = account_status;
     new_account.change_reason_code = std::string{reason::codes::new_record};
     new_account.change_commentary = "Registered through " + issuer;

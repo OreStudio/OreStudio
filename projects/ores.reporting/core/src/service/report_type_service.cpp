@@ -142,6 +142,8 @@ domain::report_type report_type_to_domain(const messaging::report_type_write& wr
     v.description = write.description;
     v.display_order = write.display_order;
     v.workflow_type = write.workflow_type;
+    v.output_kind = write.output_kind;
+    v.member_roles = write.member_roles;
     return v;
 }
 

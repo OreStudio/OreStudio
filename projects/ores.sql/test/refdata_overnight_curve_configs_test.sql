@@ -26,7 +26,8 @@
  *
  * The seeded set holds the currency's projection curves too -- one per IBOR
  * index, each naming the overnight curve it discounts off -- so the assertions
- * below select the fundings, which is the set they are about.
+ * below select the fundings, which is the set they are about. The UNSECURED
+ * families have fundings of their own, so the selection is of the OIS basis.
  *
  * Run as ORES_TEST_DB_USER: pg_prove -d <database> test/refdata_overnight_curve_configs_test.sql
  */
@@ -44,6 +45,7 @@ from ores_refdata_ir_curve_bootstrap_configs_tbl c
 where c.tenant_id = ores_utility_system_tenant_id_fn()
   and c.change_reason_code = 'system.initial_load'
   and c.curve_family_role = 'FUNDING'
+  and c.funding_basis_code = 'OIS'
   and c.valid_to = ores_utility_infinity_timestamp_fn();
 
 select is(
@@ -123,8 +125,6 @@ select is(
            where s.id = t.output_series_id
              and s.oresmd_uri = 'oresmd://ir/' || t.currency_code
                  || '?type=series&instrument=discount&quote=rate&curve_id=' || t.name
-                 || '&role=' || t.curve_family_role
-                 || '&basis=' || t.funding_basis_code
              and s.valid_to = ores_utility_infinity_timestamp_fn())),
     0,
     'every config writes its own discount series, named by the config'

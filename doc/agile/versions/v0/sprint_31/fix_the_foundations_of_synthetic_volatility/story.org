@@ -1,0 +1,204 @@
+:PROPERTIES:
+:ID: CF166446-5224-4002-B827-D4FE08DBC26E
+:END:
+#+title: Story: Fix the foundations of synthetic volatility
+#+description: Make every asset class generate its volatility surface by one pattern: a latent surface anchored to the generated underlying's own physical law, moving with it, and observed by contributors.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:volatility:marketdata:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A user who watches the synthetic market sees each volatility surface evolve with its own underlying, the way a real surface does, and sees one pattern behind every asset class. The FX surface starts from its spot's own law rather than one mixture component, swaptions and caps have latent surfaces of their own, the market board shares the volatility state a surface needs, and the documentation states that design rather than one the code does not have.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Every task is done. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- The documented foundations agree with the investigation's conclusions and with the code.
+- One latent surface pattern serves FX, swaptions and caps, with no asset class taking a path of its own.
+- Each latent surface starts from and follows the physical law of the generated underlying it is struck against.
+- Swaption and cap quotes reach tenants through contributors, as FX quotes do.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:5FBFEBB4-D06E-4FA1-BE21-402EA21DDE4F][Scaffold story: Fix the foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:F4D24296-3644-4A63-B012-299AE82969BD][Correct the documented foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-10 | Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows. |
+| [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | DONE | 2026-12-10 | 2026-12-10 | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
+| [[id:D23950E5-48BC-4239-9972-E6C78DA86196][Define one latent surface pattern for every asset class]] | DONE | 2026-12-10 | 2026-12-10 | Lift the asset-class-neutral contract out of the FX surface feed: the underlying it is struck against, its physical law, its state processes, its smile parameterisation, its correlation with the underlying and its contributors. |
+| [[id:967E277B-C37D-4A09-B5B9-367F0E306573][Publish the physical volatility state on the market board]] | DONE | 2026-12-10 | 2026-12-10 | Give the board one member kind for an underlying's volatility state, published by every process that has one: a spot's GJR-GARCH variance and a curve's short-rate volatility. |
+| [[id:33DB2523-5B69-45FA-8816-FC4292721225][Start each latent surface from its underlying's physical law]] | DONE | 2026-12-10 | 2026-12-10 | Seed a latent surface's level, term structure and shape from the generated underlying's whole law, its mixture and its variance forecast to each expiry, rather than from one mixture component and default shapes. |
+| [[id:A8523FE8-1BB7-4700-B890-79A3E62540CA][Make each latent surface follow its underlying's volatility state]] | DONE | 2026-12-10 | 2026-12-10 | Let a latent surface's level revert toward the volatility its underlying's state forecasts, read from the board, so a calm underlying quotes a calm surface and a stressed one a stressed surface. |
+| [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] | DONE | 2026-12-10 | 2026-12-11 | Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views. |
+| [[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]] | DONE | 2026-12-11 | 2026-12-13 | Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves. |
+| [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]] | DONE | 2026-12-10 | 2026-12-10 | Give a latent swaption surface the law it starts from: the short rate's variance forecast carried to each pillar by the projection the derived interest rate source uses. |
+| [[id:DF14B69B-31CE-4CB8-ABC5-16FC8F15407E][Model the smile of a latent volatility surface]] | DONE | 2026-12-10 | 2026-12-10 | Review the literature on where a smile's skew and curvature come from, measure the generator against it, and set out a design every asset class can share. |
+| [[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]] | DONE | 2026-12-10 | 2026-12-10 | The volatility state carries variance factors with their volatility of variance and correlation with the underlying, the backbone and the independent part's shape. |
+| [[id:4946DA3D-44CC-4427-84CD-85EFD8F2F8B2][Fit a two-component asymmetric GARCH to a pair's fixings]] | DONE | 2026-12-10 | 2026-12-10 | The spot's variance gains a long-run component and an estimated asymmetry, fitted from the pair's fixings and stated on the board. |
+| [[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] | DONE | 2026-12-10 | 2026-12-10 | One smile law gives each expiry's ATM level, skew and curvature from the volatility state, by the forward variance expansion and the independent part's moment smile, and matches an eSSVI slice to them. |
+| [[id:E40BACF8-85AB-4E9C-9AE4-286BDB20C1F6][Hold an eSSVI slice per expiry in the latent surface generator]] | DONE | 2026-12-10 | 2026-12-10 | The generator holds a skew and a curvature per expiry around the law's targets, follows them each tick, reads the spot-variance correlation from the law, and stays inside eSSVI's bounds. |
+| [[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]] | DONE | 2026-12-10 | 2026-12-10 | Each short-rate process gains a mean-reverting variance correlated with the rate and left out of bond prices, so a swaption or cap smile has curvature while the curve prices as before. |
+| [[id:0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63][Batch the smile law across surfaces and expiries]] | DONE | 2026-12-10 | 2026-12-10 | Read the smile of every expiry of every latent surface in one data-oriented pass, measured against a budget, so a market of many surfaces reads its smiles on every tick without slowing its loop. |
+| [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] | DONE | 2026-12-10 | 2026-12-10 | Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does. |
+| [[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone. |
+| [[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items. |
+| [[id:39E0EF4E-948B-451E-9ACB-1D9EB0307650][Name a swaption point in each vendor's notation]] | DONE | 2026-12-10 | 2026-12-10 | Each vendor notation reads and writes a point of a swaption volatility surface: ATM and the strikes one and two ATM deviations from the money, in the vendor's style. |
+| [[id:BD0EA067-062D-4A99-AA58-DF5F6EB008A8][Stage a latent swaption surface and its views]] | DONE | 2026-12-10 | 2026-12-10 | A swaption volatility surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded, one USD surface on the swaption blueprint's grid with four vendors quoting it. |
+| [[id:A93486A6-1C6E-485C-AFE4-3CE44A16D34A][Tick a latent swaption surface that follows its curve]] | DONE | 2026-12-10 | 2026-12-10 | A feed class steps a swaption surface on the run's loop: it starts when its curve's volatility state is on the board, follows the curve's law each tick, and sends each contributor's points to the adapters that serve it. |
+| [[id:1D3B582F-803D-4A2A-904B-9B892C5A1819][Register the swaption surface feed kind]] | DONE | 2026-12-10 | 2026-12-10 | The service lists a swaption surface as a feed kind: one block per swap tenor anchored on its curve, offered to each vendor that views it, built and held as the FX surface is. |
+| [[id:9F0F2931-39B6-482E-AC9E-80E4302EA2FB][Seed each vendor's swaption ids]] | DONE | 2026-12-10 | 2026-12-10 | The vendor catalogue tool writes the id each vendor quotes for each point of a staged swaption surface, and a seed installs them as vendor instruments mapped to the point's item, so the market data service asks for them. |
+| [[id:C026C138-7255-4C2E-B05B-FC0A07656E3E][Quote a swaption whose swap outlasts its curve]] | DONE | 2026-12-10 | 2026-12-10 | The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing. |
+| [[id:E6AD457E-6FFD-486F-9E8D-08F361D29290][Show the swaption surface in the latent market's health]] | DONE | 2026-12-10 | 2026-12-10 | The latent market's health grades the swaption surface and shows its shape and its law, as it does an FX surface. |
+| [[id:8BB7A6F7-381C-4DEA-99F0-2B6001763466][Count a rate's backbone skew once in the latent law]] | DONE | 2026-12-11 | 2026-12-11 | A square-root or lognormal rate's level skew reaches its swaption smile once, through the backbone, not twice. |
+| [[id:AACDBEBD-2679-43A8-BB34-43F774837AB2][Calibrate swaption surfaces with an eSSVI slice fit]] | DONE | 2026-12-11 | 2026-12-11 | A shared eSSVI slice fit calibrates each swaption cell; the IR line fit, its wing check and its calendar check go. |
+| [[id:020775AE-A4E1-460C-B558-059F09B950A3][Calibrate a party's swaption surface from its vendor]] | DONE | 2026-12-10 | 2026-12-11 | A party's swaption surface reads its vendor's quotes, not the derived source. |
+| [[id:BA92D336-D8ED-4A51-86BD-7A95976A6CC5][Move FX calibration onto the eSSVI engine]] | DONE | 2026-12-11 | 2026-12-11 | The FX surface calibrates with the shared eSSVI slice fit, and the power-law SSVI and its stored eta and gamma go. |
+| [[id:52BB8F1A-C615-4C9D-9BEE-AA24C1FEBA5E][Declare hard and soft surface findings per kind]] | DONE | 2026-12-11 | 2026-12-11 | Each surface kind declares which findings block a publish and which need a sign-off. |
+| [[id:7B4B393A-F12F-4D45-A101-341A9C8C27CD][Resolve surface exceptions in the UI]] | DONE | 2026-12-13 | 2026-12-13 | A user resolves any surface kind's findings: exclude, override, pin, switch source or roll forward, then sign off. |
+| [[id:442CA0A5-0631-4E3B-AAE1-5D634AB2A46A][Give each vendor a noise profile per surface kind]] | DONE | 2026-12-11 | 2026-12-11 | A vendor's quote noise is stated per surface kind, so swaption quotes carry rate-vol noise rather than a scaled FX profile. |
+| [[id:BBC307CC-ED81-4A33-87C5-FA4B7719196B][Read a caplet's smile from the swaption state]] | DONE | 2026-12-11 | 2026-12-11 | A caplet's slice is its law's, moved by the shortest swaption tenor's deviation from its own law, and a cap's flat volatility reprices its caplet strip. |
+| [[id:FF38082F-1176-4215-B001-176B9CB73D60][Publish a latent swaption surface on the market board]] | DONE | 2026-12-11 | 2026-12-11 | The swaption feed publishes its shortest tenor's slices and law on the market board, so another feed can read the swaption state. |
+| [[id:3DFAC2FB-A7C7-459F-907A-F3670B54BE29][Quote a cap and floor surface from the swaption state]] | DONE | 2026-12-11 | 2026-12-11 | An emitter quotes a currency's caps at each maturity and strike from the swaption state, the curve and its contributors' noise, and draws no normals of its own. |
+| [[id:62C066A8-C67D-4A59-B5F1-A2DC5B270B9F][Stage a latent cap and floor surface and its views]] | DONE | 2026-12-11 | 2026-12-11 | A cap and floor surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded for USD-LIBOR-1M and USD-LIBOR-6M. |
+| [[id:42051BE2-8C2F-4BB1-9695-E20E7BF722FD][Tick the cap and floor surface feed and register its kind]] | DONE | 2026-12-11 | 2026-12-11 | The service lists a cap and floor surface as a feed kind and ticks it on the run's loop once the swaption state is on the board. |
+| [[id:633BD78E-F6E6-482A-96EC-48288FEA6BA4][Name a cap point in each vendor's notation]] | DONE | 2026-12-11 | 2026-12-11 | Each vendor notation reads and writes a cap and floor point, and a seed installs each vendor's cap ids as vendor instruments. |
+| [[id:AF083EAC-56A1-4670-A8BA-3CEE8A1057C2][Publish a party's cap and floor surface to ORE]] | DONE | 2026-12-11 | 2026-12-13 | A party's cap and floor surface is published from its vendor's quotes and reaches ORE as CAPFLOOR quotes with a cap/floor volatility config for each index. |
+| [[id:89E3FF4D-102E-44F6-AB61-C0C0D78BE3BE][Show the cap and floor surface in the latent market's health]] | DONE | 2026-12-13 | 2026-12-13 | The latent market's health grades the cap and floor surface and shows how it maps from the swaption state. |
+| [[id:43B6BB43-A691-4330-9472-F73D3832A2BE][Record a surface resolution]] | DONE | 2026-12-13 | 2026-12-13 | A party records how it resolves a finding of a surface at an as-of: what kind of resolution, which point it acts on, the value it sets, who made it and why. |
+| [[id:F3CC746F-E3A2-4195-B413-5DEA37895794][Exclude a quote from a surface calibration]] | DONE | 2026-12-13 | 2026-12-13 | A calibration leaves out each quote a standing exclusion names, and a cell fit names its worst quote so a finding can point at it. |
+| [[id:32349738-81B9-4E1C-A999-2AA65B9328D2][Roll a surface forward]] | DONE | 2026-12-13 | 2026-12-13 | When a roll-forward resolution stands, the calibration writes the last published surface as the candidate at the new as-of. |
+| [[id:36737733-D5AE-4320-A5FE-06D37E8AE0BF][Show a surface's findings and resolve them]] | DONE | 2026-12-13 | 2026-12-13 | A web screen lists a surface's findings at an as-of and lets a trader exclude a quote or roll the surface forward, recalibrate, and ask for the publish. |
+| [[id:00C2E849-C97A-43DC-AAA7-A6CBDAB7C4A0][Override a mark on a surface]] | DONE | 2026-12-13 | 2026-12-13 | A trader sets the value of one point of a surface, and the calibration writes that value in place of the fitted one. |
+| [[id:2B0D86E1-9517-4D80-A339-6ED0B4AB646D][Pin a parameter of a surface fit]] | DONE | 2026-12-13 | 2026-12-13 | A trader holds one parameter of a slice at a value, and the calibration fits the rest around it. |
+| [[id:D74A8DF8-213F-4DDB-AB75-7BE845DBB9DE][Choose another source for a surface]] | DONE | 2026-12-13 | 2026-12-13 | A trader points one calibration at another source series, and the calibration reads its quotes from that series. |
+| [[id:8B66D6A2-E40D-4D91-BCFC-2D485D41DAE7][Exclude a quote from an FX surface calibration]] | DONE | 2026-12-13 | 2026-12-13 | An FX calibration leaves out each source quote a standing exclusion names, and a pillar fit names the quote it misses most. |
+
+* Decisions
+
+The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8F14-853F93EE1E15][Investigation: Foundations of synthetic volatility and the bridge from physical to risk-neutral]].
+
+- The documentation is corrected before the code, so each code task aligns the code with a written design.
+- A latent surface starts from and follows its generated underlying's physical law. The derived quotes describe the real pair and stay a provider and a check on the fit.
+- One latent surface pattern serves every asset class. A class that needs something the pattern lacks extends the pattern, never takes a path of its own.
+- Quotes may move. What matters is that the surfaces evolve as real surfaces do.
+- A series states the measure of its values. A derivation states physical, and a fit states risk-neutral only when every series it read is. A tenant's copy of a produced item takes the producer's stamp and measure.
+- A volatility state is the variance now, its long-run level and its reversion, annual, on
+  the board under the feed's source name. A process states it; a feed does not know its law.
+- A surface starts from its underlying's state in closed form: the GARCH variance term
+  structure for the level, and the Gram-Charlier slope and curvature of the law for the SSVI
+  skew and curvature. The start is a check on the law, and its gap to the derived quotes is
+  measured rather than closed.
+- A surface follows its underlying by its levels, not by reverting toward them: each forward
+  variance is the state's forecast times the surface's own deviation, so the surface moves
+  with its underlying on the same tick at any configured speed.
+- No further asset class is generated until a surface has a realistic skew and curvature. A
+  smile is set by the underlying's dynamics, the covariance of the underlying with its variance
+  and the volatility of that variance, not by a day's moments, so the Gram-Charlier start is
+  replaced by a law every class shares: variance factors stated on the board, the forward
+  variance expansion of Bergomi and Guyon, eSSVI slices per expiry, and a shape that follows the
+  state as the levels do.
+- The approach is settled as the investigation recommends, and closes the approach page's OD-8
+  with eSSVI. A spot's law is its mixture scaled by a two-component GJR-GARCH whose asymmetry is
+  estimated; the board states each factor's volatility of variance and correlation with the
+  underlying, the backbone and the independent part's shape; lognormal classes read the smile by
+  the forward variance expansion and normal classes by normal SABR from the same state; λ acts
+  on the factors' drifts alone. The target state is on the generator and approach pages, and
+  the reasoning is in
+  [[id:4F5A1FBE-9E20-4DE4-9113-D627C0BF66B5][Investigation: A realistic smile for latent volatility surfaces]].
+- The two-component GARCH is the Engle and Lee form, with the asymmetry in the short run
+  alone, as one model type whose long-run component is optional. A calibration keeps the
+  second component when twice the gain in log likelihood exceeds 5.99 and the window holds
+  two reversion times of the level; otherwise it keeps one and says why.
+- The forward variance expansion is taken along the forecast forward curve on a grid, not on a
+  flat curve, so a stressed state and a state of two factors read their own smile. Its $C^{\mu}$
+  is the sensitivity of the spot's covariance to the forward variance it is read at, checked
+  against a Monte Carlo of the GARCH diffusion limit.
+- A latent surface holds one eSSVI slice per expiry, and every published surface is held free of
+  arbitrage by the butterfly bounds and, where its expiries are options on one underlying, two
+  calendar conditions against the slice before: $\varphi$ does not rise, and $\rho\psi$ moves by
+  no more than $\psi$. The pair is sufficient on random slices, not by proof. Each expiry of a
+  swaption tenor is an option on a forward swap of its own, so no static arbitrage links two of
+  them: a swaption tenor's slices are held each alone, and its ATM total variance may fall with
+  the expiry (decided with the product owner, 2026-12-10). A surface reads its whole law on every tick and follows it in level and
+  shape, so the feed states no spot-variance correlation: the levels carry the law's.
+- A short rate's smile comes from an unspanned variance factor: a multiplier of the rate's own
+  variance with a mean of one, stepped from a stream of its own and correlated with the rate's
+  shock, which leaves the curve exactly as it was. Its reversion, volatility of variance and
+  correlation are parameters of every short-rate type.
+- A surface's smile law is read on one grid its expiries share, laid out when the feed is
+  built, with Simpson's rule on each span between two expiries, so a tick allocates nothing and
+  a surface of thirteen expiries reads in about 25 µs. Each surface owns its law, since surfaces
+  tick on their own series; a tick's budget is taken as a millisecond, of which the law may use
+  a tenth.
+- A surface states its law on every latent sample: the state it read, each expiry's reading
+  with the expansion's and the independent part's shares, the matched, held and quoted slices,
+  the bounds that held the slice, and every setting the law reads with where it is fixed and
+  whether its bound acted. Four numbers per expiry are kept with the values under the prefix
+  "law ", so the trace charts the law over time; the object's values leave them out. The web
+  shows the law on its own tab of the object page.
+- A rate's smile is read in Bachelier volatility from the same three integrals of the forward
+  variance expansion as a price's: the expansion of a Bachelier price, by the heat equation in
+  place of Black's, gives the same curvature and the first order of the skew alone. A swaption
+  pillar's swap rate moves as the short rate times its projection factor, so its skew does not
+  depend on the factor and its curvature goes as its inverse. In the limit of a variance that does
+  not revert it is the normal SABR smile of Hagan et al. (2002). A backbone that is not zero adds
+  the smile Hagan's formula gives its level at each pillar's forward swap rate; the ATM level is
+  the projection's, which reads every rate as normal.
+- A vendor view of a swaption surface publishes every point under the vendor's own id: ATM and
+  the strikes one and two ATM deviations from the money, in each vendor's style. No vendor
+  catalogue was checked, and none names a strike off the money, so the ids are synthetic and say
+  so (decided with the product owner, 2026-12-10).
+- A swap that ends after its curve's last pillar reads the curve held flat beyond it: the zero
+  rate at the last pillar holds, as the Extrapolation and Term Structure Extent pages state for a
+  term structure past its end. Interest rate curves keep their 30Y ceiling (decided with the
+  product owner, 2026-12-10).
+- Every surface kind shares one list of findings. Butterfly, density, positive volatility and
+  any unclassified finding are hard and refused under every rule; a point beyond the tolerance
+  and a fit that did not converge are soft. A kind declares whether its expiries are linked:
+  calendar is hard for FX and soft for swaptions. Whoever approves a publish signs off its soft
+  findings, and a provisioning run is the approver of the set it raises, so it states each
+  sign-off on the request.
+- FX and swaption surfaces fit with one slice search. An FX expiry is an option on the same
+  underlying as the expiry before it, so its slice is searched held against that one: only
+  calendar-free, butterfly-free slices are tried, and what the quotes ask beyond them shows as
+  pillar error, a soft finding. A swaption slice is searched unheld. The power-law SSVI, with its
+  shared rho, eta and gamma, is gone from the calibration.
+- A currency's cap and floor surface shares its swaption surface's state (OD-9, option (c)): each
+  caplet slice is the caplet law's, moved by the shortest swaption tenor's deviation from its own
+  law, so the two surfaces differ only by contributor noise. Caps are quoted as flat Bachelier
+  volatilities that reprice their caplet strips (decided with the product owner, 2026-12-11).
+- A party's cap and floor surface reaches ORE through a pass-through blueprint (decided with the
+  product owner, 2026-12-11): the interest rate blueprint's =pass_through= smile model copies
+  the first vendor's quotes onto the blueprint's grid without a fit, and the surface is
+  published, approved and exported as a swaption surface is. ORE reads the absolute strikes
+  only, so the ATM series is not published.
+
+- *A surface finding is resolved by a record, and the publish is its check*
+  (2026-12-13). A party's resolution of a surface finding is a
+  =marketdata.surface_resolution= row: the blueprint, the as-of, the kind and
+  the point, with who and why in the row's audit columns under a =surface=
+  change reason. A calibration applies the resolutions that stand for its
+  blueprint and as-of, and the candidate goes to the checker through the
+  surface publish's approval request, so a resolution needs no approval of its
+  own. One point of one calibration carries one resolution.
+
+* Out of scope
+
+- Any premium between the physical and the risk-neutral measure. That is [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]], which builds on this story.

@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: 096DA749-350A-4419-9370-C2ABE69EE620
+:END:
+#+title: IBOR market data
+#+description: Structure note: how the platform holds, builds, publishes and prices interbank term rates, and the order to read it in.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:marketdata:ibor:structure_note:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+* Summary
+
+An IBOR index is the one kind of market data that every stage of the platform
+touches: it has a convention, quotes, curves in two families, fixings, cap
+surfaces and trades, and a run prices it only if all of them agree. The pages
+that describe those stages belong to several other clusters, so a reader who starts
+from the index has no way in. This structure note is that way in. It orders the
+pages from what an IBOR index is, through why it needs curves of its own, to how
+the platform carries it end to end, and it closes with the products that read
+it.
+
+* Reading order
+
+** What an IBOR index is
+
+[[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]]
+comes first, because every later page depends on its distinction: a term rate
+that embeds bank credit and liquidity risk, against an overnight rate that
+embeds almost none.
+
+[[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]
+follows, because most IBOR settings the platform carries have ceased in the
+market, and a reader who does not know why they are still live misreads every
+later page.
+
+** Why it needs curves of its own
+
+[[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] states
+why the basis between the two kinds of rate split one curve into a funding curve
+and projection curves.
+
+[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]]
+names the family that results, with one projection curve per index tenor.
+
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]]
+then explains why each IBOR index appears twice, once under the overnight
+anchor and once under the unsecured one.
+
+** How the platform carries it
+
+[[id:3F7BA720-4CE1-4104-BEC9-24DF5A59776A][Lifecycle of IBOR market data from reference data to a pricing run]]
+is the centre of the cluster. It follows one index through its seven stages to
+the market ORE builds, states the invariant the stages rely on, and records
+how the stored configuration keeps it. Read it after the curve pages, because its
+stages 3 and 4 assume them.
+
+** What reads it
+
+[[id:3DCC5F43-9728-4E67-8720-AE307E780CBF][CapFloor]] and
+[[id:11714B3F-A790-4797-BE01-41426289E7C7][Forward Rate Agreement]] are the
+two products whose payoff is stated on an IBOR fixing. The cap is also the
+product that ties a volatility surface to one index.
+
+* Exclusions
+
+Overnight indices and the curves they anchor are
+[[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]]. Fixings of
+every kind, their sources and their model are
+[[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]]. How a cap or swaption
+surface is built is [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]].
+The path a quote takes into the store is
+[[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]]. Each of
+these holds IBOR as one case among many, and this note links to them rather
+than repeating them.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub this structure note hangs from.
+- [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — completes: the curve cluster the IBOR projection curves belong to.
+- [[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]] — answers: the closure the lifecycle page asks of a market configuration.
+- [[id:E3B70401-5142-4ACC-A61F-1BBF19F8470F][Zettelkasten]] — what a structure note is and why its order is authored.

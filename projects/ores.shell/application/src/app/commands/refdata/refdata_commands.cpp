@@ -62,9 +62,11 @@
 #include "ores.shell/app/commands/refdata/crm_driver_pair_commands.hpp"
 #include "ores.shell/app/commands/refdata/crm_enabled_derived_pair_commands.hpp"
 #include "ores.shell/app/commands/refdata/crm_topology_config_commands.hpp"
+#include "ores.shell/app/commands/refdata/cross_currency_basis_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_flat_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_spread_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_basis_swap_terms_commands.hpp"
+#include "ores.shell/app/commands/refdata/cross_currency_fix_float_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_fixed_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_float_leg_commands.hpp"
 #include "ores.shell/app/commands/refdata/cross_currency_fix_float_swap_terms_commands.hpp"
@@ -128,6 +130,7 @@
 #include "ores.shell/app/commands/refdata/default_curve_yield_reinterpretation_commands.hpp"
 #include "ores.shell/app/commands/refdata/deposit_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/derivation_kind_commands.hpp"
+#include "ores.shell/app/commands/refdata/derivation_method_note_commands.hpp"
 #include "ores.shell/app/commands/refdata/diary_entry_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/entity_classification_commands.hpp"
 #include "ores.shell/app/commands/refdata/equity_curve_config_commands.hpp"
@@ -139,6 +142,7 @@
 #include "ores.shell/app/commands/refdata/floating_index_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/fra_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/future_convention_commands.hpp"
+#include "ores.shell/app/commands/refdata/fx_forward_blueprint_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_option_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_vol_surface_blueprint_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_vol_surface_pillar_commands.hpp"
@@ -146,6 +150,7 @@
 #include "ores.shell/app/commands/refdata/fx_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_volatility_smile_commands.hpp"
 #include "ores.shell/app/commands/refdata/ibor_index_convention_commands.hpp"
+#include "ores.shell/app/commands/refdata/ibor_index_convention_fixing_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_cap_floor_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_cap_floor_volatility_strikes_commands.hpp"
 #include "ores.shell/app/commands/refdata/inflation_curve_config_commands.hpp"
@@ -184,8 +189,10 @@
 #include "ores.shell/app/commands/refdata/party_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/payment_frequency_commands.hpp"
 #include "ores.shell/app/commands/refdata/person_role_commands.hpp"
+#include "ores.shell/app/commands/refdata/portfolio_change_commands.hpp"
 #include "ores.shell/app/commands/refdata/portfolio_commands.hpp"
 #include "ores.shell/app/commands/refdata/portfolio_right_commands.hpp"
+#include "ores.shell/app/commands/refdata/probability_measure_code_commands.hpp"
 #include "ores.shell/app/commands/refdata/producer_kind_commands.hpp"
 #include "ores.shell/app/commands/refdata/product_family_code_commands.hpp"
 #include "ores.shell/app/commands/refdata/purpose_type_commands.hpp"
@@ -200,6 +207,7 @@
 #include "ores.shell/app/commands/refdata/sub_periods_coupon_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/supervisory_body_commands.hpp"
 #include "ores.shell/app/commands/refdata/swap_convention_commands.hpp"
+#include "ores.shell/app/commands/refdata/swap_convention_fixed_calendar_commands.hpp"
 #include "ores.shell/app/commands/refdata/swap_index_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/swaption_proxy_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/swaption_volatility_config_commands.hpp"
@@ -216,6 +224,7 @@
 #include "ores.shell/app/commands/refdata/tenor_schedule_commands.hpp"
 #include "ores.shell/app/commands/refdata/tenor_unit_commands.hpp"
 #include "ores.shell/app/commands/refdata/trading_account_type_commands.hpp"
+#include "ores.shell/app/commands/refdata/valuation_route_commands.hpp"
 #include "ores.shell/app/commands/refdata/yield_curve_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/yield_volatility_config_commands.hpp"
 #include "ores.shell/app/commands/refdata/zero_convention_commands.hpp"
@@ -251,6 +260,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     bond_yield_convention_commands::register_commands(root_menu, session);
     book_commands::register_commands(root_menu, session);
     book_change_commands::register_commands(root_menu, session);
+    portfolio_change_commands::register_commands(root_menu, session);
     book_product_type_commands::register_commands(root_menu, session);
     book_purpose_type_commands::register_commands(root_menu, session);
     book_status_commands::register_commands(root_menu, session);
@@ -309,9 +319,11 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     cross_currency_basis_flat_leg_commands::register_commands(root_menu, session);
     cross_currency_basis_spread_leg_commands::register_commands(root_menu, session);
     cross_currency_basis_swap_terms_commands::register_commands(root_menu, session);
+    cross_currency_basis_calendar_commands::register_commands(root_menu, session);
     cross_currency_fix_float_fixed_leg_commands::register_commands(root_menu, session);
     cross_currency_fix_float_float_leg_commands::register_commands(root_menu, session);
     cross_currency_fix_float_swap_terms_commands::register_commands(root_menu, session);
+    cross_currency_fix_float_calendar_commands::register_commands(root_menu, session);
     csa_commands::register_commands(root_menu, session);
     csa_eligible_currency_commands::register_commands(root_menu, session);
     currency_calendar_commands::register_commands(root_menu, session);
@@ -362,6 +374,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     default_curve_yield_reinterpretation_commands::register_commands(root_menu, session);
     deposit_convention_commands::register_commands(root_menu, session);
     derivation_kind_commands::register_commands(root_menu, session);
+    derivation_method_note_commands::register_commands(root_menu, session);
     diary_entry_type_commands::register_commands(root_menu, session);
     entity_classification_commands::register_commands(root_menu, session);
     equity_curve_config_commands::register_commands(root_menu, session);
@@ -373,6 +386,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     fx_option_convention_commands::register_commands(root_menu, session);
     fx_volatility_config_commands::register_commands(root_menu, session);
     ibor_index_convention_commands::register_commands(root_menu, session);
+    ibor_index_convention_fixing_calendar_commands::register_commands(root_menu, session);
     inflation_cap_floor_volatility_config_commands::register_commands(root_menu, session);
     inflation_curve_config_commands::register_commands(root_menu, session);
     inflation_seasonality_commands::register_commands(root_menu, session);
@@ -385,6 +399,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     ir_vol_surface_blueprint_commands::register_commands(root_menu, session);
     ir_curve_bootstrap_pillar_commands::register_commands(root_menu, session);
     fx_vol_surface_blueprint_commands::register_commands(root_menu, session);
+    fx_forward_blueprint_commands::register_commands(root_menu, session);
     fx_vol_surface_pillar_commands::register_commands(root_menu, session);
     fx_vol_surface_pillar_source_commands::register_commands(root_menu, session);
     ledger_feed_type_commands::register_commands(root_menu, session);
@@ -424,11 +439,13 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     rounding_type_commands::register_commands(root_menu, session);
     sandbox_commands::register_commands(root_menu, session);
     sandbox_member_commands::register_commands(root_menu, session);
+    probability_measure_code_commands::register_commands(root_menu, session);
     series_subclass_code_commands::register_commands(root_menu, session);
     source_kind_commands::register_commands(root_menu, session);
     sub_periods_coupon_type_commands::register_commands(root_menu, session);
     supervisory_body_commands::register_commands(root_menu, session);
     swap_convention_commands::register_commands(root_menu, session);
+    swap_convention_fixed_calendar_commands::register_commands(root_menu, session);
     swap_index_convention_commands::register_commands(root_menu, session);
     swaption_volatility_config_commands::register_commands(root_menu, session);
     tenor_anchor_commands::register_commands(root_menu, session);
@@ -442,6 +459,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     tenor_resolution_algorithm_commands::register_commands(root_menu, session);
     tenor_schedule_commands::register_commands(root_menu, session);
     tenor_unit_commands::register_commands(root_menu, session);
+    valuation_route_commands::register_commands(root_menu, session);
     yield_curve_config_commands::register_commands(root_menu, session);
     yield_volatility_config_commands::register_commands(root_menu, session);
     zero_convention_commands::register_commands(root_menu, session);

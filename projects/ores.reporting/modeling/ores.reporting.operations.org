@@ -144,6 +144,45 @@ so a caller of such a report may leave the three resolution fields empty.
 
 The rates centre whose market data the scope's books revalue against, or empty.
 
+*** app_version_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The app version this run executes, or empty to run the one its report pins or the
+default. A pin here outranks the report's pin and every default.
+
+*** parent_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The composite run this run is a member of, or empty for a run no composite
+started. A composite's launch step states it, and the run records it, so the
+composite's own children are the runs that name it.
+
+*** member_role
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The role this run fills in its parent, such as =baseline= or =candidate=, or
+empty when it has no parent.
+
+*** cut_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The cut this run prices from, or empty to resolve its definition's selection.
+A composite states the cut it resolved, or that cut retaken under this run's
+engine, so every member reads one body. The engine rule still applies: a cut
+whose engine is not the run's refuses the run.
+
 ** trigger_report_instance_response
 
 *** result
@@ -704,6 +743,22 @@ Step 1: gather market data series.
 :default: 0
 :END:
 
+*** series_ids
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the export wrote, as a JSON array of their ids. Empty when
+ * it wrote none.
+ *
+ * A comparison of two runs checks that both read the same series, so the run
+ * carries their identities to the bundle and not only their count.
+ */
+#+end_src
+
 *** storage_key
 :PROPERTIES:
 :cpp_type: std::string
@@ -804,6 +859,22 @@ Step 2: assemble and persist the report input bundle.
 :cpp_type: int
 :default: 0
 :END:
+
+*** series_ids
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the run read, as the JSON array the gather step returned.
+ * Empty when the run read none.
+ *
+ * The bundle stores it so a comparison can name a series one run read and the
+ * other did not.
+ */
+#+end_src
 
 
 ** assemble_bundle_result
@@ -960,6 +1031,14 @@ id is not a credential.
 :cpp_type: std::vector<std::string>
 :END:
 
+*** app_version_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The app version the run resolved when it started. Every workunit of the batch runs
+it, and the step refuses a request that names none rather than choose one itself.
 
 ** submit_compute_result
 
@@ -1257,6 +1336,26 @@ The kind of the instance: =production= or =package=. A =package= instance gets t
 steps that prepare the engine's input and finalise, and never reaches the compute
 grid. Absent means =production=, so a run started before the kind existed keeps the
 chain it had.
+
+*** app_version_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The app version the run resolved when it was admitted, which the compute step
+submits. Empty only for a run admitted before the resolution existed.
+
+*** await_budget_seconds
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+How long a composite run's await step may wait for its children, in seconds.
+The trigger states it when it admits a composite: the largest sum of the step
+deadlines of a launched member's chain, plus a margin, so a child's own deadline
+fails before the wait runs out. Zero for a run that is not a composite.
 
 ** resolve_prepared_input_request
 :PROPERTIES:

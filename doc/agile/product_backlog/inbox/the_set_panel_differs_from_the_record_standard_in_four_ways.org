@@ -1,0 +1,53 @@
+:PROPERTIES:
+:ID: B926BEEB-3F62-4A16-BEDE-6AB031BA9684
+:END:
+#+title: The set panel differs from the record standard in four ways
+#+description: The in-place editor of a product set uses two verbs the standard does not list, draws two actions with no icon, saves through no shared dialog, and is not in the standard's list of exceptions.
+#+type: capture
+#+level: cross
+#+filetags: :web:refdata:standards:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The panel that edits a product set, at the party and at the book, differs from
+the record screen standard in four ways. The wish is one ruling on all four:
+either the standard names the panel as an exception and says which parts it
+lacks, or the panel takes the standard's words and parts.
+
+1. /Verbs/. The panel's own actions are *Change* and *Discard*. The standard's
+   list of verbs, RS-NAME-02 and ES-WORDS-04, holds neither.
+2. /Icons/. *Save* and *Discard* carry no icon. RS-ICON-01 asks for the icon of
+   the icon table beside every action. *Add* and *Remove* carry theirs.
+3. /Dialog/. The panel saves in place. RS-WRITE-31 sends every save through the
+   shared record, remove or revert dialog.
+4. /Exception list/. RS-EXCEPT-01 asks that a part a screen lacks is named in
+   the standard's list of how screens conform, with the reason. The list does
+   not name the set panel or its in-place Save.
+
+* Why
+
+Found on 2026-12-08 in the agent's walk of the two sign off sheets, where each
+of the four is a Gap line. The owner accepted the in-place editor with the
+prototype on 2026-11-25 and signed both sheets off on 2026-12-08 with the four
+standing, so none of them blocks the screens. They are one decision and not
+four, because the fourth settles the other three: an exception in the standard
+that names the panel can say that it keeps its verbs and its in-place Save.
+
+The cost of no ruling is the next set panel. A screen that edits a set of
+links, such as the counterparties of a party or the currencies of a book, has
+no rule to follow and copies this one or does not.
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/manage-the-product-approval-matrix/evidence/sign_off_party_approvals.org=
+- =doc/agile/versions/v0/sprint_31/manage-the-product-approval-matrix/evidence/sign_off_book_product_types.org=
+- =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx=
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.
+- [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]], the story that built the panel.

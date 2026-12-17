@@ -21,6 +21,7 @@
 #define ORES_MARKETDATA_SERVICE_APP_PREPARED_CURVE_HPP
 
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -66,6 +67,8 @@ struct ORES_MARKETDATA_SERVICE_EXPORT prepared_curve final {
     std::vector<ores::analytics::quant::service::bootstrapped_point> points;
     /// The market series the quotes were read from, each named once.
     std::vector<std::string> source_series_ids;
+    /// The facts the health of the curve is graded from, when it solved.
+    std::vector<curve_pillar> health_pillars;
 };
 
 }

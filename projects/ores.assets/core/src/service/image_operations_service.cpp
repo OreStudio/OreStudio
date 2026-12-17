@@ -24,6 +24,7 @@
 #include "ores.utility/convert/base64_converter.hpp"
 #include "ores.utility/domain/protocol.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <exception>
 #include <string>
@@ -103,10 +104,14 @@ image_operations_service::ensure_image(const messaging::ensure_image_request& re
     messaging::ensure_image_response response;
 
     // A tenant that already holds the code is answered with what it holds, so a
-    // repeated reconcile writes nothing.
+    // repeated reconcile writes nothing. The read also answers the system
+    // tenant's template, which is not the tenant's own copy: an account of the
+    // tenant could not name it.
     const auto existing = repo_.read_latest_by_code(ctx_, request.code);
-    if (!existing.empty()) {
-        response.image_id = boost::uuids::to_string(existing.front().id);
+    const auto own = std::ranges::find_if(
+        existing, [this](const domain::image& i) { return i.tenant_id == ctx_.tenant_id(); });
+    if (own != existing.end()) {
+        response.image_id = boost::uuids::to_string(own->id);
         ORES_LOG_SEV(lg(), debug) << "The tenant already holds image '" << request.code << "'.";
         return response;
     }

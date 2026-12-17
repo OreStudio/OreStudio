@@ -1,0 +1,56 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Where each kind of fact lives along the market data chain
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontSize 12
+left to right direction
+
+package "Production side" {
+  component "**Internal value**\nlatent market, intermediate of a derivation\n--\nname: a graph name only\nno oresmd URI, no tick, no party series" as internal
+  component "**Producer**\nacquisition, derivation, generation\n--\nreads an external input by\noresmd URI + provider" as producer
+}
+
+interface "Adapter port\n(external values only)" as port
+
+package "Consumption side" {
+  package "Market data service" {
+    component "**Item and feed**\n--\nidentity: the oresmd URI,\nwhat is observed or made" as item
+    component "**Stored stream**\n--\nprovenance: the provider;\nstored once" as stream
+    component "**Subscription and route**\n--\nentitlement: which party reads\nwhich provider, for which period" as entitlement
+    component "**Party series**\n--\noresmd URI + provider + party" as series
+  }
+  package "Party" {
+    component "**Blueprint**\n--\nuse: role, anchor, funding basis,\nfamily, sources" as blueprint
+    component "**Candidate and published set**\n--\nversion, approval, as-of;\noutput series named by an\noresmd URI of the object made" as published
+  }
+}
+
+internal --> producer : graph name
+producer --> port : vendor id, value
+port --> item : vendor id mapped to an item
+item --> stream
+stream --> series : read under
+entitlement --> series : grants
+series --> blueprint : named as a source
+blueprint --> published : build, publish
+
+@enduml

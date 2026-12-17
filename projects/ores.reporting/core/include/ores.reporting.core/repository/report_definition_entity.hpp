@@ -74,6 +74,8 @@ struct report_definition_entity {
     std::optional<std::string> regulatory_book_type;
     std::optional<std::string> cut_kind_code;
     std::optional<boost::uuids::uuid> cut_id;
+    std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<boost::uuids::uuid> app_id;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -106,6 +108,8 @@ struct report_definition_entity {
                query_builder::bind("regulatory_book_type", &e::regulatory_book_type) |
                query_builder::bind("cut_kind_code", &e::cut_kind_code) |
                query_builder::bind("cut_id", &e::cut_id) |
+               query_builder::bind("app_version_id", &e::app_version_id) |
+               query_builder::bind("app_id", &e::app_id) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

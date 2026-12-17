@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: A401660F-BE60-44AA-95B0-0A876AAD2D4B
+:END:
+#+title: Story: Choose a run's engine per app, and take up ORE 1.8.18
+#+description: A run names the engine it runs by an app and a default or a pin, never by the largest version string, and records the app version it ran. Intraday ORE becomes a compute app of its own. ORE 1.8.18.0 and its intraday build are integrated on three platforms.
+#+type: story
+#+level: s2
+#+filetags: :compute:reporting:ore:engine:sprint_31:v0:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A run says which engine computes it, and the choice is the one somebody made. A report names the compute app it needs, each app has a default version per tenant, and a pin on a definition or a run replaces the default. The run records the app version it ran, and its cut states the same version. Publishing a new app version changes no run until somebody moves a default. With that in place, ORE 1.8.18.0 and its intraday build are integrated on x64-linux, x64-osx and x64-windows. The story delivers the first half of [[id:AF985F3D-6667-4AE7-B93C-37C0E3F664E8][Support multiple ORE "toolchains"]]: each run is associated with the engine version that computed it.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-16                               |
+
+* Acceptance
+
+- No code chooses an app version by the largest value of any column.
+- A run resolves its app version once, from its own pin, its definition's pin, the tenant's default for the app or the platform's default, in that order, and fails with a stated cause when none exists.
+- A report instance records the app version it ran, and its cut's engine version is that version's.
+- The compute step refuses a request that names no app version.
+- Intraday ORE is a compute app of its own, so publishing an intraday version moves no regular run onto it.
+- The six packages of the ore-packages-1.8.18.0 release are in the manifest, the seed and the package store, each with its release note, and the 1.8.17.0 entries stay.
+- The packaging scripts and the Windows engine workflow that moved to the Engine fork are gone from this repository, and the package documentation points at the fork's workflow.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:8B3D4054-9D68-4AB9-8C0E-F80E18A444D1][Scaffold story: Choose a run's engine per app, and take up ORE 1.8.18]] | DONE | 2026-12-15 | 2026-12-15 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:BD2A1D66-F1EA-4F12-82C6-6D6EFF6E61AA][Resolve a run's engine once, from a pin or a default]] | DONE | 2026-12-15 | 2026-12-16 | One resolution at run start chooses the app version from the run's pin, the definition's pin, the tenant's default or the platform's default, writes it on the instance, and both the cut and the compute step read it. The two implicit maxima go. |
+| [[id:A38139EB-034C-49F9-8F40-C8407605934B][Make intraday ORE a compute app of its own]] | DONE | 2026-12-16 | 2026-12-16 | The intraday build moves from versions of the ORE app to an app of its own, so each app has its own default and a report names the app it needs. |
+| [[id:1A4E53C2-148C-437B-896B-74D19A7CAB32][Integrate ORE 1.8.18.0 and its intraday build]] | DONE | 2026-12-16 | 2026-12-16 | Download and verify the ore-packages-1.8.18.0 release, update the manifest and the app seed for six packages on three platforms with their release notes, publish them with a release note option on compute publish-package, and remove the packaging scripts that now live in the Engine fork. |
+| [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]] | DONE | 2026-12-16 | 2026-12-16 | The released 1.8.18 packages for x64-osx and x64-windows join the Linux ones, with their release notes, and the in-repo packaging tooling the Engine fork now owns is removed. |
+
+* Decisions
+
+Settled on 2026-12-15, when the story was formed.
+
+1. *The engine is chosen per app, never by a maximum.* Two places chose it before, by two rules: the compute step took the largest =engine_version= string, under which =1.8.18.0-intraday= sorts after =1.8.18.0= and =1.8.9= after =1.8.18=, and the cut took the app version with the largest row =version=, which counts edits. A cut could therefore name one engine while the run executed another.
+2. *One resolution at run start, read by the cut and by compute.* The run writes =app_version_id= on its instance and passes it in =submit_compute_request=.
+3. *Precedence: the run's pin, the definition's pin, the tenant's default, the platform's default.* A default lives in a temporal table keyed by tenant and app; the system tenant's row is the platform default. The definition's pin exists because a composite member, such as the candidate of an engine comparison, is a definition pinned to an engine (see [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]]).
+4. *Intraday ORE is a compute app of its own.* It is the same engine version built with =QL_HIGH_RESOLUTION_DATE=, so neither a separate app nor a version of =ORE= states it exactly; a separate app is the more truthful of the two, because a report needs one build or the other and never chooses between them by version.
+5. *Engine selection lands before any 1.8.18 app version is published,* because publishing the intraday version under the old rule would move every run onto it.
+6. *A pin names an app version, and the version implies its app.* Settled on 2026-12-15 while resolving a run's engine. With no pin a run executes the default of the app named =ORE=; no column names the app a definition needs until there is a second app to need, which the intraday task brings. On 2026-12-16 the intraday task added that column: =report_definition.app_id= names the app whose default a run takes when nothing pins a version, and is null for =ORE=. The intraday app is named =ORE-intraday=, because the app name is a segment of the package's storage key.
+7. *The rule lives in compute, and reporting asks for it.* =compute.v1.ops.resolve_app_version= applies the precedence. Reporting calls it once at admission, as the service entered into the report's tenant, so a scheduled run and a person's run read the same defaults. A run with no version to execute, or whose pre-taken cut states a different engine, is refused before an instance exists.
+
+* Out of scope
+
+- A build variant column on the app version, which would state the intraday build as a variant of one engine version rather than as a second app.
+- Choosing a platform per run; the dispatcher keeps choosing the platform.
+- Comparing two engines, which is [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]].
+
+* Result
+
+Closed on 2026-12-16 with four merged PRs and this one: 5689 resolves a run's
+engine once, 5690 makes intraday ORE an app of its own, 5692 takes up the
+Linux 1.8.18 packages and moves both platform defaults to them, and the last
+PR takes up the macOS and Windows packages and removes the packaging tooling.
+
+Each run now records the app version it executed, chosen by the run's pin,
+the definition's pin, the tenant's default or the platform's default, and the
+cut states that version's engine. On a recreated database the Acme reports
+ran on 1.8.18.0 and on 1.8.18.0-intraday when pinned. The one report that
+failed, the bump and reprice DV01 ladder, failed the same way on 1.8.17.0;
+the cause is in
+[[id:B5B77E06-57FA-4014-B0FD-3FA4A168F9F3][A bump and reprice run resolves no market data and prices in 2016]].

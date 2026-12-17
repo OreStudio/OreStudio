@@ -63,6 +63,7 @@ domain::curve_publish curve_publish_mapper::map(const curve_publish_entity& v) {
     r.superseded_at = v.superseded_at;
     r.superseded_by_request_id = v.superseded_by_request_id;
     r.superseded_as_of = v.superseded_as_of;
+    r.health_pillars = v.health_pillars;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -96,6 +97,7 @@ curve_publish_entity curve_publish_mapper::map(const domain::curve_publish& v) {
     r.superseded_at = v.superseded_at;
     r.superseded_by_request_id = v.superseded_by_request_id;
     r.superseded_as_of = v.superseded_as_of;
+    r.health_pillars = v.health_pillars;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

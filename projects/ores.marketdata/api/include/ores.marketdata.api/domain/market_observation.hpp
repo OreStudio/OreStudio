@@ -93,6 +93,11 @@ whose rows arrive at tick-level volume, and the check would run on that path for
 ingest composes in process through the codec's own writer; a row here cannot carry an address the
 writer did not produce. The other eight market data columns are checked, and
 marketdata_oresmd_uri_grammar_test.sql proves both halves.
+
+The generator states an address rather than a bare name, because the writer this column is an output
+of composes one: a value the codec cannot read teaches every suite that reads these rows the wrong
+shape. The counter the profile appends to a natural key ends the maturity, so each row still carries
+an address of its own.
      */
     std::string oresmd_uri;
 

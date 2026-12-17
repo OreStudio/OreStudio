@@ -52,9 +52,9 @@ struct demand_interval_write {
     boost::uuids::uuid id;
     boost::uuids::uuid party_id;
     std::string provider_code;
+    boost::uuids::uuid feed_id;
     std::string oresmd_uri;
     std::chrono::system_clock::time_point interval_from;
-    boost::uuids::uuid feed_id;
     std::optional<std::chrono::system_clock::time_point> interval_to;
 
     friend bool operator==(const demand_interval_write&, const demand_interval_write&) = default;
@@ -391,9 +391,9 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.demand_interva
         utility::codec::field{"id", &demand_interval_write::id},
         utility::codec::field{"party_id", &demand_interval_write::party_id},
         utility::codec::field{"provider_code", &demand_interval_write::provider_code},
+        utility::codec::field{"feed_id", &demand_interval_write::feed_id},
         utility::codec::field{"oresmd_uri", &demand_interval_write::oresmd_uri},
         utility::codec::field{"interval_from", &demand_interval_write::interval_from},
-        utility::codec::field{"feed_id", &demand_interval_write::feed_id},
         utility::codec::field{"interval_to", &demand_interval_write::interval_to},
     };
 }

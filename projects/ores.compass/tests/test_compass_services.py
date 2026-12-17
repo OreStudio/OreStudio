@@ -94,6 +94,8 @@ class TestStopOne:
             return subprocess.CompletedProcess(args, 0, "", "")
 
         monkeypatch.setattr(compass_services, "_systemctl", fake_systemctl)
+        monkeypatch.setattr(compass_services, "_unit_active_state",
+                            lambda unit: "inactive")
         _definitions(monkeypatch, "ores.web.service", 1)
 
         assert compass_services._stop_one(
@@ -119,6 +121,8 @@ class TestStopKeepingInfrastructure:
             return subprocess.CompletedProcess(args, 0, "", "")
 
         monkeypatch.setattr(compass_services, "_systemctl", fake_systemctl)
+        monkeypatch.setattr(compass_services, "_unit_active_state",
+                            lambda unit: "inactive")
         monkeypatch.setattr(compass_services.systemd_generate,
                             "load_service_registry", lambda root: [])
         monkeypatch.setattr(
@@ -279,6 +283,97 @@ class TestLogs:
         monkeypatch.setattr(compass_services.systemd_generate,
                             "fetch_service_definitions", lambda services: [])
         assert compass_services._resolve_units(ctx, "nope") == []
+
+
+class TestStopWaitsForItsUnits:
+    """A stop answers only when the units it stopped run nothing."""
+
+    @pytest.fixture
+    def fleet(self, ctx, monkeypatch):
+        monkeypatch.setattr(
+            compass_services, "_systemctl",
+            lambda args, **_kw: subprocess.CompletedProcess(args, 0, "", ""))
+        monkeypatch.setattr(compass_services.time, "sleep", lambda _s: None)
+        monkeypatch.setattr(compass_services, "_journal_lines",
+                            lambda unit, lines=0: ["killed at its timeout"])
+        _definitions(monkeypatch, "ores.iam.service", 1)
+        ctx.target_name = "ores-eager_maxwell.target"
+        ctx.env = {"ORES_DB_POOLER_PORT": "6432"}
+        return ctx
+
+    def test_a_stop_of_the_target_waits_for_a_unit_that_is_still_stopping(
+            self, fleet, monkeypatch, capsys):
+        asked = []
+        iam = iter(["active", "deactivating", "inactive"])
+
+        def state(unit):
+            asked.append(unit)
+            return next(iam) if unit.startswith("ores.iam") else "inactive"
+
+        monkeypatch.setattr(compass_services, "_unit_active_state", state)
+
+        assert compass_services.cmd_stop(
+            fleet, SimpleNamespace(service=None, keep_infra=False)) == 0
+        assert asked.count("ores.iam.service-eager_maxwell") >= 3
+        assert {"nats-server-eager_maxwell",
+                "ores-pooler-eager_maxwell"} <= set(asked)
+        assert "Stopped  : ores-eager_maxwell.target" in capsys.readouterr().out
+
+    def test_a_unit_that_does_not_stop_fails_the_stop_and_is_named(
+            self, fleet, monkeypatch, capsys):
+        monkeypatch.setattr(
+            compass_services, "_unit_active_state",
+            lambda unit: "active" if unit.startswith("ores.iam") else "inactive")
+        monkeypatch.setattr(compass_services, "STOP_TIMEOUT_SECONDS", 0)
+
+        assert compass_services.cmd_stop(
+            fleet, SimpleNamespace(service=None, keep_infra=False)) == 1
+        captured = capsys.readouterr()
+        assert "Stopped  :" not in captured.out
+        assert "ores.iam.service-eager_maxwell" in captured.err
+
+    def test_a_unit_that_ends_failed_is_stopped_and_its_journal_is_shown(
+            self, fleet, monkeypatch, capsys):
+        monkeypatch.setattr(
+            compass_services, "_unit_active_state",
+            lambda unit: "failed" if unit.startswith("ores.iam") else "inactive")
+
+        assert compass_services.cmd_stop(
+            fleet, SimpleNamespace(service=None, keep_infra=False)) == 0
+        out = capsys.readouterr().out
+        assert "[1 unit(s) ended failed]" in out
+        assert "killed at its timeout" in out
+
+    def test_a_stop_of_one_service_names_the_units_that_stopped_with_it(
+            self, fleet, monkeypatch, capsys):
+        monkeypatch.setattr(
+            compass_services.systemd_generate, "fetch_service_definitions",
+            lambda services: [
+                {"service_name": "ores.iam.service", "enabled": True,
+                 "desired_replicas": 1},
+                {"service_name": "ores.web.service", "enabled": True,
+                 "desired_replicas": 1}])
+        stopped = []
+        monkeypatch.setattr(
+            compass_services, "_systemctl",
+            lambda args, **_kw: (stopped.append(args),
+                                 subprocess.CompletedProcess(args, 0, "", ""))[1])
+        monkeypatch.setattr(compass_services, "_unit_active_state",
+                            lambda unit: "inactive" if stopped else "active")
+
+        assert compass_services._stop_one(
+            fleet, SimpleNamespace(service="iam")) == 0
+        out = capsys.readouterr().out
+        assert ("Also stopped, because they require it: 1 unit(s): "
+                "ores.web.service-eager_maxwell.") in out
+
+    def test_a_stop_of_one_service_waits_for_it(self, fleet, monkeypatch):
+        states = iter(["deactivating", "inactive"])
+        monkeypatch.setattr(compass_services, "_unit_active_state",
+                            lambda unit: next(states))
+
+        assert compass_services._stop_one(
+            fleet, SimpleNamespace(service="iam")) == 0
 
 
 class TestStartupFailure:

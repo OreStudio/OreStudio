@@ -105,6 +105,7 @@ between them is what a reader who compares the two is looking at.
 
 * See also
 
+- [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]] — the structure note that orders the IBOR pages, and where to read this page in it.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — where curve identity (including IBOR vs. RFR) is a discrete label.

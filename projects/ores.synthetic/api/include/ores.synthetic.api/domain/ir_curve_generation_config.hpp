@@ -206,6 +206,23 @@ struct ir_curve_generation_config final {
     std::string derived_spread_source;
 
     /**
+     * @brief The cross-currency basis of the curve's currency against USD, in basis points: the
+     * spread over the curve's own index that a swap against USD overnight flat pays, and negative
+     * where that leg receives less than its index, as EUR's does. The feed sets the zero rate of
+     * the currency's USD-collateral curve this far above its own and prices the XCCY pillars of its
+     * template off that curve, so each quote is close to this basis and the quotes and the curve
+     * the batch reads come from one process. Zero on a curve with no XCCY pillar.
+     */
+    double xccy_basis_basis_points = 0.0;
+
+    /**
+     * @brief Who states the basis: the publication or decision it was read from. Empty when
+     * xccy_basis_basis_points is zero, because a basis without its source is a number nobody can
+     * check.
+     */
+    std::string xccy_basis_source;
+
+    /**
      * @brief Free-text description of what this configuration represents -- what regime/index it
      * targets, and, for a legacy index (e.g. USD LIBOR-3M, EONIA), that it is
      * historical/discontinued and why it is still offered (testing pre-cessation scenarios). Shown

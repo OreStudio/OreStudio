@@ -37,8 +37,11 @@ export const ADMIN_STATE = resolve(
 
 /**
  * Signs in through the form a person uses, on the two fields the sign-in page
- * marks with autocomplete, and chooses the first party when the account works
- * in more than one. It ends on the landing page of a signed-in session.
+ * marks with autocomplete. When the account works in more than one party it
+ * chooses the party the person names, because the chooser's order is the
+ * server's and a session in the system party reads no book. A person who
+ * names none takes the first. It ends on the landing page of a signed-in
+ * session.
  */
 export async function signIn(page: Page, person: Person): Promise<void> {
     await page.goto('/sign-in');
@@ -51,7 +54,11 @@ export async function signIn(page: Page, person: Person): Promise<void> {
     // The expectation above has resolved, so this read does not wait.
     if (await chooser.isVisible()) {
         const choices = page.getByRole('main').getByRole('button');
-        await choices.first().click();
+        const choice =
+            person.party === undefined
+                ? choices.first()
+                : choices.filter({ hasText: person.party });
+        await choice.click();
     }
     await expect(page).not.toHaveURL(/sign-in/);
 }

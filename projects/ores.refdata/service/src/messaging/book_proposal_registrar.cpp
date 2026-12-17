@@ -20,12 +20,16 @@
 #include "ores.refdata.service/messaging/book_proposal_registrar.hpp"
 #include "ores.refdata.api/messaging/book_proposal_operations_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_proposal_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/portfolio_proposal_operations_protocol.hpp"
 #include "ores.refdata.api/workflow/book_apply_workflow.hpp"
 #include "ores.refdata.api/workflow/counterparty_apply_workflow.hpp"
+#include "ores.refdata.api/workflow/portfolio_apply_workflow.hpp"
 #include "ores.refdata.service/messaging/book_apply_step_handler.hpp"
 #include "ores.refdata.service/messaging/book_proposal_handler.hpp"
 #include "ores.refdata.service/messaging/counterparty_apply_step_handler.hpp"
 #include "ores.refdata.service/messaging/counterparty_proposal_handler.hpp"
+#include "ores.refdata.service/messaging/portfolio_apply_step_handler.hpp"
+#include "ores.refdata.service/messaging/portfolio_proposal_handler.hpp"
 #include "ores.service/messaging/step_command_stream.hpp"
 #include <memory>
 #include <string_view>
@@ -65,7 +69,32 @@ std::vector<ores::nats::service::subscription> book_proposal_registrar::register
     routes.on(workflow::apply_counterparty_changes_subject,
               [cp_steps](ores::nats::delivery delivery) { cp_steps->apply(std::move(delivery)); });
 
+    auto pf_steps = std::make_shared<portfolio_apply_step_handler>(nats, ctx);
+    routes.on(
+        workflow::recheck_portfolio_changes_subject,
+        [pf_steps](ores::nats::delivery delivery) { pf_steps->recheck(std::move(delivery)); });
+    routes.on(workflow::apply_portfolio_changes_subject,
+              [pf_steps](ores::nats::delivery delivery) { pf_steps->apply(std::move(delivery)); });
+
     subs.push_back(ores::service::messaging::serve_step_commands(nats, queue_group, routes));
+
+    auto pf = std::make_shared<portfolio_proposal_handler>(nats, ctx, verifier);
+    subs.push_back(
+        nats.queue_subscribe(preview_portfolio_changes_request::nats_subject,
+                             queue_group,
+                             [pf](ores::nats::message msg) { pf->preview(std::move(msg)); }));
+    subs.push_back(nats.queue_subscribe(
+        raise_portfolio_changes_request::nats_subject, queue_group, [pf](ores::nats::message msg) {
+            pf->raise(std::move(msg));
+        }));
+    subs.push_back(nats.queue_subscribe(
+        get_portfolio_changes_request::nats_subject, queue_group, [pf](ores::nats::message msg) {
+            pf->get_changes(std::move(msg));
+        }));
+    subs.push_back(
+        nats.queue_subscribe(recheck_portfolio_changes_request::nats_subject,
+                             queue_group,
+                             [pf](ores::nats::message msg) { pf->recheck(std::move(msg)); }));
 
     auto cp = std::make_shared<counterparty_proposal_handler>(nats, ctx, verifier);
     subs.push_back(

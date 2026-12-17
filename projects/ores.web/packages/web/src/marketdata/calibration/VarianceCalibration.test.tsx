@@ -84,6 +84,26 @@ describe('the evidence of a variance calibration', () => {
         expect(html).toContain(FIT.input_id);
     });
 
+    it('says at a glance how many components a shape has, and gives each its half-life', () => {
+        const one = render(<VarianceCalibrationFacts variance={FIT} />);
+        expect(one).toContain('One component');
+        expect(one).not.toContain('Level persistence');
+        // ln 0.5 / ln 0.955105619 is 15.1 market days.
+        expect(one).toContain('0.9551 (half-life 15 d)');
+
+        const two = render(
+            <VarianceCalibrationFacts
+                variance={{ ...FIT, long_run_persistence: 0.9949, long_run_reaction: 0.0333 }}
+            />,
+        );
+        expect(two).toContain('Two components');
+        expect(two).toContain('Level persistence');
+        // ln 0.5 / ln 0.9949 is 135.6 market days.
+        expect(two).toContain('0.9949 (half-life 136 d)');
+        expect(two).toContain('Level reaction');
+        expect(two).toContain('0.0333');
+    });
+
     it('warns when the fit’s starts disagree', () => {
         const html = render(
             <VarianceCalibrationFacts variance={{ ...FIT, starts_agreed: false }} />,

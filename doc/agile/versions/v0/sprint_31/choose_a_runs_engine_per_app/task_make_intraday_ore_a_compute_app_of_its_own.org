@@ -1,0 +1,121 @@
+:PROPERTIES:
+:ID: A38139EB-034C-49F9-8F40-C8407605934B
+:END:
+#+title: Task: Make intraday ORE a compute app of its own
+#+description: The intraday build moves from versions of the ORE app to an app of its own, so each app has its own default and a report names the app it needs.
+#+type: task
+#+level: s1
+#+filetags: :compute:ore:intraday:choose_a_runs_engine_per_app:sprint_31:v0:
+#+owner: marco
+#+branch: feature/make-intraday-ore-a-compute-app-of-its-own
+#+pr: 5690
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Seed =ORE intraday= as a compute app beside =ORE=, move the intraday versions to it, and give each app a platform default, so that a report names the build it needs and publishing an intraday version never changes a regular run.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The compute app seed holds =ORE= and =ORE intraday=, and every =-intraday= version belongs to the second.
+- Each app has a platform default, and the regular default stays on 1.8.17.0 until the 1.8.18.0 integration moves it.
+- The workunit dispatcher resolves the package of an intraday version as it does a regular one.
+
+* Plan
+
+1. Seed =ORE-intraday= in =compute_ore_app_seed.sql= beside =ORE=, with the
+   vendored =1.8.17.0-intraday= version, its =x64-linux= package row (the
+   manifest's sha256) and a platform default. Publish the package in the Acme
+   provisioning recipe.
+2. Add =app_id= to the resolution request. With no pin, the resolution reads
+   the defaults of the app the request names, or of =ORE= when it names none,
+   and refuses a default that is not a version of that app. The service takes
+   one =app_version_request= struct, so three optional ids cannot be swapped.
+3. Add a nullable =app_id= to =report_definition=. The trigger passes the
+   definition to =resolve_run_engine=, which sends its pin and its app.
+4. Tests: a named app's default is taken and a missing app is refused; the
+   seed resolves =ORE-intraday= to its own build; the trigger sends the
+   definition's app.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- The app is named =ORE-intraday=, not =ORE intraday=: the package's storage
+  key is =<app>-<version>=, and a key segment holds no space
+  (=object_keys::is_valid_segment=).
+- No intraday version was seeded before this task, so none moves; the vendored
+  =1.8.17.0-intraday= package is registered under the new app directly.
+- The workunit dispatcher needs no change. A claim reads the platform rows of
+  the workunit's =app_version_id= (=claim_handler.hpp=) and never the app, so an
+  intraday version dispatches as a regular one does.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5690][#5690]] | [compute] Make intraday ORE a compute app of its own |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local check: codegen translation catalogue, pgTAP =acme_fx_volatility_configs_test= and =synthetic_feeds_publish_test= | various | Decline | None touches this branch's files; the FX surface counts and translations come from main's seeder and curve commits. |
+| 2 | PR #5690: a pin and =app_id= may disagree, and the pin wins silently | =ores.reporting.report_definition.org= | Accept | The column's documentation states that a pin outranks it, and a test pins a regular version under an intraday =app_id=. |
+| 3 | PR #5690: a dangling =app_id= is caught only at run time | =report_definition= | Decline | The write path does not check =app_version_id= either; both belong to compute, and the run's refusal names the missing app. |
+| 4 | PR #5690: the shell commands take one more positional argument | shell =report_definitions= | Decline | Generated from the model, as =app_version_id= was in the previous task; the in-repo scripts are regenerated. |
+| 5 | PR #5690: confirm the seeded sha256 matches the manifest | =compute_ore_app_seed.sql= | Decline | Checked: =sha256sum= of the vendored tarball gives =80647e38...=, the manifest's value and the seed's. |
+| 6 | PR #5690: confirm a test covers the app the trigger sends | =service_report_run_grant_tests.cpp= | Decline | It exists: the refused-run test builds a definition with an app and asserts the request carries it; the admitted-run test asserts it is empty. |
+| 7 | PR #5690: confirm CI is green | various | Decline | GitHub runs no check on a pull request; the local gate results are in the PR body. |
+
+* Result
+
+=ORE-intraday= is a compute app beside =ORE=. The seed registers the vendored
+=1.8.17.0-intraday= build under it, with its =x64-linux= package and a platform
+default; =ORE= keeps 1.8.17.0 as its default. A report definition may name the
+app whose default its runs take (=report_definition.app_id=), and the
+resolution reads that app's defaults and refuses a default from another app.
+The dispatcher needed no change. Suites: compute.core 90, reporting.core 308,
+compute.api 395, reporting.api 1357, shell.reporting 605, all pass. The Acme
+provisioning recipe publishes the intraday package.

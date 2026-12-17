@@ -97,10 +97,12 @@ constexpr code_table<shift, 4> observance_shifts{{
 }};
 
 using role = quant_service::bootstrap_curve_role_code;
-constexpr code_table<role, 3> curve_roles{{
+constexpr code_table<role, 5> curve_roles{{
     {"DEPOSIT", role::DEPOSIT},
     {"FRA", role::FRA},
     {"SWAP", role::SWAP},
+    {"FX_FORWARD", role::FX_FORWARD},
+    {"XCCY_BASIS", role::XCCY_BASIS},
 }};
 
 using method = quant_service::interpolation_method_code;

@@ -97,11 +97,14 @@ struct handler_fixture {
         row.party_id = party;
         row.oresmd_uri = ores::marketdata::tests::zero_uri(curve);
         row.series_subclass = "yield";
+        row.probability_measure = "physical";
         ores::marketdata::repository::market_series_repository{}.write(db.context(), row);
         provider = row.provider_code;
         stream = ores::marketdata::tests::stream_of(provider, row.oresmd_uri);
         number = ores::marketdata::repository::tick_coords_repository{}.resolve(
-            owner, stream, "oresmd://test/series_ticks_handler");
+            owner,
+            stream,
+            "oresmd://fx/series_ticks_handler?type=quote&instrument=fx_spot&quote=rate");
 
         // The history read returns a tick only to a party that may display the provider's feeds.
         // The suite reuses its tenant and the system party, and a party holds one subscription
@@ -186,7 +189,8 @@ TEST_CASE("a_token_with_the_read_permission_gets_the_ticks_over_nats",
 
     CHECK(response.result.outcome == outcome::ok);
     REQUIRE(response.coordinates.size() == 1);
-    CHECK(response.coordinates.front() == "oresmd://test/series_ticks_handler");
+    CHECK(response.coordinates.front() ==
+          "oresmd://fx/series_ticks_handler?type=quote&instrument=fx_spot&quote=rate");
     REQUIRE(response.first_instant.has_value());
     CHECK(*response.first_instant == t0);
     CHECK(response.gaps_us == std::vector<std::int64_t>{0, 3000000});

@@ -1,0 +1,63 @@
+@startuml schedule_construction_phases_in_quantlib
+title The phases by which QuantLib constructs a schedule from its rules
+
+skinparam shadowing false
+skinparam defaultFontName Sans
+
+start
+
+:Refuse what the rule does not allow;
+note right
+  A null or inverted date range, a negative tenor,
+  a first or next-to-last date the rule forbids.
+  A tenor below one month switches end-of-month off.
+  A tenor of zero selects the rule Zero.
+end note
+
+:Generate candidate dates from the seed;
+note right
+  Each candidate is the seed moved by a whole
+  multiple of the tenor, on a calendar with
+  no holidays. A candidate that adjusts to the
+  same day as the last kept date is dropped.
+end note
+
+:Add the stub dates;
+note right
+  The first date or the next-to-last date, then
+  the far end of the range, each only when it
+  adjusts to a day the last kept date does not.
+end note
+
+:Move interior dates to the day the rule names;
+note right
+  Third Wednesday, last Wednesday, eighth
+  business day and their relatives.
+  Forward, Backward and Zero move nothing.
+end note
+
+:Adjust the two end dates;
+note right
+  The first date by the convention.
+  The last date by the termination convention.
+end note
+
+:Adjust the interior dates;
+note right
+  To the month end and then by the convention,
+  when end-of-month is on and the seed is at or
+  after its month's last business day.
+  By the convention alone otherwise.
+end note
+
+:Contract the ends;
+note right
+  A next-to-last date at or after the last date
+  is removed. A second date at or before the
+  first date is removed.
+end note
+
+:Remove the first or the last date on request;
+
+stop
+@enduml

@@ -21,10 +21,10 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import type { Account, HeldRole, TimelineEvent } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
-import { PATHS } from '../shell/paths.js';
+import { PATHS, signOffPath } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
 import { api } from '../api/client.js';
 import { AccountPicture, Avatar, imageUrl } from '../ui/Images.js';
@@ -223,6 +223,8 @@ function Person({
                     />
                 }
             />
+            {/* Above the tabs: the wait is the record's state, not a tab's content. */}
+            {account.accountStatus === 'pending' && <WaitingSignUp account={account} name={name} />}
             {bar}
             {tab === 'details' && (
                 <IdentityTab username={account.username} me={self} fallbackEmail={account.email} />
@@ -456,6 +458,43 @@ function Person({
     );
 }
 
+/**
+ * The waiting account, on the page that owns the person.
+ *
+ * A registration writes an account that cannot sign in, and the decision that
+ * finishes it names parties the requester could not propose, so it is taken on
+ * this page rather than in the inbox that raised the request: the inbox routes,
+ * and this page writes.
+ *
+ * The wait gets one line, above the tabs, because a record page is a record and
+ * the decision is an act a person takes on purpose. The line leads to the page
+ * that decides, because the decision has four parts and each needs room: a
+ * dialog over a page that is already organised into tabs competes with them.
+ */
+function WaitingSignUp({
+    account,
+    name,
+}: {
+    readonly account: Account;
+    readonly name: string;
+}): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
+            <span className="rounded-full border border-warn/50 bg-warn/10 px-2 py-0.5 text-xs font-medium text-ink">
+                {t('access.person.waiting.badge')}
+            </span>
+            <span className="text-ink-muted">{t('access.person.waiting.banner', { name })}</span>
+            <Link
+                to={signOffPath(account.username)}
+                className="ml-auto text-sm font-medium text-accent-bright hover:underline"
+            >
+                {t('access.person.waiting.review')}
+            </Link>
+        </div>
+    );
+}
+
 function GiveRoleDialog({
     account,
     name,
@@ -469,7 +508,7 @@ function GiveRoleDialog({
     readonly onClose: () => void;
     readonly onDone: () => void;
 }): ReactNode {
-    const { t } = useTranslation();
+    const { t, plural } = useTranslation();
     const roles = useQuery({ queryKey: ['roles'], queryFn: api.roles });
     const reasons = useQuery({ queryKey: ['access-reasons'], queryFn: api.accessReasons });
     const [roleId, setRoleId] = useState('');
@@ -530,9 +569,7 @@ function GiveRoleDialog({
                                 <span className="block text-xs text-ink-faint">
                                     {role.permissionCodes.includes('*')
                                         ? t('access.lets.everything')
-                                        : t('access.lets.count', {
-                                              count: String(role.permissionCodes.length),
-                                          })}
+                                        : plural('access.lets.count', role.permissionCodes.length)}
                                 </span>
                             </span>
                         </label>

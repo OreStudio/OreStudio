@@ -51,6 +51,9 @@ import type { CurrencyPairConventionWrite } from '@ores/wire-protocol/generated/
 import type { CurrencyPairConventionCalendarWrite } from '@ores/wire-protocol/generated/refdata/protocol/currency_pair_convention_calendar_protocol';
 import type { PartyWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_protocol';
 import type { PartyIdentifierWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_identifier_protocol';
+import type { PartyProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_product_type_protocol';
+import type { BusinessUnitProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/business_unit_product_type_protocol';
+import type { BookProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/book_product_type_protocol';
 import type { PartyContactInformationWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_contact_information_protocol';
 import type { PartyCountryWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_country_protocol';
 import type { PartyCurrencyWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_currency_protocol';
@@ -218,6 +221,9 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         source: z.literal('user'),
         is_editable: z.literal(true),
         base_calendar_code: code.nullable(),
+        // ORE constructs only the calendars it ships, so it reads no name for a
+        // calendar a user authors.
+        ore_name: z.null(),
     }) satisfies z.ZodType<CalendarWrite>,
     'calendar-rules': z
         .object({
@@ -295,6 +301,18 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         id_value: text.min(1),
         description: text,
     }) satisfies z.ZodType<PartyIdentifierWrite>,
+    'party-product-types': z.object({
+        party_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<PartyProductTypeWrite>,
+    'business-unit-product-types': z.object({
+        business_unit_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<BusinessUnitProductTypeWrite>,
+    'book-product-types': z.object({
+        book_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<BookProductTypeWrite>,
     'party-contacts': z.object({
         id: z.uuid(),
         party_id: z.uuid(),
@@ -344,6 +362,10 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         // A funding blueprint discounts off nothing, so it names no discount
         // curve; the column is nullable and null is what a funding write sends.
         discount_curve_config_id: anyUuid.nullable(),
+        // Only a USD or onshore anchor is placed against another currency's
+        // curve, so every other blueprint sends null for both.
+        foreign_anchor_config_id: anyUuid.nullable().default(null),
+        index_curve_config_id: anyUuid.nullable().default(null),
         interpolation_method: z.enum([
             'LOG_LINEAR_DISCOUNT',
             'FLAT_FORWARD_THEN_LOG_LINEAR',

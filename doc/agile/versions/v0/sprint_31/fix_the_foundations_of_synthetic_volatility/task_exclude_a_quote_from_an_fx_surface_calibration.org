@@ -1,0 +1,128 @@
+:PROPERTIES:
+:ID: 8B66D6A2-E40D-4D91-BCFC-2D485D41DAE7
+:END:
+#+title: Task: Exclude a quote from an FX surface calibration
+#+description: An FX calibration leaves out each source quote a standing exclusion names, and a pillar fit names the quote it misses most, so a finding can point at it.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/exclude-a-quote-from-an-fx-surface-calibration
+#+pr: 5658
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An outlier quote of one source of an FX pillar can be excluded, and the next calibration of the same as-of mixes the pillar from the other quotes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- An injected outlier quote makes its pillar beyond tolerance, and the pillar fit names that quote.
+- With the quote excluded, a rerun of the calibration at the same as-of fits the pillar within tolerance, and the record act accepts an FX exclusion.
+- With a roll forward standing, the FX calibration writes the last published surface at the new as-of and says so, and the record act accepts an FX roll forward.
+
+* Plan
+
+- An FX exclusion names the series and the pillar, as
+  =series=<series id>&point=1Y/25RR=: the series of a pillar's sources share
+  one address, so the address alone does not say whose quote is left out.
+  =fx_exclusion_of= reads it in one spelling for the record act and the
+  calibration.
+- Each pillar fit answers =worst_quote=: the source quote farthest from the
+  fitted value, in the exclusion's spelling.
+- The calibration reads the party's resolutions in =gather=, which the single
+  calibration and the batch share. An excluded quote is removed before the
+  pillar is mixed, so the pillar mixes the other sources, or is missing when
+  no other source quotes it.
+- A standing roll forward builds the candidate in =gather_rolled=: the last
+  surface published before the as-of, point for point, with the published
+  calibration's fit facts; the lineage names the output series at the
+  published as-of. The rolled surface skips the fit and joins the one write.
+  The answer gains =rolled_forward_from=.
+- The record act accepts both kinds for an FX surface and checks that the
+  excluded series is a source of the pillar. No FX resolution screen is part
+  of this task.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Plan test: outlier of a second source on 1Y/25RR | pillar beyond tolerance; worst_quote names the outlier; excluded, the pillar is within tolerance | =ores.marketdata.service.tests "[fx_vol_surface_calibration_plan]"= | ba14bad1f0 + branch |
+| Live AUDJPY_SSVI of ACME HK at 20:30 | 65 points; every pillar names its worst quote | =compass shell -f fx_live.ores= | ba14bad1f0 + branch |
+| Live exclusion of 1Y/25RR, recalibrated | the pillar left the fit and is missing, naming its series | =compass shell -f fx_live.ores= | ba14bad1f0 + branch |
+| Live roll forward at 20:31 | rolled from 17:16:43.243190; 65 of 65 points equal the published ones; the record says where from | =compass shell=, =compass sql -- -f fxroll.sql= | ba14bad1f0 + branch |
+| Service suite without the ingest file | 597 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | ba14bad1f0 + branch |
+| api, core, shell marketdata, HTTP marketdata | 1429, 548, 548, 103 cases pass | each binary | ba14bad1f0 + branch |
+| Web suite | 267 files, 3347 tests pass | =npx vitest run= | ba14bad1f0 + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5658][#5658]] | [marketdata] Exclude a quote from an FX surface calibration |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A roll forward with no published surface is recorded, then fails each calibration | surface_resolution_record.cpp | Declined | The calibration names the cause; withdrawing the resolution clears it, as for the swaption roll forward. |
+| 2 | The rolled path has no unit test | fx_vol_surface_calibration_service.cpp | Declined | It needs a published surface in a DB fixture; verified live, twice. |
+| 3 | The rolled record copies the old calibration whole | fx_vol_surface_calibration_service.cpp | Accepted | Comment states why the fit facts and forward set are kept; worst quotes are cleared, as they name quotes of the published as-of. Stored fits now read leniently, so a fit stored before worst_quote existed still reads. |
+| 4 | A single-source pillar names a useless worst quote | fx_vol_surface_calibration_plan.cpp | Declined | It names the quote that set the pillar; a missing pillar is a visible, honest result of excluding it. |
+| 5 | The batch copies the whole quotes map per surface | fx_vol_surface_calibration_service.cpp | Accepted | A surface with exclusions copies only its own sources' series. |
+| 6 | An exclusion that matches nothing is silent | fx_vol_surface_calibration_plan.cpp | Declined | The record act refuses a series that is not a source of the pillar; a later blueprint change is out of scope. |
+| 7 | Target spelling in the generated comment | ores.marketdata.surface_resolution.org | Accepted | Org verbatim markup fixed; regenerated. |
+| 8 | Misleading fallback in fx_exclusion_of | fx_vol_surface_calibration_plan.cpp | Accepted | Key checked first; an empty value is refused. |
+| 9 | More parse failure tests | app_fx_vol_surface_calibration_plan_tests.cpp | Accepted | Trailing &, empty value and a point with two slashes. |
+
+* Result
+
+An FX surface calibration reads a party's exclusions and roll forwards. A
+pillar fit names the source quote farthest from the fit; excluding it mixes
+the pillar from the other sources. A roll forward writes the last published
+surface at the new as-of and says so. Live, on AUDJPY_SSVI, the exclusion
+took 1Y/25RR out of the fit, and the roll forward wrote all 65 published
+points again, each equal to the published value.
+
+The three acceptance points are met. The live surfaces have one source per
+pillar, so the mix from the other sources is shown by the plan test, not
+live.

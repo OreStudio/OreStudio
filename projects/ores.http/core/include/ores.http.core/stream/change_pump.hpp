@@ -23,17 +23,11 @@
 #include "ores.http.core/export.hpp"
 #include "ores.http.core/stream/change_coalescer.hpp"
 #include "ores.http.core/stream/change_hub.hpp"
-#include <chrono>
 #include <cstddef>
 #include <string>
 #include <string_view>
 
 namespace ores::http::stream {
-
-/**
- * @brief An instant as the browser's clock writes it: UTC to the millisecond.
- */
-ORES_HTTP_CORE_EXPORT std::string instant_text(std::chrono::system_clock::time_point at);
 
 /**
  * @brief One coalesced frame as an event-stream message.

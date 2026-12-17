@@ -1,0 +1,10 @@
+Session A provisions race_probe_a_1796667836 and holds its transaction for 12s
+Session B provisions race_probe_b_1796667836 while A is still open
+--- session A: exit 0
+ffffffff-ffff-ffff-ffff-ffffffffffff
+provisioned aa783106-bf73-49c2-a632-1fd160d3d731
+
+--- session B: exit 0
+ffffffff-ffff-ffff-ffff-ffffffffffff
+provisioned b4760073-6584-4f16-b498-dbd746dc9e8d
+RESULT: both provisions succeeded.

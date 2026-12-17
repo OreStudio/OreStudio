@@ -39,6 +39,30 @@ of Refinitiv, ICE Data Services and Tradeweb, so no restart of the
 services is needed. No repeated per-party logins, no
 client-side orchestration.
 
+The starting point also gives the UK entity an =Instrument Display= book,
+under an =Instrument Display Portfolio= root of its own, and books one
+trade of every held trade type into it, so each type's terms can be
+opened on the trade page in =ores.web=. The book's purpose is =Test=: it
+carries no risk, so no run values it and the trade generator draws its
+trades whatever market data the party expects; and it is outside the
+=Global Portfolio= whose subtree every report reads. The trades come
+from the =ACME ACCOUK display= configs of the =acme_demo= starting point's
+=generate_trades= step, one per asset class, each stating its class's
+whole cycle; a tenant that should not carry the book is provisioned from
+a starting point without those configs.
+
+Eight of the books the configs name also have a sibling named
+=<book> Manual Valuation=, in the same portfolio and permitting the same
+products, with the valuation route =Manual=. These are the UK, US and HK
+=Liquidity Buffer Bonds= books, and the UK =GBP Inflation Swaps=,
+=Cross Asset Solutions=, =GBP Equity Derivatives=, =USD Commodity
+Derivatives= and =IG CDS EMEA= books. A config that names one of these
+books also scopes its sibling. The trade generator books into the sibling
+one trade of each type that the party's market data cannot value, so every
+type the book permits exists in the tenant. The sibling carries real risk,
+but no report run sends it to the engine, because its value is an external
+mark.
+
 Expectations: the services are up (=compass services start=) and the
 database is fresh (=compass db recreate -y -k= → bootstrap mode).
 =connect= takes the endpoint from =$ORES_NATS_URL= and inherits the
@@ -53,18 +77,28 @@ compute jobs the moment this script finishes, no separate manual
 =compute publish-package= step required. The app name/engine
 version/platform triplet here must match whatever
 =compute_ore_app_seed.sql= currently seeds and whatever
-=external/ore/tools/package_ore.sh= last vendored into
-=publish/vendor-packages/= — bump all three together when refreshing
-the vendored engine.
+=external/ore/packages/= vendors from the Engine fork's release, which
+the build copies into =publish/vendor-packages/= — bump all three
+together when refreshing the vendored engine.
 
-Two engine versions are published, 1.8.16.0 and 1.8.17.0, so a job can
-be dispatched against either and the two results compared. Both rows
+Three engine versions are published, 1.8.16.0, 1.8.17.0 and 1.8.18.0, so
+a job can pin any of them and the results be compared. A run that pins
+none takes the platform default, 1.8.18.0, which is published for
+=x64-linux=, =x64-osx= and =x64-windows=. Each 1.8.18 version carries
+the release note of the Engine fork's release, which
+=--release-note-file= reads from the file beside the packages. All rows
 land under the same =ORE= app, because =publish-package= upserts the app
 by name and adds a version rather than creating a second app.
 Version 1.8.17.0 publishes both =x64-linux= and =x64-windows=
 packages, allowing native workers of either platform to price jobs.
-The Windows build/package procedure is in
-=external/ore/packages/README.md=; both builds use the same Engine commit.
+The Engine fork's =package-ore.yml= builds every platform from the
+same Engine commit; see =external/ore/packages/README.md=.
+
+The intraday builds, 1.8.17.0-intraday and 1.8.18.0-intraday, are
+published under their own app, =ORE-intraday=, because a report needs
+one build or the other and never chooses between them by version. The
+name holds a hyphen, not a space, because it is a segment of the
+package's storage key.
 
 =--file= is =build/output/${ORES_PRESET}/publish/vendor-packages/...=,
 not a bare =publish/vendor-packages/...=, even though the running
@@ -85,6 +119,13 @@ bootstrap setup super_admin Secure-Password-123 super_admin@localhost.com --tena
 compute publish-package ORE 1.8.16.0-4-g3b62ba248 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.16.0-4-g3b62ba248-x64-linux.tar.gz
 compute publish-package ORE 1.8.17.0 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-x64-linux.tar.gz
 compute publish-package ORE 1.8.17.0 x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-x64-windows.tar.gz
+compute publish-package ORE-intraday 1.8.17.0-intraday x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.17.0-intraday-x64-linux.tar.gz
+compute publish-package ORE 1.8.18.0 x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE 1.8.18.0 x64-osx --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-osx.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE 1.8.18.0 x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-x64-windows.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-linux --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-osx --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-osx.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
+compute publish-package ORE-intraday 1.8.18.0-intraday x64-windows --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-x64-windows.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday.release-note.txt
 logout
 
 exit

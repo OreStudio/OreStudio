@@ -80,6 +80,7 @@ struct reader_fixture {
         // The generated row carries a subclass of its own, but this fixture writes a
         // fixing and a fixing is an index series, so the row has to say so.
         row.series_subclass = "index_fixing";
+        row.probability_measure = "physical";
         row.provider_code = provider;
         ores::marketdata::repository::market_series_repository{}.write(db.context(), row);
         return row.id;

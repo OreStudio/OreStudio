@@ -78,6 +78,8 @@ struct ir_curve_generation_config_entity {
     std::string rate_source = "process";
     double derived_spread_basis_points = 0.0;
     std::optional<std::string> derived_spread_source;
+    double xccy_basis_basis_points = 0.0;
+    std::optional<std::string> xccy_basis_source;
     std::optional<std::string> description;
     std::string fixed_leg_payment_frequency_code = "Annual";
     std::string source_name;
@@ -116,6 +118,8 @@ struct ir_curve_generation_config_entity {
                query_builder::bind("rate_source", &e::rate_source) |
                query_builder::bind("derived_spread_basis_points", &e::derived_spread_basis_points) |
                query_builder::bind("derived_spread_source", &e::derived_spread_source) |
+               query_builder::bind("xccy_basis_basis_points", &e::xccy_basis_basis_points) |
+               query_builder::bind("xccy_basis_source", &e::xccy_basis_source) |
                query_builder::bind("description", &e::description) |
                query_builder::bind("fixed_leg_payment_frequency_code",
                                    &e::fixed_leg_payment_frequency_code) |

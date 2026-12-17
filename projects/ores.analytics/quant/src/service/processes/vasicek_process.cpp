@@ -41,12 +41,20 @@ double vasicek_process::current() const {
     return inner_.current();
 }
 
+std::optional<domain::volatility_state> vasicek_process::physical_volatility() const {
+    return inner_.physical_volatility();
+}
+
 double vasicek_process::discount_factor(std::size_t ticks_ahead) const {
     return inner_.discount_factor(ticks_ahead);
 }
 
 double vasicek_process::next_with_normal(double standard_normal) {
     return inner_.next_with_normal(standard_normal);
+}
+
+std::optional<double> vasicek_process::last_shock() const {
+    return inner_.last_shock();
 }
 
 bool vasicek_process::supports_external_normal() const {

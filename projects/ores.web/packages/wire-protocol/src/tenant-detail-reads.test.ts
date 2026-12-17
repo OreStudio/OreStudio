@@ -95,7 +95,7 @@ const acmeRow = {
     performed_by: 'ores.iam.service',
     change_reason_code: 'system.initial_load',
     change_commentary: '',
-    recorded_at: '2026-10-02 21:39:00Z',
+    recorded_at: '2026-10-02T21:39:00Z',
 };
 
 describe('the tenant read', () => {

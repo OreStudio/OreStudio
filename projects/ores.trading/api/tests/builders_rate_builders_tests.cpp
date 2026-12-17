@@ -17,7 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "convention_members.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -31,6 +34,7 @@ using ores::utility::decimal::decimal;
 
 namespace {
 
+
 const auto rate_tags("[builders][rates]");
 constexpr auto rate_euribor_6m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
 constexpr auto rate_euribor = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR";
@@ -41,19 +45,16 @@ constexpr auto rate_ukrpi = "oresmd://inflation/UKRPI?type=fixing&index=inflatio
 conv::convention_set rate_conventions() {
     ores::refdata::domain::ibor_index_convention euribor;
     euribor.id = "EUR-EURIBOR";
-    euribor.fixing_calendar = "TARGET";
     euribor.settlement_days = 2;
     euribor.day_count_fraction = "A360";
     euribor.business_day_convention = "MF";
     euribor.oresmd_uri = rate_euribor;
     auto libor = euribor;
     libor.id = "USD-LIBOR";
-    libor.fixing_calendar = "US";
     libor.oresmd_uri = rate_libor;
 
     ores::refdata::domain::swap_convention eur_swap;
     eur_swap.id = "EUR-6M-SWAP";
-    eur_swap.fixed_calendar = "TARGET";
     eur_swap.fixed_frequency = "Annual";
     eur_swap.fixed_convention = "MF";
     eur_swap.fixed_day_count_fraction = "30/360";
@@ -61,14 +62,13 @@ conv::convention_set rate_conventions() {
     eur_swap.oresmd_uri = rate_euribor_6m;
     auto usd_swap = eur_swap;
     usd_swap.id = "USD-3M-SWAP";
-    usd_swap.fixed_calendar = "US";
     usd_swap.fixed_frequency = "Semiannual";
     usd_swap.index = "USD-LIBOR-3M";
     usd_swap.oresmd_uri = rate_libor_3m;
 
     ores::refdata::domain::inflation_swap_convention ukrpi;
     ukrpi.id = "UKRPI_INFLATIONSWAP";
-    ukrpi.fix_calendar = "UK";
+    ukrpi.fix_calendar = "UnitedKingdom.Settlement";
     ukrpi.fix_convention = "ModifiedFollowing";
     ukrpi.day_count_fraction = "30/360";
     ukrpi.index = "UKRPI";
@@ -76,7 +76,11 @@ conv::convention_set rate_conventions() {
     ukrpi.oresmd_uri = rate_ukrpi;
     return {.ibor_indices = {euribor, libor},
             .swaps = {eur_swap, usd_swap},
-            .inflation_swaps = {ukrpi}};
+            .inflation_swaps = {ukrpi},
+            .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement"),
+                                      fixing_member(euribor, "TARGET")},
+            .swap_fixed_calendars = {fixed_member(usd_swap, "UnitedStates.Settlement"),
+                                     fixed_member(eur_swap, "TARGET")}};
 }
 
 md::market_reference rate_reference(const char* uri) {
@@ -117,7 +121,7 @@ TEST_CASE("a_cross_currency_swap_takes_each_leg_from_its_own_currency", rate_tag
     REQUIRE(swap->leg_amounts.size() == 2);
     CHECK(swap->leg_amounts[1].amount == *decimal::from_string("11000000"));
     REQUIRE(swap->schedules.size() == 2);
-    CHECK(swap->schedules[1].calendar == "US");
+    CHECK(swap->schedules[1].calendar == "UnitedStates.Settlement");
 }
 
 TEST_CASE("a_cross_currency_swap_in_one_currency_fails_and_names_the_term", rate_tags) {
@@ -252,7 +256,7 @@ TEST_CASE("an_inflation_swap_takes_its_lag_and_calendar_from_the_convention", ra
     REQUIRE(swap->schedule_dates.size() == 1);
     CHECK(swap->schedule_dates[0].schedule_date == 2031y / 1 / 5);
     for (const auto& schedule : swap->schedules)
-        CHECK(schedule.calendar == "UK");
+        CHECK(schedule.calendar == "UnitedKingdom.Settlement");
 }
 
 TEST_CASE("an_inflation_index_with_no_convention_fails_and_names_the_term", rate_tags) {

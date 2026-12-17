@@ -28,6 +28,7 @@ import { subjects as portfolioSubjects } from '@ores/wire-protocol/generated/ref
 import { subjects as bookingSubjects } from '@ores/wire-protocol/generated/trading/protocol/trade_booking_protocol';
 import { invalidRequest, notFound } from './errors.js';
 import { NO_ORDER, readAll, refusal, resultSchema, row, text } from './refdata-calls.js';
+import { compareRuns } from './grid-report-comparison.js';
 import { readRun, readRunStates as readStates } from './grid-report-runs.js';
 import type { LiveSession } from './sessions.js';
 
@@ -855,7 +856,25 @@ async function comparedOfRuns(
     if (current.level === 'trade' || earlier.level === 'trade') {
         throw new Error('a trade level is not compared');
     }
-    const { change, pct } = changeBetween(current.totals, earlier.totals);
+    // The totals are the comparison function's, at the measure level, so this
+    // page and a diff state one figure for the same two runs. Two runs of one
+    // report on two days read two data bodies, so the inputs are not checked.
+    const compared = await compareRuns(session, {
+        baselineId,
+        candidateId: runId,
+        level: 'measure',
+        tolerance: 0,
+        onlyMoved: false,
+        checkInputs: false,
+    });
+    const npv = compared.rows.filter(
+        (one) =>
+            one.section === 'result' &&
+            one.store === 'metric' &&
+            one.family === 'npv_report' &&
+            one.measure === 'NPV',
+    );
+    const twoPlaces = (value: number | null): string => (value === null ? '' : value.toFixed(2));
     return {
         level,
         rows: comparedWith(current.rows, earlier.rows),
@@ -865,9 +884,18 @@ async function comparedOfRuns(
         recordsComplete: current.recordsComplete,
         baseline: {
             id: baselineId,
-            totals: earlier.totals,
-            change,
-            change_pct: pct,
+            totals: npv.map((one) => ({
+                currency: one.currency,
+                total: twoPlaces(one.baseline_value),
+            })),
+            change: npv.map((one) => ({
+                currency: one.currency,
+                total: twoPlaces(one.change ?? 0),
+            })),
+            change_pct: npv.map((one) => ({
+                currency: one.currency,
+                total: twoPlaces(one.change_pct),
+            })),
         },
     };
 }

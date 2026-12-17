@@ -96,6 +96,9 @@ market_series_filter_condition(const std::optional<messaging::market_series_filt
     if (filter->provider_code)
         r.push_back(query_builder::equals("provider_code",
                                           query_builder::filter_value(*filter->provider_code)));
+    if (filter->probability_measure)
+        r.push_back(query_builder::equals(
+            "probability_measure", query_builder::filter_value(*filter->probability_measure)));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -107,6 +110,12 @@ market_series_filter_condition(const std::optional<messaging::market_series_filt
         for (const auto& v : *filter->provider_code_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("provider_code", std::move(values)));
+    }
+    if (filter->probability_measure_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->probability_measure_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("probability_measure", std::move(values)));
     }
     return query_builder::all_of(std::move(r));
 }

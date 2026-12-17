@@ -74,10 +74,10 @@ function list(key: string): NonNullable<ReturnType<typeof classificationList>> {
 }
 
 describe('the classification catalogue', () => {
-    it('names 28 lists, each once', () => {
+    it('names 29 lists, each once', () => {
         const keys = CLASSIFICATION_LISTS.map((entry) => entry.key);
-        expect(keys).toHaveLength(28);
-        expect(new Set(keys).size).toBe(28);
+        expect(keys).toHaveLength(29);
+        expect(new Set(keys).size).toBe(29);
     });
 
     it('marks exactly the ORE spellings read-only', () => {
@@ -120,7 +120,7 @@ describe('listClassificationRows', () => {
                         name: 'Major',
                         description: 'Most traded',
                         display_order: 10,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -134,7 +134,7 @@ describe('listClassificationRows', () => {
                 displayOrder: 10,
                 version: 2,
                 modifiedBy: '',
-                recordedAt: '2026-10-01 10:00:00.000000Z',
+                recordedAt: '2026-10-01T10:00:00.000000Z',
                 reasonCode: '',
                 commentary: '',
                 labelCode: null,
@@ -152,7 +152,7 @@ describe('listClassificationRows', () => {
                         version: 1,
                         code: 'A360',
                         description: 'Actual/360',
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -183,14 +183,14 @@ describe('listClassificationRows', () => {
                         code: 'B',
                         name: 'B',
                         display_order: 20,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                     {
                         version: 1,
                         code: 'A',
                         name: 'A',
                         display_order: 10,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -305,14 +305,14 @@ describe('readEntityHistory', () => {
                     {
                         version: 1,
                         modified_by: 'system',
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                         fields: [],
                         changes: { entries: [] },
                     },
                     {
                         version: 2,
                         modified_by: 'alice',
-                        recorded_at: '2026-10-02 10:00:00.000000Z',
+                        recorded_at: '2026-10-02T10:00:00.000000Z',
                         fields: [{ name: 'Name', value: 'Up' }],
                         changes: {
                             entries: [{ field_name: 'Name', old_value: 'UP', new_value: 'Up' }],

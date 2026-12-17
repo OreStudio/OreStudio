@@ -1,4 +1,5 @@
 :PROPERTIES:
+:ores.cpp.http-route.enabled: true
 :ores.cpp.wire-codec.enabled: true
 :ID: 04919c94-bcca-47a5-914e-73aef24d28c7
 :ores.sql.schema.junction_artefact_create.enabled: true
@@ -6,6 +7,9 @@
 #+title: ores.refdata.book_product_type
 #+description: Codegen junction model for book_product_types: the product types a book allows, when the book states them at all.
 #+type: ores.codegen.junction
+#+http_area: reference-data
+#+web_resource: book-product-types
+#+web_list_by: book_id
 #+component: refdata
 #+filetags: :model:junction:refdata:trading:
 #+name: book_product_types
@@ -16,7 +20,7 @@
 #+product: ores
 #+schema: public
 #+created: 2026-11-03
-#+updated: 2026-11-03
+#+updated: 2026-12-05
 
 The product types a book allows a trade to be booked under.
 

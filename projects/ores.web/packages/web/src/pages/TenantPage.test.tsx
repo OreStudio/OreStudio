@@ -60,7 +60,7 @@ const loaded: TenantDetailResponse = {
         performedBy: 'ores.iam.service',
         changeReasonCode: 'system.initial_load',
         changeCommentary: '',
-        recordedAt: '2026-10-02 21:39:00Z',
+        recordedAt: '2026-10-02T21:39:00Z',
     },
     setupUnavailable: false,
 };

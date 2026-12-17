@@ -52,6 +52,14 @@
  * levels in the derived source's notation (ATM, +1, -2), each separated by commas:
  * the grid is a property of the recipe, read whole by the calibration and never addressed
  * one point at a time, so it has no table of its own.
+ *
+ * A cap and floor surface is the second kind of interest rate surface. Its quotes are one
+ * series for each index, under
+ * =oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M&index_tenor=1M&atm=0&relative=0=,
+ * one point per maturity and absolute strike. Its blueprint publishes the quotes it reads as
+ * they are, under the pass_through smile model, and names its grid in the same three lists:
+ * the cap maturities as the expiries, the index tenor as the single term, and the absolute
+ * strikes as the strike levels.
  */
 
 create table if not exists "ores_refdata_ir_vol_surface_blueprints_tbl" (
@@ -89,7 +97,7 @@ create table if not exists "ores_refdata_ir_vol_surface_blueprints_tbl" (
     check ("currency_code" <> ''),
     check ("volatility_type" in ('nvol', 'lnvol', 'slnvol')),
     check ("shift" >= 0),
-    check ("smile_model" in ('normal_skew')),
+    check ("smile_model" in ('normal_essvi', 'pass_through')),
     check ("expiry_interpolation" in ('linear_total_variance', 'flat_forward_variance')),
     check ("source_series_id" <> ores_utility_nil_uuid_fn()),
     check ("output_expiries" <> ''),

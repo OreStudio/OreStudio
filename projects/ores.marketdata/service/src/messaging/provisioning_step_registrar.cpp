@@ -30,7 +30,8 @@ namespace ores::marketdata::service::messaging {
 std::vector<ores::nats::service::subscription> provisioning_step_registrar::register_handlers(
     ores::nats::service::client& nats,
     const ores::database::context& ctx,
-    ores::nats::service::nats_client::token_provider service_token) {
+    ores::nats::service::nats_client::token_provider service_token,
+    std::function<ores::marketdata::messaging::refused_series()> refused) {
     // The step commands come from the engine, which has proved them, so the
     // handler takes no verifier.
     //
@@ -38,7 +39,8 @@ std::vector<ores::nats::service::subscription> provisioning_step_registrar::regi
     // two families sharing one would replace each other's filter, so the
     // service would serve the second and silently stop serving the first.
     ores::service::messaging::step_routes routes{"provisioning"};
-    auto steps = std::make_shared<provisioning_step_handler>(nats, ctx, std::move(service_token));
+    auto steps = std::make_shared<provisioning_step_handler>(
+        nats, ctx, std::move(service_token), std::move(refused));
     routes.on(ores::iam::workflow::marketdata_provision_tenant_step_subject,
               [steps](ores::nats::delivery delivery) { steps->step(std::move(delivery)); });
 

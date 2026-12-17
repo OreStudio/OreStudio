@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.marketdata.core/classification/series_classifier.hpp"
 #include "ores.marketdata.service/app/feed_ingest_loop.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -51,15 +52,17 @@ TEST_CASE("the ingest creates the series under the provider of the route it stor
     auto owner = make_owner();
     owner.provider_code = "bloomberg";
 
+    const ores::marketdata::core::series_classification classification{{"fx"}, "spot", "physical"};
     const auto series = make_feed_series(owner,
                                          boost::uuids::random_generator{}(),
                                          app_feed_series_eur_usd_spot,
-                                         "spot",
+                                         classification,
                                          service_account);
 
     CHECK(series.provider_code == "bloomberg");
     CHECK(series.oresmd_uri == app_feed_series_eur_usd_spot);
     CHECK(series.series_subclass == "spot");
+    CHECK(series.probability_measure == "physical");
     CHECK(series.tenant_id == owner.tenant_id);
     CHECK(series.party_id == owner.party_id);
 }

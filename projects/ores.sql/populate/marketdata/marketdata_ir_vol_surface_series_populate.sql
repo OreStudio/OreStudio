@@ -28,7 +28,8 @@
  *   The derived source mints this series itself when it first states a quote, by the
  *   same (URI, provider, party) key this row uses, so the seed is a name the source
  *   then writes into and not a second series beside it. It states IR_VOL_DERIVATION
- *   with the engine's method id, which is what the source stamps.
+ *   with the engine's method id, which is what the source stamps, and the physical
+ *   measure, because no step carries a derived volatility to the risk-neutral one.
  * - The surface: the same instrument and quote with the surface's own tag, the series
  *   a calibration writes the fitted grid into. Its kind is the calibration's, its config
  *   is the blueprint that fitted it, and its version is the first version the calibration
@@ -41,7 +42,7 @@
  * This script is idempotent: each row is written only where the store does not already hold it.
  */
 
-\echo '--- The USD Swaption Series ---'
+\echo '--- The Swaption Series ---'
 
 -- A series the derived source wrote before this seed ran is the same series, so a row
 -- that exists under its own id is left alone: the seed's own id is the one the emitter
@@ -49,15 +50,15 @@
 -- failing, so the guard is a select and not an ON CONFLICT clause.
 -- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select '6862f2bb-fa64-473a-a895-cb17b4104c86'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
-       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 2,
+       'volatility', 'risk_neutral', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
+       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 5,
        current_user, current_user, 'system.initial_load',
        'The USD swaption quotes the derived source states'
 where not exists (
@@ -70,14 +71,14 @@ where not exists (
       and s.provider_code = 'orestudio');
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select 'b0c42819-d8da-4486-be9a-6051771394ce'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility',
+       'volatility', 'risk_neutral',
        'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD',
        'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
        'b2540879-be66-4c54-abb4-431132ced848'::uuid, 1,
@@ -118,9 +119,75 @@ where s.tenant_id = ores_utility_system_tenant_id_fn()
         and j.asset_class_code = 'interest_rates'
         and j.valid_to = ores_utility_infinity_timestamp_fn());
 
+-- The GBP and HKD swaption series. No history derives either currency, so the quotes
+-- series names Bloomberg, the first vendor of the house's order, as a cap blueprint's
+-- does: a party reads its own vendor's quotes of the same URI, and a party with no
+-- swaption vendor has a provider to wait on. The surface series is the platform's own,
+-- under the surface's tag, and its config is the blueprint that fits it
+-- (refdata_ir_vol_surface_blueprints_populate.sql).
+insert into ores_marketdata_market_series_tbl (
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
+    provider_code, derivation_kind, derivation_config_id, derivation_config_version,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select x.id, ores_utility_system_tenant_id_fn(), 0,
+       ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
+       'volatility', 'risk_neutral', x.uri, x.provider, x.kind, x.blueprint, x.blueprint_version,
+       current_user, current_user, 'system.initial_load', x.commentary
+from (values
+    ('821c7022-5e7b-4528-9227-7edc9adae968'::uuid, 'bloomberg', 'OBSERVED',
+     ores_utility_nil_uuid_fn(), 0,
+     'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol',
+     'The GBP swaption quotes'),
+    ('a42a0e19-cfe2-43b6-970e-014f1c7318f1'::uuid, 'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
+     'aaf75d92-a349-4a52-825a-9b091194bdd3'::uuid, 1,
+     'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-GBP',
+     'The GBP swaption surface the calibration fits, on the grid its blueprint states'),
+    ('2a9b987d-f651-48dc-92d2-bfecfe4fb181'::uuid, 'bloomberg', 'OBSERVED',
+     ores_utility_nil_uuid_fn(), 0,
+     'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol',
+     'The HKD swaption quotes'),
+    ('f7364f58-23d6-410c-8b2f-f6e0798943dd'::uuid, 'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
+     'ba8edec6-4af5-4b23-8d73-38f4cf20abab'::uuid, 1,
+     'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-HKD',
+     'The HKD swaption surface the calibration fits, on the grid its blueprint states')
+) as x(id, provider, kind, blueprint, blueprint_version, uri, commentary)
+where not exists (
+    select 1 from ores_marketdata_market_series_tbl s
+    where s.tenant_id = ores_utility_system_tenant_id_fn()
+      and s.valid_to = ores_utility_infinity_timestamp_fn()
+      and s.party_id = ores_iam_account_parties_system_party_id_fn(
+              ores_utility_system_tenant_id_fn())
+      and s.oresmd_uri = x.uri
+      and s.provider_code = x.provider);
+
+insert into ores_marketdata_market_series_asset_classes_tbl (
+    market_series_id, tenant_id, asset_class_code, version,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select s.id, s.tenant_id, 'interest_rates', 0,
+       current_user, current_user, 'system.initial_load',
+       'A GBP or HKD swaption series is an interest rates series'
+from ores_marketdata_market_series_tbl s
+where s.tenant_id = ores_utility_system_tenant_id_fn()
+  and s.valid_to = ores_utility_infinity_timestamp_fn()
+  and s.party_id = ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn())
+  and s.provider_code in ('bloomberg', 'orestudio')
+  and s.oresmd_uri in (
+      'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol',
+      'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-GBP',
+      'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol',
+      'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-HKD')
+  and not exists (
+      select 1 from ores_marketdata_market_series_asset_classes_tbl j
+      where j.tenant_id = s.tenant_id
+        and j.market_series_id = s.id
+        and j.asset_class_code = 'interest_rates'
+        and j.valid_to = ores_utility_infinity_timestamp_fn());
+
 -- Summary.
-select 'marketdata_market_series (USD swaption)' as entity, count(*) as count
+select 'marketdata_market_series (swaption)' as entity, count(*) as count
 from ores_marketdata_market_series_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
-  and oresmd_uri like 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol%'
+  and oresmd_uri like 'oresmd://ir/%?type=series&instrument=swaption&quote=rate_nvol%'
   and valid_to = ores_utility_infinity_timestamp_fn();

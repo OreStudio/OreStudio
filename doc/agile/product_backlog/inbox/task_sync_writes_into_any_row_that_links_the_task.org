@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: B6C7A49D-1F06-4391-B888-A64CA3D96EAC
+:END:
+#+title: compass task start and task done write the state and dates i…
+#+description: compass task start and task done write the state and dates into the first table row of the story that links the task, not into the Tasks table row. In story B1234477 the Notes table links each failure class to its task, so task start wrote STARTED into the Swap row, and task done wrote DONE and a date into the FxAverageForward and CrossCurrencySwap rows. The Tasks table rows stayed BACKLOG. The fix: write only into the row of the table under the Tasks heading.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

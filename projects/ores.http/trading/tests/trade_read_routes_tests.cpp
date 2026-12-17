@@ -21,12 +21,15 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http/routes/trading/trade_read_routes.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
+#include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "route_answer.hpp"
 #include "test_suite.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using ores::http::domain::http_method;
@@ -67,6 +70,42 @@ http_status trades_status(const std::map<std::string, std::string>& query) {
 
 bool holds(const std::string& text, const std::string& part) {
     return text.find(part) != std::string::npos;
+}
+
+template <typename T>
+void stamp_trade(T& row, const boost::uuids::uuid& trade) {
+    if constexpr (!trading_domain::keyed_by_trade<T>)
+        return;
+    else if constexpr (requires { row.identity.trade_id; })
+        row.identity.trade_id = trade;
+    else if constexpr (requires { row.instrument.identity.trade_id; })
+        row.instrument.identity.trade_id = trade;
+    else
+        row.trade_id = trade;
+}
+
+/**
+ * A batch with one row of the trade in every array, as though the trade held
+ * a row in every instrument table and every child table.
+ */
+trading_domain::instrument_batch batch_with_every_row_of(const boost::uuids::uuid& trade) {
+    trading_domain::instrument_batch batch;
+    ores::utility::codec::for_each_field(batch, [&](std::string_view, auto& rows) {
+        rows.emplace_back();
+        stamp_trade(rows.back(), trade);
+    });
+    return batch;
+}
+
+std::vector<trading_domain::instrument_table> every_instrument_table() {
+    std::vector<trading_domain::instrument_table> tables;
+    for (int i = 0;; ++i) {
+        const auto table = static_cast<trading_domain::instrument_table>(i);
+        if (trading_domain::batch_member_of(table).empty())
+            break;
+        tables.push_back(table);
+    }
+    return tables;
 }
 
 }
@@ -205,4 +244,42 @@ TEST_CASE("trade_reads_refuse_a_malformed_request", "[trade_read]") {
                                      http_request{},
                                      version)
             .status == http_status::bad_gateway);
+}
+
+TEST_CASE("trade_reads_state_the_terms_of_every_routed_table", "[trade_read]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the terms of every routed instrument table";
+
+    const auto tables = every_instrument_table();
+    REQUIRE(tables.size() == 44);
+    const auto batch = batch_with_every_row_of(trade_one);
+    for (const auto table : tables) {
+        const auto member = std::string(trading_domain::batch_member_of(table));
+        INFO(member);
+        const auto answer = trading_domain::instrument_terms_json(batch, table, trade_one);
+        CHECK(answer.starts_with(R"("terms":{)"));
+        CHECK_FALSE(holds(answer, "\"" + member + "\":"));
+        CHECK(holds(answer, R"("parts":{")"));
+    }
+}
+
+TEST_CASE("trade_reads_keep_another_trades_row_out_of_the_terms", "[trade_read]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a component's row stays among the parts";
+
+    trading_domain::instrument_batch batch;
+    batch.fx_forward_instruments.emplace_back();
+    stamp_trade(batch.fx_forward_instruments.back(), trade_two);
+    const auto answer = trading_domain::instrument_terms_json(
+        batch, trading_domain::instrument_table::fx_forward_instrument, trade_one);
+    CHECK(answer.starts_with(R"("terms":null,"parts":{"fx_forward_instruments":[)"));
+}
+
+TEST_CASE("trade_reads_state_no_parts_for_an_empty_batch", "[trade_read]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing an instrument with no rows";
+
+    const auto answer = trading_domain::instrument_terms_json(
+        {}, trading_domain::instrument_table::bond_instrument, trade_one);
+    CHECK(answer == R"("terms":null,"parts":{})");
 }

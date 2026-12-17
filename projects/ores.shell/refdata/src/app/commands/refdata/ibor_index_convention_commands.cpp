@@ -139,24 +139,23 @@ void ibor_index_convention_commands::register_commands(cli::Menu& root_menu, nat
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <id> <fixing_calendar> <day_count_fraction> <settlement_days> "
-        "<business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary>");
+        "add <id> <day_count_fraction> <settlement_days> <business_day_convention> <end_of_month> "
+        "<oresmd_uri> <reason> <commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <fixing_calendar> <day_count_fraction> <settlement_days> "
-        "<business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary> [--version "
-        "<n>]");
+        "set <id> <day_count_fraction> <settlement_days> <business_day_convention> <end_of_month> "
+        "<oresmd_uri> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
-        "put-many --count <n> <id> <fixing_calendar> <day_count_fraction> <settlement_days> "
+        "put-many --count <n> <id> <day_count_fraction> <settlement_days> "
         "<business_day_convention> <end_of_month> <oresmd_uri> <reason> <commentary>");
 
     menu->Insert(
@@ -358,14 +357,12 @@ void ibor_index_convention_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 6 + 2) {
+            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
         ibor_index_convention_read_token(req.change.write.id, parsed->positionals[next++], "id");
-        ibor_index_convention_read_token(
-            req.change.write.fixing_calendar, parsed->positionals[next++], "fixing_calendar");
         ibor_index_convention_read_token(
             req.change.write.day_count_fraction, parsed->positionals[next++], "day_count_fraction");
         ibor_index_convention_read_token(
@@ -421,14 +418,12 @@ void ibor_index_convention_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 6 + 2) {
+            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
         ibor_index_convention_read_token(req.change.write.id, parsed->positionals[next++], "id");
-        ibor_index_convention_read_token(
-            req.change.write.fixing_calendar, parsed->positionals[next++], "fixing_calendar");
         ibor_index_convention_read_token(
             req.change.write.day_count_fraction, parsed->positionals[next++], "day_count_fraction");
         ibor_index_convention_read_token(
@@ -496,16 +491,14 @@ void ibor_index_convention_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 7 + 2) {
-            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 6 + 2) {
+            fail(out) << "Expected " << (change_count * 6 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
         for (std::uint32_t i = 0; i < change_count; ++i) {
             messaging::ibor_index_convention_change change;
             ibor_index_convention_read_token(change.write.id, parsed->positionals[next++], "id");
-            ibor_index_convention_read_token(
-                change.write.fixing_calendar, parsed->positionals[next++], "fixing_calendar");
             ibor_index_convention_read_token(
                 change.write.day_count_fraction, parsed->positionals[next++], "day_count_fraction");
             ibor_index_convention_read_token(

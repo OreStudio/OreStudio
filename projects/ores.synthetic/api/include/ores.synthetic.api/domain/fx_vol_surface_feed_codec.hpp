@@ -68,8 +68,6 @@ namespace ores::synthetic::domain {
         utility::codec::field{"skew_volatility", &fx_vol_surface_feed::skew_volatility},
         utility::codec::field{"curvature_reversion", &fx_vol_surface_feed::curvature_reversion},
         utility::codec::field{"curvature_volatility", &fx_vol_surface_feed::curvature_volatility},
-        utility::codec::field{"spot_variance_correlation",
-                              &fx_vol_surface_feed::spot_variance_correlation},
         utility::codec::field{"spot_skew_correlation", &fx_vol_surface_feed::spot_skew_correlation},
         utility::codec::field{"segment_correlation", &fx_vol_surface_feed::segment_correlation},
         utility::codec::field{"start_skew", &fx_vol_surface_feed::start_skew},

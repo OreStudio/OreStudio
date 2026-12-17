@@ -27,7 +27,9 @@
 #include "ores.refdata.api/domain/calendar_rule.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/calendar_date_repository.hpp"
+#include "ores.refdata.core/repository/calendar_date_span_repository.hpp"
 #include "ores.refdata.core/repository/calendar_exception_repository.hpp"
+#include "ores.refdata.core/repository/calendar_name_repository.hpp"
 #include "ores.refdata.core/repository/calendar_repository.hpp"
 #include "ores.refdata.core/repository/calendar_rule_repository.hpp"
 #include "ores.refdata.core/repository/currency_calendar_repository.hpp"
@@ -35,17 +37,16 @@
 #include "ores.utility/domain/protocol.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
 #include <algorithm>
-#include <array>
 #include <bitset>
 #include <chrono>
 #include <cstddef>
 #include <exception>
-#include <functional>
 #include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -161,24 +162,30 @@ bool is_weekend(std::chrono::weekday wd, const std::bitset<7>& weekend_mask) {
 calendar_materialisation_service::calendar_materialisation_service(const context& ctx)
     : ctx_(ctx) {}
 
-std::size_t
-calendar_materialisation_service::regenerate(const std::string& calendar_code,
-                                             std::optional<std::chrono::year> end_year) {
-    repository::calendar_repository calendar_repo;
-    auto calendars = calendar_repo.read_latest(ctx_, calendar_code);
-    if (calendars.empty())
-        throw std::runtime_error("No such calendar: " + calendar_code);
-    const auto& cal = calendars.front();
+namespace {
 
-    // The days are held at the level that owns the calendar: a calendar of the
-    // installation's in the system tenant, and a tenant's own calendar in its
-    // tenant. Only the owning session builds them. A tenant that reads a shared
-    // calendar reads the installation's copy, which the installation builds.
-    if (cal.tenant_id != ctx_.tenant_id()) {
-        ORES_LOG_SEV(lg(), debug)
-            << "Calendar " << calendar_code
-            << " belongs to the installation, so its days are read and not built here.";
-        return 0;
+/// One calendar's days over the build's range, as a flag for each day.
+struct calendar_days final {
+    std::vector<bool> business;
+    std::string source;
+    std::string commentary;
+};
+
+}
+
+std::size_t calendar_materialisation_service::build(const std::vector<std::string>& codes,
+                                                    std::optional<std::chrono::year> end_year,
+                                                    const progress_callback& progress,
+                                                    bool stop_on_error) {
+    // Everything the build reads, it reads once: the calendars, the settings,
+    // the rules, the exceptions and the span of days already held.
+    repository::calendar_repository calendar_repo;
+    std::map<std::string, domain::calendar> calendars;
+    for (auto& c : calendar_repo.read_latest(ctx_)) {
+        const auto own = c.tenant_id == ctx_.tenant_id();
+        const auto [it, added] = calendars.try_emplace(c.code, c);
+        if (!added && own)
+            it->second = std::move(c);
     }
 
     ores::variability::service::system_settings_service settings(ctx_);
@@ -190,146 +197,309 @@ calendar_materialisation_service::regenerate(const std::string& calendar_code,
                                       read_int_setting(settings,
                                                        "calendar.materialisation.end_horizon",
                                                        k_default_end_horizon_year));
+    const auto today_y = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
+                                                         std::chrono::system_clock::now())}
+                             .year();
+    const auto range_start = year_start(today_y + std::chrono::years{start_offset});
+    const auto range_end = year_end(std::chrono::year{horizon_year});
+    const auto first_day = std::chrono::sys_days{range_start};
+    const auto day_count =
+        range_end < range_start ?
+            std::size_t{0} :
+            static_cast<std::size_t>((std::chrono::sys_days{range_end} - first_day).count() + 1);
 
-    // Cycle guard: a chain of base_calendar_code references must terminate
-    // in a base-less calendar. Each recursive call below visits one more
-    // link; this set catches a cycle before it recurses forever.
-    std::unordered_set<std::string> visited;
+    std::map<std::string, std::vector<domain::calendar_rule>> rules_of;
+    for (auto& r : repository::calendar_rule_repository().read_latest(ctx_))
+        rules_of[r.calendar_code].push_back(std::move(r));
+    // The stored days are the installation's answer to the calendar, so only
+    // the installation's exceptions shape them. A party's own exceptions are
+    // applied over the stored days when the party reads them, and they are
+    // never written into the one copy.
+    std::map<std::string, std::vector<domain::calendar_exception>> exceptions_of;
+    for (auto& e : repository::calendar_exception_repository().read_latest(ctx_))
+        if (!e.party_id)
+            exceptions_of[e.calendar_code].push_back(std::move(e));
 
-    // Local because it recurses via base_calendar_code -- a based
-    // calendar's own regeneration is defined in terms of its base's.
-    std::function<std::vector<domain::calendar_date>(const domain::calendar&)> instantiate =
-        [&](const domain::calendar& c) -> std::vector<domain::calendar_date> {
-        if (!visited.insert(c.code).second)
-            throw std::runtime_error("base_calendar_code cycle detected at: " + c.code);
+    std::map<std::string, repository::calendar_date_span> span_of;
+    for (auto& s : repository::calendar_date_span_repository().read_own(ctx_))
+        span_of.emplace(s.calendar_code, std::move(s));
 
-        const auto today_y = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
-                                                             std::chrono::system_clock::now())}
-                                 .year();
-        const auto range_start = year_start(today_y + std::chrono::years{start_offset});
-        const auto range_end = year_end(std::chrono::year{horizon_year});
-
-        repository::calendar_exception_repository exc_repo;
-        // The stored days are the installation's answer to the calendar, so only
-        // the installation's exceptions shape them. A party's own exceptions are
-        // applied over the stored days when the party reads them, and they are
-        // never written into the one copy.
-        auto exceptions = exc_repo.read_for_party(ctx_, c.code, std::nullopt);
-
-        std::vector<domain::calendar_date> rows;
-
-        if (!c.base_calendar_code) {
-            repository::calendar_rule_repository rule_repo;
-            auto rules = rule_repo.read_latest_by_calendar_code(ctx_, c.code, 0, 100000);
-
-            quant_domain::calendar_ruleset ruleset;
-            for (const auto& r : rules)
-                ruleset.rules.push_back(to_quant_rule(r));
-            for (const auto& e : exceptions)
-                ruleset.exceptions.push_back(to_quant_exception(e));
-
-            std::array<quant_domain::calendar_ruleset, 1> calendars_span{ruleset};
-            auto holidays = quant_service::calendar_rule_engine::instantiate_holidays_batch(
-                calendars_span, range_start, range_end);
-
-            std::set<std::chrono::year_month_day> holiday_set;
-            for (const auto& h : holidays)
-                holiday_set.insert(h.date);
-
-            const std::string source = c.source == "user" ? "user_defined" : "quantlib_computed";
-
-            for (auto d = range_start; d <= range_end;
-                 d = std::chrono::year_month_day{std::chrono::sys_days{d} + std::chrono::days{1}}) {
-                const auto wd = std::chrono::weekday{std::chrono::sys_days{d}};
-                const bool weekend = is_weekend(wd, ruleset.weekend_mask);
-                const bool holiday = holiday_set.contains(d);
-                domain::calendar_date row;
-                row.tenant_id = ctx_.tenant_id().to_string();
-                row.calendar_code = c.code;
-                row.date = d;
-                row.is_business_day = !weekend && !holiday;
-                row.source = source;
-                row.modified_by = ctx_.actor().empty() ? "system" : ctx_.actor();
-                row.performed_by = "system";
-                row.change_reason_code = "system.calendar_materialisation";
-                row.change_commentary = "Materialised from calendar_rule/calendar_exception";
-                rows.push_back(std::move(row));
-            }
-        } else {
-            repository::calendar_repository base_repo;
-            auto bases = base_repo.read_latest(ctx_, *c.base_calendar_code);
-            if (bases.empty())
-                throw std::runtime_error("Invalid base_calendar_code: " + *c.base_calendar_code);
-            auto base_rows = instantiate(bases.front());
-
-            std::map<std::chrono::year_month_day, bool> overrides;
-            for (const auto& e : exceptions)
-                overrides[e.exception_date] = e.is_business_day;
-
-            for (const auto& base_row : base_rows) {
-                domain::calendar_date row = base_row;
-                row.calendar_code = c.code;
-                row.source = "user_adjustment";
-                if (auto it = overrides.find(row.date); it != overrides.end())
-                    row.is_business_day = it->second;
-                row.modified_by = ctx_.actor().empty() ? "system" : ctx_.actor();
-                row.change_reason_code = "system.calendar_materialisation";
-                row.change_commentary = "Materialised from base " + *c.base_calendar_code +
-                                        " + calendar_exception overlay";
-                rows.push_back(std::move(row));
-            }
+    // The calendars this session builds: each requested one it owns. A tenant
+    // that reads a shared calendar reads the installation's copy, which the
+    // installation builds.
+    std::vector<std::string> owned;
+    for (const auto& code : codes) {
+        const auto found = calendars.find(code);
+        if (found == calendars.end()) {
+            if (stop_on_error)
+                throw std::runtime_error("No such calendar: " + code);
+            ORES_LOG_SEV(lg(), error)
+                << "Failed to materialise calendar " << code << ": no such calendar";
+            continue;
         }
-        return rows;
+        if (found->second.tenant_id != ctx_.tenant_id()) {
+            ORES_LOG_SEV(lg(), debug)
+                << "Calendar " << code
+                << " belongs to the installation, so its days are read and not built here.";
+            continue;
+        }
+        owned.push_back(code);
+    }
+
+    // A based calendar's days are its base's with its own exceptions over them,
+    // so every calendar at the root of a chain is computed, once, in one call
+    // of the rule engine.
+    std::map<std::string, std::string> root_of;
+    std::string chain_error;
+    const auto resolve_root = [&](const std::string& code) -> std::optional<std::string> {
+        std::unordered_set<std::string> visited;
+        auto current = code;
+        while (true) {
+            if (!visited.insert(current).second) {
+                chain_error = "base_calendar_code cycle detected at: " + current;
+                return std::nullopt;
+            }
+            const auto found = calendars.find(current);
+            if (found == calendars.end()) {
+                chain_error = "Invalid base_calendar_code: " + current;
+                return std::nullopt;
+            }
+            if (!found->second.base_calendar_code)
+                return current;
+            current = *found->second.base_calendar_code;
+        }
+    };
+    std::vector<std::string> buildable;
+    for (const auto& code : owned) {
+        const auto root = resolve_root(code);
+        if (!root) {
+            if (stop_on_error)
+                throw std::runtime_error(chain_error);
+            ORES_LOG_SEV(lg(), error)
+                << "Failed to materialise calendar " << code << ": " << chain_error;
+            continue;
+        }
+        root_of.emplace(code, *root);
+        buildable.push_back(code);
+    }
+
+    std::vector<std::string> roots;
+    for (const auto& [code, root] : root_of)
+        if (std::ranges::find(roots, root) == roots.end())
+            roots.push_back(root);
+
+    std::vector<quant_domain::calendar_ruleset> rulesets(roots.size());
+    for (std::size_t i = 0; i < roots.size(); ++i) {
+        for (const auto& r : rules_of[roots[i]])
+            rulesets[i].rules.push_back(to_quant_rule(r));
+        for (const auto& e : exceptions_of[roots[i]])
+            rulesets[i].exceptions.push_back(to_quant_exception(e));
+    }
+    const auto holidays = quant_service::calendar_rule_engine::instantiate_holidays_batch(
+        rulesets, range_start, range_end);
+
+    std::map<std::string, calendar_days> root_days;
+    for (std::size_t i = 0; i < roots.size(); ++i) {
+        calendar_days days;
+        days.business.resize(day_count);
+        for (std::size_t d = 0; d < day_count; ++d) {
+            const auto wd = std::chrono::weekday{first_day + std::chrono::days{d}};
+            days.business[d] = !is_weekend(wd, rulesets[i].weekend_mask);
+        }
+        days.source =
+            calendars.at(roots[i]).source == "user" ? "user_defined" : "quantlib_computed";
+        days.commentary = "Materialised from calendar_rule/calendar_exception";
+        root_days.emplace(roots[i], std::move(days));
+    }
+    for (const auto& h : holidays) {
+        const auto offset = (std::chrono::sys_days{h.date} - first_day).count();
+        if (offset >= 0 && static_cast<std::size_t>(offset) < day_count)
+            root_days.at(roots[h.calendar_index]).business[static_cast<std::size_t>(offset)] =
+                false;
+    }
+
+    // The rows of each calendar are the days it does not hold yet. When the
+    // days it holds fill their span, the span says which they are; otherwise
+    // that calendar's days are read.
+    const auto actor = ctx_.actor().empty() ? std::string{"system"} : ctx_.actor();
+    const auto tenant = ctx_.tenant_id().to_string();
+    repository::calendar_date_repository date_repo(ctx_);
+    const auto held_days = [&](const std::string& code) {
+        std::vector<char> held(day_count, 0);
+        const auto span = span_of.find(code);
+        if (span == span_of.end())
+            return held;
+        const auto mark = [&](std::chrono::year_month_day day) {
+            const auto offset = (std::chrono::sys_days{day} - first_day).count();
+            if (offset >= 0 && static_cast<std::size_t>(offset) < day_count)
+                held[static_cast<std::size_t>(offset)] = 1;
+        };
+        if (span->second.is_whole()) {
+            for (auto d = std::chrono::sys_days{span->second.first};
+                 d <= std::chrono::sys_days{span->second.last};
+                 d += std::chrono::days{1})
+                mark(std::chrono::year_month_day{d});
+        } else {
+            ORES_LOG_SEV(lg(), debug)
+                << "The days held of " << code << " leave gaps in their span, reading them";
+            for (const auto& row : date_repo.read_latest_by_calendar(code))
+                if (row.tenant_id == tenant)
+                    mark(row.date);
+        }
+        return held;
     };
 
-    auto rows = instantiate(cal);
+    struct finished_calendar final {
+        std::string code;
+        std::size_t rows = 0;
+    };
+    std::vector<domain::calendar_date> batch;
+    std::vector<finished_calendar> finished;
+    std::size_t written = 0;
+    std::size_t done = 0;
+    const auto total = buildable.size();
 
-    // Extend-only: never rewrite a date already materialised at or below
-    // the current watermark for this specific calendar.
-    auto existing =
-        repository::calendar_date_repository(ctx_).read_latest_by_calendar(calendar_code);
-    std::set<std::chrono::year_month_day> existing_dates;
-    for (const auto& e : existing)
-        if (e.tenant_id == ctx_.tenant_id().to_string())
-            existing_dates.insert(e.date);
-
-    std::vector<domain::calendar_date> to_write;
-    for (auto& row : rows) {
-        if (row.calendar_code == calendar_code && existing_dates.contains(row.date))
-            continue;
-        to_write.push_back(std::move(row));
-    }
-
-    if (!to_write.empty()) {
-        ORES_LOG_SEV(lg(), info) << "Materialising " << to_write.size()
-                                 << " calendar_date rows for " << calendar_code;
-        // The read above found none of these days, so each is claimed as new without a read of
-        // its own. A materialisation that ran since that read is refused with already_exists,
-        // and none of this batch lands; a run that follows skips the days that exist.
+    // The span read found none of these days, so each is claimed as new
+    // without a read of its own. A materialisation that ran since is refused
+    // with already_exists, and none of the set lands; a run that follows skips
+    // the days that exist.
+    const auto write_rows = [&](std::vector<domain::calendar_date> rows) {
         const std::vector<ores::utility::domain::precondition> claims(
-            to_write.size(),
-            {ores::utility::domain::precondition_kind::must_not_exist, std::nullopt});
-        repository::calendar_date_repository(ctx_).write(to_write, claims);
-    }
+            rows.size(), {ores::utility::domain::precondition_kind::must_not_exist, std::nullopt});
+        date_repo.write(rows, claims);
+        written += rows.size();
+        std::map<std::string, std::pair<std::chrono::year_month_day, std::chrono::year_month_day>>
+            spans;
+        for (const auto& row : rows) {
+            const auto [span, added] = spans.try_emplace(row.calendar_code, row.date, row.date);
+            span->second.first = std::min(span->second.first, row.date);
+            span->second.second = std::max(span->second.second, row.date);
+        }
+        for (const auto& [code, span] : spans)
+            record_change(code, span.first, span.second);
+    };
 
-    return to_write.size();
+    const auto flush = [&] {
+        if (!batch.empty()) {
+            try {
+                write_rows(batch);
+            } catch (const std::exception& e) {
+                if (stop_on_error)
+                    throw;
+                // One calendar's refusal must not cost the others their days,
+                // so the set is written again one calendar at a time. The rows
+                // of a calendar sit together in the set.
+                ORES_LOG_SEV(lg(), warn) << "A set of " << batch.size()
+                                         << " calendar_date rows was refused, writing it one "
+                                            "calendar at a time: "
+                                         << e.what();
+                for (auto first = batch.begin(); first != batch.end();) {
+                    const auto last = std::find_if(first, batch.end(), [&](const auto& row) {
+                        return row.calendar_code != first->calendar_code;
+                    });
+                    try {
+                        write_rows({first, last});
+                    } catch (const std::exception& calendar_error) {
+                        ORES_LOG_SEV(lg(), error)
+                            << "Failed to materialise calendar " << first->calendar_code << ": "
+                            << calendar_error.what();
+                    }
+                    first = last;
+                }
+            }
+        }
+        for (const auto& c : finished) {
+            ++done;
+            if (c.rows > 0)
+                ORES_LOG_SEV(lg(), info)
+                    << "Materialised " << c.rows << " calendar_date rows for " << c.code;
+            if (progress)
+                progress(done, total, c.code);
+        }
+        batch.clear();
+        finished.clear();
+    };
+
+    for (const auto& code : buildable) {
+        const auto& cal = calendars.at(code);
+        const auto& root = root_of.at(code);
+        auto days = root_days.at(root);
+        if (code != root) {
+            // Each calendar on the way from the root lays its own exceptions
+            // over its base's days, in order.
+            std::vector<std::string> chain;
+            for (auto c = code; c != root; c = *calendars.at(c).base_calendar_code)
+                chain.push_back(c);
+            for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+                for (const auto& e : exceptions_of[*it]) {
+                    const auto offset =
+                        (std::chrono::sys_days{e.exception_date} - first_day).count();
+                    if (offset >= 0 && static_cast<std::size_t>(offset) < day_count)
+                        days.business[static_cast<std::size_t>(offset)] = e.is_business_day;
+                }
+            days.source = "user_adjustment";
+            days.commentary = "Materialised from base " + *cal.base_calendar_code +
+                              " + calendar_exception overlay";
+        }
+
+        // A calendar's rows may span sets: each set stays within batch_rows,
+        // and a calendar counts as done once the set that ends it is written.
+        const auto held = held_days(code);
+        std::size_t rows = 0;
+        for (std::size_t d = 0; d < day_count; ++d) {
+            if (held[d])
+                continue;
+            domain::calendar_date row;
+            row.tenant_id = tenant;
+            row.calendar_code = code;
+            row.date = std::chrono::year_month_day{first_day + std::chrono::days{d}};
+            row.is_business_day = days.business[d];
+            row.source = days.source;
+            row.modified_by = actor;
+            row.performed_by = "system";
+            row.change_reason_code = "system.calendar_materialisation";
+            row.change_commentary = days.commentary;
+            batch.push_back(std::move(row));
+            ++rows;
+            if (batch.size() == batch_rows)
+                flush();
+        }
+        finished.push_back({.code = code, .rows = rows});
+        if (rows > 0 && batch.empty())
+            flush();
+    }
+    flush();
+    return written;
 }
 
 std::size_t
-calendar_materialisation_service::regenerate_all(std::optional<std::chrono::year> end_year) {
-    repository::calendar_repository calendar_repo;
-    auto calendars = calendar_repo.read_latest(ctx_);
+calendar_materialisation_service::regenerate(const std::string& calendar_code,
+                                             std::optional<std::chrono::year> end_year) {
+    return build({calendar_code}, end_year, {}, true);
+}
 
-    std::size_t total = 0;
-    for (const auto& c : calendars) {
-        try {
-            total += regenerate(c.code, end_year);
-        } catch (const std::exception& e) {
-            ORES_LOG_SEV(lg(), error)
-                << "Failed to materialise calendar " << c.code << ": " << e.what();
-        }
+void calendar_materialisation_service::record_change(const std::string& calendar_code,
+                                                     std::chrono::year_month_day first,
+                                                     std::chrono::year_month_day last) {
+    const auto found =
+        std::ranges::find(changes_, calendar_code, &messaging::calendar_days_change::calendar_code);
+    if (found == changes_.end()) {
+        changes_.push_back(
+            {.calendar_code = calendar_code, .first_date = first, .last_date = last});
+        return;
     }
-    return total;
+    found->first_date = std::min(found->first_date, first);
+    found->last_date = std::max(found->last_date, last);
+}
+
+std::size_t
+calendar_materialisation_service::regenerate_all(std::optional<std::chrono::year> end_year,
+                                                 const progress_callback& progress) {
+    std::vector<std::string> codes;
+    for (const auto& c : repository::calendar_repository().read_latest(ctx_))
+        if (std::ranges::find(codes, c.code) == codes.end())
+            codes.push_back(c.code);
+    return build(codes, end_year, progress, false);
 }
 
 calendar_materialisation_service::purge_result
@@ -363,14 +533,21 @@ calendar_materialisation_service::purge_shared_copies(std::optional<std::string>
     const auto own_id = own.to_string();
     for (const auto& code : shared) {
         std::size_t removed = 0;
-        for (const auto& d : days.read_latest_by_calendar(code))
-            if (d.tenant_id == own_id)
-                ++removed;
+        std::optional<std::chrono::year_month_day> first;
+        std::optional<std::chrono::year_month_day> last;
+        for (const auto& d : days.read_latest_by_calendar(code)) {
+            if (d.tenant_id != own_id)
+                continue;
+            ++removed;
+            first = first ? std::min(*first, d.date) : d.date;
+            last = last ? std::max(*last, d.date) : d.date;
+        }
         if (removed == 0)
             continue;
         ORES_LOG_SEV(lg(), info) << "Purging " << removed << " day(s) of " << code
                                  << " that the installation holds.";
         days.remove_by_calendar(code);
+        record_change(code, *first, *last);
         out.rows_removed += removed;
         ++out.calendars_purged;
     }
@@ -378,7 +555,8 @@ calendar_materialisation_service::purge_shared_copies(std::optional<std::string>
 }
 
 std::size_t
-calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::year> end_year) {
+calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::year> end_year,
+                                                    const progress_callback& progress) {
     std::set<std::string> codes;
     for (const auto& link : repository::currency_calendar_repository(ctx_).read_latest())
         codes.insert(link.calendar_code);
@@ -386,10 +564,29 @@ calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::y
          repository::currency_pair_convention_calendar_repository(ctx_).read_latest())
         codes.insert(link.calendar_code);
 
-    std::size_t total = 0;
-    for (const auto& code : codes)
-        total += regenerate(code, end_year);
-    return total;
+    // A name can stand for a calendar that is not defined, such as the null
+    // calendar of ORE. Such a code has nothing to build and is left out, so
+    // that it does not fail the run.
+    std::set<std::string> defined;
+    for (const auto& calendar : repository::calendar_repository().read_latest(ctx_))
+        defined.insert(calendar.code);
+    for (const auto& name : repository::calendar_name_repository().read_latest(ctx_)) {
+        std::string_view members{name.calendar_expression};
+        while (!members.empty()) {
+            const auto comma = members.find(',');
+            auto member = members.substr(0, comma);
+            members =
+                comma == std::string_view::npos ? std::string_view{} : members.substr(comma + 1);
+            const auto first = member.find_first_not_of(' ');
+            if (first == std::string_view::npos)
+                continue;
+            member = member.substr(first, member.find_last_not_of(' ') - first + 1);
+            if (const auto found = defined.find(std::string{member}); found != defined.end())
+                codes.insert(*found);
+        }
+    }
+
+    return build({codes.begin(), codes.end()}, end_year, progress, true);
 }
 
 }

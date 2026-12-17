@@ -23,6 +23,7 @@
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.api/net/view_answer.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/asset_class_code_protocol.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
@@ -92,11 +93,6 @@ constexpr std::array<std::string_view, 4> identifier_order{"Internal", "UTI", "U
 
 std::string text_or_empty(const std::optional<std::string>& text) {
     return text.value_or(std::string());
-}
-
-/// A date as a person reads it, or the empty text when there is none.
-std::string iso_date(const std::optional<std::chrono::year_month_day>& date) {
-    return date ? std::format("{:%Y-%m-%d}", *date) : std::string();
 }
 
 /// A code made readable: the words the camel case and the underscores hide, with
@@ -644,7 +640,10 @@ void trading_view_routes::register_routes(
                         if (found == holder_of.end())
                             continue;
                         const auto owner = found->second;
-                        const auto date = iso_date(row.trade_date);
+                        const auto date =
+                            (row.trade_date ?
+                                 ores::platform::time::datetime::to_iso8601_date(*row.trade_date) :
+                                 std::string());
                         if (!date.empty()) {
                             const auto held = leg_date_of.find(owner);
                             if (held == leg_date_of.end() || date < held->second)
@@ -941,7 +940,10 @@ void trading_view_routes::register_routes(
                     const auto field_of = [&](const trading_domain::trade_summary& row) {
                         if (asked.sort == "trade_date") {
                             if (row.row_kind != "structure")
-                                return iso_date(row.trade_date);
+                                return (row.trade_date ?
+                                            ores::platform::time::datetime::to_iso8601_date(
+                                                *row.trade_date) :
+                                            std::string());
                             const auto found = leg_date_of.find(rr::as_text(row.id));
                             return found == leg_date_of.end() ? std::string() : found->second;
                         }
@@ -1039,7 +1041,10 @@ void trading_view_routes::register_routes(
                             const auto held = leg_date_of.find(id);
                             trade_date = held == leg_date_of.end() ? std::string() : held->second;
                         } else {
-                            trade_date = iso_date(row.trade_date);
+                            trade_date =
+                                (row.trade_date ? ores::platform::time::datetime::to_iso8601_date(
+                                                      *row.trade_date) :
+                                                  std::string());
                         }
                         const auto counterparty_id = rr::as_text(row.counterparty_id);
                         const auto counterparty = label_of_counterparty.find(counterparty_id);

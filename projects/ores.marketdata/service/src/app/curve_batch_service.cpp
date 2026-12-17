@@ -19,10 +19,14 @@
  */
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "../curve_pillar_reader.hpp"
+#include "../fx_spot_reader.hpp"
 #include "../published_curve.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.core/messaging/party_curve_blueprints.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
+#include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_pillar_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -31,6 +35,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 namespace ores::marketdata::service::app {
 
@@ -53,6 +58,8 @@ struct batch_state final {
     const curve_refdata_snapshot& refdata;
     const curve_market_snapshot& market;
     std::chrono::year_month_day horizon;
+    /// The instant the batch reads its market at.
+    std::chrono::system_clock::time_point as_of;
     const std::map<boost::uuids::uuid, const ir_curve_bootstrap_config*>& catalogue;
     /// The points of each curve solved before this one, by the config that solved them.
     const std::map<boost::uuids::uuid, std::vector<bootstrapped_point>>& solved;
@@ -70,18 +77,126 @@ ir_curve_bootstrap_config read_one_config(const ores::database::context& ctx,
     return configs.front();
 }
 
+/// A curve another curve of the batch reads, and the config that builds it.
+struct input_curve final {
+    ir_curve_bootstrap_config config;
+    std::vector<bootstrapped_point> points;
+};
+
+/// The curve a config names as an input, built earlier in this batch or read as it was
+/// published; or why it cannot be read at the instant the batch states.
+std::variant<input_curve, std::string>
+read_input_curve(const boost::uuids::uuid& id,
+                 const std::string& reader,
+                 const std::string& relation,
+                 const batch_state& batch,
+                 const curve_republish_refdata_context& refctx) {
+    input_curve out;
+    if (const auto it = batch.catalogue.find(id); it != batch.catalogue.end())
+        out.config = *it->second;
+    else
+        out.config = read_one_config(batch.ctx, id);
+    const auto said = "curve '" + reader + "' " + relation + " '" + out.config.name + "', ";
+
+    if (const auto solved = batch.solved.find(id); solved != batch.solved.end()) {
+        // Built earlier in this batch, so the reader reads the instant the batch
+        // states rather than whatever an earlier firing published.
+        out.points = anchor_curve(solved->second, batch.horizon);
+        return out;
+    }
+    // Part of this firing and not built, so the pair cannot be published: the set
+    // the reader would read is the one in use, which is not what the firing states.
+    if (batch.catalogue.contains(id))
+        return said + "which this firing did not build";
+
+    // Outside the firing, the curve is read as it was published. A stored set leaves
+    // out its own reference date, where the discount factor is one by definition, so
+    // the curve is anchored before it is judged: the reader may hold a pillar shorter
+    // than the input's first one.
+    if (const auto published = ores::marketdata::service::published_curve_set::read(
+            batch.ctx, out.config.output_series_id, batch.as_of))
+        out.points = discount_curve_of(published->points, refctx);
+    if (out.points.empty())
+        return said + "which has published nothing yet";
+    out.points = anchor_curve(std::move(out.points), batch.horizon);
+    return out;
+}
+
+/// What a curve placed against another currency reads, and the series it read them from. The
+/// engine's input points at the curves held here, so it is filled once this is in place.
+struct cross_currency_inputs final {
+    std::vector<bootstrapped_point> foreign;
+    std::vector<bootstrapped_point> index;
+    ores::analytics::quant::service::cross_currency_curves curves;
+    std::vector<std::string> sources;
+};
+
+std::variant<cross_currency_inputs, std::string>
+read_cross_currency_inputs(const ir_curve_bootstrap_config& config,
+                           const batch_state& batch,
+                           const curve_republish_refdata_context& refctx) {
+    cross_currency_inputs out;
+    auto foreign = read_input_curve(
+        *config.foreign_anchor_config_id, config.name, "is placed against", batch, refctx);
+    if (auto* why = std::get_if<std::string>(&foreign))
+        return *why;
+    auto& foreign_read = std::get<input_curve>(foreign);
+    out.foreign = std::move(foreign_read.points);
+    out.sources.push_back(boost::uuids::to_string(foreign_read.config.output_series_id));
+
+    if (config.index_curve_config_id) {
+        auto index = read_input_curve(*config.index_curve_config_id,
+                                      config.name,
+                                      "projects its basis leg off",
+                                      batch,
+                                      refctx);
+        if (auto* why = std::get_if<std::string>(&index))
+            return *why;
+        auto& index_read = std::get<input_curve>(index);
+        out.index = std::move(index_read.points);
+        out.sources.push_back(boost::uuids::to_string(index_read.config.output_series_id));
+    }
+
+    // The market quotes a pair in one direction only, so the spot is looked up both
+    // ways and the engine is told which currency is the base.
+    const auto& domestic = config.currency_code;
+    const auto& foreign_currency = foreign_read.config.currency_code;
+    fx_pair_codes pair{.base = foreign_currency, .quote = domestic};
+    auto spot = find_spot(batch.ctx, pair, batch.as_of, config.party_id);
+    if (!spot) {
+        pair = {.base = domestic, .quote = foreign_currency};
+        spot = find_spot(batch.ctx, pair, batch.as_of, config.party_id);
+        out.curves.domestic_is_base = true;
+    }
+    if (!spot)
+        return "curve '" + config.name + "' has no spot of " + domestic + " against " +
+               foreign_currency;
+
+    ores::refdata::repository::currency_pair_convention_repository convention_repo;
+    const auto conventions = convention_repo.read_latest(batch.ctx, pair.base + "/" + pair.quote);
+    if (conventions.empty() || conventions.front().pip_factor <= 0.0)
+        return "curve '" + config.name + "' has no pip factor for " + pair.base + "/" + pair.quote;
+
+    out.curves.fx_spot = spot->value;
+    // A pip is the price move one forward point stands for, so a quote of points is
+    // divided by the number of pips in one unit of the price.
+    out.curves.fx_points_scale = 1.0 / conventions.front().pip_factor;
+    out.sources.push_back(spot->series_id);
+    return out;
+}
+
 /// Solves one curve of the batch, out of the inputs the batch already read.
-curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
-                                const std::vector<ir_curve_bootstrap_pillar>& pillars,
-                                const batch_state& batch) {
+prepared_curve solve_curve(const ir_curve_bootstrap_config& config,
+                           const std::vector<ir_curve_bootstrap_pillar>& pillars,
+                           const batch_state& batch) {
     namespace quant = ores::analytics::quant::service;
 
-    curve_batch_outcome out;
-    out.config_id = config.id;
-    out.name = config.name;
+    prepared_curve out;
+    out.config = config;
+    out.as_of = batch.as_of;
 
     if (pillars.empty()) {
-        out.status = curve_batch_status::failed;
+        out.state = prepared_state::failed;
         out.reason = "curve '" + config.name + "' has no pillars, so there is no grid to bootstrap";
         return out;
     }
@@ -98,7 +213,7 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
         // read.
         for (const auto& pillar : pillars) {
             if (!raw.rates_by_point_id.contains(pillar.end_tenor_code)) {
-                out.status = curve_batch_status::deferred;
+                out.state = prepared_state::deferred;
                 out.reason = "curve '" + config.name + "' has no quote for pillar '" +
                              pillar.end_tenor_code + "'";
                 return out;
@@ -125,48 +240,32 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                     "curve: " +
                     boost::uuids::to_string(config.id));
 
-            const auto funding_id = *config.discount_curve_config_id;
-            std::optional<ir_curve_bootstrap_config> unlisted;
-            const ir_curve_bootstrap_config* funding = nullptr;
-            if (const auto it = batch.catalogue.find(funding_id); it != batch.catalogue.end())
-                funding = it->second;
-            else {
-                unlisted = read_one_config(batch.ctx, funding_id);
-                funding = &*unlisted;
-            }
-            funding_name = funding->name;
-            sources.push_back(boost::uuids::to_string(funding->output_series_id));
-
-            if (const auto solved_funding = batch.solved.find(funding_id);
-                solved_funding != batch.solved.end()) {
-                // The funding curve built earlier in this batch, so its grid is in
-                // memory and the projection reads the instant the batch states
-                // rather than whatever an earlier firing published.
-                discount_curve = anchor_curve(solved_funding->second, batch.horizon);
-            } else if (batch.catalogue.contains(funding_id)) {
-                // The funding curve is part of this firing and did not build, so the
-                // pair cannot be published: the set this projection would read is the
-                // one in use, which is not what the firing states.
-                out.status = curve_batch_status::deferred;
-                out.reason = "curve '" + config.name + "' discounts off '" + funding->name +
-                             "', which this firing did not build";
+            auto funding = read_input_curve(
+                *config.discount_curve_config_id, config.name, "discounts off", batch, refctx);
+            if (auto* why = std::get_if<std::string>(&funding)) {
+                out.state = prepared_state::deferred;
+                out.reason = *why;
                 return out;
-            } else {
-                discount_curve =
-                    read_discount_curve(batch.market, funding->output_series_id, refctx);
-                if (discount_curve.empty()) {
-                    out.status = curve_batch_status::deferred;
-                    out.reason = "curve '" + config.name + "' discounts off '" + funding->name +
-                                 "', which has published nothing yet";
-                    return out;
-                }
-                // A stored set leaves out its own reference date, where the discount
-                // factor is one by definition, so the curve is anchored before it is
-                // judged: a projection may hold a pillar shorter than the funding
-                // curve's first one, and that pillar lies between the reference date
-                // and the first point.
-                discount_curve = anchor_curve(std::move(discount_curve), batch.horizon);
             }
+            auto& read = std::get<input_curve>(funding);
+            funding_name = read.config.name;
+            sources.push_back(boost::uuids::to_string(read.config.output_series_id));
+            discount_curve = std::move(read.points);
+        }
+
+        std::optional<cross_currency_inputs> cross;
+        if (config.foreign_anchor_config_id) {
+            auto inputs = read_cross_currency_inputs(config, batch, refctx);
+            if (auto* why = std::get_if<std::string>(&inputs)) {
+                out.state = prepared_state::deferred;
+                out.reason = *why;
+                return out;
+            }
+            cross = std::move(std::get<cross_currency_inputs>(inputs));
+            sources.insert(sources.end(), cross->sources.begin(), cross->sources.end());
+            cross->curves.foreign_discount = &cross->foreign;
+            if (!cross->index.empty())
+                cross->curves.domestic_projection = &cross->index;
         }
 
         out.points =
@@ -174,8 +273,14 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                                                      bootstrap_pillars,
                                                      day_count_convention,
                                                      interpolation_method,
-                                                     is_projection ? &discount_curve : nullptr);
-        out.status = curve_batch_status::solved;
+                                                     is_projection ? &discount_curve : nullptr,
+                                                     cross ? &cross->curves : nullptr);
+        out.state = prepared_state::solved;
+        out.health_pillars = curve_pillars_of(out.points,
+                                              raw.observed_at_by_point_id,
+                                              day_count_convention,
+                                              batch.horizon,
+                                              batch.as_of);
 
         // A pillar read from the grid names the same series as its neighbours, and a
         // provenance list that repeats one id says less than one that names it once.
@@ -188,12 +293,15 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
         // The next firing reads the same pair and refuses it the same way, so this is
         // a break in the pair, not an input that has not arrived: it is reported as
         // one.
-        out.status = curve_batch_status::failed;
-        out.reason = "curve '" + config.name + "' discounts off '" + funding_name +
-                     "', which does not cover it: " + e.what();
+        out.state = prepared_state::failed;
+        out.reason =
+            funding_name.empty() ?
+                "curve '" + config.name + "' reads a curve that does not cover it: " + e.what() :
+                "curve '" + config.name + "' discounts off '" + funding_name +
+                    "', which does not cover it: " + e.what();
         return out;
     } catch (const std::exception& e) {
-        out.status = curve_batch_status::failed;
+        out.state = prepared_state::failed;
         out.reason = e.what();
         return out;
     }
@@ -221,8 +329,9 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
     for (const auto& config : configs) {
         curve_build_node node;
         node.id = boost::uuids::to_string(config.id);
-        if (config.discount_curve_config_id && catalogue.contains(*config.discount_curve_config_id))
-            node.inputs.push_back(boost::uuids::to_string(*config.discount_curve_config_id));
+        for (const auto& input : ores::marketdata::messaging::curve_inputs_of(config))
+            if (catalogue.contains(input))
+                node.inputs.push_back(boost::uuids::to_string(input));
         nodes.push_back(std::move(node));
     }
 
@@ -249,6 +358,7 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
                       .refdata = refdata,
                       .market = market,
                       .horizon = horizon,
+                      .as_of = as_of,
                       .catalogue = catalogue,
                       .solved = solved};
 
@@ -268,12 +378,12 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
             const auto found = pillars.find(config.id);
             auto outcome =
                 solve_curve(config, found == pillars.end() ? no_pillars : found->second, state);
-            if (outcome.status == curve_batch_status::solved)
+            if (outcome.state == prepared_state::solved)
                 solved.emplace(config.id, outcome.points);
             else
                 ORES_LOG_SEV(curve_batch_lg(), info)
-                    << "Curve '" << outcome.name << "' as of " << as_of << " did not build: '"
-                    << outcome.reason << "'";
+                    << "Curve '" << outcome.config.name << "' as of " << as_of
+                    << " did not build: '" << outcome.reason << "'";
             out.outcomes.push_back(std::move(outcome));
         }
     }

@@ -64,7 +64,7 @@ cut_body_facts a_full_store() {
     cut_body_facts facts;
     facts.deal_count = 1284;
     facts.market_data_set_count = 7;
-    facts.market_data_as_of = "2026-10-06 16:00:00.000000Z";
+    facts.market_data_as_of = "2026-10-06T16:00:00.000000Z";
     facts.reference_data_version = "4 report configuration(s) in force, newest version 7";
     facts.engine_version = "1.8.17.0";
     facts.wrapper_version = "1.0.0";

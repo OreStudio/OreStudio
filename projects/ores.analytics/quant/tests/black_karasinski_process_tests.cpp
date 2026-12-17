@@ -483,3 +483,21 @@ TEST_CASE("black_karasinski states the largest step its scheme can carry", "[bla
     CHECK(process.max_step() == Catch::Approx(1.0 / 52.0));
     CHECK(process.max_step() < 1.0);
 }
+
+TEST_CASE("the volatility state of a Black-Karasinski rate scales with the rate squared",
+          "[black_karasinski_process]") {
+    black_karasinski_process p(0.2, std::log(0.03), 0.25, 0.02, price_stream(42));
+
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(0.25 * 0.25 * 0.02 * 0.02));
+    CHECK(state->long_run_variance() == Catch::Approx(0.25 * 0.25 * 0.03 * 0.03));
+    CHECK(state->factors[0].reversion == Catch::Approx(0.2));
+    // The variance moves only as the rate does, which the backbone states: the factor's own
+    // motion would count the lognormal skew a second time.
+    CHECK(state->factors[0].volatility_of_variance == 0.0);
+    CHECK(state->factors[0].correlation == 0.0);
+    CHECK(state->backbone == 1.0);
+    CHECK(state->level_reversion == Catch::Approx(0.2));
+}

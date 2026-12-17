@@ -156,6 +156,13 @@ begin
 end;
 $$ language plpgsql stable security definer set search_path = public, pg_temp;
 
+-- A sign-up leaves an account that holds no party, because the decision that
+-- admits the person is the act that gives them their parties. For as long as it
+-- waits, the party rule hides it from every person of the tenant, and the screen
+-- that takes the decision has nothing to show. So the person who may decide
+-- accounts sees such an account, and nobody else does: it holds no party to
+-- share and it names no colleague, so it tells a decider about a request and
+-- tells anyone else nothing.
 drop policy if exists accounts_party_visibility_policy
     on ores_iam_accounts_tbl;
 
@@ -181,6 +188,17 @@ for select using (
           and ap.account_id = ores_iam_accounts_tbl.id
           and ap.valid_to = ores_utility_infinity_timestamp_fn()
           and ap.party_id = any((select ores_iam_actor_party_ids_fn())::uuid[])
+    )
+    or (
+        account_status = 'pending'
+        and not exists (
+            select 1
+            from ores_iam_account_parties_tbl np
+            where np.tenant_id = ores_iam_accounts_tbl.tenant_id
+              and np.account_id = ores_iam_accounts_tbl.id
+              and np.valid_to = ores_utility_infinity_timestamp_fn()
+        )
+        and ores_iam_actor_covers_fn('iam::accounts:update')
     )
 );
 
@@ -477,6 +495,34 @@ drop policy if exists agent_held_writes_tenant_isolation_policy
     on ores_iam_agent_held_writes_tbl;
 
 create policy agent_held_writes_tenant_isolation_policy on ores_iam_agent_held_writes_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+);
+
+-- The conversations people hold with the assistant, written by ores.http in the conversation's tenant.
+alter table ores_iam_assistant_conversations_tbl enable row level security;
+
+drop policy if exists assistant_conversations_tenant_isolation_policy
+    on ores_iam_assistant_conversations_tbl;
+
+create policy assistant_conversations_tenant_isolation_policy on ores_iam_assistant_conversations_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+);
+
+-- The exchanges of those conversations, written by ores.http in the conversation's tenant.
+alter table ores_iam_assistant_turns_tbl enable row level security;
+
+drop policy if exists assistant_turns_tenant_isolation_policy
+    on ores_iam_assistant_turns_tbl;
+
+create policy assistant_turns_tenant_isolation_policy on ores_iam_assistant_turns_tbl
 for all using (
     tenant_id = ores_iam_current_tenant_id_fn()::text
 )

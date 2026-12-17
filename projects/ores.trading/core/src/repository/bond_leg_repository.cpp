@@ -349,6 +349,7 @@ std::optional<domain::bond_leg> bond_leg_repository::read_at_version(const conte
     return entities.front();
 }
 
+
 std::vector<domain::bond_leg> bond_leg_repository::read_latest_by_trade_id(
     const context& ctx,
     const std::string& trade_id,

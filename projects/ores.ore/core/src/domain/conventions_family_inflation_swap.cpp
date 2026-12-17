@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include <string>
 #include <vector>
@@ -62,21 +63,22 @@ std::string optional_spelling_field(const record_reader& v, std::string_view nam
 }
 
 std::string serialize_schedule_rule(const record_reader& rule) {
-    return join_fields({text_of(rule, "StartDate"),
-                        date_field(rule, "EndDate"),
-                        flag_field(rule, "AdjustEndDateToPreviousMonthEnd"),
-                        text_of(rule, "Tenor"),
-                        optional_text_field(rule, "Calendar"),
-                        optional_spelling_field(rule, "Convention"),
-                        optional_spelling_field(rule, "TermConvention"),
-                        optional_spelling_field(rule, "Rule"),
-                        flag_field(rule, "EndOfMonth"),
-                        optional_spelling_field(rule, "EndOfMonthConvention"),
-                        date_field(rule, "FirstDate"),
-                        date_field(rule, "LastDate"),
-                        text_flag_field(rule, "RemoveFirstDate"),
-                        text_flag_field(rule, "RemoveLastDate")},
-                       '|');
+    return join_fields(
+        {text_of(rule, "StartDate"),
+         date_field(rule, "EndDate"),
+         flag_field(rule, "AdjustEndDateToPreviousMonthEnd"),
+         text_of(rule, "Tenor"),
+         platform_calendar(rule.calendars(), optional_text_field(rule, "Calendar"), "Calendar"),
+         optional_spelling_field(rule, "Convention"),
+         optional_spelling_field(rule, "TermConvention"),
+         optional_spelling_field(rule, "Rule"),
+         flag_field(rule, "EndOfMonth"),
+         optional_spelling_field(rule, "EndOfMonthConvention"),
+         date_field(rule, "FirstDate"),
+         date_field(rule, "LastDate"),
+         text_flag_field(rule, "RemoveFirstDate"),
+         text_flag_field(rule, "RemoveLastDate")},
+        '|');
 }
 
 void set_date_field(record_writer& w, std::string_view name, const std::string& field) {
@@ -114,7 +116,7 @@ void write_schedule_rule(const std::string& s, record_writer rule) {
     set_flag_field(rule, "AdjustEndDateToPreviousMonthEnd", at(2));
     rule.set_text("Tenor", at(3));
     if (!at(4).empty())
-        rule.set_text("Calendar", at(4));
+        rule.set_text("Calendar", ore_calendar(rule.calendars(), at(4), "Calendar"));
     set_spelling_field(rule, "Convention", at(5), "business day convention");
     set_spelling_field(rule, "TermConvention", at(6), "business day convention");
     set_spelling_field(rule, "Rule", at(7), "date rule");
@@ -135,13 +137,14 @@ std::string serialize_schedule_dates(const record_reader& block) {
             dates += d;
         }
     }
-    return join_fields({optional_text_field(block, "Calendar"),
-                        optional_spelling_field(block, "Convention"),
-                        optional_text_field(block, "Tenor"),
-                        flag_field(block, "EndOfMonth"),
-                        flag_field(block, "IncludeDuplicateDates"),
-                        dates},
-                       '|');
+    return join_fields(
+        {platform_calendar(block.calendars(), optional_text_field(block, "Calendar"), "Calendar"),
+         optional_spelling_field(block, "Convention"),
+         optional_text_field(block, "Tenor"),
+         flag_field(block, "EndOfMonth"),
+         flag_field(block, "IncludeDuplicateDates"),
+         dates},
+        '|');
 }
 
 void write_schedule_dates(const std::string& s, record_writer block) {
@@ -150,7 +153,7 @@ void write_schedule_dates(const std::string& s, record_writer block) {
         return i < f.size() ? f[i] : std::string();
     };
     if (!at(0).empty())
-        block.set_text("Calendar", at(0));
+        block.set_text("Calendar", ore_calendar(block.calendars(), at(0), "Calendar"));
     set_spelling_field(block, "Convention", at(1), "business day convention");
     if (!at(2).empty())
         block.set_text("Tenor", at(2));
@@ -164,15 +167,16 @@ void write_schedule_dates(const std::string& s, record_writer block) {
 }
 
 std::string serialize_derived_schedule(const record_reader& d) {
-    return join_fields({text_of(d, "BaseSchedule"),
-                        optional_text_field(d, "Shift"),
-                        optional_text_field(d, "Calendar"),
-                        optional_spelling_field(d, "Convention"),
-                        text_flag_field(d, "RemoveFirstDate"),
-                        text_flag_field(d, "RemoveLastDate"),
-                        optional_spelling_field(d, "ShiftUnit"),
-                        optional_spelling_field(d, "ShiftAnchor")},
-                       '|');
+    return join_fields(
+        {text_of(d, "BaseSchedule"),
+         optional_text_field(d, "Shift"),
+         platform_calendar(d.calendars(), optional_text_field(d, "Calendar"), "Calendar"),
+         optional_spelling_field(d, "Convention"),
+         text_flag_field(d, "RemoveFirstDate"),
+         text_flag_field(d, "RemoveLastDate"),
+         optional_spelling_field(d, "ShiftUnit"),
+         optional_spelling_field(d, "ShiftAnchor")},
+        '|');
 }
 
 void write_derived_schedule(const std::string& s, record_writer d) {
@@ -184,7 +188,7 @@ void write_derived_schedule(const std::string& s, record_writer d) {
     if (!at(1).empty())
         d.set_text("Shift", at(1));
     if (!at(2).empty())
-        d.set_text("Calendar", at(2));
+        d.set_text("Calendar", ore_calendar(d.calendars(), at(2), "Calendar"));
     set_spelling_field(d, "Convention", at(3), "business day convention");
     set_text_flag_field(d, "RemoveFirstDate", at(4));
     set_text_flag_field(d, "RemoveLastDate", at(5));
@@ -200,14 +204,14 @@ conventions_mapper::map_inflation_swap(const record_reader& v) {
 
     refdata::domain::inflation_swap_convention r;
     r.id = text_of(v, "Id");
-    r.fix_calendar = text_of(v, "FixCalendar");
+    r.fix_calendar = calendar_of(v, "FixCalendar");
     r.fix_convention = bdc_of(v, "FixConvention");
     r.day_count_fraction = day_counter_of(v, "DayCounter");
     r.index = text_of(v, "Index");
     r.interpolated = flag_of(v, "Interpolated");
     r.observation_lag = text_of(v, "ObservationLag");
     r.adjust_inflation_observation_dates = flag_of(v, "AdjustInflationObservationDates");
-    r.inflation_calendar = text_of(v, "InflationCalendar");
+    r.inflation_calendar = calendar_of(v, "InflationCalendar");
     r.inflation_convention = bdc_of(v, "InflationConvention");
     assign(r.publication_roll, opt_spelling(v, "PublicationRoll"));
     assign(r.start_delay, opt_text(v, "StartDelay"));
@@ -256,14 +260,15 @@ conventions_mapper::map_inflation_swap(const record_reader& v) {
 void conventions_mapper::reverse_inflation_swap(const refdata::domain::inflation_swap_convention& v,
                                                 record_writer w) {
     w.set_text("Id", v.id);
-    w.set_text("FixCalendar", v.fix_calendar);
+    w.set_text("FixCalendar", ore_calendar(w.calendars(), v.fix_calendar, "FixCalendar"));
     put_bdc(w, "FixConvention", v.fix_convention);
     put_day_counter(w, "DayCounter", v.day_count_fraction);
     w.set_text("Index", v.index);
     w.set_flag("Interpolated", v.interpolated);
     w.set_text("ObservationLag", v.observation_lag);
     w.set_flag("AdjustInflationObservationDates", v.adjust_inflation_observation_dates);
-    w.set_text("InflationCalendar", v.inflation_calendar);
+    w.set_text("InflationCalendar",
+               ore_calendar(w.calendars(), v.inflation_calendar, "InflationCalendar"));
     put_bdc(w, "InflationConvention", v.inflation_convention);
     put_enum(w, "PublicationRoll", v.publication_roll, "publication roll");
     w.set_optional_text("StartDelay", v.start_delay);

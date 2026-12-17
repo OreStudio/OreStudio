@@ -133,6 +133,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "refdata.v1.conventions",
      true,
      convention_write_mode::by_id},
+    {"cross_currency_basis_calendar",
+     "cross_currency_basis_calendar",
+     "ores::refdata::domain::cross_currency_basis_calendar",
+     "refdata.v1.cross_currency_basis_calendars",
+     true,
+     convention_write_mode::by_id},
     {"cross_currency_basis_flat_leg",
      "cross_currency_basis_flat_leg",
      "ores::refdata::domain::cross_currency_basis_flat_leg",
@@ -149,6 +155,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "cross_currency_basis_swap_terms",
      "ores::refdata::domain::cross_currency_basis_swap_terms",
      "refdata.v1.cross_currency_basis_swap_terms",
+     true,
+     convention_write_mode::by_id},
+    {"cross_currency_fix_float_calendar",
+     "cross_currency_fix_float_calendar",
+     "ores::refdata::domain::cross_currency_fix_float_calendar",
+     "refdata.v1.cross_currency_fix_float_calendars",
      true,
      convention_write_mode::by_id},
     {"cross_currency_fix_float_fixed_leg",
@@ -199,6 +211,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "refdata.v1.ibor_index_conventions",
      false,
      convention_write_mode::world},
+    {"ibor_index_fixing_calendar",
+     "ibor_index_convention_fixing_calendar",
+     "ores::refdata::domain::ibor_index_convention_fixing_calendar",
+     "refdata.v1.ibor_index_convention_fixing_calendars",
+     false,
+     convention_write_mode::world},
     {"inflation_swap",
      "inflation_swap_convention",
      "ores::refdata::domain::inflation_swap_convention",
@@ -227,6 +245,12 @@ inline constexpr convention_family_entry convention_families[] = {
      "swap_convention",
      "ores::refdata::domain::swap_convention",
      "refdata.v1.swap_conventions",
+     true,
+     convention_write_mode::party},
+    {"swap_fixed_calendar",
+     "swap_convention_fixed_calendar",
+     "ores::refdata::domain::swap_convention_fixed_calendar",
+     "refdata.v1.swap_convention_fixed_calendars",
      true,
      convention_write_mode::party},
     {"swap_index",
@@ -290,9 +314,11 @@ enum class convention_family_key : std::size_t {
     commodity_future_off_peak_index,
     commodity_future_option_expiry,
     convention,
+    cross_currency_basis_calendar,
     cross_currency_basis_flat_leg,
     cross_currency_basis_spread_leg,
     cross_currency_basis_swap_terms,
+    cross_currency_fix_float_calendar,
     cross_currency_fix_float_fixed_leg,
     cross_currency_fix_float_float_leg,
     cross_currency_fix_float_swap_terms,
@@ -301,11 +327,13 @@ enum class convention_family_key : std::size_t {
     future,
     fx_option,
     ibor_index,
+    ibor_index_fixing_calendar,
     inflation_swap,
     intraday_power_load,
     ois,
     overnight_index,
     swap,
+    swap_fixed_calendar,
     swap_index,
     tenor_basis_swap_long_short,
     tenor_basis_swap_pay_receive,
@@ -346,6 +374,9 @@ static_assert(convention_families[static_cast<std::size_t>(
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::convention)]
                   .key == "convention");
 static_assert(convention_families[static_cast<std::size_t>(
+                                      convention_family_key::cross_currency_basis_calendar)]
+                  .key == "cross_currency_basis_calendar");
+static_assert(convention_families[static_cast<std::size_t>(
                                       convention_family_key::cross_currency_basis_flat_leg)]
                   .key == "cross_currency_basis_flat_leg");
 static_assert(convention_families[static_cast<std::size_t>(
@@ -354,6 +385,9 @@ static_assert(convention_families[static_cast<std::size_t>(
 static_assert(convention_families[static_cast<std::size_t>(
                                       convention_family_key::cross_currency_basis_swap_terms)]
                   .key == "cross_currency_basis_swap_terms");
+static_assert(convention_families[static_cast<std::size_t>(
+                                      convention_family_key::cross_currency_fix_float_calendar)]
+                  .key == "cross_currency_fix_float_calendar");
 static_assert(convention_families[static_cast<std::size_t>(
                                       convention_family_key::cross_currency_fix_float_fixed_leg)]
                   .key == "cross_currency_fix_float_fixed_leg");
@@ -373,6 +407,9 @@ static_assert(convention_families[static_cast<std::size_t>(convention_family_key
               "fx_option");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::ibor_index)]
                   .key == "ibor_index");
+static_assert(
+    convention_families[static_cast<std::size_t>(convention_family_key::ibor_index_fixing_calendar)]
+        .key == "ibor_index_fixing_calendar");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::inflation_swap)]
                   .key == "inflation_swap");
 static_assert(
@@ -384,6 +421,9 @@ static_assert(convention_families[static_cast<std::size_t>(convention_family_key
                   .key == "overnight_index");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::swap)].key ==
               "swap");
+static_assert(
+    convention_families[static_cast<std::size_t>(convention_family_key::swap_fixed_calendar)].key ==
+    "swap_fixed_calendar");
 static_assert(convention_families[static_cast<std::size_t>(convention_family_key::swap_index)]
                   .key == "swap_index");
 static_assert(convention_families[static_cast<std::size_t>(

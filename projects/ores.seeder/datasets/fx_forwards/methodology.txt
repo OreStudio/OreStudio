@@ -1,0 +1,64 @@
+FX Forward Blueprint Methodology
+================================
+
+A blueprint is the recipe one FX forward set is built by: the currency pair
+and the method. The system tenant holds one blueprint for each pair the
+installation can build a forward set for. Provisioning gives each party its own
+copy, and the party's copy reads the party's own spot and funding curves.
+
+A currency pair and its convention are reference data every party shares, so
+the pairs alone do not say which forward sets a party holds. The blueprint is
+that statement. A pair with no blueprint is not built and is in no report. A
+pair with a blueprint and no set in use is a failure.
+
+This dataset holds recipes only. It holds no rate. The forward rates a set
+shows come from the spot and the curves the build reads.
+
+1. PAIRS
+
+   One blueprint for each of the 39 pairs that have both inputs of a forward
+   set: a spot rate the installation's sources quote, and a funding curve the
+   system holds a bootstrap configuration for in each of the two currencies.
+   They are the 35 pairs of the FX volatility surface blueprints, whose
+   surfaces read the forward set, and four pairs that have a forward set and
+   no surface: EUR/CZK, USD/CLP, USD/COP and USD/TRY. A pair keeps market
+   quoting order.
+
+   A pair that lacks an input has no blueprint. The pairs of BRL, HUF, ILS,
+   NOK, PLN and TWD have a spot and no funding curve, and the other pairs of
+   the convention list have no spot.
+
+2. METHOD
+
+   Every blueprint builds by covered interest parity: the forward rate of a
+   date is the spot rate times the ratio of the two funding curves' discount
+   factors to that date (J. Hull, Options, Futures, and Other Derivatives,
+   chapter 5).
+
+3. SOURCES
+
+   A blueprint names no quote source. The build reads the party's delivered
+   spot of the pair, from the source the party's route ranks highest, and the
+   party's published funding curve of each currency. Each is found by the pair.
+
+4. NAMES
+
+   A blueprint is named for its pair and method, such as EURUSD_CIP.
+
+GENERATION
+
+   File: generate_sql.py (this directory).
+   Output: projects/ores.sql/populate/refdata/refdata_fx_forward_blueprints_artefact_populate.sql,
+   which registers this methodology and the refdata.fx_forward_blueprints
+   dataset and stages its rows. The staged ids are fixed by hashing, so a
+   regeneration reproduces them.
+
+   The publish, ores_refdata_publish_fx_forward_blueprints_from_dq_fn, writes
+   into the system tenant under its system party, as part of the system_core
+   bundle. It only inserts. A change to a blueprint here reaches a database
+   when the database is recreated, and a party's copy when the party is
+   provisioned again.
+
+REGENERATE
+
+   python3 projects/ores.seeder/datasets/fx_forwards/generate_sql.py

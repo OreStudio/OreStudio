@@ -1,0 +1,72 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+' details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51
+' Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml the_components_of_the_market_data_generator_latent_surface
+@startuml generated_volatility_smiles_a_review_of_the_literature_families
+skinparam componentStyle rectangle
+skinparam defaultTextAlignment center
+left to right direction
+
+package "What the underlying's law states" {
+  component "moments of the\nterminal return" as moments
+  component "variance level\nand reversion" as level
+  component "covariance of the\nunderlying with\nits variance" as cov
+  component "volatility of\nvariance, per factor" as volvar
+  component "jumps, independent\nfrom day to day" as jumps
+  component "backbone of a rate" as backbone
+}
+
+package "Families of the literature" {
+  component "Moment expansion\n(Jarrow-Rudd, Corrado-Su,\nBackus et al.)" as me
+  component "GARCH option pricing\n(Duan, Heston-Nandi,\nChristoffersen et al.)" as garch
+  component "Forward variance expansion\n(Bergomi-Guyon)" as bg
+  component "Jump models\n(Bates, Carr-Wu)" as jm
+  component "SABR\n(Hagan et al.)" as sabr
+}
+
+package "What the smile shows" {
+  component "ATM level and\nits term structure" as atm
+  component "skew" as skew
+  component "curvature" as curv
+}
+
+moments --> me
+level --> garch
+cov --> garch
+volvar --> garch
+level --> bg
+cov --> bg
+volvar --> bg
+jumps --> jm
+backbone --> sabr
+cov --> sabr
+volvar --> sabr
+
+me --> skew
+me --> curv
+garch --> atm
+garch --> skew
+garch --> curv
+bg --> atm
+bg --> skew
+bg --> curv
+jm --> skew
+jm --> curv
+sabr --> skew
+sabr --> curv
+@enduml

@@ -40,7 +40,7 @@
 
 begin;
 
-select plan(15);
+select plan(17);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -296,6 +296,29 @@ select results_eq(
           array['00000000-0000-0000-0000-0000000f1002'::uuid]) a$$,
     $$values ('00000000-0000-0000-0000-0000000f1002'::uuid, false, null::text)$$,
     'a book that permits nothing answers one row naming no type, and says it permits nothing');
+
+-- The set a book inherits is its parent's, so a book that states a set finds
+-- every type of its own in it, and the read does not shrink as the book narrows.
+select is(
+    (select count(*)
+     from ores_refdata_book_product_types_tbl j
+     where j.book_id = (select id from t_book order by name limit 1)
+       and j.valid_to = ores_utility_infinity_timestamp_fn()
+       and not exists (
+           select 1
+           from ores_refdata_book_inherited_product_types_fn(
+               array[(select id from t_book order by name limit 1)]::uuid[]) a
+           where a.permits_every_type
+              or a.product_type_code = j.product_type_code)),
+    0::bigint,
+    'the set a book inherits holds every type the book carries');
+
+select results_eq(
+    $$select a.book_id, a.permits_every_type, a.product_type_code
+      from ores_refdata_book_inherited_product_types_fn(
+          array['00000000-0000-0000-0000-0000000f1003'::uuid]) a$$,
+    $$values ('00000000-0000-0000-0000-0000000f1003'::uuid, false, null::text)$$,
+    'a book the caller cannot see inherits nothing, and says so');
 
 -- A tenant that people set up starts with roles that permit the catalogue.
 create temporary table t_tenant on commit drop as

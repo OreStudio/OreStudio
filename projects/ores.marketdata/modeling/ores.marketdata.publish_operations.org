@@ -78,21 +78,6 @@ once here and referenced at the call site.
  */
 #+end_src
 
-** publish_market_fixings_from_dq_request
-:PROPERTIES:
-:subject: marketdata.v1.ops.publish_market_fixings_from_dq
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The workflow step that publishes the DQ-cleared market fixings.
- *
- * A trigger rather than a request: the DQ publisher sends it and reads no
- * reply. The SQL function the handler calls is
- * ores_marketdata_publish_market_fixings_from_dq_fn.
- */
-#+end_src
-
 * See also
 
 - [[id:F2FA516C-1F86-43EF-80D4-E92F640B6CFD][ores.marketdata]] — component group overview.

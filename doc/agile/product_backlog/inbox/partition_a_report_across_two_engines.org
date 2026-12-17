@@ -1,0 +1,30 @@
+:PROPERTIES:
+:ID: 9BB77286-3F53-45C3-9975-1779F57180ED
+:END:
+#+title: Partition a report across two engines and add the parts
+#+description: A composite of type partition runs a headline without same-day options on regular ORE and one with only same-day options on intraday ORE, on one cut, and adds their results by key. It needs a trade selector and its complement, so that the two parts cannot overlap.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:composite:intraday:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A composite report of type =partition= runs two members on one cut and adds their results by key. The first case is the headline position: one member excludes the options that expire today and runs on regular ORE, the other holds only those options and runs on intraday ORE, and the composite reads as one headline. It needs a trade selector on a report definition and its complement, so that the parts cannot overlap and their union is the whole book.
+
+* Why
+
+A desk reads one headline for a book, but its same-day options can only be valued by the intraday build. [[id:5E3514FB-4237-4DCF-9380-C197A4931F57][Intraday valuation of options expiring today]] leaves the stitching open; the composite of [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] is the mechanism, and this group type is the stitch.
+
+* References
+
+- [[id:5E3514FB-4237-4DCF-9380-C197A4931F57][Intraday valuation of options expiring today]]
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]]
+
+* See also
+
+- [[id:9BDC5CDA-02BD-4354-9745-1B4FBDDE0B31][Overlay a slow report's newest run on a fast report]]
+- [[id:AF985F3D-6667-4AE7-B93C-37C0E3F664E8][Support multiple ORE "toolchains"]]

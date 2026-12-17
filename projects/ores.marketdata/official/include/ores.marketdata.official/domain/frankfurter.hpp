@@ -108,6 +108,13 @@ public:
             std::chrono::year_month_day from,
             std::chrono::year_month_day to) override;
 
+    /**
+     * @brief The rates one answer of =/v2/providers/<key>/rates= holds against the provider's
+     * pivot. The universe of @p key must be read first.
+     */
+    [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
+    parse(std::string_view key, std::string_view body) override;
+
     /// What the provider @p key quotes.
     [[nodiscard]] std::expected<provider_universe, std::string> provider(std::string_view key);
 

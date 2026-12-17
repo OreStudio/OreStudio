@@ -91,7 +91,7 @@ const wireAccount = {
     change_reason_code: 'new',
     change_commentary: '',
     performed_by: 'admin',
-    recorded_at: '2026-09-30 12:00:00Z',
+    recorded_at: '2026-09-30T12:00:00Z',
 };
 
 /** One login record as the server writes it. */
@@ -102,7 +102,7 @@ const wireLoginInfo = {
     last_attempt_ip: '203.0.113.44',
     failed_logins: 7,
     locked: true,
-    last_login: '2026-09-29 21:03:00Z',
+    last_login: '2026-09-29T21:03:00Z',
     online: true,
     password_reset_required: false,
 };
@@ -213,7 +213,7 @@ describe('GET /api/accounts', () => {
                     changeReasonCode: 'new',
                     changeCommentary: '',
                     performedBy: 'admin',
-                    recordedAt: '2026-09-30 12:00:00Z',
+                    recordedAt: '2026-09-30T12:00:00Z',
                 },
             ],
             totalCount: 1,
@@ -394,7 +394,7 @@ describe('GET /api/login-info', () => {
                     lastAttemptIp: '203.0.113.44',
                     failedLogins: 7,
                     locked: true,
-                    lastLogin: '2026-09-29 21:03:00Z',
+                    lastLogin: '2026-09-29T21:03:00Z',
                     online: true,
                     passwordResetRequired: false,
                 },

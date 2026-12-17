@@ -1,0 +1,140 @@
+:PROPERTIES:
+:ID: F0D3540E-E802-5C2E-82B7-5DAAA36CDC90
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the comparison_signoffs commands from the shell?
+#+description: Every command the comparison_signoffs submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:comparison_signoffs:
+
+This file documents the comparison_signoffs resource at the shell, one section per command. Every command is a subcommand of =comparison_signoffs=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 4DD65019-CB1D-5AA8-B9BD-17F1C7C6763F
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs.list=.
+
+#+name: comparison_signoffs-list
+#+begin_src ores-shell :tangle comparison_signoffs-list.ores :exports none
+comparison_signoffs list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 43929BBE-2177-5C6D-8BE0-E0BD63903B20
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs get <id>
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs.get=.
+
+#+name: comparison_signoffs-get
+#+begin_src ores-shell :tangle comparison_signoffs-get.ores :exports none
+comparison_signoffs get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 71872A6F-EAE4-5E8B-AA17-E407982231FC
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs get-many <id>
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs.get_many=.
+
+#+name: comparison_signoffs-get-many
+#+begin_src ores-shell :tangle comparison_signoffs-get-many.ores :exports none
+comparison_signoffs get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =by-request-id=
+:PROPERTIES:
+:ID: B3E53B08-4A78-56D2-9C34-24C9E4000F8B
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs by-request-id <request_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs.list_by_request_id=.
+
+#+name: comparison_signoffs-by-request-id
+#+begin_src ores-shell :tangle comparison_signoffs-by-request-id.ores :exports none
+comparison_signoffs by-request-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 77E54F64-D99A-5982-8BF6-980CC27A13DE
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs_versions.list=.
+
+#+name: comparison_signoffs-versions
+#+begin_src ores-shell :tangle comparison_signoffs-versions.ores :exports none
+comparison_signoffs versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 25D388C1-5FA4-5124-AB87-26C0EB0DB2EE
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+comparison_signoffs version <id> --version <n>
+#+end_example
+
+It is addressed at =reporting.v1.comparison_signoffs_versions.get=.
+
+#+name: comparison_signoffs-version
+#+begin_src ores-shell :tangle comparison_signoffs-version.ores :exports none
+comparison_signoffs version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

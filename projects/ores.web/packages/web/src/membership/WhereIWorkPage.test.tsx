@@ -56,7 +56,7 @@ const self = {
     changeReasonCode: 'system.new_record',
     changeCommentary: '',
     performedBy: 'system',
-    recordedAt: '2026-10-04 09:00:00Z',
+    recordedAt: '2026-10-04T09:00:00Z',
 } as unknown as Account;
 
 function party(partyId: string, name: string, shortCode: string): MyParties['parties'][number] {

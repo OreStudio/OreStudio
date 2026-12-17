@@ -49,8 +49,11 @@ const storedCalibrationSchema = z.looseObject({
     gamma: number,
     beta: number,
     persistence: number,
+    long_run_persistence: number,
+    long_run_reaction: number,
     long_run_variance: number,
     starting_variance_ratio: number,
+    starting_level_ratio: number,
     returns_used: z.int().default(0),
     recorded_at: z.string().default(''),
 });

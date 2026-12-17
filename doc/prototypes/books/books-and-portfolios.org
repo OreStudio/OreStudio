@@ -1,0 +1,230 @@
+:PROPERTIES:
+:ID: C9C18AB3-051E-4109-8666-F42ACF6B19A3
+:END:
+#+title: Books and portfolios prototype
+#+description: The list and the page of a book and of a portfolio drawn as standard record screens, with the portfolio tree on a card of its own, Add, Edit and Delete as proposals a second person approves, and the owner's rulings on the journey's five questions.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:books:refdata:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+| Item          | Where                                                  |
+|---------------+--------------------------------------------------------|
+| Prototype     | [[file:books-and-portfolios/][the prototype]]                        |
+| Gemini review | none                                                   |
+| Group         | [[file:index.org][Books and portfolios prototypes]]                      |
+
+* Summary
+
+The journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]] asks for four screens the
+web does not have: a list and a page for the book, and a list and a page for
+the portfolio. Its judgement found that the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] already
+draws most of them. It left five questions to the owner and three shapes that
+no rule draws; the tree adds a fourth. This prototype draws the answer the journey assumes for each, so
+the owner can accept or refuse it before any code is written.
+
+* Detail
+
+** What it argues
+
+A book and a portfolio are records like a party or a currency, and they get the
+screens every record gets. A person finds one in a list, opens its page, and
+changes it in a dialog. Nothing here is a shape of its own.
+
+The walk [[id:FABEE7BA-8FDF-4C5F-AA9C-5510B4C8B44C][Shape the book structure]] stays for the person who wants to be led
+through one book. It moves from a card of its own to the /Workflows/ menu of
+the list, where the standard puts a guided workflow (RS-LIST-03).
+
+Three cards of Reference data lead to a book or a portfolio: /Books/, a list;
+/Portfolios/, a flat list with the parent as a column and a link; and
+/Portfolio tree/, every portfolio with the portfolios and the books under it.
+The owner asked for the tree on 2026-12-08, and then for a card of its own;
+the first drawing left the tree in the walk.
+
+A person adds, edits and deletes a book and a portfolio here. No change is
+written by the person who makes it: each is a proposal that another person
+approves in Requests, as every four-eyes change of the system is. A portfolio's page lists the books under it and the portfolios under it,
+each in a tab.
+
+** The screens the prototype has to sit on
+
+- The book has a page today: =BookPage.tsx= draws a frame, a grid of facts and
+  the /Product types/ panel. It has no lead line, no tabs, no /Edit/ and no
+  history. The prototype redraws it as a record page and moves the panel into
+  a tab.
+- The portfolio has no page and no address.
+- Neither has a list. Reference data has the card /Shape the book structure/
+  and no card for either record.
+
+** The questions the owner rules on
+
+Each row is a question of the journey, with what the prototype draws for the
+answer the journey assumes.
+
+| Question | What the prototype draws | The other answer |
+|----------+--------------------------+------------------|
+| Q1 Two flat lists, or one tree | Both, as the owner ruled on 2026-12-08: the lists =books= and =portfolios=, and the tree on a card of its own (=tree=) | Lists only, which the first drawing had and the owner refused |
+| Q2 May a person write a book outside the walk | Yes, as a proposal: /Add/ on the list and /Edit/ on the page open the standard dialog, whose button is /Propose/ (=book-add=, =book-edit=). Accepted 2026-12-08, with four eyes on every change | Read-only pages whose /Edit/ opens the walk at the book |
+| Q3 Is a book or a portfolio deleted | Yes, as the owner ruled on 2026-12-08: /Delete/ on the page and on a row of the /Books/ tab, through the remove dialog, as a proposal (=book-delete=, =portfolio-delete=) | No /Delete/, which the first drawing had and the owner refused |
+| Q4 Whose books the list shows | The books of the party the session acts in, named in the list's sentence. Accepted 2026-12-08 | Every book of the tenant, with the party as a column |
+| Q5 Does the card of the walk stay | No. The walk is under /Workflows/ (=books-workflows=), and Reference data has three cards: /Books/, /Portfolios/ and /Portfolio tree/ (=cards=). Ruled 2026-12-08 | The card stays beside the new cards |
+
+** The shapes the standard does not draw
+
+| Shape | What the prototype draws | What is asked |
+|-------+--------------------------+---------------|
+| S1 A value a book reads from its portfolio | A second block under the book's facts, titled with the portfolio's name, that says the book copies none of them (=book=) | Whether the page repeats these values, or the link to the portfolio is enough |
+| S2 A record's children of its own kind | A /Portfolios/ tab on the portfolio's page, as a read-only table whose names open the child (=portfolio-portfolios=) | Whether this is a tab, and whether it offers /Add/ |
+| S3 A list of a hierarchy | A screen of its own, opened from its card. The tree is a table whose first column is indented by depth, with a control that opens and closes a branch, /Open all/ and /Close all/, and a count in place of the pager (=tree=, =tree-closed=) | Ruled 2026-12-08: a card of its own, not a switch on the Portfolios list |
+| S4 What the tree holds | Portfolios and their books, each row marked with its kind. A name opens the record's page. The tree changes nothing: /Add/ is on the two lists, and /Edit/ and /Delete/ are on the record's page | Accepted 2026-12-08 |
+| S5 A change that waits for a second person | The button of every dialog is /Propose/, and a line under the title says that nothing changes until another person approves. An entry of the timeline that came from a proposal names the proposer and the person who approved it | Drawn after the sign off, from the owner's ruling; the Requests screens are the ones the web has and are not redrawn |
+
+** The states
+
+Each state is an address, and the rail at the top of the page opens it:
+
+| State | What it shows |
+|-------+---------------|
+| =?state=cards= | The three cards of Reference data: /Books/, /Portfolios/, /Portfolio tree/ |
+| =?state=books= | The Books list for a person who may write: /Refresh/, /Workflows/, /Add/ |
+| =?state=books-search= | A search for "rates", with the notice that the server does not answer it yet |
+| =?state=books-none= | A search that matches nothing, with the way to clear it |
+| =?state=books-workflows= | The /Workflows/ menu open, holding the walk |
+| =?state=books-reader= | The list for a person who may only read: no /Workflows/, no /Add/ |
+| =?state=book= | The book's page, /Details/: its facts, then what it reads from its portfolio |
+| =?state=book-product-types= | The /Product types/ tab, holding the panel the web draws today |
+| =?state=book-history= | The /History/ tab: the shared timeline, with the chart, the entries and /Revert/ on each version but the current one. =&sys=hide= hides the system activity |
+| =?state=book-history-revert= | The revert dialog over the timeline |
+| =?state=book-edit= | The record dialog over the page, with the name fixed and a change reason |
+| =?state=book-edit-refused= | A status the lifecycle forbids, refused under the field |
+| =?state=book-edit-stale= | A save refused because the book changed, with what changed and the two ways on |
+| =?state=book-add= | The record dialog over the list, written with the new-record reason |
+| =?state=book-delete= | The remove dialog over the book's page |
+| =?state=portfolios= | The Portfolios list, flat |
+| =?state=tree= | The Portfolio tree: every portfolio with its portfolios and its books, all branches open |
+| =?state=tree-closed= | The tree with the branch /Global Markets/ closed |
+| =?state=portfolio= | The portfolio's page, /Details/ |
+| =?state=portfolio-books= | The /Books/ tab: the books directly under it, with /History/, /Edit/ and /Add/ |
+| =?state=portfolio-portfolios= | The /Portfolios/ tab: the portfolios directly under it |
+| =?state=portfolio-history= | The /History/ tab: the portfolio's versions merged with the versions of the books under it, and the gap stated in words |
+| =?state=portfolio-history-revert= | The revert dialog over the timeline |
+| =?state=portfolio-edit= | The record dialog over the portfolio's page |
+| =?state=portfolio-add= | The record dialog over the Portfolios list |
+| =?state=portfolio-delete= | The remove dialog over the portfolio's page |
+
+** The rules each part follows
+
+| Part | Rule |
+|------+------|
+| The breadcrumb, the sentence, /Refresh/, /Workflows/ and /Add/ of a list | RS-LIST-01 to RS-LIST-03 |
+| The search, the status filter and the words for no match | RS-LIST-04, RS-LIST-05, RS-LIST-08 |
+| A row that opens the page, the sort mark, the pager | RS-LIST-10, RS-LIST-12, RS-LIST-17 |
+| The title, the lead line with the version, /Edit/ at the right | RS-PAGE-01 to RS-PAGE-04 |
+| The tabs, held in the address, /History/ last | RS-PAGE-09 |
+| /Refresh/ with the load time under it; an icon beside the word of every action | ES-REFRESH-06, ES-REFRESH-16, RS-ICON-01 |
+| The pager: the count, then /First/, /Previous/, /Next/, /Last/ and the page size | RS-LIST-17 |
+| /History/ as the shared timeline: the toggle of system activity, the chart of entries per day, one line per entry with the author's initials, the note on its own line, the detail closed | ES-HIST-01 to ES-HIST-18, ES-HIST-30, ES-HIST-31 |
+| The current-version emblem with no /Revert/; /Revert/ on every other version, through the revert dialog | ES-HIST-11, ES-HIST-35, RS-HIST-02 |
+| A portfolio's stream carries the versions of its books, each entry named by its record, with the gap as a standing caveat | RS-HIST-01 |
+| The facts grid, the dash for no value, the last-changed line | RS-PAGE-05 to RS-PAGE-07, RS-PAGE-10 |
+| The access mark and the reader's list | RS-FEEDBACK-02 |
+| The books of a portfolio as parts, with /History/, /Edit/, /Delete/ and /Add/ | RS-RELATED-04 to RS-RELATED-06 |
+| /Delete/ through the remove dialog: the title, what is lost, that the history stays, a reason | RS-WRITE-25, RS-WRITE-26 |
+| /Propose/ as the button of a change that another person approves, with the line that says so; the history names the proposer and the decider | ES-PROPOSE-01, ES-PROPOSE-05, RS-NAME-02 |
+| One dialog in two columns, the key fixed, a select for every reference | RS-WRITE-01, RS-WRITE-03, RS-WRITE-09 to RS-WRITE-11 |
+| /Add/ with the new-record reason; /Edit/ with a change reason and a commentary | RS-WRITE-17, RS-WRITE-18, RS-WRITE-20, RS-WRITE-21 |
+| The refusal under the field; the stale save refused with what changed | RS-WRITE-05, RS-WRITE-16, RS-WRITE-23 |
+
+No rule of the standard draws a tree. S3 and S4 above are the definition the
+standard takes, now that the owner has accepted the drawing.
+
+** What is fake
+
+- The portfolios and the books are five and six mock rows. The party's name is
+  the Acme tenant's; nothing else is read from it.
+- No control writes. A row, a tab and a link move between the states, and
+  /Save/ and /Add/ add a line that says nothing is written.
+- Every link to a book opens the one sample book, Cable Options, and every
+  link to a portfolio opens the one sample portfolio, FX Options. So a row of
+  another name, the parent's link and a child's link all open the sample.
+- The item of the /Workflows/ menu closes the menu. The walk is not drawn
+  here; its own prototype draws it.
+- In =book-edit-stale=, /Keep my edit/ does nothing and /Take the new values/
+  opens the dialog as it was. The state draws the notice and not what follows.
+- The search does not search and the sort does not sort. The state
+  =books-search= draws a filtered list by hand, and marks it: the book list has
+  no filter for a name or a status yet. The /Portfolio/ column's heading is
+  marked for the same reason: whether a list orders by a name on another
+  record is not checked.
+- The refusal of =book-edit-refused= is written by the page. The lifecycle it
+  names, Active to Dormant to Closed, is invented for the drawing; the real
+  one is the status transition rule the server holds.
+- The stale notice of =book-edit-stale= is written by the page, in the shape
+  RS-WRITE-16 asks for.
+- The history entries, their authors, their reasons and their differences are
+  invented. The author's link opens nothing, and a person's photo is drawn as
+  initials. Every /Revert/ opens the one sample dialog of its page, also on
+  the entry of a book in the portfolio's stream.
+- No proposal is raised. The Requests screens, the waiting state on a record
+  and the withdrawal are the ones the web has (ES-PROPOSE-02 to
+  ES-PROPOSE-04); the prototype does not redraw them. The two lines /Proposed
+  by … approved by …/ in the book's history are invented.
+- The remove dialog carries a notice in the prototype's own words: whether a
+  book that holds trades may be deleted, and what a delete does to the books
+  and the portfolios under a portfolio, are not checked on the server. Its
+  three reasons are invented.
+- The tree's search does not search. /Open all/, /Close all/ and the control
+  of a branch work in the page; a branch a person closed is not held in the
+  address, and only =tree-closed= has an address.
+- The shared states of a list are not drawn: loading, the error with /Retry/
+  and a list with no record yet. The reader's view is drawn for the Books list
+  only. The closing guard of a dialog and the /Clear/ control of an optional
+  field are not drawn.
+- A currency and an owner unit are plain text. In the build each is a link to
+  its record, and a person is a photo with a link.
+- A line that starts with /Prototype note/ speaks to the reviewer. It is not a
+  part of the screen.
+- The dialog lets a person choose another portfolio for a book. Whether the
+  server lets a book move is not checked.
+- The selects hold three or four invented values each, not the pick lists.
+
+** Where the code lives
+
+[[file:books-and-portfolios/index.html][=index.html=]], [[file:books-and-portfolios/prototype.css][=prototype.css=]] and
+[[file:books-and-portfolios/prototype.js][=prototype.js=]], with no build step and no session. The tokens are the
+application's own, copied through the approval matrix prototype from
+=projects/ores.web/packages/web/src/styles.css=.
+
+The twenty-six states were rendered with Playwright, with no script error.
+The first drawing was read back by eye and not against the
+[[id:21DF0AEE-76FA-4C8B-9C59-A8A490809942][Screen review checklist]], and it carried a history of its own invention.
+The owner caught the history on 2026-12-08. The redraw was then read against
+the checklist, which found four more gaps: no icons, a pager with two buttons,
+no load time under /Refresh/, and one token that differed from the
+application's. All four are corrected.
+
+** Verdict
+
+Signed off by the owner, marco, on 2026-12-08.
+
+The owner walked the first drawing and said: "overall looks good but we need
+the portfolio tree as well", and "history must use the standard history UX".
+Both were redrawn. On the redraw the owner said: "redraw passes, all points
+accepted", "we need to be able to edit, add and delete", "changes require 4
+eyes as per regular process with inbox, approvals etc.", "we should have 3
+different cards: books … portfolios … and the tree", and "prototype signed
+off".
+
+Three of those rulings changed the drawing the owner had walked: /Delete/
+(Q3), the tree on a card of its own (Q5, S3), and /Propose/ in place of /Save/
+(S5). They were drawn after the sign off so that this page records what was
+agreed. The owner has not seen those three drawings; the build draws them from
+the standard, and the owner's run of the scenario judges them.
+
+* See also
+
+- [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]] — the journey this prototype answers to.
+- [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] — the story that builds it.
+- [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] — the rules above.
+- [[id:61C6B0A5-03A5-4424-8EA3-EE7E587629FD][Take a topic through the screen pipeline]] — the step this page is.

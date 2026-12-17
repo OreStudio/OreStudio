@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: D03B8883-39BF-4247-A227-6924A8E45A85
+:END:
+#+title: Key a missing input by hand to unblock a produced object
+#+description: A curve that has no quote for one pillar is deferred, and everything that reads it starves. A person could key the missing value and let the build go on. The server already keys a manual point, marketdata.v1.ops.key_manual_point, and the curve build reads a pillar's rate from the observation of the pillar's series and term, so a keyed point would be read. Three things stand between that and a working control. The operation refuses a series that declares no shape, and only the outputs of a build and an import declare one, not the quotes a feed ingests. No web screen calls the operation. Nothing rebuilds the deferred curve, or restarts the objects it starved, when a point is keyed. Not checked: whether the system party owns the pillar series the super admin would key on. The control belongs on the Shape tab of the latent market screen, on the cell that is marked as having no quote.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:web:manual:curves:synthetic:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

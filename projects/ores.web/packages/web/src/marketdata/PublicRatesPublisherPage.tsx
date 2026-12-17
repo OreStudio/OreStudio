@@ -20,6 +20,7 @@
 
 /** One public publisher on its own screen: its terms and the rates it publishes. */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -45,8 +46,7 @@ export function PublicRatesPublisherPage(): ReactNode {
             .filter((date) => date !== '')
             .sort()
             .at(-1) ?? '';
-    const fresh =
-        last !== '' && last >= new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const fresh = last !== '' && last >= toWireDate(new Date(Date.now() - 86_400_000));
     const trail = [
         { label: t('marketdata.publicRates.title'), to: PATHS.publicRates },
         { label: t('marketdata.publicRates.detail.crumb') },

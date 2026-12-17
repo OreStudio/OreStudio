@@ -31,6 +31,7 @@ set(files
     "convert_base64_converter_tests.cpp"
     "crypto_sha256_tests.cpp"
     "decimal_decimal_tests.cpp"
+    "digest_canonical_form_tests.cpp"
     "domain_hierarchy_tests.cpp"
     "domain_protocol_tests.cpp"
     "faker_datetime_tests.cpp"

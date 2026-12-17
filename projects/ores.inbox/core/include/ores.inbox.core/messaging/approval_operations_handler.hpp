@@ -22,6 +22,7 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
+#include "ores.inbox.core/messaging/apply_starter.hpp"
 #include "ores.inbox.core/presentation/approval_request_history_field_mapper.hpp"
 #include "ores.inbox.core/service/approval_announcer.hpp"
 #include "ores.inbox.core/service/approval_apply_retry.hpp"
@@ -223,6 +224,8 @@ public:
             }
             const auto raised = lifecycle.raise(*kind, req->reason, *me, req->part_codes);
             tell_open_parts(*ctx, lifecycle, *kind, raised);
+            if (raised.state_code == "approved")
+                start_apply(nats_, msg, *kind, raised);
             reply(nats_,
                   msg,
                   raise_approval_request_response{.result = approval_result(outcome::ok, "", ""),
@@ -425,7 +428,7 @@ public:
             else if (answers_for_part && r.outcome == "ok" && req->decision_code == "approve")
                 tell_open_parts(*ctx, lifecycle, *kind, after);
             if (after.state_code == "approved" && current->state_code != "approved")
-                start_apply(msg, *kind, after);
+                start_apply(nats_, msg, *kind, after);
             reply(nats_,
                   msg,
                   decide_approval_request_response{.result = decision_reply(r), .request = after});
@@ -884,33 +887,6 @@ private:
                          const domain::approval_kind& kind,
                          const domain::approval_request& raised) {
         service::approval_announcer(ctx).tell_open_parts(lifecycle, kind, raised);
-    }
-
-    /**
-     * @brief Starts the workflow that applies an approved request, if its kind
-     * names one.
-     *
-     * The run is attributed to the person whose decision approved the request,
-     * because the message forwards their token. A failure to start is logged and
-     * is not the decision: the request stays approved, and the decision stands.
-     */
-    void start_apply(const ores::nats::message& msg,
-                     const domain::approval_kind& kind,
-                     const domain::approval_request& approved) {
-        try {
-            const auto start = service::apply_start_of(kind, approved, "");
-            if (!start)
-                return;
-            nats_.js_publish(
-                ores::workflow::messaging::start_workflow_message::nats_subject,
-                ores::nats::default_wire_codec().encode(*start),
-                ores::nats::headers::with_publish_identity(
-                    ores::nats::service::forwarded_caller_headers(msg), start->instance_id));
-        } catch (const std::exception& e) {
-            ORES_LOG_SEV(approval_operations_handler_lg(), error)
-                << "Request " << boost::uuids::to_string(approved.id)
-                << " is approved, but its apply was not started: " << e.what();
-        }
     }
 
     /**

@@ -17,14 +17,21 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.ore.core/xml/roundtrip_harness.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
+#include "ores.refdata.api/domain/deposit_convention_codec.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "test_helpers.hpp"
+#include <boost/log/core.hpp>
+#include <boost/log/sinks/sync_frontend.hpp>
+#include <boost/log/sinks/text_ostream_backend.hpp>
+#include <boost/smart_ptr/make_shared_object.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
@@ -60,14 +67,52 @@ std::size_t count(const conventions& document, std::string_view element) {
     return root_of(document).children(element).size();
 }
 
+// The records the logging core writes while one of these is alive.
+class captured_log {
+public:
+    captured_log()
+        : stream_(boost::make_shared<std::ostringstream>()) {
+        auto backend = boost::make_shared<boost::log::sinks::text_ostream_backend>();
+        backend->add_stream(stream_);
+        backend->auto_flush(true);
+        sink_ = boost::make_shared<sink_type>(backend);
+        const auto core = boost::log::core::get();
+        was_enabled_ = core->get_logging_enabled();
+        core->set_logging_enabled(true);
+        core->add_sink(sink_);
+    }
+
+    ~captured_log() {
+        const auto core = boost::log::core::get();
+        core->remove_sink(sink_);
+        core->set_logging_enabled(was_enabled_);
+    }
+
+    captured_log(const captured_log&) = delete;
+    captured_log& operator=(const captured_log&) = delete;
+
+    std::string text() const {
+        return stream_->str();
+    }
+
+private:
+    using sink_type = boost::log::sinks::synchronous_sink<boost::log::sinks::text_ostream_backend>;
+    boost::shared_ptr<std::ostringstream> stream_;
+    boost::shared_ptr<sink_type> sink_;
+    bool was_enabled_{};
+};
+
 }
 
 TEST_CASE("the_package_carries_one_row_for_every_document_element", "[ore][conventions][package]") {
     int checked = 0;
 
     for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
-        const auto document = load(path);
-        const auto package = split_conventions(document);
+        // A convention naming a calendar the platform lacks is left out, so
+        // the rows match the conventions that cross rather than every element.
+        const auto original = load(path);
+        const auto document = crossing_conventions(original);
+        const auto package = split_conventions(original, ores::testing::seeded_calendar_names());
 
         const auto rows_of = [&package](std::string_view family) {
             std::size_t count = 0;
@@ -105,7 +150,8 @@ TEST_CASE("the_package_carries_one_row_for_every_document_element", "[ore][conve
               count(document, "CrossCurrencyFixFloat"));
 
         // Every other family packs one row per element, so the rows outside
-        // the central and part families equal all the other elements.
+        // the central, part and calendar member families equal all the other
+        // elements. A member family holds one row per calendar of a joint one.
         const std::size_t elements =
             count(document, "AverageOIS") + count(document, "BMABasisSwap") +
             count(document, "BondYield") + count(document, "CDS") +
@@ -126,7 +172,9 @@ TEST_CASE("the_package_carries_one_row_for_every_document_element", "[ore][conve
             rows_of("cross_currency_basis_spread_leg") -
             rows_of("commodity_future_contract_terms") - rows_of("commodity_future_expiry_anchor") -
             rows_of("commodity_future_option_expiry") - rows_of("commodity_future_off_peak_index") -
-            rows_of("commodity_future_averaging_terms");
+            rows_of("commodity_future_averaging_terms") - rows_of("swap_fixed_calendar") -
+            rows_of("ibor_index_fixing_calendar") - rows_of("cross_currency_basis_calendar") -
+            rows_of("cross_currency_fix_float_calendar");
         CHECK(outside_central_and_parts == elements);
         ++checked;
     }
@@ -138,12 +186,13 @@ TEST_CASE("the_package_keeps_the_fx_convention_out_of_the_bundle", "[ore][conven
     int files_with_fx = 0;
 
     for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
-        const auto document = load(path);
+        const auto original = load(path);
+        const auto document = crossing_conventions(original);
         if (count(document, "FX") == 0)
             continue;
 
         ++files_with_fx;
-        const auto package = split_conventions(document);
+        const auto package = split_conventions(original, ores::testing::seeded_calendar_names());
 
         INFO(path.string());
         CHECK(package.fx.size() == count(document, "FX"));
@@ -152,7 +201,7 @@ TEST_CASE("the_package_keeps_the_fx_convention_out_of_the_bundle", "[ore][conven
 
         // An FX convention is a projection of the pair, its convention and its
         // calendars, so it comes back unchanged and was never stored.
-        const auto joined = join_conventions(package);
+        const auto joined = join_conventions(package, ores::testing::seeded_calendar_names());
         REQUIRE(count(joined, "FX") == count(document, "FX"));
         const auto before = root_of(document).children("FX");
         const auto after = root_of(joined).children("FX");
@@ -169,14 +218,16 @@ TEST_CASE("a_payload_no_family_can_decode_is_refused", "[ore][conventions][packa
     conventions_package package;
     package.bundle.rows.push_back({"zero", 0, "not a payload"});
 
-    CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+    CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                    std::runtime_error);
 }
 
 TEST_CASE("a_payload_from_a_family_no_element_carries_is_refused", "[ore][conventions][package]") {
     conventions_package package;
     package.bundle.rows.push_back({"no_such_family", 0, "{}"});
 
-    CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+    CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                    std::runtime_error);
 }
 
 // The one table a bundle reads for the shared family holds every kind, so a
@@ -191,7 +242,37 @@ TEST_CASE("a_central_row_of_another_kind_is_not_written_as_a_tenor_basis_swap",
     conventions_package package;
     package.bundle.rows.push_back({"convention", 0, ores::utility::codec::json::write(c)});
 
-    CHECK(count(join_conventions(package), "TenorBasisSwap") == 0);
+    CHECK(count(join_conventions(package, ores::testing::seeded_calendar_names()),
+                "TenorBasisSwap") == 0);
+}
+
+TEST_CASE("the_import_leaves_out_exactly_the_conventions_naming_an_unknown_calendar",
+          "[long_running][ore][conventions][package]") {
+    const auto& names = ores::testing::seeded_calendar_names();
+    int walked = 0;
+    int with_refusals = 0;
+
+    for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
+        const auto original = load(path);
+        if (!conventions_mapper::unmodelled(original).empty())
+            continue;
+
+        ++walked;
+        const auto crossing = crossing_conventions(original);
+        if (conventions_mapper::write(crossing) != conventions_mapper::write(original))
+            ++with_refusals;
+
+        const auto exported = conventions_mapper::read(
+            conventions_mapper::write(join_conventions(split_conventions(original, names), names)),
+            path.string());
+        INFO(path.string());
+        CHECK(conventions_difference(crossing, exported, path.string(), names) == "");
+    }
+
+    CHECK(walked > 0);
+    // The corpus names calendars ORE itself builds no calendar for, such as
+    // AMD, so some files must exercise the refusal.
+    CHECK(with_refusals > 0);
 }
 
 TEST_CASE("every_family_the_package_names_is_one_the_registry_names",
@@ -199,7 +280,7 @@ TEST_CASE("every_family_the_package_names_is_one_the_registry_names",
     std::set<std::string> seen;
 
     for (const auto& path : ores::ore::xml::files_of_kind("conventions", corpus_root())) {
-        const auto package = split_conventions(load(path));
+        const auto package = split_conventions(load(path), ores::testing::seeded_calendar_names());
         for (const auto& row : package.bundle.rows) {
             INFO(path.string() << " " << row.family);
             CHECK(std::ranges::any_of(
@@ -232,7 +313,9 @@ TEST_CASE("the_difference_of_a_document_with_itself_is_empty",
 
         ++walked;
         INFO(path.string());
-        CHECK(conventions_difference(document, document, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, document, path.string(), ores::testing::seeded_calendar_names())
+                  .empty());
     }
 
     CHECK(walked > 0);
@@ -251,8 +334,27 @@ TEST_CASE("the_difference_reports_a_changed_non_tenor_convention", "[ore][conven
 
         ++changed;
         INFO(path.string());
-        CHECK_FALSE(conventions_difference(document, edited, path.string()).empty());
+        CHECK_FALSE(conventions_difference(
+                        document, edited, path.string(), ores::testing::seeded_calendar_names())
+                        .empty());
     }
 
     CHECK(changed > 0);
+}
+
+TEST_CASE("an_export_refusal_of_a_family_with_no_parts_names_the_convention",
+          "[ore][conventions][package]") {
+    ores::refdata::domain::deposit_convention refused;
+    refused.id = "EUR-DEPOSIT-REFUSED";
+    refused.calendar = std::string("France");
+
+    conventions_package package;
+    package.bundle.rows.push_back({"deposit", 0, ores::utility::codec::json::write(refused)});
+
+    const captured_log log;
+    const auto document = join_conventions(package, fixture_calendar_names());
+
+    CHECK(count(document, "Deposit") == 0);
+    CHECK(log.text().find("Left the deposit convention EUR-DEPOSIT-REFUSED out of the "
+                          "conventions export: ") != std::string::npos);
 }

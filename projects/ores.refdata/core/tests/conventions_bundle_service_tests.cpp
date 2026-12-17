@@ -17,15 +17,31 @@
  *
  */
 #include "ores.database/domain/context.hpp"
+#include "ores.refdata.api/domain/commodity_future_contract_terms_codec.hpp"
 #include "ores.refdata.api/domain/convention_codec.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
+#include "ores.refdata.api/domain/cross_currency_basis_calendar_codec.hpp"
+#include "ores.refdata.api/domain/cross_currency_basis_swap_terms_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_long_short_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
+#include "ores.refdata.api/generators/commodity_future_contract_terms_generator.hpp"
+#include "ores.refdata.api/generators/cross_currency_basis_calendar_generator.hpp"
+#include "ores.refdata.api/generators/cross_currency_basis_swap_terms_generator.hpp"
 #include "ores.refdata.api/generators/deposit_convention_generator.hpp"
 #include "ores.refdata.api/generators/ibor_index_convention_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
+#include "ores.refdata.api/generators/swap_convention_generator.hpp"
+#include "ores.refdata.core/repository/commodity_future_contract_terms_repository.hpp"
 #include "ores.refdata.core/repository/convention_repository.hpp"
+#include "ores.refdata.core/repository/cross_currency_basis_calendar_repository.hpp"
+#include "ores.refdata.core/repository/cross_currency_basis_swap_terms_repository.hpp"
+#include "ores.refdata.core/repository/ibor_index_convention_fixing_calendar_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.refdata.core/repository/swap_convention_fixed_calendar_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_long_short_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_pay_receive_repository.hpp"
 #include "ores.refdata.core/service/conventions_bundle.hpp"
@@ -35,11 +51,14 @@
 #include "ores.utility/codec/json_codec.hpp"
 #include "test_helpers.hpp"
 #include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 
@@ -171,6 +190,255 @@ TEST_CASE("a bundle that changes leg form closes the other form",
     const auto held_conventions = conventions.read_latest(ctx);
     REQUIRE(held_conventions.size() == 1);
     CHECK(held_long_shorts.front().identity.convention_id == held_conventions.front().identity.id);
+}
+
+namespace {
+
+// A convention and the members of its joint calendar, as one document states
+// them: the bundle the mapper emits for that document.
+template <typename Member, typename Convention>
+ores::refdata::service::conventions_bundle member_bundle(const Convention& convention,
+                                                         std::string_view convention_family,
+                                                         std::string_view member_family,
+                                                         const std::vector<std::string>& codes) {
+    ores::refdata::service::conventions_bundle bundle;
+    bundle.rows.push_back({.family = std::string(convention_family),
+                           .sequence = 0,
+                           .payload = ores::utility::codec::json::write(convention)});
+    int sequence = 0;
+    for (const auto& code : codes) {
+        Member m;
+        m.id = convention.id + "|" + code;
+        m.convention_id = convention.id;
+        m.calendar_code = code;
+        m.change_reason_code = "system.test";
+        bundle.rows.push_back({.family = std::string(member_family),
+                               .sequence = sequence++,
+                               .payload = ores::utility::codec::json::write(m)});
+    }
+    return bundle;
+}
+
+template <typename Repository>
+std::vector<std::string>
+live_codes(const ores::database::context& ctx, Repository repo, const std::string& convention_id) {
+    std::vector<std::string> codes;
+    for (const auto& row : repo.read_latest(ctx))
+        if (row.convention_id == convention_id)
+            codes.push_back(row.calendar_code);
+    std::ranges::sort(codes);
+    return codes;
+}
+
+}
+
+TEST_CASE("a later import closes the swap fixed calendar members it drops",
+          "[refdata][conventions][bundle][database]") {
+    using ores::refdata::domain::swap_convention_fixed_calendar;
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+    auto swap = ores::refdata::generators::generate_synthetic_swap_convention(gen);
+    swap.change_reason_code = "system.test";
+
+    // A second convention the later document does not carry keeps its members.
+    auto other = ores::refdata::generators::generate_synthetic_swap_convention(gen);
+    other.change_reason_code = "system.test";
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        swap, "swap", "swap_fixed_calendar", {"Australia", "Brazil"}));
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        other, "swap", "swap_fixed_calendar", {"Brazil"}));
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        swap, "swap", "swap_fixed_calendar", {"Australia"}));
+
+    ores::refdata::repository::swap_convention_fixed_calendar_repository members;
+    CHECK(live_codes(ctx, members, swap.id) == std::vector<std::string>{"Australia"});
+    CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
+
+    // The removal is bitemporal: the dropped member's history stays readable.
+    CHECK_FALSE(members.read_all(ctx, swap.id + "|Brazil").empty());
+
+    // A document that states the convention with no fixed calendar drops every
+    // member.
+    service.apply(
+        member_bundle<swap_convention_fixed_calendar>(swap, "swap", "swap_fixed_calendar", {}));
+    CHECK(live_codes(ctx, members, swap.id).empty());
+    CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
+}
+
+TEST_CASE("an import leaves the fixing calendar members of a held ibor convention",
+          "[refdata][conventions][bundle][database]") {
+    using ores::refdata::domain::ibor_index_convention_fixing_calendar;
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+    auto ibor = ores::refdata::generators::generate_synthetic_ibor_index_convention(gen);
+    ibor.change_reason_code = "system.test";
+
+    // IBOR conventions are world rows: the first import adds the convention
+    // with its members, and a later one keeps the held convention as it is, so
+    // its members are neither closed nor added.
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
+        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Brazil"}));
+    const auto later = service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
+        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Canada.Settlement"}));
+
+    ores::refdata::repository::ibor_index_convention_fixing_calendar_repository members;
+    CHECK(live_codes(ctx, members, ibor.id) == std::vector<std::string>{"Australia", "Brazil"});
+    CHECK(std::ranges::find(later.world_kept, ibor.id + "|Canada.Settlement") !=
+          later.world_kept.end());
+}
+
+namespace {
+
+// One cross-currency basis convention as a document states it: the central
+// row under a key the mapper minted, its swap terms, and a settlement calendar
+// member per code.
+ores::refdata::service::conventions_bundle
+cross_currency_basis_bundle(ores::utility::generation::generation_context& gen,
+                            const std::vector<std::string>& codes) {
+    boost::uuids::random_generator uuid;
+    ores::refdata::domain::convention central;
+    central.identity.id = uuid();
+    central.identity.kind_code = "CROSS_CURRENCY_BASIS";
+    central.payload.name = "EUR-USD-XCCY-BASIS";
+    central.audit.change_reason_code = "system.test";
+
+    auto terms = ores::refdata::generators::generate_synthetic_cross_currency_basis_swap_terms(gen);
+    terms.id = uuid();
+    terms.convention_id = central.identity.id;
+
+    ores::refdata::service::conventions_bundle bundle;
+    bundle.rows.push_back({.family = "convention",
+                           .sequence = 0,
+                           .payload = ores::utility::codec::json::write(central)});
+    bundle.rows.push_back({.family = "cross_currency_basis_swap_terms",
+                           .sequence = 0,
+                           .payload = ores::utility::codec::json::write(terms)});
+    int sequence = 0;
+    for (const auto& code : codes) {
+        auto member =
+            ores::refdata::generators::generate_synthetic_cross_currency_basis_calendar(gen);
+        member.id = uuid();
+        member.convention_id = central.identity.id;
+        member.calendar_code = code;
+        bundle.rows.push_back({.family = "cross_currency_basis_calendar",
+                               .sequence = sequence++,
+                               .payload = ores::utility::codec::json::write(member)});
+    }
+    return bundle;
+}
+
+}
+
+TEST_CASE("a cross currency convention imported again resolves to the one the party holds",
+          "[refdata][conventions][bundle][database]") {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(cross_currency_basis_bundle(gen, {"Australia", "Brazil"}));
+
+    ores::refdata::repository::convention_repository conventions;
+    ores::refdata::repository::cross_currency_basis_swap_terms_repository terms;
+    ores::refdata::repository::cross_currency_basis_calendar_repository members;
+    REQUIRE(conventions.read_latest(ctx).size() == 1);
+    const auto convention = conventions.read_latest(ctx).front().identity.id;
+    REQUIRE(terms.read_latest(ctx).size() == 1);
+    const auto first_terms = terms.read_latest(ctx).front();
+    const auto first_members = members.read_latest(ctx);
+    REQUIRE(first_members.size() == 2);
+    const auto dropped =
+        std::ranges::find(first_members,
+                          std::string("Brazil"),
+                          &ores::refdata::domain::cross_currency_basis_calendar::calendar_code);
+    REQUIRE(dropped != first_members.end());
+
+    // The second document names the same convention under keys of its own and
+    // drops a member. It replaces the rows the first wrote.
+    CHECK_NOTHROW(service.apply(cross_currency_basis_bundle(gen, {"Australia"})));
+
+    const auto held = conventions.read_latest(ctx);
+    REQUIRE(held.size() == 1);
+    CHECK(held.front().identity.id == convention);
+
+    const auto held_terms = terms.read_latest(ctx);
+    REQUIRE(held_terms.size() == 1);
+    CHECK(held_terms.front().id == first_terms.id);
+    CHECK(held_terms.front().convention_id == convention);
+    CHECK(held_terms.front().version > first_terms.version);
+
+    const auto held_members = members.read_latest(ctx);
+    REQUIRE(held_members.size() == 1);
+    CHECK(held_members.front().calendar_code == "Australia");
+    CHECK(held_members.front().convention_id == convention);
+    CHECK_FALSE(members.read_all(ctx, boost::uuids::to_string(dropped->id)).empty());
+}
+
+TEST_CASE("a part that names no carried convention refuses the bundle before any write",
+          "[refdata][conventions][bundle][database]") {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+
+    // The swap terms name a central row the bundle does not carry, so the
+    // bundle is refused and the convention it does carry is not written.
+    auto bundle = cross_currency_basis_bundle(gen, {"Australia"});
+    auto terms = ores::refdata::generators::generate_synthetic_cross_currency_basis_swap_terms(gen);
+    bundle.rows.push_back({.family = "cross_currency_basis_swap_terms",
+                           .sequence = 1,
+                           .payload = ores::utility::codec::json::write(terms)});
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    CHECK_THROWS_WITH(service.apply(bundle),
+                      Catch::Matchers::ContainsSubstring("names a central row the bundle does"));
+
+    ores::refdata::repository::convention_repository conventions;
+    CHECK(conventions.read_latest(ctx).empty());
+}
+
+TEST_CASE("a commodity future convention imported again replaces its parts",
+          "[refdata][conventions][bundle][database]") {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+    boost::uuids::random_generator uuid;
+
+    const auto bundle_of = [&] {
+        ores::refdata::domain::convention central;
+        central.identity.id = uuid();
+        central.identity.kind_code = "COMMODITY_FUTURE";
+        central.payload.name = "NYMEX:CL";
+        central.audit.change_reason_code = "system.test";
+        auto contract =
+            ores::refdata::generators::generate_synthetic_commodity_future_contract_terms(gen);
+        contract.id = uuid();
+        contract.convention_id = central.identity.id;
+        ores::refdata::service::conventions_bundle bundle;
+        bundle.rows.push_back({.family = "convention",
+                               .sequence = 0,
+                               .payload = ores::utility::codec::json::write(central)});
+        bundle.rows.push_back({.family = "commodity_future_contract_terms",
+                               .sequence = 0,
+                               .payload = ores::utility::codec::json::write(contract)});
+        return bundle;
+    };
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(bundle_of());
+    CHECK_NOTHROW(service.apply(bundle_of()));
+
+    ores::refdata::repository::convention_repository conventions;
+    ores::refdata::repository::commodity_future_contract_terms_repository contracts;
+    const auto held = conventions.read_latest(ctx);
+    REQUIRE(held.size() == 1);
+    const auto held_contracts = contracts.read_latest(ctx);
+    REQUIRE(held_contracts.size() == 1);
+    CHECK(held_contracts.front().convention_id == held.front().identity.id);
 }
 
 TEST_CASE("applying a party's convention again replaces it",

@@ -381,7 +381,7 @@ describe('GET /api/history for a record', () => {
                     {
                         version: 1,
                         modified_by: 'system',
-                        recorded_at: '2026-10-04 10:00:00.000000Z',
+                        recorded_at: '2026-10-04T10:00:00.000000Z',
                     },
                 ],
             },
@@ -536,6 +536,7 @@ describe('the calendar routes', () => {
         source: 'user',
         is_editable: true,
         base_calendar_code: null,
+        ore_name: null,
     };
 
     it('writes a user calendar and refuses one that claims another source', async () => {
@@ -555,6 +556,19 @@ describe('the calendar routes', () => {
         });
         expect(refused.statusCode).toBe(400);
         expect(calls).toHaveLength(1);
+    });
+
+    it('refuses a user calendar that claims a name ORE reads', async () => {
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.calendars.put': { result: ok },
+        });
+        const refused = await send(server, sessionId, 'PUT', '/api/refdata/calendars', {
+            write: { ...bespoke, ore_name: 'ACME' },
+            version: null,
+            ...reason,
+        });
+        expect(refused.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
     });
 
     it('refuses a rule of a kind the rule engine does not know', async () => {
@@ -838,7 +852,7 @@ describe('GET /api/timeline for a party', () => {
                               {
                                   version: 1,
                                   modified_by: 'priya',
-                                  recorded_at: '2026-10-04 10:00:00Z',
+                                  recorded_at: '2026-10-04T10:00:00Z',
                                   fields: [
                                       { name: 'ID', value: PARTY_ID },
                                       { name: 'Short Code', value: 'ACME_UK' },

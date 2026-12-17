@@ -192,9 +192,7 @@ export function RolesPage(): ReactNode {
                                         ? '—'
                                         : role.everything
                                           ? t('access.lets.everything')
-                                          : t('access.lets.count', {
-                                                count: String(role.permissionCount),
-                                            })}
+                                          : plural('access.lets.count', role.permissionCount)}
                                 </td>
                             </tr>
                         ))}

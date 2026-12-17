@@ -117,7 +117,7 @@ inline bool text_to_bool(const std::optional<std::string>& text) {
 
 inline std::chrono::system_clock::time_point
 timestamp_to_timepoint(std::string_view timestamp_str) {
-    return platform::time::datetime::from_iso8601_utc(std::string{timestamp_str});
+    return platform::time::datetime::from_db_string(std::string{timestamp_str});
 }
 
 /**

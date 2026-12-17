@@ -58,11 +58,11 @@ begin
         dataset_id, tenant_id, id, version, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, is_sweepable, rates_centre_code,
-        book_purpose_type, ledger_feed_type
+        book_purpose_type, ledger_feed_type, valuation_route
     )
     values
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'dc895200-ea7f-557d-b23b-bbde41a848bd', 0, 'Group Intercompany Loans', '05e93bbe-2a59-5432-8a4d-43b26d3d33cf', 'GBP', 'GL-TREAS-001', 'CC-GROUP-TREASURY', 'Active', 'Banking', false, 'GBLO', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '22461eee-0110-53cb-bac0-d3dec0225487', 0, 'Group FX Hedges', '05e93bbe-2a59-5432-8a4d-43b26d3d33cf', 'GBP', 'GL-TREAS-002', 'CC-GROUP-TREASURY', 'Active', 'Banking', false, 'GBLO', 'Trading', 'Automatic');
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'dc895200-ea7f-557d-b23b-bbde41a848bd', 0, 'Group Intercompany Loans', '05e93bbe-2a59-5432-8a4d-43b26d3d33cf', 'GBP', 'GL-TREAS-001', 'CC-GROUP-TREASURY', 'Active', 'Banking', false, 'GBLO', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '22461eee-0110-53cb-bac0-d3dec0225487', 0, 'Group FX Hedges', '05e93bbe-2a59-5432-8a4d-43b26d3d33cf', 'GBP', 'GL-TREAS-002', 'CC-GROUP-TREASURY', 'Active', 'Banking', false, 'GBLO', 'Trading', 'Automatic', 'Grid');
 
     delete from ores_dq_book_product_types_artefact_tbl
     where dataset_id = v_dataset_id;

@@ -48,7 +48,7 @@ function provider(
         allows_storage: true,
         terms_accepted: accepted,
         terms_accepted_by: accepted ? 'super_admin' : '',
-        terms_accepted_at: accepted ? '2026-10-28 09:00:00Z' : null,
+        terms_accepted_at: accepted ? '2026-10-28T09:00:00Z' : null,
         feeds: [
             {
                 id: `${code}-feed`,
@@ -100,7 +100,7 @@ function render(permissions: readonly string[]): string {
                 description: '',
                 permissionCodes: [...permissions],
                 givenBy: 'system',
-                givenAt: '2026-10-28 09:00:00Z',
+                givenAt: '2026-10-28T09:00:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },
@@ -164,7 +164,7 @@ describe('the public publisher record', () => {
                     description: '',
                     permissionCodes: ['marketdata::providers:read'],
                     givenBy: 'system',
-                    givenAt: '2026-10-28 09:00:00Z',
+                    givenAt: '2026-10-28T09:00:00Z',
                     reasonCode: 'access.initial',
                     commentary: '',
                 },

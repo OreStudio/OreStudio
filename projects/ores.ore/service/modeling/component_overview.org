@@ -66,7 +66,8 @@ and the report package handler that assembles an ORE run's inputs.
   =ores.telemetry.core= and =ores.eventing.core= — linked publicly.
 - =ores.ore.core=, =ores.ore.api=, =ores.storage=, =ores.workflow.api=,
   =ores.iam.client=, =ores.refdata.api=, =ores.trading.api=,
-  =ores.reporting.api= and Boost — linked privately.
+  =ores.reporting.api=, =ores.marketdata.api=, for the address of a curve
+  series, and Boost — linked privately.
 
 * Build dependencies
 
@@ -139,6 +140,7 @@ target_link_libraries(${lib_target_name}
         ores.refdata.core.lib
         ores.trading.api.lib
         ores.reporting.api.lib
+        ores.marketdata.api.lib
         Boost::boost)
 #+end_src
 

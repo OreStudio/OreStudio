@@ -18,18 +18,19 @@
  *
  */
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
-#include "ores.analytics.quant/math/nelder_mead.hpp"
-#include <boost/math/tools/minima.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace ores::analytics::quant::service {
@@ -41,30 +42,24 @@ using math::fx_wing_reading;
 
 /// The objective of a point the convention cannot read, far above any real squared error.
 constexpr double unreadable_penalty = 1e6;
-/// How far a theta may move from the ATM quote's, as a factor either way.
-constexpr double theta_search_factor = 4.0;
-/// The share of the search's reach beyond which a theta counts as stopped by the bound.
-constexpr double theta_bound_share = 1.0 - 1e-6;
-constexpr int theta_search_bits = std::numeric_limits<double>::digits / 2;
-constexpr std::uintmax_t theta_search_iterations = 100;
-constexpr math::nelder_mead_options shared_search{.tolerance = 1e-8, .max_iterations = 1000};
+/// Where a slice search stops: a step that lowers the sum of squares by less than a part in
+/// 10^8, or by less than the square of a ten-millionth of a volatility, changes no pillar a reader
+/// sees.
+constexpr double search_tolerance = 1e-8;
+constexpr double search_absolute_tolerance = 1e-14;
+/// A slice held on the calendar bound against the expiry before it walks along the bound in
+/// short steps: QuantExt's equity smiles took between 150 and 250 at their longest expiries.
+constexpr int search_iterations = 300;
+/// The step of the forward difference a Jacobian column is read with, as a part of each
+/// parameter's scale. A reading is solved to a tolerance of its own, so a step much shorter than
+/// this would difference that noise.
+constexpr double difference_step = 1e-4;
 constexpr std::int32_t atm_wing = -1;
-/// Keeps gamma strictly inside (0, 1), as QuantExt's power-law bounds do.
-constexpr double gamma_margin = 1e-6;
-
-/// What every slice of the surface shares.
-struct fit_shape final {
-    double rho;
-    double eta;
-    double gamma;
-};
-
-fit_shape shape_of(const std::array<double, 3>& u) noexcept {
-    const double unit = 0.5 * (1.0 + std::tanh(u[2]));
-    return {.rho = std::tanh(u[0]),
-            .eta = std::exp(u[1]),
-            .gamma = gamma_margin + unit * (1.0 - 2.0 * gamma_margin)};
-}
+/// The skews a slice search starts from: the middle, and one on each side of it, which guard an
+/// expiry whose sum of squares has a second basin.
+constexpr std::array<double, 3> start_skews{0.0, -0.5, 0.5};
+/// The curvature a slice search starts from, as a multiple of root theta.
+constexpr double start_curvature = 0.1;
 
 /// A pillar as the objective reads it; its strings stay in the request.
 struct fit_pillar final {
@@ -103,29 +98,19 @@ struct fit_state final {
     }
 };
 
-/// One slice as a pillar reads it, with phi computed once.
+/// One slice as a pillar reads it.
 struct fit_slice final {
-    double theta;
-    double rho;
-    double phi;
+    essvi_slice slice;
     double years;
-
     [[nodiscard]] double volatility(double k) const noexcept {
-        return std::sqrt(ssvi_total_variance(k, theta, rho, phi) / years);
+        const double w = essvi_total_variance(slice, k);
+        return w > 0.0 ? std::sqrt(w / years) : 0.0;
     }
 };
-
-fit_slice slice_of(const fit_expiry& expiry, double theta, const fit_shape& shape) noexcept {
-    return {.theta = theta,
-            .rho = shape.rho,
-            .phi = ssvi_phi(theta, shape.eta, shape.gamma),
-            .years = expiry.years};
-}
-
 std::expected<fx_atm_reading, std::string>
 read(fit_state& state, const fit_expiry& expiry, const fit_slice& slice) {
     return math::read_smile([&](double k) { return slice.volatility(k); },
-                            std::sqrt(slice.theta / slice.years),
+                            std::sqrt(slice.slice.theta / slice.years),
                             slice.years,
                             expiry.market,
                             expiry.convention,
@@ -150,37 +135,26 @@ double model_value(const fit_pillar& pillar,
     return std::numeric_limits<double>::quiet_NaN();
 }
 
-double
-squared_error(fit_state& state, const fit_expiry& expiry, double theta, const fit_shape& shape) {
-    const auto slice = slice_of(expiry, theta, shape);
+/// Writes an expiry's weighted residuals on a slice into @p out, one for each of its pillars.
+/// Where the convention cannot read the slice, each residual carries an equal share of the
+/// penalty and the answer is false.
+bool residuals_of(fit_state& state,
+                  const fit_expiry& expiry,
+                  const fit_slice& slice,
+                  std::span<double> out) {
     const auto atm = read(state, expiry, slice);
-    if (!atm)
-        return unreadable_penalty;
-    double sum = 0.0;
-    for (const auto& pillar : state.pillars_of(expiry)) {
-        const double residual = model_value(pillar, slice, *atm, state.wings) - pillar.quoted;
-        sum += pillar.weight * residual * residual;
+    const auto pillars = state.pillars_of(expiry);
+    bool readable = atm.has_value();
+    if (readable) {
+        for (std::size_t p = 0; p < pillars.size(); ++p) {
+            out[p] = std::sqrt(pillars[p].weight) *
+                     (model_value(pillars[p], slice, *atm, state.wings) - pillars[p].quoted);
+            readable = readable && std::isfinite(out[p]);
+        }
     }
-    return std::isfinite(sum) ? sum : unreadable_penalty;
-}
-
-struct theta_fit final {
-    double theta;
-    double value;
-    bool at_bound;
-};
-
-theta_fit fit_theta(fit_state& state, const fit_expiry& expiry, const fit_shape& shape) {
-    std::uintmax_t iterations = theta_search_iterations;
-    const double centre = std::log(expiry.start_theta);
-    const double reach = std::log(theta_search_factor);
-    const auto [log_theta, value] = boost::math::tools::brent_find_minima(
-        [&](double y) { return squared_error(state, expiry, std::exp(y), shape); },
-        centre - reach,
-        centre + reach,
-        theta_search_bits,
-        iterations);
-    return {std::exp(log_theta), value, std::abs(log_theta - centre) >= reach * theta_bound_share};
+    if (!readable)
+        std::ranges::fill(out, std::sqrt(unreadable_penalty / static_cast<double>(pillars.size())));
+    return readable;
 }
 
 /// The strike pillars that fix a slice's three degrees of freedom without an ATM and a wing.
@@ -282,34 +256,28 @@ std::expected<void, std::string> append(fit_state& state, const ssvi_expiry_quot
     return {};
 }
 
-std::expected<double, std::string> interpolate_theta(const ssvi_parameters& parameters,
-                                                     const ssvi_grid_expiry& at) {
-    const auto& fits = parameters.expiries;
+/// The slice of a grid expiry, which must lie within the quoted expiries.
+std::expected<essvi_slice, std::string> interpolate_slice(const essvi_surface& surface,
+                                                          const ssvi_grid_expiry& at) {
+    const auto& fits = surface.expiries;
     if (!(at.years >= fits.front().years && at.years <= fits.back().years))
         return std::unexpected("grid expiry " + at.expiry_id + " lies outside the quoted expiries");
-    const auto upper = std::ranges::lower_bound(fits, at.years, {}, &ssvi_expiry_fit::years);
-    if (upper->years == at.years)
-        return upper->atm_total_variance;
-    const auto lower = std::prev(upper);
-    const double share = (at.years - lower->years) / (upper->years - lower->years);
-    return lower->atm_total_variance +
-           share * (upper->atm_total_variance - lower->atm_total_variance);
+    return essvi_slice_at(fits, at.years);
 }
 
 std::expected<double, std::string> grid_log_moneyness(const ssvi_grid_expiry& expiry,
                                                       const ssvi_grid_strike& strike,
-                                                      double theta,
-                                                      double rho,
-                                                      double phi) {
+                                                      const essvi_slice& slice) {
     if (const auto* fixed = std::get_if<ssvi_log_moneyness_strike>(&strike.at))
         return fixed->value;
     if (!(expiry.market.spot > 0.0))
         return std::unexpected("grid expiry " + expiry.expiry_id +
                                " has no market to resolve strike " + strike.strike_id);
+    const fit_slice smile_slice{.slice = slice, .years = expiry.years};
     const auto smile = [&](double k) {
-        return std::sqrt(ssvi_total_variance(k, theta, rho, phi) / expiry.years);
+        return smile_slice.volatility(k);
     };
-    const double level = std::sqrt(theta / expiry.years);
+    const double level = std::sqrt(slice.theta / expiry.years);
     const auto resolved =
         std::holds_alternative<ssvi_atm_strike>(strike.at) ?
             math::smile_atm_log_moneyness(smile,
@@ -331,6 +299,23 @@ std::expected<double, std::string> grid_log_moneyness(const ssvi_grid_expiry& ex
     return *resolved;
 }
 
+/// What a reader is told about a slice that admits arbitrage.
+std::string described(const essvi_violation& v, const essvi_surface& surface) {
+    const auto at = std::ranges::find(surface.expiries, v.expiry_id, &essvi_expiry::expiry_id);
+    const auto& s = at->slice;
+    if (v.kind == essvi_arbitrage_kind::butterfly)
+        return std::format("the smile's density is negative: psi {:.6g} at rho {:.4g} and theta "
+                           "{:.6g} passes the butterfly bounds",
+                           s.psi,
+                           s.rho,
+                           s.theta);
+    const auto& before = *std::prev(at);
+    return std::format("the slice crosses the one of expiry {}: theta {:.6g} against {:.6g}",
+                       before.expiry_id,
+                       s.theta,
+                       before.slice.theta);
+}
+
 std::vector<double> strikes_of(const fit_pillar& pillar,
                                double forward,
                                const fx_atm_reading& atm,
@@ -345,30 +330,6 @@ std::vector<double> strikes_of(const fit_pillar& pillar,
 
 }
 
-std::vector<ssvi_violation> ssvi_violations(const ssvi_parameters& parameters) {
-    std::vector<ssvi_violation> out;
-    const double skew_factor = 1.0 + std::abs(parameters.rho);
-    const auto& fits = parameters.expiries;
-    for (std::size_t i = 0; i < fits.size(); ++i) {
-        const double theta = fits[i].atm_total_variance;
-        const double phi = ssvi_phi(theta, parameters.eta, parameters.gamma);
-        if (i > 0 && theta < fits[i - 1].atm_total_variance)
-            out.push_back(
-                {.kind = ssvi_arbitrage_kind::calendar,
-                 .expiry_id = fits[i].expiry_id,
-                 .description = "ATM total variance falls from expiry " + fits[i - 1].expiry_id});
-        if (theta * phi * skew_factor >= 4.0)
-            out.push_back({.kind = ssvi_arbitrage_kind::butterfly,
-                           .expiry_id = fits[i].expiry_id,
-                           .description = "theta phi(theta) (1 + |rho|) reaches 4"});
-        if (theta * phi * phi * skew_factor > 4.0)
-            out.push_back({.kind = ssvi_arbitrage_kind::butterfly,
-                           .expiry_id = fits[i].expiry_id,
-                           .description = "theta phi(theta)^2 (1 + |rho|) exceeds 4"});
-    }
-    return out;
-}
-
 std::expected<ssvi_calibration, std::string> calibrate_ssvi(const ssvi_request& request) {
     if (request.expiries.empty())
         return std::unexpected("the calibration needs at least one expiry");
@@ -381,34 +342,41 @@ std::expected<ssvi_calibration, std::string> calibrate_ssvi(const ssvi_request& 
         if (auto appended = append(state, expiry); !appended)
             return std::unexpected(appended.error());
     }
-
-    const auto objective = [&](const std::array<double, 3>& u) {
-        const auto shape = shape_of(u);
-        double sum = 0.0;
-        for (const auto& expiry : state.expiries)
-            sum += fit_theta(state, expiry, shape).value;
-        return sum;
-    };
-    const auto shared =
-        math::nelder_mead<3>(objective, {0.0, std::log(0.5), 0.0}, {0.5, 0.5, 0.5}, shared_search);
-
     ssvi_calibration out;
-    out.converged = shared.converged;
-    const auto shape = shape_of(shared.x);
-    out.parameters.rho = shape.rho;
-    out.parameters.eta = shape.eta;
-    out.parameters.gamma = shape.gamma;
-    out.parameters.expiries.reserve(state.expiries.size());
+    out.surface.ladder = expiry_ladder::one_underlying;
+    out.surface.expiries.reserve(state.expiries.size());
     out.pillars.reserve(state.pillars.size());
+    out.converged = true;
+    std::optional<essvi_slice> earlier;
     for (std::size_t e = 0; e < state.expiries.size(); ++e) {
         const auto& expiry = state.expiries[e];
         const auto& source = request.expiries[e];
-        const auto fitted_theta = fit_theta(state, expiry, shape);
-        const double theta = fitted_theta.theta;
-        out.converged = out.converged && !fitted_theta.at_bound;
-        out.parameters.expiries.push_back(
-            {.expiry_id = source.expiry_id, .years = expiry.years, .atm_total_variance = theta});
-        const auto slice = slice_of(expiry, theta, shape);
+        // Each expiry is the shared slice search with the expiry's own quotes read off the slice
+        // in its convention, held against the slice before it, since every expiry of a pair is
+        // an option on one underlying.
+        const auto residuals = [&](const essvi_slice& slice, std::span<double> r) {
+            residuals_of(state, expiry, {.slice = slice, .years = expiry.years}, r);
+        };
+        const essvi_search_options options{.difference_step = difference_step,
+                                           .tolerance = search_tolerance,
+                                           .absolute_tolerance = search_absolute_tolerance,
+                                           .max_iterations = search_iterations,
+                                           .held = true,
+                                           .earlier = earlier};
+        std::optional<essvi_slice_search> best;
+        for (const double rho : start_skews) {
+            const essvi_slice start{.theta = expiry.start_theta,
+                                    .rho = rho,
+                                    .psi = start_curvature * std::sqrt(expiry.start_theta)};
+            auto found = search_essvi_slice(residuals, expiry.pillar_count, start, options);
+            if (!best || found.value < best->value)
+                best = found;
+        }
+        out.converged = out.converged && best->converged;
+        earlier = best->slice;
+        out.surface.expiries.push_back(
+            {.expiry_id = source.expiry_id, .years = expiry.years, .slice = best->slice});
+        const fit_slice slice{.slice = best->slice, .years = expiry.years};
         const auto atm = read(state, expiry, slice);
         if (!atm)
             return std::unexpected("expiry " + source.expiry_id +
@@ -427,17 +395,15 @@ std::expected<ssvi_calibration, std::string> calibrate_ssvi(const ssvi_request& 
                  .beyond_tolerance = std::abs(error) > request.pillar_tolerance});
         }
     }
-
     for (const auto& grid_expiry : request.grid_expiries) {
-        const auto theta = interpolate_theta(out.parameters, grid_expiry);
-        if (!theta)
-            return std::unexpected(theta.error());
-        const double phi = ssvi_phi(*theta, shape.eta, shape.gamma);
+        const auto slice = interpolate_slice(out.surface, grid_expiry);
+        if (!slice)
+            return std::unexpected(slice.error());
         for (const auto& strike : request.grid_strikes) {
-            const auto k = grid_log_moneyness(grid_expiry, strike, *theta, shape.rho, phi);
+            const auto k = grid_log_moneyness(grid_expiry, strike, *slice);
             if (!k)
                 return std::unexpected(k.error());
-            const double w = ssvi_total_variance(*k, *theta, shape.rho, phi);
+            const double w = essvi_total_variance(*slice, *k);
             out.grid.push_back({.expiry_id = grid_expiry.expiry_id,
                                 .strike_id = strike.strike_id,
                                 .log_moneyness = *k,
@@ -445,7 +411,21 @@ std::expected<ssvi_calibration, std::string> calibrate_ssvi(const ssvi_request& 
                                 .volatility = std::sqrt(w / grid_expiry.years)});
         }
     }
-    out.violations = ssvi_violations(out.parameters);
+    for (const auto& v : essvi_violations(out.surface))
+        out.violations.push_back({.kind = v.kind == essvi_arbitrage_kind::calendar ?
+                                              ssvi_arbitrage_kind::calendar :
+                                              ssvi_arbitrage_kind::butterfly,
+                                  .expiry_id = v.expiry_id,
+                                  .description = described(v, out.surface)});
+    return out;
+}
+
+std::vector<std::expected<ssvi_calibration, std::string>>
+calibrate_ssvi_batch(std::span<const ssvi_request> requests) {
+    std::vector<std::expected<ssvi_calibration, std::string>> out;
+    out.reserve(requests.size());
+    for (const auto& request : requests)
+        out.push_back(calibrate_ssvi(request));
     return out;
 }
 

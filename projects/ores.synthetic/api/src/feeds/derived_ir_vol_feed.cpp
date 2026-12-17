@@ -134,6 +134,41 @@ derived_ir_vol_feed::derive(const std::string& ccy, const std::vector<std::strin
     return *run;
 }
 
+std::expected<derived_ir_explanation, std::string>
+derived_ir_vol_feed::explain(const std::string& ccy,
+                             std::optional<std::chrono::year_month_day> as_of,
+                             const derived_ir_readers* readers) const {
+    const auto& read = readers != nullptr ? *readers : readers_;
+    const auto ladder = ladders_.find(ccy);
+    if (ladder == ladders_.end())
+        return std::unexpected(std::format("the source quotes no {}", ccy));
+    auto terms = read.terms(ccy);
+    if (!terms)
+        return std::unexpected(terms.error());
+    if (as_of)
+        for (auto& history : *terms)
+            std::erase_if(history.levels, [&](const auto& point) { return point.date > *as_of; });
+    if (!read.model)
+        return std::unexpected("the source reads no model for a currency");
+    const auto model = read.model(ccy);
+    if (!model)
+        return std::unexpected(model.error());
+    auto run = derive_ir_quotes({.ccy = ccy,
+                                 .histories = *terms,
+                                 .expiries = ladder->second,
+                                 .model = *model,
+                                 .settings = settings_});
+    if (!run)
+        return std::unexpected(run.error());
+    std::vector<std::string> named;
+    for (const auto& history : *terms)
+        named.push_back(history.term);
+    std::ranges::sort(
+        named, {}, [](const std::string& t) { return derived_ir_tenor_years(t).value_or(0.0); });
+    return derived_ir_explanation{
+        .run = std::move(*run), .model = *model, .expiries = ladder->second, .terms = named};
+}
+
 std::vector<mm::adapter_tick>
 derived_ir_vol_feed::owed_ticks(const derived_ir_derivation& run,
                                 const std::vector<std::string>& owed) const {
@@ -247,13 +282,26 @@ std::size_t derived_ir_vol_feed::persist() {
         }
 
         // What every kept quote was read from and carried by: the returns of its window, the level
-        // they measured, and the ATM the model carried to the pillar. The series states the method
-        // and the version; these say what this run made of them, and the day says when.
+        // they measured, the ATM the model carried to the pillar, the premium that lifted it and
+        // the smile placed on it. The series states the method and the version; these say what
+        // this run made of them, and the day says when.
         for (const auto& quote : run->quotes)
             ORES_LOG_SEV(derived_ir_lg(), ores::logging::debug)
                 << ccy << ' ' << quote.id.expiry << ' ' << quote.id.term << ' ' << quote.id.strike
                 << " on " << run->as_of << ": " << quote.window << " return(s), level "
-                << quote.level << ", ATM " << quote.atm << ", volatility " << quote.volatility;
+                << quote.level << ", physical ATM " << quote.atm << ", premium "
+                << quote.risk_premium << ", implied ATM " << quote.implied_atm
+                << ", normal SABR rho " << quote.shape.rho << " nu " << quote.shape.nu
+                << ", volatility " << quote.volatility;
+        // The co-terminal triangle is measured, not enforced: a triple outside it is named, and
+        // the quotes still go out.
+        for (const auto& triple : run->co_terminals)
+            ORES_LOG_SEV(derived_ir_lg(),
+                         triple.residual > 0.0 ? ores::logging::warn : ores::logging::info)
+                << ccy << " co-terminal " << triple.expiry << 'x' << triple.term << " against "
+                << triple.expiry << 'x' << triple.first_term << " and " << triple.second_expiry
+                << 'x' << triple.second_term << " on " << run->as_of << ": residual "
+                << triple.residual;
 
         std::vector<derived_ir_observation> observations;
         observations.reserve(run->quotes.size());

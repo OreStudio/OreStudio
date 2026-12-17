@@ -17,11 +17,15 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.marketdata.core/repository/build_message_repository.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
+#include <boost/uuid/random_generator.hpp>
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -81,4 +85,25 @@ TEST_CASE("a_kind_the_declaration_does_not_carry_names_no_implementation",
     for (std::size_t i = 0; i < kind_declarations.size(); ++i)
         for (std::size_t j = i + 1; j < kind_declarations.size(); ++j)
             CHECK(kind_declarations[i].kind != kind_declarations[j].kind);
+}
+
+TEST_CASE("a_raise_the_kind_refuses_is_recorded_with_the_subject_and_the_reason",
+          publication_lifecycle_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    const auto as_of = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+
+    CHECK_THROWS(
+        raise_publication(ctx, derived_kind::fx_forward, {{"ZZZ/YYY", as_of}}, "A reason", party));
+
+    const auto rows = ores::marketdata::repository::build_message_repository{}.read_latest(ctx);
+    const auto mine = std::ranges::find_if(rows, [&](const auto& row) {
+        return row.party_id == party && row.subject_key == "ZZZ/YYY";
+    });
+    REQUIRE(mine != rows.end());
+    CHECK(mine->kind_code == "fx_forward");
+    CHECK(mine->code == "raise_refused");
+    CHECK_FALSE(mine->message.empty());
+    CHECK(mine->as_of == as_of);
 }

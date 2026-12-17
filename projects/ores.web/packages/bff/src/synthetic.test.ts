@@ -174,7 +174,11 @@ describe('synthetic resource routes', () => {
             'variance-calibration-input-points',
             'fx-vol-surface-feeds',
             'fx-vol-surface-feed-expiries',
-            'fx-vol-contributors',
+            'vol-contributors',
+            'swaption-vol-surface-feeds',
+            'swaption-vol-views',
+            'cap-floor-vol-surface-feeds',
+            'cap-floor-vol-views',
             'fx-vol-views',
             'process-types',
             'ir-curve-index-families',
@@ -197,6 +201,9 @@ describe('synthetic resource routes', () => {
         const calibrations = resources.find((r) => r.key === 'variance-calibrations');
         expect(calibrations?.writable).toBe(false);
         expect(calibrations?.readOnlyBecause).toContain('decided by a review');
+        const swaptionViews = resources.find((r) => r.key === 'swaption-vol-views');
+        expect(swaptionViews?.writable).toBe(false);
+        expect(swaptionViews?.readOnlyBecause).toContain('seeded with its dataset');
     });
 
     it('reads every row of a resource, as of now and unfiltered', async () => {
@@ -441,7 +448,7 @@ describe('synthetic resource routes', () => {
             value: '1.15',
             inverted: false,
             fixing_date: '2026-10-27',
-            received_at: '2026-10-27 16:05:00.000000Z',
+            received_at: '2026-10-27T16:05:00.000000Z',
             window_days: 400,
             used: 261,
             hourly_spread: 0.0004,
@@ -749,11 +756,20 @@ describe('synthetic calibration', () => {
                     },
                 ],
             },
-            'marketdata.v1.ops.get_published_curve_sets': {
+            'synthetic.v1.ops.get_latent_market': {
                 success: true,
                 message: '',
-                sets: [{ as_of: '2026-01-01 00:00:00Z', state_code: 'published' }],
-                published_count: 1,
+                as_of: '2026-01-01T00:00:05Z',
+                objects: [
+                    {
+                        name: 'synthetic.bloomberg.usdsofr',
+                        kind: 'ir_curve',
+                        state: 'running',
+                        health: 'red',
+                        reason: '',
+                        observed_at: '2026-01-01T00:00:00Z',
+                    },
+                ],
             },
         });
         const response = await send(
@@ -771,10 +787,10 @@ describe('synthetic calibration', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: OTHER,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-01-01 00:00:00Z',
-                published_state: 'published',
-                gap: 'stale_publish',
-                gap_reason: 'The latest curve was published more than 30 minutes ago.',
+                latent_health: 'red',
+                latent_observed_at: '2026-01-01T00:00:00Z',
+                gap: 'latent_red',
+                gap_reason: 'A check of the latent curve is red.',
                 curves: [
                     {
                         bootstrap_config_id: OTHER,
@@ -782,10 +798,6 @@ describe('synthetic calibration', () => {
                         role: 'FUNDING',
                         index_tenor: '',
                         discount_curve_name: '',
-                        published_as_of: '2026-01-01 00:00:00Z',
-                        published_state: 'published',
-                        gap: 'stale_publish',
-                        gap_reason: 'The latest curve was published more than 30 minutes ago.',
                     },
                 ],
             },
@@ -795,13 +807,9 @@ describe('synthetic calibration', () => {
             'synthetic.v1.ir_curve_generation_configs.list',
             'refdata.v1.ir_curve_bootstrap_configs.list',
             'synthetic.v1.feed_configs.list',
-            'marketdata.v1.ops.get_published_curve_sets',
+            'synthetic.v1.ops.get_latent_market',
         ]);
-        expect(calls.at(-1)?.body).toEqual({
-            series_id: COLLECTION,
-            limit: 1,
-            include_candidates: false,
-        });
+        expect(calls.at(-1)?.body).toEqual({ kind: 'ir_curve' });
     });
 
     it('leaves the fx answer without IR coverage, and reads no IR config', async () => {
@@ -1525,7 +1533,6 @@ describe('synthetic writes', () => {
         skew_volatility: 0.3,
         curvature_reversion: 2,
         curvature_volatility: 0.3,
-        spot_variance_correlation: -0.3,
         spot_skew_correlation: -0.5,
         segment_correlation: 0.9,
         start_skew: -0.1,
@@ -1703,10 +1710,10 @@ describe('synthetic operations', () => {
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
 
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*';
-        publish(subject, { value: '1.1', observation_time: '2026-10-11 09:00:00Z' });
-        publish(subject, { value: 'not a price', observation_time: '2026-10-11 09:00:30Z' });
-        publish(subject, { value: '1.2', observation_time: '2026-10-11 09:01:00Z' });
-        publish(subject, { value: '1.3', observation_time: '2026-10-11 09:02:00Z' });
+        publish(subject, { value: '1.1', observation_time: '2026-10-11T09:00:00Z' });
+        publish(subject, { value: 'not a price', observation_time: '2026-10-11T09:00:30Z' });
+        publish(subject, { value: '1.2', observation_time: '2026-10-11T09:01:00Z' });
+        publish(subject, { value: '1.3', observation_time: '2026-10-11T09:02:00Z' });
 
         const response = await send(
             server,
@@ -1717,8 +1724,8 @@ describe('synthetic operations', () => {
         expect(response.json()).toEqual({
             sourceName: 'live.eurusd',
             ticks: [
-                { at: '2026-10-11 09:01:00Z', value: 1.2, uri: '' },
-                { at: '2026-10-11 09:02:00Z', value: 1.3, uri: '' },
+                { at: '2026-10-11T09:01:00Z', value: 1.2, uri: '' },
+                { at: '2026-10-11T09:02:00Z', value: 1.3, uri: '' },
             ],
         });
     });
@@ -1744,11 +1751,11 @@ describe('synthetic operations', () => {
         const { server, sessionId, publish } = buildTestServer(replies);
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*';
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
-        publish(subject, { value: '1.1', observation_time: '2026-10-11 09:00:00Z' });
+        publish(subject, { value: '1.1', observation_time: '2026-10-11T09:00:00Z' });
 
         replies['synthetic.v1.feed_configs.list'] = { success: true, running_feeds: [] };
         const read = await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
-        expect(read.json().ticks).toEqual([{ at: '2026-10-11 09:00:00Z', value: 1.1, uri: '' }]);
+        expect(read.json().ticks).toEqual([{ at: '2026-10-11T09:00:00Z', value: 1.1, uri: '' }]);
     });
 
     it('hears a feed that does not run on nothing, and its tab stays empty', async () => {
@@ -1762,7 +1769,7 @@ describe('synthetic operations', () => {
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
         publish('marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*', {
             value: '1.1',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
         });
         const response = await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
         expect(response.json().ticks).toEqual([]);
@@ -1810,12 +1817,12 @@ describe('synthetic operations', () => {
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.ir_swap.usdsofr.*';
         publish(subject, {
             value: '0.04',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
             oresmd_uri: pillar('30D'),
         });
         publish(subject, {
             value: '0.045',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
             oresmd_uri: pillar('1826D'),
         });
 
@@ -1827,8 +1834,8 @@ describe('synthetic operations', () => {
         );
         expect(response.statusCode).toBe(200);
         expect(response.json().ticks).toEqual([
-            { at: '2026-10-11 09:00:00Z', value: 0.04, uri: pillar('30D') },
-            { at: '2026-10-11 09:00:00Z', value: 0.045, uri: pillar('1826D') },
+            { at: '2026-10-11T09:00:00Z', value: 0.04, uri: pillar('30D') },
+            { at: '2026-10-11T09:00:00Z', value: 0.045, uri: pillar('1826D') },
         ]);
         // The kind is named, so the feed is read through it alone: no FX read is made.
         expect(calls.map((call) => call.subject)).not.toContain(
@@ -2180,6 +2187,67 @@ describe('synthetic operations', () => {
         expect(calls[0]?.body).toEqual({ parent_id: 'f0' });
     });
 
+    it('answers the latent objects of one kind as the generator grades them', async () => {
+        const object = {
+            name: 'synthetic.fx.eurusd',
+            kind: 'fx_spot',
+            state: 'running',
+            health: 'amber',
+            reason: '',
+            observed_at: '2026-12-08T19:00:00Z',
+            watched_since: '2026-12-08T18:00:00Z',
+            values: [{ label: 'spot', value: 1.16 }],
+            views: [],
+            checks: [
+                { code: 'inputs', grade: 'green', reason: '', where: [] },
+                {
+                    code: 'motion',
+                    grade: 'amber',
+                    reason: 'It did not move over its last 5 samples',
+                    where: [],
+                },
+            ],
+            changes: [
+                {
+                    at: '2026-12-08T18:59:00Z',
+                    code: 'motion',
+                    grade: 'amber',
+                    reason: 'It did not move over its last 5 samples',
+                    from: 'green',
+                },
+            ],
+        };
+        const { server, sessionId, calls } = buildTestServer({
+            'synthetic.v1.ops.get_latent_market': {
+                success: true,
+                message: '',
+                as_of: '2026-12-08T19:00:05Z',
+                objects: [object],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            '/api/synthetic/latent-market?kind=fx_spot',
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ asOf: '2026-12-08T19:00:05Z', objects: [object] });
+        expect(calls[0]?.body).toEqual({ kind: 'fx_spot' });
+    });
+
+    it('refuses a kind of latent object it does not know', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            '/api/synthetic/latent-market?kind=equity',
+        );
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it('asks for the roots when no folder is named', async () => {
         const { server, sessionId, calls } = buildTestServer({
             'synthetic.v1.ops.list_feed_folders': { success: true, message: '', folders: [] },
@@ -2249,6 +2317,7 @@ describe('synthetic operations', () => {
             folder_id: 'f1',
             provider_code: 'bloomberg',
             asset_class: 'fx',
+            kind: '',
             state: 'started',
             should_run: false,
             search: 'usd',
@@ -2293,6 +2362,7 @@ describe('synthetic operations', () => {
             folder_id: '',
             provider_code: '',
             asset_class: '',
+            kind: '',
             state: '',
             should_run: false,
             search: '',
@@ -2343,6 +2413,7 @@ describe('synthetic operations', () => {
             folder_id: '',
             provider_code: '',
             asset_class: '',
+            kind: '',
             state: '',
             should_run: false,
             search: '',
@@ -2387,6 +2458,7 @@ describe('synthetic operations', () => {
             folder_id: '',
             provider_code: 'bloomberg',
             asset_class: '',
+            kind: '',
             state: 'started',
             should_run: false,
             search: '',

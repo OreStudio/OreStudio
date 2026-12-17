@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 25C424A8-E30F-403B-83C8-89E6310E6DF3
+:END:
+#+title: Read a date through one reader on the C++ side
+#+description: The ORE index codec, the datum validator, the fixing read repository and the cut read service each split a YYYY-MM-DD text themselves instead of calling datetime::from_iso8601_date.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Every date the C++ side reads goes through =datetime::from_iso8601_date=, as
+every date it writes now goes through =to_iso8601_date=. Today several modules
+split a =YYYY-MM-DD= text themselves: =ore_index_codec.cpp= and =value.cpp= in
+=ores.marketdata.api=, =fixing_read_repository.cpp= in =ores.marketdata.core=, and
+=cut_read_service.cpp= in =ores.reporting.core=, which reads a =YYYY-MM= month.
+
+* Why
+
+The instant sweep and the date sweep moved every writer to one home and gated
+it. The readers are the other half: a private reader is where a tolerance enters
+unnoticed, as the space did for an instant. Some of these read ORE's own text,
+which also admits the basic form =YYYYMMDD=; the platform reader already accepts
+both, so the question per site is whether it reads the system's shape or ORE's.
+
+* References
+
+- [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]]
+
+* See also
+
+-

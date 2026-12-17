@@ -1,0 +1,267 @@
+:PROPERTIES:
+:ID: A4B0EAC3-6FA9-5721-9906-5ED8AA50F6DF
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the books endpoints over HTTP?
+#+description: Every endpoint the books resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:books:
+
+This file documents the books resource over HTTP, one section per endpoint. Every section exports its own Hurl file into =projects/ores.http/scripts/library/=. Running a file sends that one request, so a failure names the endpoint it came from.
+
+* Endpoints
+
+** =GET /api/v1/reference-data/books=
+:PROPERTIES:
+:ID: A569318A-E78C-5EAB-B917-953A9D6F001E
+:END:
+
+List books. It needs a session.
+
+It forwards to =refdata.v1.books.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/books
+#+end_example
+
+#+name: books-list
+#+begin_src hurl :tangle books-list.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/books
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/books/__none__=
+:PROPERTIES:
+:ID: E032009A-6D6D-5BAF-A90E-DB81F2788C25
+:END:
+
+Get one book. It needs a session.
+
+It forwards to =refdata.v1.books.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/books/__none__
+#+end_example
+
+#+name: books-get
+#+begin_src hurl :tangle books-get.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/books/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/books/get-many=
+:PROPERTIES:
+:ID: B5658A01-6591-5320-994D-8BE8CD6D614F
+:END:
+
+Get many books. It needs a session.
+
+It forwards to =refdata.v1.books.get_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/books/get-many
+#+end_example
+
+#+name: books-get-many
+#+begin_src hurl :tangle books-get-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/books/get-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/books=
+:PROPERTIES:
+:ID: 7E59DB28-7047-5A39-B814-73FF63418AB2
+:END:
+
+Create one book. It needs a session.
+
+It forwards to =refdata.v1.books.put=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/books
+#+end_example
+
+#+name: books-add
+#+begin_src hurl :tangle books-add.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/books
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =PUT /api/v1/reference-data/books=
+:PROPERTIES:
+:ID: 92EB1F47-818C-563B-A432-8A848FD7DE2D
+:END:
+
+Replace one book. It needs a session.
+
+It forwards to =refdata.v1.books.put=.
+
+The request is:
+
+#+begin_example
+PUT /api/v1/reference-data/books
+#+end_example
+
+#+name: books-set
+#+begin_src hurl :tangle books-set.hurl :exports none
+PUT {{base_url}}/api/v1/reference-data/books
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/books/put-many=
+:PROPERTIES:
+:ID: 5025B247-D798-5109-B7C8-040BCAE56B60
+:END:
+
+Write many books. It needs a session.
+
+It forwards to =refdata.v1.books.put_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/books/put-many
+#+end_example
+
+#+name: books-put-many
+#+begin_src hurl :tangle books-put-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/books/put-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =DELETE /api/v1/reference-data/books/__none__=
+:PROPERTIES:
+:ID: A7E9698B-3A6B-5BCB-88A0-CE2D31BD6C1C
+:END:
+
+Delete one book. It needs a session.
+
+It forwards to =refdata.v1.books.delete=.
+
+The request is:
+
+#+begin_example
+DELETE /api/v1/reference-data/books/__none__
+#+end_example
+
+#+name: books-delete
+#+begin_src hurl :tangle books-delete.hurl :exports none
+DELETE {{base_url}}/api/v1/reference-data/books/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/books/delete-many=
+:PROPERTIES:
+:ID: 8F57735C-F28D-5280-B494-05E9E3E041CF
+:END:
+
+Delete many books. It needs a session.
+
+It forwards to =refdata.v1.books.delete_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/books/delete-many
+#+end_example
+
+#+name: books-delete-many
+#+begin_src hurl :tangle books-delete-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/books/delete-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/books/by-parent-portfolio-id/__none__=
+:PROPERTIES:
+:ID: 275DF3FC-081E-50D9-B831-17B26E99E868
+:END:
+
+List the books that reference one parent portfolio id. It needs a session.
+
+It forwards to =refdata.v1.books.list_by_parent_portfolio_id=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/books/by-parent-portfolio-id/__none__
+#+end_example
+
+#+name: books-by-parent-portfolio-id
+#+begin_src hurl :tangle books-by-parent-portfolio-id.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/books/by-parent-portfolio-id/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/books/__none__/versions=
+:PROPERTIES:
+:ID: EE5B6603-F168-56F3-ADAA-5652A4CC0225
+:END:
+
+List the recorded versions of one book. It needs a session.
+
+It forwards to =refdata.v1.books_versions.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/books/__none__/versions
+#+end_example
+
+#+name: books-versions
+#+begin_src hurl :tangle books-versions.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/books/__none__/versions
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/books/__none__/versions/0=
+:PROPERTIES:
+:ID: 69F95DD8-DF73-5344-AD7C-80195AB89FF1
+:END:
+
+Get one recorded version of one book. It needs a session.
+
+It forwards to =refdata.v1.books_versions.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/books/__none__/versions/0
+#+end_example
+
+#+name: books-version
+#+begin_src hurl :tangle books-version.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/books/__none__/versions/0
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

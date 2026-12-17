@@ -74,6 +74,11 @@ a value change rather than a derivative. The bump is a setting of the sensitivit
 configuration, not the identity of the report, so a 0.1 vol point ladder and a
 one basis point ladder differ only in the document they bind.
 
+Every ladder reads the same analytic, so the page on how that analytic is
+computed comes before any ladder: [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]]
+follows it from the definition to the engine's output, and a reader who meets an
+empty ladder learns there where the figure was lost.
+
 - Volatility, across the smile: [[id:D19FBAFA-E9D7-40B7-8EA2-A59AB15609E6][Bump and Reprice ATM vega ladder]],
   [[id:8A3CF082-FDA8-4D54-9272-8388A9ED3A50][Bump and Reprice Risk-reversal vega ladder]],
   [[id:AEAE5CC8-9F55-4F2A-91EC-8C1BBCAAAE5F][Bump and Reprice Butterfly vega ladder]],
@@ -114,9 +119,9 @@ type that fixes the valuation date, and the cut the run selects or mints. Every
 page separates what the report produces from what the store holds, because the
 result store is designed and not built.
 
-No page quotes a priced figure. No run has produced a priced row, because the
-store holds no volatility market data, so a volatility factor has nothing to
-shift. Where a run stopped in one environment is a fact for the task that ran
+No page quotes a priced figure. No run has produced a sensitivity row, because
+the export removes the =sensitivity= analytic before the engine sees it, as
+[[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]] states. Where a run stopped in one environment is a fact for the task that ran
 it, and not for the page.
 
 * How a report's schedule reaches the scheduler

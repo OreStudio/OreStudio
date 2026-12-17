@@ -45,12 +45,8 @@ TEST_CASE("registration_is_refused_when_the_deployment_does_not_accept_signups",
     CHECK_FALSE(refusal->second.empty());
 }
 
-TEST_CASE("registration_is_refused_when_the_deployment_approves_accounts_by_hand", "[signup]") {
-    const auto refusal = auth_registration_refusal(true, true);
-
-    REQUIRE(refusal.has_value());
-    CHECK(refusal->first == "signup_requires_authorization");
-    CHECK_FALSE(refusal->second.empty());
+TEST_CASE("registration_is_admitted_when_the_deployment_approves_accounts_by_hand", "[signup]") {
+    CHECK_FALSE(auth_registration_refusal(true, true).has_value());
 }
 
 TEST_CASE("registration_is_admitted_when_the_deployment_accepts_it", "[signup]") {

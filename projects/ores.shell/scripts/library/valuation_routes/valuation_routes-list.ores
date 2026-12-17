@@ -1,0 +1,6 @@
+# =list=
+#
+# GENERATED from doc/recipes/shell/valuation_routes/valuation_route.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+valuation_routes list --limit 1

@@ -19,6 +19,7 @@
  */
 #include "ores.http/routes/iam/external_sign_in_routes.hpp"
 #include "ores.http.api/net/record_routes.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.api/oidc/id_token.hpp"
 #include "ores.http.api/oidc/jwks.hpp"
 #include "ores.http.nats/forwarding.hpp"
@@ -105,14 +106,6 @@ std::string host_of(const http_request& req) {
         return host;
     host.erase(host.starts_with('[') ? port_from + 1 : port_from);
     return host;
-}
-
-/// The scheme and authority a redirect comes back to.
-std::string base_url(const http_request& req) {
-    auto scheme = req.get_header("x-forwarded-proto");
-    if (scheme.empty())
-        scheme = "http";
-    return scheme + "://" + authority_of(req);
 }
 
 /// @p text in lower case, because a domain's case is not its meaning.
@@ -394,7 +387,12 @@ http_response external_sign_in_routes::begin_at_provider(const http_request& req
                            "provider-unreachable",
                            "The provider could not be reached to begin a sign-in.");
 
-    const auto redirect_uri = base_url(req) + callback_path(code);
+    const auto base = ores::http::oauth::base_address(req);
+    if (!base)
+        return rr::refused(http_status::bad_request,
+                           "invalid-request",
+                           "The request names no address the provider can come back to.");
+    const auto redirect_uri = *base + callback_path(code);
     auto request =
         oidc::begin_authorization(*metadata, found->client_id, redirect_uri, found->scopes);
     if (request.url.empty())
@@ -670,6 +668,8 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     login.provider_issuer = found->issuer;
     login.provider_subject = claims->subject;
     login.provider_email = claims->email;
+    if (!claims->name.empty())
+        login.provider_name = claims->name;
     const auto answer = ores::http::forwarding::forward(req, session_, login);
     if (!answer.success || answer.token.empty())
         return back_to_the_screen(req,
@@ -687,6 +687,14 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     session_record record;
     record.token = answer.token;
     record.claims = *verified;
+    /*
+     * A token that only chooses a party can write nothing, so the picture's
+     * address is kept with the session and the choice of party attaches it.
+     */
+    if (verified->audience == ores::security::jwt::party_selection_audience)
+        record.provider_picture = provider_picture_address(claims->picture);
+    else
+        attach_provider_picture(req, session_, transport_, answer.token, claims->picture);
     record.view = ores::utility::codec::json::write(session_of(answer));
     auto response = http_response{};
     response.status = http_status::found;

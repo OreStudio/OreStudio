@@ -47,6 +47,7 @@ series_classification_rule_mapper::map(const series_classification_rule_entity& 
     r.asset_class_source = v.asset_class_source;
     r.asset_class_code = v.asset_class_code;
     r.series_subclass_code = v.series_subclass_code;
+    r.probability_measure_code = v.probability_measure_code;
     r.description = v.description;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
@@ -71,6 +72,7 @@ series_classification_rule_mapper::map(const domain::series_classification_rule&
     r.asset_class_source = v.asset_class_source;
     r.asset_class_code = v.asset_class_code;
     r.series_subclass_code = v.series_subclass_code;
+    r.probability_measure_code = v.probability_measure_code;
     r.description = v.description;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;

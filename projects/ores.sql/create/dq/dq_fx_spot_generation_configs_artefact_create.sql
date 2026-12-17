@@ -52,6 +52,8 @@ create table if not exists "ores_dq_fx_spot_generation_configs_artefact_tbl" (
     "garch_alpha" double precision not null default 0.05,
     "garch_gamma" double precision not null default 0.0,
     "garch_beta" double precision not null default 0.9,
+    "garch_long_run_persistence" double precision null,
+    "garch_long_run_reaction" double precision null,
     "garch_window_days" integer not null default 1826
     ,"change_reason_code" text
     ,"change_commentary" text

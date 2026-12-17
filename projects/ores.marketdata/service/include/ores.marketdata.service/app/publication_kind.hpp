@@ -22,7 +22,6 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
-#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
@@ -166,27 +165,6 @@ public:
                                                const publication_subject& subject) const = 0;
 
     /**
-     * @brief Computes what the set needs, out of what a caller already built for it.
-     *
-     * A firing solves every curve of its set before it applies any of them, so the
-     * build is already done when the apply runs. A kind that computes in
-     * @c prepare overrides this to write the payload rather than compute again.
-     *
-     * The default ignores the payload and computes, which is what a kind that
-     * prepares nothing, or a caller that prepared nothing, must do.
-     *
-     * A payload that names another subject or another instant is refused rather
-     * than ignored: applying one curve's points to another is not something the
-     * apply can silently repair.
-     */
-    virtual std::optional<std::string> prepare_with(const ores::database::context& ctx,
-                                                    const publication_subject& subject,
-                                                    const prepared_curve* prepared) const {
-        (void)prepared;
-        return prepare(ctx, subject);
-    }
-
-    /**
      * @brief Publishes the set and ends every live set of its series, in the caller's transaction.
      *
      * @param tx The transaction the apply opened, so the published set and the
@@ -197,21 +175,6 @@ public:
      */
     virtual publication_facts publish(const ores::database::context& tx,
                                       publication_facts set) const = 0;
-
-    /**
-     * @brief Publishes the set, writing what a caller already built for it.
-     *
-     * A kind that was handed a built set writes its values and its record in this
-     * transaction, so the candidate and the record that publishes it are one act
-     * and a fault leaves neither. The default ignores the payload and publishes,
-     * which is what a kind with nothing to build must do.
-     */
-    virtual publication_facts publish_with(const ores::database::context& tx,
-                                           publication_facts set,
-                                           const prepared_curve* prepared) const {
-        (void)prepared;
-        return publish(tx, set);
-    }
 
     /**
      * @brief Tells the readers that the set moved, in the transaction that moved it.

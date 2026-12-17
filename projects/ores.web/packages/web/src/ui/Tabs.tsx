@@ -50,6 +50,7 @@ export function useTabs({
     titleOf,
     param = 'tab',
     keep = {},
+    aliases = {},
     renderTitle,
 }: {
     readonly label: string;
@@ -59,11 +60,14 @@ export function useTabs({
     readonly param?: string;
     /** The parameters a tab change keeps, such as the outer tab of tabs inside a tab. */
     readonly keep?: Readonly<Record<string, string>>;
+    /** The names a tab was once addressed by, each with the tab that holds its function now. */
+    readonly aliases?: Readonly<Record<string, string>>;
     /** What a tab shows beside its title, such as the question it answers. */
     readonly renderTitle?: (tab: string, selected: boolean) => ReactNode;
 }): { readonly tab: string; readonly bar: ReactNode } {
     const [search, setSearch] = useSearchParams();
-    const requested = search.get(param);
+    const stated = search.get(param);
+    const requested = stated === null ? null : (aliases[stated] ?? stated);
     const tab = tabs.find((candidate) => candidate === requested) ?? tabs[0] ?? '';
     const bar = (
         <div role="tablist" aria-label={label} className="flex gap-1 border-b border-line">

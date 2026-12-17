@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :knowledge:domain:volatility:svi:ssvi:
 #+created: 2026-11-03
-#+updated: 2026-11-09
+#+updated: 2026-12-11
 
 * Summary
 
@@ -210,18 +210,29 @@ arbitrage is listed below and has not been read in full.
 
 ** In ORE Studio
 
-SSVI with the power-law curvature and $\gamma = 1/2$ is the surface the
-synthetic volatility generator evolves, as
+An FX surface in ORE Studio is an eSSVI surface: one slice for each expiry, each
+with its own $\theta$, $\rho$ and curvature $\psi = \theta\varphi(\theta)$. The
+synthetic volatility generator starts each slice at the power-law curvature with
+$\gamma = 1/2$, as
 [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
-describes; its parameters are the generator's state, held inside the region
+describes, and then evolves the slices one by one, each held inside the region
 above. A tenant's surface blueprint may fit SSVI, SABR, a spline or another
 smile model to the quotes it reads, so the generator's choice does not bind the
 tenant's.
 
 The calibration engine, =ssvi_calibration_engine= in =ores.analytics.quant=, fits
-the power-law form with $\gamma$ free in $(0, 1)$, as ORE's QuantExt does, so it
-does not assume the generator's $\gamma = 1/2$. With $\gamma$ free, condition 4
-depends on $\theta$, so it is checked expiry by expiry. A fitted surface can be
+one eSSVI slice to each expiry's quotes, by the slice search the swaption
+calibration also uses, with the expiry's ATM, risk reversals and butterflies
+read off the slice in its quote convention. The expiries of a pair are options on
+one underlying, so each slice is searched only among the slices free of butterfly
+arbitrage and of calendar arbitrage against the expiry before it. The calendar
+test is three conditions: $\theta$ rises, $\varphi$ does not, which Gatheral and
+Jacquier (2014) give for SSVI, and $|\rho\psi - \rho'\psi'| \le \psi - \psi'$, the
+bound of Hendriks and Martini (2019), with the primes the earlier slice's. That
+the three together are sufficient is an empirical claim of this project, measured
+on random pairs of slices and not proven; they are stricter than the necessary
+and sufficient conditions of Hendriks and Martini. What the quotes ask beyond the
+region shows as the error of their pillars. A fitted slice can be
 tested against the closed form of the ATM skew, which for any $\varphi$ is
 $\rho\sqrt{\theta_t}\,\varphi(\theta_t)/(2\sqrt{t})$.
 

@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 7761665D-932E-4FC6-B3CE-4165D4008A58
+:END:
+#+title: Give ORE every overnight index a generated trade names
+#+description: On the Acme provision of 2026-12-14, cross currency swaps that float their foreign leg on an overnight index fail in Headline Position with did not find object of type ibor index under configuration default, for BRL-CDI, EUR-ESTER, MXN-FTIIE, NOK-NOWA and PLN-POLONIA (about 15 trades over three parties). The party expects the fixing series, so the planner draws them, but the run's todays market states no forwarding curve for the index. Either the run maps an index curve for each overnight index a trade names, or the planner draws only indices the run can forward. Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+On the Acme provision of 2026-12-14, cross currency swaps that float their
+foreign leg on an overnight index fail in Headline Position with did not find
+object of type ibor index under configuration default, for BRL-CDI, EUR-ESTER,
+MXN-FTIIE, NOK-NOWA and PLN-POLONIA (about 15 trades over three parties). The
+party expects the fixing series, so the planner draws them, but the run's todays
+market states no forwarding curve for the index. Either the run maps an index
+curve for each overnight index a trade names, or the planner draws only indices
+the run can forward. Measured with evidence/headline_failures_by_key.sql of the
+Derive volatility from a history story.
+
+* Why
+
+Found on the live check of Draw most rate trades on overnight indices, in the
+Derive volatility from a history story.
+
+* References
+
+-
+
+* See also
+
+-

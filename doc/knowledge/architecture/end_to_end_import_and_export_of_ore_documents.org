@@ -1,0 +1,324 @@
+:PROPERTIES:
+:ID: 336D1982-D88A-4F21-8F82-7BEFA8170074
+:END:
+#+title: End-to-end import and export of ORE documents
+#+description: The paths an ORE document takes into and out of the store, the translation between the two domains, and each entity's details.
+#+type: knowledge
+#+level: cross
+#+filetags: :ore:import:export:architecture:conventions:calendars:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+* Summary
+
+The boundary through which an ORE document enters and leaves ORE Studio is a
+translation between two vocabularies. Every value that names something in ORE's
+vocabulary is mapped to the platform's on the way in and mapped back on the way
+out, so that no store holds ORE's word and no written document holds the
+platform's. A value with no translation is refused at the
+boundary, together with the element that holds it, and the refusal is logged
+under a fixed phrase so that a missing translation can be found by a search of
+the log. The page follows the five paths that cross the boundary, classifies
+the vocabularies by how they cross, and states the details of each entity. It
+ends with the places where the current state falls short of the rule.
+
+* Detail
+
+** Two domains and the rule between them
+
+ORE Studio and ORE each have a domain model with its own vocabulary. ORE names a
+calendar =US= or =USD=, a business day convention =MF= or =Modified Following=,
+and an FX convention by a name of its own choosing. The platform names the first
+=UnitedStates.Settlement= and the second =ModifiedFollowing=, and holds the third
+as a currency pair with its convention and calendars. The two vocabularies
+overlap in places and differ in others, and the difference is not a defect of
+either: ORE's names serve a document a person writes, and the platform's names
+serve rows that other components join on.
+
+The rule is that every crossing translates. A row in a store holds the
+platform's term, never ORE's, and a document written for ORE holds ORE's term,
+never the platform's. Evans (2003, ch. 14) names this arrangement an
+anticorruption layer: a translating boundary that keeps one model's concepts
+from leaking into another, so that each model stays internally consistent. The
+alternative, passing a value through when its two vocabularies happen to agree,
+makes the store's meaning depend on which path wrote a row, and makes the
+export's output depend on which document was imported. Neither is checkable.
+
+[[proj:doc/knowledge/architecture/the_paths_of_an_ore_document_across_the_boundary.png]]
+
+#+caption: Figure 1. The paths into and out of the store. Each crosses the boundary through a translation, and the dataset generator restates the same translation outside =ores.ore=.
+
+Source: [[./the_paths_of_an_ore_document_across_the_boundary.puml][=the_paths_of_an_ore_document_across_the_boundary.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_paths_of_an_ore_document_across_the_boundary.puml=.
+
+** The paths across the boundary
+
+Five paths cross, three inward and two outward. Figure 1 draws them.
+
+*** Import of a run configuration
+
+A run configuration is an ORE input directory: the run document =ore.xml= and
+the configuration documents its =Setup= names. The import starts at
+=projects/ores.ore/service/src/messaging/run_configuration_handler.cpp= and
+runs as a workflow step whose operations live in
+=projects/ores.ore/service/src/messaging/run_configuration_operations.cpp=.
+The step parses each named document with its projection, maps it to rows, and
+sends the rows to the component that owns them, as
+[[id:9697F09E-441A-4B51-869E-FC59433EEA1E][Parsing of ORE documents and the ownership of their rows]]
+describes.
+
+The conventions document takes a path of its own within that step.
+=conventions_mapper::read= parses it, =split_conventions= turns it into a
+bundle with one payload per convention row, and =save_conventions= sends the
+bundle to refdata as a begin, one stage per row and a commit, so that the
+whole document is written in one transaction or not at all.
+
+*** Import of an ORE directory of trades
+
+The directory import scans a tree of ORE files, builds a plan, and executes it.
+=ore_directory_scanner= classifies files by root element into currency
+configurations and portfolios; calendar adjustment and conventions documents
+are detected and ignored. =ore_import_planner= derives the portfolios and books
+from the file paths and calls =importer::import_portfolio_with_context=, which
+reads each portfolio through =portfolio_projection= and the instrument
+projection of each trade's asset class. The execution in
+=projects/ores.ore/service/src/messaging/ore_import_execute_handler.cpp= books
+each trade through =ores.trading= and writes its identifiers, portfolio links
+and additional fields.
+
+*** Seeding from a curated dataset
+
+The curated convention set reaches the store without passing through
+=ores.ore=. =projects/ores.seeder/datasets/conventions/generate_sql.py= reads
+=conventions.tsv=, one ORE convention per row with its source, and writes the
+artefact rows of the =refdata.conventions= dataset, which the bring-up publishes
+into the live tables as
+[[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]]
+describes. The generator states that it mirrors =conventions_mapper= and fails
+on any value the mapper would not accept. It is therefore a second
+implementation of the same boundary, and the rule binds it as it binds the
+codec: a seeded row holds the platform's term.
+
+*** Export of a run's input
+
+A report run exports its input before ORE is started.
+=projects/ores.ore/service/src/messaging/report_package_handler.cpp= calls
+=export_run=, which reads the run's bindings from reporting and writes each
+bound document from the rows of its owner. The conventions are written by
+=conventions_mapper::write(join_conventions(read_conventions(...)))=: one read
+per convention family, joined into one document, plus the FX conventions
+projected from refdata's currency pairs. The portfolio is written by
+=exporter::export_portfolio_leaving_out= from the trade rows the run names. The
+market data and fixings files are staged from storage alongside; their path is
+the subject of [[id:D1A25B9E-B1A0-4E7C-AB5C-1C7C3EF07F90][ORE import and export]].
+
+*** Export of a portfolio on request
+
+The shell exports a portfolio on request, in
+=projects/ores.shell/application/src/app/commands/trading/ore_commands.cpp=,
+through =exporter::export_portfolio=. It reads the same trade rows and writes
+the same document as the run export, without leaving out a refused trade.
+
+** How a vocabulary crosses
+
+Every value that crosses belongs to one of three kinds of vocabulary, and the
+kind decides what the boundary does with it.
+
+| Kind | Examples | On import | On export |
+|------+----------+-----------+-----------|
+| Shared | ISO 4217 currency codes, convention and index identifiers | kept | kept |
+| Normalised | business day conventions, day counters, frequencies, compoundings, date rules | each rendering mapped to one canonical form | the canonical form, which ORE reads |
+| Translated | calendars | each ORE name mapped to a platform code | each code mapped to the one name ORE reads for it |
+
+A shared vocabulary is one the platform adopts as its own, so the identity is
+the translation. A normalised vocabulary has many renderings in ORE and one form
+in the store; =projects/ores.sql/utility/ore_renderings.json= states each table,
+and the C++ tables are generated from it, as
+[[id:948DAC44-404D-4B70-A8FC-3E9D4C05F72D][Conversion of ORE document values into stored rows]]
+describes. Because ORE reads the canonical form, export needs no reverse table.
+A translated vocabulary differs in both directions: the platform's term is not
+one of ORE's renderings, so export needs a table of its own.
+
+Whether a stored value is legal is a separate question from how it crossed. The
+value sets and their database guards answer it for every writer, as
+[[id:D5FFD498-A6E9-45AA-B80D-E16E3A432BD0][Value sets as the single statement of ORE parameter rules]]
+and [[id:E693B10B-7C28-4F21-95EC-ED9579E23D1A][Database enforcement of value sets]]
+describe. For calendars the guard is =ores_refdata_calendar_code_exists_fn=,
+which a column's insert trigger calls to refuse a code that names no calendar.
+A trade column calls =ores_refdata_calendar_expression_valid_fn= instead,
+because a trade leg may name a joint calendar as its member codes joined by
+commas; the function refuses the value unless every member passes the code
+check.
+
+** Calendars
+
+The platform's calendars are the rows of =ores_refdata_calendars_tbl=, under
+codes that follow QuantLib: the class, and the market when the class has
+several, as in =UnitedKingdom.Exchange=. =NullCalendar= is a platform code with
+no row. A joint calendar is held as its member codes joined by commas, which is
+the expression the business-day request of refdata reads.
+
+The calendar name map is reference data, held in the store in both directions.
+On import, an ORE name is mapped to its code through the names ORE accepts:
+ORE's calendar parser maps a name to the calendar it constructs, and adds the
+name each constructed calendar gives itself. =ores_refdata_calendar_names_tbl=
+holds those names with the expression each resolves to, and
+=projects/ores.sql/utility/extract_calendar_names.py= derives them from ORE's
+sources. On export, a code is written as the =ore_name= of its calendar row: the
+one name, of those ORE accepts, that the platform writes for the calendar. A row
+with no =ore_name= is a calendar ORE reads no name for. The check
+=check_calendar_ore_names.py= requires each =ore_name= to be a name the names
+table resolves to its own row's code, so an exported name imports as the code it
+was written from, and lists the calendars ORE reads no name for.
+
+A caller loads both lists from refdata once per import or export and builds a
+=calendar_names= value from them. The conventions and portfolio entry points
+take it as an argument, and the root reader or writer of the document carries it, so every
+child reader or writer the mappers reach translates through the same map.
+Holding the map in the store, rather than in a table compiled into the codec,
+keeps one copy of it: a change to a calendar's =ore_name=, or to the names ORE
+accepts, reaches the next document with no rebuild. A store that names no calendar for ORE has not been seeded with the map,
+and the load refuses rather than export platform codes ORE cannot read. The
+mappers read and write through =calendar_fields.hpp=: =platform_calendar= on
+read and =ore_calendar= on write, each of which raises =calendar_refused= for a
+value it cannot translate. The instrument projections do the same at every
+calendar element; a product whose terms are listed in a table marks a calendar
+term as such, so the read and the write of that table translate it. An
+untranslatable calendar on import leaves its trade without an instrument, with
+the calendar named in the log; on export it leaves the trade out of the run's
+portfolio, named, or refuses the requested document. A convention with such a
+calendar is left out alone, on import and on export, and the log names it; the
+rest of the document still crosses. The corpus of ORE examples exercises this:
+it names calendars, such as =AMD= and =PEN=, for which ORE's own calendar parser
+builds no calendar, so the seed of names holds them without a platform
+calendar. An empty element names no calendar, and its column holds null.
+
+The conventions seed is translated the same way.
+=projects/ores.seeder/datasets/conventions/generate_sql.py= reads =conventions.tsv=,
+which keeps ORE's words because it is a curation of ORE XML, translates each
+calendar through the two calendar seeds, stages a joint calendar's members as
+rows of their own, and leaves out, naming it, a convention whose calendar the
+platform lacks.
+
+Four convention elements may hold a joint calendar: the fixed calendar of a
+swap convention, the fixing calendar of an IBOR index convention and the
+settlement calendar of each cross-currency convention. Each is held as member
+rows, one per calendar, in =ores_refdata_swap_convention_fixed_calendars_tbl=,
+=ores_refdata_ibor_index_convention_fixing_calendars_tbl=,
+=ores_refdata_cross_currency_basis_calendars_tbl= and
+=ores_refdata_cross_currency_fix_float_calendars_tbl=. A
+cross-currency member names its convention's central row by id, as the
+convention's other parts do. The mapper splits the
+element into members on import, and on export joins the members in code order
+before translating the joint calendar back. The member rows carry no position,
+so the order a document stated is not kept: =US,UK= returns as =UK,US=. The
+order carries no meaning, because a joint calendar's holidays are the union of
+its members' holidays whatever their order (OREData, =calendarparser.cpp=,
+=parseCalendar=). Two ORE names for one platform calendar likewise collapse to
+one member, so a re-exported joint calendar can name fewer members than the
+document did. The export is therefore canonical: equal calendars export as
+equal text, which is what the recorded export digests depend on.
+
+A composite convention, which is a tenor basis swap, a cross-currency basis or
+fix-float convention or a commodity future, is one central row of
+=ores_refdata_conventions_tbl= and part rows that name it by id. The mapper
+cannot know the importing party, so it gives each central row a provisional key
+and its parts name that key. =apply_composite_conventions= in
+=conventions_identity.cpp= resolves every central row by party, kind and name:
+a convention the party holds keeps its key, and only a new one is given a key.
+Each part is relinked to its resolved convention and takes the key of the part
+the party holds, which for a single part is its one live row and for a member of
+a settlement calendar is the member with the same code. A second import of a
+document therefore replaces the rows the first wrote. After the writes, each
+live part of a carried convention that the bundle omits is closed, which moves a
+tenor basis swap from one leg form to the other and drops a settlement calendar
+member a later document leaves out.
+
+A document states a convention's whole joint calendar, and a convention's
+members follow the write rule of the convention itself. A swap convention is a
+party row that an import replaces, so after the writes the bundle apply in
+=conventions_bundle_service.cpp= closes each of the acting party's live swap
+fixed calendar members of a carried convention that the bundle no longer names.
+The close is bitemporal, so the dropped member's history stays readable, and a
+convention the bundle does not carry keeps its members. An IBOR index convention
+is a world row, which an import adds only when the tenant lacks it and otherwise
+keeps as it is. Its fixing calendar members follow it: a new convention takes the
+members the document states, and the members of a held convention are neither
+added nor closed, and are reported as kept.
+
+** The details of each entity
+
+| Document | Entity | Read and written by | Owner | Notes |
+|----------+--------+---------------------+-------+-------|
+| =conventions.xml= | one family per convention kind | =conventions_family_<kind>.cpp=, through =conventions_mapper= | =ores.refdata= | one payload per row in the bundle |
+| =conventions.xml= | composite families: commodity future, cross-currency basis, cross-currency fix-float, tenor basis swap | the family unit, one central row and its parts | =ores.refdata= | a part names its convention by name and kind |
+| =conventions.xml= | member families: swap fixed calendar, IBOR fixing calendar, cross-currency settlement calendars | written with their parent convention | =ores.refdata= | joined back in code order on export |
+| =conventions.xml= | =<FX>= | =conventions_fx_projection.cpp= | =ores.refdata=, as currency pairs | no family of its own; the advance calendars are members of the pair |
+| =curveconfig.xml= | curve configurations | =curve_configuration_projection= | =ores.refdata= | renderings are normalised by the guard, not the codec |
+| =todaysmarket.xml=, =pricingengine.xml= | market and engine configurations | =todays_market_projection=, =pricing_engine_projection= | =ores.analytics= | |
+| =ore.xml= | run bindings | =run_document_projection= | =ores.reporting= | rebuilt from bindings on export |
+| =portfolio.xml= | trades and their instruments | =portfolio_projection= and one instrument projection per asset class | =ores.trading= | a refused trade is left out of a run's export |
+| =currencyconfig.xml= | currencies | =importer::import_currency_config= | =ores.refdata= | |
+| =calendaradjustments.xml= | calendar adjustments | =importer::import_calendar_adjustments= | =ores.refdata= | |
+
+The conventions families are listed once, in =convention_families= of
+=ores.refdata.api=, and both directions iterate that list; a family added to it
+is read and written with no change to the paths above.
+
+** Refusal and its telemetry
+
+A value that cannot be translated refuses the smallest element that holds it,
+and the rest of the document proceeds. A convention is the unit for the
+conventions document and a trade is the unit for a run's portfolio. Each
+refusal is logged at warning level by =conventions_package.cpp= or
+=exporter.cpp=, under phrases a search of the log finds:
+
+#+begin_src text
+Left the <family> convention <id> out of the conventions import: <reason>
+Left the <family> convention <id> out of the conventions export: <reason>
+Left trade <id> (<type>) out of the portfolio: <reason>
+#+end_src
+
+A convention of a family with no parts is refused by a trial write into a
+scratch document, which reads the convention's id from its payload, so every
+export refusal names its convention under the one export phrase. A run's portfolio none of whose trades can be
+written is refused whole. The export of a portfolio on request fails whole
+when any trade cannot be written, because a person asked for that document and
+a partial one would mislead.
+
+** Where the current state falls short
+
+The rule is stated above as the target. The current state departs from it in
+one place.
+
+- *Curve configurations hold ORE's calendar names.* The curve configuration
+  projection copies a calendar as text, so a stored curve configuration holds
+  the name ORE wrote.
+
+* See also
+
+- [[id:7DFE57DE-70C9-4EB6-AF94-DCEC65ADB494][The ORE XML infrastructure]]: the
+  structure note of this cluster. This page *completes* it with the paths taken
+  as a whole and the translation between the domains.
+- [[id:9697F09E-441A-4B51-869E-FC59433EEA1E][Parsing of ORE documents and the ownership of their rows]]:
+  the boundary this page treats as a translation. *Completes* it.
+- [[id:948DAC44-404D-4B70-A8FC-3E9D4C05F72D][Conversion of ORE document values into stored rows]]:
+  the normalised vocabularies. This page *exemplifies* their rule with a
+  vocabulary that needs both directions.
+- [[id:FB734007-5AB3-41D0-8F94-4A37584FE049][Export of stored ORE inputs and the limits of round-trip fidelity]]:
+  the outward paths. *Completes* it with what a refusal leaves out.
+- [[id:A960FE8E-56FA-4655-AA51-54C14882179B][Calendars, Holidays and Events]]:
+  the platform's calendars, which this page *answers* the naming question for.
+- [[id:D1A25B9E-B1A0-4E7C-AB5C-1C7C3EF07F90][ORE import and export]]: the market
+  data path, which reaches ORE by another route.
+- [[id:7057D248-6CA8-4F70-AD35-08850D5C22F6][User Journey: Onboard a party with its conventions and portfolio]]:
+  the improbable neighbour. A person onboarding a party sees only that some of
+  their conventions did not arrive; this page *answers* where to look, because
+  each missing convention is a logged refusal with its reason.
+
+* Sources
+
+- Evans, E. (2003). /Domain-Driven Design: Tackling Complexity in the Heart of
+  Software/. Boston: Addison-Wesley. Chapter 14, "Maintaining Model Integrity",
+  the anticorruption layer.

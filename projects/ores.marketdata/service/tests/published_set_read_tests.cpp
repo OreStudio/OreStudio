@@ -61,9 +61,6 @@ void publish_one(curve_fixture& f, const person& maker, const person& decider) {
     const auto verdict = verdict_on_publish(maker.ctx, id, subject);
     REQUIRE(verdict.approved);
     REQUIRE(verdict.record.has_value());
-    const auto built =
-        curve_republish_service::republish(*f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     record_publication(*f.party, *verdict.record, maker.account.username);
 }
 
@@ -122,9 +119,6 @@ TEST_CASE("a_withdrawn_set_answers_that_it_is_withdrawn", read_tags) {
     const auto verdict = verdict_on_publish(maker.ctx, id, subject);
     REQUIRE(verdict.approved);
     REQUIRE(verdict.record.has_value());
-    const auto built =
-        curve_republish_service::republish(*f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     const auto published = record_publication(*f.party, *verdict.record, maker.account.username);
 
     ores::marketdata::messaging::withdraw_curve_request withdrawal;

@@ -21,7 +21,7 @@
 
 import type { IconName } from '../ui/Icon.js';
 import { DEPLOYMENT_READ } from '@ores/contracts';
-import { PERMISSION } from '../access/permissions.js';
+import { PERMISSION, PRODUCED_OBJECT_READS } from '../access/permissions.js';
 import { PATHS } from './paths.js';
 import type { MenuItem } from './areas.js';
 
@@ -128,12 +128,37 @@ export const CARDS = {
         kind: 'workflow',
         on: 'parties',
     },
+    books: {
+        titleKey: 'refdata.area.screens.books',
+        bodyKey: 'refdata.area.screens.booksBody',
+        to: PATHS.books,
+        icon: 'record',
+        permission: 'refdata::books:read',
+        screenTitleKey: 'refdata.books.listTitle',
+    },
+    portfolios: {
+        titleKey: 'refdata.area.screens.portfolios',
+        bodyKey: 'refdata.area.screens.portfoliosBody',
+        to: PATHS.portfolios,
+        icon: 'database',
+        permission: 'refdata::portfolios:read',
+        screenTitleKey: 'refdata.portfolios.title',
+    },
+    portfolioTree: {
+        titleKey: 'refdata.area.screens.portfolioTree',
+        bodyKey: 'refdata.area.screens.portfolioTreeBody',
+        to: PATHS.portfolioTree,
+        icon: 'apps',
+        permission: 'refdata::portfolios:read',
+        screenTitleKey: 'refdata.portfolios.tree.title',
+    },
     bookStructure: {
         titleKey: 'home.tenant.bookStructure',
         bodyKey: 'home.tenant.bookStructureBody',
         to: PATHS.bookStructure,
         icon: 'database',
         kind: 'workflow',
+        on: 'books',
     },
     currencies: {
         titleKey: 'refdata.area.screens.currencies',
@@ -208,6 +233,14 @@ export const CARDS = {
         permission: PERMISSION.marketReadinessRead,
         screenTitleKey: 'marketdata.readiness.title',
     },
+    marketHealth: {
+        titleKey: 'marketdata.health.title',
+        bodyKey: 'marketdata.health.lead',
+        to: PATHS.marketHealth,
+        icon: 'chart',
+        permission: PRODUCED_OBJECT_READS,
+        screenTitleKey: 'marketdata.health.title',
+    },
     synthetic: {
         titleKey: 'marketdata.area.screens.synthetic',
         bodyKey: 'marketdata.area.screens.syntheticBody',
@@ -226,6 +259,14 @@ export const CARDS = {
         icon: 'document',
         permission: 'marketdata::subscriptions:read',
         screenTitleKey: 'marketdata.subscriptions.title',
+    },
+    curveFamilies: {
+        titleKey: 'marketdata.curveFamilies.title',
+        bodyKey: 'marketdata.curveFamilies.cardBody',
+        to: PATHS.curveFamilies,
+        icon: 'document',
+        permission: 'marketdata::curve_publishes:read',
+        screenTitleKey: 'marketdata.curveFamilies.title',
     },
     curveBlueprints: {
         titleKey: 'marketdata.curveBlueprints.title',
@@ -306,14 +347,6 @@ export const CARDS = {
         icon: 'chart',
         permission: 'marketdata::market_observations:read',
         screenTitleKey: 'marketdata.fxMontage.title',
-    },
-    curveAnalytics: {
-        titleKey: 'marketdata.curveAnalytics.title',
-        bodyKey: 'marketdata.curveAnalytics.lead',
-        to: PATHS.curveAnalytics,
-        icon: 'chart',
-        permission: 'marketdata::curve_snapshots:read',
-        screenTitleKey: 'marketdata.curveAnalytics.title',
     },
     publishedCurves: {
         titleKey: 'marketdata.published.title',
@@ -402,6 +435,14 @@ export const CARDS = {
         icon: 'record',
         permission: 'trading::trade_summaries:read',
         screenTitleKey: 'operations.authorisationQueue.title',
+    },
+    fixingsManager: {
+        titleKey: 'operations.screens.fixingsManager',
+        bodyKey: 'operations.screens.fixingsManagerBody',
+        to: PATHS.fixingsManager,
+        icon: 'record',
+        permission: 'marketdata::party_fixings:read',
+        screenTitleKey: 'operations.fixingsManager.title',
     },
     services: {
         titleKey: 'operations.screens.services',
@@ -578,10 +619,57 @@ export const CARDS = {
 
 export type CardId = keyof typeof CARDS;
 
+/** A named run of an area's cards, which the area page draws under one heading. */
+export interface CardGroup {
+    readonly nameKey: string;
+    readonly cards: readonly CardId[];
+}
+
+/**
+ * The groups of the market data area, in the order the page draws them: what
+ * the market is, what the platform builds, what arrives, how a build is
+ * defined, and where the data comes from. Each card of the area is in one
+ * group and in no other.
+ */
+const MARKETDATA_GROUPS = [
+    { nameKey: 'marketdata.area.groups.overview', cards: ['marketHealth', 'marketReadiness'] },
+    {
+        nameKey: 'marketdata.area.groups.produced',
+        cards: [
+            'publishedCurves',
+            'fxForwards',
+            'publishedSurfaces',
+            'publishedIrSurfaces',
+            'publications',
+            'curveEvolution',
+        ],
+    },
+    {
+        nameKey: 'marketdata.area.groups.arrivals',
+        cards: [
+            'quotes',
+            'fxMontage',
+            'rateLadder',
+            'fixingObservations',
+            'publicRates',
+            'instruments',
+        ],
+    },
+    {
+        nameKey: 'marketdata.area.groups.method',
+        cards: ['curveFamilies', 'curveBlueprints', 'calibration', 'identityShapes'],
+    },
+    {
+        nameKey: 'marketdata.area.groups.sources',
+        cards: ['synthetic', 'subscriptions', 'connectivity'],
+    },
+] as const satisfies readonly CardGroup[];
+
 /**
  * The cards of each area, in the order the area page draws them: the screens,
- * then the workflows that have no screen to be listed on. The page has no
- * headings. A workflow is told from a screen by its hue and its tag.
+ * then the workflows that have no screen to be listed on. An area with groups
+ * draws a heading above each; the others have none. A workflow is told from a
+ * screen by its hue and its tag.
  */
 export const AREA_CARDS = {
     refdata: [
@@ -594,33 +682,15 @@ export const AREA_CARDS = {
         'tenors',
         'conventions',
         'cutTypes',
-        'bookStructure',
+        'books',
+        'portfolios',
+        'portfolioTree',
     ],
     organisation: ['people', 'hierarchy', 'roles', 'rescue'],
-    marketdata: [
-        'marketReadiness',
-        'instruments',
-        'rateLadder',
-        'quotes',
-        'fxMontage',
-        'curveAnalytics',
-        'curveBlueprints',
-        'synthetic',
-        'subscriptions',
-        'connectivity',
-        'identityShapes',
-        'fixingObservations',
-        'publicRates',
-        'calibration',
-        'publishedCurves',
-        'publications',
-        'publishedSurfaces',
-        'publishedIrSurfaces',
-        'fxForwards',
-        'curveEvolution',
-    ],
+    marketdata: MARKETDATA_GROUPS.flatMap((group): readonly CardId[] => group.cards),
     operations: [
         'authorisationQueue',
+        'fixingsManager',
         'services',
         'grid',
         'bus',
@@ -647,6 +717,11 @@ export const AREA_CARDS = {
 } as const satisfies Record<string, readonly CardId[]>;
 
 export type CardArea = keyof typeof AREA_CARDS;
+
+/** The groups an area's page draws its cards in. An area with none draws one run. */
+export const AREA_GROUPS: Partial<Record<CardArea, readonly CardGroup[]>> = {
+    marketdata: MARKETDATA_GROUPS,
+};
 
 /** The address of each area's page, which is also the start of every address inside it. */
 export const AREA_PAGE: Record<CardArea, string> = {

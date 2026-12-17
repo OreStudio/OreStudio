@@ -18,7 +18,7 @@
  *
  */
 #include "ores.reporting.core/service/nats_cut_body_reader.hpp"
-#include "ores.compute.api/messaging/app_version_protocol.hpp"
+#include "ores.compute.api/messaging/app_version_resolution_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
 #include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
@@ -194,35 +194,25 @@ cut_body_facts nats_cut_body_reader::read(const cut_body_query& query) {
     // The reference data and the settings: the reporting component's own.
     facts.reference_data_version = reference_data_in_force(ctx_, facts.reference_data_refusal);
 
-    // The engine and the wrapper the work will run.
-    {
-        ores::compute::messaging::list_app_versions_request request;
-        request.offset = 0;
-        request.limit = 200;
+    // The engine and the wrapper the work will run: the ones the run resolved,
+    // or, for a take that no run made, the defaults a run that pins nothing
+    // would resolve.
+    if (query.engine) {
+        facts.engine_version = query.engine->engine_version;
+        facts.wrapper_version = query.engine->wrapper_version;
+    } else {
+        ores::compute::messaging::resolve_app_version_request request;
         std::string error;
         const auto reply = call_as_caller(nats_, authorization_, request, error);
         if (!reply) {
             facts.engine_refusal = error;
-        } else if (reply->result.outcome != ores::utility::domain::outcome::ok) {
-            facts.engine_refusal = reply->result.message.empty() ?
+        } else if (!reply->success) {
+            facts.engine_refusal = reply->message.empty() ?
                                        std::string("The engine version read refused the call.") :
-                                       reply->result.message;
+                                       reply->message;
         } else {
-            const ores::compute::domain::app_version* newest = nullptr;
-            for (const auto& candidate : reply->app_versions) {
-                if (candidate.engine_version.empty())
-                    continue;
-                if (newest == nullptr || candidate.version > newest->version)
-                    newest = &candidate;
-            }
-            if (newest != nullptr) {
-                facts.engine_version = newest->engine_version;
-                facts.wrapper_version = newest->wrapper_version;
-            } else {
-                facts.engine_refusal =
-                    "No engine version recorded: nothing in the store names the version that "
-                    "would compute the result.";
-            }
+            facts.engine_version = reply->engine_version;
+            facts.wrapper_version = reply->wrapper_version;
         }
     }
 

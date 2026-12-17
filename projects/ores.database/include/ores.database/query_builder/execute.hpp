@@ -35,6 +35,7 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -146,6 +147,74 @@ std::vector<pq::param> row_params(const Entity& e) {
                  out.push_back(pq::to_text(e.*(b.member)));
              else
                  out.push_back(pq::encode_param(e.*(b.member)));
+         }()),
+         ...);
+    });
+    return out;
+}
+
+/**
+ * @brief An entity whose table is written through its generated write
+ * function rather than by INSERT.
+ */
+template <typename Entity>
+concept writes_through_function = requires { Entity::write_function; };
+
+/**
+ * @brief Whether a column is one the write function receives.
+ *
+ * The validity window is the store's: the write function stamps it, as the
+ * insert trigger does, so the client never states it.
+ */
+template <typename Binding>
+bool write_function_takes(const Binding& b) {
+    return !Binding::store_filled && b.name != "valid_from" && b.name != "valid_to";
+}
+
+template <typename Entity>
+const std::string& write_function_sql() {
+    static const std::string sql = [] {
+        std::string args;
+        int n = 0;
+        Entity::columns().apply([&](const auto&... b) {
+            (([&] {
+                 using binding = std::remove_cvref_t<decltype(b)>;
+                 using member =
+                     std::remove_cvref_t<decltype(std::declval<const Entity&>().*(b.member))>;
+                 // A column held as a string travels as text[], and the write
+                 // function casts it to the column's type.
+                 static_assert(!binding::as_text || std::is_same_v<member, std::string>,
+                               "a column held as text travels as text[] only from a string");
+                 if (write_function_takes(b))
+                     args += (args.empty() ? "p_" : ", p_") + std::string(b.name) + " => $" +
+                             std::to_string(++n);
+             }()),
+             ...);
+        });
+        return "select action, row_count from " + std::string(Entity::write_function) + "(" + args +
+               ")";
+    }();
+    return sql;
+}
+
+/**
+ * @brief The rows as one array per column, in the order write_function_sql
+ * names them.
+ */
+template <typename Entity>
+std::vector<pq::param> column_arrays(const std::vector<Entity>& rows) {
+    std::vector<pq::param> out;
+    Entity::columns().apply([&](const auto&... b) {
+        (([&] {
+             if (!write_function_takes(b))
+                 return;
+             using member =
+                 std::remove_cvref_t<decltype(std::declval<const Entity&>().*(b.member))>;
+             std::vector<member> column;
+             column.reserve(rows.size());
+             for (const auto& r : rows)
+                 column.push_back(r.*(b.member));
+             out.push_back(pq::encode_param(column));
          }()),
          ...);
     });
@@ -371,6 +440,13 @@ void execute_write_op(const context& ctx,
         return;
     try {
         database::transact(ctx, [&](pq::transaction& tx) {
+            if constexpr (detail::writes_through_function<Entity>) {
+                detail::run(tx,
+                            detail::write_function_sql<Entity>(),
+                            detail::column_arrays(query.rows),
+                            false);
+                return;
+            }
             const auto& statement = detail::prepared(detail::insert_sql<Entity>(query.replace));
             pq::transaction::batch b;
             for (const auto& row : query.rows)

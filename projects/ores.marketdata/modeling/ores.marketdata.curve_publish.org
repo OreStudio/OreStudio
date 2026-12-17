@@ -336,6 +336,28 @@ replaced this one without a second read.
 std::nullopt
 #+end_src
 
+** health_pillars
+:PROPERTIES:
+:type:          jsonb
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "[]"
+:END:
+
+Serialised JSON array of the facts the health of the curve is graded from, one
+entry for each pillar the bootstrap solved: its tenor, year fraction, discount
+factor, zero rate and forward rate, the age of its input, and the zero rate of
+the set this one replaced.
+
+The apply writes it with the publication record, because the facts are in hand
+only when the curve is built. The grade is not stored: a read grades the
+pillars, so a change of the grading rule changes every answer at once. An empty
+array is a set whose build stated no pillar, and it has no health.
+
+#+begin_src cpp :name generator
+std::string("[]")
+#+end_src
+
 * SQL
 
 ** Flags
@@ -362,6 +384,7 @@ knows whose curve it is.
 | ("superseded_at" is null) = ("superseded_by_request_id" is null) |
 | ("superseded_at" is null) = ("superseded_as_of" is null)      |
 | ("withdrawn_at" is null) or ("superseded_at" is null)         |
+| jsonb_typeof("health_pillars") = 'array'                      |
 
 A set ends once, either because it was taken out of use or because a later set
 took its place. The last check states that, so the three end facts a reader

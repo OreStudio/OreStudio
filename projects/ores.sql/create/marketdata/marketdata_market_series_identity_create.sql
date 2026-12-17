@@ -72,8 +72,6 @@ create table if not exists "ores_marketdata_market_series_identity_tbl" (
     "contract" text null,
     "contract_name" text null,
     "curve_id" text null,
-    "role" text null,
-    "basis" text null,
     "day_counter" text null,
     "delivery" text null,
     "delivery_end" text null,

@@ -231,6 +231,7 @@ series_classification_rule make_literal_rule(const std::string& instrument,
     rule.asset_class_source = "literal";
     rule.asset_class_code = asset_class_code;
     rule.series_subclass_code = series_subclass_code;
+    rule.probability_measure_code = "physical";
     return rule;
 }
 
@@ -240,6 +241,7 @@ series_classification_rule make_correlation_rule(const std::string& series_subcl
     rule.instrument = "correlation";
     rule.asset_class_source = "correlation_operands";
     rule.series_subclass_code = series_subclass_code;
+    rule.probability_measure_code = "physical";
     return rule;
 }
 
@@ -250,6 +252,7 @@ series_classification_rule make_index_rule(const std::string& instrument,
     rule.instrument = instrument;
     rule.asset_class_source = "index_authority";
     rule.series_subclass_code = series_subclass_code;
+    rule.probability_measure_code = "physical";
     return rule;
 }
 
@@ -357,10 +360,12 @@ TEST_CASE("every_classification_code_the_classifier_can_emit_exists_in_its_catal
           "[marketdata][classification][corpus]") {
     std::set<std::string> asset_classes;
     std::set<std::string> subclasses;
+    std::set<std::string> measures;
 
     const auto record = [&](const series_classification& c) {
         asset_classes.insert(c.asset_classes.begin(), c.asset_classes.end());
         subclasses.insert(c.series_subclass);
+        measures.insert(c.probability_measure);
     };
 
     // Swept over the vocabulary rather than over the corpus, because a code
@@ -383,6 +388,7 @@ TEST_CASE("every_classification_code_the_classifier_can_emit_exists_in_its_catal
 
     REQUIRE(!asset_classes.empty());
     REQUIRE(!subclasses.empty());
+    REQUIRE(!measures.empty());
 
     for (const auto& code : asset_classes)
         check_code_is_in_catalogue(code,
@@ -392,6 +398,10 @@ TEST_CASE("every_classification_code_the_classifier_can_emit_exists_in_its_catal
         check_code_is_in_catalogue(code,
                                    "projects/ores.sql/populate/refdata/"
                                    "refdata_series_subclass_codes_populate.sql");
+    for (const auto& code : measures)
+        check_code_is_in_catalogue(code,
+                                   "projects/ores.sql/populate/refdata/"
+                                   "refdata_probability_measure_codes_populate.sql");
 }
 
 TEST_CASE("a_correlation_takes_its_classes_from_its_two_operands",
@@ -687,5 +697,44 @@ TEST_CASE("classifier_rejects_a_correlation_row_that_also_names_a_class", unit_t
         const std::string msg{ex.what()};
         CHECK(msg.find("index_cds_tranche") != std::string::npos);
         CHECK(msg.find("credit") != std::string::npos);
+    }
+}
+
+TEST_CASE("a_quoted_volatility_is_risk_neutral_and_a_published_level_is_physical",
+          "[marketdata][classification][corpus]") {
+    const auto measure_of = [](const std::string& instrument) {
+        classification_key key;
+        key.kind = key_kind::datum;
+        key.instrument = instrument;
+        key.quote = "probe";
+        return seed_classifier().classify(key).probability_measure;
+    };
+
+    // An implied volatility is a price in the risk-neutral measure, whatever
+    // the instrument it belongs to.
+    CHECK(measure_of("fx_option") == "risk_neutral");
+    CHECK(measure_of("swaption") == "risk_neutral");
+    CHECK(measure_of("equity_option") == "risk_neutral");
+
+    // A level the market publishes as an observation is physical.
+    CHECK(measure_of("ir_swap") == "physical");
+    CHECK(measure_of("fx_spot") == "physical");
+    CHECK(measure_of("bond") == "physical");
+}
+
+TEST_CASE("classifier_rejects_a_rule_that_names_no_measure", unit_tags) {
+    auto rules = fixture();
+    auto rule = make_literal_rule("fx_spot", "", "fx", "spot");
+    rule.probability_measure_code = "";
+    rules.push_back(rule);
+
+    try {
+        const series_classifier classifier(rules);
+        FAIL("accepted a rule with no measure, instruments: "
+             << classifier.known_instruments(key_kind::datum).size());
+    } catch (const std::invalid_argument& ex) {
+        const std::string msg{ex.what()};
+        CHECK(msg.find("probability measure") != std::string::npos);
+        CHECK(msg.find("fx_spot") != std::string::npos);
     }
 }

@@ -110,6 +110,7 @@ async function countLogs(level: 'error' | 'warn', range: LogsRange): Promise<num
         range,
         level,
         source: '',
+        services: [],
         component: '',
         tag: '',
         message: '',

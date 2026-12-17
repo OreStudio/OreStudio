@@ -29,7 +29,7 @@ function notice(autoApproved: boolean, scope = 'tenant'): string {
         autoApproved,
         scope,
         setBy: 'tenant_admin',
-        setAt: '2026-11-09 18:28:49Z',
+        setAt: '2026-11-09T18:28:49Z',
         reason: 'Provisioning runs without waiting on approvals.',
     });
     return renderToStaticMarkup(
@@ -46,7 +46,7 @@ describe('ApprovalsModeNotice', () => {
         const html = notice(true);
         expect(html).toContain('Auto-approval is on in this tenant');
         expect(html).toContain('tenant_admin');
-        expect(html).toContain('2026-11-09 18:28:49Z');
+        expect(html).toContain('2026-11-09T18:28:49Z');
         expect(html).toContain('Provisioning runs without waiting on approvals.');
     });
 

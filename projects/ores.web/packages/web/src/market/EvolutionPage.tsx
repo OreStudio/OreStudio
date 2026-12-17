@@ -40,6 +40,7 @@
  * object, so a link to a URL is a link to its series.
  */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -100,7 +101,7 @@ function isStatus(value: string): value is Status {
 }
 
 function day(offsetDays: number): string {
-    return new Date(Date.now() - offsetDays * 86_400_000).toISOString().slice(0, 10);
+    return toWireDate(new Date(Date.now() - offsetDays * 86_400_000));
 }
 
 /** What the person asked for, once the form passed its checks. */

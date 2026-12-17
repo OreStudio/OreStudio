@@ -22,6 +22,7 @@
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.marketdata.core/repository/publication_repository.hpp"
+#include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -98,6 +99,18 @@ publication_raise raise_publication(const ores::database::context& ctx,
     // publishable member refuses the whole raise in the first member's words.
     publication_raise out;
     std::vector<publication_subject> accepted;
+    const auto refuse =
+        [&](const publication_request& subject, const std::string& why, data_ref about = {}) {
+            record_build_attempt(ctx,
+                                 {.kind = kind,
+                                  .party_id = party ? *party : boost::uuids::uuid{},
+                                  .subject_key = subject.subject_key,
+                                  .as_of = subject.as_of,
+                                  .outcome = build_outcome::raise_refused,
+                                  .text = why,
+                                  .about = std::move(about)});
+            out.refused.emplace_back(subject.subject_key, why);
+        };
     for (const auto& subject : subjects) {
         try {
             auto resolved = kind_act.resolve_subject(
@@ -105,14 +118,16 @@ publication_raise raise_publication(const ores::database::context& ctx,
             if (const auto why = kind_act.refusal_of_raise(ctx, resolved)) {
                 if (policy == set_raise::whole_set)
                     throw std::invalid_argument(*why);
-                out.refused.emplace_back(subject.subject_key, *why);
+                refuse(subject, *why);
                 continue;
             }
             accepted.push_back(std::move(resolved));
         } catch (const std::exception& e) {
+            // The member a whole set is refused for is recorded too: the set
+            // was not raised because of it.
+            refuse(subject, e.what(), about_of(e));
             if (policy == set_raise::whole_set)
                 throw;
-            out.refused.emplace_back(subject.subject_key, e.what());
         }
     }
     if (accepted.empty()) {
@@ -141,8 +156,24 @@ publication_raise raise_publication(const ores::database::context& ctx,
     const auto& tx = uow.ctx();
     const auto raised = ores::inbox::service::approval_lifecycle(tx).raise_under(
         approval_policy, *kind_row, reason, *me);
-    for (const auto& subject : accepted)
-        kind_act.write_publish(tx, raised.id, subject);
+    for (const auto& subject : accepted) {
+        try {
+            kind_act.write_publish(tx, raised.id, subject);
+        } catch (const std::exception& e) {
+            // A kind that computes its set here refuses a missing input here.
+            // The transaction of the raise is lost with the fault, so the
+            // reason is recorded outside it.
+            record_build_attempt(ctx,
+                                 {.kind = kind,
+                                  .party_id = subject.party_id,
+                                  .subject_key = subject.subject_key,
+                                  .as_of = subject.as_of,
+                                  .outcome = build_outcome::raise_refused,
+                                  .text = e.what(),
+                                  .about = about_of(e)});
+            throw;
+        }
+    }
     uow.commit();
 
     out.request_id = boost::uuids::to_string(raised.id);
@@ -157,8 +188,7 @@ publication_result apply_publication(const ores::database::context& ctx,
                                      const publication_subject& attempted,
                                      const std::string& publisher,
                                      const boost::uuids::uuid& publication_id,
-                                     std::string_view origin_code,
-                                     const prepared_curve* prepared) {
+                                     std::string_view origin_code) {
     // The set this one replaces ends in the same act, and both writes are one
     // transaction: a series promises one live set, so an apply that ended the
     // previous set but failed to write its successor would leave a series
@@ -166,7 +196,7 @@ publication_result apply_publication(const ores::database::context& ctx,
     // leave two.
     ores::database::repository::unit_of_work uow(ctx);
     auto out = apply_publication_in(
-        uow.ctx(), kind, request_id, attempted, publisher, publication_id, origin_code, prepared);
+        uow.ctx(), kind, request_id, attempted, publisher, publication_id, origin_code);
     uow.commit();
     return out;
 }
@@ -177,8 +207,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
                                         const publication_subject& attempted,
                                         const std::string& publisher,
                                         const boost::uuids::uuid& publication_id,
-                                        std::string_view origin_code,
-                                        const prepared_curve* prepared) {
+                                        std::string_view origin_code) {
     const auto& kind_act = publication_kind_of(kind);
 
     // A firing publishes many curves in one act, so this takes the transaction its
@@ -187,24 +216,34 @@ publication_result apply_publication_in(const ores::database::context& tx,
     auto verdict = kind_act.verdict_on_publish(tx, request_id, attempted);
     publication_result out;
     out.state_code = verdict.state_code;
+    // An attempt that moves no set leaves no set to state it, so its reason is
+    // recorded with the object, in the transaction of the attempt.
+    const auto note = [&](build_outcome outcome, const std::string& why) {
+        record_build_attempt(tx,
+                             {.kind = kind,
+                              .party_id = attempted.party_id,
+                              .subject_key = attempted.subject_key,
+                              .as_of = attempted.as_of,
+                              .outcome = outcome,
+                              .text = why});
+    };
     if (!verdict.approved || !verdict.facts) {
         out.status = publication_status::refused;
         out.message = verdict.message;
+        note(build_outcome::apply_refused, out.message);
         return out;
     }
 
     // A deferred build writes nothing and stamps nothing, so the request is not
     // spent on a set whose inputs have not arrived: the next attempt applies it.
-    // A builder that already solved the set states it here, so the apply writes
-    // what was built instead of building it a second time.
-    if (const auto deferral = kind_act.prepare_with(tx, verdict.facts->subject, prepared)) {
+    if (const auto deferral = kind_act.prepare(tx, verdict.facts->subject)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
+        note(build_outcome::apply_deferred, out.message);
         return out;
     }
 
     auto facts = *verdict.facts;
-    facts.published_at = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     facts.published_by =
         publisher.empty() ? ores::service::messaging::delegated_actor(tx) : publisher;
     facts.publication_id = publication_id;
@@ -213,6 +252,10 @@ publication_result apply_publication_in(const ores::database::context& tx,
     // publication that moved nothing is never recorded, and a sweep that
     // publishes reuses the act its first set began.
     if (facts.publication_id.is_nil()) {
+        // The act states one instant for every set it moves, and this is the
+        // apply that begins it, so the clock is read here and nowhere else.
+        facts.published_at =
+            std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
         domain::publication act;
         act.id = boost::uuids::random_generator{}();
         act.party_id = facts.subject.party_id;
@@ -226,11 +269,21 @@ publication_result apply_publication_in(const ores::database::context& tx,
         act.change_commentary = "The sets this publication moved.";
         ores::marketdata::repository::publication_repository{}.write(tx, act);
         facts.publication_id = act.id;
+    } else {
+        // A set that joins an act already open takes the instant the act states.
+        // Reading the clock again would let a sweep that crossed a second
+        // boundary publish sets whose records disagree about when the act
+        // happened, which is what the act exists to state once.
+        const auto open = ores::marketdata::repository::publication_repository{}.read_latest(
+            tx, boost::uuids::to_string(facts.publication_id));
+        if (open.empty())
+            throw std::runtime_error("The publication " +
+                                     boost::uuids::to_string(facts.publication_id) +
+                                     " is not in the store, so the set that joins it states no "
+                                     "instant.");
+        facts.published_at = open.front().published_at;
     }
-    // A kind that was handed what a firing built writes its values here, in this
-    // transaction, so a candidate and the record that publishes it are one act: a
-    // fault leaves neither.
-    facts = kind_act.publish_with(tx, facts, prepared);
+    facts = kind_act.publish(tx, facts);
     // The notice is a row written in the transaction that publishes the set,
     // so a publish that rolled back never told its readers of a move that did
     // not happen, and one commit carries both. Telling is still never the
@@ -279,15 +332,13 @@ publication_answer answer_publication(const ores::database::context& ctx,
                                       const std::string& reason,
                                       const boost::uuids::uuid& party_id,
                                       const boost::uuids::uuid& publication_id,
-                                      std::string_view origin_code,
-                                      const prepared_curve* prepared) {
+                                      std::string_view origin_code) {
     const auto attempted =
         publication_kind_of(kind).resolve_subject(ctx, party_id, subject_key, as_of);
 
     if (!request_id.empty())
         return answer_of(
-            apply_publication(
-                ctx, kind, request_id, attempted, {}, publication_id, origin_code, prepared),
+            apply_publication(ctx, kind, request_id, attempted, {}, publication_id, origin_code),
             request_id);
 
     const auto raised = raise_publication(ctx,
@@ -304,15 +355,10 @@ publication_answer answer_publication(const ores::database::context& ctx,
         out.message = "Raised. The publish waits on the decision.";
         return out;
     }
-    return answer_of(apply_publication(ctx,
-                                       kind,
-                                       raised.request_id,
-                                       raised.raised.front(),
-                                       {},
-                                       publication_id,
-                                       origin_code,
-                                       prepared),
-                     raised.request_id);
+    return answer_of(
+        apply_publication(
+            ctx, kind, raised.request_id, raised.raised.front(), {}, publication_id, origin_code),
+        raised.request_id);
 }
 
 }

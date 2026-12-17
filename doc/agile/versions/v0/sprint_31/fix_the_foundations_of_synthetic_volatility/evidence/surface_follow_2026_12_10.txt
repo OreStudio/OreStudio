@@ -1,0 +1,19 @@
+pair       n expiry fcst first fcst last atm first atm last   corr
+AUDUSD     3 1W         0.0568    0.0507    0.0568   0.0582  -0.62
+EURUSD     3 1W         0.0447    0.0460    0.0447   0.0387  -0.55
+GBPUSD     3 1W         0.0405    0.0387    0.0405   0.0440  -0.54
+NZDUSD     3 1W         0.0562    0.0620    0.0562   0.0628   0.85
+USDCAD     3 1W         0.0556    0.0563    0.0556   0.0619   0.32
+USDCHF     3 1W         0.0547    0.0565    0.0547   0.0564  -0.58
+USDCZK     3 1W         0.0531    0.0577    0.0531   0.0593   0.16
+USDHKD     3 1W         0.0110    0.0106    0.0110   0.0067   0.45
+USDINR     3 1W         0.0405    0.0367    0.0405   0.0396   0.42
+USDJPY     3 1W         0.0858    0.0717    0.0858   0.0786   0.67
+USDKRW     3 1W         0.0692    0.0703    0.0692   0.0757   0.61
+USDMXN     3 1W         0.0832    0.0855    0.0832   0.0936   0.12
+USDSGD     3 1W         0.0170    0.0166    0.0170   0.0139   0.98
+USDZAR     3 1W         0.1227    0.1150    0.1227   0.1219  -0.51
+
+USDJPY: forecast 0.0858 to 0.0717, ATM 0.0858 to 0.0786
+others, median: forecast 0.0547 to 0.0563, ATM 0.0547 to 0.0582
+last ATM less forecast, mean absolute over 14 pairs: 0.0046

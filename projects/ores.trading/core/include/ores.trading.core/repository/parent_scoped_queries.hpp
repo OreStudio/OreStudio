@@ -34,6 +34,7 @@
 #include "ores.trading.api/domain/bond_leg_amortization.hpp"
 #include "ores.trading.api/domain/bond_leg_amount.hpp"
 #include "ores.trading.api/domain/bond_leg_rate.hpp"
+#include "ores.trading.api/domain/generated_schedule_date.hpp"
 #include "ores.trading.api/domain/instrument_option.hpp"
 #include "ores.trading.api/domain/instrument_option_exercise_fee.hpp"
 #include "ores.trading.api/domain/instrument_option_exercise_price.hpp"
@@ -211,6 +212,19 @@ read_schedules_by_trade_ids(const context& ctx, const std::vector<std::string>& 
  */
 ORES_TRADING_CORE_EXPORT std::vector<domain::instrument_schedule_date>
 read_schedule_dates_by_trade_ids(const context& ctx, const std::vector<std::string>& trade_ids);
+
+/**
+ * @brief Reads the dates the schedule engine generated for a set of trades.
+ *
+ * Rows come back in trade order, then in owner and kind order, then in the
+ * order of the dates.
+ *
+ * @param ctx The database context, which carries the tenant.
+ * @param trade_ids UUIDs of the trades whose generated dates to read.
+ */
+ORES_TRADING_CORE_EXPORT std::vector<domain::generated_schedule_date>
+read_generated_schedule_dates_by_trade_ids(const context& ctx,
+                                           const std::vector<std::string>& trade_ids);
 
 /**
  * @brief Reads the option row of a set of instruments.

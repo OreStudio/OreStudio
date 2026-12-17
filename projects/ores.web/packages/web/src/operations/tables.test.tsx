@@ -55,7 +55,7 @@ function plotted(name: string, size: number, storeCode: string | null = null): L
     return {
         ...relation(name, size, storeCode),
         points: days.map((day, index) => ({
-            sampled_at: `${day} 03:10:00.000000Z`,
+            sampled_at: `${day}T03:10:00.000000Z`,
             size_bytes: size - (2 - index) * 1024 * 1024,
         })),
     };
@@ -84,9 +84,9 @@ function view(rows: readonly LargestRelation[] = PLOTTED): LargestRelationsView 
         rows,
         database_bytes: 2 * GiB,
         relation_count: 847,
-        read_at: '2026-11-28 14:10:00.000000Z',
-        from_at: '2026-11-21 14:10:00.000000Z',
-        to_at: '2026-11-28 14:10:00.000000Z',
+        read_at: '2026-11-28T14:10:00.000000Z',
+        from_at: '2026-11-21T14:10:00.000000Z',
+        to_at: '2026-11-28T14:10:00.000000Z',
     };
 }
 

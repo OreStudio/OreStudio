@@ -26,6 +26,7 @@ import { MemoryRouter } from 'react-router';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { textOf } from '../textOf.js';
 import { AreaCards } from './AreaCards.js';
+import type { CardArea } from './cards.js';
 import { WorkflowMenu } from './WorkflowMenu.js';
 
 /**
@@ -34,7 +35,12 @@ import { WorkflowMenu } from './WorkflowMenu.js';
  * the cards are laid out.
  */
 
-function render(permissionCodes: readonly string[], page: 'area' | 'menu'): string {
+function render(
+    permissionCodes: readonly string[],
+    page: 'area' | 'menu',
+    area: CardArea = 'refdata',
+    on = 'parties',
+): string {
     const client = new QueryClient();
     client.setQueryData(['my-access'], {
         roles: [
@@ -44,7 +50,7 @@ function render(permissionCodes: readonly string[], page: 'area' | 'menu'): stri
                 description: '',
                 permissionCodes: [...permissionCodes],
                 givenBy: 'system',
-                givenAt: '2026-10-05 09:30:00Z',
+                givenAt: '2026-10-05T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },
@@ -54,11 +60,7 @@ function render(permissionCodes: readonly string[], page: 'area' | 'menu'): stri
         <QueryClientProvider client={client}>
             <TranslationProvider>
                 <MemoryRouter>
-                    {page === 'area' ? (
-                        <AreaCards area="refdata" mode="application" />
-                    ) : (
-                        <WorkflowMenu on="parties" />
-                    )}
+                    {page === 'area' ? <AreaCards area={area} /> : <WorkflowMenu on={on} />}
                 </MemoryRouter>
             </TranslationProvider>
         </QueryClientProvider>,
@@ -76,7 +78,6 @@ describe('the Reference data cards', () => {
             'Desk groups',
             'Holiday calendars',
             'Classifications',
-            'Shape the book structure',
             'Conventions',
         ]) {
             expect(words, name).toContain(name);
@@ -90,6 +91,24 @@ describe('the Reference data cards', () => {
         expect(words).not.toContain('Onboard a counterparty');
     });
 
+    it('leave Shape the book structure to the Books screen', () => {
+        expect(textOf(render(['*'], 'area'))).not.toContain('Shape the book structure');
+
+        const menu = render(['*'], 'menu', 'refdata', 'books');
+        expect(textOf(menu)).toContain('Shape the book structure');
+        expect(menu).toContain('href="/refdata/books/structure"');
+    });
+
+    it('offer the books and the portfolios only to a person who may read them', () => {
+        const words = textOf(render(['refdata::parties:read'], 'area'));
+        expect(words).not.toContain('Portfolio tree');
+
+        const html = render(['refdata::books:read', 'refdata::portfolios:read'], 'area');
+        expect(html).toContain('href="/refdata/books"');
+        expect(html).toContain('href="/refdata/portfolios"');
+        expect(html).toContain('href="/refdata/portfolio-tree"');
+    });
+
     it('leave Define instrument conventions to the Conventions screen', () => {
         const words = textOf(render(['*'], 'area'));
 
@@ -101,7 +120,46 @@ describe('the Reference data cards', () => {
 
         expect(html).toContain('href="/refdata/parties"');
         expect(html).toContain('href="/refdata/currencies"');
-        expect(html).toContain('href="/refdata/books/structure"');
+    });
+});
+
+describe('the Market data cards', () => {
+    const GROUPS = [
+        'Overview',
+        'What we build',
+        'What arrives',
+        'How we build',
+        'Where it comes from',
+    ];
+
+    it('are drawn in five named groups, in the order of the map', () => {
+        const html = render(['*'], 'area', 'marketdata');
+        const headings = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((match) =>
+            textOf(match[1] ?? ''),
+        );
+
+        expect(headings).toEqual(GROUPS);
+    });
+
+    it('put each card under the group the map gives it', () => {
+        const html = render(['*'], 'area', 'marketdata');
+        const sections = html.split('<section>').slice(1).map(textOf);
+
+        expect(sections[0]).toContain('Market data readiness');
+        expect(sections[1]).toContain('Published curves');
+        expect(sections[1]).toContain('FX forward ladder');
+        expect(sections[2]).toContain('Quotes');
+        expect(sections[3]).toContain('Curve blueprints');
+        expect(sections[4]).toContain('Subscriptions');
+        expect(sections[4]).toContain('Connectivity');
+    });
+
+    it('draw no group for a person who holds none of its cards', () => {
+        const words = textOf(render(['marketdata::subscriptions:read'], 'area', 'marketdata'));
+
+        expect(words).toContain('Where it comes from');
+        expect(words).toContain('Subscriptions');
+        expect(words).not.toContain('How we build');
     });
 });
 

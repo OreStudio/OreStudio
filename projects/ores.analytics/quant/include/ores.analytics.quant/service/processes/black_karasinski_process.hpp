@@ -172,6 +172,11 @@ public:
     /// The bound the scheme states, in years.
     static constexpr double max_step_years = 1.0 / 52.0;
     double current() const override;
+    /// The local variance of the rate, sigma squared times the rate squared, reverting with
+    /// the log rate to its value at theta, the median of the long-run rate rather than its
+    /// mean. First order in sigma.
+    std::optional<domain::volatility_state> physical_volatility() const override;
+    std::optional<double> last_shock() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:
@@ -181,6 +186,7 @@ private:
     double log_rate_;
     double dt_;
     std::size_t tick_ = 0;
+    double last_shock_ = 0.0;
     math::rng_stream rng_;
     std::normal_distribution<double> normal_;
 };

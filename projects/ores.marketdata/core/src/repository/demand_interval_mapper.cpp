@@ -50,9 +50,9 @@ domain::demand_interval demand_interval_mapper::map(const demand_interval_entity
     r.id = v.id;
     r.party_id = v.party_id;
     r.provider_code = v.provider_code;
+    r.feed_id = v.feed_id;
     r.oresmd_uri = v.oresmd_uri;
     r.interval_from = v.interval_from;
-    r.feed_id = v.feed_id;
     r.interval_to = v.interval_to;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
@@ -73,9 +73,9 @@ demand_interval_entity demand_interval_mapper::map(const domain::demand_interval
     r.version = v.version;
     r.party_id = v.party_id;
     r.provider_code = v.provider_code;
+    r.feed_id = v.feed_id;
     r.oresmd_uri = v.oresmd_uri;
     r.interval_from = v.interval_from;
-    r.feed_id = v.feed_id;
     r.interval_to = v.interval_to;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;

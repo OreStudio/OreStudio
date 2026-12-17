@@ -62,6 +62,7 @@ namespace ores::synthetic::domain {
         utility::codec::field{"seed", &trade_generation_config::seed},
         utility::codec::field{"trades_per_book", &trade_generation_config::trades_per_book},
         utility::codec::field{"structures_per_book", &trade_generation_config::structures_per_book},
+        utility::codec::field{"ibor_share", &trade_generation_config::ibor_share},
         utility::codec::field{"enabled", &trade_generation_config::enabled},
         utility::codec::field{"reference_curve_id", &trade_generation_config::reference_curve_id},
         utility::codec::field{"modified_by", &trade_generation_config::modified_by},

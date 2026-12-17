@@ -3,11 +3,11 @@
 -- ladder owned by ACME Corporation US Inc, with its quotes stored, so the Check
 -- tab computes and the flow can be published by the two ACCOUS personas.
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
 select v.id, 'e472d07f-9c66-4c3b-a846-9c7ad978ac73', 0,
-       'd47f42b3-6f6f-48e7-abdb-94f9ff291eae', v.subclass, v.uri,
+       'd47f42b3-6f6f-48e7-abdb-94f9ff291eae', v.subclass, 'physical', v.uri,
        'bloomberg', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
        'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user',
        'system.initial_load', 'The UI walkthrough curve and its ladder series'

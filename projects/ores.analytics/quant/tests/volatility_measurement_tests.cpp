@@ -18,6 +18,7 @@
  *
  */
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -142,4 +143,58 @@ TEST_CASE("a series' shape is its moments shrunk toward the prior", "[volatility
     CHECK(measured->shape.excess_kurtosis == Catch::Approx(0.9593134595555176).epsilon(1e-14));
 
     CHECK_FALSE(measure_series(std::vector<double>{0.1, 0.2, 0.3}, {}));
+}
+
+TEST_CASE("a clipped series reads its shape from the returns held to the robust band",
+          "[volatility_measurement]") {
+    std::vector<double> returns;
+    for (int i = 0; i < 200; ++i)
+        returns.push_back(0.001 * static_cast<double>((i * 37) % 21 - 10));
+    returns[50] = 0.4;
+    const shape_prior prior{.shape = {.skewness = 0.0, .excess_kurtosis = 1.0}, .weight = 500.0};
+    const auto raw = measure_series(returns, {.prior = prior});
+    const auto clipped = measure_series(returns, {.prior = prior, .shape_clip = 8.0});
+    REQUIRE(raw);
+    REQUIRE(clipped);
+
+    auto sorted = returns;
+    std::ranges::sort(sorted);
+    const auto band = robust_limits(sorted, 8.0);
+    REQUIRE(band);
+    auto held = returns;
+    for (auto& x : held)
+        x = std::clamp(x, band->low, band->high);
+    const auto held_moments = moments_of(held);
+    REQUIRE(held_moments);
+    const auto expected = shrink(*held_moments, prior);
+    CHECK(clipped->shape.skewness == Catch::Approx(expected.skewness).epsilon(1e-9));
+    CHECK(clipped->shape.excess_kurtosis == Catch::Approx(expected.excess_kurtosis).epsilon(1e-9));
+    // The moments reported beside the shape are those of the returns as they are.
+    CHECK(clipped->moments.excess_kurtosis == raw->moments.excess_kurtosis);
+    CHECK(clipped->shape.excess_kurtosis < 0.5 * raw->shape.excess_kurtosis);
+}
+
+TEST_CASE("a clip that no return reaches leaves the shape as it was", "[volatility_measurement]") {
+    std::vector<double> returns{0.01, -0.02, 0.015, -0.03, 0.005, -0.01, 0.02, -0.025};
+    const auto raw = measure_series(returns, {});
+    const auto clipped = measure_series(returns, {.shape_clip = 8.0});
+    REQUIRE(raw);
+    REQUIRE(clipped);
+    CHECK(clipped->shape.skewness == Catch::Approx(raw->shape.skewness).epsilon(1e-12));
+    CHECK(clipped->shape.excess_kurtosis ==
+          Catch::Approx(raw->shape.excess_kurtosis).epsilon(1e-12));
+}
+
+TEST_CASE("a series with no robust scale is read as it is", "[volatility_measurement]") {
+    // A pegged rate: most days do not move, so the median distance is zero and no band exists.
+    std::vector<double> returns(40, 0.0);
+    returns[7] = 0.01;
+    returns[19] = -0.02;
+    returns[31] = 0.005;
+    const auto raw = measure_series(returns, {});
+    const auto clipped = measure_series(returns, {.shape_clip = 8.0});
+    REQUIRE(raw);
+    REQUIRE(clipped);
+    CHECK(clipped->shape.skewness == raw->shape.skewness);
+    CHECK(clipped->shape.excess_kurtosis == raw->shape.excess_kurtosis);
 }

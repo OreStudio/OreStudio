@@ -20,6 +20,7 @@
 #define ORES_SYNTHETIC_API_FEEDS_DERIVED_IR_VOL_HPP
 
 #include "ores.analytics.quant/math/ir_vol_derivation.hpp"
+#include "ores.analytics.quant/math/normal_sabr.hpp"
 #include "ores.analytics.quant/math/vol_derivation_kind.hpp"
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
 #include "ores.synthetic.api/export.hpp"
@@ -47,9 +48,9 @@ namespace ores::synthetic::feed {
  * wrote a series come from the same table, so no copy of them exists beside the derivation.
  *
  * The strike axis is the smile's own: a standardised distance from the money, in units of the
- * ATM the class measured. The level at the money is the ATM, and a wing is that ATM moved by the
- * shape at a round distance. A strike named in money would need a forward, which this source has
- * no business stating: the calibration task reads these quotes and fits its own strikes.
+ * risk-neutral ATM. The level at the money is that ATM, and a wing is the kind's normal SABR smile
+ * placed on it at a round distance. A strike named in money would need a forward, which this source
+ * has no business stating: the calibration task reads these quotes and fits its own strikes.
  *
  * A currency's surface is one series, and the expiry, the term and the strike level are the
  * coordinates of its points. The datum grammar states which fields identify a series and which
@@ -196,8 +197,26 @@ struct derived_ir_quote final {
     /// The returns the term's level was read over, and the level itself.
     int window;
     double level;
-    /// The ATM the quote was derived from.
+    /// The ATM the model carried the level to: the physical forecast, before the premium.
     double atm;
+    /// The premium the ATM was lifted by, and the risk-neutral ATM the smile is placed on.
+    double risk_premium;
+    double implied_atm;
+    /// The authored skew and volatility of volatility of the normal SABR smile.
+    ores::analytics::quant::math::normal_sabr_shape shape;
+};
+
+/// How far one co-terminal triple of the run breaks the triangle: a diagnostic, never a refusal.
+struct derived_ir_co_terminal final {
+    /// The long swaption, and the two it is read against: the same expiry at the first term, and
+    /// the first term's end at the rest of the long term.
+    std::string expiry;
+    std::string term;
+    std::string first_term;
+    std::string second_expiry;
+    std::string second_term;
+    /// The ATM normal volatility outside the triangle, in the series' unit a year, or zero.
+    double residual;
 };
 
 /// What one run of the derivation produced.
@@ -210,6 +229,8 @@ struct derived_ir_derivation final {
     std::vector<derived_ir_quote> quotes;
     /// Every term and cell the run refused, in the words the derivation refused them with.
     std::vector<std::string> refusals;
+    /// Every co-terminal triple the ladder holds, with how far it breaks the triangle.
+    std::vector<derived_ir_co_terminal> co_terminals;
 };
 
 /**
@@ -217,11 +238,14 @@ struct derived_ir_derivation final {
  *
  * The measurement is the batch's: one walk of each term's returns, the level of every expiry's
  * window, and the shape of the term's sample. The projection is the class's: the model carries the
- * level to the swaption and the smile states a volatility at each strike level of the ladder.
+ * level to the swaption, the kind's premium lifts it to a risk-neutral ATM, and the kind's normal
+ * SABR smile states a volatility at each strike level of the ladder.
  *
  * A term or a cell the history cannot support is refused in the words the derivation used, and
  * the rest of the run stands: the quote set of a currency is a surface, and one short pillar does
- * not cost the others.
+ * not cost the others. A cell whose smile has a negative density, or whose total variance falls
+ * below the term's previous quoted expiry, is refused the same way. Every co-terminal triple the
+ * quoted cells hold is measured against the triangle and reported, never refused.
  */
 ORES_SYNTHETIC_API_EXPORT std::expected<derived_ir_derivation, std::string>
 derive_ir_quotes(const derived_ir_input& input);

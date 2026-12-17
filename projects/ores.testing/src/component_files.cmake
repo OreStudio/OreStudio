@@ -32,6 +32,7 @@ set(files
 
 # The headers are listed for the install and IDE targets.
 set(HEADERS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/calendar_names_seed.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/conventions_rows.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/database_helper.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/database_lifecycle_listener.hpp"

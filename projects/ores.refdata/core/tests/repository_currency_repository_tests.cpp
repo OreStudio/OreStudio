@@ -399,7 +399,7 @@ TEST_CASE("list_currencies_as_of_returns_the_version_valid_then", "[repository]"
 
     // Every UTC form the service accepts reaches the database as written and
     // names the same instant.
-    const auto bare = std::format("{:%Y-%m-%d %H:%M:%S}", between_tp);
+    const auto bare = std::format("{:%Y-%m-%dT%H:%M:%S}", between_tp);
     ores::refdata::service::currency_service svc(h.context());
     for (const auto& form : {between, bare + "Z", bare + "+00", bare + "+00:00"}) {
         INFO("as_of: " << form);

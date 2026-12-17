@@ -1,0 +1,1577 @@
+{
+  "Autocallable_01": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "Autocallable_01",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5e6c-7224-b304-ac359f90c8e8",
+        "trade_activity_id": "93092912-946a-41a6-89e5-87a454198be5"
+      },
+      "notional_amount": "1000000",
+      "determination_level": "70",
+      "trigger_level": "100",
+      "long_short": "Long",
+      "pay_currency": "USD",
+      "cap": "0.25",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.177159Z"
+      }
+    },
+    "parts": {}
+  },
+  "Bond": {
+    "terms": {
+      "instrument": {
+        "identity": {
+          "version": 1,
+          "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+          "trade_type_code": "Bond",
+          "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+          "trade_id": "01a2763f-5ea5-7e7a-b6b5-bd4f346938e8",
+          "trade_activity_id": "a38676c9-9ad0-4375-8ee2-bac4d0c5de68"
+        },
+        "issue_id": "01a2763f-5ea5-7bb4-81b7-f35ad61dfb53",
+        "position_identifier": null,
+        "notional": "1000000",
+        "audit": {
+          "modified_by": "tashakshlerin1971-0",
+          "performed_by": "ores_bright_faraday_test_dml_user",
+          "change_reason_code": "system.test",
+          "change_commentary": "",
+          "recorded_at": "2026-12-14T20:29:54.231693Z"
+        }
+      },
+      "issue": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "issue_id": "01a2763f-5ea5-7bb4-81b7-f35ad61dfb53",
+        "security_id": "01a2763f-5ea5-7bb4-81b7-f35ad61dfb53",
+        "issuer": "US Treasury",
+        "face_value": "1000",
+        "issue_date": "2024-01-15",
+        "settlement_days": 2,
+        "calendar": null,
+        "credit_curve_id": null,
+        "reference_curve_id": null,
+        "income_curve_id": null,
+        "credit_group": null,
+        "volatility_curve_id": null,
+        "price_quote_method": null,
+        "price_quote_base_value": "738.150815",
+        "sub_type": null,
+        "price_type": null,
+        "payer": null,
+        "credit_risk": null,
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.215561Z"
+      },
+      "call_dates": [],
+      "conversion_targets": [],
+      "option": null,
+      "trs": null,
+      "repo": null,
+      "future": null,
+      "ascot_row": null,
+      "option_exercise_dates": [],
+      "option_data": null,
+      "strike_data": null,
+      "option_exercise_schedule": null,
+      "option_redemption": null,
+      "option_price_type": null,
+      "option_knocks_out": null,
+      "trs_price_type": "",
+      "forward_long_in_forward": null,
+      "forward_settlement": null,
+      "forward_premium": null,
+      "trs_payer": null,
+      "trs_initial_price": null,
+      "trs_schedule": { "rules": [], "dates": [] },
+      "bond_legs": [
+        {
+          "payer": null,
+          "leg_type": null,
+          "currency": null,
+          "payment_convention": null,
+          "payment_lag": null,
+          "payment_calendar": null,
+          "day_counter": null,
+          "last_period_day_counter": null,
+          "notional_payment_lag": null,
+          "strict_notional_dates": null,
+          "schedule": { "rules": [], "dates": [] },
+          "amortizations": [],
+          "notionals": [],
+          "payment_dates": [],
+          "indexings_from_asset_leg": null,
+          "rate": null,
+          "payment_schedule": { "rules": [], "dates": [] },
+          "settlement": null
+        }
+      ],
+      "trs_funding_leg": {
+        "payer": null,
+        "leg_type": null,
+        "currency": null,
+        "payment_convention": null,
+        "payment_lag": null,
+        "payment_calendar": null,
+        "day_counter": null,
+        "last_period_day_counter": null,
+        "notional_payment_lag": null,
+        "strict_notional_dates": null,
+        "schedule": { "rules": [], "dates": [] },
+        "amortizations": [],
+        "notionals": [],
+        "payment_dates": [],
+        "indexings_from_asset_leg": null,
+        "rate": null,
+        "payment_schedule": { "rules": [], "dates": [] },
+        "settlement": null
+      },
+      "repo_leg": {
+        "payer": null,
+        "leg_type": null,
+        "currency": null,
+        "payment_convention": null,
+        "payment_lag": null,
+        "payment_calendar": null,
+        "day_counter": null,
+        "last_period_day_counter": null,
+        "notional_payment_lag": null,
+        "strict_notional_dates": null,
+        "schedule": { "rules": [], "dates": [] },
+        "amortizations": [],
+        "notionals": [],
+        "payment_dates": [],
+        "indexings_from_asset_leg": null,
+        "rate": null,
+        "payment_schedule": { "rules": [], "dates": [] },
+        "settlement": null
+      },
+      "ascot_swap_leg": {
+        "payer": null,
+        "leg_type": null,
+        "currency": null,
+        "payment_convention": null,
+        "payment_lag": null,
+        "payment_calendar": null,
+        "day_counter": null,
+        "last_period_day_counter": null,
+        "notional_payment_lag": null,
+        "strict_notional_dates": null,
+        "schedule": { "rules": [], "dates": [] },
+        "amortizations": [],
+        "notionals": [],
+        "payment_dates": [],
+        "indexings_from_asset_leg": null,
+        "rate": null,
+        "payment_schedule": { "rules": [], "dates": [] },
+        "settlement": null
+      },
+      "instrument_underlyings": []
+    },
+    "parts": {}
+  },
+  "CashPosition": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "CashPosition",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5ece-719c-8e21-81c8e8237387",
+        "trade_activity_id": "24d62983-d563-445b-b53d-a17a7362dfa9"
+      },
+      "currency": "USD",
+      "amount": "1000000",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.261644Z"
+      }
+    },
+    "parts": {}
+  },
+  "CommodityForwardVolatilityAgreement": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "CommodityForwardVolatilityAgreement",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5ee9-779f-9998-6b3afa75ad53",
+        "trade_activity_id": "f08b1342-3ec5-4cd2-bed7-7f49608b8e08"
+      },
+      "commodity_code": "NGAS",
+      "currency": "USD",
+      "quantity": 1000.0,
+      "unit": "MMBTU",
+      "start_date": "2024-01-15",
+      "maturity_date": "2029-01-15",
+      "fixed_price": "508.135679",
+      "option_type": "",
+      "strike_price": "476.41702",
+      "exercise_type": "",
+      "average_type": "",
+      "averaging_start_date": "2024-06-15",
+      "averaging_end_date": "2025-06-15",
+      "window_end_date": "2025-09-15",
+      "spread_commodity_code": "",
+      "spread_amount": "334.123382",
+      "strip_frequency_code": "",
+      "variance_strike": null,
+      "accumulation_amount": "697.545489",
+      "knock_out_barrier": "717.082285",
+      "barrier_type": "",
+      "lower_barrier": "459.380895",
+      "upper_barrier": "866.996736",
+      "day_count_fraction_code": "",
+      "payment_frequency_code": "",
+      "swaption_expiry_date": "2025-01-15",
+      "calendar": null,
+      "moment_type": null,
+      "add_past_dividends": null,
+      "pay_relative_to": null,
+      "quantity_frequency": null,
+      "delivery_roll_days": null,
+      "future_month_offset": null,
+      "include_period_end": null,
+      "position": null,
+      "delivery_date": "2024-05-24",
+      "delivery_start": null,
+      "delivery_end": null,
+      "fva_date": "2024-10-12",
+      "premium_date": "2024-03-01",
+      "settlement_date": "2026-11-28",
+      "implied_vol_strike": 0.07028105207748152,
+      "reset_strike": "266.084175",
+      "trigger_type": null,
+      "trigger_price": "708.523976",
+      "premium_amount": "876.129942",
+      "target_amount": "185.778106",
+      "multiplier": "554.088657",
+      "cap": "633.88693",
+      "trigger_level": "263.734555",
+      "reset_minimum": "573.431286",
+      "strike_date": "2026-11-08",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.289675Z"
+      }
+    },
+    "parts": {}
+  },
+  "CompositeTrade": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "CompositeTrade",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f06-7f8a-bd79-5cf9c6485543",
+        "trade_activity_id": "2c425fa0-d600-4a4a-8d85-7d2f2e697cd1"
+      },
+      "description": "Unde repellendus voluptate commodi rerum.",
+      "currency": null,
+      "notional_calculation": null,
+      "notional_override": "841.178492",
+      "portfolio_basket": null,
+      "index_quantity": null,
+      "return_payer": null,
+      "return_currency": null,
+      "return_observation_lag": null,
+      "return_observation_convention": null,
+      "return_observation_calendar": null,
+      "return_payment_lag": null,
+      "return_payment_convention": null,
+      "return_payment_calendar": null,
+      "return_initial_price": "623.627475",
+      "return_initial_price_currency": null,
+      "return_fx_index": null,
+      "return_pay_underlying_cash_flows_immediately": null,
+      "funding_notional_types": null,
+      "underlying_basket_name": null,
+      "underlying_index_quantity": null,
+      "underlying_price_is_per_unit": null,
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.316977Z"
+      }
+    },
+    "parts": {}
+  },
+  "RiskParticipationAgreement": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "RiskParticipationAgreement",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f21-7536-b50c-e26b9b61a2a1",
+        "trade_activity_id": "6fa820a3-9ebb-4c0f-9acf-bbba775e4ff3"
+      },
+      "reference_entity_id_type": "LEI",
+      "reference_entity_id": "ORESLEI0000000000001",
+      "start_date": "2024-02-12",
+      "maturity_date": "2025-02-11",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.344729Z"
+      }
+    },
+    "parts": {}
+  },
+  "DoubleDigitalOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "DoubleDigitalOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f44-777b-8781-17b8b5e99969",
+        "trade_activity_id": "5b3af047-646f-4414-86fd-962f1e9b7de2"
+      },
+      "expiry": "2027-06-30",
+      "settlement": "2027-07-02",
+      "binary_payout": "1000000",
+      "binary_level_1": "100",
+      "binary_level_2": "120",
+      "binary_level_upper_1": "7.296011",
+      "binary_level_upper_2": "854.630175",
+      "type_1": "Call",
+      "type_2": "Put",
+      "long_short": "Long",
+      "name_1": null,
+      "name_2": null,
+      "pay_currency": "USD",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.378010Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityAccumulator": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityAccumulator",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f5d-78bc-8441-334577eb058b",
+        "trade_activity_id": "df33ac06-f1e9-4160-9dd7-958c50513339"
+      },
+      "underlying_name": ".STOXX50",
+      "currency": "EUR",
+      "strike": "4000",
+      "fixing_amount": "30",
+      "start_date": "2025-02-05",
+      "expiry_date": "2026-02-05",
+      "fixing_frequency": "Monthly",
+      "long_short": "Long",
+      "knock_out_level": "24.533453",
+      "target_amount": null,
+      "target_type": "",
+      "payoff_type": "Decumulator",
+      "settlement_lag": null,
+      "settlement_calendar": null,
+      "settlement_convention": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.401713Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityAsianOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityAsianOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f73-76cf-b902-b41cde7c5752",
+        "trade_activity_id": "0548d0f7-1a9f-4732-b20c-6c2a0fd322d1"
+      },
+      "underlying_name": "RIC:.SPX",
+      "currency": "USD",
+      "notional": "1",
+      "option_type": "Call",
+      "strike": "3100",
+      "expiry_date": "2026-01-28",
+      "exercise_type": "European",
+      "long_short": "Long",
+      "average_type": "Arithmetic",
+      "averaging_start_date": "2025-07-12",
+      "averaging_end_date": "2026-01-19",
+      "settlement": null,
+      "strike_currency": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.427555Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityBarrierOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityBarrierOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5f8c-71e3-914e-ef868348702a",
+        "trade_activity_id": "b3607f6c-28b3-445e-a35b-d6b00400a0d7"
+      },
+      "underlying_name": "RIC:.SPX",
+      "currency": "USD",
+      "notional": "1000",
+      "option_type": "Call",
+      "strike": "3200",
+      "expiry_date": "2026-08-15",
+      "exercise_type": "European",
+      "long_short": "Long",
+      "lower_barrier": "3500",
+      "lower_barrier_type": "UpAndOut",
+      "upper_barrier": "83.641843",
+      "upper_barrier_type": "",
+      "rebate": "987.958722",
+      "barrier_start_date": "2026-04-13",
+      "barrier_calendar": null,
+      "barrier_fixing_index": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.448998Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityBasketOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityBasketOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5fa3-78e3-86fe-16c3c681404d",
+        "trade_activity_id": "58d2ed3b-7939-4aee-a040-a55e21eff95d"
+      },
+      "currency": "USD",
+      "notional": "1000",
+      "strike": "318.110105",
+      "settlement_date": "2026-09-02",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.472188Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityBasketVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityBasketVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5fb9-7f65-a985-dac1e93e4ec9",
+        "trade_activity_id": "7f8aada7-8112-4646-be55-3b902b751064"
+      },
+      "long_short": "Long",
+      "strike": "0.2",
+      "notional": "1000",
+      "squared_payoff": true,
+      "cap": "2.5",
+      "floor": "0.1",
+      "settlement_date": "2027-06-30",
+      "currency": "USD",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.494802Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityBestEntryOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityBestEntryOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5fd0-780f-b68b-b3f3b5e626df",
+        "trade_activity_id": "57884cb5-75a9-4651-a151-87db75181859"
+      },
+      "long_short": "Long",
+      "currency": "USD",
+      "notional": "1000",
+      "multiplier": "1",
+      "cap": "0.5",
+      "strike": "1",
+      "trigger_level": "0.9",
+      "reset_minimum": "0.8",
+      "premium": "10",
+      "expiry_date": "2027-12-31",
+      "strike_date": "2027-01-04",
+      "premium_date": "2027-01-04",
+      "settlement_date": "2028-01-04",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.518015Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityDigitalOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityDigitalOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5fe7-72b2-ae14-e4d7102f5ad0",
+        "trade_activity_id": "c7abeb46-d9eb-4c36-a329-f3ad44918d97"
+      },
+      "underlying_name": "RIC:.SPX",
+      "currency": "USD",
+      "notional": "1000",
+      "option_type": "Call",
+      "strike": "100",
+      "barrier_level": null,
+      "barrier_type": "",
+      "expiry_date": "2026-07-17",
+      "long_short": "Long",
+      "payout_amount": "545.309899",
+      "barrier_start_date": "2024-04-12",
+      "barrier_calendar": null,
+      "barrier_fixing_index": null,
+      "quantity": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.540077Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityForward": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityForward",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-5ffd-75a2-a14e-a40365cbe012",
+        "trade_activity_id": "3c162a90-cdd0-467c-bb1e-6265957de427"
+      },
+      "underlying_name": "ACME Corp",
+      "currency": "USD",
+      "quantity": 100.0,
+      "forward_price": "838.274537",
+      "expiry_date": "2025-01-15",
+      "long_short": "Long",
+      "settlement_type": "",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.562213Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityForwardVolatilityAgreement": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityForwardVolatilityAgreement",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6011-7204-8ed0-cdccf95b4429",
+        "trade_activity_id": "7fb1acd6-6629-4af5-8432-708b933d2fc6"
+      },
+      "fva_date": "2027-03-31",
+      "option_expiry": "2027-09-30",
+      "premium_date": "2027-03-31",
+      "long_short": "Long",
+      "implied_vol_strike": 0.2,
+      "quantity": 1000.0,
+      "pay_currency": "USD",
+      "settlement_date": "2027-09-30",
+      "underlying_strike": "179.183967",
+      "day_count_fraction": null,
+      "dividend_yield": "938.988531",
+      "fixed_rate": "836.529081",
+      "payoff_type": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.582905Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityGenericBarrierOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityGenericBarrierOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6027-76fe-a011-0ba1ac09b170",
+        "trade_activity_id": "528a5102-e060-4f02-81fa-f4830529c0be"
+      },
+      "pay_currency": "USD",
+      "quantity": 1000.0,
+      "strike": "100",
+      "amount": "505.488261",
+      "settlement_date": "2024-03-23",
+      "settlement_lag": null,
+      "settlement_calendar": null,
+      "settlement_convention": null,
+      "barrier_start_date": "2027-01-04",
+      "barrier_end_date": "2027-06-30",
+      "kiko_type": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.604679Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-603d-7907-a89d-6f369c82296a",
+        "trade_activity_id": "acfdc156-6131-48ae-b418-6eef3febe40a"
+      },
+      "underlying_name": "RIC:.SPX",
+      "currency": "USD",
+      "notional": "775",
+      "option_type": "Call",
+      "strike": "2800",
+      "expiry_date": "2025-02-20",
+      "exercise_type": "European",
+      "long_short": "Long",
+      "settlement_type": "Cash",
+      "cliquet_frequency": "",
+      "strike_currency": null,
+      "local_cap": "862.187468",
+      "local_floor": "503.011242",
+      "global_cap": "293.945902",
+      "global_floor": "483.88478",
+      "settlement_days": null,
+      "premium": "250.533687",
+      "premium_payment_date": "2024-10-30",
+      "initial_price_1": "866.167845",
+      "initial_price_2": "960.349304",
+      "knock_in_price": "499.29932",
+      "knock_out_price": "255.063378",
+      "future_expiry_date": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.626820Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityPairwiseVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityPairwiseVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6053-7856-9c7e-473ca83fb1e4",
+        "trade_activity_id": "c752e752-8164-419a-a451-9335cd56ae21"
+      },
+      "first_underlying": "EQ-RIC:.SPX",
+      "second_underlying": "EQ-RIC:.STOXX50E",
+      "first_strike": "0.2",
+      "second_strike": "0.25",
+      "first_notional": "1000",
+      "second_notional": "1000",
+      "basket_notional": "1000",
+      "basket_strike": "0.22",
+      "currency": "USD",
+      "settlement_date": "2027-01-20",
+      "long_short": "Long",
+      "accrual_lag": null,
+      "payoff_limit": "117.409945",
+      "cap": "965.799824",
+      "floor": "160.399137",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.648739Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityAutoDeltaHedgedOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityAutoDeltaHedgedOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6069-793f-91db-69d0adc27f65",
+        "trade_activity_id": "db0bc8b7-91c9-4865-8256-a302ff5b4daa"
+      },
+      "underlying_name": "ACME Corp",
+      "currency": "USD",
+      "quantity": 100.0,
+      "price": "301.490795",
+      "volatility": null,
+      "drift_rate": "541.447545",
+      "observation_start_date": "2026-01-26",
+      "payment_date": "2025-04-25",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.670311Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityStrikeResettableOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityStrikeResettableOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-607f-78c4-991c-5e6b3eb5f9bc",
+        "trade_activity_id": "ba3b3663-ce02-4be3-8478-d119558e466a"
+      },
+      "long_short": "Long",
+      "option_type": "Call",
+      "currency": "USD",
+      "strike": "100",
+      "reset_strike": "90",
+      "quantity": 1000.0,
+      "trigger_type": "Down",
+      "trigger_price": "95",
+      "expiry_date": "2027-12-31",
+      "settlement_date": "2028-01-04",
+      "premium": "10",
+      "premium_date": "2027-01-04",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.693410Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquitySwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquitySwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6097-76d8-a307-ed73497d0470",
+        "trade_activity_id": "342484e8-fc97-41cb-ab8f-7059377422f7"
+      },
+      "underlying_name": "ACME Corp",
+      "currency": "USD",
+      "notional": "1000000",
+      "return_type": "Total",
+      "start_date": "2024-01-15",
+      "maturity_date": "2026-01-15",
+      "long_short": "Long",
+      "payment_frequency_code": "Quarterly",
+      "fixed_rate": "724.109883",
+      "floating_index": null,
+      "floating_spread": "52.444394",
+      "floating_day_count_fraction": null,
+      "initial_fixed_rate": "312.277875",
+      "knock_in_level": "608.379939",
+      "bermudan_knock_in": null,
+      "accruing_fixed_coupons": null,
+      "accumulating_fixed_coupons": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.717994Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-60af-725e-8b25-b30f39888a0d",
+        "trade_activity_id": "91d0dc19-a4e8-4a99-9681-ae17d7fe5486"
+      },
+      "underlying_name": "ACME Corp",
+      "currency": "USD",
+      "notional": "1000000",
+      "variance_strike": 0.04,
+      "start_date": "2024-01-15",
+      "maturity_date": "2025-01-15",
+      "long_short": "Long",
+      "calendar": null,
+      "moment_type": null,
+      "add_past_dividends": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.740310Z"
+      }
+    },
+    "parts": {}
+  },
+  "EquityWindowBarrierOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EquityWindowBarrierOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-60c4-7df7-978c-e13f894a9fd1",
+        "trade_activity_id": "0c689002-d436-44fa-a74f-15081ae1cc9c"
+      },
+      "currency": "USD",
+      "fixing_amount": "1000",
+      "strike": "100",
+      "strike_currency": null,
+      "start_date": "2027-01-04",
+      "end_date": "2027-06-30",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.761534Z"
+      }
+    },
+    "parts": {}
+  },
+  "EuropeanOptionBarrier": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "EuropeanOptionBarrier",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-60d9-766b-86e3-8faf54da3cc1",
+        "trade_activity_id": "c6326b33-a471-41e2-b10b-779fc0a446db"
+      },
+      "quantity": 1000.0,
+      "option_type": "Call",
+      "long_short": "Long",
+      "strike": "100",
+      "premium_amount": "0",
+      "premium_currency": "USD",
+      "premium_date": "2027-01-04",
+      "option_expiry": "2027-12-31",
+      "barrier_level": "90",
+      "barrier_type": "DownAndOut",
+      "barrier_style": "European",
+      "settlement_date": "2028-01-04",
+      "pay_currency": "USD",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.782939Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxAccumulator": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxAccumulator",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-60f0-7dc9-8266-d90e2d2b9c7e",
+        "trade_activity_id": "6db21039-c984-4ac7-ab2d-cf1fc94731e4"
+      },
+      "currency": "USD",
+      "fixing_amount": "100000",
+      "strike": "1.1",
+      "underlying_code": "TR20H-EUR-JPY",
+      "long_short": "Long",
+      "start_date": "2024-06-15",
+      "knock_out_barrier": "238.657453",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.806062Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxAverageForward": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxAverageForward",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6106-7f54-b63e-6132cb65a2ad",
+        "trade_activity_id": "db2ea5ff-6c47-4e81-afb6-b14364f472f3"
+      },
+      "fx_index": "FX-TR20H-EUR-USD",
+      "reference_currency": "EUR",
+      "reference_notional": "8614",
+      "settlement_currency": "USD",
+      "settlement_notional": "10000",
+      "payment_date": "2025-09-30",
+      "long_short": "Long",
+      "currency": "",
+      "fixing_amount": "381.663621",
+      "target_amount": "254.17674",
+      "strike": "730.649565",
+      "fixed_payer": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.827586Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxAsianOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxAsianOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-611c-7a7d-bfa0-73c1cd861726",
+        "trade_activity_id": "23eacaca-e99a-4502-b543-99d6d4b2213f"
+      },
+      "fx_index": "ECB-EUR-USD",
+      "currency": "USD",
+      "notional": "1000000",
+      "strike": "1.08",
+      "option_type": "Call",
+      "long_short": "Long",
+      "expiry_date": "2027-03-01",
+      "settlement_date": "2024-07-24",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.849061Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxBarrierOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxBarrierOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6132-7572-a4f8-209432a82de8",
+        "trade_activity_id": "2e87901e-cef8-42be-ad5e-a09a4982a6b9"
+      },
+      "bought_currency": "EUR",
+      "bought_amount": "1000000",
+      "sold_currency": "USD",
+      "sold_amount": "1100000",
+      "option_type": "Call",
+      "expiry_date": "2033-02-20",
+      "settlement": "",
+      "barrier_type": "UpAndIn",
+      "lower_barrier": null,
+      "upper_barrier": "1.2",
+      "underlying_code": "",
+      "barrier_start_date": "2024-03-16",
+      "barrier_calendar": null,
+      "barrier_fixing_index": null,
+      "quantity": null,
+      "strike": "217.567075",
+      "amount": "133.70124",
+      "settlement_date": "2024-06-11",
+      "kiko_type": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.871853Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxBasketOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxBasketOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-614a-7a4c-9680-ef9d68a1c1bc",
+        "trade_activity_id": "3d32b0ed-1015-46ba-a6df-714c15da1d23"
+      },
+      "currency": "USD",
+      "notional": "1000",
+      "strike": "821.761364",
+      "settlement_date": "2024-09-15",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.896125Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxBasketVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxBasketVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6162-7d25-bcb6-eba905b496ec",
+        "trade_activity_id": "013d4fd3-db9e-407a-b425-d81f05f7ab1a"
+      },
+      "long_short": "Long",
+      "strike": "0.2",
+      "notional": "1000",
+      "squared_payoff": true,
+      "cap": "2.5",
+      "floor": "0.1",
+      "settlement_date": "2027-06-30",
+      "currency": "USD",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.920170Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxBestEntryOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxBestEntryOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6179-7319-8e39-aefb1380bc9b",
+        "trade_activity_id": "977c65e6-5662-40fe-8e26-ae887395cf06"
+      },
+      "long_short": "Long",
+      "currency": "USD",
+      "notional": "1000",
+      "multiplier": "1",
+      "cap": "0.5",
+      "strike": "1",
+      "trigger_level": "0.9",
+      "reset_minimum": "0.8",
+      "premium": "10",
+      "expiry_date": "2027-12-31",
+      "strike_date": "2027-01-04",
+      "premium_date": "2027-01-04",
+      "settlement_date": "2028-01-04",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.943026Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxDigitalOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxDigitalOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6191-7942-823c-b66d87bb0075",
+        "trade_activity_id": "be553cdd-b3e9-4219-956a-ee4253944f72"
+      },
+      "foreign_currency": "EUR",
+      "domestic_currency": "USD",
+      "payoff_currency": "EUR",
+      "payoff_amount": "100",
+      "option_type": "Call",
+      "expiry_date": "2033-02-20",
+      "long_short": "Long",
+      "strike": "1.1",
+      "barrier_type": "",
+      "lower_barrier": "306.291654",
+      "upper_barrier": "271.843723",
+      "barrier_start_date": "2026-03-15",
+      "barrier_calendar": null,
+      "barrier_fixing_index": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.966628Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxForward": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxForward",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-61a9-72be-b02b-8f506c4515df",
+        "trade_activity_id": "f2fcd842-1565-45e0-951a-d62a9bd8f45d"
+      },
+      "bought_currency": "EUR",
+      "bought_amount": "1000000",
+      "sold_currency": "USD",
+      "sold_amount": "1100000",
+      "value_date": "2024-06-15",
+      "settlement": "",
+      "settlement_currency": null,
+      "settlement_fx_index": null,
+      "settlement_date": "2025-09-16",
+      "settlement_payment_lag": null,
+      "settlement_payment_calendar": null,
+      "settlement_payment_convention": null,
+      "far_date": "2025-05-15",
+      "far_bought_amount": "595.070103",
+      "far_sold_amount": "375.148578",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:54.990810Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxForwardVolatilityAgreement": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxForwardVolatilityAgreement",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-61c4-79ec-8111-9a9b131404c7",
+        "trade_activity_id": "39a06501-3fe4-4323-9ec4-bda92e9a4741"
+      },
+      "fva_date": "2027-03-31",
+      "option_expiry": "2027-09-30",
+      "premium_date": "2027-03-31",
+      "long_short": "Long",
+      "implied_vol_strike": 0.2,
+      "quantity": 1000.0,
+      "pay_currency": "USD",
+      "settlement_date": "2027-09-30",
+      "underlying_strike": "438.002021",
+      "day_count_fraction": null,
+      "dividend_yield": "491.031341",
+      "fixed_rate": "392.201716",
+      "payoff_type": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.017316Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxPairwiseVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxPairwiseVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-61db-78d9-8e7f-8cd8aa3066be",
+        "trade_activity_id": "f98590d1-4a62-400e-ab2a-b137b66528f8"
+      },
+      "first_underlying": "FX-ECB-EUR-USD",
+      "second_underlying": "FX-ECB-GBP-USD",
+      "first_strike": "0.2",
+      "second_strike": "0.25",
+      "first_notional": "1000",
+      "second_notional": "1000",
+      "basket_notional": "1000",
+      "basket_strike": "0.22",
+      "currency": "USD",
+      "settlement_date": "2027-01-20",
+      "long_short": "Long",
+      "accrual_lag": null,
+      "payoff_limit": "956.173583",
+      "cap": "446.317049",
+      "floor": "542.465922",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.041278Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxStrikeResettableOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxStrikeResettableOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-61f3-76c7-92c9-63e42ad683bf",
+        "trade_activity_id": "340ea84a-cfe7-4f14-b8ff-f5c5be67c049"
+      },
+      "long_short": "Long",
+      "option_type": "Call",
+      "currency": "USD",
+      "strike": "100",
+      "reset_strike": "90",
+      "quantity": 1000.0,
+      "trigger_type": "Down",
+      "trigger_price": "95",
+      "expiry_date": "2027-12-31",
+      "settlement_date": "2028-01-04",
+      "premium": "10",
+      "premium_date": "2027-01-04",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.064787Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-620c-76f0-8d8f-0b729d7cbc69",
+        "trade_activity_id": "0d48a114-6c0a-4457-be14-46424463b364"
+      },
+      "bought_currency": "EUR",
+      "bought_amount": "1000000",
+      "sold_currency": "USD",
+      "sold_amount": "1100000",
+      "option_type": "Call",
+      "expiry_date": "2025-01-15",
+      "exercise_style": "European",
+      "settlement": "",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.089625Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxVarianceSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxVarianceSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6223-718f-ac3b-aca62c27702a",
+        "trade_activity_id": "728966ff-3f18-419a-b9bd-101a30c42354"
+      },
+      "start_date": "2024-01-15",
+      "end_date": "2025-01-15",
+      "currency": "USD",
+      "underlying_code": "TR20H-EUR-USD",
+      "long_short": "Long",
+      "strike": 0.04,
+      "notional": "1000000",
+      "moment_type": "Variance",
+      "calendar": null,
+      "add_past_dividends": null,
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.113349Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxWindowBarrierOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxWindowBarrierOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-623c-74d4-a6d2-bd1d333afe4e",
+        "trade_activity_id": "f86b0ca1-0d75-475c-a5bd-9ac4bdc0e2fa"
+      },
+      "currency": "USD",
+      "fixing_amount": "1000",
+      "strike": "100",
+      "strike_currency": null,
+      "start_date": "2027-01-04",
+      "end_date": "2027-06-30",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.138903Z"
+      }
+    },
+    "parts": {}
+  },
+  "FxWorstOfBasketSwap": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "FxWorstOfBasketSwap",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6257-79ee-a287-ea357f64331c",
+        "trade_activity_id": "dd761076-827c-45a8-ab61-d01925b041be"
+      },
+      "long_short": "Long",
+      "currency": "USD",
+      "quantity": 1000000.0,
+      "fixed_rate": "0.05",
+      "floating_index": "USD-SOFR",
+      "floating_day_count_fraction": "A360",
+      "initial_fixed_rate": "221.257001",
+      "initial_fixed_pay_date": "2025-04-21",
+      "knock_in_pay_date": "2024-10-02",
+      "bermudan_knock_in": null,
+      "knock_in_level": "353.209233",
+      "accumulating_fixed_coupons": null,
+      "accruing_fixed_coupons": null,
+      "floating_spread": "83.123172",
+      "floating_lookback": null,
+      "floating_rate_cutoff": null,
+      "is_averaged": null,
+      "include_spread": null,
+      "strike": "413.050513",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.165029Z"
+      }
+    },
+    "parts": {}
+  },
+  "PerformanceOption_01": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "PerformanceOption_01",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-626e-7cc7-b71f-37b4fb049402",
+        "trade_activity_id": "d4be2518-19c9-40a1-9a45-7859d75c5ec1"
+      },
+      "notional_amount": "1000000",
+      "participation_rate": 1.0,
+      "valuation_date": "2027-12-31",
+      "settlement_date": "2028-01-04",
+      "strike": "1",
+      "strike_included": null,
+      "long_short": "Long",
+      "pay_currency": "USD",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.187764Z"
+      }
+    },
+    "parts": {}
+  },
+  "RateDigitalOption": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "RateDigitalOption",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-6287-7e30-b9a1-642cde8bbc7b",
+        "trade_activity_id": "90b21e0e-67f2-4685-8304-9faed2677a99"
+      },
+      "start_date": "2026-03-15",
+      "maturity_date": "2027-03-15",
+      "description": "",
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.211895Z"
+      }
+    },
+    "parts": {}
+  },
+  "ScriptedTrade": {
+    "terms": {
+      "identity": {
+        "version": 1,
+        "tenant_id": "e7bbe2cc-dfc7-4d2a-b8cf-fc664c401b2a",
+        "trade_type_code": "ScriptedTrade",
+        "party_id": "01a2763f-5e41-7c32-b3a4-23f734424ec1",
+        "trade_id": "01a2763f-62a9-7aa9-9f3e-061ae11bf957",
+        "trade_activity_id": "5e4200dd-225f-4488-b596-d907b2e40ec9"
+      },
+      "script_name": "Autocallable",
+      "script_body": "",
+      "script_npv": "",
+      "description": "",
+      "data_element": null,
+      "script_tenant_id": null,
+      "script_version": null,
+      "script_hash": null,
+      "audit": {
+        "modified_by": "tashakshlerin1971-0",
+        "performed_by": "ores_bright_faraday_test_dml_user",
+        "change_reason_code": "system.test",
+        "change_commentary": "Synthetic test data",
+        "recorded_at": "2026-12-14T20:29:55.254724Z"
+      }
+    },
+    "parts": {}
+  }
+}

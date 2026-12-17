@@ -77,7 +77,7 @@
             <StartDate>2025-11-02</StartDate>
             <EndDate>2033-11-02</EndDate>
             <Tenor>3M</Tenor>
-            <Calendar>US,UK</Calendar>
+            <Calendar>GBP,USD</Calendar>
             <Convention>MF</Convention>
             <TermConvention>MF</TermConvention>
             <Rule>Forward</Rule>
@@ -103,7 +103,7 @@
             <StartDate>2025-11-02</StartDate>
             <EndDate>2033-11-02</EndDate>
             <Tenor>3M</Tenor>
-            <Calendar>US,UK</Calendar>
+            <Calendar>GBP,USD</Calendar>
             <Convention>MF</Convention>
             <TermConvention>MF</TermConvention>
             <Rule>Forward</Rule>

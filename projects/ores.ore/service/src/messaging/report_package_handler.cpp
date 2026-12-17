@@ -27,6 +27,7 @@
 #include "ores.ore.core/market/market_data_parser.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include "ores.ore.core/xml/ibor_fallbacks.hpp"
 #include "ores.ore.core/xml/run_package.hpp"
 #include "ores.ore.service/messaging/nats_call.hpp"
 #include "ores.ore.service/messaging/run_configuration_operations.hpp"
@@ -358,10 +359,15 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
             return;
         }
 
+        // The platform publishes curves and fixings for every IBOR a trade names,
+        // so the run prices them as live indices rather than on ORE's fallbacks.
+        run_input = ores::ore::xml::with_ibor_fallbacks_disabled(run_input);
+
         const auto projection =
             ores::ore::service::messaging::ore_projection_of(owners, req.definition_id);
+        const auto calendars = ores::ore::service::messaging::calendar_names_of(owners);
         auto written = ores::ore::xml::exporter::export_portfolio_leaving_out(
-            rows.items, rows.instruments, projection);
+            rows.items, rows.instruments, calendars, projection);
         const auto& portfolio = written.xml;
         {
             const auto target = stage_dir / places.portfolio;
@@ -376,10 +382,22 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // owners' operations, carrying the run token, so ore never reads their
         // tables.
         // A curve the party publishes is in the market data but not in the
-        // configuration the run was authored with, so each one a trade names is
-        // added to the configuration before it is laid out.
-        const auto configured = ores::ore::xml::name_forwarding_curves(
-            run_input, std::string_view{market_data.data(), market_data.size()}, portfolio);
+        // configuration the run was authored with, so each one the today's market
+        // names, and the overnight curve of each currency a trade holds, is added
+        // to the configuration before it is laid out.
+        const std::string_view published{market_data.data(), market_data.size()};
+        const auto configured = ores::ore::xml::name_discounting_curves(
+            ores::ore::xml::name_forwarding_curves(run_input, published, portfolio),
+            published,
+            portfolio);
+        // ORE builds only what an analytic asks for, so a gap in the configuration
+        // fails one run and passes another; it is reported here, whatever the
+        // trades and the analytic.
+        for (const auto& gap : ores::ore::xml::configuration_gaps(configured)) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Market configuration gap | instance=" << req.report_instance_id
+                << " object=" << gap.object << " missing=" << gap.missing;
+        }
         const auto input = ores::ore::xml::archive_layout(configured);
         for (const auto& [path, content] : input) {
             const auto target = stage_dir / path;

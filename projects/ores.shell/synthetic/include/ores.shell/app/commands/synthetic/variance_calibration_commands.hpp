@@ -88,9 +88,9 @@ public:
 
     /**
      * @brief add <base_currency_code> <quote_currency_code> <input_id> <method> <method_version>
-     * <alpha> <gamma> <beta> <persistence> <long_run_variance> <starting_variance_ratio>
-     * <log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason>
-     * <commentary>
+     * <alpha> <gamma> <beta> <persistence> <long_run_persistence> <long_run_reaction>
+     * <long_run_variance> <starting_variance_ratio> <starting_level_ratio> <log_likelihood>
+     * <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -98,9 +98,10 @@ public:
 
     /**
      * @brief set <id> <base_currency_code> <quote_currency_code> <input_id> <method>
-     * <method_version> <alpha> <gamma> <beta> <persistence> <long_run_variance>
-     * <starting_variance_ratio> <log_likelihood> <returns_used> <starts> <starts_agreed> <state>
-     * <state_reason> <reason> <commentary> [--version <n>]
+     * <method_version> <alpha> <gamma> <beta> <persistence> <long_run_persistence>
+     * <long_run_reaction> <long_run_variance> <starting_variance_ratio> <starting_level_ratio>
+     * <log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason>
+     * <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -108,9 +109,10 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <base_currency_code> <quote_currency_code> <input_id>
-     * <method> <method_version> <alpha> <gamma> <beta> <persistence> <long_run_variance>
-     * <starting_variance_ratio> <log_likelihood> <returns_used> <starts> <starts_agreed> <state>
-     * <state_reason> <reason> <commentary>
+     * <method> <method_version> <alpha> <gamma> <beta> <persistence> <long_run_persistence>
+     * <long_run_reaction> <long_run_variance> <starting_variance_ratio> <starting_level_ratio>
+     * <log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason>
+     * <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

@@ -59,7 +59,7 @@ const ROWS: readonly PricingSummary[] = [
         products: 2,
         parameters: 7,
         modifiedBy: 'quant',
-        recordedAt: '2026-10-19 10:00:00.000000Z',
+        recordedAt: '2026-10-19T10:00:00.000000Z',
     },
     {
         id: INTRADAY,
@@ -74,7 +74,7 @@ const ROWS: readonly PricingSummary[] = [
         products: 1,
         parameters: 0,
         modifiedBy: 'quant',
-        recordedAt: '2026-10-18 10:00:00.000000Z',
+        recordedAt: '2026-10-18T10:00:00.000000Z',
     },
 ];
 
@@ -89,7 +89,7 @@ const DOCUMENT: PricingDocument = {
     variant: 'eod',
     configurationId: '99999999-9999-4999-8999-999999999999',
     modifiedBy: 'quant',
-    recordedAt: '2026-10-19 10:00:00.000000Z',
+    recordedAt: '2026-10-19T10:00:00.000000Z',
     changeReason: 'common.correction',
     changeCommentary: '',
     reports: [{ id: 'report-eod', name: 'EOD risk' }],

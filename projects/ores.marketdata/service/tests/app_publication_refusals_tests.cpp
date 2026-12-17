@@ -23,6 +23,7 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <string>
 
@@ -80,15 +81,33 @@ TEST_CASE("one_check_reads_the_same_whichever_kind_refused_it", publication_refu
 
 TEST_CASE("a_kind_with_no_candidate_before_the_raise_answers_no_candidate_check",
           publication_refusals_tags) {
-    // The page states this departure and says why: a curve's bootstrap and a
-    // forward's ladder are computed at the raise's own transaction, so there is
-    // no stored candidate to check first. Whoever moves a compute before a raise
-    // changes this case and the page together.
+    // The page states this departure and says why: a forward's ladder is computed
+    // in the raise's own transaction, so there is no stored candidate to check
+    // first. Whoever moves the compute before the raise changes this case and the
+    // page together.
     ores::testing::scoped_database_helper h;
-    for (const auto kind : {derived_kind::curve, derived_kind::fx_forward}) {
-        CHECK_FALSE(
-            publication_kind_of(kind).refusal_of_raise(h.context(), subject_of(kind, "EUR/USD")));
-    }
+    CHECK_FALSE(
+        publication_kind_of(derived_kind::fx_forward)
+            .refusal_of_raise(h.context(), subject_of(derived_kind::fx_forward, "EUR/USD")));
+}
+
+TEST_CASE("a_curve_with_no_stored_candidate_is_refused_at_the_raise", publication_refusals_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto refused =
+        publication_kind_of(derived_kind::curve)
+            .refusal_of_raise(h.context(), subject_of(derived_kind::curve, "EUR/USD"));
+    REQUIRE(refused);
+    CHECK(refused->find("Compute it first") != std::string::npos);
+}
+
+TEST_CASE("a_forward_set_of_a_pair_the_party_holds_no_blueprint_of_is_not_a_subject",
+          publication_refusals_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto party = boost::uuids::random_generator{}();
+
+    CHECK_THROWS_WITH(publication_kind_of(derived_kind::fx_forward)
+                          .resolve_subject(h.context(), party, "EUR/USD", refused_at),
+                      Catch::Matchers::ContainsSubstring("holds no forward blueprint of EUR/USD"));
 }
 
 TEST_CASE("each_check_states_its_words_once_so_the_page_can_quote_them",
@@ -97,19 +116,19 @@ TEST_CASE("each_check_states_its_words_once_so_the_page_can_quote_them",
     // is a change to the page, which is the point of holding them in one place.
     const auto candidate =
         publication_refusals::candidate_named("calibration", "EUR-SURFACE", refused_at);
-    CHECK(candidate == "calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z");
+    CHECK(candidate == "calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z");
     CHECK(publication_refusals::another_party(candidate) ==
-          "The calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z belongs to another "
+          "The calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z belongs to another "
           "party, "
           "and only a person acting for that party publishes it.");
     CHECK(publication_refusals::no_candidate(candidate) ==
           "There is no candidate to decide: the calibration of EUR-SURFACE as of "
-          "2026-11-30 00:53:20.000000Z does not exist. Compute it first.");
+          "2026-11-30T00:53:20.000000Z does not exist. Compute it first.");
     CHECK(publication_refusals::blocking_check(candidate, "It breaks 2 arbitrage conditions.") ==
-          "The calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z failed a blocking "
+          "The calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z failed a blocking "
           "check, so "
           "no rule may publish it: It breaks 2 arbitrage conditions.");
     CHECK(publication_refusals::second_open_request(candidate, "3F1B", "waiting") ==
           "Request 3F1B already asks to publish the calibration of EUR-SURFACE as of "
-          "2026-11-30 00:53:20.000000Z, and it is waiting.");
+          "2026-11-30T00:53:20.000000Z, and it is waiting.");
 }

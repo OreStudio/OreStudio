@@ -24,9 +24,9 @@
  *
  * The server owns the definition. `to_iso8601_utc` in
  * `ores.platform/time/datetime.cpp` writes an instant as
- * `YYYY-MM-DD HH:MM:SS.ffffffZ`, and `parse_utc_timestamp` there reads
- * `YYYY-MM-DD HH:MM:SS[.ffffff]Z`: a space separator, an optional fraction of
- * one to six digits, and the UTC `Z` marker. The shape is stated once in
+ * `YYYY-MM-DDTHH:MM:SS.ffffffZ`, and `parse_utc_timestamp` there reads the same
+ * shape with an optional fraction of one to six digits and the UTC `Z` marker.
+ * The shape is stated once in
  * `doc/knowledge/architecture/time_architecture.org`.
  *
  * This module mirrors that rule field for field rather than defining a second
@@ -43,7 +43,7 @@ import { z } from 'zod';
 
 declare const timestampBrand: unique symbol;
 
-/** An instant formatted for the wire as `YYYY-MM-DD HH:MM:SS[.ffffff]Z`. */
+/** An instant formatted for the wire as `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`. */
 export type WireTimestamp = string & { readonly [timestampBrand]: 'WireTimestamp' };
 
 /**
@@ -52,9 +52,14 @@ export type WireTimestamp = string & { readonly [timestampBrand]: 'WireTimestamp
  * The fraction is optional because `to_iso8601_utc` always states six digits
  * while `parse_utc_timestamp` also accepts one to five (and none, which
  * PostgreSQL states when the microsecond is zero). Nothing outside that range
- * is a wire timestamp, and the pattern is never widened to admit one.
+ * is a wire timestamp.
+ *
+ * The separator is ISO 8601's `T`, and only `T`: the server's wire reader
+ * requires it, and the tolerance that also admitted a space is gone. PostgreSQL
+ * renders a timestamp with a space, and the server's column reader still takes
+ * one, but that is the database's spelling and never the wire's.
  */
-const WIRE_TIMESTAMP_PATTERN = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
+const WIRE_TIMESTAMP_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
 
 /**
  * Validates and brands a wire timestamp.
@@ -119,7 +124,7 @@ function isValid(value: string): boolean {
  */
 export function toWireTimestamp(instant: Date): WireTimestamp {
     const iso = instant.toISOString();
-    return wireTimestamp(`${iso.slice(0, 10)} ${iso.slice(11, 23)}000Z`);
+    return wireTimestamp(`${iso.slice(0, 10)}T${iso.slice(11, 23)}000Z`);
 }
 
 /**
@@ -140,6 +145,58 @@ export function fromWireTimestamp(value: WireTimestamp): Date {
     instant.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
     instant.setUTCHours(Number(hour), Number(minute), Number(second), milliseconds);
     return instant;
+}
+
+/**
+ * The milliseconds since the epoch a value states, or `NaN` when it is not a
+ * wire timestamp.
+ *
+ * This is the reader for code that does arithmetic on an instant, such as an
+ * age or a chart position. It refuses every other spelling, a space included,
+ * so a screen cannot place a value the server would refuse.
+ */
+export function wireMillis(value: string): number {
+    return isWireTimestamp(value) ? fromWireTimestamp(value).getTime() : Number.NaN;
+}
+
+/**
+ * The microseconds since the epoch a wire timestamp states.
+ *
+ * A `Date` holds milliseconds, so this reads the fraction itself, for the few
+ * readers that order or compare instants at the server's own precision.
+ */
+export function wireMicros(value: WireTimestamp): number {
+    const fraction = WIRE_TIMESTAMP_PATTERN.exec(value)?.[7] ?? '';
+    const seconds = Math.floor(fromWireTimestamp(value).getTime() / 1000);
+    return seconds * 1_000_000 + Number(fraction.padEnd(6, '0'));
+}
+
+declare const dateBrand: unique symbol;
+
+/** A calendar date on the wire as `YYYY-MM-DD`: no time and no zone. */
+export type WireDate = string & { readonly [dateBrand]: 'WireDate' };
+
+/**
+ * Converts a `Date` to the wire date the server states.
+ *
+ * A date is not an instant: it names the day the instant falls in. It derives
+ * from {@link toWireTimestamp}, so a date and the instant it came from can never
+ * disagree about which day the instant belongs to.
+ */
+export function toWireDate(instant: Date): WireDate {
+    return toWireTimestamp(instant).slice(0, 10) as WireDate;
+}
+
+/**
+ * A day and a time of day as an instant on the wire.
+ *
+ * A screen states a day and the server reads an instant, so this is where the
+ * two meet, and it is the only place a day becomes an instant. It writes through
+ * {@link toWireTimestamp} like every other instant, so a range a screen sends and
+ * a range the server answers are spelled the same way.
+ */
+export function wireInstantOf(date: string, timeOfDay: string): WireTimestamp {
+    return toWireTimestamp(new Date(`${date}T${timeOfDay}Z`));
 }
 
 /** Parses the wire shape and brands it, for use in a wire-protocol schema. */

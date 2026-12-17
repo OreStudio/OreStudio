@@ -50,7 +50,6 @@ struct swap_convention_key {
 
 struct swap_convention_write {
     std::string id;
-    std::optional<std::string> fixed_calendar;
     std::string fixed_frequency;
     std::optional<std::string> fixed_convention;
     std::string fixed_day_count_fraction;
@@ -385,7 +384,6 @@ inline constexpr std::string_view deleted = "refdata.v1.events.swap_conventions.
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<swap_convention_write>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"id", &swap_convention_write::id},
-        utility::codec::field{"fixed_calendar", &swap_convention_write::fixed_calendar},
         utility::codec::field{"fixed_frequency", &swap_convention_write::fixed_frequency},
         utility::codec::field{"fixed_convention", &swap_convention_write::fixed_convention},
         utility::codec::field{"fixed_day_count_fraction",

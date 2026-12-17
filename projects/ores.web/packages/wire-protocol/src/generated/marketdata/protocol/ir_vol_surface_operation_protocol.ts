@@ -23,8 +23,8 @@
  * To modify, update the template and regenerate.
  */
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 export interface IrVolCellFit {
     expiry: string;
@@ -34,9 +34,14 @@ export interface IrVolCellFit {
      */
     at_money: number;
     /**
-     * @brief The slope of the smile per standardised distance from the money.
+     * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
      */
-    skew: number;
+    rho: number;
+    /**
+     * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+     * money.
+     */
+    psi: number;
     /**
      * @brief The largest absolute error of a quote of this cell, in volatility.
      */
@@ -46,6 +51,13 @@ export interface IrVolCellFit {
      * @brief How many of the cell's strike levels were quoted and fitted.
      */
     quotes: number;
+    /**
+     * @brief The address of the quote the smile misses most, the one max_error is measured at.
+     *
+     * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+     * resolve it.
+     */
+    worst_quote: string;
 }
 
 /**
@@ -120,6 +132,40 @@ export interface CalibrateIrVolSurfaceResponse {
     grid: IrVolSurfacePoint[];
     violations: IrVolViolation[];
     missing: IrVolMissingCell[];
+    /**
+     * @brief The addresses of the source quotes the fit left out, because a party's resolution
+     * that stands for the blueprint and the as-of excludes them.
+     */
+    excluded_quotes: string[];
+    /**
+     * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+     * states, because an override that stands for the blueprint and the as-of names them.
+     */
+    overridden_points: string[];
+    /**
+     * @brief The cells and parameters the fit kept at a party's value, as
+     * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+     * names them.
+     */
+    pinned_parameters: string[];
+    /**
+     * @brief The oresmd address of the series the surface is written to. A point of the surface is
+     * this address with the point's expiry, term and strike level, which an override names.
+     */
+    output_series: string;
+    /**
+     * @brief The id of the series the fit read its quotes from: the blueprint's source, or the series
+     * a source switch that stands for the blueprint and the as-of chose.
+     */
+    source_series_id: string;
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits no cell, so its cells, its cell error and its count of cells beyond
+     * tolerance are empty or zero: they say nothing about the copied surface's quality.
+     */
+    rolled_forward_from: string | null;
 }
 
 /**
@@ -222,7 +268,7 @@ export interface GetPublishedIrVolSurfaceResponse {
     message: string;
     blueprint_name: string;
     /**
-     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     * @brief The smile model the surface was calibrated with, such as normal_essvi.
      */
     model: string;
     publish_request_id: string;
@@ -318,6 +364,19 @@ export interface PublishedIrVolSurface {
 }
 
 /**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+export interface PublishedIrVolSurfaceShape {
+    publish_id: string;
+    values: number[];
+}
+
+/**
  * @brief The published interest rate surfaces the filters select, the one in use
  * first and newest published instant first within each state.
  *
@@ -345,6 +404,11 @@ export interface ListPublishedIrVolSurfacesRequest {
      * call.
      */
     publication_id: string;
+    /**
+     * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+     * objects of one health reads their surfaces in one call. Empty asks for every surface.
+     */
+    publish_id_one_of: string[];
     offset: number;
     limit: number;
 }
@@ -355,6 +419,10 @@ export interface ListPublishedIrVolSurfacesRequest {
  */
 export interface ListPublishedIrVolSurfacesResponse {
     surfaces: PublishedIrVolSurface[];
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    shapes: PublishedIrVolSurfaceShape[];
     total: number;
     success: boolean;
     /**

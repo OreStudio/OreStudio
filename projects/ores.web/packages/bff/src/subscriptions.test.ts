@@ -168,7 +168,7 @@ const subscription = {
     performed_by: 'tenant_admin',
     change_reason_code: 'system.new_record',
     change_commentary: '',
-    recorded_at: '2026-10-26 09:00:00Z',
+    recorded_at: '2026-10-26T09:00:00Z',
 };
 
 /** One route as the service states it. */
@@ -183,7 +183,7 @@ const route = {
     performed_by: 'tenant_admin',
     change_reason_code: 'system.new_record',
     change_commentary: '',
-    recorded_at: '2026-10-26 09:00:00Z',
+    recorded_at: '2026-10-26T09:00:00Z',
 };
 
 const LIST_SUBSCRIPTIONS = 'marketdata.v1.subscriptions.list';

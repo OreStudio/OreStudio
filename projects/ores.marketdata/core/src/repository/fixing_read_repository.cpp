@@ -21,6 +21,7 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.marketdata.core/repository/pg_array.hpp"
 #include "ores.marketdata.core/repository/stored_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <charconv>
@@ -115,9 +116,11 @@ std::vector<stored_fixing> fixing_read_repository::on_or_before(const context& c
     const auto read = [&](std::optional<std::chrono::year_month_day> after) {
         const std::string bound = after ? "AND f.fixing_date > $4::date " : "";
         std::vector<std::optional<std::string>> params{
-            boost::uuids::to_string(series_id), date_text(date), std::to_string(limit)};
+            boost::uuids::to_string(series_id),
+            ores::platform::time::datetime::to_iso8601_date(date),
+            std::to_string(limit)};
         if (after)
-            params.push_back(date_text(*after));
+            params.push_back(ores::platform::time::datetime::to_iso8601_date(*after));
         return to_fixings(ores::database::query_builder::execute_parameterized_multi_column_query(
             ctx,
             std::format("SELECT {} FROM ores_marketdata_market_fixings_tbl f "
@@ -154,7 +157,10 @@ std::vector<stored_fixing> fixing_read_repository::between(const context& ctx,
                     "AND f.valid_to = ores_utility_infinity_timestamp_fn() "
                     "ORDER BY f.fixing_date LIMIT $4::int",
                     fixing_columns),
-        {boost::uuids::to_string(series_id), date_text(from), date_text(to), std::to_string(limit)},
+        {boost::uuids::to_string(series_id),
+         ores::platform::time::datetime::to_iso8601_date(from),
+         ores::platform::time::datetime::to_iso8601_date(to),
+         std::to_string(limit)},
         lg(),
         "reading the fixings of a series in a window"));
 }

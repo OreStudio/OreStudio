@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 36737733-D5AE-4320-A5FE-06D37E8AE0BF
+:END:
+#+title: Task: Show a surface's findings and resolve them
+#+description: A web screen lists a surface's findings at an as-of and lets a trader exclude a quote or roll the surface forward, recalibrate, and ask for the publish.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-a-surfaces-findings-and-resolve-them
+#+pr: 5654
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A trader sees any surface kind's findings in one screen, resolves them, and sends the surface to the checker.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- An injected outlier quote appears as a finding on the screen, and excluding it and recalibrating clears it.
+- Every resolution on the screen shows who made it and why.
+
+* Plan
+
+- The gateway gains five routes in a new =surface_resolution_routes=
+  beside the party fixing routes, which are the closest pattern (a party
+  records a statement and withdraws it): =POST /api/ir-vol-surfaces/calibrate=,
+  =POST /api/ir-vol-surfaces/publish=, =GET /api/surface-resolutions=,
+  =POST /api/surface-resolutions= and =POST /api/surface-resolutions/withdraw=.
+  Each checks only the shape of its body; the service owns every rule.
+- The web client gets its own module, =api/surfaceResolutions.ts=, and the
+  change reason read is generalised from the fixing category to any
+  category, so the dialogs list the surface reasons.
+- The screen sits under the IR surfaces at =/:blueprintId/resolve=, opened
+  from the published surface page. It calibrates at an as-of, shows the
+  cells beyond tolerance with the quote each misses most, the broken
+  conditions, the thin cells, the quotes left out and the surface a roll
+  copied, lists the standing resolutions with who and why, and offers
+  exclude, roll forward, withdraw and send to checker.
+- The FX side of the screen waits on subtask 8, which lifts the FX refusal
+  in the service; the client already states the surface kind on each record.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Live calibrate at 2026-12-13T18:45Z, cells beyond tolerance | 14, worst 10Y×5Y at 12.46 bp, worst quote strike level +1 | =live_screen.sh= (POST =/api/ir-vol-surfaces/calibrate= through ores.http) | 9b16351c37 + branch |
+| Live recalibrate after excluding that quote | 13, largest error 5.79 bp, the quote listed as left out | same script | 9b16351c37 + branch |
+| Live resolution list | one row: exclude_quote, tenant_admin, surface.outlier_quote, the explanation | GET =/api/surface-resolutions= | 9b16351c37 + branch |
+| Live withdraw | list empty after it | POST =/api/surface-resolutions/withdraw= | 9b16351c37 + branch |
+| Route tests | 2 cases, 90 assertions | =ores.http.marketdata.tests "[surface_resolution_routes]"= | 9b16351c37 + branch |
+| HTTP marketdata suite | 103 cases, 1196 assertions | =ores.http.marketdata.tests= | 9b16351c37 + branch |
+| Web suite | 267 files, 3338 tests | =npx vitest run= | 9b16351c37 + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5654][#5654]] | [marketdata] Show a surface's findings and resolve them |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Calibrate accepts a reason it ignores | surface_resolution_routes.cpp | Accept | Calibrate's member list no longer names reason, so a body with one is refused; route test added. |
+| 1 | Length limits are magic numbers | surface_resolution_routes.cpp | Accept | most_code, most_target and most_commentary. |
+| 1 | Shape refusals do not name the field | surface_resolution_routes.cpp | Decline | One sentence per body is the gateway's pattern (party fixing routes); the screen builds the body. |
+| 1 | pointLabelOf sign rule lacks a test | surfaceResolution.ts | Decline | The test already covers -1, +2 and ATM. |
+| 1 | No test of a failed publish that raised a request | surface_resolution_routes.cpp | Decline | Route tests run with no service behind them, so no reply reaches that branch; the service's own publish tests cover the reply. |
+
+* Result
+
+The screen shows a surface's findings and resolves them. A trader opens it
+from a published IR surface, calibrates at an as-of and sees each cell beyond
+tolerance with the quote its smile misses most. Excluding that quote, with a
+surface reason and an explanation, and calibrating again clears the cell: live,
+the 10Y×5Y cell at 12.46 bp left the findings and the cell count fell from 14
+to 13. Every standing resolution shows its kind, its point, who recorded it,
+the reason code and the explanation, and can be withdrawn. Roll forward and
+send to checker are on the same screen; the publish raises the approval
+request a second person decides in the inbox.
+
+Both acceptance criteria are met for the IR surface. The FX surface reaches
+the same screen when subtask 8 lifts the service's FX refusal.

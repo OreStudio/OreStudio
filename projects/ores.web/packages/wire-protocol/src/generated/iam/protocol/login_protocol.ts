@@ -84,6 +84,15 @@ export interface LoginRequest {
      * link registers even when the address is one that already has an account.
      */
     provider_email: string | null;
+    /**
+     * @brief The name the provider stated for the person.
+     *
+     * Absent for a password sign-in, and for a provider that states no name. A
+     * first sign-in records it as the account's full name, so a decider reads who
+     * asks and the person is greeted by a name rather than by an address. It is
+     * shown and never used to find or to identify an account.
+     */
+    provider_name: string | null;
 }
 
 export interface LoginResponse {
@@ -130,6 +139,19 @@ export interface LoginResponse {
      * this question on its own.
      */
     tenant_bootstrapping: boolean;
+    /**
+     * @brief Whether the account waits for a decision, and holds nothing.
+     *
+     * A person a provider registered is authenticated and unauthorised: the
+     * identity is established, the authorisation is a decision somebody at the
+     * tenant has still to take, and the sign-in succeeds so that the person can be
+     * told their own situation rather than left anonymous behind a refusal.
+     *
+     * The answer states it because a client renders from the answer and does not
+     * read the token, which carries the same fact for the services that consult it.
+     * The two are written together by the one handler, so they cannot disagree.
+     */
+    awaiting_authorisation: boolean;
     /**
      * @brief When the account last logged in before this login, as a wire
      * timestamp, or empty when this is its first.

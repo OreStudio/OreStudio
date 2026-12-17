@@ -20,11 +20,14 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <algorithm>
 #include <format>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -51,7 +54,6 @@ conventions_mapper::map_cross_currency_basis(const record_reader& v) {
     terms.id = provisional_uuid();
     terms.convention_id = central.identity.id;
     terms.settlement_days = integer_of(v, "SettlementDays");
-    assign(terms.settlement_calendar, opt_text(v, "SettlementCalendar"));
     terms.roll_convention = bdc_of(v, "RollConvention");
     assign(terms.eom, opt_flag(v, "EOM"));
     assign(terms.is_resettable, opt_flag(v, "IsResettable"));
@@ -91,11 +93,38 @@ conventions_mapper::map_cross_currency_basis(const record_reader& v) {
     return r;
 }
 
+conventions_mapper::cross_currency_basis_calendar_rows
+conventions_mapper::map_cross_currency_basis_calendar(const record_reader& v,
+                                                      const boost::uuids::uuid& convention_id) {
+    // The element states the whole calendar; the store holds one row per
+    // member, so the joint row is split once it is read.
+    cross_currency_basis_calendar_reading reading;
+    auto& basis_settlement_member = reading.basis_settlement_member;
+    basis_settlement_member.convention_id = convention_id;
+    assign(basis_settlement_member.calendar_code, opt_calendar(v, "SettlementCalendar"));
+    set_audit(basis_settlement_member);
+
+    cross_currency_basis_calendar_rows r;
+    for (auto& code : calendar_members(basis_settlement_member.calendar_code)) {
+        // Two of ORE's names for one calendar give its code twice, and the
+        // calendar is a member once.
+        if (std::ranges::any_of(r, [&](const auto& x) { return x.calendar_code == code; }))
+            continue;
+        auto member = basis_settlement_member;
+        member.id = provisional_uuid();
+        member.calendar_code = std::move(code);
+        r.push_back(std::move(member));
+    }
+    return r;
+}
+
 // The schema fixes the order of the element's children, and it interleaves the
 // parts: both indices come before the swap terms' end of month and resettable
 // flags, and the payment lags of the two legs come next to each other.
 void conventions_mapper::reverse_cross_currency_basis(
-    const ores::refdata::messaging::cross_currency_basis_convention_item& v, record_writer w) {
+    const ores::refdata::messaging::cross_currency_basis_convention_item& v,
+    const std::optional<std::string>& settlement_calendar,
+    record_writer w) {
     if (!v.convention || v.swap_terms.size() != 1 || v.flat_leg.size() != 1 ||
         v.spread_leg.size() != 1)
         throw std::runtime_error(
@@ -108,7 +137,8 @@ void conventions_mapper::reverse_cross_currency_basis(
     const auto& spread = v.spread_leg.front();
     w.set_text("Id", v.convention->payload.name);
     w.set_integer("SettlementDays", terms.settlement_days);
-    w.set_optional_text("SettlementCalendar", terms.settlement_calendar);
+    w.set_optional_text("SettlementCalendar",
+                        ore_calendar(w.calendars(), settlement_calendar, "SettlementCalendar"));
     put_bdc(w, "RollConvention", terms.roll_convention);
     w.set_text("FlatIndex", flat.flat_index);
     w.set_text("SpreadIndex", spread.spread_index);
@@ -141,8 +171,17 @@ void pack_cross_currency_basis(const record_reader& root,
     int flat_seen = 0;
     int spread_seen = 0;
     int terms_seen = 0;
+    int members_seen = 0;
     for (const auto& x : root.children("CrossCurrencyBasis")) {
-        auto item = conventions_mapper::map_cross_currency_basis(x);
+        ores::refdata::messaging::cross_currency_basis_convention_item item;
+        conventions_mapper::cross_currency_basis_calendar_rows members;
+        try {
+            item = conventions_mapper::map_cross_currency_basis(x);
+            members = conventions_mapper::map_cross_currency_basis_calendar(x, item.key.id);
+        } catch (const calendar_refused& e) {
+            refuse_convention("cross_currency_basis", x, e);
+            continue;
+        }
         if (item.convention)
             pack_row(bundle, "convention", conventions_seen++, *item.convention);
         for (const auto& part : item.flat_leg)
@@ -151,6 +190,7 @@ void pack_cross_currency_basis(const record_reader& root,
             pack_row(bundle, "cross_currency_basis_spread_leg", spread_seen++, part);
         for (const auto& part : item.swap_terms)
             pack_row(bundle, "cross_currency_basis_swap_terms", terms_seen++, part);
+        pack_cross_currency_basis_calendar(members, bundle, members_seen);
     }
 }
 
@@ -159,6 +199,7 @@ void join_cross_currency_basis(const std::vector<const package_row*>& rows, reco
     std::vector<refdata::domain::cross_currency_basis_flat_leg> flat;
     std::vector<refdata::domain::cross_currency_basis_spread_leg> spread;
     std::vector<refdata::domain::cross_currency_basis_swap_terms> terms;
+    std::map<boost::uuids::uuid, std::vector<std::string>> members;
 
     for (const auto* row : rows) {
         // The central rows of every kind reach this join, and only this kind's
@@ -171,6 +212,9 @@ void join_cross_currency_basis(const std::vector<const package_row*>& rows, reco
             flat.push_back(unpack_row<refdata::domain::cross_currency_basis_flat_leg>(*row));
         } else if (row->family == "cross_currency_basis_spread_leg") {
             spread.push_back(unpack_row<refdata::domain::cross_currency_basis_spread_leg>(*row));
+        } else if (row->family == "cross_currency_basis_calendar") {
+            auto [convention_id, code] = unpack_cross_currency_basis_calendar(*row);
+            members[convention_id].push_back(std::move(code));
         } else if (row->family == "cross_currency_basis_swap_terms") {
             terms.push_back(unpack_row<refdata::domain::cross_currency_basis_swap_terms>(*row));
         } else {
@@ -192,7 +236,15 @@ void join_cross_currency_basis(const std::vector<const package_row*>& rows, reco
         for (const auto& t : terms)
             if (t.convention_id == c.identity.id)
                 item.swap_terms.push_back(t);
-        conventions_mapper::reverse_cross_currency_basis(item, root.append("CrossCurrencyBasis"));
+        std::optional<std::string> settlement_calendar;
+        if (auto found = members.find(c.identity.id); found != members.end()) {
+            std::ranges::sort(found->second);
+            settlement_calendar = calendar_expression(found->second);
+        }
+        join_or_refuse(root, "cross_currency_basis", c.payload.name, [&](record_writer& into) {
+            conventions_mapper::reverse_cross_currency_basis(
+                item, settlement_calendar, into.append("CrossCurrencyBasis"));
+        });
     }
 }
 
@@ -200,11 +252,15 @@ void join_cross_currency_basis(const std::vector<const package_row*>& rows, reco
 /// states, for the reason the tenor basis swap's are.
 std::map<std::string, std::string>
 cross_currency_basis_facts(const refdata::messaging::conventions_bundle& bundle) {
+    std::map<boost::uuids::uuid, std::vector<std::string>> members;
     std::vector<refdata::domain::cross_currency_basis_swap_terms> terms;
     std::vector<refdata::domain::cross_currency_basis_flat_leg> flat;
     std::vector<refdata::domain::cross_currency_basis_spread_leg> spread;
     for (const auto& row : bundle.rows) {
-        if (row.family == "cross_currency_basis_swap_terms")
+        if (row.family == "cross_currency_basis_calendar") {
+            auto [convention_id, code] = unpack_cross_currency_basis_calendar(row);
+            members[convention_id].push_back(std::move(code));
+        } else if (row.family == "cross_currency_basis_swap_terms")
             terms.push_back(unpack_row<refdata::domain::cross_currency_basis_swap_terms>(row));
         else if (row.family == "cross_currency_basis_flat_leg")
             flat.push_back(unpack_row<refdata::domain::cross_currency_basis_flat_leg>(row));
@@ -238,8 +294,10 @@ cross_currency_basis_facts(const refdata::messaging::conventions_bundle& bundle)
         for (const auto& part : spread)
             if (part.convention_id == c.identity.id)
                 item.spread_leg.push_back(without_keys(part));
+        auto codes = members[c.identity.id];
+        std::ranges::sort(codes);
         out[c.identity.kind_code + "\x1f" + c.payload.name] =
-            ores::utility::codec::json::write(item);
+            ores::utility::codec::json::write(item) + "\x1f" + calendar_expression(codes);
     }
     return out;
 }

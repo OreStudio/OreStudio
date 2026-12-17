@@ -370,7 +370,7 @@ function version(
         entityType: 'ores.iam.account',
         entityId: 'a',
         kind: version === 1 ? 'raised' : 'changed',
-        at: `2026-10-0${String(version)} 10:00:00Z`,
+        at: `2026-10-0${String(version)}T10:00:00Z`,
         actor: 'tenant_admin',
         version,
         reasonCode: 'system.update',

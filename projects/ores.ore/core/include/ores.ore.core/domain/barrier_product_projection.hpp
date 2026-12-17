@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_BARRIER_PRODUCT_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_BARRIER_PRODUCT_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/decimal_projection.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
 #include "ores.ore.core/domain/scalar_terms_projection.hpp"
@@ -118,7 +119,9 @@ void read_generic_barrier(const xml::record_reader& data, Row& row) {
     row.amount = read_decimal(data, "Amount");
     row.settlement_date = read_optional_date(data, "SettlementDate");
     row.settlement_lag = scalar_terms::read_text(data, "SettlementLag");
-    row.settlement_calendar = scalar_terms::read_text(data, "SettlementCalendar");
+    row.settlement_calendar = platform_calendar(data.calendars(),
+                                                scalar_terms::read_text(data, "SettlementCalendar"),
+                                                "SettlementCalendar");
     row.settlement_convention = scalar_terms::read_text(data, "SettlementConvention");
     if (const auto barriers = data.child("Barriers")) {
         row.barrier_start_date = read_optional_date(*barriers, "StartDate");
@@ -138,7 +141,10 @@ void write_generic_barrier(xml::record_writer& data, const Row& row) {
     if (row.settlement_date)
         write_date(data, "SettlementDate", *row.settlement_date);
     write_optional_text(data, "SettlementLag", row.settlement_lag);
-    write_optional_text(data, "SettlementCalendar", row.settlement_calendar);
+    write_optional_text(
+        data,
+        "SettlementCalendar",
+        ore_calendar(data.calendars(), row.settlement_calendar, "SettlementCalendar"));
     write_optional_text(data, "SettlementConvention", row.settlement_convention);
     if (row.barrier_start_date || row.barrier_end_date || row.kiko_type) {
         auto barriers = data.child("Barriers");

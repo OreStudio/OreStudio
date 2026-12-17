@@ -106,16 +106,23 @@ ir_curve_feed::ir_curve_feed(
     // pillars off. A curve given no code projects and leaves the board alone. The member is taken
     // once, here, so a tick writes by index.
     if (board_curve_code) {
-        board_member_ = market_.values().member_of(
+        board_.curve = market_.values().member_of(
             ores::analytics::quant::domain::market_member_kind::curve, *board_curve_code);
-        board_spot_date_ = curve_spot_date;
+        board_.spot_date = curve_spot_date;
     }
+
+    // A surface struck against this feed starts from and follows the volatility state of its
+    // process, so the board holds it under the feed's own name.
+    if (process_->physical_volatility())
+        board_.volatility = market_.values().member_of(
+            ores::analytics::quant::domain::market_member_kind::volatility_state, source_name_);
 
     // One curve quotes every pillar, so the targets are matched to the entries here and an entry
     // with no id fails the build: a pillar the adapter cannot name has nowhere to publish.
     for (const auto& e : entries_) {
         const auto found = std::ranges::find_if(adapter_targets, [&e](const auto& t) {
-            return t.start_tenor_code == e.start_tenor_code && t.end_tenor_code == e.point_id;
+            return t.start_tenor_code == e.start_tenor_code && t.end_tenor_code == e.point_id &&
+                   t.instrument_code == e.instrument_code;
         });
         if (found == adapter_targets.end()) {
             if (!adapter_targets.empty())
@@ -137,7 +144,8 @@ ir_curve_feed::ir_curve_feed(
                                                          e.start_tenor_code,
                                                          e.point_id,
                                                          e.start_date,
-                                                         e.end_date};
+                                                         e.end_date,
+                                                         e.instrument_code};
         const auto made = ores::marketdata::core::pillar_quote_datum(quote);
         if (!made)
             throw std::invalid_argument("ir_curve_feed: the pillar " + e.start_tenor_code + " to " +
@@ -185,17 +193,31 @@ std::string ir_curve_feed::tick(const ores::analytics::quant::service::tick_cont
 
     // One publish of the whole curve, from the same state the pillars were priced off: the
     // board's reader interpolates it rather than rebuilding it from the quotes.
-    if (board_member_) {
-        append_curve_points(board_spot_date_, entries_, *process_, board_points_);
-        market_.values().publish_curve(*board_member_, board_spot_date_, board_points_, now);
+    if (board_.curve) {
+        append_curve_points(board_.spot_date, entries_, *process_, board_.points);
+        market_.values().publish_curve(*board_.curve, board_.spot_date, board_.points, now);
     }
-    if (index_rate_member_)
+    if (board_.index_rate)
         if (const auto rate = index_rate())
-            market_.values().publish_rate(*index_rate_member_, *rate, now);
+            market_.values().publish_rate(*board_.index_rate, *rate, now);
+    if (board_.volatility)
+        if (const auto state = process_->physical_volatility())
+            market_.values().publish_volatility_state(*board_.volatility, *state, now);
 
+    // A rate is between minus five percent and fifty percent.
+    const bool sampled = watch_ && watch_->due(source_name_, now);
+    latent_sample sample{.object = source_name_,
+                         .kind = std::string(latent_curve_kind),
+                         .at = now,
+                         .low = -0.05,
+                         .high = 0.5,
+                         .stale_after_seconds = latent_stale_after_seconds(3600.0 / step_seconds_)};
     for (std::size_t i = 0; i < entries_.size(); ++i) {
         const auto& e = entries_[i];
-        const auto value = std::format("{}", price_ir_curve_entry(*process_, e));
+        const auto price = price_ir_curve_entry(*process_, e);
+        const auto value = std::format("{}", price);
+        if (sampled)
+            sample.values.push_back({.label = e.point_id, .value = price});
 
         // A pillar that serves an adapter publishes the adapter's own tick under the pillar's
         // vendor id, as an adapter of a live provider does. The service maps the id to its datum
@@ -228,6 +250,8 @@ std::string ir_curve_feed::tick(const ores::analytics::quant::service::tick_cont
 
         nats_.publish(nats_subject_, ores::nats::default_wire_codec().encode(tick));
     }
+    if (sampled)
+        watch_->observe(std::move(sample));
     if (n == 1 || n % 100 == 0) {
         // The subject a pillar with an adapter target went out on, taken from the pillar's own
         // target rather than from the producer subject the feed does not use for it. The log is
@@ -254,7 +278,7 @@ std::optional<double> ir_curve_feed::index_rate() const {
 }
 
 void ir_curve_feed::state_index_rate(const std::string& index_uri) {
-    index_rate_member_ = market_.values().member_of(
+    board_.index_rate = market_.values().member_of(
         ores::analytics::quant::domain::market_member_kind::index_rate, index_uri);
 }
 
@@ -396,6 +420,9 @@ std::shared_ptr<ir_curve_feed> make_ir_curve_feed(
     std::vector<ir_pillar_quote_target> adapter_targets,
     std::optional<ir_curve_start> start) {
     auto resolved = resolve(entries, refctx, cfg.fixed_leg_payment_frequency_code);
+    for (auto& e : resolved)
+        if (e.curve_role == "XCCY_BASIS")
+            e.xccy_basis = cfg.xccy_basis_basis_points / 10000.0;
 
     // A curve that took a fixing starts its short rate there: the initial_rate value row is
     // replaced for this run, and the config keeps the rate it states.
@@ -467,23 +494,21 @@ std::shared_ptr<ir_curve_feed> make_ir_curve_feed(
                                  record.value.to_string() + ", its fixed initial rate")
         << (record.note.empty() ? "" : ". " + record.note);
 
-    auto feed = std::make_shared<ir_curve_feed>(
-        nats,
-        cfg.source_name,
-        producer_subject(cfg.source_name),
-        cfg.currency_code,
-        ir_curve_index_tenor(cfg),
-        cfg.role,
-        ir_curve_discounts_its_currency(cfg) ? std::optional(curve_member_code(cfg.source_name)) :
-                                               std::nullopt,
-        std::move(process),
-        arrival,
-        std::move(resolved),
-        market,
-        step_speed,
-        cfg.sensitivity,
-        std::move(adapter_targets),
-        refctx.spot);
+    auto feed = std::make_shared<ir_curve_feed>(nats,
+                                                cfg.source_name,
+                                                producer_subject(cfg.source_name),
+                                                cfg.currency_code,
+                                                ir_curve_index_tenor(cfg),
+                                                cfg.role,
+                                                std::optional(curve_member_code(cfg.source_name)),
+                                                std::move(process),
+                                                arrival,
+                                                std::move(resolved),
+                                                market,
+                                                step_speed,
+                                                cfg.sensitivity,
+                                                std::move(adapter_targets),
+                                                refctx.spot);
     feed->record_start_source(std::move(record));
 
     // The curve states the rate of its own index on the board, where the simulated fixing

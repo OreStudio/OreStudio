@@ -234,7 +234,18 @@ SETUP_CHOICES = {
 
 # The engine settings every ACME run states. A report that asks for a simulation
 # of the exposure profiles runs on the simulation settings, which add threads.
-ENGINE_FIXINGS = {"imply_todays_fixings": False}
+#
+# An overnight index publishes its fixing on the next business day, and the feeds
+# deliver it later still, so an end-of-day run often lacks the fixing of the day
+# before. ORE fills such a gap with the last fixing before it, the fallback for a
+# rate that was not published, but only within a week, so a feed that stops still
+# fails the trades that read it.
+ENGINE_FIXINGS = {
+    "imply_todays_fixings": False,
+    "enrich_index_fixings": True,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7,
+}
 ENGINE_BUILDING = {"observation_model": "Disable", "continue_on_error": False}
 ENGINE_EXECUTION = {"log_mask": 31}
 
@@ -343,9 +354,16 @@ def analytic_rows(company, name, configuration_id, analytics, currency):
     return rows, values
 
 
+def configures_itself(definition):
+    """Whether a definition makes configurations of its own. A composite binds
+    none, and a copy of another report binds that report's."""
+    return definition["report_type"] != "diff" and "configured_as" not in definition
+
+
 def risk_report_configs(definitions, portfolios):
     """One configuration for each distinct (analytics, scope, market data) of an
     entity's reports, with its analytics and their parameters."""
+    definitions = [d for d in definitions if configures_itself(d)]
     configs, analytics_rows, parameter_rows, market_rows = [], [], [], []
     for company in documents.LABEL:
         used = {}
@@ -430,6 +448,7 @@ def engine_settings_name(company, report_name):
 def engine_settings(definitions):
     """One engine settings configuration for each distinct kind of run an entity has,
     as the central row and its three parts."""
+    definitions = [d for d in definitions if configures_itself(d)]
     central, fixings, building, execution = [], [], [], []
     for company in documents.LABEL:
         used = {}

@@ -24,6 +24,7 @@
 #include "ores.http.api/net/http_server_options.hpp"
 #include "ores.logging/logging_options.hpp"
 #include "ores.nats/config/nats_options.hpp"
+#include <cstdint>
 #include <optional>
 #include <string>
 #+end_src
@@ -135,3 +136,38 @@ Override for the HTTP base URL advertised via NATS service discovery.
 
 If empty, defaults to "http://localhost:{server.port}".
 
+** assistant_host
+:PROPERTIES:
+:cpp_type: std::string
+:default_value: "127.0.0.1"
+:END:
+
+Host of the llama.cpp server the assistant asks.
+
+The deployment runs that server; this server starts none.
+
+** assistant_port
+:PROPERTIES:
+:cpp_type: std::uint16_t
+:default_value: 8081
+:END:
+
+Port of the llama.cpp server the assistant asks.
+
+** assistant_model
+:PROPERTIES:
+:cpp_type: std::string
+:default_value: "model.gguf"
+:END:
+
+The model file the llama.cpp server was started with.
+
+It is named in the assistant's status and in the command that starts the server.
+
+** assistant_context_tokens
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default_value: 65536
+:END:
+
+The context window, in tokens, the llama.cpp server was started with.

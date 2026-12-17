@@ -69,6 +69,7 @@ struct book_entity {
     std::string regulatory_book_type = "Trading";
     std::string book_purpose_type = "Trading";
     std::string ledger_feed_type = "None";
+    std::string valuation_route = "Grid";
     bool is_sweepable = false;
     bool restricts_product_types = false;
     std::string rates_centre_code = "WRLD";
@@ -101,6 +102,7 @@ struct book_entity {
                query_builder::bind("regulatory_book_type", &e::regulatory_book_type) |
                query_builder::bind("book_purpose_type", &e::book_purpose_type) |
                query_builder::bind("ledger_feed_type", &e::ledger_feed_type) |
+               query_builder::bind("valuation_route", &e::valuation_route) |
                query_builder::bind("is_sweepable", &e::is_sweepable) |
                query_builder::bind("restricts_product_types", &e::restricts_product_types) |
                query_builder::bind("rates_centre_code", &e::rates_centre_code) |

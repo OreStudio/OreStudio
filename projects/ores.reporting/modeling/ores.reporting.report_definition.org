@@ -327,6 +327,49 @@ refusing the write.
 std::nullopt
 #+end_src
 
+** app_version_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The app version every run of the report executes, or null where the runs take
+the tenant's default or the platform's.
+
+A pin is how a report keeps an engine while the default moves, and how the
+candidate of an engine comparison names the engine it is the candidate for. A run
+may pin a version of its own, which outranks this one. The app version belongs to
+the compute component, so this column is not a checked foreign key: the run's
+refusal names a version that no longer resolves.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** app_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The compute app whose default a run of the report executes when neither the run
+nor the report pins a version, or null for =ORE=.
+
+A report needs one build of the engine or another, and never chooses between
+them by version: a same day option needs the intraday build, whose dates carry a
+time of day. Naming the app lets the report follow that app's default as it moves,
+where a pin would hold one version. A pin outranks this column: the version a run
+or the report pins is run whatever app it belongs to, because a pin chooses its
+app as well as its version. The app belongs to the compute component, so
+this column is not a checked foreign key: the run's refusal names an app that no
+longer resolves.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 * Foreign keys
 
 ** report_type
@@ -438,6 +481,29 @@ The kind of cut the catalogue says the report prices from. A catalogue states a
 kind and never a body, because a cut's identity belongs to one database and the
 catalogue is copied into many. Empty for a report the catalogue does not yet
 classify by cycle, which the publish leaves as the close it has always read.
+
+** engine_version
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+The engine version the report pins, such as =1.8.17.0=, or empty for a report
+that runs the default. A catalogue names the version and never the app version's
+id, because that id belongs to one database; the publish resolves the version to
+the platform's app version of that engine.
+
+** members
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+For a composite, its members as a JSON array of objects naming each member
+report, its role, its mode and its maximum age, such as
+=[{"name": "Headline Position", "role": "candidate", "mode": "launch"}]=, or
+empty for a report that is not a composite. A catalogue names a member by its
+report's name, which the publish resolves for the party it publishes to.
 
 * Artefact indexes
 

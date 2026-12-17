@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FDEA21C8-611E-4BE7-A5CF-B5E053042D25
+:END:
+#+title: A list of identifiers in a message has no shell token form
+#+description: A request field declared as a vector of UUIDs is refused by the shell facet of compass-ng with 'no shell token form for a field', so an operation that takes a batch of identifiers cannot have a generated shell command. Met on trading.v1.ops.generate_schedules, whose trade_ids field is such a list; the operation got an HTTP route and no shell command. The shell template already splits a comma-separated token into a list of text; a list of identifiers needs the same with a parse of each element.
+#+type: capture
+#+level: cross
+#+filetags: :codegen:shell:compass-ng:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 943D3E17-C55C-4B24-A5FE-15B462977A5A
+:END:
+#+title: An empty window of the Fed is answered with the whole history
+#+description: The Fed answers a window that holds no day with the whole history of every series, 975,317 bytes from 1962, so each refresh of the Treasury source on a weekend or a holiday takes 4s to 8s to read nothing.
+#+type: capture
+#+level: cross
+#+filetags: :capture:marketdata:fixings:performance:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A read of the Treasury source whose window holds no day the Fed states costs one
+short answer. Today the Fed answers such a window with the whole history of every
+series, and the fetcher downloads it and then keeps none of it.
+
+* Why
+
+Measured 2026-12-06, a Sunday, with the Fed's last stated day a Thursday. A
+request for the eleven series from 2026-12-05 to 2026-12-06 returned 975,317
+bytes that start at 1962-01-02. The official adapter's log shows the cost:
+"Read 0 fixing(s) of 'ustreasury-par-yield', key CMT, from 2026-12-04 to
+2026-12-06 in 6.6383s", against 1.66s for a window of four stated days. The
+fetcher cuts the answer to its window, so the values are right and only the
+time and the bytes are lost.
+
+The source reads again on every repeated demand, so a weekend or a holiday pays
+this on each one. The same rule answers one series alone: a series that holds
+no day of a window is answered with its whole history.
+
+Two ways out are visible, and neither is tried. The window can start at the last
+day the Fed is known to have stated, so that the answer always holds a day. Or
+the adapter can refresh on its poll alone and not on every repeated demand,
+which is the wider question of why a demand that changes nothing reads again.
+
+* References
+
+- =projects/ores.marketdata/official/src/domain/fred.cpp=
+- =projects/ores.marketdata/official/src/app/official_adapter.cpp=
+
+* See also
+
+- [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]], whose runs measured this.

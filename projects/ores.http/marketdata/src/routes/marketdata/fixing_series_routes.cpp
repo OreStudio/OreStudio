@@ -30,9 +30,11 @@
 #include "ores.marketdata.api/messaging/market_fixing_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
+#include "ores.marketdata.api/messaging/produced_object_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/provider_protocol.hpp"
 #include "ores.marketdata.api/messaging/session_protocol.hpp"
 #include "ores.marketdata.api/messaging/supplier_protocol.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/text_form.hpp"
 #include <boost/asio/awaitable.hpp>
@@ -73,14 +75,10 @@ auto& fixing_series_lg() {
     return instance;
 }
 
-/// A date as the wire writes it.
-std::string date_text(const std::chrono::year_month_day& date) {
-    return ores::utility::codec::text_form<std::chrono::year_month_day>::to_text(date);
-}
-
 /// One fixing as the screen reads it: its date, its value and the source that stated it.
 std::string fixing_json(const marketdata_domain::market_fixing& fixing) {
-    return "{\"date\":" + json::write(date_text(fixing.fixing_date)) +
+    return "{\"date\":" +
+           json::write(ores::platform::time::datetime::to_iso8601_date(fixing.fixing_date)) +
            ",\"value\":" + json::write(fixing.value) + ",\"source\":" + json::write(fixing.source) +
            "}";
 }
@@ -196,20 +194,32 @@ void fixing_series_routes::register_routes(
             .tags({"marketdata"})
             .auth_required()
             .query_param("uri", "string", "", true, "The item, as an oresmd URI")
+            .query_param("provider",
+                         "string",
+                         "",
+                         false,
+                         "The provider that publishes the series, where several do")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::list_market_series_request>([&] {
-                    rr::refuse_unknown_params(req, {"uri"});
+                    rr::refuse_unknown_params(req, {"uri", "provider"});
                     const auto uri = req.get_query_param("uri");
                     if (uri.empty())
                         rr::invalid(std::string(fixing_series_refused));
+                    const auto provider = rr::trimmed(req.get_query_param("provider"));
+                    if (rr::characters_of(provider) > 100)
+                        rr::invalid("A provider is named by a code of up to 100 characters.");
 
                     const auto series_rows = forwarding::forward_all(
                         req,
                         session,
                         marketdata_messaging::list_market_series_request{},
                         &marketdata_messaging::list_market_series_response::market_series);
-                    const auto found = std::ranges::find(
-                        series_rows, uri, &marketdata_domain::market_series::oresmd_uri);
+                    // Several providers publish a series of one address. A read that names
+                    // none answers the first the store lists.
+                    const auto found = std::ranges::find_if(series_rows, [&](const auto& row) {
+                        return row.oresmd_uri == uri &&
+                               (provider.empty() || row.provider_code == provider);
+                    });
                     if (found == series_rows.end())
                         return fixing_series_answer(req, "{\"series\":null}");
 
@@ -301,14 +311,41 @@ void fixing_series_routes::register_routes(
                     values.reserve(fixings.size());
                     for (const auto& fixing : fixings)
                         values.push_back(fixing_json(fixing));
-                    const auto first =
-                        fixings.empty() ? std::string{} : date_text(fixings.front().fixing_date);
-                    const auto last =
-                        fixings.empty() ? std::string{} : date_text(fixings.back().fixing_date);
+                    const auto first = fixings.empty() ?
+                                           std::string{} :
+                                           ores::platform::time::datetime::to_iso8601_date(
+                                               fixings.front().fixing_date);
+                    const auto last = fixings.empty() ?
+                                          std::string{} :
+                                          ores::platform::time::datetime::to_iso8601_date(
+                                              fixings.back().fixing_date);
 
                     ORES_LOG_SEV(fixing_series_lg(), ores::logging::debug)
                         << "The item's series " << series_key << " holds " << values.size()
                         << " fixings and " << feed_rows_written.size() << " feeds";
+
+                    marketdata_messaging::list_series_sources_request sources_read;
+                    sources_read.oresmd_uri = series.oresmd_uri;
+                    const auto made_from = forwarding::forward(req, session, sources_read);
+                    // The sources are an addition to the page of a series: a read of them
+                    // that fails leaves the series readable, and the answer says so.
+                    if (!made_from.success)
+                        ORES_LOG_SEV(fixing_series_lg(), ores::logging::warn)
+                            << "The sources of series " << series_key
+                            << " were not read: " << made_from.message;
+                    using ores::platform::time::datetime;
+                    std::vector<std::string> source_rows;
+                    source_rows.reserve(made_from.sources.size());
+                    for (const auto& source : made_from.sources)
+                        source_rows.push_back(
+                            "{\"series_id\":" + json::write(source.series_id) +
+                            ",\"oresmd_uri\":" + json::write(source.oresmd_uri) +
+                            ",\"provider_code\":" + json::write(source.provider_code) +
+                            ",\"derivation_kind\":" + json::write(source.derivation_kind) +
+                            ",\"points\":" + std::to_string(source.points) + "}");
+                    const auto sources_as_of =
+                        made_from.as_of ? json::write(datetime::to_iso8601_utc(*made_from.as_of)) :
+                                          std::string("null");
 
                     std::string publisher_json("null");
                     if (publisher_code)
@@ -321,11 +358,16 @@ void fixing_series_routes::register_routes(
                             ",\"oresmd_uri\":" + json::write(series.oresmd_uri) +
                             ",\"provider_code\":" + json::write(series.provider_code) +
                             ",\"version\":" + std::to_string(series.version) +
-                            ",\"derivation_kind\":" + json::write(series.derivation_kind) + "}" +
+                            ",\"derivation_kind\":" + json::write(series.derivation_kind) +
+                            ",\"derivation_config_version\":" +
+                            std::to_string(series.derivation_config_version) + "}" +
                             ",\"publisher\":" + publisher_json + ",\"values\":{\"first\":" +
                             json::write(first) + ",\"last\":" + json::write(last) + ",\"count\":" +
                             std::to_string(values.size()) + ",\"rows\":" + rr::array_of(values) +
-                            "}" + ",\"feeds\":" + rr::array_of(feed_rows_written) + "}");
+                            "}" + ",\"feeds\":" + rr::array_of(feed_rows_written) +
+                            ",\"sources\":" + rr::array_of(source_rows) +
+                            ",\"sources_as_of\":" + sources_as_of +
+                            ",\"sources_read\":" + (made_from.success ? "true" : "false") + "}");
                 });
             })
             .build();
@@ -373,7 +415,10 @@ void fixing_series_routes::register_routes(
                             ",\"provider_code\":" + json::write(one.provider_code) +
                             ",\"latest_value\":" + json::write(one.latest_value) +
                             ",\"latest_date\":" +
-                            (one.latest_date ? json::write(date_text(*one.latest_date)) : "null") +
+                            (one.latest_date ?
+                                 json::write(ores::platform::time::datetime::to_iso8601_date(
+                                     *one.latest_date)) :
+                                 "null") +
                             ",\"days\":" + std::to_string(one.days) +
                             ",\"derivation_kind\":" + json::write(one.derivation_kind) + "}");
                     }
@@ -423,7 +468,8 @@ void fixing_series_routes::register_routes(
                     if (!reply.success)
                         rr::refuse(
                             http_status::unprocessable_content, "invalid-request", reply.message);
-                    return stated_answer(date_text(msg.fixing_date), "stated");
+                    return stated_answer(
+                        ores::platform::time::datetime::to_iso8601_date(msg.fixing_date), "stated");
                 });
             })
             .build();
@@ -456,7 +502,9 @@ void fixing_series_routes::register_routes(
                     if (!reply.success)
                         rr::refuse(
                             http_status::unprocessable_content, "invalid-request", reply.message);
-                    return stated_answer(date_text(msg.fixing_date), "released");
+                    return stated_answer(
+                        ores::platform::time::datetime::to_iso8601_date(msg.fixing_date),
+                        "released");
                 });
             })
             .build();

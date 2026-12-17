@@ -19,6 +19,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol';
 import { z } from 'zod';
 
 /**
@@ -134,7 +135,7 @@ export class FeedTickBuffers {
     arrivalTimes(sourceName: string, since: number, limit = this.#capacity): readonly string[] {
         const ticks = this.#runs.get(sourceName)?.ticks ?? [];
         return ticks
-            .filter((tick) => Date.parse(tick.at) >= since)
+            .filter((tick) => wireMillis(tick.at) >= since)
             .slice(-limit)
             .map((tick) => tick.at);
     }

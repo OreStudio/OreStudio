@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 020775AE-A4E1-460C-B558-059F09B950A3
+:END:
+#+title: Task: Calibrate a party's swaption surface from its vendor
+#+description: A party's swaption surface reads its vendor's quotes, not the derived source.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:synthetic:volatility:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/calibrate-swaptions-from-a-vendor
+#+pr: 5639
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each party's copy of the interest rate volatility surface blueprint reads the swaption quotes of the first vendor the party subscribes to, Bloomberg, then ICE, then Tradeweb, and reads the derived source only when the party subscribes to none.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- A party that holds a Bloomberg series of the swaption quotes calibrates from it.
+- A party with no vendor series calibrates from the derived source.
+- On a fresh Acme tenant every legal entity's blueprint names its vendor series and its surface calibrates.
+
+* Plan
+
+A desk calibrates its swaption surface from the vendor it subscribes to; the
+derived source is the house's own fallback. The party blueprint plan picks the
+first vendor series the party holds, in the order Bloomberg, ICE, Tradeweb, and
+the derived source only when the party holds none. A party whose quotes have not
+arrived waits and writes nothing.
+
+The first live run held back every surface: vendor quotes disagreed by 10 to
+20 bp at long expiries, which no slice fits. The cause was the vendor noise, a
+scaled FX profile, fixed by giving each vendor a profile per surface kind
+(PR #5638) before this task was finished.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Acme legal entities whose blueprint reads Bloomberg's observed swaption series | 4 of 4 (ACMCOR, ACCOUK, ACCOUS, ACCOHK); the system party reads the derived series | blueprints joined to =ores_marketdata_market_series_tbl= on =source_series_id= | f6795b8159 on c4db83425c, fresh database |
+| Calibrations, violations | 4 calibrations, 0 violations | =ores_marketdata_ir_vol_surface_calibrations_tbl=, current rows | same |
+| Worst cell error | 1.93 bp (18.3 bp before PR #5638) | max of =max_cell_error= | same |
+| Cells beyond the 1 bp tolerance | 4 of 36 per surface; 0 publishes | =cells_beyond_tolerance=, =ores_marketdata_ir_vol_surface_publishes_tbl= | same |
+| Fits with rho at the 0.99 bound | 10 of 36, all at 5Y to 10Y expiry | =cell_fits= rho | same |
+| Party IR surface tests | 4/4, 43 assertions | =ores.marketdata.core.tests "[party_ir_surfaces]"= | same |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5639][#5639]] | [marketdata] Calibrate a party's swaption surface from its vendor |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the surfaces calibrate but do not publish | ir_vol_surface_calibration_service.cpp | No change | A 1 bp limit on the worst of five noisy quotes fails on noise alone (3M x 5Y fails at 1.23 bp with rho 0.4); whether such a cell holds a publish back is the hard and soft findings task's decision. |
+| 2 | PR review: the vendor loop runs on after a match | party_ir_vol_surface_blueprints.hpp | Accept | It breaks on the first vendor held. |
+| 3 | PR review: the preference list is hard-coded | party_ir_vol_surface_blueprints.hpp | Accept | The comment says the order is the house's until subscriptions state a priority. |
+| 4 | PR review: vendor codes are bare literals | party_ir_vol_surface_blueprints.hpp | No change | No provider code constant exists; the codes are the provider catalogue's, and the live run read Bloomberg for all four entities. |
+| 5 | PR review: the waiting message names only the derived provider | party_ir_vol_surface_blueprints.hpp | Accept | It reads "no vendor or orestudio series of". |
+| 6 | PR review: no unranked vendor or repeat-plan case | messaging_party_ir_vol_surface_blueprints_tests.cpp | Accept | An unranked vendor is ignored, and a second plan after the vendor blueprint writes nothing. |
+| 7 | PR review: the rule covers every IR surface kind | party_ir_vol_surface_blueprints.hpp | Accept | Intended; the comment says so for swaption and cap and floor alike. |
+
+* Result
+
+Each Acme legal entity's swaption blueprint reads Bloomberg's observed series
+and calibrates from it with no arbitrage violation; the system party, which
+subscribes to no vendor, reads the derived series. With per-kind vendor noise
+the worst cell is 1.93 bp off its quotes, against 18.3 bp before.
+
+The surfaces do not publish yet. Four cells of 36 exceed the 1 bp tolerance,
+by noise rather than misfit: a three-parameter slice through five quotes each
+carrying 0.5 to 1 bp of noise leaves a worst residual of 1 to 2 bp. Whether a
+cell beyond tolerance is a hard finding that holds a publish back belongs to
+[[id:52BB8F1A-C615-4C9D-9BEE-AA24C1FEBA5E][Declare hard and soft surface findings per kind]].
+Ten fits also sit at the rho bound of 0.99 at long expiries, a shape the
+latent swaption smile reaches and the slice cannot; their error stays within
+1.93 bp.
+

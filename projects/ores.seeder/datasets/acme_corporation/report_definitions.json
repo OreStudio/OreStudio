@@ -2091,5 +2091,45 @@
     "applicable_jurisdiction": null,
     "regulatory_book_type": null,
     "cut_kind_code": "EOD"
+  },
+  {
+    "company_code": "acme_uk",
+    "name": "Headline Position on ORE 1.8.17.0",
+    "description": "The Headline Position pinned to ORE 1.8.17.0, the baseline of the engine comparison.",
+    "report_type": "risk",
+    "schedule_expression": "0 0 31 2 *",
+    "concurrency_policy": "skip",
+    "display_order": 246,
+    "tier": "trading",
+    "applicable_jurisdiction": null,
+    "regulatory_book_type": null,
+    "cut_kind_code": "LIVE",
+    "engine_version": "1.8.17.0",
+    "configured_as": "Headline Position"
+  },
+  {
+    "company_code": "acme_uk",
+    "name": "Headline Position engine comparison",
+    "description": "Compares the Headline Position on the default engine with the same report on ORE 1.8.17.0, on one data body.",
+    "report_type": "diff",
+    "schedule_expression": "0 0 31 2 *",
+    "concurrency_policy": "skip",
+    "display_order": 247,
+    "tier": "trading",
+    "applicable_jurisdiction": null,
+    "regulatory_book_type": null,
+    "cut_kind_code": "LIVE",
+    "members": [
+      {
+        "name": "Headline Position on ORE 1.8.17.0",
+        "role": "baseline",
+        "mode": "launch"
+      },
+      {
+        "name": "Headline Position",
+        "role": "candidate",
+        "mode": "launch"
+      }
+    ]
   }
 ]

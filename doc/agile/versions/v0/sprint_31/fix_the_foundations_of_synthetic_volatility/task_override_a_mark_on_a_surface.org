@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 00C2E849-C97A-43DC-AAA7-A6CBDAB7C4A0
+:END:
+#+title: Task: Override a mark on a surface
+#+description: A trader sets the value of one point of a surface, and the calibration writes that value in place of the fitted one.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/override-a-mark-on-a-surface
+#+pr: 5655
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A point the quotes cannot support carries the trader's mark, recorded with who set it and why.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- An overridden point is written with its mark at the as-of, and the record names the override.
+
+* Plan
+
+- The resolution record gains =value= (double precision, zero for every
+  kind but an override) and the kind =override_mark=. The table checks that
+  an override, and only an override, states a value above zero.
+- The override's =target= is the oresmd address of the surface point, as the
+  output series writes it. One function, =marked_point_of= in the grid module,
+  reads the address, holds it to the blueprint's output series and grid, and
+  answers the codec's spelling. The record act stores that spelling, and the
+  calibration places the mark with the same function, so the two cannot
+  disagree about which point an address names.
+- The calibration applies each standing override after the build: it replaces
+  the point's value where the build states one, and adds the point where the
+  quotes state nothing, taking that level out of the cell's missing levels.
+  The response lists the overridden points and the output series' address.
+- The screen offers "Mark a point" on each cell beyond tolerance and each thin
+  cell. It composes the point's address from the output series, and the
+  service refuses an address off the surface, so a wrong composition is never
+  stored. FX waits on subtask 8.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Live override of a fitted point, 5Y×10Y −1 at 18:55 | fit 0.02172, after the override 0.0142; listed as overridden | =live_override.sh= through ores.http | 70819c4791 + branch |
+| Live override of a thin cell, 5Y×30Y ATM at 18:56 | the cell had no point; after the override 0.0142, stored as an observation at 18:56 | =live_override_missing.sh=, then a select on the observations | 70819c4791 + branch |
+| Live off-grid override (4Y expiry) | refused: not on the blueprint's grid | same scripts | 70819c4791 + branch |
+| Record and grid tests | 7 and 6 cases pass | =ores.marketdata.service.tests "[surface_resolution_record]"=, ="[ir_vol_grid]"= | 70819c4791 + branch |
+| Service suite without the ingest file | 589 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | 70819c4791 + branch |
+| api, core, shell marketdata suites | 1429, 548, 548 cases pass | each binary | 70819c4791 + branch |
+| HTTP marketdata suite | 103 cases pass | =ores.http.marketdata.tests= | 70819c4791 + branch |
+| Web suite | 267 files, 3342 tests pass | =npx vitest run= | 70819c4791 + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5655][#5655]] | [marketdata] Override a mark on a surface |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A stale override fails the calibration | ir_vol_surface_calibration_service.cpp | Decline | Intended: a candidate that silently dropped a recorded mark would reach the checker as less than the party asked; the refusal names the resolution to withdraw. |
+| 1 | Fit figures still count a marked cell | SurfaceResolutionPage.tsx | Accept | The figures describe the quotes, so they stay; the row of a cell a mark covers now carries a Marked tag. Web test added. |
+| 1 | No ceiling on the mark | surface_resolution_record.cpp | Accept | A mark of 1 or more on a normal surface (10 on a pass-through one) is refused as a slip; record test added. |
+| 1 | No migration for existing databases | marketdata_surface_resolutions_create.sql | Decline | The project rebuilds databases from the create scripts under a schema fingerprint; it has no migration path. |
+| 1 | A missing value reads as zero | surface_resolution_routes.cpp | Decline | The refusal asks for a mark above zero, which is what is missing. |
+| 1 | Include order | surface_resolution_record.cpp | Accept | Sorted. |
+| 1 | No unit test of apply_overrides | ir_vol_surface_calibration_service.cpp | Decline | It needs a stored blueprint, series and quotes for a full calibration, which no test builds yet; marked_point_of, the shared part, is unit-tested, and the live run covers both paths. |
+
+* Result
+
+A trader can mark a point the quotes cannot support. The mark is recorded as
+an =override_mark= resolution with its value, who set it and why, and the next
+calibration at the as-of writes it at the point: in place of the fit's value,
+or as a new point in a cell the quotes leave thin. Live, the thin 5Y×30Y ATM
+point was written at 0.0142 at the as-of, and the calibration's answer named
+the override. An address off the surface's output series or grid is refused
+when it is recorded, and again if it stands when the grid changes.
+
+The acceptance is met for the IR surface. The FX surface takes a mark when
+subtask 8 lifts the service's FX refusal.

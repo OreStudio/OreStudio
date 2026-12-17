@@ -1,0 +1,76 @@
+:PROPERTIES:
+:ID: CD94984C-6DD2-4507-BA19-9FC27A7879D5
+:END:
+#+title: Story: Show the terms of every instrument type
+#+description: The trade page shows instrument terms only for bonds: ores.http routes Bond alone, so every other held type reads as having no table. Serve the terms of every type the trade type catalogue routes to a table, render each family on the instrument tab, and prove it with one generated trade of every held type, read back without valuing it.
+#+type: story
+#+level: s2
+#+filetags: :web:http:trading:instrument:coverage:sprint_31:v0:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person opens any trade in ores.web and reads its instrument terms, whatever its type, as long as a table holds that type. The routing comes from the trade type catalogue, so a new table shows on the page without a hand edit. The proof does not depend on market data: one generated trade of every held type is booked and read back through ores.http, and a display book holds the same trades for a person to look at.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Every task is done; the PRs await review. |
+| Waiting on    | Nothing.                               |
+| Next          | Review and merge the four task PRs.   |
+| Last touched  | 2026-12-14                               |
+
+* Acceptance
+
+- ores.http serves the terms, and the family children, of every trade type the catalogue routes to a table; a test fails when a routed type has no route.
+- A test books one generated trade of every held type and reads its terms back through the route, with no market data and no valuation.
+- Acme can be given a display book with one trade of every held type, kept out of valuation runs.
+- The instrument tab renders the terms of every family, with a size only where the family defines one, and a bond's legs.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BDDA268C-55CC-4399-AAC9-6107B3B2ADAB][Scaffold story: Show the terms of every instrument type]] | DONE | 2026-12-14 | 2026-12-14 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:188B03AC-898E-4D53-9811-0F07C8FDBE16][Serve the terms of every held trade type]] | DONE | 2026-12-14 | 2026-12-14 | ores.http routes only Bond to its instrument table, so the trade page states that every other type has no table. Generate the routing from the trade type catalogue, which already generates the export routing, and serve the terms of every routed type with its family children. |
+| [[id:0D3F8E3C-2A11-498B-92A0-294B4AD58824][Read back the terms of every held type in a test]] | DONE | 2026-12-14 | 2026-12-14 | Book one generated instrument of every type the catalogue routes to a table, with no market data and no valuation, and read its terms back through the ores.http route. A routed type with no route fails the test. |
+| [[id:68EFDE62-840A-40D8-A872-0EC75FB36182][Generate a display book with one trade of every held type]] | DONE | 2026-12-14 | 2026-12-14 | The Acme population books only the types the market data can value, so most held types never reach the trade page. Give the trade generator a display book that holds one trade of every held type and that valuation runs leave out, so a person can open each type in ores.web. |
+| [[id:A0641D4D-38CE-466B-97E4-D3E6E7C469FA][Render the terms of every family on the instrument tab]] | DONE | 2026-12-14 | 2026-12-14 | The instrument tab draws bond terms and an issue, and nothing for any other family. Render the terms of every family the route serves, with each family's children, a size only where the family defines one, and a bond's legs. |
+
+* Decisions
+
+- The trade page reads an instrument through the service the export uses,
+  so the routing from trade type to table is generated once, from the trade
+  type catalogue, and the page and the export cannot disagree.
+- The terms writer lives in the trading API, beside the instrument batch,
+  so the route and the test fixture that drives the web tests write the
+  same JSON.
+- The instrument tab renders every family from the terms and their parts,
+  hiding bookkeeping and identifiers, rather than one component per family.
+- Whether a book is valued belongs to the book: a book of purpose =Test=
+  carries no risk, so the generator draws its trades whatever market data
+  the party expects. The display book sits under a root of its own, outside
+  every report's scope, and its configs are part of =acme_demo=.
+
+* Out of scope
+
+- Valuing the generated trades, and the market data that valuation needs. The
+  display is proved without either.
+- Holding the types no table holds yet. The story
+  [[id:0CAC2F0E-69EC-4497-8587-4E0A6593BC7D][Hold every product type the engine supports]] owns that.
+- Editing an instrument's terms from the trade page.
+
+* References
+
+- [[id:6C1D7A90-2B58-4E13-A9F4-58B0C2E7D316][The bond's legs are not on the instrument tab]] (capture, closed by the render task).
+- [[id:A28AB521-A540-4787-8490-1CB7F092CFAC][What is a trade's size across asset classes]] (capture, closed by the render task).
+- [[id:CC7CC29C-9413-4DF3-BC32-D1C8A978D295][Coverage of ORE trade types in ORE Studio]]: which types a table holds.
+- [[id:A8E9807F-1BC8-4DA5-9A66-720D2444DA1B][ores.trading.trade_type_catalogue]]: the source of the routing.

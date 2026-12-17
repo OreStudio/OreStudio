@@ -54,9 +54,43 @@ that make delegation legible: the person as subject and the client as actor
 it reads any token — the audience, the permissions the grant allows, and the
 tenant — so nothing in the API needs to learn a second kind of caller.
 
-The grant is the thing that bounds it. Revoking the grant ends the tokens minted
-under it, and the person can see, from the same screen, which clients hold one
-([[id:EA249899-6611-407F-A43A-B37019EBD1A7][Service architecture patterns]]).
+The grant is the thing that bounds it. Revoking the grant ends the making of
+tokens under it, and the person can see, from the same screen, which clients hold
+one ([[id:EA249899-6611-407F-A43A-B37019EBD1A7][Service architecture patterns]]).
+An access token is self-contained and is verified without a call to IAM, so one
+that was issued before the revocation serves until its own expiry; the access
+token is therefore short-lived, and its lifetime is the upper bound on how long a
+revocation takes to reach a client (RFC 9068, 2021).
+
+** The refresh token, and its rotation
+
+A public client cannot authenticate at the token endpoint, so nothing but
+possession ties a refresh token to its holder. The remedy the security practice
+prescribes for such a client is rotation: every use of a refresh token issues a
+new one and invalidates the one presented, and the presentation of an
+invalidated token is evidence that two parties held it (RFC 9700, 2025,
+section 4.14.2). The server cannot tell the legitimate holder from the other
+party, so it revokes the grant, which leaves neither with a credential and
+returns the legitimate client to the person for a new consent.
+
+ORE has no separate store of refresh tokens. The refresh token is the key of the
+agent grant, which IAM keeps only as a hash, and rotation is a replacement of
+that key within the same grant. Two consequences follow. A refresh token
+survives a restart of the gateway, because nothing about it lives in the
+gateway. And the rule above applies only to a key that a rotation spent: a key
+the person revoked, or one that a later consent to the same client replaced, is
+refused without ending the grant that serves, because its presentation shows a
+stale client and not a second holder.
+
+Rotation has a cost that the practice accepts: a client that never receives the
+answer to a refresh holds a spent token, and its retry is indistinguishable from
+a replay, so it ends the grant and the person consents again. ORE narrows the
+window in which that can happen to the loss of the answer itself. IAM revokes
+the key presented, makes its successor and issues the access token in one
+operation, so no failure between two steps can leave the client with a spent
+token and nothing in its place; and the revocation is conditional on the version
+of the key that the operation read, so two simultaneous uses of one token yield
+one successor and not two.
 
 ** Why ORE serves the protocol rather than running a server**
 

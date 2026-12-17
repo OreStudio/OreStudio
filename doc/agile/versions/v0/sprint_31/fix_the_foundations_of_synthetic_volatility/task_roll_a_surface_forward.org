@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: 32349738-81B9-4E1C-A999-2AA65B9328D2
+:END:
+#+title: Task: Roll a surface forward
+#+description: When a roll-forward resolution stands, the calibration writes the last published surface as the candidate at the new as-of.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/roll-a-surface-forward
+#+pr: 5653
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party whose quotes cannot give a sound surface publishes the last published one again, under the same approval as a fitted surface.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- A calibration with a standing roll-forward writes the last published grid at the new as-of and says so in its record.
+- The rolled candidate is published through the usual approval request.
+
+* Plan
+
+- When a =roll_forward= stands for the blueprint and the as-of, the IR
+  calibration does not fit or pass quotes through. It reads the last surface
+  published before the as-of and writes its points, unchanged, at the new
+  as-of. A surface published to another output series is refused.
+- The calibration record's commentary and the response's
+  =rolled_forward_from= name the published surface the candidate copies, and
+  the message says the surface was rolled forward.
+- The rolled candidate goes to the publish like any other: the approval
+  request is the check, so a roll forward needs no approval of its own.
+- =grid_point_of=, which places a published point on its blueprint's grid,
+  moves from the publish code to the grid module, so the publish reader and
+  the roll forward share it.
+- An FX roll forward joins the FX subtask; until then the record act refuses
+  one.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| USD-SWAPTION at 17:25 with a roll forward | 180 points written from the surface published at 17:16:31.943998 | =record-surface-resolution=, =calibrate-ir-vol-surface= on Acme | branch head |
+| The record of that candidate | commentary names the surface rolled forward | SQL on ores_marketdata_ir_vol_surface_calibrations_tbl | branch head |
+| Its publish | raised; approval request waiting on the decision | =publish-ir-vol-surface= | branch head |
+| Response at 17:26 | rolled_forward_from 2026-12-13T17:16:31.943998Z | =calibrate-ir-vol-surface= | branch head |
+| Marketdata service (without ingest loop), api, core, shell suites | 585, 1429, 548, 548 cases passed | the suites | branch head |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5653][#5653]] | [marketdata] Roll an IR surface forward |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Two blank lines left by the move | ir_vol_surface_publication_kind.cpp | Accepted | One blank line. |
+| 2 | Points that do not place are skipped silently | ir_vol_surface_calibration_service.cpp | Accepted | The roll is refused when any published point does not sit on the grid, naming the count and one of them. |
+| 3 | Zero cell fields read as a perfect fit | ir_vol_surface_operations.org | Accepted | The rolled_forward_from comment says a rolled candidate's cell fields say nothing about its quality. |
+| 4 | Message counts datums | ir_vol_surface_calibration_service.cpp | No change | datums is a reference to built.datums. |
+| 5 | No unit test of the selection | tests | Declined | No database harness calibrates an IR surface; the live run is the evidence. |
+| 6 | Clearer message at an equal as-of | ir_vol_surface_calibration_service.cpp | No change | A set published at the same as-of is refused earlier: a published surface never changes. |
+
+* Result
+
+A party's roll forward now makes the IR calibration write the last published
+surface at the new as-of, and the candidate's record and response say which
+surface it copies. On the provisioned Acme tenant the USD swaption surface at
+17:25 was rolled forward from the surface published at 17:16:31, and its
+publish was raised through the usual approval request, where it waits for a
+checker. Both acceptance items are met for the IR calibration; the FX roll
+forward is part of the FX subtask.

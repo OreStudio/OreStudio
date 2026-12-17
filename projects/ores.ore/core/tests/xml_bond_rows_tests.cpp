@@ -19,6 +19,7 @@
  */
 #include "ores.ore.core/xml/importer.hpp"
 #include "ores.platform/time/datetime.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/domain/bond_instrument_rows.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -292,7 +293,8 @@ TEST_CASE("every bond in the corpus comes back whole from its rows",
 
         std::vector<ores::ore::xml::trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(entry.path());
+            items = importer::import_portfolio_with_context(entry.path(),
+                                                            ores::testing::seeded_calendar_names());
         } catch (const std::exception&) {
             continue;
         }

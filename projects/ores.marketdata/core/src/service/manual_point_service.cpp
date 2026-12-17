@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.core/service/manual_point_service.hpp"
+#include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"

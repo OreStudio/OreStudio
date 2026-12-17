@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: 234D5B39-A442-46A9-AE2E-AC1D85BDFAC6
+:END:
+#+title: Task: Stop publishing system curves at provisioning
+#+description: The system run's publish_system_curves step waits 120s for quotes the system party no longer takes, since the system tenant stopped building a market on 2026-12-09, so every fresh provisioning ends the step with warnings for all 64 curves. Remove the step.
+#+type: task
+#+level: s1
+#+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stop-publishing-system-curves-at-provisioning
+#+pr: 5680
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A fresh provisioning's system run publishes no curve in the system tenant, so it
+ends with no warning. On 2026-12-15 at 21:53 publish_system_curves waited 120s and
+deferred all 64 system curves: the system tenant holds 74 swap series of
+bloomberg, ice and tradeweb, and no route or subscription to any of them, so no
+quote is asked for. That is by design. The task
+[[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] removed the system party's
+vendor routes and the job that built its curves, and its acceptance states that
+no curve is published in the system tenant. The step was left behind: the system
+tenant holds curve configurations as blueprints a party copies, and nothing
+reads a system curve.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The step catalogue no longer knows the kind publish_system_curves, and no seed
+  profile orders it, so a profile that names it is refused before its run starts.
+- The system run of a fresh Acme provisioning is system_provision and the
+  hand-over, and it completes with no warning.
+- The tenant run is unchanged: all 17 steps complete with no warning.
+- ores.iam.core no longer links ores.marketdata.api, whose only reader was the
+  removed step.
+
+* Plan
+
+Remove the kind, not its symptom. The first idea was to give the system party
+the demand its curves need, so the step could bootstrap them. That would undo
+[[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]], which removed the system
+party's vendor routes on purpose: no tenant reads a system curve, and the system
+tenant keeps the curve configurations only as blueprints a party copies. A step
+that publishes curves nobody reads, from quotes nobody asks for, has nothing
+left to do.
+
+1. Remove the kind from the catalogue in =provision_tenant_workflow.hpp=: its
+   constant, its place in the declared and the executed lists, its words, its
+   needs and its system scope.
+2. Remove its action in =provision_step_arguments.hpp=, and its handler in
+   =tenant_provisioning_handler.hpp= with the helpers only it used:
+   =publish_curves=, =published_curve_of= and =curve_publish_outcome=, and the
+   =curves= fields of the step result.
+3. Remove its row from the six seed profiles that order it.
+4. Drop the includes and the =ores.marketdata.api= link that only the step used.
+5. Replace the tests that ordered it with one that states the system run
+   publishes no curve.
+6. Remove it from the smokehouse recipe and the Acme seed profile page.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What                                              | Value                                   | Command                                                                                                    | Commit                   |
+|---------------------------------------------------+-----------------------------------------+------------------------------------------------------------------------------------------------------------+--------------------------|
+| publish_system_curves before the change           | warned, 64 of 64 curves deferred, 120s  | Acme provisioning shell script, 2026-12-15 21:57                                                          | 4a5ce8a145               |
+| System tenant swap series of bloomberg, ice, tradeweb | 20, 24, 30                          | =compass sql= on =ores_marketdata_market_series_tbl=                                                      | 4a5ce8a145               |
+| System tenant routes and subscriptions to them    | 0 and 0                                 | =compass sql= on =ores_marketdata_routes_tbl= and =ores_marketdata_subscriptions_tbl=                     | 4a5ce8a145               |
+| Curve publishes in the system tenant              | 0                                       | =compass sql= on =ores_marketdata_curve_publishes_tbl=                                                    | 4a5ce8a145               |
+| System run after the change                       | 2 of 2 steps completed, no warning      | =evidence/provisioning_without_system_curves.txt=                                                         | e3e2578c92 + this branch |
+| Tenant run after the change                       | 17 of 17 steps completed, no warning    | the same                                                                                                   | e3e2578c92 + this branch |
+| Manual valuation books booked                     | 8                                       | the same                                                                                                   | e3e2578c92 + this branch |
+| ores.iam.api.tests                                | 1195 test cases pass                    | =publish/bin/ores.iam.api.tests=                                                                           | e3e2578c92 + this branch |
+| ores.iam.core.tests                               | 331 test cases pass                     | =publish/bin/ores.iam.core.tests=                                                                          | e3e2578c92 + this branch |
+| Step streams with exactly their own consumer      | 24 of 24                                | =python3 build/scripts/check_step_consumers.py=                                                            | e3e2578c92 + this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5680][#5680]] | [iam] Stop publishing system curves at provisioning |
+
+* Review
+
+| # | Comment summary                                                         | File                                            | Decision | Notes                                                    |
+|---+-------------------------------------------------------------------------+-------------------------------------------------+----------+----------------------------------------------------------|
+| 1 | Local review: the new test's comment narrated history ("no longer knows") | workflow_provision_tenant_workflow_tests.cpp   | Accept   | Reworded to state the rule.                              |
+| 2 | Local review: six includes and the marketdata link served only the step | tenant_provisioning_handler.hpp, CMakeLists.txt | Accept   | Removed, with the line in the component model.          |
+| 3 | PR #5680: a database still holding a publish_system_curves row would refuse the profile | iam_seed_profiles_populate.sql | Decline | The seed edit moves the schema fingerprint (6309f16f4b2dd070 to ef6c80a788bd5b5c), and services start refuses a database whose fingerprint does not match, so an old database is recreated, never upgraded in place. |
+| 4 | PR #5680: assert no seed profile names an undeclared kind | test | Decline | A run already refuses such a profile before it starts; a SQL check cannot read the C++ catalogue, so it would restate the list. |
+| 5 | PR #5680: removed includes may break other targets | tenant_provisioning_handler.hpp | Decline | Only registrar.cpp includes the header; ores.iam.core, ores.iam.service and ores.inbox.core built and linked. |
+
+* Result
+
+The system run of a fresh provisioning no longer publishes curves in the system
+tenant. The kind publish_system_curves is gone from the step catalogue, from the
+handler with the three helpers only it used, from the six seed profiles that
+ordered it, and from the smokehouse recipe and the Acme seed profile page.
+ores.iam.core no longer links ores.marketdata.api. A fresh Acme provisioning
+ran system_provision and the hand-over, both complete, then all 17 tenant steps
+complete with no warning, and booked the 8 manual valuation books.
+

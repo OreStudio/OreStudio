@@ -21,6 +21,7 @@
 #ifndef ORES_IAM_SERVICE_ACCOUNT_SERVICE_HPP
 #define ORES_IAM_SERVICE_ACCOUNT_SERVICE_HPP
 
+#include "ores.database/domain/context.hpp"
 #include "ores.iam.api/domain/account.hpp"
 #include "ores.iam.api/domain/account_credential.hpp"
 #include "ores.iam.api/domain/login_info.hpp"
@@ -267,6 +268,17 @@ public:
      */
     std::vector<waiting_account>
     list_waiting_accounts(std::uint32_t offset, std::uint32_t limit, std::uint64_t& total);
+
+    /**
+     * @brief The account an approval request is about, when the request is a sign-up.
+     *
+     * The inbox raises a sign-up request and cannot name the account it is
+     * about: the pair lives in this component's own detail row, so a decider
+     * holding the request asks here rather than reading a table.
+     *
+     * @param request_id The approval request the decider holds
+     */
+    std::optional<domain::account> sign_up_account(const boost::uuids::uuid& request_id);
 
     /**
      * @brief Finishes a waiting account, or refuses it, in one act.

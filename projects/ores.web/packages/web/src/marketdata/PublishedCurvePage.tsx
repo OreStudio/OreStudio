@@ -32,9 +32,25 @@ import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
+import { CurveAnalyticsPanel } from './CurveAnalyticsPage.js';
 import { PublishedCompareTab } from './PublishedCompareTab.js';
+import { marksOf } from './cellMarks.js';
 import { PublishedPointsTab } from './PublishedPointsTab.js';
+import {
+    BUILDING_TAB,
+    BuildingTab,
+    DASHBOARD_TAB,
+    DashboardTab,
+    MADE_FROM_TAB,
+    MadeFromTab,
+    SHAPE_TAB,
+    namedObjectKey,
+    objectTabTitle,
+    partyObjectsKey,
+    useProducedObject,
+} from './objectTabs.js';
 import { methodOf } from './derivationKind.js';
+import { MethodNote } from './MethodNote.js';
 import { PersonCell } from '../access/PersonRef.js';
 import {
     DEFAULT_OVERLAY_SETS,
@@ -55,12 +71,13 @@ import {
  * the set in use has ended. The list's ended-set filter is how a person reaches a
  * record whose newest set has ended.
  *
- * The four tabs are the standard's Details and History plus the kind's own two
- * views: the last published sets overlaid, so a move between publishes is a
- * shape, and the comparison against the candidate, so a decider reads what the
- * candidate changes point by point. The tabs are the only way between them, and
- * the address carries the tab and the as-of, so a comparison reopens where it
- * was left.
+ * The tabs are those of every produced object, Dashboard, Shape, Building it and
+ * Made from, with the standard's Details and History and the kind's own
+ * comparison. Shape overlays the last published sets, so a move between
+ * publishes is a shape. Compare sets the candidate against the set in use, so a
+ * decider reads what the candidate changes point by point. The tabs are the only
+ * way between them, and the address carries the tab and the as-of, so a
+ * comparison reopens where it was left.
  *
  * The record is read only. Nobody may write a publish record: the gate that
  * applies an approved request writes it, so the page offers no Revert on any
@@ -70,7 +87,18 @@ import {
 /** The entity type the publish record's history is read by. */
 export const PUBLISH_ENTITY = 'ores.marketdata.curve_publish';
 
-const TABS = ['details', 'points', 'compare', 'history'] as const;
+const TABS = [
+    DASHBOARD_TAB,
+    SHAPE_TAB,
+    'compare',
+    BUILDING_TAB,
+    MADE_FROM_TAB,
+    'details',
+    'history',
+] as const;
+
+/** The Points tab folded into Shape, so an address that names it opens Shape. */
+const TAB_ALIASES = { points: SHAPE_TAB } as const;
 
 function toneOf(state: SetState): 'up' | 'accent' | 'muted' | 'neutral' {
     if (state === 'published') return 'up';
@@ -80,14 +108,18 @@ function toneOf(state: SetState): 'up' | 'accent' | 'muted' | 'neutral' {
 }
 
 export function PublishedCurvePage(): ReactNode {
-    const { t, language } = useTranslation();
+    const { t, has, language } = useTranslation();
     const { curve = '' } = useParams();
     const [search] = useSearchParams();
     const party = search.get('party') ?? '';
     const { tab, bar } = useTabs({
         label: t('marketdata.published.tabs'),
         tabs: [...TABS],
-        titleOf: (candidate) => t(`marketdata.published.tab.${candidate}`),
+        titleOf: (candidate) =>
+            objectTabTitle(t, has, candidate) ?? t(`marketdata.published.tab.${candidate}`),
+        aliases: TAB_ALIASES,
+        // The party is the record's and not a tab's, so a tab change keeps it.
+        keep: party === '' ? {} : { party },
     });
 
     // The list is the index of the curves: the record is resolved by the name it
@@ -130,6 +162,13 @@ export function PublishedCurvePage(): ReactNode {
             }),
         enabled: seriesId !== '',
     });
+
+    const shown = newestPublished(sets.data?.sets ?? []);
+    const found = useProducedObject(
+        'curve',
+        rows[0]?.curve ?? '',
+        (object) => object.publishId === shown?.publish_id,
+    );
 
     if (matches.isPending) {
         return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
@@ -186,6 +225,8 @@ export function PublishedCurvePage(): ReactNode {
                             ['published-curve-sets', seriesId, count],
                             ['history', PUBLISH_ENTITY, record.publish_id],
                             ['request', record.request_id],
+                            namedObjectKey('curve', named),
+                            partyObjectsKey(found.object?.partyId ?? ''),
                         ]}
                     />
                 }
@@ -200,11 +241,20 @@ export function PublishedCurvePage(): ReactNode {
     return (
         <div className="space-y-4">
             {heading}
+            {tab === DASHBOARD_TAB && <DashboardTab found={found} />}
+            {tab === BUILDING_TAB && <BuildingTab found={found} />}
+            {tab === MADE_FROM_TAB && <MadeFromTab found={found} />}
             {tab === 'details' && <DetailsTab record={record} sets={loaded} />}
-            {tab === 'points' && (
+            {tab === SHAPE_TAB && (
                 <PublishedPointsTab
                     sets={loaded}
                     publishedCount={sets.data?.publishedCount ?? publishedSetsOf(loaded).length}
+                    marks={marksOf(found.object)}
+                />
+            )}
+            {tab === SHAPE_TAB && record.derivation.config_id !== '' && (
+                <CurveAnalyticsPanel
+                    fixed={{ id: record.derivation.config_id, name: record.derivation.config_name }}
                 />
             )}
             {tab === 'compare' && <PublishedCompareTab sets={loaded} />}
@@ -282,6 +332,9 @@ function DetailsTab({
                     </Fact>
                 </dl>
             </section>
+
+            {/* A curve set stamps its blueprint's version, which the kind's note at 0 explains. */}
+            <MethodNote kind={record.derivation.kind} version={0} />
 
             <section className="rounded-md border border-line p-4">
                 <h2 className="mb-3 text-xs font-semibold tracking-wide uppercase">

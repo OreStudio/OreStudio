@@ -64,6 +64,8 @@ struct ir_curve_generation_config_write {
     std::string rate_source;
     double derived_spread_basis_points{};
     std::string derived_spread_source;
+    double xccy_basis_basis_points{};
+    std::string xccy_basis_source;
     std::string description;
     std::string fixed_leg_payment_frequency_code;
     std::string source_name;
@@ -430,6 +432,10 @@ inline constexpr std::string_view deleted =
                               &ir_curve_generation_config_write::derived_spread_basis_points},
         utility::codec::field{"derived_spread_source",
                               &ir_curve_generation_config_write::derived_spread_source},
+        utility::codec::field{"xccy_basis_basis_points",
+                              &ir_curve_generation_config_write::xccy_basis_basis_points},
+        utility::codec::field{"xccy_basis_source",
+                              &ir_curve_generation_config_write::xccy_basis_source},
         utility::codec::field{"description", &ir_curve_generation_config_write::description},
         utility::codec::field{"fixed_leg_payment_frequency_code",
                               &ir_curve_generation_config_write::fixed_leg_payment_frequency_code},

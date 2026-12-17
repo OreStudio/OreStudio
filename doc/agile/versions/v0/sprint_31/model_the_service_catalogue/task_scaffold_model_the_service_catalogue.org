@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: 98705AFE-AD07-4F0D-BE67-C0E8FEB4162B
+:END:
+#+title: Task: Scaffold story: Describe a service and read its details
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
+#+type: task
+#+level: s1
+#+filetags: :model_the_service_catalogue:sprint_31:v0:
+#+owner: marco
+#+branch: feature/model-the-service-catalogue
+#+pr: 5573
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D728F531-71A5-4066-A911-F456FD70259C][Describe a service and read its details]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The registry becomes a catalogue of five tables with real foreign keys, and the
+operations screen opens an entry with the details it states, its database access
+and grants, its dependencies and its secret references, beside the runtime and
+the service's own logs.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:D728F531-71A5-4066-A911-F456FD70259C][Describe a service and read its details]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- The registry renders into five tables, the child tables with foreign keys to the catalogue, and the roster expects only enabled entries.
+- Two reads are served over telemetry.v1 and exposed by ores.http, and the wire, the BFF and the browser API carry them.
+- The page lists every entry and opens one in three tabs, with links from the services screen and the logs table.
+- The affected suites pass and the schema validator adds no warning of its own.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5573][#5573]] | [telemetry] Model the service catalogue and open its page |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Raised as PR #5573 and merged. The database was recreated from the new sources
+and the populate verified: 23 services including the disabled provider, 21
+dependencies, 111 grants, 18 database-access rows and 5 secret references; the
+roster answers 26 slots and none for the disabled entry.
+
+The review found no critical issue and four important ones, all answered: the
+validator's five warnings are gone because the tables are declared installation
+data; the populate clears each child table and upserts a grant comment; the
+catalogue read and its route gained tests; and the logs table links only the
+names the catalogue carries. The page still has no component test of its own,
+and three minors are deferred to the sink work on the same model.

@@ -138,6 +138,14 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.calendar) then
+            raise exception 'Invalid calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
     -- Validate trade_id (soft FK to ores_trading_trades_tbl)
     if not exists (
         select 1 from ores_trading_trades_tbl

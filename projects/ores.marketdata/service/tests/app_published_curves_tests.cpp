@@ -74,9 +74,6 @@ published_set publish_curve_set(curve_fixture& f,
     const auto verdict = verdict_on_publish(maker.ctx, id, subject);
     REQUIRE(verdict.approved);
     REQUIRE(verdict.record.has_value());
-    const auto built =
-        curve_republish_service::republish(*f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     const auto published = record_publication(*f.party, *verdict.record, maker.account.username);
     return {.publish_id = published.id, .request_id = raised.id};
 }
@@ -320,6 +317,16 @@ TEST_CASE("the_list_filters_by_party_and_by_the_requests_a_screen_holds", publis
     REQUIRE(rows.success);
     REQUIRE(rows.total == 1);
     CHECK(rows.sets.front().request_id == request_id);
+
+    // The health filter's read: the sets of the produced objects of one health.
+    auto by_set = scoped(f);
+    by_set.publish_id_one_of = {rows.sets.front().publish_id};
+    const auto wanted = list_published_curves(decider.ctx, by_set);
+    REQUIRE(wanted.total == 1);
+    CHECK(wanted.sets.front().publish_id == rows.sets.front().publish_id);
+
+    by_set.publish_id_one_of = {boost::uuids::to_string(boost::uuids::random_generator{}())};
+    CHECK(list_published_curves(decider.ctx, by_set).total == 0);
 }
 
 TEST_CASE("the_list_answers_the_sets_a_publication_run_published", published_curve_tags) {
@@ -389,6 +396,14 @@ TEST_CASE("a_withdrawal_refuses_a_set_that_is_not_in_use_and_a_reason_cut_short"
     const auto not_in_use = withdraw_curve(maker.ctx, withdrawal);
     CHECK_FALSE(not_in_use.success);
     CHECK(not_in_use.message.find("not been published") != std::string::npos);
+    // The undecided request is closed, so the set below is not a second open one.
+    REQUIRE(approval_lifecycle(maker.ctx)
+                .decide(boost::uuids::to_string(raised.id),
+                        raised.version,
+                        "refuse",
+                        decider.account.id,
+                        "Not this one")
+                .state_code == "refused");
 
     // A published set with no reason is refused: the reason is what the record
     // keeps against the act.

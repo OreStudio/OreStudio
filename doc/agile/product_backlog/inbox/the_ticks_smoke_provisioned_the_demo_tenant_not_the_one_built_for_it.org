@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 81B32983-07B3-45B9-A206-A497DDD3B016
+:END:
+#+title: The ticks smoke provisioned the demo tenant, not the one built for it
+#+description: The gate's slowest check spends 18 of its 32 minutes provisioning a demo tenant; the one built for it provisions in five.
+#+type: capture
+#+level: cross
+#+filetags: :build:local_checks:compass:smoke:performance:
+#+created: 2026-12-04
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=compass smoke ticks= provisioned =acme_corporation= on the =acme_demo=
+profile. That tenant pays for four legal entities, forty-five staff, seventy-two
+subscriptions, eleven hundred trades and a photograph per person, and its
+starting point runs a step list of which three are of no use to the check:
+=set_staff_passwords=, =attach_photos= and =schedule_reports=.
+
+The tenant built for exactly this is =smokehouse=, added by
+[[id:1658AE5E-EF2D-413B-A521-19E5EE030C6A][How do I provision the Smokehouse
+tenant?]]: one legal entity, one desk, one portfolio, three books, one feed of
+three vendors, and a step list that keeps =subscribe_market_data= and drops the
+three the tick path never touches.
+
+Measured on 2026-12-04, the whole check on the demo tenant took 32m06s, of which
+18m29s was the provisioning walk: 29 =provision_step= calls summing 1109s, with
+=schedule_reports= at 170.5s, =publish_bundle= at 115.8s, =load_staff= at 92.1s,
+=provision_party= at 84.8s and =publish_system_curves= at 55.2s. The tick wait
+the check was redesigned around was never the bulk; it is capped at 420s and
+returns as soon as a point lands.
+
+The =smokehouse= profile was timed at 327s on 2026-11-26, so the walk would fall
+from about eighteen minutes to about five.
+
+* Why
+
+The check is the last and slowest stage before a push, and it needs one thing
+from a tenant: that its routes reach an adapter and its ticks arrive. A tenant
+that carries eleven hundred trades and forty-five photographs proves nothing
+about that path and costs minutes per run.
+
+Two costs remain after the switch, and both are cheaper to attack now that the
+walk is not hiding them:
+
+- the database is recreated *inside* the check, after the gate's own =db= step
+  has already built a clean one before =ctest= dirties it. A clone from a
+  snapshot taken there is seconds;
+- the check runs after =ctest= only because the two share the environment's
+  database. On a database of its own it could run beside the suite.
+
+Both were already named in [[id:C8714C54-91DF-4941-932D-303BFBB3DD0B][Speed up
+the ticks smoke gate]] on 2026-11-19, which is still open. This page records the
+measurement that says which of its candidates was the largest, and that the
+tenant it named was built in the meantime and not yet used.
+
+* Why the switch does not land yet
+
+It was made, measured and reverted. =ticks-smoke= fell from 32m06s to 16m48s,
+and /answer-shapes/ then failed: that check signs in as the tenant's
+administrator and replays a corpus captured from the demo tenant's own data, so
+pointing it at =smokehouse= signs in successfully and then disagrees with the
+corpus on six members (`parties[].parentId` is a string to the BFF and null to
+the gateway, and so on).
+
+The coupling is the finding: two checks in one gate share a tenant, and the
+second one's fixture is a committed capture of the first one's data. Making the
+smoke faster therefore needs the checks decoupled first -- each on its own
+database, which is the clone-instead-of-recreate candidate below, or
+=answer-shapes= provisioning what it reads. Until then the smoke keeps the demo
+tenant, and this page keeps the measurement for whoever does that work.
+
+* References
+
+- =projects/ores.compass/src/compass_smoke.py=: =DEFAULT_TENANT=,
+  =DEFAULT_PROFILE=, =ticks()=, =_provision()=, =_wait_evidence()=.
+- =build/scripts/local_checks.py=: the =ticks-smoke= check, =after=("ctest",)=,
+  timeout 2400 s.
+- =doc/agile/product_backlog/inbox/smokehouse_timings.txt=: the phased timings
+  of both profiles.
+
+* See also
+
+- [[id:C8714C54-91DF-4941-932D-303BFBB3DD0B][Speed up the ticks smoke gate]] —
+  the earlier capture, whose four candidates still stand.
+- [[id:1658AE5E-EF2D-413B-A521-19E5EE030C6A][How do I provision the
+  Smokehouse tenant?]] — the tenant and its steps.

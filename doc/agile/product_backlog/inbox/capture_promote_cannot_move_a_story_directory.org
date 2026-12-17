@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 3A26D640-38DD-49BD-BE46-D6F21208FFE0
+:END:
+#+title: compass capture promote handles only a single-file capture. …
+#+description: compass capture promote handles only a single-file capture. An inbox story is a directory with a story.org and its tasks, so promoting value_the_generated_trades_against_ore into sprint 31 failed with No capture found, and the move was done by hand on the precedent of commit 0ee91a72a8: git mv the directory, rewrite the filetags of the story and each task, point the story's Parent sprint at the sprint, and add the sprint.org row. compass should offer this as one command, for example story move SLUG --to sprint_31.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

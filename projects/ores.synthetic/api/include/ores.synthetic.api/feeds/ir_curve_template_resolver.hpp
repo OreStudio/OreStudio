@@ -35,7 +35,9 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ores::synthetic::feed {
@@ -70,11 +72,16 @@ struct ir_curve_resolved_entry final {
     int sequence_index = 0;
     std::string point_id;         // end_tenor_code
     std::string start_tenor_code; // SPOT for the entry that starts at spot
-    std::string curve_role;       // DEPOSIT, FRA, or SWAP
+    std::string curve_role;       // DEPOSIT, FRA, SWAP or XCCY_BASIS
+    std::string instrument_code;
     std::size_t ticks_ahead_start = 0;
     std::size_t ticks_ahead_end = 0;
     double year_fraction = 0.0; // accrual from start to end (Deposit/FRA)
-    std::vector<ir_curve_schedule_step> fixed_leg_schedule; // Swap only
+    std::vector<ir_curve_schedule_step> fixed_leg_schedule; // Swap and basis swap
+    /// The currency's basis against USD, as a rate, for an XCCY_BASIS entry: its curve
+    /// sits this far below the process's. resolve() leaves it zero and the feed sets it from
+    /// its config, so a reader that prices without a config, as the preview does, quotes zero.
+    double xccy_basis = 0.0;
     std::chrono::year_month_day start_date; // the entry's start, as the calendar has it
     std::chrono::year_month_day end_date;   // the entry's end
 };
@@ -130,6 +137,16 @@ ir_curve_tenor_convention_code(const ores::synthetic::domain::ir_curve_generatio
  */
 ORES_SYNTHETIC_API_EXPORT bool
 ir_curve_discounts_its_currency(const ores::synthetic::domain::ir_curve_generation_config& cfg);
+
+/**
+ * @brief The curve whose process a currency's rates move by, or null when no curve states one.
+ *
+ * It is the enabled curve that discounts the currency and runs a process: the one that starts
+ * with the service, or any that can, the first by id where two tie.
+ */
+ORES_SYNTHETIC_API_EXPORT const ores::synthetic::domain::ir_curve_generation_config*
+process_curve_of(std::span<const ores::synthetic::domain::ir_curve_generation_config> curves,
+                 std::string_view currency_code);
 
 /**
  * @brief Resolves a Curve Template's raw (tenor code, instrument code) entries into the tick
@@ -197,6 +214,12 @@ build_ir_curve_refdata_context(const ores::database::context& ctx,
  * @brief Derives one resolved entry's published rate from a short-rate process's
  * discount_factor()s, dispatching on curve_role (DEPOSIT/FRA/SWAP) to the matching
  * curve_instrument_pricer formula.
+ *
+ * An XCCY_BASIS entry quotes the spread s of a swap that pays the process's index plus s
+ * against USD overnight flat, with both notional exchanges. The USD leg is worth par, so the
+ * currency's leg is worth zero on the currency's USD-collateral curve, which sits xccy_basis
+ * below the process's: P_x(t) = P(t) exp(-xccy_basis t), with t in years from the horizon.
+ * The leg pays on the entry's schedule.
  *
  * Shared by ir_curve_feed's tick loop and the stateless curve-shape preview handler
  * (ir_curve_preview_handler) -- both need "one process state -> one entry's rate", so this is

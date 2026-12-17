@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 0F62322B-D2F6-417A-8BBD-167270547563
+:END:
+#+title: Story: State every instant through one writer on each side
+#+description: Review every date, time and timestamp in the code base, and route them through one writer per platform.
+#+type: story
+#+level: s2
+#+filetags: :agile:story:time:technical_debt:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: festive_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+One writer per platform states every instant, and no module restates the shape.
+
+The C++ side owns the writer `ores::platform::time::datetime::to_iso8601_utc`, and
+the browser side owns the writer `toWireTimestamp` in
+`projects/ores.web/packages/wire-protocol/src/time.ts`. Everything else that
+writes an instant calls one of them. Today several modules keep a copy of their own. Two format
+the instant themselves — the SSE change frames and the synthetic feed, both with
+`{:%FT%T}` at millisecond precision — and several more wrap the platform writer in
+a local name rather than calling it. On the other side, two client modules
+manufacture the space the shape used to carry: the BFF's quotes read and the
+curve blueprint's default instant.
+
+The shape itself is settled and recorded in
+[[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps: Architecture and Conventions]]: ISO 8601 with a
+`T`, six digits of microseconds, and the `Z` designator.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | All four tasks are done. Every date, time and instant on each side goes through one writer, both wire readers refuse a space, and the `time-writers` check keeps it so. |
+| Waiting on    | Review.                                |
+| Next          | Raise the PR, address review and merge. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- Every instant that C++ writes goes through `datetime::to_iso8601_utc`. No
+  translation unit keeps its own formatter, and a search for a date-time format
+  string outside the platform's time module finds none.
+- Every instant that the browser writes goes through `toWireTimestamp`. No call
+  to `toISOString` reaches the wire.
+- A date and a time of day, as distinct from an instant, have one writer each on
+  each side, and the two agree on the forms a document and a form field accept.
+- The readers accept the one shape. The tolerance that also admits a space is
+  removed once no caller states one, and the removal is a change to the reader
+  and to the page that defines it, in one commit.
+- A test on each side names the writer, so a module that invents a second
+  spelling fails a suite rather than a screen.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:71CE4D64-F9BE-4966-9E5A-CC0986DD6CFE][Sweep the C++ formatters]] | DONE | 2026-12-05 | 2026-12-05 | Find every private wire formatter and every local alias, replace it with the platform writer, and delete it. |
+| [[id:ECF9D123-93CD-4919-AE3D-5973D3DCAAEB][Sweep the browser formatters]] | DONE | 2026-12-05 | 2026-12-05 | The same for `ores.web`, including the BFF's own reads, the hand-built space spellings, and the date writer. |
+| [[id:FF72EF79-D61F-4F1E-85C2-8E0049397F2D][Retire the space tolerance]] | DONE | 2026-12-05 | 2026-12-05 | Once no caller states a space, narrow both readers, and state it on the time page. |
+| [[id:4D87926B-025D-4D6A-8B88-A7CA83848E35][State a date and a time of day through one writer]] | DONE | | 2026-12-05 | Sweep the twenty-three private ISO date renderings and the one hand-formatted time of day onto the platform writers. |
+
+* Decisions
+
+- An optional instant is not a reason for a second name. The sweep deleted
+  `instant_of`, `as_of_to_string` and the rest rather than promote one of them,
+  because a local alias is where `as_of_to_string` drifted to seconds. Each site
+  states the empty case itself, the ternary the history field mappers already
+  use. A shared optional-aware writer was rejected: it would have been a second
+  name for the same shape, which is the defect the story names.
+- The date derives from the instant. `toWireDate` slices the writer's output
+  rather than formatting a `Date` afresh, so a day and the instant it came from
+  cannot disagree about which day a value falls in.
+- A day and a time of day become an instant in exactly one place,
+  `wireInstantOf`. That is the composition the six hand-built spellings were each
+  doing privately.
+- The server keeps two readers, and says so. The wire reader requires the `T`;
+  the column reader accepts the space PostgreSQL renders. The difference is a
+  parameter, so a reader of the call site no longer has to infer which spelling
+  it is allowed.
+- A reader is held to the shape as a writer is. After the rebase the browser
+  still had readers that turned a space into a =T=, and readers that called
+  =Date.parse=, which reads whatever a browser accepts. Both now call
+  =wireMillis=, which states =NaN= for any other spelling, so a screen cannot
+  place a value the server would refuse.
+- The rule is kept by a check, not by review. The C++ side has a local check,
+  =time-writers=, and the browser a suite that reads every package's sources.
+  Each found sites the hand surveys had missed on its first run.
+- ORE's basic date form, =YYYYMMDD=, is not a second spelling of the system's
+  date. ORE's quote keys require it, and =pillar_quote.cpp= keeps writing it.
+- Display slices are left. A chart axis or a status page that cuts a clock
+  label out of =toISOString= states nothing to the server and parses nothing
+  from it.
+- Diagnostic prose is not a wire writer. `cut_resolution_plan.cpp` trims an
+  instant to the second inside a refusal message a person reads. It invents no
+  format string, so the sweep left it, and this decision records why.
+
+- The wire shape is ISO 8601 with a `T`. The space was a convention inherited
+  from the database's text form, and it was never argued for; three modules had
+  already abandoned it, and two client modules still manufactured it. A shape that
+  half the fleet ignores is not a shape.
+- The server's reader keeps accepting a space until the sweep is done, because a
+  reader that refuses what a caller sends is how a screen breaks. The tolerance
+  is a transition, and it is named as one in the code and on the page.
+
+* Out of scope
+
+- Display. A screen shows an instant in the reader's own zone through
+  `formatDateTime`, and this story does not change how it reads.
+- PostgreSQL's own text form, as a column states it. `to_db_string` derives from
+  the wire writer, so a parameter now carries the `T` as well, which PostgreSQL
+  reads; the values PostgreSQL returns are another spelling and the conversion
+  layer absorbs them. Making the two agree is part of the sweep, not this story's
+  premise.

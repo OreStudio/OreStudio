@@ -90,10 +90,10 @@ LEVEL    [YYYY-Mon-DD HH:MM:SS.microseconds]    (source/file.cpp:line) : message
 | ERROR     | error              |
 | ALERT     | error              |
 
-** Tag convention
+** Source and tag convention
+- =source_name= = ="ores.compute.wrapper"= for every line the wrapper publishes, the engine's own log included, so the store's service filter matches one service
 - =tag= field = =result_id= UUID string
-- =component= = ="ores.compute.ore_log"= for ORE's =log.txt=
-- =component= = ="ores.compute.wrapper"= for =engine.log= lines
+- =component= = the ORE source location for ORE's =log.txt=, and ="ores.compute.wrapper"= for =engine.log= lines
 
 ** Files to modify
 | File | Change |

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 1BE55023-8E6D-4D61-A751-7A360E66B6F4
+:END:
+#+title: A refusal that cannot change is asked again for three minutes
+#+description: The step that gives a party its surface blueprints asks a refusing source again for three minutes, because a pair whose fixings have not all arrived is refused only for a time. A pair the party's publishers cannot express, such as fixing_sources_invalid, is refused for ever, and the step waits the three minutes for it all the same. The smoke script meets this twice and waits about six and a half minutes of its ten. The derived source already knows which refusals reading again cannot change; the refusal it states does not carry that fact to the step.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:provisioning:derived:smoke:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

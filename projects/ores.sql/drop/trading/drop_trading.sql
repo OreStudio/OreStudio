@@ -215,6 +215,10 @@
 \ir ./trading_instrument_option_premiums_drop.sql
 \ir ./trading_instrument_options_notify_trigger_drop.sql
 \ir ./trading_instrument_options_drop.sql
+\ir ./trading_generated_schedule_dates_notify_trigger_drop.sql
+\ir ./trading_generated_schedule_dates_drop.sql
+\ir ./trading_generated_schedules_notify_trigger_drop.sql
+\ir ./trading_generated_schedules_drop.sql
 \ir ./trading_instrument_schedule_dates_notify_trigger_drop.sql
 \ir ./trading_instrument_schedule_dates_drop.sql
 \ir ./trading_instrument_schedules_notify_trigger_drop.sql

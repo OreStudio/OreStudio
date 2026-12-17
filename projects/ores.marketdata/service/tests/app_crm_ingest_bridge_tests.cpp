@@ -123,9 +123,10 @@ std::string insert_sparse_fx_fixing(const ores::database::context& ctx,
         ctx,
         "with s as (insert into ores_marketdata_market_series_tbl ("
         "    tenant_id, id, version, party_id, oresmd_uri, series_subclass,"
+        "    probability_measure,"
         "    provider_code, derivation_kind, derivation_config_id, derivation_config_version,"
         "    modified_by, performed_by, change_reason_code, change_commentary)"
-        " values ($1::uuid, $2::uuid, 0, $3::uuid, $4, 'index_fixing',"
+        " values ($1::uuid, $2::uuid, 0, $3::uuid, $4, 'index_fixing', 'physical',"
         "    'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,"
         "    current_user, current_user, 'system.external_data_import',"
         "    'a sparse fixing inserted in SQL by a CRM test')"

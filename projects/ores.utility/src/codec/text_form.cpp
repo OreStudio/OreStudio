@@ -70,7 +70,7 @@ text_form<ores::utility::uuid::tenant_id>::from_text(std::string_view text) {
 }
 
 std::string text_form<std::chrono::year_month_day>::to_text(const std::chrono::year_month_day& v) {
-    return v.ok() ? std::format("{:%Y-%m-%d}", v) : std::string{};
+    return v.ok() ? ores::platform::time::datetime::to_iso8601_date(v) : std::string{};
 }
 
 std::chrono::year_month_day

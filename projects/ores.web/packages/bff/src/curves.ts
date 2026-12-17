@@ -21,13 +21,28 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isWireTimestamp } from '@ores/wire-protocol';
+import { isWireTimestamp, toWireTimestamp } from '@ores/wire-protocol';
 import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/operations_protocol';
 import { subjects as publishedCurves } from '@ores/wire-protocol/generated/marketdata/protocol/published_curves_operations_protocol';
 import { subjects as fxForwards } from '@ores/wire-protocol/generated/marketdata/protocol/fx_forward_operation_protocol';
+import { subjects as producedObjects } from '@ores/wire-protocol/generated/marketdata/protocol/produced_object_operation_protocol';
+import { subjects as curveFamilies } from '@ores/wire-protocol/generated/marketdata/protocol/curve_family_operations_protocol';
+import {
+    subjects as blueprintSubjects,
+    type ListIrCurveBootstrapConfigsResponse,
+} from '@ores/wire-protocol/generated/refdata/protocol/ir_curve_bootstrap_config_protocol';
 import { subjects as marketSeriesSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/market_series_protocol';
 import { HttpFailure } from './errors.js';
-import { NO_ORDER, input, resultSchema } from './refdata-calls.js';
+import {
+    NO_ORDER,
+    input,
+    intentSchema,
+    readAll,
+    refusal,
+    resultSchema,
+    text,
+    write,
+} from './refdata-calls.js';
 import { storeUuidSchema } from '@ores/contracts';
 import type { LiveSession } from './sessions.js';
 
@@ -54,7 +69,7 @@ import type { LiveSession } from './sessions.js';
  * replaces the range. So this value reaches the server only where the server
  * ignores it. The evolution tests pin that.
  */
-const NO_INSTANT = '1970-01-01 00:00:00Z';
+const NO_INSTANT = toWireTimestamp(new Date(0));
 
 /** The most instants a caller may state, so a request cannot ask for an unbounded matrix. */
 export const MAX_STATED_INSTANTS = 500;
@@ -152,6 +167,12 @@ const publishedListBody = z.strictObject({
     include_candidates: z.boolean().default(false),
     include_ended: z.boolean().default(false),
     request_id_one_of: z.array(z.uuid()).max(100).default([]),
+    publish_id_one_of: z.array(z.uuid()).max(500).default([]),
+    // The window a publication run published in, and the act whose sets are
+    // wanted. The screen sends all three with every read, empty when unused.
+    published_from: instant.nullable().default(null),
+    published_to: instant.nullable().default(null),
+    publication_id: z.union([z.uuid(), z.literal('')]).default(''),
     offset: z.int().min(0).default(0),
     limit: z.int().min(1).max(200).default(50),
 });
@@ -168,6 +189,39 @@ const publishedSetsBody = z.strictObject({
     series_id: storeUuidSchema,
     limit: z.int().min(1).max(20).default(5),
     include_candidates: z.boolean().default(true),
+});
+
+/**
+ * The curve families one party holds in one currency. An empty currency asks
+ * for the currencies alone, and an empty party for the session's own.
+ */
+const curveFamiliesBody = z.strictObject({
+    currency_code: z.union([z.literal(''), z.string().regex(/^[A-Z]{3}$/)]).default(''),
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+});
+
+const buildFamilyBody = z.strictObject({
+    currency_code: z.string().regex(/^[A-Z]{3}$/),
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+});
+
+const memberBody = {
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+    anchor_config_id: storeUuidSchema,
+    source_config_id: storeUuidSchema,
+};
+
+const checkMemberBody = z.strictObject(memberBody);
+
+const addMemberBody = z.strictObject({
+    ...memberBody,
+    name: z.string().regex(/^[A-Z0-9-]{1,100}$/),
+    intent: intentSchema,
+});
+
+const removeMemberBody = z.strictObject({
+    config_id: storeUuidSchema,
+    intent: intentSchema,
 });
 
 /** The most series one read of a party's catalogue asks for, which is the server's page. */
@@ -246,6 +300,26 @@ async function call(
     );
 }
 
+/**
+ * The produced objects in use, with the health of each. Every filter is
+ * optional, and an empty one asks for all. The server caps the page at the
+ * same five hundred.
+ *
+ * The asset classes, the kinds and the healths are the server's own words. A
+ * word the server adds is refused here until it is added to these lists.
+ */
+const producedObjectsBody = z.strictObject({
+    party_id: z.union([z.uuid(), z.literal('')]).default(''),
+    asset_class: z.enum(['', 'fx', 'rates']).default(''),
+    kind: z
+        .enum(['', 'curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface', 'fx_spot'])
+        .default(''),
+    health: z.enum(['', 'green', 'amber', 'red', 'none']).default(''),
+    search: z.string().trim().max(200).default(''),
+    offset: z.int().min(0).default(0),
+    limit: z.int().min(1).max(500).default(50),
+});
+
 const fxForwardLadderBody = z.strictObject({
     pair_code: word,
     as_of: instant,
@@ -281,6 +355,8 @@ export function registerCurveRoutes(
                         id_one_of: stated ? body.ids : null,
                         provider_code: null,
                         provider_code_one_of: null,
+                        probability_measure: null,
+                        probability_measure_one_of: null,
                     },
                     as_of: null,
                 },
@@ -405,12 +481,99 @@ export function registerCurveRoutes(
         return call(session, publishedCurves.get_published_curve_sets_request, body);
     });
 
+    // A currency's curve families, their members in the order the build plans them,
+    // and what each member's last build and publish left.
+    server.post('/api/curves/families', async (request) => {
+        const session = requireSession(request);
+        const body = input(curveFamiliesBody, request.body ?? {});
+        return call(session, curveFamilies.get_currency_curve_families_request, body);
+    });
+
+    // Builds a currency's members now and stores each solved member as a
+    // candidate. Nothing is published; each member says how its build ended.
+    server.post('/api/curves/families/build', async (request) => {
+        const session = requireSession(request);
+        const body = input(buildFamilyBody, request.body);
+        return call(session, curveFamilies.build_curve_family_request, body);
+    });
+
+    // Builds a projection as a member of a family in memory, and says whether
+    // it solves. Nothing is written.
+    server.post('/api/curves/families/check-member', async (request) => {
+        const session = requireSession(request);
+        const body = input(checkMemberBody, request.body);
+        return call(session, curveFamilies.check_curve_family_member_request, body);
+    });
+
+    // Starts the run that adds a projection member to a family. The answer
+    // names the run; the member exists once the run completes.
+    server.post('/api/curves/families/add-member', async (request) => {
+        const session = requireSession(request);
+        const { intent, ...body } = input(addMemberBody, request.body);
+        return call(session, curveFamilies.add_curve_family_member_request, {
+            ...body,
+            change_reason_code: intent.reason_code,
+            change_commentary: intent.commentary,
+        });
+    });
+
+    // Retires one member's blueprint. A blueprint a member discounts off is
+    // refused here with the member's name; the store refuses it too, for the
+    // removal that races a new member.
+    server.post('/api/curves/families/remove-member', async (request) => {
+        const session = requireSession(request);
+        const body = input(removeMemberBody, request.body);
+        const blueprints = await readAll<ListIrCurveBootstrapConfigsResponse>(
+            session,
+            blueprintSubjects.list_ir_curve_bootstrap_configs_request,
+            'bootstrap_configs',
+            { filter: null, as_of: null },
+        );
+        const reader = blueprints
+            .filter((row) => text(row['discount_curve_config_id']) === body.config_id)
+            .map((row) => text(row['name']))
+            .sort()[0];
+        if (reader !== undefined) {
+            const name =
+                text(blueprints.find((row) => text(row['id']) === body.config_id)?.['name']) ||
+                body.config_id;
+            throw new HttpFailure(409, {
+                code: 'conflict',
+                message: `Cannot remove the curve blueprint ${name}: ${reader} discounts off it. Remove the members that read it first.`,
+            });
+        }
+        const result = await write(
+            session,
+            blueprintSubjects.delete_ir_curve_bootstrap_config_request,
+            {
+                removal: {
+                    key: { id: body.config_id },
+                    precondition: { kind: 'any', version: null },
+                },
+                intent: body.intent,
+            },
+        );
+        if (result.outcome !== 'ok') {
+            throw refusal(result);
+        }
+        return { removed: body.config_id };
+    });
+
     // The session party's published forward set of one pair, at or before one as-of, with
     // where each number came from. The party is the session's, so the body names none.
     server.post('/api/curves/fx-forward-ladder', async (request) => {
         const session = requireSession(request);
         const body = input(fxForwardLadderBody, request.body);
         return call(session, fxForwards.get_published_fx_forward_request, body);
+    });
+
+    // The curves, the ladders and the surfaces in use, each with its health and
+    // what it inherits, and the counts of the whole set. The server reads only
+    // the kinds the session may read.
+    server.post('/api/marketdata/produced-objects', async (request) => {
+        const session = requireSession(request);
+        const body = input(producedObjectsBody, request.body ?? {});
+        return call(session, producedObjects.list_produced_objects_request, body);
     });
 
     // Takes a published set out of use. The server decides who may, so the route

@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/nyfed.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <format>
@@ -89,8 +90,8 @@ std::expected<std::vector<published_fixing>, std::string> nyfed_fetcher::fixings
                           std::format("{}/api/rates/{}/search.json?startDate={}&endDate={}",
                                       base_url_,
                                       path->second,
-                                      iso(from),
-                                      iso(to)));
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
     auto rates = parse_nyfed_rates(*body);

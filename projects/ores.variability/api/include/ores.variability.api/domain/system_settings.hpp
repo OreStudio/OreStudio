@@ -56,12 +56,14 @@ inline constexpr std::array system_setting_definitions = {
                               .data_type = "boolean",
                               .default_value = "false",
                               .description = "Controls whether user self-registration is allowed."},
-    system_setting_definition{.name = "system.signup_requires_authorization",
-                              .data_type = "boolean",
-                              .default_value = "false",
-                              .description =
-                                  "Controls whether new signups require admin authorization. "
-                                  "NOT YET IMPLEMENTED - enabling will cause signup to fail."},
+    system_setting_definition{
+        .name = "system.signup_requires_authorization",
+        .data_type = "boolean",
+        .default_value = "false",
+        .description = "Controls whether a new sign-up waits for an administrator: when "
+                       "enabled, a registration that needs a decision leaves the account "
+                       "pending and raises an approval request, and the account cannot "
+                       "sign in until somebody decides it."},
     system_setting_definition{.name = "system.disable_password_validation",
                               .data_type = "boolean",
                               .default_value = "false",

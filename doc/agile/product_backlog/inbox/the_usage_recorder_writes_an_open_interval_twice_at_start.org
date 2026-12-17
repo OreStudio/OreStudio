@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 2D0C02BF-7B32-4768-AB58-003553B3F1D1
+:END:
+#+title: The usage recorder writes an open interval twice at start
+#+description: On a fresh database the marketdata usage recorder fails seven times with a duplicate key on subscription_intervals_party_id_provider_code: two syncs open the same interval at once.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:usage:defect:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+On a database recreated and provisioned with Acme on 2026-12-06, the marketdata service log held seven errors from =usage_recorder=: "Failed to record a usage interval of tenant ...: duplicate key value violates unique constraint subscription_intervals_party_id_provider_code_...". Three were for the system tenant at start, four for the Acme tenant when it was provisioned. Two syncs appear to open the same interval at once, or one sync opens an interval that is already open.
+
+* Why
+
+A usage interval that fails to record is a gap in what the platform bills and meters. The error is logged and dropped, so nothing retries it. It was seen while proving the set-based write of fixings, which does not touch this table.
+
+* References
+
+-
+
+* See also
+
+-

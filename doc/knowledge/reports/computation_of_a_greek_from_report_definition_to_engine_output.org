@@ -1,0 +1,172 @@
+:PROPERTIES:
+:ID: CD77B063-3CA4-4EB6-B916-05916E2AC0BE
+:END:
+#+title: Computation of a Greek: from report definition to engine output
+#+description: How a delta, gamma, vega or rho travels from a report definition through the run package to ORE's sensitivity analytic.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:reporting:risk:greeks:sensitivity:ore:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+* Summary
+
+A Greek in ORE Studio is not computed by ORE Studio: it is a finite-difference
+estimate that ORE's =sensitivity= analytic writes, and the platform's part is to
+deliver to the engine a run that asks for it, with every document the analytic
+reads. That delivery runs from the risk report configuration a report
+definition binds, through the run document and the run package, to the
+engine's verdict and the stored output. Delta, gamma, vega and rho share it:
+they are columns and factor groups of one analytic, not separate computations.
+Two points on the path can lose the analytic without the run failing, so a run
+that completed is no evidence that a Greek was computed.
+
+* Detail
+
+** One analytic for every first- and second-order Greek
+
+ORE computes sensitivities by bump and reprice. For each risk factor the
+sensitivity document names, the engine shifts the factor by the configured
+size, reprices the portfolio, and writes the difference against the base value
+to =sensitivity.csv=; with gamma switched on it also shifts the factor down and
+writes the second difference (ORE User Guide, /Sensitivity Analysis/; ORE
+Methods, /Sensitivity Analysis/). The estimates are the forward, backward or
+central finite differences of the value in the factor, whose bias and variance
+in the shift size are standard (Glasserman 2003, ch. 7).
+
+The factor groups decide which Greek a row is. A row on a discount or index
+curve pillar is a rate delta in the zero domain. A rho ladder reads it, and par
+conversion restates it as the par-rate figures of a DV01 ladder. A row on an FX
+spot is an FX delta. A row on a point of an FX, swaption or cap/floor surface is
+a vega. The =Delta= column holds a value change in money for the shift, not a
+derivative, as [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]]
+derives. A report that wants any of these Greeks therefore asks for the same
+analytic, and a defect that stops the analytic stops all of them.
+
+** The path in seven hands
+
+The figure shows the path an analytic takes. Each hand below is named with the
+code that holds it.
+
+#+caption: The sensitivity analytic from the risk report configuration a definition binds to the output archive the run records.
+[[proj:doc/knowledge/reports/greek_computation_sequence.png]]
+
+Source: =doc/knowledge/reports/greek_computation_sequence.puml=; regenerate with
+=plantuml -tpng greek_computation_sequence.puml=.
+
+1. *The definition binds a risk report configuration.* A report definition
+   binds one configuration per configuration type
+   (=ores_reporting_report_configurations_tbl=). The type =risk_report_config=
+   carries the analytics: =ores_reporting_configuration_analytics_tbl= lists
+   them, and =ores_reporting_configuration_analytic_parameters_tbl= holds their
+   parameters. For =sensitivity= the seeds set =sensitivityConfigFile= to
+   =sensitivity.xml=, =marketConfigFile= to =simulation.xml=, and
+   =parSensitivity=, =recalibrateModels= and =outputSensitivityThreshold=.
+2. *The reporting service generates the run document.* The generator
+   (=ores.reporting.core=, =run_document_generator.cpp=) writes the Setup block,
+   naming the file of each bound Setup configuration, and the =Analytics= block,
+   adding to each analytic the files =ores_reporting_file_types_tbl= marks as
+   its defaults, such as =sensitivityOutputFile= = =sensitivity.csv=.
+3. *The workflow gathers the run's data.* The steps of
+   [[id:28438C94-4AE6-4455-8786-4CF02286944B][Report execution]] store the
+   selected trades, the market data of the run's cut and the fixings.
+4. *The ORE service exports the run.* =export_run=
+   (=ores.ore.service=, =run_configuration_operations.cpp=) reads the run
+   document and writes one file for each bound configuration of the four
+   Setup kinds the export knows: conventions, curve configuration, today's
+   market and pricing engines.
+5. *The export prunes the analytics it cannot load.*
+   =without_unloadable_analytics= (=ores.ore.core=, =run_package.cpp=) removes
+   every analytic that names an input file the export does not carry, and logs
+   one warning per analytic in the ORE service log. The package is stored as
+   =ore/packages/<run>/ore_package.tar.gz=.
+6. *The compute wrapper runs the engine.* ORE runs every analytic the
+   package's =ore.xml= lists. Given a document with an empty =Analytics= block,
+   ORE ran its =MARKETDATA= analytic alone in every such run read for
+   [[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]]:
+   it built the market and wrote the calibration reports.
+7. *The wrapper judges the run.* =judge_engine_run= (=ores.ore.core=,
+   =engine_run_verdict.cpp=, called by the compute wrapper) records a failure
+   when ORE logs "Error in ORE analytics", and otherwise counts any output file
+   other than the log as evidence that an analytic ran. The workflow then
+   copies the output archive under =reporting/runs/<run>/output.tar.gz= and
+   marks the instance completed.
+
+The figures stay in the archive. The result store designed in
+[[file:../architecture/report_post_processing.org][Report post-processing]]
+is not built, so no table holds the rows of =sensitivity.csv=.
+
+** The documents a sensitivity run needs
+
+The analytic reads two documents beyond the four Setup documents.
+
+| Document | Root | Parameter that names it | What it states |
+|----------+------+-------------------------+----------------|
+| =sensitivity.xml= | =SensitivityAnalysis= | =sensitivityConfigFile= | Which factors to shift, by what type and size, on which buckets; gamma, cross gamma, theta and par conversion. |
+| =simulation.xml= | =Simulation= | =marketConfigFile= | The simulation market the shifts are applied to: its currencies, curves and their tenors, indices, FX pairs and the expiries, terms and strikes of each surface. |
+
+Both name market objects by the keys of today's market: a discount curve by
+currency, an index curve by index name, an FX surface by pair, a swaption or
+cap/floor surface by its key. The buckets the sensitivity document shifts must
+lie on the grid the simulation market declares, and the simulation market can
+only hold what today's market builds. This is the same closure
+[[id:C573A598-52FF-46F7-A1C0-D008F4364601][Market Data Dependency Resolution]]
+computes for a portfolio, read from the other end: the dependency closure says
+which objects a run must build, and the two documents must address exactly
+those objects and no others.
+
+** The limits of the path as it stands
+
+Two rules on the path decide, between them, whether a run that asked for a
+Greek reports one.
+
+- *The export removes an analytic it cannot load, and records it only in a
+  service log.* No configuration type the export writes supplies
+  =sensitivity.xml= or =simulation.xml=, although the configuration types
+  =sensitivity= and =simulation= exist in =ores_reporting_configuration_types_tbl=.
+  Every =sensitivity= analytic is therefore removed. The same rule decides a
+  file's direction from the spelling of its parameter rather than from
+  =ores_reporting_file_types_tbl=, which already states it, so it also removes
+  analytics for files they would write, such as =portfolioDetails=; and it does
+  not see intermediates, files one analytic writes and another reads in the
+  same run.
+- *The verdict accepts any output as proof.* In every run the investigation
+  read, ORE wrote its calibration and timing reports whatever it was asked for,
+  so a run whose analytics were all removed completed.
+
+Neither rule compares the analytics the configuration asked for with the
+analytics the engine ran. A report whose run completed with no
+=sensitivity.csv= in its archive has lost its analytic at the export. The
+evidence for every report seeded for the ACME tenant is in
+[[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]],
+and the work that closes the gap is
+[[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]].
+
+* See also
+
+- [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]] — completes
+  it: that page states what each ladder needs from the sensitivity document,
+  and this page states how a run delivers the document and the analytic to the
+  engine.
+- [[id:28438C94-4AE6-4455-8786-4CF02286944B][Report execution]] — completes it:
+  the workflow's steps, followed here for one analytic through the package
+  step and the verdict.
+- [[id:34C68112-7A34-4557-835C-BDCAA7BB9C2A][ORE output formats]] — answered
+  here: where =sensitivity.csv= and =scenario.csv= come from, and why a run can
+  complete without them.
+- [[id:C573A598-52FF-46F7-A1C0-D008F4364601][Market Data Dependency Resolution]]
+  — the dependency closure of a portfolio's market objects, which is the set of
+  objects the sensitivity and simulation documents must address.
+- [[id:ACB0A386-18D6-4045-B387-AED43C1C8B06][Report families]] — the structure
+  note that orders this cluster; it places this page before the ladders.
+- [[id:6E218159-C7FB-47AE-9779-B2645CE19B05][Report pages]] — the inventory of
+  the reports whose Greeks follow this path.
+
+* Sources
+
+- Glasserman, P. (2003). /Monte Carlo Methods in Financial Engineering/.
+  Springer, New York. Chapter 7, "Estimating Sensitivities".
+- Open Source Risk Engine. /ORE User Guide/, section "Sensitivity Analysis".
+  [[https://github.com/OpenSourceRisk/Engine/blob/master/Docs/userguide.pdf]]
+- Open Source Risk Engine. /ORE Methods/, section "Sensitivity Analysis".
+  [[https://github.com/OpenSourceRisk/Engine/blob/master/Docs/methods.pdf]]

@@ -83,7 +83,7 @@ function template(
         performedBy: 'ores_analytics_service',
         reasonCode: 'common.rectification',
         commentary: 'Tidy up',
-        recordedAt: '2026-10-04 09:05:00.000000Z',
+        recordedAt: '2026-10-04T09:05:00.000000Z',
     };
 }
 
@@ -112,7 +112,7 @@ function version(n: number, description: string, reason: string): HistoryVersion
     return {
         version: n,
         modifiedBy: 'priya',
-        recordedAt: `2026-10-0${String(n)} 09:00:00Z`,
+        recordedAt: `2026-10-0${String(n)}T09:00:00Z`,
         fields: [
             field('Code', 'IR_FD'),
             field('Asset Class', 'IR'),

@@ -42,23 +42,30 @@ namespace ores::marketdata::official::domain {
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::span<const std::string_view> fred_cmt_series();
 
 /**
- * @brief The observations in one series of the Fed's daily Treasury constant maturity rates.
+ * @brief The observations one answer of the Fed's daily Treasury constant maturity rates holds,
+ * for each of @p series.
  *
- * The answer is CSV: a header =observation_date,DGS10= and one line a business day, such as
- * =2026-12-01,5.06=, with the date ISO and each rate in percent. A day the series does not
- * state, such as a market holiday, is an empty cell or a dot, and holds no fixing. Each fixing
- * is named by the series id it was read from, such as =DGS10=.
+ * The answer is CSV: a header =observation_date,DGS1MO,...,DGS30= with one column a series, and
+ * one line a business day, such as =2026-12-01,4.30,...,5.41=, with the date ISO and each rate
+ * in percent. A day a series does not state is an empty cell or a dot, and holds no fixing.
+ * Each fixing is named by the series id of its column, such as =DGS10=. An answer that leaves
+ * out a series of @p series is an error, because a curve short of a term is not the curve.
  */
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
     std::expected<std::vector<published_fixing>, std::string>
-    parse_fred_cmt(std::string_view text, std::string_view series);
+    parse_fred_cmt(std::string_view text, std::span<const std::string_view> series);
 
 /**
- * @brief Reads the Fed's daily Treasury constant maturity rates, one series a request.
+ * @brief Reads the Fed's daily Treasury constant maturity rates, the whole curve a request.
  *
  * The only key is =CMT=, whose universe is every series of fred_cmt_series. The series need
- * no key, and the service states the window itself, so a window is one request a series
- * rather than one a year: the Fed answers =?id=<series>&cosd=<from>&coed=<to>=.
+ * no key, and the service states the window itself, so a window is one request:
+ * =?id=<series>,...&cosd=<from>,...&coed=<to>,...=, with one first and one last day for each
+ * series. One answer holds every series of a day, which is what the cache of the history
+ * keeps and replays.
+ *
+ * The Fed answers a series that holds no day of the window with that series' whole history,
+ * so an answer may hold days outside the window. A read keeps the days of its window only.
  *
  * The Fed is a supplier of the US Treasury's curve, not a second publisher of it: the values
  * are the Treasury's constant maturity par yields, and the items they fill are the Treasury's.
@@ -88,6 +95,10 @@ public:
     fixings(std::string_view key,
             std::chrono::year_month_day from,
             std::chrono::year_month_day to) override;
+
+    /// The rates of every series one answer of the curve holds, when @p key is =CMT=.
+    [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
+    parse(std::string_view key, std::string_view body) override;
 
 private:
     http::client::net::transport& transport_;

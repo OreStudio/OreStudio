@@ -110,12 +110,10 @@ enum class field : std::uint8_t {
     rating_name,
     from_rating,
     to_rating,
-    surface_id,
-    role,
-    basis
+    surface_id
 };
 
-inline constexpr std::size_t field_count = 64;
+inline constexpr std::size_t field_count = 62;
 
 /// Which of the value types a field holds.
 enum class value_kind : std::uint8_t { text, term, decimal, strike, code, strike_label };
@@ -163,8 +161,6 @@ constexpr value_kind kind_of(field f) {
         case field::from_rating:
         case field::to_rating:
         case field::surface_id:
-        case field::role:
-        case field::basis:
             return value_kind::text;
         case field::term:
         case field::fwd_start:
@@ -248,6 +244,15 @@ ORES_MARKETDATA_API_EXPORT std::optional<field> field_named(std::string_view nam
  */
 ORES_MARKETDATA_API_EXPORT std::span<const std::string_view> codes_of(field f);
 
+/**
+ * @brief The fields that name an object a party makes, which no ORE key carries.
+ *
+ * A type ORE has no key for, such as a calibrated surface, is named by fields an
+ * ORE key carries and by these alone. Each names the object made and not how it
+ * is used: @c surface_id names one calibrated surface among a pair's surfaces.
+ */
+inline constexpr std::array made_object_fields{field::surface_id};
+
 struct field_spec {
     field name;
     field_role role;
@@ -312,21 +317,8 @@ constexpr field_spec at_or_none(field f) {
 
 using f = field;
 
-inline constexpr std::array zero{id(f::ccy),
-                                 id(f::curve_id),
-                                 id(f::day_counter),
-                                 id_or_none(f::role),
-                                 id_or_none(f::basis),
-                                 id_or_none(f::index),
-                                 id_or_none(f::index_tenor),
-                                 at(f::term)};
-inline constexpr std::array discount{id(f::ccy),
-                                     id(f::curve_id),
-                                     id_or_none(f::role),
-                                     id_or_none(f::basis),
-                                     id_or_none(f::index),
-                                     id_or_none(f::index_tenor),
-                                     at(f::term)};
+inline constexpr std::array zero{id(f::ccy), id(f::curve_id), id(f::day_counter), at(f::term)};
+inline constexpr std::array discount{id(f::ccy), id(f::curve_id), at(f::term)};
 inline constexpr std::array mm{
     id(f::ccy), id_or_none(f::index_name), id(f::fwd_start), at(f::term)};
 inline constexpr std::array mm_future{
@@ -670,6 +662,51 @@ constexpr bool every_title_names_the_subject() {
 
 }
 
+/**
+ * @brief Whether some ORE type of @p rows holds field @p f in its key.
+ */
+constexpr bool carried_by_an_ore_key(std::span<const schema_row> rows, field f) {
+    for (const auto& row : rows) {
+        if (!is_ore_type(row.type))
+            continue;
+        for (const auto& spec : row.fields) {
+            if (spec.name == f)
+                return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief Whether every type of @p rows that ORE has no key for is named by what
+ * was made.
+ *
+ * Each identity field of such a type is a field some ORE key carries, or one of
+ * @p made. A fact of use, such as a role, is neither, so a type that names
+ * itself by one is refused. The test is any ORE key: a field that one ORE type
+ * carries in its key passes for every type ORE has no key for.
+ */
+constexpr bool names_only_what_was_made(std::span<const schema_row> rows,
+                                        std::span<const field> made) {
+    for (const auto& row : rows) {
+        if (is_ore_type(row.type))
+            continue;
+        for (const auto& spec : row.fields) {
+            if (spec.role != field_role::identity || carried_by_an_ore_key(rows, spec.name))
+                continue;
+            bool listed = false;
+            for (const auto m : made)
+                listed = listed || m == spec.name;
+            if (!listed)
+                return false;
+        }
+    }
+    return true;
+}
+
+static_assert(names_only_what_was_made(schema, made_object_fields),
+              "a type ORE has no key for names itself by a field that is neither in an ORE key "
+              "nor in made_object_fields; a name holds only what is observed or made");
 static_assert(detail::rows_follow_the_enum(), "schema rows must follow instrument_type's order");
 static_assert(detail::no_row_repeats_a_field(), "a schema row names a field twice");
 static_assert(detail::every_row_has_an_identity(),

@@ -1,0 +1,154 @@
+:PROPERTIES:
+:ID: FBDFCCFB-0DF1-4930-9E13-A529300FBF7F
+:END:
+#+title: Task: Sign off a waiting sign-up on the person's record page
+#+description: Task for: Sign a person up and in through an external identity provider
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/sign-off-a-waiting-sign-up-on-the-record-page
+#+pr: 5450
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-05
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An administrator takes a waiting account from the page that already owns the person: she attaches the parties it works in, confirms the roles it holds, activates it, and leaves a record of who decided and why. The inbox raises the request and routes an approval here rather than composing one itself, so one person's decision has one writer.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07 |
+
+* Acceptance
+
+- The person's record page shows what waits: the account's state, the parties to attach, the roles to confirm, and the provider and verified address that named the person.
+- One act assigns the parties and the roles and sets the account active through iam.v1.ops.decide_sign_up, and a failure between them leaves neither.
+- The decision records the actor, the change reason and the commentary, and it stays with the account's own version rather than on the request.
+- An approval answering an iam.account_signup request in the inbox reaches this page with the person and the request named, instead of closing the request and leaving the account waiting.
+- The approve control refuses to act with no party chosen, because an active account with none is the state the sign-in answers with no_party_assignment.
+- The roster states how many accounts wait and can be filtered to them, so an administrator finds who waits without a link from somewhere else.
+
+* Plan
+
+The two operations this page needs are already there, so the work is a screen
+rather than a write: the web needs a client for `iam.v1.ops.waiting_accounts` and
+`iam.v1.ops.decide_sign_up`, the person's page needs the panel the decision
+fills, and the roster needs to say who waits.
+
+The panel goes above the tabs rather than inside one, because the state belongs
+to the person and not to a part of their record. The parties are the part the
+requester could not propose, which is why this page writes and the inbox only
+routes.
+
+The rule about what the screen will not send is a pure function, the way the
+sibling task's rule about whether a decision may be taken is: an approval that
+names no party, and either answer with no note, are refused before they leave.
+A page-level test would need the whole shell to say that, and the rule is the
+part worth testing.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5450][#5450]] | [iam,web,time] Sign off a waiting sign-up, and state the instant in ISO 8601 |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The decision is now reachable from a screen. `api/signUps.ts` reads the waiting
+accounts and answers one, and it states the paging the read takes rather than a
+cap: the read filters on no account, so finding one person's evidence pages to
+the end of the list.
+
+The person's page states what waits above the tabs: the provider, the verified
+address and when the link was made, beside the parties to attach and the roles to
+confirm, with a reason and a note, and one act that sends them. The controls are
+gated by `decisionRefusal`, a pure rule with four cases: an approval with no party
+is `no_party`, either answer with no note is `no_note`, and a refusal with no
+party is sent, because a refusal assigns nothing. `decisionRefusal` is tested
+without a page.
+
+The roster states the count above itself and names each waiting person as a link
+to the page that decides them, so a person who waits is found from the list
+rather than by opening people until one turns out to be unfinished.
+
+*What is not delivered.* Two of the six acceptance bullets are not met, and both
+are blocked on a read rather than on the screen.
+
+- ~~The inbox does not route an approval here.~~ *Delivered since.* The
+  `sign_up_account` read answers the account a request is about, and the
+  request's own panel links to the page that decides it, so the inbox routes
+  rather than composing a decision of its own. What it still cannot do is close
+  the request as part of the decision; the decision closes nothing, and the
+  request is answered where it was raised.
+- The roster cannot be filtered to the waiting. The accounts list takes offset,
+  limit, search, sort and direction, and no state, so a filtered roster needs
+  that read to grow the filter rather than a second list drawn from elsewhere.
+
+*The surface is superseded.* The panel above the tabs became a dialog, and the
+dialog is itself superseded: the decision has several parts, each of which needs
+room for evidence, so
+[[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]] states it as a page of its own with search across the
+tenant's catalogue and a role that links to what it grants. What this task
+proves is the write and the rule; the page that carries them is the next task's.
+
+*Verified.* Typecheck of the web workspace passes. The rule carries four cases
+and they pass, the three catalogues agree key for key, and the roster and
+directory suites pass. The web suite passes whole (2944 tests), and a decision
+taken from the page activates the account and writes the parties and the roles
+in one act.
+
+*Closed on 2026-12-07.* [[id:2B003E05-B134-4033-8CCD-FD1B14BBBCE2][Decide a
+waiting sign-up on a page of steps]] built the page that supersedes this
+surface and merged in [[https://github.com/OreStudio/OreStudio/pull/5464][#5464]],
+so nothing of this task stays open but the roster filter. That bullet is not
+met: the accounts read takes no state, and the capture
+=filter_the_roster_to_the_accounts_that_wait= holds it.
+

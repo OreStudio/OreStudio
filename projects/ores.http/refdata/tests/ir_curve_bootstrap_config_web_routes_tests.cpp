@@ -201,6 +201,24 @@ TEST_CASE("ir_curve_bootstrap_config_web_routes_accepts_every_order_and_filter_i
         INFO("f.discount_curve_config_id");
         CHECK(response.status == http_status::bad_gateway);
     }
+    {
+        const auto response =
+            ir_curve_bootstrap_config_web_run(ir_curve_bootstrap_config_web_routes::handle_list(
+                ir_curve_bootstrap_config_web_request(
+                    {{"limit", "10"}, {"f.foreign_anchor_config_id", ""}}),
+                session));
+        INFO("f.foreign_anchor_config_id");
+        CHECK(response.status == http_status::bad_gateway);
+    }
+    {
+        const auto response =
+            ir_curve_bootstrap_config_web_run(ir_curve_bootstrap_config_web_routes::handle_list(
+                ir_curve_bootstrap_config_web_request(
+                    {{"limit", "10"}, {"f.index_curve_config_id", ""}}),
+                session));
+        INFO("f.index_curve_config_id");
+        CHECK(response.status == http_status::bad_gateway);
+    }
 }
 
 TEST_CASE("ir_curve_bootstrap_config_web_routes_refuses_a_write_that_states_no_reason",

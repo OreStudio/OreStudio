@@ -48,6 +48,9 @@ struct pairwise_variance_swap_terms final {
     required<pairwise_member> second;
     required<utility::decimal::decimal> basket_notional;
     required<utility::decimal::decimal> basket_strike;
+    /// The factor of the two notionals that caps the payoff either way. ORE prices
+    /// no pairwise swap without one.
+    required<utility::decimal::decimal> payoff_limit;
     required<std::string> pay_currency;
     required<std::chrono::year_month_day> start;
     required<std::chrono::year_month_day> end;
@@ -71,7 +74,8 @@ pairwise_variance_swap_row(std::string_view trade_type, const pairwise_variance_
                                       std::pair{"notional", &first.notional},
                                       std::pair{"notional", &second.notional},
                                       std::pair{"basket_notional", &terms.basket_notional.get()},
-                                      std::pair{"basket_strike", &terms.basket_strike.get()}})
+                                      std::pair{"basket_strike", &terms.basket_strike.get()},
+                                      std::pair{"payoff_limit", &terms.payoff_limit.get()}})
         if (!(*value > decimal{}))
             return std::unexpected(build_error{term, "must be positive"});
     if (!(terms.start.get() < terms.end.get()))
@@ -88,6 +92,7 @@ pairwise_variance_swap_row(std::string_view trade_type, const pairwise_variance_
     row.second_notional = second.notional;
     row.basket_notional = terms.basket_notional.get();
     row.basket_strike = terms.basket_strike.get();
+    row.payoff_limit = terms.payoff_limit.get();
     row.currency = terms.pay_currency.get();
     row.settlement_date = terms.settlement.get();
     row.long_short = long_short_of(terms.position.get());

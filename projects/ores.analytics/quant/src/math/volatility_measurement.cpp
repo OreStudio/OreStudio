@@ -23,6 +23,7 @@
 #include <cmath>
 #include <format>
 #include <optional>
+#include <vector>
 
 namespace ores::analytics::quant::math {
 
@@ -74,7 +75,20 @@ measure_series(std::span<const double> returns, const measurement_settings& sett
     const auto moments = moments_of(returns);
     if (!moments)
         return std::unexpected(moments.error());
-    return series_measurement{.moments = *moments, .shape = shrink(*moments, settings.prior)};
+    if (!settings.shape_clip)
+        return series_measurement{.moments = *moments, .shape = shrink(*moments, settings.prior)};
+
+    std::vector<double> sorted(returns.begin(), returns.end());
+    std::ranges::sort(sorted);
+    const auto limits = robust_limits(sorted, *settings.shape_clip);
+    if (!limits)
+        return series_measurement{.moments = *moments, .shape = shrink(*moments, settings.prior)};
+    const auto sums = winsorised_power_sums(sorted, power_sums_of(returns), *limits);
+    const auto clipped = moments_from_power_sums(
+        static_cast<int>(returns.size()), sums[0], sums[1], sums[2], sums[3]);
+    if (!clipped)
+        return std::unexpected(clipped.error());
+    return series_measurement{.moments = *moments, .shape = shrink(*clipped, settings.prior)};
 }
 
 pillar_reach reach_of(std::span<const double> pillar_years,

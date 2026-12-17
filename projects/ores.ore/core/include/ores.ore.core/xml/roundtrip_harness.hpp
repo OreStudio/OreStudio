@@ -58,7 +58,8 @@ struct roundtrip_outcome {
  * The path is handed over so the message can name the file that disagreed.
  */
 template <typename Document>
-using document_comparison = std::string (*)(const Document&, const Document&, const std::string&);
+using document_comparison =
+    std::function<std::string(const Document&, const Document&, const std::string&)>;
 
 /**
  * @brief One document kind the harness can prove.
@@ -98,8 +99,8 @@ roundtrip_kind make_roundtrip_kind(std::string name,
                                    std::string file_prefix,
                                    Document (*read)(std::string_view, std::string_view),
                                    std::string (*write)(const Document&),
-                                   Mapped (*map)(const Document&),
-                                   Document (*reverse)(const Mapped&),
+                                   std::function<Mapped(const Document&)> map,
+                                   std::function<Document(const Mapped&)> reverse,
                                    document_comparison<Document> compare) {
     roundtrip_kind kind;
     kind.name = std::move(name);

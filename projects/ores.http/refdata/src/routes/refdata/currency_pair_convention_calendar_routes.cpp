@@ -313,7 +313,8 @@ currency_pair_convention_calendar_routes::handle_by_pair_code(const http_request
     using request_type = messaging::list_by_pair_code_currency_pair_convention_calendars_request;
     try {
         request_type msg;
-        msg.pair_code = currency_pair_convention_calendar_read_param<std::string>(
+        msg.pair_code = currency_pair_convention_calendar_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.pair_code})>>(
             req.get_path_param("pair_code"), "pair_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

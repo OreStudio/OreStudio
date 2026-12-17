@@ -1,0 +1,38 @@
+PASS | a portfolio that holds a portfolio is found | Banking Book
+PASS | a preview of a new portfolio names operations and writes nothing | status 200 parts operations refusal "" 
+PASS | the portfolio is not there after the preview | Four eyes evidence 1796768219365
+PASS | a raise answers a request | status 200 request 01a257bb-411c-7556-b3be-be9613b218f3 
+PASS | the portfolio is not there while the request waits | Four eyes evidence 1796768219365
+PASS | the decider reads the proposed line | status 200 {"requestId":"01a257bb-411c-7556-b3be-be9613b218f3","kindCode":"refdata.portfolio_change","changes":[{"lineNo":1,"operat
+PASS | the decider reads the checks | status 200 {"requestId":"01a257bb-411c-7556-b3be-be9613b218f3","lines":[{"lineNo":1,"operation":"put","subjectId":"fc7f8680-5288-443f-8e17-deb79d4cb8a9","refusal":""}],"pa
+NOTE | put: the decider's queue answers status 403 {"code":"forbidden","message":"forbidden"}
+PASS | put: the maker sees the request waiting | version 1, state waiting
+PASS | put: the maker cannot approve their own request | status 409: {"code":"conflict","message":"You asked for this request, so someone else decides it."}
+PASS | put: a second person approves | status 204 
+PASS | the portfolio is there after the approval | version 1, modified by ores_jolly_knuth_refdata_service
+PASS | a removal of a portfolio that holds something is refused | "The portfolio holds portfolios. Move or remove them first." 
+PASS | a removal of an empty portfolio raises a request | status 200 parts operations 
+NOTE | delete: the decider's queue answers status 403 {"code":"forbidden","message":"forbidden"}
+PASS | delete: the maker sees the request waiting | version 1, state waiting
+PASS | delete: the maker cannot approve their own request | status 409: {"code":"conflict","message":"You asked for this request, so someone else decides it."}
+PASS | delete: a second person approves | status 204 
+PASS | the portfolio is gone after the approval | Four eyes evidence 1796768219365
+PASS | the direct write wrote nothing | Four eyes evidence 1796768219365 direct
+PASS | a direct write of a portfolio is refused | status 200: {"result":{"outcome":"denied","code":"approval_required","message":"A change to this portfolio needs the approval of a request; raise one instead of writing it.
+PASS | a removal of a book that holds trades is refused | 3 of 24 books refused: "The book holds trades. A book that holds trades cannot be removed."; 21 may go
+PASS | a removal of a book asks operations | parts operations
+PASS | book, change the status: a raise answers a request for operations | status 200 parts operations 
+NOTE | book, change the status: the decider's queue answers status 403 {"code":"forbidden","message":"forbidden"}
+PASS | book, change the status: the maker sees the request waiting | version 1, state waiting
+PASS | book, change the status: the maker cannot approve their own request | status 409: {"code":"conflict","message":"You asked for this request, so someone else decides it."}
+PASS | book, change the status: a second person approves | status 204 
+PASS | book, change the status: the book has the status after the approval | Cable Options: Active to Frozen, version 3 to 4
+PASS | book, change the status: the status filter holds the book under Frozen and not under Active | 1 rows are Frozen, 23 rows are Active
+PASS | book, restore the status: a raise answers a request for operations | status 200 parts operations 
+NOTE | book, restore the status: the decider's queue answers status 403 {"code":"forbidden","message":"forbidden"}
+PASS | book, restore the status: the maker sees the request waiting | version 1, state waiting
+PASS | book, restore the status: the maker cannot approve their own request | status 409: {"code":"conflict","message":"You asked for this request, so someone else decides it."}
+PASS | book, restore the status: a second person approves | status 204 
+PASS | book, restore the status: the book has the status after the approval | Cable Options: Frozen to Active, version 4 to 5
+PASS | book, restore the status: the status filter holds the book under Active and not under Frozen | 24 rows are Active, 0 rows are Frozen
+failures: 0

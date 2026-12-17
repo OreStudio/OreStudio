@@ -468,6 +468,76 @@ def _await_active(waiting, ready, timeout):
     return waiting
 
 
+# A unit systemd gives up on is killed after its stop timeout, which is 90s
+# unless the unit states another, so a wait this long outlives every stop.
+STOP_TIMEOUT_SECONDS = 120
+
+# The states of a unit that runs nothing.
+STOPPED_STATES = ("inactive", "failed", "missing")
+
+
+def _await_stopped(units, timeout):
+    """Wait until every unit runs nothing, or time runs out.
+
+    `systemctl stop` returns when the unit it names has stopped. A target
+    stops at once, and the units that are part of it stop after it, each
+    after the units ordered behind it, so a stop of the target says nothing
+    about them. Returns the state each unit was last seen in."""
+    print(f"  wait    {len(units)} unit(s) (stopped)", end="", flush=True)
+    states = {}
+    waiting = set(units)
+    deadline = time.time() + timeout
+    while True:
+        for unit in sorted(waiting):
+            states[unit] = _unit_active_state(unit)
+        waiting = {unit for unit in waiting
+                   if states[unit] not in STOPPED_STATES}
+        if not waiting or time.time() >= deadline:
+            break
+        print(".", end="", flush=True)
+        time.sleep(0.5)
+    if waiting:
+        print(f" ... timeout ({len(waiting)} still running: "
+              f"{', '.join(sorted(waiting))})")
+    else:
+        print(" ... done")
+    return states
+
+
+def _stopped(units):
+    """Wait for `units` to stop and say how each ended. True when none runs.
+
+    A unit that ends `failed` did stop, so the database and the binaries
+    are free, but it did not stop by itself: it was killed at its timeout,
+    or it had crashed before. Its journal says which."""
+    states = _await_stopped(units, STOP_TIMEOUT_SECONDS)
+    failed = sorted(unit for unit, state in states.items()
+                    if state == "failed")
+    if failed:
+        print()
+        print(f"[{len(failed)} unit(s) ended failed]")
+        for unit in failed:
+            print(f"  {unit}")
+            for line in _journal_lines(unit, lines=FAILED_UNIT_JOURNAL_LINES):
+                print(f"    {line}")
+    running = sorted(unit for unit, state in states.items()
+                     if state not in STOPPED_STATES)
+    if running:
+        print(f"error: {len(running)} unit(s) did not stop: "
+              f"{', '.join(running)}", file=sys.stderr)
+    return not running
+
+
+def _infra_units(ctx):
+    """The units of the target that are not registry services: nats-server,
+    and the pooler where the environment runs one."""
+    units = [_nats_unit(ctx)]
+    pooler_port = ctx.env.get("ORES_DB_POOLER_PORT", "")
+    if pooler_port and pooler_port != "0":
+        units.append(f"ores-pooler-{ctx.env_name}")
+    return units
+
+
 def _nats_unit(ctx):
     return systemd_generate._unit_basename("nats-server", ctx.env_name)
 
@@ -705,7 +775,11 @@ def cmd_stop(ctx, args):
         print(result.stderr, file=sys.stderr)
         return 1
 
-    print(f"Stopped  : {ctx.target_name} (and every unit it aggregates).")
+    units = [unit for unit, _log in _service_units(ctx)] + _infra_units(ctx)
+    if not _stopped(units):
+        return 1
+    print(f"Stopped  : {ctx.target_name} and the {len(units)} unit(s) it "
+          f"aggregates.")
     return 0
 
 
@@ -715,11 +789,14 @@ def _stop_keeping_infra(ctx):
     Neither is a registry service, so the units the registry names are the
     fleet less its infrastructure. The database tests connect through the
     pooler, so a stop that took it down would fail them."""
-    units = [f"{unit}.service" for unit, _log in _service_units(ctx)]
+    names = [unit for unit, _log in _service_units(ctx)]
+    units = [f"{unit}.service" for unit in names]
     print(f"[systemctl --user stop <{len(units)} service units>]")
     result = _systemctl(["stop", *units], check=False)
     if result.returncode != 0 and "not loaded" not in (result.stderr or ""):
         print(result.stderr, file=sys.stderr)
+        return 1
+    if not _stopped(names):
         return 1
     print(f"Stopped  : {len(units)} service unit(s); the pooler and "
           f"nats-server still run.")
@@ -732,6 +809,10 @@ def _stop_one(ctx, args):
     if name is None:
         return 1
 
+    named = {unit for unit, _log in units}
+    others = [unit for unit, _log in _service_units(ctx) if unit not in named]
+    running = [unit for unit in others if _unit_active_state(unit) == "active"]
+
     print(f"[systemctl --user stop {name}]")
     for unit, _log in units:
         result = _systemctl(["stop", f"{unit}.service"], check=False)
@@ -739,7 +820,16 @@ def _stop_one(ctx, args):
             print(result.stderr, file=sys.stderr)
             return 1
 
+    if not _stopped(sorted(named)):
+        return 1
     print(f"Stopped  : {name}.")
+    # A unit that requires this one cannot run without it, so the manager
+    # stops it first. Those units stay down when this one starts again.
+    taken = [unit for unit in running if _unit_active_state(unit) != "active"]
+    if taken:
+        print(f"Also stopped, because they require it: {len(taken)} unit(s): "
+              f"{', '.join(taken)}.")
+        print("Start them again with: compass services start")
     return 0
 
 

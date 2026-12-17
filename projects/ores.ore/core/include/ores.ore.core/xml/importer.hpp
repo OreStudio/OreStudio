@@ -121,7 +121,8 @@ public:
      * @param path Path to the conventions.xml file
      * @return The document split into the families it carries.
      */
-    static domain::conventions_package import_conventions(const std::filesystem::path& path);
+    static domain::conventions_package import_conventions(const std::filesystem::path& path,
+                                                          const domain::calendar_names& calendars);
 
     /**
      * @brief Imports trades from an ORE portfolio XML file with mapping context.
@@ -136,7 +137,8 @@ public:
      * @return Vector of trade_import_item with product_type set, all UUIDs nil
      */
     static std::vector<trade_import_item>
-    import_portfolio_with_context(const std::filesystem::path& path);
+    import_portfolio_with_context(const std::filesystem::path& path,
+                                  const domain::calendar_names& calendars);
 };
 
 }

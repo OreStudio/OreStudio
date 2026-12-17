@@ -1,0 +1,162 @@
+:PROPERTIES:
+:ID: 79F87C3E-0A35-464F-94BB-0E4B47710F9F
+:END:
+#+title: Story: Store every convention calendar as a platform code
+#+description: Convention calendar columns hold platform calendar codes and reference the calendars table; the ORE projections translate them to ORE names through a map derived from the calendar names data, not maintained by hand.
+#+type: story
+#+level: s2
+#+filetags: :refdata:conventions:calendars:ore:sprint_31:v0:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A convention in the reference data names its calendars in one vocabulary, the platform's
+calendar codes, and every one of them is a calendar the platform defines. ORE's names appear
+only in the XML the ORE projections write. A person reading or editing a convention sees the
+same codes the calendars screen shows, and a curve never fails to build because a convention
+names a calendar ORE does not read.
+
+Today the reference data holds two vocabularies. The FX conventions store platform codes in
+=ores_refdata_currency_pair_convention_calendars_tbl.calendar_code= (=SouthAfrica=,
+=NewZealand=), and =conventions_fx_projection.cpp= translates them through
+=ore_calendar_name()= when it writes ORE XML. Every other convention stores ORE's names as free
+text: 19 calendar columns over 15 tables, such as
+=ores_refdata_overnight_index_conventions_tbl.fixing_calendar= (=UK=, =US settlement=, =ZAR=).
+Those columns reference nothing, and their projections pass the text to ORE unchanged.
+
+Measured on a fresh Acme provision on 2026-12-16, the 19 free-text columns hold 115 distinct
+values. 10 are platform codes. 87 are ORE names that =ores_refdata_calendar_names_tbl= resolves
+to a platform calendar. 18 resolve to nothing, and they are of three kinds, by
+=calendar_name_resolutions.json=:
+
+- Joint calendars whose members all resolve (4): =ZUB,UK=, =JP,UK=, =US,UK= and
+  =JoinHolidays(London stock exchange, TARGET)=. The names table holds no joint names, so these
+  need no new calendar, only a joint form in the model.
+- Calendars ORE's parser constructs that the platform does not define (10): =AED=, =BHD=,
+  =COP=, =JOD=, =KWD=, =MUR=, =MYR=, =PHP=, =CME= and =Telbor=.
+- Names neither ORE's parser map nor the platform gives (4): =Colombia Stock Exchange=,
+  =Malaysia Stock Exchange=, =Philippine stock exchange= and =RUONIA=. These look like seed
+  errors: =RUONIA= is an index (the =RUB-RUONIA= row copies it from ORE's
+  =AmericanMonteCarlo= example), and the three exchange names do not appear in
+  =calendarparser.cpp=.
+
+The script and its output are in =evidence/convention_calendar_values.sh= and
+=evidence/convention_calendar_values.txt=, measured at c6049dbaee.
+
+The translation is also kept twice. =ore_calendar_name()= in =conventions_fields.cpp= is a
+hand-written map of 31 platform codes to ORE names. It is the reverse of what the calendar names
+table holds, which =extract_calendar_names.py= derives from ORE's =calendarparser.cpp=. The hand
+map had two spellings ORE does not read (=NewZealand=, =Poland=) and lacked seven codes, so every
+FX convention on those currencies failed to parse until PR 5686 fixed it. Nothing caught the
+drift.
+
+* Status
+
+| Field         | Value                                     |
+|---------------+-------------------------------------------|
+| State         | STARTED                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]                                 |
+| Now           | Not yet started.                          |
+| Waiting on    | Nothing.                                  |
+| Next          | Derive the platform-code-to-ORE-name map. |
+| Last touched  | 2026-12-16                                |
+
+* Acceptance
+
+- Every convention calendar column holds platform calendar codes, and a reference to
+  =ores_refdata_calendars_tbl= refuses a code the platform does not define. A joint calendar is
+  held as one child row per member in a calendars table of its convention, as
+  =ores_refdata_currency_pair_convention_calendars_tbl= already holds the FX advance calendars,
+  so a foreign key checks each member.
+- The conventions seed (=conventions.tsv=) states platform codes. The four joint calendars are
+  restated as their members. The four seed errors are corrected to the calendar each
+  convention means. The ten calendars the platform lacks are recorded with their reason, and the
+  conventions that name them are refused with that reason, not seeded silently.
+- Every convention projection translates codes to ORE names where it writes ORE XML, through one
+  function, as the FX projection does now.
+- Every trade and instrument calendar column holds platform codes. The trade builders copy
+  convention calendars as codes, and the trade and instrument projections translate on export and
+  import through the same functions; a trade whose calendar does not translate is refused with
+  the calendar named, and the rest of the portfolio still loads.
+- The code-to-name map is generated from the calendar names data, with one chosen output name for
+  each of the 54 platform calendars that ORE knows by more than one name. The rule is total and
+  deterministic: the generator fails on a platform calendar with no ORE name, and on a tie the
+  rule does not break. No hand-written alias map remains.
+- The generated map is regenerated by =compass generate=, and a check fails when it is stale
+  against =calendar_name_resolutions.json=, so the drift that broke the FX conventions cannot
+  return.
+- A test fails when a platform code has no ORE name, and a test reads every output name back
+  through ORE's =CalendarParser=, so a name ORE does not read cannot ship.
+- Reading a convention from ORE XML (the import direction) resolves ORE names to platform codes
+  through the same data. A name that resolves to nothing refuses the convention, with the name
+  and the reason from the names data in the refusal, and the rest of the document still loads.
+- A Headline round on a fresh Acme provision logs no calendar parse warning and fails no trade on
+  a calendar.
+
+* Tasks
+
+| Task                                                          | State   |      Start |        End | Description                                                                                                                                                                                                                                                                   |
+|---------------------------------------------------------------+---------+------------+------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [[id:D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5][Derive the ORE calendar name map from the calendar names data]] | DONE    | 2026-12-16 | 2026-12-16 | Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.                                                                                |
+| [[id:A1BB7611-7CB0-408F-ACA6-521D7D3F6FE3][Translate calendars at the ORE boundary]]                       | DONE    | 2026-12-16 | 2026-12-16 | Give every ORE projection one translating accessor for calendar fields, reading ORE names into platform codes and writing platform codes as ORE names, refusing what it cannot translate, with the import table generated beside the export table.                            |
+| [[id:6301C89D-1905-4649-8EE2-0533A424187C][Store convention and trade calendars as platform codes]]        | DONE | 2026-12-16 | 2026-12-16 | Turn the 19 free-text convention calendar columns and the trade and instrument calendar columns into platform calendar codes in one merge, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every projection. |
+| [[id:1E018628-0B60-4F36-88EA-509062D521E8][Read calendar names from the store]]                            | DONE | 2026-12-16 | 2026-12-16 | Give each calendar row its ORE name, and have the ORE boundary translate calendars through names read from the store in place of the compiled header.                                                                                                                         |
+| [[id:A886E2C3-717B-44B0-9250-F16694EE7D66][Remove convention members a later import drops]]                | DONE | 2026-12-17 | 2026-12-17 | Make an import of a convention replace its member calendar rows, so a member the later document no longer names is removed.                                                                                                                                                   |
+| [[id:74589B2A-70A3-4D61-B718-B1223985E493][Name every refused convention in the export log]]               | DONE | 2026-12-17 | 2026-12-17 | Make the trial write that refuses a convention of a family with no parts log the convention's id, so every refusal can be traced from the log.                                                                                                                                |
+| [[id:00802ADA-1D2C-4212-9EF4-CA2AD3EF0EEA][Resolve composite convention identity on re-import]] | DONE | 2026-12-17 | 2026-12-17 | Make a second import of a composite convention resolve to the row the party already holds, so re-importing a conventions document that carries cross-currency or commodity future conventions succeeds and replaces their parts and members. |
+| [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | BACKLOG |            |            | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                                                   |
+
+* Decisions
+
+- A convention's calendar members follow the write rule of the convention. Swap conventions are
+  party rows an import replaces, so a re-import closes the members it drops. IBOR index
+  conventions are world rows an import keeps when held, so the members of a held IBOR convention
+  are neither added nor closed. Decided by the product owner on 2026-12-17.
+- Platform codes, not ORE names, are the stored vocabulary. The platform defines its calendars
+  (=ores_refdata_calendars_tbl=, their rules and dates) and ORE is one consumer of them, so ORE's
+  spelling belongs at the ORE boundary. This is the shape the FX conventions already have.
+- ORE Studio and ORE are two domains, and neither uses the other's vocabulary. Data in the ORE
+  Studio domain holds platform codes; ORE's names appear only in the ORE documents; the ORE
+  projections always translate, in both directions, and refuse what they cannot translate.
+  There is no transitional state with mixed vocabulary or a pass-through. Stated by the product
+  owner on 2026-12-16, and recorded as the memory "Keep ORE vocabulary out of the ORE Studio
+  domain".
+- Trade and instrument calendars are in scope. The trade builders copy convention calendars into
+  trade legs (=vanilla_swap_builder.cpp=, =rate_builders.cpp=, =equity_builders.cpp=,
+  =commodity_builders.cpp=), so conventions in platform codes would put platform codes into
+  trades that the trade projections pass to ORE unchanged. Decided by the product owner over
+  translating in the builders, which cannot reach the ORE layer and would keep ORE names in the
+  trading domain.
+- Conventions and trades switch to platform codes in one merge, because a merge of either alone
+  leaves main with mixed vocabulary. The translation accessors land first, in a task that changes
+  no behaviour.
+- The generated ORE records mirror ORE's XML and so belong to the ORE domain; they hold ORE
+  names. The translation sits where a projection turns a record into a platform row and back.
+- The reverse map is derived, not written. Several ORE names resolve to one platform calendar
+  (=ZAR=, =ZA= and =South Africa= all resolve to =SouthAfrica=), so derivation needs a rule for
+  the output name. The candidate rule is the name ORE's parser registers that does not change
+  between QuantLib versions: the currency code where there is one, as the =ore_calendar_name()=
+  comment already states. The first task settles the rule on the data.
+- The calendar name map lives in the store, in both directions, and is read at run time. The
+  import direction is =ores_refdata_calendar_names_tbl=; the export direction is a nullable
+  =ore_name= column on each calendar row, seeded with the names the first task's rule chose. A
+  caller loads both lists from refdata once per import or export and passes a =calendar_names=
+  value to the conventions entry points, whose root reader or writer carries it to every child.
+  This replaces the generated header =ore_calendar_names.hpp=, which held the map a second time
+  and needed a rebuild for any change. Decided by the product owner on 2026-12-16, after the
+  header was found to duplicate the table.
+
+* Out of scope
+
+- Calendar columns of the market configurations (the volatility, correlation and curve
+  configurations) and of the commodity future and cross-currency part tables. Nothing copies them
+  into conventions or trades, so they switch on their own; the part tables also need calendars the
+  platform lacks (=ICE_FuturesUS=, =CME=). They are filed as a capture.
+- Defining the ten calendars ORE constructs and the platform lacks (=AED=, =BHD=, =COP=, =JOD=,
+  =KWD=, =MUR=, =MYR=, =PHP=, =CME=, =Telbor=). This story records them and refuses their
+  conventions with the reason; defining them is its own work.

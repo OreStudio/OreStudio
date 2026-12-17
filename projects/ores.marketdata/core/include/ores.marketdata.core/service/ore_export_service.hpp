@@ -50,12 +50,17 @@ struct ore_export_result final {
     /// read. A series with nothing to write at the date, such as an unpublished surface, still
     /// counts.
     int series_count = 0;
+    /// The id of each series series_count counts.
+    std::vector<std::string> series_ids;
     int observation_count = 0;
     int fixing_count = 0;
     /// The datums whose line at the valuation date carries a value from an earlier day.
     int carried_forward_count = 0;
     /// The datums left out of the valuation date because their latest value is too old.
     int stale_count = 0;
+    /// The fixings written in place of one the source did not publish, from the last fixing
+    /// before each gap; they are among fixing_count.
+    int filled_fixing_count = 0;
 };
 
 /**
@@ -74,6 +79,20 @@ series_to_export(const std::vector<domain::market_series>& series,
                  const utility::uuid::tenant_id& tenant,
                  const std::optional<boost::uuids::uuid>& party,
                  const std::optional<std::set<std::string>>& requirement_uris = std::nullopt);
+
+/**
+ * @brief The comment lines that state the measure of each series a file carries.
+ *
+ * ORE has no notion of measure and reads every quote as a market quote, so a physical estimate
+ * and a risk-neutral quote look alike in the file unless the file says which is which. One file
+ * may hold both, so the statement is one line for each series and not one for the file. A line
+ * names the measure, the provider and the URI, because two providers' series of one item share
+ * a URI. The lines are sorted by URI, then provider. ORE and the platform's parser skip a line
+ * that starts with '#'. No series gives no lines. The measure and the provider are codes from
+ * closed sets, which hold no tab and no line break, so neither is escaped.
+ */
+ORES_MARKETDATA_CORE_EXPORT std::string
+measure_lines(const std::vector<const domain::market_series*>& series);
 
 /**
  * @brief Writes the tenant's stored market data back out as ORE text.

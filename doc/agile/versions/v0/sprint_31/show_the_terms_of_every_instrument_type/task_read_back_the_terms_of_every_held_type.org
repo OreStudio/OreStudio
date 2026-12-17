@@ -1,0 +1,108 @@
+:PROPERTIES:
+:ID: 0D3F8E3C-2A11-498B-92A0-294B4AD58824
+:END:
+#+title: Task: Read back the terms of every held type in a test
+#+description: Book one generated instrument of every type the catalogue routes to a table, with no market data and no valuation, and read its terms back through the ores.http route. A routed type with no route fails the test.
+#+type: task
+#+level: s1
+#+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-back-the-terms-of-every-held-type
+#+pr: 5663
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The display of every held type is proved without market data. The per-instrument generators already make a valid instrument of each type, so the test books one of each and reads it back through the same route the trade page calls.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-14                               |
+
+* Acceptance
+
+- A test fails when a type the catalogue routes to a table has no route in ores.http.
+- A test books one generated trade of every held type and reads back non-null terms through the route.
+- Neither test needs market data or a valuation run.
+
+* Plan
+
+The test books through =trade_operations_service::book_trade= and reads back
+through =trade_export_service::instruments_of=, the read that
+=get_trade_instruments= answers and the route forwards to. A unit test has no
+running gateway, so the HTTP leg is covered on its own: the route suite renders
+a batch that holds a row of every member, for each of the 44 tables. The list of
+held types names one type per table and is checked against the generated
+=instrument_table= enum, so a table the catalogue gains fails the test until a
+type for it is named.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5663][#5663]] | [trading] Book and read back one trade of every held type |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+One trade of every held type books and reads back its instrument, with no
+market data and no valuation.
+
+- =every_routed_table_has_a_held_type= fails when the catalogue routes a table
+  that the test's list of held types does not fill.
+- =a_trade_of_every_held_type_reads_back_its_instrument= books one generated
+  trade for each of the 44 tables and requires its row in the batch read back.
+- The read goes through the service the route forwards to. The route's rendering
+  of every table is tested in =trade_read_routes_tests=; the two together cover
+  the path a trade page reads.
+- One generator defect showed: a generated equity digital option states both a
+  strike and a barrier, which the table's check constraint refuses. The test
+  states the strike alone; the generator is unchanged.
+
+Evidence: the trading core suite passes, 2726 assertions in 396 test cases.

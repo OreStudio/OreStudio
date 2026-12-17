@@ -155,10 +155,35 @@ variance_fit fit_variance(const std::vector<variance_point>& points, double p_mi
                      " daily returns and a fit needs " + std::to_string(minimum_garch_returns);
         return out;
     }
-    const auto fit = qm::fit_gjr_garch(returns, p_minus);
-    if (!fit) {
-        out.reason = "the fit failed: " + fit.error();
+    const auto one = qm::fit_gjr_garch(returns, p_minus);
+    if (!one) {
+        out.reason = "the fit failed: " + one.error();
         return out;
+    }
+    const auto n = static_cast<double>(returns.size());
+    const auto log_likelihood = [&](double cost) {
+        return -n * (cost + 0.5 * std::log(2.0 * std::numbers::pi));
+    };
+    const auto two = qm::fit_component_garch(returns, p_minus);
+    const auto* fit = &*one;
+    out.components_reason = "one component: ";
+    if (!two) {
+        out.components_reason += "the two-component fit failed: " + two.error();
+    } else {
+        const double ratio = 2.0 * (log_likelihood(two->cost) - log_likelihood(one->cost));
+        const double reversions = n * (1.0 - two->model.long_run()->persistence);
+        const auto text = std::format("the likelihood ratio is {:.1f} against {:.2f} and the "
+                                      "window holds {:.1f} reversion times of the level against "
+                                      "{:.1f}",
+                                      ratio,
+                                      component_likelihood_ratio,
+                                      reversions,
+                                      component_reversion_times);
+        if (ratio > component_likelihood_ratio && reversions >= component_reversion_times) {
+            fit = &*two;
+            out.components_reason = "two components: ";
+        }
+        out.components_reason += text;
     }
     const double mean =
         std::accumulate(returns.begin(), returns.end(), 0.0) / static_cast<double>(returns.size());
@@ -167,7 +192,7 @@ variance_fit fit_variance(const std::vector<variance_point>& points, double p_mi
     for (const double r : returns)
         shocks.push_back(r - mean);
     const double long_run = fit->model.long_run_variance();
-    const auto variances = qm::filter(fit->model, shocks, long_run);
+    const auto states = qm::filter(fit->model, shocks, long_run);
     const auto shape = fit->model.shape();
 
     out.fitted = true;
@@ -176,9 +201,13 @@ variance_fit fit_variance(const std::vector<variance_point>& points, double p_mi
     out.beta = shape.beta;
     out.persistence = fit->model.persistence();
     out.long_run_variance = long_run;
-    out.starting_variance_ratio = variances.back() / long_run;
-    out.log_likelihood =
-        -static_cast<double>(returns.size()) * (fit->cost + 0.5 * std::log(2.0 * std::numbers::pi));
+    out.starting_variance_ratio = states.back().variance / long_run;
+    if (const auto& component = fit->model.long_run()) {
+        out.long_run = long_run_fit{.persistence = component->persistence,
+                                    .reaction = component->reaction,
+                                    .starting_level_ratio = states.back().level / long_run};
+    }
+    out.log_likelihood = log_likelihood(fit->cost);
     out.starts = fit->starts_tried;
     out.starts_agreed = fit->starts_agreed;
     return out;
@@ -213,8 +242,16 @@ calibrated_variance(const ores::synthetic::domain::fx_spot_generation_config& cf
     const ores::analytics::quant::math::gjr_garch_shape shape{
         .alpha = *c.alpha, .gamma = *c.gamma, .beta = *c.beta};
     const bool fitted = c.method != "authored";
+    std::optional<ores::analytics::quant::math::long_run_component> long_run;
+    if (c.long_run_persistence && c.long_run_reaction)
+        long_run = ores::analytics::quant::math::long_run_component{
+            .persistence = *c.long_run_persistence, .reaction = *c.long_run_reaction};
+    if (!ores::analytics::quant::math::gjr_garch_model::admissible(shape, p_minus, long_run))
+        return std::unexpected("its variance calibration " + id +
+                               " is not stationary under the feed's mixture");
     return feed_variance{
         .shape = shape,
+        .long_run = long_run,
         .record = {.model = "gjr_garch",
                    .calibration_id = id,
                    .calibration_version = c.version,
@@ -224,10 +261,15 @@ calibrated_variance(const ores::synthetic::domain::fx_spot_generation_config& cf
                    .beta = shape.beta,
                    .persistence = shape.alpha + shape.beta + shape.gamma * p_minus,
                    .initial_ratio = c.starting_variance_ratio.value_or(1.0),
+                   .long_run_persistence = c.long_run_persistence,
+                   .long_run_reaction = c.long_run_reaction,
+                   .initial_level_ratio = c.starting_level_ratio,
                    .returns = c.returns_used,
-                   .note = fitted ? "Fitted from " + std::to_string(c.returns_used) +
-                                        " daily returns and approved: " + c.state_reason :
-                                    "An authored shape, approved: " + c.state_reason}};
+                   .note = (fitted ?
+                                "Fitted from " + std::to_string(c.returns_used) + " daily returns" :
+                                std::string("An authored shape")) +
+                           (long_run ? ", with a long-run level of its own" : "") +
+                           ", approved: " + c.state_reason}};
 }
 
 }

@@ -78,7 +78,7 @@ const CURVE: CurveConfiguration = {
     version: 3,
     partyId: 'party-hk',
     modifiedBy: 'analyst',
-    recordedAt: '2026-10-27 09:00:00.000000Z',
+    recordedAt: '2026-10-27T09:00:00.000000Z',
     documented: 2,
     total: 5,
     sections: [
@@ -254,7 +254,7 @@ const SERVING = {
         performed_by: 'analyst',
         change_reason_code: 'common.correction',
         change_commentary: '',
-        recorded_at: '2026-10-27 09:00:00.000000Z',
+        recorded_at: '2026-10-27T09:00:00.000000Z',
     },
     analytics: [],
     reports: [

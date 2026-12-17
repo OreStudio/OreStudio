@@ -16,6 +16,7 @@
  * Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.logging/logger.hpp"
 #include "ores.refdata.api/generators/calendar_generator.hpp"
 #include "ores.refdata.api/generators/country_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -39,6 +40,7 @@
 #include <vector>
 
 using namespace ores::refdata::generators;
+using ores::logging::make_logger;
 using ores::refdata::domain::calendar_exception;
 using ores::refdata::domain::calendar_rule;
 using ores::refdata::repository::calendar_exception_repository;

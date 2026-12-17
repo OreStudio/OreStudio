@@ -50,7 +50,7 @@ generate_synthetic_ir_vol_surface_calibration(utility::generation::generation_co
     r.party_id = ctx.generate_uuid();
     r.blueprint_version = 1;
     r.output_series_id = ctx.generate_uuid();
-    r.smile_model = std::string("normal_skew");
+    r.smile_model = std::string("normal_essvi");
     r.expiry_interpolation = std::string("linear_total_variance");
     r.max_cell_error = 0.0001;
     r.cells_beyond_tolerance = 0;

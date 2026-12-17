@@ -81,6 +81,7 @@ struct stating_handler_fixture {
         series.party_id = party;
         series.oresmd_uri = item;
         series.series_subclass = "index_fixing";
+        series.probability_measure = "physical";
         ores::marketdata::repository::market_series_repository{}.write(db.context(), series);
         series_id = series.id;
 

@@ -517,6 +517,39 @@ export interface ResolveMarketDataRequirementsResponse {
 }
 
 /**
+ * @brief Reads the instruments of a set of trades, as the export reads them.
+ *
+ * Each trade's type routes it to its instrument table, and the rows of that
+ * table and of every child table beneath it come back keyed by trade id. A
+ * composite trade brings the instruments of its components with it.
+ */
+export interface GetTradeInstrumentsRequest {
+    /**
+     * @brief The trades whose instruments to read.
+     */
+    trade_ids: string[];
+}
+
+/**
+ * @brief The instruments of the trades the request named.
+ */
+export interface GetTradeInstrumentsResponse {
+    /**
+     * @brief Whether the read ran.
+     */
+    success: boolean;
+    /**
+     * @brief Why the read failed, when it did.
+     */
+    message: string;
+    /**
+     * @brief The trades' instruments, one typed array per instrument entity and
+     * per child table, every element keyed by its trade id.
+     */
+    instruments: InstrumentBatch;
+}
+
+/**
  * @brief Asks which trades a set of books holds.
  *
  * A run decides which trades its market can answer before it exports any, so it
@@ -586,6 +619,7 @@ export const subjects = {
     export_portfolio_request: 'trading.v1.ops.export_portfolio',
     export_trades_to_storage_request: 'trading.v1.ops.export_trades_to_storage',
     resolve_market_data_requirements_request: 'trading.v1.ops.resolve_market_data_requirements',
+    get_trade_instruments_request: 'trading.v1.ops.get_trade_instruments',
     list_book_trade_ids_request: 'trading.v1.ops.list_book_trade_ids',
 } as const;
 /**
@@ -602,5 +636,6 @@ export const requiresSession = {
     export_portfolio_request: true,
     export_trades_to_storage_request: true,
     resolve_market_data_requirements_request: true,
+    get_trade_instruments_request: true,
     list_book_trade_ids_request: true,
 } as const;

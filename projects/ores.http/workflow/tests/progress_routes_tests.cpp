@@ -47,9 +47,9 @@ const std::string progress_run_refused = "A run is named by its identifier.";
 const std::string a_run_body =
     R"({"success":true,"message":"","status":"completed","error":"","step_count":1,)"
     R"("steps":[{"id":"step-1","name":"load","label":"Load the trades","description":"",)"
-    R"("status":"completed","step_index":0,"created_at":"2026-11-18 10:00:00.000000Z",)"
-    R"("started_at":"2026-11-18 10:00:01.000000Z",)"
-    R"("completed_at":"2026-11-18 10:00:02.000000Z","error":"","log":[],)"
+    R"("status":"completed","step_index":0,"created_at":"2026-11-18T10:00:00.000000Z",)"
+    R"("started_at":"2026-11-18T10:00:01.000000Z",)"
+    R"("completed_at":"2026-11-18T10:00:02.000000Z","error":"","log":[],)"
     R"("progress":"","progress_done":null,"progress_total":null}]})";
 
 bool progress_holds(const std::string& body, const std::string& part) {

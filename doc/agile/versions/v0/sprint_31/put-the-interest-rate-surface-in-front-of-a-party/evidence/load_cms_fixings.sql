@@ -21,9 +21,11 @@ select count(*) as model_rows from model;
 
 insert into ores_marketdata_market_series_tbl
     (id, tenant_id, version, party_id, oresmd_uri, provider_code, series_subclass,
+     probability_measure,
      derivation_kind, derivation_config_id, derivation_config_version,
      modified_by, performed_by, change_reason_code, change_commentary)
 select gen_random_uuid(), m.tenant_id, 0, m.party_id, i.item, 'ice', m.series_subclass,
+       m.probability_measure,
        m.derivation_kind, m.derivation_config_id, m.derivation_config_version,
        m.modified_by, m.performed_by, 'system.new_record',
        'Prototype: simulated CMS swap rate history from a Vasicek path fitted to Treasury realized vol'

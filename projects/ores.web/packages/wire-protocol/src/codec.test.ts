@@ -74,10 +74,10 @@ describe('WireCodec', () => {
 
     it('names the bad timestamp in the bytes and refuses the body', () => {
         const codec = new WireCodec('msgpack');
-        const body = codec.encode({ end_time: '2026-10-05T10:00:00Z' });
+        const body = codec.encode({ end_time: '2026-10-05 10:00:00' });
         expect(() =>
             codec.decodeAs(body, z.object({ end_time: nullableWireTimestampSchema })),
-        ).toThrow(/Not a wire timestamp: "2026-10-05T10:00:00Z"/);
+        ).toThrow(/Not a wire timestamp: "2026-10-05 10:00:00"/);
     });
 
     it('returns the validated value on a schema match', () => {

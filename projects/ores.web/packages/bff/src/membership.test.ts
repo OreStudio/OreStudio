@@ -85,7 +85,7 @@ function wireAccount(overrides: Record<string, unknown> = {}) {
         change_reason_code: 'common.non_material_update',
         change_commentary: '',
         performed_by: 'priya',
-        recorded_at: '2026-10-09 12:00:00Z',
+        recorded_at: '2026-10-09T12:00:00Z',
         ...overrides,
     };
 }

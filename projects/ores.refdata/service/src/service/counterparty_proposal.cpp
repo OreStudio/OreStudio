@@ -465,7 +465,9 @@ bool apply_kind(const ores::database::context& ctx,
         }
 
         row.applied = true;
-        row.modified_by = ctx.actor();
+        // An apply runs for the tenant with nobody signed in, so the service
+        // account stands where the stamp of a signed-in write names the person.
+        row.modified_by = ctx.actor().empty() ? ctx.service_account() : ctx.actor();
         row.performed_by = ctx.service_account();
         row.change_reason_code = "system.update";
         lines.write(ctx, row);

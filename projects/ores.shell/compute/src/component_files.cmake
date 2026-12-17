@@ -21,7 +21,9 @@
 # To modify, update the template and regenerate.
 set(files
     "app/commands/compute/app_commands.cpp"
+    "app/commands/compute/app_default_commands.cpp"
     "app/commands/compute/app_version_commands.cpp"
+    "app/commands/compute/app_version_expected_change_commands.cpp"
     "app/commands/compute/app_version_platform_commands.cpp"
     "app/commands/compute/batch_commands.cpp"
     "app/commands/compute/host_commands.cpp"
@@ -33,7 +35,9 @@ set(files
 # The headers are listed for the install and IDE targets.
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/app_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/app_default_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/app_version_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/app_version_expected_change_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/app_version_platform_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/batch_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/compute/host_commands.hpp"

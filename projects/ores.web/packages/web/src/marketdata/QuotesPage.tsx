@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { quotes, type Quote } from '../api/quotes.js';
@@ -41,7 +42,6 @@ import {
     currencyGrids,
     feedKey,
     gridOf,
-    instantOf,
     isStale,
     merged,
     shownSeries,
@@ -107,7 +107,7 @@ function useNow(): number {
 }
 
 function age(at: string, now: number): string {
-    const seconds = Math.max(0, (now - instantOf(at)) / 1000);
+    const seconds = Math.max(0, (now - wireMillis(at)) / 1000);
     return seconds < 60 ? `${seconds.toFixed(0)}s` : `${Math.round(seconds / 60)}m`;
 }
 
@@ -174,11 +174,11 @@ function withLastTicks(vendors: readonly Vendor[], held: ReadonlyMap<string, Quo
     for (const q of held.values()) {
         const key = feedKey(q);
         const seen = newest.get(key);
-        if (seen === undefined || instantOf(q.at) > instantOf(seen)) newest.set(key, q.at);
+        if (seen === undefined || wireMillis(q.at) > wireMillis(seen)) newest.set(key, q.at);
     }
     return vendors.map((v) => {
         const at = newest.get(v.key);
-        return at !== undefined && (v.lastAt === null || instantOf(at) > instantOf(v.lastAt))
+        return at !== undefined && (v.lastAt === null || wireMillis(at) > wireMillis(v.lastAt))
             ? { ...v, lastAt: at }
             : v;
     });

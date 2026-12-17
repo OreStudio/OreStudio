@@ -46,6 +46,8 @@ struct feed_filter {
     std::string provider_code;
     /** An asset class code. Empty for every class. */
     std::string asset_class;
+    /** A feed kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view. Empty for every kind. */
+    std::string kind;
     /** Words that must all appear in the feed's label, source name or URI. */
     std::string search;
     /** all, started or stopped; empty means all. */

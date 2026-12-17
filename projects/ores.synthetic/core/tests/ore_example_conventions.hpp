@@ -56,7 +56,6 @@ inline marketdata::conventions::convention_set ore_example_conventions() {
 
     refdata::domain::ibor_index_convention index;
     index.id = "EUR-EURIBOR";
-    index.fixing_calendar = "TARGET";
     index.settlement_days = 2;
     index.day_count_fraction = "A360";
     index.business_day_convention = "MF";
@@ -64,7 +63,6 @@ inline marketdata::conventions::convention_set ore_example_conventions() {
 
     refdata::domain::swap_convention swap;
     swap.id = "EUR-EURIBOR-6M-SWAP";
-    swap.fixed_calendar = "TARGET";
     swap.fixed_frequency = "Annual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
@@ -72,12 +70,10 @@ inline marketdata::conventions::convention_set ore_example_conventions() {
     swap.oresmd_uri = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
     auto libor = index;
     libor.id = "USD-LIBOR";
-    libor.fixing_calendar = "US,UK";
     libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
 
     auto usd_swap = swap;
     usd_swap.id = "USD-LIBOR-3M-SWAP";
-    usd_swap.fixed_calendar = "US,UK";
     usd_swap.fixed_frequency = "Semiannual";
     usd_swap.index = "USD-LIBOR-3M";
     usd_swap.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
@@ -98,12 +94,33 @@ inline marketdata::conventions::convention_set ore_example_conventions() {
             row.oresmd_uri = "oresmd://inflation/" + index + "?type=fixing&index=inflation";
             return row;
         };
+    // A joint calendar is one member row per calendar.
+    const auto fixing = [](const auto& convention, std::string code) {
+        refdata::domain::ibor_index_convention_fixing_calendar row;
+        row.id = convention.id + "|" + code;
+        row.convention_id = convention.id;
+        row.calendar_code = std::move(code);
+        return row;
+    };
+    const auto fixed = [](const auto& convention, std::string code) {
+        refdata::domain::swap_convention_fixed_calendar row;
+        row.id = convention.id + "|" + code;
+        row.convention_id = convention.id;
+        row.calendar_code = std::move(code);
+        return row;
+    };
     return {.ibor_indices = {index, libor},
             .swaps = {swap, usd_swap},
             .cds = {cds},
-            .inflation_swaps = {inflation("UKRPIX", "UK", "2M", false),
-                                inflation("USCPIA", "US", "3M", true),
-                                inflation("BECPIHL", "TARGET", "3M", false)}};
+            .inflation_swaps = {inflation("UKRPIX", "UnitedKingdom.Settlement", "2M", false),
+                                inflation("USCPIA", "UnitedStates.Settlement", "3M", true),
+                                inflation("BECPIHL", "TARGET", "3M", false)},
+            .ibor_fixing_calendars = {fixing(index, "TARGET"),
+                                      fixing(libor, "UnitedKingdom.Settlement"),
+                                      fixing(libor, "UnitedStates.Settlement")},
+            .swap_fixed_calendars = {fixed(swap, "TARGET"),
+                                     fixed(usd_swap, "UnitedKingdom.Settlement"),
+                                     fixed(usd_swap, "UnitedStates.Settlement")}};
 }
 
 /**

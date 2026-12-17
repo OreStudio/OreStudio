@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID: 80C32F82-9FE4-4E9F-B943-622CA7D1B6AD
+:END:
+#+title: Task: Test the books and portfolios screens and sign them off
+#+description: A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic.
+#+type: task
+#+level: s1
+#+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
+#+owner: marco
+#+branch: feature/test-the-books-and-portfolios-screens-and-sign-them-off
+#+pr: 5566
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The screens are proved on a fresh database by a scripted scenario that starts at the menu and by the owner's own run, and the sign off sheets carry the verdict with every gap filed or fixed.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The scenario reaches every screen from the Reference data menu, with no address typed, and its script passes.
+- The harness on each screen has no failure that is the screen's, at the verdict.
+- The sign off sheets carry the owner's verdict, and every gap found is a capture or a fix.
+
+* Plan
+
+1. Recreate the database and provision Acme.
+2. Run =evidence/scenario_from_the_menu.mjs=: two people, every screen reached by a click from the Reference data menu, every decision made in the web through the notice in the bell.
+3. Run the harness on the books and portfolios screens, and fold the run into one sheet per record screen with =screen_sign_off.py=.
+4. Walk the lines the harness cannot check, as the agent, to find the gaps early.
+5. Fix a gap that is this story's. File a capture for a gap that another part owns.
+6. Leave the verdict to the owner's own walk.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Scenario from the menu | 40 PASS of 40, 3 requests decided in the web | =node evidence/scenario_from_the_menu.mjs <repo>=, log in =evidence/scenario_from_the_menu_2026-12-09.log= | 380f917c97 |
+| Harness on the screens | 61 passed, 4 skipped, 2 failed (RS-LIST-03 on books and on portfolios) | =npx playwright test -g "record (books\vert{}portfolios)\vert{}Reference data cards\vert{}Books list\vert{}page of a\vert{}Portfolio tree"= in =packages/harness= | 380f917c97 |
+| Sheet of books | harness 20 lines, 1 ✗; walk 22 Meets, 0 Gap, 29 N/A, 60 Not checked | =screen_sign_off.py books=, =evidence/sign_off_books.org= | 380f917c97 |
+| Sheet of portfolios | harness 20 lines, 1 ✗; walk 22 Meets, 1 Gap, 29 N/A, 59 Not checked | =screen_sign_off.py portfolios=, =evidence/sign_off_portfolios.org= | 380f917c97 |
+| Book proposal and gate tests | 295 assertions in 60 cases pass | =ores.refdata.core.tests "[book_proposal],[book_gate]"= | 380f917c97 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5566][#5566]] | [agile] Sign off the books and portfolios screens |
+| [[https://github.com/OreStudio/OreStudio/pull/5559][#5559]] | [refdata,web] Test the books and portfolios screens and fix what the scenario found |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR 5559: add a case that changes the restriction itself. | service_book_proposal_tests.cpp | Accept | A test changes the flag and expects the preview to name that column alone. |
+| 2 | PR 5559: the write lists every field by hand, so a new column of a book can be dropped again. | book_proposal.cpp | Decline | A check that every field is copied needs reflection over three types and is not in this task. The new tests cover the column that was lost. |
+| 3 | PR 5559: confirm that time-owner.test.ts fails on main. | review | Accept | No check runs on a pull request; the local gate is the check. The test names operations/LogsHistogram.tsx:145, which this branch does not touch. |
+
+* Result
+The scenario and the harness ran on a database recreated and provisioned on 2026-12-09. The owner reviewed the screens and signed them off on 2026-12-09: "screens looks good".
+
+The scenario found two defects of this story, and both are fixed here.
+- An approved book change cleared the product type restriction of the book. The service that applies a request built the write without =restricts_product_types=. Every edit of a restricted book also named that column as changed. The write and the deltas now carry it, and a server test proves it.
+- The history showed no approver when the proposer had opened the request while it waited. The history now reads the request again.
+
+Three gaps belong to other parts, and each is a capture.
+- =the_shared_record_list_draws_add_before_refresh=: the one harness failure, RS-LIST-03. It is the shared list's and fails on every list a person may write.
+- =the_status_of_a_portfolio_is_free_text=: the one Gap line of the walk, RS-WRITE-01.
+- =a_decider_of_a_part_finds_a_request_only_through_the_bell=: the Requests page shows no queue to a member of Operations, and the request page names a book by its identifier.
+
+Acceptance.
+- The scenario reaches every screen from the Reference data menu with no address typed, and passes: met.
+- The harness has no failure that is the screen's: met. The one failure is the shared list's.
+- The sheets carry the owner's verdict, and every gap found is a capture or a fix: met. The three captures are in the next backlog.

@@ -66,7 +66,7 @@ function subscription(overrides: Partial<SubscriptionRow> = {}): SubscriptionRow
         performed_by: 'tenant_admin',
         change_reason_code: 'system.new_record',
         change_commentary: '',
-        recorded_at: '2026-10-26 09:00:00Z',
+        recorded_at: '2026-10-26T09:00:00Z',
         ...overrides,
     };
 }
@@ -82,7 +82,7 @@ function route(overrides: Partial<RouteRow> = {}): RouteRow {
         performed_by: 'tenant_admin',
         change_reason_code: 'system.new_record',
         change_commentary: '',
-        recorded_at: '2026-10-26 09:00:00Z',
+        recorded_at: '2026-10-26T09:00:00Z',
         ...overrides,
     };
 }
@@ -193,7 +193,7 @@ function render(permissions: readonly string[]): string {
                 description: '',
                 permissionCodes: [...permissions],
                 givenBy: 'system',
-                givenAt: '2026-10-26 09:30:00Z',
+                givenAt: '2026-10-26T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },

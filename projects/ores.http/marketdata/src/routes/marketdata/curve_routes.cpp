@@ -157,12 +157,16 @@ struct compute_body {
     std::string as_of;
 };
 
+/// The most sets one read names, which is a page of the produced objects.
+constexpr std::size_t most_set_ids = 500;
+
 struct published_list_body {
     std::string party_id;
     std::string search;
     bool include_candidates{};
     bool include_ended{};
     std::vector<std::string> request_id_one_of;
+    std::vector<std::string> publish_id_one_of;
     std::optional<std::string> published_from;
     std::optional<std::string> published_to;
     std::string publication_id;
@@ -273,6 +277,7 @@ struct withdraw_body {
         field{"include_candidates", &published_list_body::include_candidates},
         field{"include_ended", &published_list_body::include_ended},
         field{"request_id_one_of", &published_list_body::request_id_one_of},
+        field{"publish_id_one_of", &published_list_body::publish_id_one_of},
         field{"published_from", &published_list_body::published_from},
         field{"published_to", &published_list_body::published_to},
         field{"publication_id", &published_list_body::publication_id},
@@ -638,6 +643,7 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                                                                   "include_candidates",
                                                                   "include_ended",
                                                                   "request_id_one_of",
+                                                                  "publish_id_one_of",
                                                                   "published_from",
                                                                   "published_to",
                                                                   "publication_id",
@@ -656,6 +662,10 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                         rr::invalid(std::string(malformed));
                     for (const auto& id : body.request_id_one_of)
                         msg.request_id_one_of.push_back(uuid_of(id));
+                    if (body.publish_id_one_of.size() > most_set_ids)
+                        rr::invalid(std::string(malformed));
+                    for (const auto& id : body.publish_id_one_of)
+                        msg.publish_id_one_of.push_back(uuid_of(id));
                     // The window a publication run published in, half-open so two
                     // runs stated by their own minutes never share a set.
                     if (body.published_from)

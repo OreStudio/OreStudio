@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: E6AD457E-6FFD-486F-9E8D-08F361D29290
+:END:
+#+title: Task: Show the swaption surface in the latent market's health
+#+description: The latent market's health grades the swaption surface and shows its shape and its law, as it does an FX surface.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-the-swaption-surface-in-latent-health
+#+pr: 5635
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads the swaption surface's health, shape and law on the latent market screens.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The service grades the swaption surface with the checks that apply to it: no calendar check, since a tenor's expiries are options on different swaps.
+- The surface states its law, each expiry under its swap tenor, and the law tab reads it.
+- The latent market screens list the surface under interest rates and draw its shape.
+
+* Plan
+
+Phase 3 of [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] names the latent market's health as one
+consumer. The swaption feed already stated samples; the service did not keep them, because its
+kind was not a latent kind, and the web lists only the kinds it knows.
+
+- *The law, shared.* The FX surface's law builder moves to =latent_law=, over a list of named
+  laws: an FX surface passes one with no name, a swaption surface one for each swap tenor, so
+  each expiry reads "10Y 1M".
+- *The checks.* A swaption surface takes the butterfly, views and distance checks, and no
+  calendar check: a tenor's expiries are options on different forward swaps, which the
+  components page states. Its sample keeps butterfly faults only.
+- *The web.* The kind joins the latent kinds under interest rates; its shape is a grid of tenor
+  by expiry, its values read in basis points, and the law tab's words name an underlying rather
+  than a spot. The graph does not link the latent swaption node to a feed page, because the web
+  has no swaption feed page yet.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Synthetic api suite | 1292 cases passed | =ores.synthetic.api.tests= | branch head |
+| Synthetic service suite | 171 of 173; the two failures are the environmental ones the live services cause | =ores.synthetic.service.tests= | branch head |
+| Web synthetic tests | 335 passed | =npx vitest run src/marketdata/synthetic= | branch head |
+| Live checks of the swaption surface | butterfly, inputs, motion, range, views and view_distance, all green | latent grades since the surface started | branch head |
+| Live stored series of the swaption surface | 180: 36 ATM values and 144 law values | latent values since the surface started | branch head |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5635][#5635]] | [synthetic] Show the swaption surface in the latent market's health |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The graph finds a swaption node by a segment of its name | feedNode.tsx | Decline | The graph node states no kind of feed, and the same file reads curve nodes by their name. A kind on the node belongs with the swaption feed page, which will link the node. |
+| 2 | The shape test's axis names confuse a reader | latentShape.test.tsx | Accept | A comment says the cube's first axis holds the swap tenors. |
+| 3 | Double blank lines in the swaption emitter | swaption_vol_surface_emitter.hpp, .cpp | Accept | Removed. |
+| 4 | The law tab shows the FX law's equations for a swaption surface | LatentLawTab.tsx, locales | Accept | A swaption surface shows its own: the pillar's projection, the normal smile, the slice and the butterfly bounds, with the sources the components page cites. A test checks each kind's list. |
+| 5 | No test of the law labels across tenors | feeds_swaption_vol_surface_feed_tests.cpp | Accept | The test already checks the expiry names; it now also checks the first and last stored law labels. |
+| 6 | latent_law_values divides by the expiry's years | latent_law.cpp | No change | Every expiry is positive; the behaviour is the FX code's, moved. |
+
+* Result
+
+The service keeps the swaption surface's samples and grades it with the butterfly, views and
+distance checks and no calendar check. The surface states its law, each expiry under its swap
+tenor, built by the law builder the FX surface now shares. The latent market screens list it
+under interest rates, draw its shape as tenor by expiry in basis points, and the law tab's words
+name an underlying; its equations are the swaption law's own. On the live services all six of its checks were green and it stored 180
+series.

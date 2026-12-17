@@ -154,39 +154,6 @@ select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
 from t_fixing_publisher p
 on conflict do nothing;
 
-\echo '--- Fixing Rate Cards ---'
-
--- A shadow bill of the same shape as a live source's, so a party that runs on a simulated publisher
--- sees what the same use would cost.
-insert into ores_marketdata_rate_card_components_tbl (
-    id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
-    effective_from, modified_by, performed_by, change_reason_code, change_commentary
-)
-select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, s.id, c.driver,
-       c.licence_right, 'USD', c.charge_micros, timestamptz '2026-01-01 00:00:00+00',
-       current_user, current_user, 'system.initial_load', 'Initial population of the fixing rate cards'
-from ores_marketdata_feeds_tbl s
-cross join (values
-    ('fixed_per_period',   '',            100000000::bigint),
-    ('per_instrument',     '',                50000::bigint),
-    ('per_party',          '',             10000000::bigint),
-    ('per_licence',        'non_display',   5000000::bigint),
-    ('per_licence',        'derived',       8000000::bigint),
-    ('per_thousand_ticks', '',                20000::bigint)
-) as c(driver, licence_right, charge_micros)
-where s.tenant_id = ores_utility_system_tenant_id_fn()
-  and s.valid_to = ores_utility_infinity_timestamp_fn()
-  and s.session_code = 'synthetic-local'
-  and s.publisher_code in (select code from t_fixing_publisher)
-  and not exists (
-      select 1 from ores_marketdata_rate_card_components_tbl x
-      where x.tenant_id = ores_utility_system_tenant_id_fn()
-        and x.feed_id = s.id
-        and x.driver = c.driver
-        and x.licence_right = c.licence_right
-        and x.valid_to = ores_utility_infinity_timestamp_fn()
-  );
-
 \echo '--- Fixing Subscriptions and Routes of the System Party ---'
 
 -- The system party takes every fixing publisher and routes to its source, so a fixing stated by the

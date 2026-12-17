@@ -1,0 +1,291 @@
+:PROPERTIES:
+:ID: 6EE2E51D-FB17-49DD-B75F-2D183247FA77
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.reporting.composite_operations
+#+description: Codegen operation model for the steps of a composite report run: resolve the members, launch the children, wait for them and combine their runs.
+#+type: ores.codegen.operation
+#+component: reporting
+#+subcomponent: api
+#+entity_singular: composite_operations
+#+namespace: ores::reporting::messaging
+#+brief: The step messages of a composite report run.
+#+filetags: :model:operation:reporting:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+The commands the composite report workflow sends to the reporting service, one
+per step, as [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] states
+them. Each step after the first carries the members the previous step left, so
+a step reads the members it acts on from its own command.
+
+* Physical space
+
+The shell commands are switched off. These are workflow step commands that the
+engine sends, not operations a person takes, and the member list a step carries
+has no shell token form.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include "ores.utility/domain/protocol.hpp"
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** composite_member_run
+One member of a composite run: the definition, the role it fills, how the
+composite reads it and the run that answers it. The resolve step fills the
+definition, the engine and the cut; the launch step fills the run of a launched
+member; a member read as the latest run has its run from the resolve step.
+
+*** member_role
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The role the member fills, such as =baseline=.
+
+*** definition_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The member's report definition.
+
+*** definition_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The member definition's name, so a failure names it.
+
+*** mode
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=launch= starts a child run; =latest= reads the newest finished run.
+
+*** app_version_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The engine the member runs, resolved from its own definition's pin or the defaults. Empty for a member read as the latest run.
+
+*** engine_version
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The engine version that app version runs, so a reader names it.
+
+*** cut_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The cut the child prices from: the composite's own or its retake under this engine. Empty when the composite resolved no cut, and the child resolves its own.
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The run that answers this member: the child the launch step started, or the latest run the resolve step found.
+
+** resolve_members_request
+:PROPERTIES:
+:subject: reporting.v1.ops.resolve_members
+:response: composite_members_result
+:END:
+
+First step of a composite run: read the composite's members, resolve each
+launched member's engine and cut, and find the run each latest member reads.
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite run.
+
+*** tenant_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenant the run belongs to.
+
+*** correlation_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The run's correlation identifier.
+
+*** definition_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite's report definition.
+
+** composite_members_result
+The answer of every composite step but the wait: the members as the step left
+them.
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+Whether the step did its work.
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What the step did, in a sentence.
+
+*** members
+:PROPERTIES:
+:cpp_type: std::vector<composite_member_run>
+:END:
+
+The members, with what this step filled in.
+
+** launch_members_request
+:PROPERTIES:
+:subject: reporting.v1.ops.launch_members
+:response: composite_members_result
+:END:
+
+Second step of a composite run: start one child run per launched member,
+through the trigger, with the parent, the role, the member's engine as the run's
+pin and the member's cut. A child the composite already started is reused, so
+the step can be delivered twice.
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite run.
+
+*** tenant_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenant the run belongs to.
+
+*** correlation_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The run's correlation identifier.
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:default: "production"
+:END:
+
+The composite's kind, which each child inherits.
+
+*** members
+:PROPERTIES:
+:cpp_type: std::vector<composite_member_run>
+:END:
+
+The composite's members, as the previous step resolved them.
+
+** await_members_request
+:PROPERTIES:
+:subject: reporting.v1.ops.await_members
+:response: composite_members_result
+:END:
+
+Third step of a composite run: wait until every child is terminal. The step
+records that it waits and answers nothing; the last child's terminal transition
+answers it, and so does the check the step makes when it starts.
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite run.
+
+*** tenant_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenant the run belongs to.
+
+*** correlation_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The run's correlation identifier.
+
+*** members
+:PROPERTIES:
+:cpp_type: std::vector<composite_member_run>
+:END:
+
+The composite's members, as the previous step resolved them.
+
+** combine_members_request
+:PROPERTIES:
+:subject: reporting.v1.ops.combine_members
+:response: composite_members_result
+:END:
+
+Fourth step of a composite run: combine the members' runs by the composite's
+group type. A group type with no combination fails the run by name.
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite run.
+
+*** tenant_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenant the run belongs to.
+
+*** correlation_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The run's correlation identifier.
+
+*** definition_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The composite's report definition, whose report type is the group type.
+
+*** members
+:PROPERTIES:
+:cpp_type: std::vector<composite_member_run>
+:END:
+
+The composite's members, as the previous step resolved them.
+

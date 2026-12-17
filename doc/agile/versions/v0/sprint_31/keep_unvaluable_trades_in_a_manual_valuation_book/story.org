@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID: 28E4D091-37A2-4BBF-A212-2EEC7CC73ECB
+:END:
+#+title: Story: Keep unvaluable trades in a manual valuation book
+#+description: The trade generator drops every type the party's market data cannot value, so those types never exist in a tenant and their lifecycle goes untested. Give a book a valuation route, book the remainder into a sibling manual valuation book that is real but not sent to the engine, and keep report runs clean.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:trading:reporting:valuation:sprint_31:v0:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every type a table holds exists in a tenant, so its lifecycle (amend, cancel, expiry, history) can be tested, and report runs stay clean. The trade generator no longer drops a type that the party's expected market data cannot value. It books that type into a sibling manual valuation book, which is real and carries risk, but which a report run does not send to the engine. A market data gap in readiness then means only data that should be there and is not.
+
+This follows the practice of off-system or manual valuation. Some trades, such as ultra-exotic ones, are real risk, but their PV is a mark from outside the core engine. They are not test trades.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing.                               |
+| Waiting on    | Nothing.                               |
+| Next          | Owner approval of the width rises in the first PR, then merge. |
+| Last touched  | 2026-12-15                               |
+
+* Acceptance
+
+- A book has exactly one valuation route, Grid, Manual or None, and a new book is Grid.
+- For each Acme book whose market data leaves a remainder, the dataset holds a sibling named "<book> Manual Valuation", with the same portfolio, permitted products and purpose as its book, and route Manual. The generator books into it one trade of each type the market data cannot value.
+- A report run sends no trade of a Manual book to the engine, and writes no market data gap for one. Its result states how many such trades the scope holds.
+- After provisioning Acme, every held type is present across each party's books, and the readiness gaps name only Grid books.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:934F15DE-B197-4ED2-96CF-1D76221482E0][Scaffold story: Keep unvaluable trades in a manual valuation book]] | DONE | 2026-12-15 | 2026-12-15 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:1E6DD0B5-5219-4811-83A9-277A15DEED91][Give a book a valuation route]] | DONE | 2026-12-15 | 2026-12-15 | A book says nothing about how it is valued, so a report run sends every risk book to the engine. Add a valuation route lookup, Grid, Manual or None, modelled like the ledger feed type, and give each book one, Grid by default. |
+| [[id:888A3487-2D4B-4639-AC4D-CC3F61E51423][Book the unvaluable remainder into a manual valuation book]] | DONE | 2026-12-15 | 2026-12-15 | The planner drops each type the party's expected market data cannot value. Book that remainder into a sibling book, named after the risk book it comes from, with the Manual valuation route, so every held type exists in the tenant. |
+| [[id:2C48A25A-8D23-42B0-A211-29A6E5CFBDC0][Keep manual valuation books out of the engine]] | DONE | 2026-12-15 | 2026-12-15 | A report run sends a Manual book's trades to the engine and counts each missing address as a market data gap. Route them past the engine, and report them as manual with no mark, so readiness gaps mean only data that should be there and is not. |
+
+* Decisions
+
+- The valuation route is a book attribute, not a book purpose. Purpose is the book's risk role, and a Test book never carries real risk. A manual valuation trade carries real risk, so a Test book would hide it from risk. The route follows the pattern of the ledger feed type, a lookup independent of purpose.
+- The route is on the book, not on the trade or the product type. Report scope, readiness and the planner all work per book now, and dedicated manual books are a common production pattern. A per-product route can follow if a real case needs one.
+- The Instrument Display book stays a Test book. It is a test fixture, not real risk.
+- The manual valuation books come from the dataset, not from the generator. Synthetic cannot create books, a generated book would skip the book approval flow, and a field naming the sibling would take the trade generation config over its width ceiling.
+- A manual valuation book books one trade of each type it takes, because the population settings size a config for one book and a full count would overshoot the stated total.
+- A report run states the count of manual trades rather than a record per trade. The record belongs with the external marks, which the capture "Value a manual valuation book from external marks" owns.
+
+* Out of scope
+
+- Giving a manual valuation trade a PV. The capture
+  [[id:06C86914-7F05-4916-B1BC-950E38F80F7D][Value a manual valuation book from external marks]] owns that.
+- Finding the types the engine has no pricer for. The route covers that case,
+  but this story splits only on the expected market data.
+- A valuation route per trade or per product type.
+
+* References
+
+- [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]]: the story whose display book first let a book skip the market data filter.
+- [[id:74AA46EB-64ED-4FD7-B212-AEC164648B84][Book classification]]: why a book attribute is a lookup, not booleans.
+- [[id:3C284FE3-1DFC-46BA-A242-33F9A9A634C1][ores.refdata.ledger_feed_type]]: the model the valuation route follows.
+- [[id:8F72B4D1-5A6C-4E38-9C21-7B0D93A1E562][ores.reporting.report_trade_market_readiness]]: where a run records the trades it could not value.

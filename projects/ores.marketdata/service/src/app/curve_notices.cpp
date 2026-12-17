@@ -37,6 +37,7 @@
 namespace ores::marketdata::service::app {
 
 using namespace ores::logging;
+using ores::platform::time::datetime;
 
 namespace {
 
@@ -238,12 +239,6 @@ void raise_notice(const ores::database::context& ctx,
     }
 }
 
-std::string instant_of(const std::optional<std::chrono::system_clock::time_point>& at) {
-    if (!at)
-        return {};
-    return ores::platform::time::datetime::to_iso8601_utc(*at);
-}
-
 }
 
 void announce_publish(const ores::database::context& ctx,
@@ -257,11 +252,14 @@ void announce_publish(const ores::database::context& ctx,
         {{.name = "curve", .value = series_display_name_of(series, datum::field::curve_id)},
          {.name = "series", .value = series},
          {.name = "party", .value = party_name_of(ctx, published.party_id)},
-         {.name = "as_of", .value = instant_of(published.as_of)},
-         {.name = "published_at", .value = instant_of(published.published_at)},
+         {.name = "as_of", .value = datetime::to_iso8601_utc(published.as_of)},
+         {.name = "published_at",
+          .value = published.published_at ? datetime::to_iso8601_utc(*published.published_at) :
+                                            std::string{}},
          {.name = "publisher", .value = published.published_by},
          {.name = "request", .value = boost::uuids::to_string(published.request_id)},
-         {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
+         {.name = "previous_as_of",
+          .value = previous_as_of ? datetime::to_iso8601_utc(*previous_as_of) : std::string{}}},
         act_link_of(published.publication_id, series));
 }
 
@@ -276,10 +274,13 @@ void announce_withdrawal(const ores::database::context& ctx,
         {{.name = "curve", .value = series_display_name_of(series, datum::field::curve_id)},
          {.name = "series", .value = series},
          {.name = "party", .value = party_name_of(ctx, withdrawn.party_id)},
-         {.name = "as_of", .value = instant_of(previous_as_of)},
+         {.name = "as_of",
+          .value = previous_as_of ? datetime::to_iso8601_utc(*previous_as_of) : std::string{}},
          {.name = "published_by", .value = withdrawn.published_by},
          {.name = "request", .value = boost::uuids::to_string(withdrawn.request_id)},
-         {.name = "withdrawn_at", .value = instant_of(withdrawn.withdrawn_at)},
+         {.name = "withdrawn_at",
+          .value = withdrawn.withdrawn_at ? datetime::to_iso8601_utc(*withdrawn.withdrawn_at) :
+                                            std::string{}},
          {.name = "withdrawn_by", .value = withdrawn.withdrawn_by},
          {.name = "reason", .value = withdrawn.withdrawn_reason_code}},
         record_link(series));
@@ -307,18 +308,21 @@ void announce_surface_set(const ores::database::context& ctx,
     const auto series = repo.read_latest(ctx, boost::uuids::to_string(output_series_id));
     const auto uri = series.empty() ? "series " + boost::uuids::to_string(output_series_id) :
                                       series.front().oresmd_uri;
-    raise_notice(ctx,
-                 surface_published_kind_code,
-                 party_id,
-                 {{.name = "surface", .value = series_display_name_of(uri, identity)},
-                  {.name = "series", .value = uri},
-                  {.name = "party", .value = party_name_of(ctx, party_id)},
-                  {.name = "as_of", .value = instant_of(as_of)},
-                  {.name = "published_at", .value = instant_of(published_at)},
-                  {.name = "publisher", .value = published_by},
-                  {.name = "request", .value = boost::uuids::to_string(request_id)},
-                  {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-                 "market-data/published-surfaces/" + escape_path(uri));
+    raise_notice(
+        ctx,
+        surface_published_kind_code,
+        party_id,
+        {{.name = "surface", .value = series_display_name_of(uri, identity)},
+         {.name = "series", .value = uri},
+         {.name = "party", .value = party_name_of(ctx, party_id)},
+         {.name = "as_of", .value = datetime::to_iso8601_utc(as_of)},
+         {.name = "published_at",
+          .value = published_at ? datetime::to_iso8601_utc(*published_at) : std::string{}},
+         {.name = "publisher", .value = published_by},
+         {.name = "request", .value = boost::uuids::to_string(request_id)},
+         {.name = "previous_as_of",
+          .value = previous_as_of ? datetime::to_iso8601_utc(*previous_as_of) : std::string{}}},
+        "market-data/published-surfaces/" + escape_path(uri));
 }
 
 }
@@ -357,17 +361,21 @@ void announce_ir_vol_surface_publish(
 void announce_forward_publish(const ores::database::context& ctx,
                               const domain::fx_forward_publish& published,
                               std::optional<std::chrono::system_clock::time_point> previous_as_of) {
-    raise_notice(ctx,
-                 forward_published_kind_code,
-                 published.party_id,
-                 {{.name = "pair", .value = published.pair_code},
-                  {.name = "party", .value = party_name_of(ctx, published.party_id)},
-                  {.name = "as_of", .value = instant_of(published.as_of)},
-                  {.name = "published_at", .value = instant_of(published.published_at)},
-                  {.name = "publisher", .value = published.published_by},
-                  {.name = "request", .value = boost::uuids::to_string(published.request_id)},
-                  {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-                 {});
+    raise_notice(
+        ctx,
+        forward_published_kind_code,
+        published.party_id,
+        {{.name = "pair", .value = published.pair_code},
+         {.name = "party", .value = party_name_of(ctx, published.party_id)},
+         {.name = "as_of", .value = datetime::to_iso8601_utc(published.as_of)},
+         {.name = "published_at",
+          .value = published.published_at ? datetime::to_iso8601_utc(*published.published_at) :
+                                            std::string{}},
+         {.name = "publisher", .value = published.published_by},
+         {.name = "request", .value = boost::uuids::to_string(published.request_id)},
+         {.name = "previous_as_of",
+          .value = previous_as_of ? datetime::to_iso8601_utc(*previous_as_of) : std::string{}}},
+        {});
 }
 
 namespace {
@@ -399,10 +407,10 @@ void announce_surface_withdrawal_of(const ores::database::context& ctx,
                  {{.name = "surface", .value = series_display_name_of(uri, identity)},
                   {.name = "series", .value = uri},
                   {.name = "party", .value = party_name_of(ctx, party_id)},
-                  {.name = "as_of", .value = instant_of(as_of)},
+                  {.name = "as_of", .value = datetime::to_iso8601_utc(as_of)},
                   {.name = "published_by", .value = published_by},
                   {.name = "request", .value = boost::uuids::to_string(request_id)},
-                  {.name = "withdrawn_at", .value = instant_of(withdrawn_at)},
+                  {.name = "withdrawn_at", .value = datetime::to_iso8601_utc(withdrawn_at)},
                   {.name = "withdrawn_by", .value = withdrawn_by},
                   {.name = "reason", .value = reason}},
                  "market-data/published-surfaces/" + escape_path(uri));
@@ -435,10 +443,10 @@ void announce_forward_withdrawal(const ores::database::context& ctx,
                  withdrawn.party_id,
                  {{.name = "pair", .value = withdrawn.pair_code},
                   {.name = "party", .value = party_name_of(ctx, withdrawn.party_id)},
-                  {.name = "as_of", .value = instant_of(withdrawn.as_of)},
+                  {.name = "as_of", .value = datetime::to_iso8601_utc(withdrawn.as_of)},
                   {.name = "published_by", .value = withdrawn.published_by},
                   {.name = "request", .value = boost::uuids::to_string(withdrawn.request_id)},
-                  {.name = "withdrawn_at", .value = instant_of(withdrawn_at)},
+                  {.name = "withdrawn_at", .value = datetime::to_iso8601_utc(withdrawn_at)},
                   {.name = "withdrawn_by", .value = withdrawn.modified_by},
                   {.name = "reason", .value = reason}},
                  {});

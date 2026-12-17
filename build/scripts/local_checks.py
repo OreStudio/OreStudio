@@ -339,6 +339,14 @@ CATALOGUE: tuple[Check, ...] = (
             " call at the one that exists.",
     ),
     Check(
+        id="time-writers",
+        title="No C++ outside the platform time module formats a date, a time or an instant",
+        argv=("python3", "build/scripts/check_time_writers.py"),
+        classes=("cpp",),
+        fix="Call ores::platform::time::datetime::to_iso8601_utc, to_iso8601_date"
+            " or to_iso8601_time instead of a format string.",
+    ),
+    Check(
         id="audience",
         title="Every page's audience declaration is well formed",
         argv=("python3", "build/scripts/check_audience.py"),
@@ -366,6 +374,20 @@ CATALOGUE: tuple[Check, ...] = (
                "projects/ores.marketdata/core/src/vendor/fixing_publishers.hpp",
                "projects/ores.sql/utility/generate_fixing_publishers.py"),
         fix="Run python3 projects/ores.sql/utility/generate_fixing_publishers.py and commit the result.",
+    ),
+    Check(
+        id="calendar-ore-names",
+        title="Every ORE name a calendar carries resolves back to that calendar",
+        argv=("bash", "-c",
+              "python3 projects/ores.sql/utility/check_calendar_ore_names.py"
+              " && python3 projects/ores.sql/utility/test_check_calendar_ore_names.py"),
+        classes=("sql",),
+        paths=("projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
+               "projects/ores.sql/populate/refdata/refdata_calendar_names_populate.sql",
+               "projects/ores.sql/utility/check_calendar_ore_names.py",
+               "projects/ores.sql/utility/test_check_calendar_ore_names.py"),
+        fix="Give the calendar an ORE name the calendar names seed resolves to its code, "
+            "or list it in SUBSTITUTES with the reason.",
     ),
     # The gate is narrow on purpose: it only applies when a file that changes
     # what the benchmark measures changed. A change to the XML sources, or to
@@ -528,6 +550,8 @@ CATALOGUE: tuple[Check, ...] = (
         paths=(
             "projects/ores.seeder/datasets/conventions/*",
             "projects/ores.sql/populate/refdata/refdata_conventions_artefact_populate.sql",
+            "projects/ores.sql/populate/refdata/refdata_calendars_seed_populate.sql",
+            "projects/ores.sql/populate/refdata/refdata_calendar_names_populate.sql",
         ),
         fix="Edit projects/ores.seeder/datasets/conventions/conventions.tsv, run its "
             "generate_sql.py, and commit both.",
@@ -764,12 +788,16 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
     "cmake-sources": ("component_files",),
     "component-drift": ("codegen",),
     "drift-sweep": ("codegen",),
-    "conventions-dataset": ("conventions_dataset",),
 }
 
 COMPASS_CHECK = Check(
     id="compass-ng",
     title="compass-ng finds nothing new since the base in the gates it ports",
+    # Blame runs on every gate: it names the commit, pull request and environment
+    # behind each finding already on main, which is what tells a reader whose
+    # change to look at. It is provenance and not a verdict -- the exit status is
+    # the split, computed before blame runs -- and compass 0.0.17 answers it inside
+    # this check's budget.
     argv=("compass-ng", "check", "--ratchet", "{base}"),
     classes=CLASSES,
     fix="Fix each finding the log names, or excuse it with a compass:except comment"

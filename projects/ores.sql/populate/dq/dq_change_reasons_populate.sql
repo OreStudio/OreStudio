@@ -74,6 +74,16 @@ BEGIN
         'Why a person is given a role, in the words an administrator uses'
     );
 
+    PERFORM ores_dq_change_reason_categories_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing',
+        'Why a party states a fixing of its own, in the words its operations use'
+    );
+
+    PERFORM ores_dq_change_reason_categories_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface',
+        'Why a party resolves a finding of a volatility surface, in the words its traders use'
+    );
+
     -- =============================================================================
     -- Change Reasons: System Category
     -- =============================================================================
@@ -241,6 +251,17 @@ BEGIN
         'One act of publishing was recorded: the row states the party, the account that ran it and the instant it published at',
         'system',
         true,   -- for new (an act is a new row and never edited)
+        false,  -- not for amend
+        false,  -- not for delete
+        false,  -- no commentary required
+        67      -- display order
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'system.build_message',
+        'A message of an attempt to build a produced object was recorded: the row states the step, the severity and the text',
+        'system',
+        true,   -- for new (a message is a new row and never edited)
         false,  -- not for amend
         false,  -- not for delete
         false,  -- no commentary required
@@ -601,6 +622,153 @@ BEGIN
         40
     );
 
+    -- --- Change Reasons: Fixing ---
+
+    -- Why a party states a fixing of its own. Each one asks for commentary,
+    -- because the value is one the platform did not observe and the person who
+    -- authorises it reads where it came from. They apply to a new statement
+    -- only: a later value for the same day is a new statement, not an amend.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.not_published',
+        'No publisher stated a value for the day',
+        'fixing',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        10
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.publisher_correction',
+        'The publisher corrected its value and the correction has not arrived',
+        'fixing',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        20
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.contractual_fallback',
+        'The trade''s terms name a fallback for the day',
+        'fixing',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        30
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.other',
+        'Another reason, which the explanation states',
+        'fixing',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        40
+    );
+
+    -- Why an authorised fixing leaves force. They apply to the withdrawal and
+    -- not to a statement, so they are the delete of the category.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.stated_in_error',
+        'The fixing was stated in error',
+        'fixing',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        50
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.platform_value_arrived',
+        'The platform now states the day, and the party reads that value',
+        'fixing',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        60
+    );
+
+    -- --- Change Reasons: Surface ---
+
+    -- Why a party resolves a finding of a volatility surface at an as-of. Each
+    -- one asks for commentary, because the approver of the surface reads why the
+    -- calibration left the quotes as they came.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.outlier_quote',
+        'A quote is far from the rest of its smile and from the market',
+        'surface',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        10
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.stale_quote',
+        'A quote did not move with the market',
+        'surface',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        20
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.no_sound_fit',
+        'The quotes of the day give no sound surface',
+        'surface',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        30
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.other',
+        'Another reason, which the commentary states',
+        'surface',
+        true,   -- applies to new
+        false,  -- not for amend
+        false,  -- not for delete
+        true,   -- commentary required
+        40
+    );
+
+    -- Why a resolution stops standing. They apply to its withdrawal, so they are
+    -- the delete of the category.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.recorded_in_error',
+        'The resolution was recorded in error',
+        'surface',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        50
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'surface.source_corrected',
+        'The source corrected its quotes, so the resolution is not needed',
+        'surface',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        60
+    );
+
     -- =============================================================================
     -- Summary
     -- =============================================================================
@@ -622,4 +790,10 @@ from ores_dq_change_reasons_tbl where category_code = 'trade' and valid_to = ore
 union all
 select 'Change Reasons (access)', count(*)
 from ores_dq_change_reasons_tbl where category_code = 'access' and valid_to = ores_utility_infinity_timestamp_fn()
+union all
+select 'Change Reasons (fixing)', count(*)
+from ores_dq_change_reasons_tbl where category_code = 'fixing' and valid_to = ores_utility_infinity_timestamp_fn()
+union all
+select 'Change Reasons (surface)', count(*)
+from ores_dq_change_reasons_tbl where category_code = 'surface' and valid_to = ores_utility_infinity_timestamp_fn()
 order by entity;

@@ -144,7 +144,7 @@ void trade_generation_config_commands::register_commands(cli::Menu& root_menu,
         },
         "add <name> <description> <asset_class_code> <min_tenor_code> <max_tenor_code> "
         "<min_notional> <max_notional> <as_of_date> <seed> <trades_per_book> <structures_per_book> "
-        "<enabled> <reference_curve_id> <reason> <commentary>");
+        "<ibor_share> <enabled> <reference_curve_id> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -153,7 +153,7 @@ void trade_generation_config_commands::register_commands(cli::Menu& root_menu,
         },
         "set <id> <name> <description> <asset_class_code> <min_tenor_code> <max_tenor_code> "
         "<min_notional> <max_notional> <as_of_date> <seed> <trades_per_book> <structures_per_book> "
-        "<enabled> <reference_curve_id> <reason> <commentary> [--version <n>]");
+        "<ibor_share> <enabled> <reference_curve_id> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -162,7 +162,7 @@ void trade_generation_config_commands::register_commands(cli::Menu& root_menu,
         },
         "put-many --count <n> <id> <name> <description> <asset_class_code> <min_tenor_code> "
         "<max_tenor_code> <min_notional> <max_notional> <as_of_date> <seed> <trades_per_book> "
-        "<structures_per_book> <enabled> <reference_curve_id> <reason> <commentary>");
+        "<structures_per_book> <ibor_share> <enabled> <reference_curve_id> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -363,8 +363,8 @@ void trade_generation_config_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 13 + 2) {
-            fail(out) << "Expected " << (13 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 14 + 2) {
+            fail(out) << "Expected " << (14 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -392,6 +392,8 @@ void trade_generation_config_commands::process_add(std::ostream& out,
         trade_generation_config_read_token(req.change.write.structures_per_book,
                                            parsed->positionals[next++],
                                            "structures_per_book");
+        trade_generation_config_read_token(
+            req.change.write.ibor_share, parsed->positionals[next++], "ibor_share");
         trade_generation_config_read_token(
             req.change.write.enabled, parsed->positionals[next++], "enabled");
         trade_generation_config_read_token(
@@ -440,8 +442,8 @@ void trade_generation_config_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 14 + 2) {
-            fail(out) << "Expected " << (14 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 15 + 2) {
+            fail(out) << "Expected " << (15 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -469,6 +471,8 @@ void trade_generation_config_commands::process_set(std::ostream& out,
         trade_generation_config_read_token(req.change.write.structures_per_book,
                                            parsed->positionals[next++],
                                            "structures_per_book");
+        trade_generation_config_read_token(
+            req.change.write.ibor_share, parsed->positionals[next++], "ibor_share");
         trade_generation_config_read_token(
             req.change.write.enabled, parsed->positionals[next++], "enabled");
         trade_generation_config_read_token(
@@ -529,8 +533,8 @@ void trade_generation_config_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 14 + 2) {
-            fail(out) << "Expected " << (change_count * 14 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 15 + 2) {
+            fail(out) << "Expected " << (change_count * 15 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -560,6 +564,8 @@ void trade_generation_config_commands::process_put_many(std::ostream& out,
             trade_generation_config_read_token(change.write.structures_per_book,
                                                parsed->positionals[next++],
                                                "structures_per_book");
+            trade_generation_config_read_token(
+                change.write.ibor_share, parsed->positionals[next++], "ibor_share");
             trade_generation_config_read_token(
                 change.write.enabled, parsed->positionals[next++], "enabled");
             trade_generation_config_read_token(

@@ -1,0 +1,204 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 4CA04038-2C11-417D-8D3A-F959EAD7F7CE
+:END:
+#+title: ores.refdata.probability_measure_code
+#+description: Codegen entity model for the refdata probability_measure_code table: the closed set of probability measures a market series can be stated in (physical, risk-neutral).
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+brief: Closed set of probability measures a series is stated in: physical (P) and risk-neutral (Q).
+#+entity_singular: probability_measure_code
+#+entity_plural: probability_measure_codes
+#+entity_title: Probability Measure Code
+#+coding_scheme: none
+#+image_id: false
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+The closed set of probability measures a market series can be stated in.
+=market_series.probability_measure= carries one of these codes, so a series says
+whether its values are a physical observation or a risk-neutral price. Without
+it a measured level and a quoted one are the same row, and a query that joins
+them is wrong in a way no reader can see.
+
+The set is small and closed on purpose. A measure is not a free-text label: a
+typo would be a third measure the store cannot tell from the two it knows, so
+the column is validated against this table rather than parsed.
+
+The table is deliberately not called =measure_code=. Refdata already gives that
+word to the FpML valuation scheme in
+[[id:CBA84260-6B5B-45E7-B442-17FEEB40D282][ores.refdata.asset_measure]], which
+classifies a value as a valuation, a sensitivity or a risk measure; the
+probability measure is a different question, and the two must not be confused by
+a reader or a query.
+
+This table is the single source of truth for the set. Code carries no parallel
+enumeration, because the list is runtime-managed and no compiled list can be
+exhaustive over it. =market_series= FK-validates against this table. Managed by
+the system tenant, like other shared code tables. See
+[[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world)
+and Q (risk-neutral)]] for what the two members mean.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: refdata
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:END:
+
+Unique probability measure code.
+
+Examples: 'physical', 'risk_neutral'.
+
+#+begin_src cpp :name generator
+std::string("ProbabilityMeasureCode")
+#+end_src
+
+** name
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:natural_key: true
+:END:
+
+Human-readable name of the measure, such as 'Physical (P)'.
+
+#+begin_src cpp :name generator
+std::string(faker::word::adjective()) + " Measure"
+#+end_src
+
+** description
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the measure is, and which values it may label.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** display_order
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:default:  0
+:END:
+
+Order for UI display purposes.
+
+#+begin_src cpp :name generator
+faker::number::integer(1, 100)
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_probability_measure_codes_tbl
+:rls_tenant_isolation: true
+:rls_own_or_system_tenant_rows: true
+:END:
+
+** Extra drops
+
+#+begin_src sql :name body :implements 5E47F108-1350-4540-B3C2-E83DD5379B2D
+drop function if exists ores_refdata_validate_probability_measure_code_fn;
+#+end_src
+
+* Validation function
+:PROPERTIES:
+:tenant_scope: system
+:order_by:     display_order
+:END:
+
+* Insert trigger
+** Validations
+
+| column             | validation_function               |
+|--------------------+-----------------------------------|
+| change_reason_code | ores_dq_validate_change_reason_fn |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:       api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: probability_measure
+:entity_plural_short:   probability_measures
+:entity_singular_words: probability measure code
+:entity_plural_words:   probability measure codes
+:system_tenant_visible: true
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: pmc
+:END:
+
+** Table display
+
+| column        | header        |
+|---------------+---------------|
+| code          | Code          |
+| name          | Name          |
+| description   | Description   |
+| display_order | Display Order |
+| version       | Version       |
+
+** Presentation
+:PROPERTIES:
+:domain_include:         ores.refdata.api/domain/probability_measure_code.hpp
+:domain_class:           refdata::domain::probability_measure_code
+:protocol_include:       ores.refdata.api/messaging/probability_measure_code_protocol.hpp
+:collection_name:        probability_measures
+:key_field:              code
+:has_export_macro:       true
+:END:
+
+*** Columns
+
+| enum_name    | field         | header        | type   | width |
+|--------------+---------------+---------------+--------+-------|
+| Code         | code          | Code          | string | auto  |
+| Name         | name          | Name          | string | auto  |
+| Description  | description   | Description   | string | auto  |
+| DisplayOrder | display_order | Display Order | int    | 70    |
+| Version      | version       | Version       | int    | 70    |
+| ModifiedBy   | modified_by   | Modified By   | string | auto  |
+| RecordedAt   | recorded_at   | Recorded At   | timestamp | auto |
+
+* See also
+
+- [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] — component group overview.
+- [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and Q (risk-neutral)]] — what the members mean.

@@ -42,6 +42,7 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.platform/concurrency/atomic_shared_ptr.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -508,6 +509,56 @@ public:
         reply(nats_, msg, resp);
     }
 
+    void sign_up_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
+        auto req = decode<sign_up_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            reply(nats_,
+                  msg,
+                  sign_up_account_response{
+                      .result = {.outcome = ores::utility::domain::outcome::invalid,
+                                 .code = "invalid_request",
+                                 .message = "The request could not be read."}});
+            return;
+        }
+        sign_up_account_response resp;
+        auto ctx_expected = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx_expected) {
+            error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+        const auto& ctx = *ctx_expected;
+        if (!has_permission(ctx, "iam::accounts:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        try {
+            service::account_operations_service svc(ctx);
+            const auto account = svc.sign_up_account(req->request_id);
+            if (!account) {
+                /*
+                 * A request that holds no account is answered rather than refused:
+                 * a caller asking about one that has been decided is asking a fair
+                 * question, and the answer is that there is nothing to open.
+                 */
+                resp.result.outcome = ores::utility::domain::outcome::missing;
+                resp.result.code = "no_sign_up_account";
+                resp.result.message = "That request is about no waiting account.";
+            } else {
+                resp.account_id = account->id;
+                resp.username = account->username;
+            }
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.message = e.what();
+        }
+        ORES_LOG_SEV(account_handler_lg(), debug) << "Completed " << msg.subject;
+        reply(nats_, msg, resp);
+    }
+
     void decide_sign_up(ores::nats::message msg) {
         [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
         auto req = decode<decide_sign_up_request>(msg);
@@ -557,6 +608,81 @@ public:
             resp.result.code = answer.code;
             resp.result.message = answer.message;
             resp.account_status = answer.account_status;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.message = e.what();
+        }
+        ORES_LOG_SEV(account_handler_lg(), debug) << "Completed " << msg.subject;
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief What the signed-in person may know about their own sign-up.
+     *
+     * This read asks no permission, and that is its whole point: an account
+     * that waits for a decision holds no role and therefore no permission, and
+     * a person who is nobody yet must still learn that they are waiting, since
+     * when, and until when. The subject is the session, so the read cannot name
+     * another account and tells a caller nothing about anybody else.
+     */
+    void my_sign_up(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
+        auto req = decode<my_sign_up_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            reply(nats_,
+                  msg,
+                  my_sign_up_response{.result = {.outcome = ores::utility::domain::outcome::invalid,
+                                                 .code = "invalid_request",
+                                                 .message = "The request could not be read."}});
+            return;
+        }
+        my_sign_up_response resp;
+        auto ctx_expected = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx_expected) {
+            error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+        const auto& ctx = *ctx_expected;
+        try {
+            /*
+             * The caller's own account, read by the name the session carries.
+             * The account policy lets a person read their own row, which is why
+             * this read needs no permission of its own.
+             */
+            repository::account_repository accounts;
+            const auto rows = accounts.read_latest_by_username(ctx, ctx.actor());
+            if (rows.empty()) {
+                resp.result.outcome = ores::utility::domain::outcome::missing;
+                resp.result.code = "no_account";
+                resp.result.message = "The session names no account.";
+            } else {
+                service::nats_signup_request_channel channel(nats_);
+                service::signup_approval approval(channel, ctx_, signer_);
+                const auto facts = approval.read_waiting_facts(ctx, rows.front().id);
+                if (!facts) {
+                    /*
+                     * A person nobody asked about is answered rather than
+                     * refused: they are signed in, and the fact that no
+                     * question stands is the answer to the question.
+                     */
+                    resp.result.outcome = ores::utility::domain::outcome::missing;
+                    resp.result.code = "no_sign_up";
+                    resp.result.message = "No decision is outstanding for this account.";
+                    resp.account_status = rows.front().account_status;
+                } else {
+                    resp.result.outcome = ores::utility::domain::outcome::ok;
+                    resp.account_status = facts->account_status;
+                    resp.state_code = facts->state_code;
+                    resp.requested_at =
+                        ores::platform::time::datetime::to_iso8601_utc(facts->requested_at);
+                    if (facts->expires_at)
+                        resp.expires_at =
+                            ores::platform::time::datetime::to_iso8601_utc(*facts->expires_at);
+                }
+            }
         } catch (const std::exception& e) {
             ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
             resp.result.outcome = ores::utility::domain::outcome::failed;

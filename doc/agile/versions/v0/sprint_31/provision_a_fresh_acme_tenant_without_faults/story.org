@@ -1,0 +1,77 @@
+:PROPERTIES:
+:ID: E58DC482-D323-4409-9F6D-F3DF017D1BC9
+:END:
+#+title: Story: Provision a fresh Acme tenant without faults
+#+description: A fresh database, the vault, the services and the Acme provisioning end with every step complete, no warning and every report able to run.
+#+type: story
+#+level: s2
+#+filetags: :provisioning:acme:environment:sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A fresh database, the vault, the services and the Acme provisioning end with every step complete and no warning, and the reports that provisioning schedules can export their market data.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | On a fresh database all 17 Acme steps complete with no warning, no report run fails its market data export on a key error, and none fails to build its market: 0 of 41 runs, against 8 of 52 before the IBOR story. |
+| Waiting on    | Nothing. |
+| Next          | No task. The acceptance asks for an export with no key error. Five runs in 41 timed out on the export under load, which is not a key error; the capture Answer a market data export during a burst of series reads owns them. |
+| Last touched  | 2026-12-16                               |
+
+* Acceptance
+
+- The Acme provisioning on a fresh database ends with no step completed with warnings and no step failed.
+- A report that provisioning runs on demand exports its market data without a key error.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D37378A3-0693-4EB4-9FF6-FF7CB91CCF7B][Give the vault service an avatar]] | DONE | 2026-12-06 | 2026-12-06 | The vault service account names the picture ores_vault_service, which the system avatar dataset does not hold, so attach_photos ends with a warning. |
+| [[id:23E3C6A3-3C62-4797-A149-FC402FDD01C6][Write a curve key without the fields ORE does not carry]] | DONE | 2026-12-06 | 2026-12-06 | A discount or zero datum carries role, basis, index and index tenor, which ORE's key does not hold, so the ORE key writer refused every published curve point and each report run failed its market data export. |
+| [[id:76B63B32-5736-4A8C-B798-F3A9D151B3D9][List the term series again when a currency has none]] | DONE | 2026-12-06 | 2026-12-06 | The derived interest rate source lists the store's term fixing series once, when it starts, which on a fresh store is before the par yield ingest, so it read no series for the whole run and the USD swaption surface was never published. |
+| [[id:2671F55F-60EE-48D1-92AD-B9EEA54DC67C][Count a followed run's steps against its plan]] | DONE | 2026-12-06 | 2026-12-06 | The shell printed each step of a followed run against the number of steps listed so far, so a run with steps in parallel showed [14/13] and [15/13]. |
+| [[id:2CC9A815-8FDB-4650-AC2A-9C72EFF8210C][Copy a staff photo into the tenant]] | DONE | 2026-12-06 | 2026-12-06 | ensure_image read the tenant's and the system tenant's images by code, took the system template for the tenant's own copy and answered its id, so the first Acme staff account refused it and attach_photos left 73 of 74 staff without a picture. |
+| [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] | DONE | 2026-12-06 | 2026-12-07 | give_party_surface_blueprints gives none of the 140 FX blueprints, because the derived FX vol source leaves out every pair: a fresh store holds three or four days of the highest-ranked publisher's fixings and the derivation needs at least four returns. The history snapshot of PR 5453 supplies the days. |
+| [[id:7844EBF1-85DA-46C5-8AE3-FE63DD7A0A9C][Send adapter demand before recording usage]] | DONE | 2026-12-15 | 2026-12-15 | The adapter supervisor records usage intervals on its monitor thread before it sends demand, and a provision opening 37,628 demand intervals held every adapter's demand for 3m15s, so the first party's curves gave up before their series existed. |
+| [[id:234D5B39-A442-46A9-AE2E-AC1D85BDFAC6][Stop publishing system curves at provisioning]] | DONE | 2026-12-15 | 2026-12-15 | The system run's publish_system_curves step waits 120s for quotes the system party no longer takes, since the system tenant stopped building a market on 2026-12-09, so every fresh provisioning ends the step with warnings for all 64 curves. Remove the step. |
+| [[id:DB26CCFE-6104-4710-8BCA-8D4C89E30487][Start refdata within its start window]] | DONE | 2026-12-15 | 2026-12-16 | On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out. |
+| [[id:0F688C71-4F4F-4508-B410-28B84F1C4E04][Let a model drop the history exclusion of a table]] | DONE | 2026-12-16 | 2026-12-16 | A model setting that leaves out the GiST exclusion constraint on the history of a temporal table, set on the calendar dates, whose exclusion costs about 70 s of refdata's 95 s first start. |
+| [[id:BA007DCB-446C-4F03-915A-4F8E06E6F9F7][Recheck a report run's market data export]] | DONE | 2026-12-16 | 2026-12-16 | On a fresh Acme tenant, check that the report runs provisioning schedules export their market data to ORE without a key error, now that the provisioning ends with no warning. |
+| [[id:F54ABA89-9701-49B4-A935-137F045F2FF8][Build the LIBOR indexes a cap floor run needs]] | DONE | 2026-12-16 | 2026-12-16 | On a fresh Acme tenant 8 of 52 report runs fail, measured on 16 December 2026, in ORE's market build: the cap floor volatilities of USD-LIBOR-6M and GBP-LIBOR-3M need ibor indexes ORE does not build, since the index curve USD-LIBOR-6M-UNSECURED is not an index name and its series and HKD-HIBOR-1M's are not exported. |
+| [[id:FB46F7ED-1EA5-45F8-892A-675826FB64FA][Grant a report run the calendar reads]] | DONE | 2026-12-16 | 2026-12-16 | Since PR 5707 the run reads the calendar name map, through refdata calendars and calendar names lists, but the ReportRun role grants neither read, so every report run on a fresh Acme tenant fails with refdata.v1.calendars.list: forbidden. |
+
+* Decisions
+
+- *The system tenant publishes no curve.* Decided on 2026-12-15. The system
+  party takes no vendor quote since [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]],
+  and its curve configurations are blueprints a party copies. A provisioning
+  warning about system curves is fixed by removing the step that publishes them,
+  not by giving the system party demand.
+- *The system calendars are built in one pass.* Decided on 2026-12-16. The
+  build reads its inputs once, computes every calendar at once and writes the
+  days through the generated write function, following
+  [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]. A long start reports its progress
+  to systemd and extends its own timeout, so the start limit bounds a stall, not
+  the size of the work.
+- *The calendar dates keep their history free of overlaps without an exclusion
+  constraint.* Decided on 2026-12-16. A junction model may set
+  =:no_history_exclusion:=; its table then drops the GiST exclusion and carries
+  a trigger that lets an update close a current row and nothing else. The write
+  paths stamp the validity range and the partial unique index keeps one current
+  row, so the history stays disjoint and append-only, and refdata's first start
+  falls from 95 s to 50 s.
+
+* Out of scope
+
+-

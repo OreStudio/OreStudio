@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/ecb.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <algorithm>
 #include <format>
 #include <optional>
@@ -94,8 +95,8 @@ std::expected<std::vector<published_fixing>, std::string> ecb_fetcher::fixings(
         base_url_,
         key.substr(0, dot),
         key.substr(dot + 1),
-        iso(from),
-        iso(to));
+        ores::platform::time::datetime::to_iso8601_date(from),
+        ores::platform::time::datetime::to_iso8601_date(to));
     std::string last_error;
     for (int attempt = 0; attempt < attempts; ++attempt) {
         auto answer = transport_.get(url, limits);

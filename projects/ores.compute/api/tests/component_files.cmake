@@ -21,11 +21,16 @@
 # To modify, update the template and regenerate.
 set(files
     "app_codec_roundtrip_tests.cpp"
+    "app_default_codec_roundtrip_tests.cpp"
+    "app_default_protocol_codec_roundtrip_tests.cpp"
     "app_protocol_codec_roundtrip_tests.cpp"
     "app_version_codec_roundtrip_tests.cpp"
+    "app_version_expected_change_codec_roundtrip_tests.cpp"
+    "app_version_expected_change_protocol_codec_roundtrip_tests.cpp"
     "app_version_platform_codec_roundtrip_tests.cpp"
     "app_version_platform_protocol_codec_roundtrip_tests.cpp"
     "app_version_protocol_codec_roundtrip_tests.cpp"
+    "app_version_resolution_protocol_codec_roundtrip_tests.cpp"
     "batch_codec_roundtrip_tests.cpp"
     "batch_protocol_codec_roundtrip_tests.cpp"
     "codec_wire_bytes_tests.cpp"

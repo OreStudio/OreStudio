@@ -1,0 +1,154 @@
+:PROPERTIES:
+:ID: BD2A1D66-F1EA-4F12-82C6-6D6EFF6E61AA
+:END:
+#+title: Task: Resolve a run's engine once, from a pin or a default
+#+description: One resolution at run start chooses the app version from the run's pin, the definition's pin, the tenant's default or the platform's default, writes it on the instance, and both the cut and the compute step read it. The two implicit maxima go.
+#+type: task
+#+level: s1
+#+filetags: :compute:reporting:engine:choose_a_runs_engine_per_app:sprint_31:v0:
+#+owner: marco
+#+branch: feature/resolve-a-runs-engine-once-from-a-pin-or-a-default
+#+pr: 5689
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Replace the two implicit engine choices with one explicit resolution. Today =report_submit_handler.cpp= takes =max_element= over =engine_version= strings and =nats_cut_body_reader.cpp= takes the app version with the largest row =version=. After this task a run resolves its app version once, records it on its instance, the cut states it and the compute step uses it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A temporal table holds a default app version per tenant and app, and the system tenant's row is the platform default.
+- A report definition and a run request may each pin an app version per app.
+- The resolution applies the run's pin, the definition's pin, the tenant's default and the platform's default in that order, and a run with none fails in preprocessing with the cause.
+- =ores_reporting_report_instances_tbl= records =app_version_id=, and the cut body's engine version is that app version's.
+- =submit_compute_request= carries the app version, and compute refuses a request without one.
+- The =max_element= in the submit handler and the row-version loop in the cut body reader are deleted.
+- Tests cover each step of the precedence and the refusal.
+
+* Plan
+
+1. Model =ores_compute_app_defaults_tbl= (=ores.compute.app_default.org=): a
+   uuid-identified lookup keyed by =app_id= that names one =app_version_id=.
+   The system tenant's row is the platform default. Row-level security lets a
+   tenant read its own rows and the system tenant's, and write only its own.
+2. Seed the platform default: ORE resolves to app version 1.8.17.0.
+3. Put the precedence in one pure function in compute core,
+   =choose_app_version=, which walks the four candidates in order. Wrap it in
+   =resolve_app_version=, which reads the defaults and the chosen version and
+   refuses a choice that names no version, or a default of another app.
+4. Expose it on =compute.v1.ops.resolve_app_version=
+   (=ores.compute.app_version_resolution.org=), so reporting asks compute and
+   holds no copy of the rule.
+5. Add a nullable =app_version_id= pin to the report definition, a run pin to
+   =trigger_report_instance_request=, and the resolved id to the report
+   instance, =report_execution_request= and =submit_compute_request=.
+6. In the trigger handler, resolve once before the cut. The call is the
+   reporting service's own session entered into the report's tenant, so a
+   scheduled run reads the same defaults as a person's. The tenant entry moves
+   out of =report_scheduling_service= into =enter_tenant_as_service=, which
+   both now call.
+7. The cut body reader states the run's engine. A take outside a run asks
+   compute for the defaults, as a run that pins nothing would.
+8. Delete the =max_element= in =report_submit_handler.cpp= and the row-version
+   loop in =nats_cut_body_reader.cpp=. Compute refuses a submit with no app
+   version.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- A pin names one app version, and the version implies its app. No column
+  names the app a definition needs: with no pin the run executes the default
+  of the app named =ORE=. The intraday task adds the app a report needs, when
+  there is a second app to need.
+- A run with no version to execute is refused at admission, with code
+  =engine_not_resolved=, before an instance exists. That is earlier than the
+  preprocessing the acceptance names. Nothing is left to clean up, and the
+  caller reads the cause in the trigger's reply.
+- A cut taken before the run states the engine it fixed. A run that resolves
+  a different engine is refused with code =cut_engine_mismatch=, and the
+  sentence names both engines and the source of the run's choice.
+- A run admitted before this change carries no app version in its submit
+  request. Compute refuses it and asks for the run to be run again.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5689][#5689]] | [compute] Resolve a run's engine once, from a pin or a default |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local check: changed C++ is not clang-formatted | reporting and compute sources | Accept | clang-format on the changed hand-written files. |
+| 2 | Local check: the web trigger literal lacks =app_version_id= | =grid-report-runs.ts= | Accept | States an empty pin, as the scheduler does. |
+| 3 | Local check: three BFF run list filters omit the new filter members | =grid-report-runs.ts=, =cuts.ts= | Accept | State =app_version_id= and =app_version_id_one_of= as null. |
+| 4 | Local check: eight types over their wide-type ceiling | reporting | Accept | The admission plan's four cut fields became one =resolved_cut= (19 to 17). The test fixture's engine stand-in state became one member. The six generated row and wire structs rise by one, because the codec carries the column; the rise is explained in =compass/checks/wide_types.org=. |
+| 5 | Review: the resolution handler uses =std::optional= without its header | =app_version_resolution_handler.cpp= | Accept | Include =<optional>=. |
+| 6 | Review: each trigger now enters the tenant at IAM before it resolves | =report_instance_trigger_handler.hpp= | Decline | One request per run, the same price the scheduling service pays per job. A cached tenant session is its own concern. |
+| 7 | Review: the HTTP trigger route cannot state a run pin | =run_routes.cpp= | Decline | No caller needs it yet; the composite story's candidate leg pins through its definition. |
+| 8 | Local check: xml benchmark, codegen translation catalogue, pgTAP synthetic fixture, synthetic service core dump, answer shapes in bootstrap mode, ctest over two hours | various | Decline | None touches this branch's files; each fails on main's tree or on this host's state. |
+| 9 | PR #5689: a malformed =app_version_id= in submit may throw outside the catch | =report_submit_handler.cpp= | Decline | The parse sits inside the try block, whose catch fails the workflow. |
+| 10 | PR #5689: pins skip the check that the version belongs to ORE | =app_version_resolution.cpp= | Accept | Deliberate: a pin chooses its app (Decision 6). A comment states it, and a test pins a version of another app. |
+| 11 | PR #5689: for the system tenant only the tenant default is filled | =app_version_resolution.cpp= | Accept | A comment states that the system tenant's own row is the platform default. |
+| 12 | PR #5689: in-flight runs carry no =app_version_id= and fail at submit | =report_submit_handler.cpp= | Decline | The refusal tells the user to run again; the Result asks the release notes to say so. |
+| 13 | PR #5689: the handler's exception text reaches the user | =app_version_resolution_handler.cpp= | Accept | The catch logs the cause and answers a generic message. The =X-Error= header carries only an error code. |
+| 14 | PR #5689: the synchronous request may stall the trigger | =run_engine.cpp= | Decline | =authenticated_request= takes the bounded =default_request_timeout=. |
+| 15 | PR #5689: confirm the unrelated failures, pgTAP above all, fail on main | various | Decline | The pgTAP failure is =synthetic_feeds_publish_test= (null =xccy_basis=); no compute or reporting test fails. |
+
+* Result
+
+A run now resolves its engine once, before admission, in the order run pin,
+definition pin, tenant default, platform default. The new compute operation
+=compute.v1.ops.resolve_app_version= answers with the app version and its
+source. The compute =app_default= entity holds the tenant and platform
+defaults, and the seed sets the platform default to ORE 1.8.17.0. The
+trigger refuses a run whose engine does not resolve (=engine_not_resolved=)
+and a pre-taken cut taken under another engine (=cut_engine_mismatch=). The
+report instance records the =app_version_id= it ran on, and the submit
+handler no longer picks the newest version. Suites: compute.core 87,
+reporting.core 308, compute.api 395, scheduler.core 39, all pass.
+Release notes: a run admitted before this change carries no app version and
+is refused at submit; run it again.

@@ -25,6 +25,7 @@ access are the same act from the person's point of view.
 | Journey | Actor | Gist |
 |---------+-------+------|
 | [[id:FABEE7BA-8FDF-4C5F-AA9C-5510B4C8B44C][Shape the book structure]] | tenant administrator | Walk the portfolio tree, open or create a book, classify it, set the portfolio rights, and review the write |
+| [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]] | reference data administrator | Find a book or a portfolio from the Reference data menu, read its page, and correct, add or close it on the standard record screens |
 
 * Related
 

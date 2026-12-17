@@ -54,11 +54,18 @@ begin
     -- Insert new temporal version with status = 'active'.
     -- The INSERT trigger handles: soft-deleting the old row, incrementing
     -- version, and setting valid_from / valid_to timestamps.
+    --
+    -- The registration mark is carried across. It is the deployment's answer to
+    -- where a stranger joins, it is nominated while the tenant bootstraps, and
+    -- a column list that forgets it silently withdraws the nomination at the
+    -- moment the tenant becomes usable.
     insert into ores_iam_tenants_tbl (
         id, type, code, name, description, hostname, status, version,
+        is_registration_default,
         modified_by, change_reason_code, change_commentary
     )
     select id, type, code, name, description, hostname, 'active', version,
+        is_registration_default,
         p_actor, 'system.new_record',
         'Tenant activated after provisioning wizard completed'
     from ores_iam_tenants_tbl

@@ -42,6 +42,8 @@ render_report_type_fields(const domain::report_type& v) {
     fields.push_back({.name = "Description", .value = v.description});
     fields.push_back({.name = "Display Order", .value = std::to_string(v.display_order)});
     fields.push_back({.name = "Workflow Type", .value = v.workflow_type});
+    fields.push_back({.name = "Output Kind", .value = v.output_kind});
+    fields.push_back({.name = "Member Roles", .value = v.member_roles});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

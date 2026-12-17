@@ -78,7 +78,6 @@ struct fx_vol_surface_feed_entity {
     double skew_volatility{};
     double curvature_reversion{};
     double curvature_volatility{};
-    double spot_variance_correlation{};
     double spot_skew_correlation{};
     double segment_correlation{};
     double start_skew{};
@@ -121,7 +120,6 @@ struct fx_vol_surface_feed_entity {
                query_builder::bind("skew_volatility", &e::skew_volatility) |
                query_builder::bind("curvature_reversion", &e::curvature_reversion) |
                query_builder::bind("curvature_volatility", &e::curvature_volatility) |
-               query_builder::bind("spot_variance_correlation", &e::spot_variance_correlation) |
                query_builder::bind("spot_skew_correlation", &e::spot_skew_correlation) |
                query_builder::bind("segment_correlation", &e::segment_correlation) |
                query_builder::bind("start_skew", &e::start_skew) |

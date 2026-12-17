@@ -40,6 +40,8 @@ create table if not exists "ores_reporting_report_types_tbl" (
     "description" text not null,
     "display_order" integer not null,
     "workflow_type" text not null,
+    "output_kind" text not null default 'metrics',
+    "member_roles" text not null default '',
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

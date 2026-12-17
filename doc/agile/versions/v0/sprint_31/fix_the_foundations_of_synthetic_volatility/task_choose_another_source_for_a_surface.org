@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: D74A8DF8-213F-4DDB-AB75-7BE845DBB9DE
+:END:
+#+title: Task: Choose another source for a surface
+#+description: A trader points one calibration at another source series, and the calibration reads its quotes from that series.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/choose-another-source-for-a-surface
+#+pr: 5657
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party whose usual vendor fails for a day calibrates from another vendor it holds, recorded with who chose it and why.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- A calibration with a standing source switch reads the chosen series and names it in the point lineage.
+
+* Plan
+
+- The resolution gains the kind =switch_source=. Its target is the id of the
+  chosen series. One switch stands for a calibration at a time: every switch
+  of a calibration holds the same lock, and a second switch is refused.
+- One function, =switched_source_of=, holds the rule for a chosen series: it
+  has the source's address, the blueprint's party holds it, and it is neither
+  the source nor the output series. The record act and the calibration both
+  ask it, so a switch that stands is one the calibration reads; a switch that
+  no longer holds fails the calibration, as a stale override does.
+- The calibration reads the chosen series in place of the blueprint's source
+  before any quote is read, so the fit, its refusals and the lineage of every
+  point name it. The answer gains =source_series_id=.
+- The screen offers "Choose another source". The dialog lists the series the
+  party can see that quote what the source quotes under another provider,
+  from the existing series list. No new endpoint is needed. FX waits on
+  subtask 8.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Live calibrate of USD-SWAPTION at 19:55, no switch | source e817a66e (bloomberg); 1Y×5Y rho 0.9072, 17.31 bp | =live_switch.sh= through ores.http | 747b0d8869 + branch |
+| Live recalibrate with a switch to ICE | source 52ed4e5d (ice); 1Y×5Y rho 0.5927, 0.26 bp | =live_switch.sh= | 747b0d8869 + branch |
+| Lineage of the surface's points at 19:55 | 180 current points, all with source_series_ids ["52ed4e5d-…"] | =compass sql -- -f lineage.sql= | 747b0d8869 + branch |
+| Record tests | 10 cases pass, 2 new | =ores.marketdata.service.tests "[surface_resolution_record]"= | 747b0d8869 + branch |
+| Service suite without the ingest file | 594 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | 747b0d8869 + branch |
+| api, core, shell marketdata, HTTP marketdata | 1429, 548, 548, 103 cases pass | each binary | 747b0d8869 + branch |
+| Web suite | 267 files, 3347 tests pass | =npx vitest run= | 747b0d8869 + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5657][#5657]] | [marketdata] Choose another source for a surface |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A switch that turns invalid blocks the calibration | ir_vol_surface_calibration_service.cpp | No change | Intended, as for a stale override or pin. The error names the switch, and the resolutions list offers Withdraw for every kind. |
+| 2 | Unguarded found.front() | surface_resolution_record.cpp | Accept | The switch branch refuses an empty read. |
+| 3 | No test of the calibration path | ir_vol_surface_calibration_service.cpp | Decline | It needs a full calibration fixture; the live check covers it, as in #5655. |
+| 4 | Say why the self-read guard covers the switch | ir_vol_surface_calibration_service.cpp | Accept | Comment added. |
+| 5 | Several standing switches: the last wins | ir_vol_surface_calibration_service.cpp | Accept | The calibration refuses two standing switches. |
+| 6 | Formatting churn | several | Decline | The lines are what the repository's clang-format writes. |
+| 7 | Migration for existing databases | surface_resolution.org | Decline | No migration framework; databases are rebuilt from the create scripts. |
+| 8 | Not opened in a browser | SurfaceResolutionPage.tsx | Decline | Stated as a limitation; the candidate filter has unit tests. |
+
+* Result
+
+A party can calibrate a surface from another vendor's series it holds. The
+switch is a =switch_source= resolution with who chose it and why. Live, a
+switch of the USD swaption surface from the Bloomberg series to the ICE
+series made the calibration read ICE, answer its id, and write the ICE
+series id into the lineage of all 180 points at that as-of.
+
+The acceptance is met for the IR surface. The FX surface takes a switch when
+subtask 8 lifts the service's FX refusal.

@@ -27,11 +27,11 @@ that holds both an FX and an interest rate surface, and its read shows both.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started. |
+| Now          | Nothing. |
 | Waiting on   | the two tasks above |
-| Next         | Nothing until they land. The recovery tasks of 30 November run before this one. |
+| Next         | Nothing. |
 | Last touched | 2026-11-30 |
 
 * Acceptance
@@ -45,10 +45,7 @@ that holds both an FX and an interest rate surface, and its read shows both.
 
 * Plan
 
-The measurement is the deliverable: a recreate, the vault provisioning, the fleet
-start and the profile run, then the two counts and the read. The trace of an
-earlier attempt belongs here too, because a zero measured on a stale fleet is what
-sent this story down a wrong path once: rebuild before reading a zero.
+One run serves this task and the tasks of [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]]: stop the services, recreate the database, provision the vault, start the services, and run the Acme script. Then count the published rows of each kind for each party, and read both kinds as the tenant administrator through the shell.
 
 * Test Scenarios
 
@@ -68,4 +65,26 @@ sent this story down a wrong path once: rebuild before reading a zero.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Acme script on a rebuilt database | return code 0, 546 s, 3 of 3 and 17 of 17 steps completed, no warning | =compass shell --no-login -l how_do_i_provision_the_system_with_acme_corporation_holding_group.ores=; [[file:../clear_the_volatility_surface_snags/evidence/tenants_run_steps.txt][steps]] | e90e1c17e2 |
+| Published FX surfaces of each of the four parties | 35 | =compass sql=, count of =ores_marketdata_fx_vol_surface_publishes_tbl= by party; [[file:../clear_the_volatility_surface_snags/evidence/party_reads.txt][reads]] | e90e1c17e2 |
+| Published interest rate surfaces of each of the four parties | 1 | the same, on =ores_marketdata_ir_vol_surface_publishes_tbl= | e90e1c17e2 |
+| Interest rate surfaces the tenant administrator lists | 4, USD-SWAPTION, nvol, normal_skew, largest cell error 3.5e-18, no cell beyond tolerance | =ir_vol_surface_operation list-published-ir-vol-surfaces= | e90e1c17e2 |
+| FX surfaces the tenant administrator lists | 140 | =fx_vol_surface_operation list-published-fx-vol-surfaces= | e90e1c17e2 |
+| One cell of the interest rate grid, expiry 1Y and term 5Y | 5 strike levels, ATM 0.008100 | =ir_vol_surface_operation get-published-ir-vol-surface= | e90e1c17e2 |
+
+* Notes
+
+The machine carried a load average of 16 to 53 from other environments during the runs, so a time here is an upper bound and is not a comparison with an earlier run.
+
+The surface page was not opened in a browser in this run. The grid read the page calls was made through the shell, and it answers the grid; the page itself was shown working by [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]].
+
+The grid read of a blueprint of another party answers "The surface USD-SWAPTION belongs to another party.", so the read is scoped to the party of the login.
+
 * Result
+
+One recreate and one Acme provisioning end with four parties that each hold 35 published FX surfaces and 1 published interest rate surface. The run is green with no warning. The tenant administrator's list answers both kinds, and the grid read answers the cells of the USD swaption surface. The measurements are taken at commit =e90e1c17e2=.
+

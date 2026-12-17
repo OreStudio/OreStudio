@@ -45,6 +45,7 @@
 #include "ores.refdata.core/repository/tenor_convention_repository.hpp"
 #include "ores.refdata.core/repository/tenor_convention_resolution_repository.hpp"
 #include "ores.refdata.core/repository/tenor_repository.hpp"
+#include "ores.refdata.core/service/pair_expiry_date_rule.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.synthetic.api/domain/fx_spot_generation_config.hpp"
@@ -57,7 +58,6 @@
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.core/repository/fx_spot_generation_config_repository.hpp"
-#include "ores.synthetic.core/repository/fx_vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_expiry_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_view_repository.hpp"
@@ -66,6 +66,9 @@
 #include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/ir_curve_template_entry_repository.hpp"
 #include "ores.synthetic.core/repository/market_data_generation_config_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_surface_feed_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_view_repository.hpp"
+#include "ores.synthetic.core/repository/vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -76,6 +79,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <map>
 #include <optional>
@@ -284,11 +288,17 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
         for (const auto& d : definition_repo.read_latest(system_ctx))
             if (d.process_type_code == "VASICEK")
                 definitions.push_back(d);
-        REQUIRE(definitions.size() == 4);
+        REQUIRE(definitions.size() == 7);
         std::set<std::string> names;
         for (const auto& d : definitions)
             names.insert(d.parameter_name);
-        REQUIRE(names == std::set<std::string>({"initial_rate", "kappa", "sigma", "theta"}));
+        REQUIRE(names == std::set<std::string>({"initial_rate",
+                                                "kappa",
+                                                "sigma",
+                                                "theta",
+                                                "variance_correlation",
+                                                "variance_reversion",
+                                                "volatility_of_variance"}));
     }
 
     ores::synthetic::service::tests::ensure_system_market_data_provider(h, "bloomberg");
@@ -378,25 +388,32 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
     boost::uuids::uuid surface_enabled_id = uuid();
     std::string surface_source = "synthetic.feed_config.test.fx_vol.eur_usd";
     {
-        // A party holds one contributor for each provider, so a second seed of the same
-        // fixtures reuses the first one rather than colliding with it. The read also admits
-        // the system tenant's contributors, which a link of this tenant cannot name.
-        dom::fx_vol_contributor contributor;
-        contributor.provider_code = "demo";
-        for (const auto& existing : repo::fx_vol_contributor_repository().read_latest(party_ctx))
-            if (existing.provider_code == "demo" && existing.tenant_id == h.tenant_id())
-                contributor = existing;
-        if (contributor.id.is_nil()) {
-            contributor.tenant_id = h.tenant_id();
-            contributor.id = uuid();
-            contributor.party_id = test_party;
-            contributor.modified_by = db_user;
-            contributor.performed_by = db_user;
-            contributor.change_reason_code = "system.test";
-            contributor.change_commentary = "feed config test seed";
-            contributor.recorded_at = now;
-            repo::fx_vol_contributor_repository().write(party_ctx, contributor);
-        }
+        // A party holds one contributor for each provider and surface kind, so a second seed
+        // of the same fixtures reuses the first one rather than colliding with it. The read
+        // also admits the system tenant's contributors, which a link of this tenant cannot name.
+        const auto demo_of = [&](const std::string& kind) {
+            dom::vol_contributor contributor;
+            contributor.provider_code = "demo";
+            contributor.surface_kind = kind;
+            for (const auto& existing : repo::vol_contributor_repository().read_latest(party_ctx))
+                if (existing.provider_code == "demo" && existing.surface_kind == kind &&
+                    existing.tenant_id == h.tenant_id())
+                    contributor = existing;
+            if (contributor.id.is_nil()) {
+                contributor.tenant_id = h.tenant_id();
+                contributor.id = uuid();
+                contributor.party_id = test_party;
+                contributor.modified_by = db_user;
+                contributor.performed_by = db_user;
+                contributor.change_reason_code = "system.test";
+                contributor.change_commentary = "feed config test seed";
+                contributor.recorded_at = now;
+                repo::vol_contributor_repository().write(party_ctx, contributor);
+            }
+            return contributor;
+        };
+        const auto contributor = demo_of("fx");
+        demo_of("swaption");
 
         dom::fx_vol_surface_feed surface;
         surface.tenant_id = h.tenant_id();
@@ -415,7 +432,6 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
         surface.skew_volatility = 0.6;
         surface.curvature_reversion = 3.0;
         surface.curvature_volatility = 0.4;
-        surface.spot_variance_correlation = 0.3;
         surface.spot_skew_correlation = -0.4;
         surface.segment_correlation = 0.9;
         surface.start_skew = -0.1;
@@ -524,8 +540,13 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
     entry.recorded_at = now;
     repo::ir_curve_template_entry_repository().write(party_ctx, entry);
 
-    const std::map<std::string, double> value_by_name = {
-        {"kappa", 0.05}, {"theta", 0.03}, {"sigma", 0.01}, {"initial_rate", 0.025}};
+    const std::map<std::string, double> value_by_name = {{"kappa", 0.05},
+                                                         {"theta", 0.03},
+                                                         {"sigma", 0.01},
+                                                         {"initial_rate", 0.025},
+                                                         {"variance_reversion", 1.0},
+                                                         {"volatility_of_variance", 0.6},
+                                                         {"variance_correlation", 0.0}};
     for (const auto& d : definitions) {
         dom::ir_curve_generation_config_process_parameter_value v;
         v.tenant_id = h.tenant_id();
@@ -621,6 +642,8 @@ TEST_CASE("feed_config_start_stops_and_lists_both_kinds_by_config_id",
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
+                                   "synthetic::cap_floor_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     // FX start by config_id: the server resolves the config, its children,
@@ -709,6 +732,8 @@ TEST_CASE("feed_config_refuses_a_hand_start_of_a_volatility_surface",
                                   test_party,
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
+                                   "synthetic::cap_floor_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     // A surface runs while a provider's simulated source holds it, so a hand start is refused
@@ -748,6 +773,7 @@ TEST_CASE("a_volatility_surface_builds_from_its_rows_and_its_pair_convention",
     CHECK_FALSE(unconventional.input.has_value());
     CHECK(unconventional.skip_reason.find("has no FX option convention 'EUR-USD-FXOPTION'") !=
           std::string::npos);
+    CHECK_FALSE(unconventional.waiting);
 
     seed_fx_option_convention(f.db, test_party, "EUR-USD-FXOPTION");
 
@@ -766,6 +792,171 @@ TEST_CASE("a_volatility_surface_builds_from_its_rows_and_its_pair_convention",
     // The surface reads and correlates with the one spot feed its config names, by its URI and
     // its provider, and not with whichever feed of the pair ticked last.
     CHECK(target.row.candidate.inputs.spot == seeds.fx_enabled_source);
+}
+
+TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_follows",
+          "[feed_config_handler][integration]") {
+    namespace dom = ores::synthetic::domain;
+    namespace repo = ores::synthetic::repository;
+    config_fixture f;
+    const auto test_party = resolve_test_party(f.db);
+    const auto seeds = seed_configs(f.db, test_party);
+    auto& ctx = f.db.context();
+    const auto now = std::chrono::system_clock::now();
+    auto uuid = boost::uuids::random_generator();
+
+    std::optional<dom::vol_contributor> contributor;
+    for (const auto& existing : repo::vol_contributor_repository().read_latest(ctx))
+        if (existing.provider_code == "demo" && existing.surface_kind == "swaption" &&
+            existing.tenant_id == f.db.tenant_id())
+            contributor = existing;
+    REQUIRE(contributor.has_value());
+
+    dom::swaption_vol_surface_feed surface;
+    surface.tenant_id = f.db.tenant_id();
+    surface.id = uuid();
+    surface.party_id = test_party;
+    surface.config_id = seeds.container_id;
+    surface.currency_code = "USD";
+    surface.source_name = "synthetic.feed_config.test.swaption.usd." +
+                          boost::uuids::to_string(surface.id).substr(0, 8);
+    surface.ticks_per_hour = 4;
+    surface.enabled = true;
+    surface.skew_reversion = 3.0;
+    surface.skew_volatility = 0.6;
+    surface.curvature_reversion = 3.0;
+    surface.curvature_volatility = 0.4;
+    surface.rate_skew_correlation = -0.3;
+    surface.segment_correlation = 0.8;
+    surface.variance_reversion = 2.0;
+    surface.variance_volatility = 0.1;
+    surface.expiries = "1Y, 5Y";
+    surface.terms = "2Y, 10Y";
+    surface.curve_name = seeds.ir_enabled_source;
+    surface.modified_by = f.db.db_user();
+    surface.performed_by = f.db.db_user();
+    surface.change_reason_code = "system.test";
+    surface.change_commentary = "feed config test seed";
+    surface.recorded_at = now;
+    repo::swaption_vol_surface_feed_repository().write(ctx, surface);
+    const auto surface_id = boost::uuids::to_string(surface.id);
+
+    const auto target = [&f, &surface_id] {
+        for (const auto& t : f.registry.targets(f.db.context()))
+            if (t.row.candidate.feed_config_id == surface_id)
+                return t;
+        FAIL("the swaption surface is not a start target");
+        return ores::synthetic::service::feed_start_target{};
+    };
+
+    // Each tenor is a block of its own, named for the tenor and anchored on the curve, in the
+    // order the feed reads their drivers.
+    const auto listed = target();
+    const auto& blocks = listed.row.candidate.blocks;
+    REQUIRE(blocks.size() == 2);
+    CHECK(blocks[0].name == surface.source_name + "/2Y");
+    CHECK(blocks[1].name == surface.source_name + "/10Y");
+    for (const auto& block : blocks) {
+        CHECK(block.anchor == seeds.ir_enabled_source);
+        CHECK(block.segments == 2);
+        CHECK(block.correlation.underlying_skew == -0.3);
+    }
+    // Every tenor, expiry and strike level is a point a vendor is offered.
+    CHECK(listed.row.candidate.swaption_points.size() == 2 * 2 * 5);
+
+    // A surface that no vendor views has nobody to quote it, so it is refused by name.
+    const auto unviewed = listed.row.candidate.build_input({});
+    CHECK_FALSE(unviewed.input.has_value());
+    CHECK(unviewed.skip_reason == "Feed config has no view: " + surface_id);
+
+    dom::swaption_vol_view view;
+    view.tenant_id = f.db.tenant_id();
+    view.id = uuid();
+    view.party_id = test_party;
+    view.feed_id = surface.id;
+    view.contributor_id = contributor->id;
+    view.config_id = seeds.container_id;
+    view.source_name = "synthetic.test.ir.swaption.usd";
+    view.enabled = true;
+    view.modified_by = f.db.db_user();
+    view.performed_by = f.db.db_user();
+    view.change_reason_code = "system.test";
+    view.change_commentary = "feed config test seed";
+    view.recorded_at = now;
+    repo::swaption_vol_view_repository().write(ctx, view);
+
+    const auto viewed = target();
+    REQUIRE(viewed.row.candidate.views.size() == 1);
+    CHECK(viewed.row.candidate.views.begin()->second.provider_code == "demo");
+    const auto outcome = viewed.row.candidate.build_input({});
+    INFO(outcome.skip_reason);
+    REQUIRE(outcome.input.has_value());
+    const ores::synthetic::feed::feed_build_context bctx{
+        .nats = f.nats, .auth_nats = f.auth_nats, .market = f.run.market_};
+    const auto built = f.registry.factory().make(viewed.row.kind->kind, bctx, *outcome.input);
+    REQUIRE(built != nullptr);
+    CHECK(built->source_name() == surface.source_name);
+    CHECK(built->kind() == ores::synthetic::feed::swaption_vol_surface_feed_kind);
+
+    // A profile is stated in the volatility its kind quotes, so a view that names the FX row of
+    // its vendor is refused when it is written, rather than quoting lognormal noise as normal
+    // volatility.
+    std::optional<dom::vol_contributor> fx_row;
+    for (const auto& existing : repo::vol_contributor_repository().read_latest(ctx))
+        if (existing.provider_code == "demo" && existing.surface_kind == "fx" &&
+            existing.tenant_id == f.db.tenant_id())
+            fx_row = existing;
+    REQUIRE(fx_row.has_value());
+    auto latest =
+        repo::swaption_vol_view_repository().read_latest(ctx, boost::uuids::to_string(view.id));
+    REQUIRE(latest.size() == 1);
+    latest.front().contributor_id = fx_row->id;
+    latest.front().change_commentary = "names the FX row of its vendor";
+    CHECK_THROWS_WITH(repo::swaption_vol_view_repository().write(ctx, latest.front()),
+                      Catch::Matchers::ContainsSubstring(
+                          "No active vol_contributor of kind swaption found with this id"));
+
+    // A surface follows its curve's law, so one that names no curve feed is refused.
+    auto stored = repo::swaption_vol_surface_feed_repository().read_latest(ctx, surface_id);
+    REQUIRE(stored.size() == 1);
+    auto orphan = stored.front();
+    orphan.curve_name = "synthetic.feed_config.test.ir.no_such_curve";
+    orphan.change_commentary = "names no curve";
+    repo::swaption_vol_surface_feed_repository().write(ctx, orphan);
+    const auto refused = target().row.candidate.build_input({});
+    CHECK_FALSE(refused.input.has_value());
+    CHECK(refused.skip_reason ==
+          "No curve feed is named synthetic.feed_config.test.ir.no_such_curve, so the swaption "
+          "surface has no curve to follow");
+}
+
+TEST_CASE("a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+    // The test tenant lives for the whole run, so this case owns a pair no other case writes.
+    // Its convention names a calendar that no tenant holds the days of, and the range writes
+    // none: the calendar is stated and not yet materialised, as before provisioning builds it.
+    seed_pair_expiry_calendar(f.db,
+                              "AUD/NZD",
+                              "Finland",
+                              std::chrono::year{2027} / std::chrono::January / 1,
+                              std::chrono::year{2026} / std::chrono::January / 1);
+
+    const auto rule = ores::refdata::service::read_pair_expiry_date_rule(f.db.context(), "AUD/NZD");
+
+    REQUIRE_FALSE(rule.has_value());
+    CHECK(rule.error().calendar_not_materialised);
+    CHECK(rule.error().message.find("has no materialised dates") != std::string::npos);
+}
+
+TEST_CASE("a_pair_with_no_convention_is_refused_and_does_not_wait",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+
+    const auto rule = ores::refdata::service::read_pair_expiry_date_rule(f.db.context(), "XTS/XXX");
+
+    REQUIRE_FALSE(rule.has_value());
+    CHECK_FALSE(rule.error().calendar_not_materialised);
 }
 
 TEST_CASE("a_volatility_surface_naming_no_spot_feed_is_refused_with_the_reason",
@@ -811,6 +1002,8 @@ TEST_CASE("feed_config_reports_not_found_and_disabled_uniformly",
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
+                                   "synthetic::cap_floor_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     const auto missing_id = boost::uuids::to_string(boost::uuids::random_generator()());
@@ -891,6 +1084,8 @@ TEST_CASE("feed_config_start_rejects_missing_children", "[feed_config_handler][i
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
+                                   "synthetic::cap_floor_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     const auto fx_no_comps = send_request<start_feed_request, start_feed_response>(
@@ -971,7 +1166,7 @@ TEST_CASE("feed_config_calibrate_writes_only_with_the_write_permissions",
     CHECK(by_tenant.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
 
-TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
+TEST_CASE("feed_config_calibrate_reads_a_class_with_no_fx_spot_feed_as_no_feed",
           "[feed_config_handler][integration]") {
     config_fixture f;
     const auto test_party = resolve_test_party(f.db);
@@ -981,6 +1176,32 @@ TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
         f.nats.request_sync(test_calibrate_subject,
                             ores::nats::default_wire_codec().encode(calibrate_request{
                                 .asset_class_code = "ir", .config_id = {}, .apply = false}),
+                            {{std::string(ores::nats::headers::authorization),
+                              std::string(ores::nats::headers::bearer_prefix) + token}},
+                            reply_timeout());
+    REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
+    const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
+    REQUIRE(resp);
+    // A read applies nothing, so it answers: the screen of a rate class reads its policy and its
+    // curves from this answer.
+    CHECK(resp->success);
+    CHECK(resp->feeds.empty());
+}
+
+TEST_CASE("feed_config_calibrate_refuses_a_run_that_writes_for_a_class_with_no_fx_spot_feed",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+    const auto test_party = resolve_test_party(f.db);
+    const auto token =
+        mint_token(std::string(ores::database::service::tenant_context::system_tenant_id),
+                   test_party,
+                   {"synthetic::fx_spot_generation_configs:read",
+                    "synthetic::fx_spot_generation_configs:write",
+                    "synthetic::gmm_components:write"});
+    const auto reply =
+        f.nats.request_sync(test_calibrate_subject,
+                            ores::nats::default_wire_codec().encode(calibrate_request{
+                                .asset_class_code = "ir", .config_id = {}, .apply = true}),
                             {{std::string(ores::nats::headers::authorization),
                               std::string(ores::nats::headers::bearer_prefix) + token}},
                             reply_timeout());

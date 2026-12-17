@@ -348,6 +348,7 @@ bma_basis_swap_convention_repository::read_at_version(const context& ctx,
     return entities.front();
 }
 
+
 bma_basis_swap_convention_repository::remove_status bma_basis_swap_convention_repository::remove(
     const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
     ORES_LOG_SEV(lg(), debug) << "Removing BMA basis swap convention. " << "id: " << id;

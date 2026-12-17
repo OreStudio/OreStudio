@@ -75,6 +75,12 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate fixing_calendar (soft FK to ores_refdata_calendars_tbl)
+    if not ores_refdata_calendar_code_exists_fn(NEW.fixing_calendar) then
+        raise exception 'Invalid fixing_calendar: %. It is not a platform calendar code.', NEW.fixing_calendar
+            using errcode = '23503';
+    end if;
+
     -- Validate oresmd_uri (optional field -- skip validation when null)
     if NEW.oresmd_uri is not null then
         NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);

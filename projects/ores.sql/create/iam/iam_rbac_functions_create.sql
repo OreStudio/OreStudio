@@ -154,6 +154,41 @@ begin
 end;
 $$ language plpgsql stable security definer;
 
+-- Whether the session's actor may do what a permission code names.
+--
+-- The answer follows the rule the services and the client already use: a
+-- granted code says yes, the wildcard of its area says yes to every code in
+-- that area, and the everything wildcard says yes to every code. The seeded
+-- administrator role holds the everything wildcard and not the individual
+-- codes, so a lookup for one exact code answers no to what that person is
+-- allowed to do. A rule that hides a record from the person who may act on it
+-- is wrong, so a policy asks this function and not an exact code.
+--
+-- The actor is resolved in the session's tenant first and in the shared
+-- accounts of the system tenant second, which is the order the rest of the
+-- session uses. The body is security definer, because it reads the actor's own
+-- account and that read would otherwise apply the policy being decided.
+create or replace function ores_iam_actor_covers_fn(p_permission_code text)
+returns boolean as $$
+begin
+    return exists (
+        select 1
+        from ores_iam_get_effective_permissions_fn(
+            (select a.id
+             from ores_iam_accounts_tbl a
+             where a.username = ores_iam_current_actor_fn()
+               and (a.tenant_id = ores_iam_current_tenant_id_fn()
+                    or (a.tenant_id = ores_utility_system_tenant_id_fn() and a.shared))
+               and a.valid_to = ores_utility_infinity_timestamp_fn()
+             order by (a.tenant_id = ores_iam_current_tenant_id_fn()) desc
+             limit 1)) granted
+        where granted.code = '*'
+           or granted.code = p_permission_code
+           or granted.code = split_part(p_permission_code, '::', 1) || '::*'
+    );
+end;
+$$ language plpgsql stable security definer set search_path = public, pg_temp;
+
 -- SECURITY DEFINER to bypass RLS - permission check by account ID
 create or replace function ores_iam_account_has_permission_by_id_fn(p_account_id uuid, p_permission_code text)
 returns boolean as $$

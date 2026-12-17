@@ -44,6 +44,7 @@ create table if not exists "ores_refdata_calendar_names_tbl" (
     "tenant_id" uuid not null,
     "version" integer not null,
     "description" text null,
+    "calendar_expression" text null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

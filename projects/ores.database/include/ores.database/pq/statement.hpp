@@ -19,6 +19,7 @@
 #ifndef ORES_DATABASE_PQ_STATEMENT_HPP
 #define ORES_DATABASE_PQ_STATEMENT_HPP
 
+#include "ores.database/export.hpp"
 #include "ores.database/pq/codec.hpp"
 #include "ores.database/pq/result.hpp"
 #include <array>
@@ -51,6 +52,47 @@ inline constexpr int binary_result = 1;
 struct statement_counters final {
     mutable std::atomic<std::uint64_t> prepares{0};
     mutable std::atomic<std::uint64_t> executions{0};
+};
+
+/**
+ * @brief Counts the statements the current thread runs while the tally lives.
+ *
+ * A round trip runs on the thread that asks for it, so a tally opened around a
+ * call counts every statement that call sends, whatever repository or context
+ * sends it. The statement that binds a transaction's tenant and party is not
+ * counted, since it rides every round trip and says nothing about the caller.
+ * Tallies nest: a statement counts in every tally open on its thread.
+ *
+ * Only a statement the server ran counts. A statement it refused, or one a
+ * pipeline aborted, is not counted, so the tally states what a call cost when it
+ * succeeded.
+ *
+ * A tally is a local of one scope on one thread. Tallies open and close as a
+ * stack, so a tally must close on the thread that opened it and after every tally
+ * opened inside it. A coroutine that resumes on another thread therefore cannot
+ * hold one across a suspension.
+ */
+class ORES_DATABASE_EXPORT statement_tally final {
+public:
+    statement_tally() noexcept;
+    ~statement_tally();
+    statement_tally(const statement_tally&) = delete;
+    statement_tally& operator=(const statement_tally&) = delete;
+    statement_tally(statement_tally&&) = delete;
+    statement_tally& operator=(statement_tally&&) = delete;
+
+    [[nodiscard]] std::uint64_t executions() const noexcept {
+        return executions_;
+    }
+
+    /**
+     * @brief Counts one statement in every tally open on this thread.
+     */
+    static void count_execution() noexcept;
+
+private:
+    statement_tally* outer_;
+    std::uint64_t executions_ = 0;
 };
 
 /**

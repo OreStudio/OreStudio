@@ -63,9 +63,7 @@ struct fx_vol_surface_calibration_entity {
     boost::uuids::uuid output_series_id;
     boost::uuids::uuid forward_publish_id;
     std::string smile_model;
-    double rho{};
-    double eta{};
-    double gamma{};
+    std::string expiry_fits;
     bool converged = false;
     double max_abs_error{};
     int pillars_beyond_tolerance = 0;
@@ -95,8 +93,7 @@ struct fx_vol_surface_calibration_entity {
                query_builder::bind("output_series_id", &e::output_series_id) |
                query_builder::bind("forward_publish_id", &e::forward_publish_id) |
                query_builder::bind("smile_model", &e::smile_model) |
-               query_builder::bind("rho", &e::rho) | query_builder::bind("eta", &e::eta) |
-               query_builder::bind("gamma", &e::gamma) |
+               query_builder::bind_text("expiry_fits", &e::expiry_fits) |
                query_builder::bind("converged", &e::converged) |
                query_builder::bind("max_abs_error", &e::max_abs_error) |
                query_builder::bind("pillars_beyond_tolerance", &e::pillars_beyond_tolerance) |

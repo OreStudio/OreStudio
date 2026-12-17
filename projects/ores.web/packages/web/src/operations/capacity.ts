@@ -27,6 +27,7 @@
  * kept here so a test can state the figures and read the verdict.
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { CapacitySample } from '@ores/wire-protocol/browser';
 
 /** The share of the filesystem below which the panel warns, and below which it alarms. */
@@ -143,8 +144,8 @@ export function daysOfSpaceLeft(samples: readonly CapacitySample[]): number | nu
     }
     const first = measured[0]!;
     const last = measured[measured.length - 1]!;
-    const from = Date.parse(first.sampled_at.replace(' ', 'T'));
-    const to = Date.parse(last.sampled_at.replace(' ', 'T'));
+    const from = wireMillis(first.sampled_at);
+    const to = wireMillis(last.sampled_at);
     const days = (to - from) / 86_400_000;
     if (!Number.isFinite(days) || days <= 0) {
         return null;

@@ -7,13 +7,11 @@
 #+level: s1
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
-#+branch: feature/manage-the-product-approval-matrix
-#+pr:
-#+blocked_on:
-#+blocked_since:
+#+branch: feature/test-the-approval-matrix-screens
+#+pr: 5525
 #+created: 2026-11-25
 #+updated: 2026-11-25
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +24,12 @@ The two screens are proved on a fresh database by a scripted scenario and by the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-08                               |
 
 * Acceptance
 
@@ -41,9 +39,22 @@ The two screens are proved on a fresh database by a scripted scenario and by the
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *One scenario for both panels.* A set is a list of links and not a record, so
+   the six acts the acceptance names are read as the scenario states them: list
+   is the party's set, read is a type's page and the book's set beside the set
+   it inherits, create and delete are a type added and removed, the stale amend
+   is a save from an editor opened before another save, and the refusal is a
+   drop the database refuses.
+2. *A runner beside the scenario.* =evidence/scenario_runner.mjs= drives Chromium
+   through the same steps and reads the rows the database holds after each save,
+   so a pass is a statement about the store and not only about the words drawn.
+   It puts back what it changes.
+3. *The sheets come from the run.* The sign off script folded only record and
+   classification screens, and a panel is neither. It now folds the checks under
+   a describe title, so the Harness column of a panel's sheet is the run's.
+4. *The agent walks, the owner signs.* The Person column is the agent's walk,
+   said to be so on the sheet. Lines the walk could not judge read Not checked,
+   and the verdict stays open.
 
 * Measurements
 
@@ -57,9 +68,37 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The scenario's steps, by the agent's run on a fresh database | 12 of 12 passed | =node evidence/scenario_runner.mjs=, output in =evidence/scenario_run_2026-12-08.log= | =ccd9fe26b4= |
+| Checks on the approval panels on the same database | 15 passed | =cd projects/ores.web/packages/harness && npx playwright test approvals= | =ccd9fe26b4= |
+| The party tab's sheet | harness marks 7 lines, none failed; walk 10 Meets, 6 Gap, 74 N/A, 28 Not checked | =python3 projects/ores.web/scripts/screen_sign_off.py "the party approvals tab"=, then the walk | =ccd9fe26b4= |
+| The book panel's sheet | harness marks 2 lines, none failed; walk 9 Meets, 6 Gap, 76 N/A, 30 Not checked | =python3 projects/ores.web/scripts/screen_sign_off.py "the book product types panel"=, then the walk | =ccd9fe26b4= |
 
 * Notes
+
+** 2026-12-08 -- the first runs lost a read, and the cause was the client's
+
+Two runs on the earlier database failed one step each with =socket hang up= on
+the runner's own read after a Save. The server closes a connection that stood
+idle for thirty seconds (=request_timeout= in =http_server_options.hpp=), and
+the server's log shows that close at the moment of each failure. A read that
+reuses the connection at that moment loses it. Idle gaps of one to thirty-one
+seconds were tried alone and none failed, so the loss needs the exact moment.
+The runner sends such a read again, as a browser does. No screen was affected.
+
+** 2026-12-08 -- the six gaps of the walk, and where each goes
+
+1. Save asks no reason: capture /The approval set is saved with a reason nobody chose/.
+2. A stale editor saves with no warning: capture /A stale approval editor saves with no warning/.
+3. Change and Discard are not verbs of the standard's list, Save and Discard
+   carry no icon, the panel saves in place with no shared dialog, and the
+   standard's list of exceptions does not name the panel. These four are one
+   decision, the in-place editor the owner accepted with the prototype on
+   2026-11-25, and they wait on the owner's walk: the standard takes the panel
+   as an exception, or the panel takes the standard's words and icons.
+
+The stop of the services before the recreate ended =ores.http.server= with a
+core dump. It is not the screens': capture /The HTTP server aborts when it is
+stopped/.
 
 * Test Scenarios
 
@@ -70,18 +109,61 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:50D084BD-F8A5-47DC-BC74-D69180DAF4BF][Verify the approval matrix screens]] | PENDING | The agent's run passed twelve of twelve steps; the owner's run decides. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5525][#5525]] | [agile] Close the approval matrix test task and its story |
+| [[https://github.com/OreStudio/OreStudio/pull/5524][#5524]] | [agile] Blame the private instant reader in the assistant panel |
+| [[https://github.com/OreStudio/OreStudio/pull/5523][#5523]] | [web] Draw both yes columns of a book's product types as badges |
+| [[https://github.com/OreStudio/OreStudio/pull/5504][#5504]] | [agile] Test the approval matrix screens, by the agent's run |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A failed step can leave the book's set changed, and nothing puts it back. | =evidence/scenario_runner.mjs= | Accept | The last step puts the set back through the editor after a failed step. Proved by a forced failure that left the book stating no set: the run ended with the eleven types put back. |
+| 2 | The stale editor step passes on either outcome, so a pass can be read as proof of right behaviour. | scenario, runner | Accept | The scenario and the runner now say the step fails on a lost change only, and that the missing warning is the capture's. |
+| 3 | A failed sign-in leaves later steps to fail with unrelated errors. | =evidence/scenario_runner.mjs= | Accept | The run stops after a failed sign-in and when no book fits. |
+| 4 | A panel's check counts only when its title carries the rule in brackets, and the docstring does not say so; the usage line is long. | =projects/ores.web/scripts/screen_sign_off.py= | Accept | The docstring says it and is wrapped. |
+| 5 | The error for an unknown screen does not list the panel titles. | =projects/ores.web/scripts/screen_sign_off.py= | Decline | A panel title is any describe title of the run, and the list would be every describe of every spec. |
+| 6 | The password is written in the runner. | =evidence/scenario_runner.mjs= | Decline | It is the seeded tenant's fixture, the scenario states it for the owner, and the credentials check passes. |
+| 7 | Link the server abort capture from the comment above the retried read. | =evidence/scenario_runner.mjs= | Decline | The two are not one fault. The lost read is the server's thirty second idle close, measured in the task's note; the abort was at a stop of the services. |
+| 8 | PR 5523. The parent column is yes on every row; a not-permitted state would need a condition. | =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx= | Decline | The table lists only the types the parent permits, so the cell has one state. A second state is a change to what the table lists, and belongs with that change. |
+| 9 | PR 5523. A render test that both cells hold the same badge would stop a regression. | =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx= | Decline | The reviewer marked it optional. Such a test asserts the markup of two cells and no behaviour, and the panel has no test file to add it to. |
+| 10 | PR 5523. Step 4's address is tied to the seed data and to a port; say so. | scenario | Accept | The step says where the port and the id come from, and how to read the id on another database. |
+| 11 | PR 5523. =#+pr:= changed from 5504 to 5523; check tooling that reads it. | task | Decline | =compass pr create= wrote the header and the row, and the PRs table holds both. |
+| 12 | PR 5525. The new capture's title ends with an ellipsis. | capture | Accept | =compass capture= cut the title; it is written in full. |
+| 13 | PR 5525. Say on each sheet that the sign off covers the Not checked lines as a whole. | sheets | Decline | Each verdict line says it: the lines keep the agent's mark, and the owner stated the verdict for the sheet. |
+| 14 | PR 5525. The walk as a member and in French and Portuguese has no capture. | task | Accept | Filed as a capture and named in the Result. |
+| 15 | PR 5525. Confirm the blame report exists and links to the task. | task | Accept | It exists, merged by PR 5524, and the Result gives its path. The report names the finding environment and not a task, which is the report's shape. |
 
 * Result
+
+Closed on 2026-12-08 by the owner's verdict.
+
+- /The scenario/. Twelve steps and a runner. The agent's run passed twelve of
+  twelve on a database recreated and provisioned on 2026-12-08. The owner ran
+  the scenario by hand on the same database and passed it.
+- /The harness/. Fifteen of fifteen on both panels, with no failure that is the
+  screen's.
+- /The sheets/. Both are signed off by the owner. The six Gap lines of each
+  stand, and each is a capture.
+- /What the owner's run found/. Reference data has no Books card, so step 4
+  could not be walked as written; the step now gives the book's address. The
+  book's panel drew one yes as a badge and one as plain text; PR 5523 draws
+  both as the badge.
+
+The captures the task leaves: the reason nobody chose, the stale editor with no
+warning, the four differences from the record standard, the missing screen for
+books and portfolios, the HTTP server's abort at a stop, and the edit hook that
+calls a live exception stale. One blame report names =brave_hopper= for a red
+web test on main that the gate of PR 5523 showed:
+=doc/agile/versions/v0/sprint_31/blame/a-private-instant-reader-in-the-assistant-panel/blame_report.org=.
+
+Not done: the walk as a member, the screens in French and Portuguese, and the
+Not checked lines one by one. The owner signed the sheets off with those open.
+The first two are the capture /The approval panels were not walked as a member
+or in two languages/.

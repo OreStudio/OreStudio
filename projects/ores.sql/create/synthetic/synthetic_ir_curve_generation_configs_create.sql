@@ -64,6 +64,8 @@ create table if not exists "ores_synthetic_ir_curve_generation_configs_tbl" (
     "rate_source" text not null,
     "derived_spread_basis_points" double precision not null,
     "derived_spread_source" text null,
+    "xccy_basis_basis_points" double precision not null,
+    "xccy_basis_source" text null,
     "description" text null,
     "fixed_leg_payment_frequency_code" text not null,
     "source_name" text not null,

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: CCCD984E-4177-40C7-BFBF-C7921CB61F82
+:END:
+#+title: The calendar regenerate test flakes against the live service
+#+description: service_calendar_materialisation_service_tests.cpp:354 (regenerate_is_extend_only_and_does_not_rewrite_existing_watermark) failed 3 of 6727 assertions on one run in four, at line 376, on a database where the refdata service was running and materialising calendars. The next runs passed. Seen on 2026-12-10 while running ores.refdata.core.tests for the curve family member add, which does not touch calendars. The case is not isolated from the running service's own materialisation.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The refdata core test =regenerate_is_extend_only_and_does_not_rewrite_existing_watermark= failed three assertions at line 376 on one run in four. The other runs passed on the same build and database. The test reads and writes calendar dates in a database where the running refdata service materialises calendars too.
+
+* Why
+
+A test that fails on one run in four makes a red suite carry no information, and it costs every unrelated change a rerun. Isolate the case from the running service, for example with a calendar no service materialises.
+
+* References
+
+-
+
+* See also
+
+-

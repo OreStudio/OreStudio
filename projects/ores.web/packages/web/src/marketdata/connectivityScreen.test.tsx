@@ -37,7 +37,7 @@ const CATALOGUE: Connectivity = {
             terms_credit: 'Source: ECB',
             terms_accepted: true,
             terms_accepted_by: 'admin',
-            terms_accepted_at: '2026-10-30 10:00:00Z',
+            terms_accepted_at: '2026-10-30T10:00:00Z',
         },
     ],
     suppliers: [

@@ -42,6 +42,7 @@ create table if not exists "ores_dq_books_artefact_tbl" (
     "regulatory_book_type" text not null,
     "book_purpose_type" text not null default 'Trading',
     "ledger_feed_type" text not null default 'None',
+    "valuation_route" text not null default 'Grid',
     "is_sweepable" boolean not null default false,
     "rates_centre_code" text null
     ,"change_reason_code" text

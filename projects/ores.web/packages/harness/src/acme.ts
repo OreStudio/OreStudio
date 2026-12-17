@@ -32,10 +32,22 @@ export interface Person {
     readonly role: 'administrator' | 'member';
     /** Signs in to the system tenant, whose principals carry no tenant hostname. */
     readonly system?: true;
+    /** The party the person opens when the account works in more than one. */
+    readonly party?: string;
 }
 
+/**
+ * The London entity, which holds books, desks and a stated set of product
+ * types. The tenant's system party holds none of them.
+ */
+export const UK_PARTY = 'ACME Corporation UK plc';
+
 /** The tenant administrator, who may read and write every reference data kind. */
-export const TENANT_ADMIN: Person = { username: 'tenant_admin', role: 'administrator' };
+export const TENANT_ADMIN: Person = {
+    username: 'tenant_admin',
+    role: 'administrator',
+    party: UK_PARTY,
+};
 
 /** A seeded member of the London office, who reads reference data and writes none. */
 export const ADRIAN_VANCE: Person = { username: 'adrian.vance', role: 'member' };

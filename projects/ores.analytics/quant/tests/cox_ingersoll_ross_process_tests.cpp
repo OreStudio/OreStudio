@@ -333,3 +333,21 @@ TEST_CASE("a cox_ingersoll_ross_process refuses a negative shift or a start belo
                     std::invalid_argument);
     CHECK_NOTHROW(cox_ingersoll_ross_process(0.2, 0.03, 0.05, -0.005, price_stream(1), 1.0, 0.01));
 }
+
+TEST_CASE("the volatility state of a CIR rate scales with the shifted rate",
+          "[cox_ingersoll_ross_process]") {
+    cox_ingersoll_ross_process p(0.3, 0.03, 0.05, 0.01, price_stream(42), 1.0, 0.01);
+
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(0.05 * 0.05 * 0.02));
+    CHECK(state->long_run_variance() == Catch::Approx(0.05 * 0.05 * 0.04));
+    CHECK(state->factors[0].reversion == Catch::Approx(0.3));
+    // The variance moves only as the rate does, which the backbone states: the factor's own
+    // motion would count the square root's skew a second time.
+    CHECK(state->factors[0].volatility_of_variance == 0.0);
+    CHECK(state->factors[0].correlation == 0.0);
+    CHECK(state->backbone == 0.5);
+    CHECK(state->level_reversion == Catch::Approx(0.3));
+}

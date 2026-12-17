@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: 073962BA-122D-4727-8FDC-23BB7A1137D6
+:END:
+#+title: A refused write reaches the person as the store's report
+#+description: A write the database refuses reaches every screen with the store's label, the server's ERROR line, the CONTEXT of the function and the statement's parameters, because the generated handlers reply with the exception's text.
+#+type: capture
+#+level: cross
+#+filetags: :database:web:http:errors:security:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A write the database refuses reaches the browser as the store reported it.
+The text holds the store's own label, the server's =ERROR= line, the =CONTEXT=
+of the function that raised it and the parameters of the statement. The wish
+is that the wire carries the sentence the database raised and nothing else,
+and that the full report stays in the service log.
+
+What a person read on the party's market approvals tab, on 2026-12-07:
+
+#+begin_example
+Repository error: ores_q_83: ERROR:  Party 7c8b63e1-... may not drop product
+type Bond: a desk of the party permits it.
+CONTEXT:  PL/pgSQL function ores_refdata_party_product_types_close_fn() line 18 at RAISE
+unnamed portal with parameters: $1 = '66ca4b1b-...', $2 = '7c8b63e1-...', $3 = 'Bond', ...
+#+end_example
+
+* Why
+
+The path is the same for every entity, so every screen that writes shows it:
+
+1. =ores::database::pq::check= builds the message from
+   =PQresultErrorMessage=, which is the server's whole report.
+2. =query_builder::detail::refused= wraps it as =Repository error: ...= in a
+   =repository_exception=.
+3. The generated handlers catch =std::exception= and reply with
+   =failure.result.message = e.what()= and the code =internal_error=.
+
+Two costs follow. A person reads a report written for an engineer, with ids
+where names belong. The statement's parameters leave the service, and they can
+hold values the caller may not read.
+
+The approval panels no longer show it: =approvalRefusal.ts= takes the raised
+sentence out of the wrapping. That fix is one screen's, and it reads the
+store's format, so it breaks if the format changes. The fix that removes the
+need for it is at the store: the exception carries the primary message
+(=PG_DIAG_MESSAGE_PRIMARY=) apart from the full report, and the handlers reply
+with the first and log the second. A refusal the request caused (SQLSTATE
+class 23) is also not an =internal_error=, and the reply code could say so.
+
+This changes =ores.database=, which every component builds on, so it is a
+piece of work of its own.
+
+* References
+
+- =projects/ores.database/src/pq/connection.cpp=, function =check=.
+- =projects/ores.database/src/query_builder/query.cpp=, function =detail::refused=.
+- =projects/ores.refdata/core/include/ores.refdata.core/messaging/party_product_type_handler.hpp=, one generated handler of many.
+- =projects/ores.web/packages/web/src/refdata/approvalRefusal.ts=, the screen-side reading.
+
+* See also
+
+- [[id:178ECB01-6FAE-4832-B3A3-F95302AB504D][Build the approval matrix screens]], the task that found it.

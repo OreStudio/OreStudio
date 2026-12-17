@@ -1,11 +1,15 @@
 :PROPERTIES:
 :ores.cpp.wire-codec.enabled: true
+:ores.cpp.http-route.enabled: true
 :ID: 5A63B4D1-0F55-468B-B734-A5DC37B26DC4
 :ores.sql.schema.domain_entity_artefact_create.enabled: true
 :END:
 #+title: ores.refdata.book
 #+description: Codegen entity model for the refdata =book= table. Drives the C++ domain class, mapper, repository, service, generator, and SQL schema generation from a single literate source.
 #+type: ores.codegen.entity
+#+http_area: reference-data
+#+web_resource: books
+#+web_read_only: true
 #+component: refdata
 #+filetags: :model:entity:refdata:
 #+brief: Operational ledger leaf that holds trades.
@@ -61,6 +65,8 @@ ctx.generate_uuid()
 :type:        text
 :cpp_type:    std::string
 :natural_key: true
+:sortable:    true
+:searchable:  true
 :END:
 
 Book name, unique within party.
@@ -171,6 +177,8 @@ std::string("CC-001")
 :cpp_type:      std::string
 :nullable:      false
 :default_value: "Active"
+:sortable:      true
+:filterable:    true
 :END:
 
 Lifecycle status of the book.
@@ -237,6 +245,24 @@ ledger connection.
 
 #+begin_src cpp :name generator
 std::string("None")
+#+end_src
+
+** valuation_route
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "Grid"
+:default:       'Grid'
+:END:
+
+How this book's trades are valued.
+
+References valuation_routes lookup (Grid, Manual, None). Defaults to =Grid=,
+the route of a book a report run sends to the engine.
+
+#+begin_src cpp :name generator
+std::string("Grid")
 #+end_src
 
 ** is_sweepable
@@ -385,6 +411,12 @@ The import permits a null =rates_centre_code=, which the publish reads as "regio
 :PROPERTIES:
 :type: text
 :default: 'None'
+:END:
+
+** valuation_route
+:PROPERTIES:
+:type: text
+:default: 'Grid'
 :END:
 
 ** is_sweepable
@@ -578,6 +610,7 @@ The import permits a null =rates_centre_code=, which the publish reads as "regio
 | regulatory_book_type | ores_refdata_validate_regulatory_book_type_fn |
 | book_purpose_type    | ores_refdata_validate_book_purpose_type_fn |
 | ledger_feed_type     | ores_refdata_validate_ledger_feed_type_fn |
+| valuation_route      | ores_refdata_validate_valuation_route_fn  |
 | rates_centre_code    | ores_refdata_validate_business_centre_fn  |
 
 * C++
@@ -625,6 +658,7 @@ The import permits a null =rates_centre_code=, which the publish reads as "regio
 | regulatory_book_type | Regulatory Book Type |
 | book_purpose_type    | Book Purpose Type   |
 | ledger_feed_type     | Ledger Feed Type    |
+| valuation_route      | Valuation Route     |
 | is_sweepable          | Sweepable            |
 | rates_centre_code    | Rates Centre         |
 | modified_by          | Modified By         |
@@ -657,6 +691,7 @@ The import permits a null =rates_centre_code=, which the publish reads as "regio
 | regulatory_book_type | Regulatory Book Type  | regulatoryBookTypeCombo | dynamic_combo |        |             |                               |                   |                    |                              | refdata::domain::regulatory_book_type  |   | fetch_regulatory_book_types   | fetch_regulatory_book_types_at_timepoint | regulatoryBookTypeWatcher | code              | description          | display_order     | regulatory book types  | RegulatoryBookTypeCombo   | regulatory_book_type  |
 | book_purpose_type | Book Purpose Type | bookPurposeTypeCombo | dynamic_combo |  |  |  |  |  |  | refdata::domain::book_purpose_type |  | fetch_book_purpose_types | fetch_book_purpose_types_at_timepoint | bookPurposeTypeWatcher | code | description | display_order | book purpose types | BookPurposeTypeCombo | book_purpose_type |
 | ledger_feed_type | Ledger Feed Type | ledgerFeedTypeCombo | dynamic_combo |  |  |  |  |  |  | refdata::domain::ledger_feed_type |  | fetch_ledger_feed_types | fetch_ledger_feed_types_at_timepoint | ledgerFeedTypeWatcher | code | description | display_order | ledger feed types | LedgerFeedTypeCombo | ledger_feed_type |
+| valuation_route | Valuation Route | valuationRouteCombo | dynamic_combo |  |  |  |  |  |  | refdata::domain::valuation_route |  | fetch_valuation_routes | fetch_valuation_routes_at_timepoint | valuationRouteWatcher | code | description | display_order | valuation routes | ValuationRouteCombo | valuation_route |
 | is_sweepable         | Sweepable             | isSweepableCheckBox     | check_box     |        |             |                               |                   |                    |                              |                                        |                             |                               |                                      |                           |                   |                      |                   |                        |                           |                       |
 | rates_centre_code    | Rates Centre          | ratesCentreCodeCombo    | flagged_combo |        |             |                               | business_centre   | false              | fetch_business_centre_codes | |   |                               |                                      |                           |                   |                      |                   |                        |                           |                       |
 
@@ -671,6 +706,7 @@ The import permits a null =rates_centre_code=, which the publish reads as "regio
 | RegulatoryBookType | regulatory_book_type | Regulatory Book Type | string    | 130   | true     | regulatory_book_type |           |                    |
 | BookPurposeType | book_purpose_type | Book Purpose Type | string | 130 | true | book_purpose_type |  |  |
 | LedgerFeedType | ledger_feed_type | Ledger Feed Type | string | 130 | true | ledger_feed_type |  |  |
+| ValuationRoute | valuation_route | Valuation Route | string | 130 | true | valuation_route |  |  |
 | IsSweepable        | is_sweepable          | Sweepable            | bool      | 90    | true     | is_sweepable          |           |                    |
 | RatesCentreCode    | rates_centre_code    | Rates Centre         | string    | 110   |          |                       |           |                    |
 | Version            | version              | Version              | int       | 80    |          |                       |           |                    |

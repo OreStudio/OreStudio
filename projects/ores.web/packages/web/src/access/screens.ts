@@ -19,7 +19,7 @@
  *
  */
 
-import { PERMISSION, type Needs } from './permissions.js';
+import { PERMISSION, PRODUCED_OBJECT_READS, type Needs } from './permissions.js';
 
 /**
  * What each screen needs, declared once.
@@ -51,6 +51,8 @@ export const NEEDS = {
     vaultSecrets: { all: [PERMISSION.vaultSecretsRead] },
     /** What the market makes of the party's trades, and what would settle the rest. */
     marketReadiness: { all: [PERMISSION.marketReadinessRead] },
+    /** The health of what the platform builds: the read answers for the kinds the reader holds. */
+    marketHealth: { any: PRODUCED_OBJECT_READS },
 } as const satisfies Record<string, Needs>;
 
 /** One tab of a screen, and what it needs. A tab with no needs is always there. */

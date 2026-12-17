@@ -61,8 +61,6 @@ render_fx_vol_surface_feed_fields(const domain::fx_vol_surface_feed& v) {
         {.name = "Curvature Reversion", .value = std::to_string(v.curvature_reversion)});
     fields.push_back(
         {.name = "Curvature Volatility", .value = std::to_string(v.curvature_volatility)});
-    fields.push_back({.name = "Spot Variance Correlation",
-                      .value = std::to_string(v.spot_variance_correlation)});
     fields.push_back(
         {.name = "Spot Skew Correlation", .value = std::to_string(v.spot_skew_correlation)});
     fields.push_back(

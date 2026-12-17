@@ -97,16 +97,6 @@ export function daysBetween(from: string, to: string): number {
     return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 }
 
-/** Today in UTC, as an ISO date. */
-export function todayIso(now: Date = new Date()): string {
-    return now.toISOString().slice(0, 10);
-}
-
-/** The end of a day on the wire, so the read sees every value of that day. */
-export function asOfInstant(date: string): string {
-    return `${date} 23:59:59Z`;
-}
-
 /** The pairs a party can publish: every pair with a convention, USD pairs and crosses, once each. */
 export function sortedPairs(codes: readonly string[]): readonly string[] {
     return [...new Set(codes)].sort();

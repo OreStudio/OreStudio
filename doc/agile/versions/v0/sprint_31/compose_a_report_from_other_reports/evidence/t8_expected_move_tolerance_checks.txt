@@ -1,0 +1,24 @@
+T8: bound an expected move by a tolerance
+Measured on branch feature/bound-an-expected-move-by-a-tolerance against the fresh ACME tenant and the seeded engine comparison run 61eee28a.
+
+NPV moves on the seeded comparison: count and largest absolute change
+ count |    round    
+-------+-------------
+   278 | 634473.9700
+(1 row)
+
+Expected NPV move with no tolerance, then 1.0, then 1e9
+ label |    class_code    | count 
+-------+------------------+-------
+ 1.0   | expected_missing |     1
+ 1.0   | unexpected       |   278
+ 1e9   | expected         |   278
+ none  | expected         |   278
+(4 rows)
+
+== Suites ==
+ores.reporting.core.tests [run_comparison]: All tests passed (76 assertions in 13 test cases)
+ores.compute.core.tests: All tests passed (377 assertions in 92 test cases)
+ores.compute.api.tests: All tests passed (1560 assertions in 428 test cases)
+ores.shell.compute.tests: All tests passed (504 assertions in 178 test cases)
+web typecheck after the wire-protocol build: clean

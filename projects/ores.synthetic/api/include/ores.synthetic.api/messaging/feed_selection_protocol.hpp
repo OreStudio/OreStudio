@@ -68,6 +68,9 @@ struct start_selected_feeds_request {
     /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids
      * are named. */
     std::string asset_class;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty
+     * for every kind. Used when no feed ids are named. */
+    std::string kind;
     /** @brief The feeds a person picked one by one. When it is not empty, exactly these feeds are
      * meant and the filter is ignored. */
     std::vector<std::string> feed_ids;
@@ -131,6 +134,9 @@ struct stop_selected_feeds_request {
     /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids
      * are named. */
     std::string asset_class;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty
+     * for every kind. Used when no feed ids are named. */
+    std::string kind;
     /** @brief The feeds a person picked one by one. When it is not empty, exactly these feeds are
      * meant and the filter is ignored. */
     std::vector<std::string> feed_ids;
@@ -180,6 +186,7 @@ struct stop_selected_feeds_response {
         ::ores::utility::codec::field{"search", &start_selected_feeds_request::search},
         ::ores::utility::codec::field{"state", &start_selected_feeds_request::state},
         ::ores::utility::codec::field{"asset_class", &start_selected_feeds_request::asset_class},
+        ::ores::utility::codec::field{"kind", &start_selected_feeds_request::kind},
         ::ores::utility::codec::field{"feed_ids", &start_selected_feeds_request::feed_ids},
         ::ores::utility::codec::field{"excluded_ids", &start_selected_feeds_request::excluded_ids},
     };
@@ -221,6 +228,7 @@ struct stop_selected_feeds_response {
         ::ores::utility::codec::field{"search", &stop_selected_feeds_request::search},
         ::ores::utility::codec::field{"state", &stop_selected_feeds_request::state},
         ::ores::utility::codec::field{"asset_class", &stop_selected_feeds_request::asset_class},
+        ::ores::utility::codec::field{"kind", &stop_selected_feeds_request::kind},
         ::ores::utility::codec::field{"feed_ids", &stop_selected_feeds_request::feed_ids},
         ::ores::utility::codec::field{"excluded_ids", &stop_selected_feeds_request::excluded_ids},
     };

@@ -17,8 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "convention_members.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -33,6 +36,7 @@ namespace md = ores::marketdata::datum;
 using ores::utility::decimal::decimal;
 
 namespace {
+
 
 const auto equity_tags("[builders][equity]");
 
@@ -61,12 +65,13 @@ const conv::convention_lookup& basket_conventions() {
     static const conv::convention_lookup lookup = [] {
         ores::refdata::domain::ibor_index_convention libor;
         libor.id = "USD-LIBOR";
-        libor.fixing_calendar = "US";
         libor.settlement_days = 2;
         libor.day_count_fraction = "A360";
         libor.business_day_convention = "MF";
         libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
-        return conv::convention_lookup(conv::convention_set{.ibor_indices = {libor}});
+        return conv::convention_lookup(conv::convention_set{
+            .ibor_indices = {libor},
+            .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement")}});
     }();
     return lookup;
 }
@@ -356,7 +361,7 @@ TEST_CASE("a_worst_of_basket_accrues_as_its_funding_index_defines", equity_tags)
     REQUIRE(row != nullptr);
     CHECK(row->floating_day_count_fraction == "A360");
     for (const auto& schedule : basket->schedules)
-        CHECK(schedule.calendar == "US");
+        CHECK(schedule.calendar == "UnitedStates.Settlement");
 }
 
 TEST_CASE("a_worst_of_basket_observing_after_maturity_fails", equity_tags) {
@@ -384,21 +389,22 @@ TEST_CASE("a_worst_of_basket_observing_after_maturity_fails", equity_tags) {
 TEST_CASE("an_equity_swap_pays_the_equity_against_a_floating_leg", equity_tags) {
     ores::refdata::domain::ibor_index_convention libor;
     libor.id = "USD-LIBOR";
-    libor.fixing_calendar = "US";
     libor.settlement_days = 2;
     libor.day_count_fraction = "A360";
     libor.business_day_convention = "MF";
     libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
     ores::refdata::domain::swap_convention swap;
     swap.id = "USD-3M-SWAP";
-    swap.fixed_calendar = "US";
     swap.fixed_frequency = "Semiannual";
     swap.fixed_convention = "MF";
     swap.fixed_day_count_fraction = "30/360";
     swap.index = "USD-LIBOR-3M";
     swap.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
-    const conv::convention_lookup lookup(
-        conv::convention_set{.ibor_indices = {libor}, .swaps = {swap}});
+    const conv::convention_lookup lookup(conv::convention_set{
+        .ibor_indices = {libor},
+        .swaps = {swap},
+        .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement")},
+        .swap_fixed_calendars = {fixed_member(swap, "UnitedStates.Settlement")}});
     auto index = md::market_reference::parse(*swap.oresmd_uri);
     REQUIRE(index);
     const auto built = equity_swap_builder(lookup,
@@ -632,6 +638,7 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
                                                                  .notional = equity_amount("603")},
                                        .basket_notional = equity_amount("1339"),
                                        .basket_strike = equity_amount("0.32"),
+                                       .payoff_limit = equity_amount("5"),
                                        .pay_currency = std::string("USD"),
                                        .start = 2026y / 1 / 5,
                                        .end = 2027y / 1 / 5,
@@ -646,6 +653,7 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
     CHECK(row->second_underlying == ndx().uri());
     CHECK(row->second_strike == equity_amount("0.39"));
     CHECK(row->basket_notional == equity_amount("1339"));
+    CHECK(row->payoff_limit == equity_amount("5"));
     CHECK(row->long_short == "Long");
     CHECK(row->settlement_date == 2027y / 1 / 7);
     REQUIRE(built->schedules.size() == 1);
@@ -659,4 +667,10 @@ TEST_CASE("an_equity_pairwise_variance_swap_states_both_members_and_a_daily_sche
     const auto refused = equity_pairwise_variance_swap_builder(twice).build();
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().term == "second");
+
+    auto unlimited = terms;
+    unlimited.payoff_limit = equity_amount("0");
+    const auto no_limit = equity_pairwise_variance_swap_builder(unlimited).build();
+    REQUIRE_FALSE(no_limit.has_value());
+    CHECK(no_limit.error().term == "payoff_limit");
 }

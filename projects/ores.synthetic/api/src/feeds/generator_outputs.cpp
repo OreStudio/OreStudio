@@ -57,7 +57,8 @@ ir_curve_outputs(const domain::ir_curve_generation_config& cfg,
         auto uri = ir_pillar_quote_uri({.currency_code = cfg.currency_code,
                                         .index_tenor = index_tenor,
                                         .start_tenor_code = e.start_tenor_code,
-                                        .end_tenor_code = e.end_tenor_code});
+                                        .end_tenor_code = e.end_tenor_code,
+                                        .instrument_code = e.instrument_code});
         if (!uri)
             return std::unexpected(uri.error());
         if (std::ranges::find(out, *uri) == out.end())

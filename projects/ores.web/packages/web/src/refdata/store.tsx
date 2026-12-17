@@ -46,6 +46,12 @@ export interface WriteIntent {
  * context, so a screen chooses its family once and its parts follow.
  */
 export interface RecordStore {
+    /**
+     * Whether a write of this store is a proposal: it raises a request another
+     * person decides, and the record stands as it was until then. The dialogs
+     * then say Propose and say that nothing changes yet (ES-PROPOSE-01).
+     */
+    readonly proposes?: boolean;
     /** The permission namespace, such as `refdata`; its wildcard grants every resource in it. */
     readonly name: string;
     readonly registry: () => Promise<readonly StoreResource[]>;

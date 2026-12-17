@@ -59,8 +59,9 @@ seed_classification_rules() {
         constexpr std::size_t asset_class_source_column = 5;
         constexpr std::size_t asset_class_code_column = 6;
         constexpr std::size_t series_subclass_code_column = 7;
-        constexpr std::size_t description_column = 8;
-        constexpr std::size_t min_columns = 9;
+        constexpr std::size_t probability_measure_code_column = 8;
+        constexpr std::size_t description_column = 9;
+        constexpr std::size_t min_columns = 10;
 
         std::vector<ores::marketdata::domain::series_classification_rule> result;
         for (const auto& columns : sql_values_rows(sql, path.string())) {
@@ -79,6 +80,7 @@ seed_classification_rules() {
             if (columns[asset_class_code_column] != "null")
                 rule.asset_class_code = columns[asset_class_code_column];
             rule.series_subclass_code = columns[series_subclass_code_column];
+            rule.probability_measure_code = columns[probability_measure_code_column];
             rule.description = columns[description_column];
             result.push_back(std::move(rule));
         }

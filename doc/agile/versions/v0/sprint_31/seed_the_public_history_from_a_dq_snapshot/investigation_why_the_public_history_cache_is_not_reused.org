@@ -281,6 +281,47 @@ That makes the row producer the next thing to land, not the last.
   publisher only for the gap. Nothing in the suite can fail today when this breaks,
   which is why it broke.
 
+* What has changed since, 2026-12-05
+
+The five recommendations are answered. A database rebuilt from nothing now installs
+all four caches from the snapshot and asks the publishers only for the days after
+the horizon each one states.
+
+1. *The rows, and the horizon.* The snapshot is part of the populate: one file per
+   publisher, 264 295 rows each from 1999-01-04 to 2026-12-04. The horizon is no
+   longer a literal beside the rows but is read from them by
+   =marketdata_public_history_horizon_populate.sql=, which raises when a cache holds
+   no row, so a horizon with nothing behind it cannot be loaded.
+2. *The producer.* The transform's output is committed and included by the
+   marketdata populate, so a database built from nothing holds the cache without a
+   person running a tool.
+3. *The contract.* It is stated once on the install task, in the section "The
+   install contract, in one place", and cited from both halves: the adapter's
+   install, and the store's publish verb.
+4. *The Fed.* The inventory now states one decision — rates history is fetched on
+   every environment and never cached — and its row names the adapter that runs.
+   The correction also records what the retired figures hid: eleven series over
+   13 515 days, about 98 000 fixings, the largest single download in the story and
+   not the smallest.
+5. *The end to end check.* =domain_source_feed_tests.cpp= reads the window a feed
+   asks for: the days after a horizon, the backfill of a source with none, the
+   refusal of a horizon ahead of today, the statement a read writes, and that a
+   publisher's code alone does not name a cache.
+   =marketdata_public_history_horizon_test.sql= fails when a dataset's stated
+   horizon and its last row drift apart.
+
+Two things this page did not foresee, both found by running it. The install was
+accepted and copied nothing, because the fixings publish demanded market series
+that a fresh machine does not hold: it now creates them, and names the publisher as
+their provider so the ingest loop reuses them instead of creating a rival beside
+them. And the copy was written a row at a time, which overran the 120-second lease a
+workflow step runs under, so the step was claimed again and no attempt ever
+committed: set based, it finishes in 69 seconds.
+
+What remains open is in the product backlog: a note on an adapter that shortens its
+window on an install the store merely accepted, and a note on a fresh database whose
+terms no account can accept until it has been bootstrapped.
+
 * See also
 
 - [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ

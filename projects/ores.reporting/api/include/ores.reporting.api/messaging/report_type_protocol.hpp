@@ -54,6 +54,8 @@ struct report_type_write {
     std::string description;
     int display_order{};
     std::string workflow_type;
+    std::string output_kind;
+    std::string member_roles;
 
     friend bool operator==(const report_type_write&, const report_type_write&) = default;
 };
@@ -383,6 +385,8 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_types.de
         utility::codec::field{"description", &report_type_write::description},
         utility::codec::field{"display_order", &report_type_write::display_order},
         utility::codec::field{"workflow_type", &report_type_write::workflow_type},
+        utility::codec::field{"output_kind", &report_type_write::output_kind},
+        utility::codec::field{"member_roles", &report_type_write::member_roles},
     };
 }
 

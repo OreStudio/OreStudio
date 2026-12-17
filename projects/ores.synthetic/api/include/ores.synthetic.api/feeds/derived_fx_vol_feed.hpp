@@ -28,12 +28,32 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::feed {
+
+/**
+ * @brief Why a pair's levels could not be read.
+ *
+ * A refused pair cannot be derived from the fixings the source may read, such as a pair no
+ * publisher quotes both sides of: reading again gives the same answer until those publishers
+ * change. Any other failure, such as fixings that have not arrived yet, may pass.
+ */
+struct levels_failure final {
+    std::string message;
+    bool refused = false;
+
+    levels_failure(std::string m, bool r = false)
+        : message(std::move(m))
+        , refused(r) {}
+    levels_failure(const char* m)
+        : message(m) {}
+};
 
 /**
  * @brief What the derived source reads, injected so the feed holds no connection.
@@ -42,8 +62,8 @@ namespace ores::synthetic::feed {
  * returns the quoting convention of a pair.
  */
 struct derived_fx_readers final {
-    std::function<std::expected<dated_series, std::string>(const derived_fx_pair& pair,
-                                                           std::chrono::year_month_day to)>
+    std::function<std::expected<dated_series, levels_failure>(const derived_fx_pair& pair,
+                                                              std::chrono::year_month_day to)>
         levels;
     std::function<std::expected<refdata::domain::fx_option_convention, std::string>(
         const derived_fx_pair& pair)>
@@ -99,9 +119,21 @@ public:
 
     [[nodiscard]] marketdata::messaging::adapter_announce_request announcement() const;
 
+    /**
+     * @brief Accepts the ids of the universe and rejects the others.
+     *
+     * An id of a pair the last refresh found refused is rejected as underivable, with the
+     * reason, so the service knows it will not come.
+     */
     [[nodiscard]] marketdata::messaging::adapter_demand_response
     answer(const marketdata::messaging::adapter_demand_request& request) const;
 
+    /**
+     * @brief Takes the ids of the universe as the set to publish.
+     *
+     * An id rejected as underivable is still kept: the refresh reads its pair again, and the
+     * pair is sent and accepted once it can be derived.
+     */
     marketdata::messaging::adapter_demand_response
     demand(const marketdata::messaging::adapter_demand_request& request);
 
@@ -109,7 +141,8 @@ public:
      * @brief Publishes each demanded pair's quotes of its latest day not yet sent.
      *
      * A pair that cannot be derived is left out and named in failures(); the others are
-     * still sent. Returns how many ticks went out.
+     * still sent. A pair whose levels are refused is held as refused until a later refresh
+     * reads it. Returns how many ticks went out.
      */
     std::size_t refresh(std::chrono::year_month_day today, const publish_fn& publish);
 
@@ -143,7 +176,7 @@ public:
 
 private:
     /// The ticks of the ids of a pair not yet sent for its latest day, and that day.
-    std::expected<std::vector<marketdata::messaging::adapter_tick>, std::string>
+    std::expected<std::vector<marketdata::messaging::adapter_tick>, levels_failure>
     ticks_of(const derived_fx_pair& pair,
              const std::set<std::string>& ids,
              std::chrono::year_month_day today,
@@ -159,6 +192,9 @@ private:
     std::map<std::string, std::chrono::year_month_day> last_sent_;
     std::vector<std::string> failures_;
     std::vector<std::string> notices_;
+    /** Why each refused pair is refused, by pair. answer() reads it while refresh() writes it. */
+    std::map<std::string, std::string> refused_;
+    mutable std::mutex refused_mu_;
     std::uint64_t sequence_ = 0;
     std::optional<derived_fx_store> store_;
     /** The series and the days held of each pair kept so far, by pair. */

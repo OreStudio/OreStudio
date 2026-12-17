@@ -20,7 +20,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { fromWireTimestamp, isWireTimestamp } from '@ores/wire-protocol/browser';
+import { fromWireTimestamp, isWireTimestamp, wireMillis } from '@ores/wire-protocol/browser';
 
 /**
  * One measurement plotted against the time it was taken.
@@ -63,15 +63,10 @@ export const VALUE_TICKS = 5;
 /** How many labels the time axis carries, the window's ends included. */
 export const TIME_TICKS = 4;
 
-/** The instant a wire timestamp states, in milliseconds, or NaN when it states none. */
-export function instantOf(at: string): number {
-    return isWireTimestamp(at) ? fromWireTimestamp(at).getTime() : Number.NaN;
-}
-
 /** Whether a window can be drawn: two instants, the first before the second. */
 export function drawableWindow(window: TimeWindow): boolean {
-    const from = instantOf(window.from);
-    const to = instantOf(window.to);
+    const from = wireMillis(window.from);
+    const to = wireMillis(window.to);
     return Number.isFinite(from) && Number.isFinite(to) && to > from;
 }
 
@@ -115,7 +110,7 @@ export function seriesPath(
     top: number,
 ): string {
     const drawn = points
-        .map((point) => ({ x: xOf(instantOf(point.at), window), y: yOf(point.value, top) }))
+        .map((point) => ({ x: xOf(wireMillis(point.at), window), y: yOf(point.value, top) }))
         .filter((point): point is { readonly x: number; readonly y: number } => point.x !== null);
     if (drawn.length < 2) {
         return '';
@@ -130,8 +125,8 @@ export function seriesPath(
 
 /** The instants the time axis labels, from the window's start to its end. */
 export function timeTicks(window: TimeWindow, count = TIME_TICKS): readonly Date[] {
-    const from = instantOf(window.from);
-    const to = instantOf(window.to);
+    const from = wireMillis(window.from);
+    const to = wireMillis(window.to);
     if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) {
         return [];
     }
@@ -176,13 +171,13 @@ export function TimeChart({
     if (!drawableWindow(window)) {
         return null;
     }
-    const from = instantOf(window.from);
-    const to = instantOf(window.to);
+    const from = wireMillis(window.from);
+    const to = wireMillis(window.to);
     const window_ = { from, to };
     const top = chartTop(points);
     const path = seriesPath(points, window_, top);
     const marks = points
-        .map((point) => ({ x: xOf(instantOf(point.at), window_), y: yOf(point.value, top) }))
+        .map((point) => ({ x: xOf(wireMillis(point.at), window_), y: yOf(point.value, top) }))
         .filter((mark): mark is { readonly x: number; readonly y: number } => mark.x !== null);
     const labels = timeLabels(window);
 

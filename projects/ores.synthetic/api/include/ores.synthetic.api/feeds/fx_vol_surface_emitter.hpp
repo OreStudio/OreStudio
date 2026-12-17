@@ -20,8 +20,14 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 #define ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/domain/volatility_state.hpp"
+#include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
+#include "ores.synthetic.api/feeds/latent_law.hpp"
+#include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include <cstddef>
 #include <expected>
 #include <optional>
@@ -45,6 +51,21 @@ inline constexpr std::string_view fx_vol_atm_label = "ATM";
                                                                        bool butterfly);
 
 /**
+ * @brief The smile of each expiry, from the clean quotes of the surface.
+ *
+ * @p clean holds, for each expiry in turn, the ATM volatility and then the risk reversal and
+ * the butterfly at each delta of @p deltas, which is the order of the emitter's clean values.
+ * A call at a delta is the ATM plus the butterfly plus half the risk reversal, and a put is
+ * the ATM plus the butterfly less half the risk reversal. The values of an expiry run from
+ * the deepest put to the deepest call, each labelled by its expiry and its delta, such as
+ * "1M 25P", "1M ATM" or "1M 10C". An expiry the clean values do not reach states nothing.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::vector<latent_value>
+fx_vol_smile_values(std::span<const std::string> expiry_ids,
+                    std::span<const double> deltas,
+                    std::span<const double> clean);
+
+/**
  * @brief What one contributor published for one point of the surface, this step.
  *
  * A point with no value is one the contributor did not publish this step, which is a gap
@@ -62,14 +83,6 @@ struct fx_vol_point_tick final {
     std::optional<double> value;
     /// Whether the value repeats the one the contributor published before.
     bool stale = false;
-};
-
-/// One contributor of a surface: who it is, how noisy it is, and where its noise comes from.
-struct fx_vol_contributor_spec final {
-    /// What a reader attributes the quotes to, such as the party's short name.
-    std::string source_name;
-    ores::analytics::quant::service::fx_vol_noise_profile profile;
-    ores::analytics::quant::math::rng_stream stream;
 };
 
 /**
@@ -93,25 +106,22 @@ public:
     /**
      * @brief A surface at its start, ready to step.
      *
-     * Refuses what the generator refuses, a generator whose matrix is not the identity,
-     * a contributor whose noise profile cannot be applied, and a delta outside (0, 0.5].
+     * The surface is the contract's: an FX surface adds only its quoting, the convention of
+     * each expiry and the deltas it quotes. Refuses what check_latent_surface refuses, what the
+     * generator refuses, a state whose matrix is not the identity, and a delta outside (0, 0.5].
      *
-     * @param start The surface to start at, which every process reverts to.
-     * @param dynamics The laws of the drivers, with the identity for their matrix.
+     * @param spec The surface, in the parts every asset class states.
      * @param dt The year fraction one step represents.
-     * @param conventions The quoting convention of each expiry, in @p start's order. A pair's
+     * @param conventions The quoting convention of each expiry, in the law's order. A pair's
      *        convention may switch type at a tenor, so each expiry carries its own. The market
      *        itself arrives with each step, because it moves when the run's curves do.
      * @param deltas The deltas, besides ATM, to quote a risk reversal and a butterfly at.
-     * @param contributors The contributors that observe the surface.
      */
     [[nodiscard]] static std::expected<fx_vol_surface_emitter, std::string>
-    make(ores::analytics::quant::service::ssvi_parameters start,
-         ores::analytics::quant::service::fx_vol_surface_dynamics dynamics,
+    make(latent_surface_spec spec,
          double dt,
          std::vector<ores::analytics::quant::math::fx_quote_convention> conventions,
-         std::vector<double> deltas,
-         std::vector<fx_vol_contributor_spec> contributors);
+         std::vector<double> deltas);
 
     /**
      * @brief Advances the surface one step and refreshes every point.
@@ -143,21 +153,64 @@ public:
         return names_[c];
     }
 
+    /// The noise profile contributor @p c observes the surface with.
+    [[nodiscard]] const ores::analytics::quant::service::contributor_noise_profile&
+    profile(std::size_t c) const {
+        return profiles_[c];
+    }
+
+    /// The deltas each expiry is quoted at, besides its ATM.
+    [[nodiscard]] std::span<const double> deltas() const noexcept {
+        return deltas_;
+    }
+
+    /// The clean value of each point one contributor quotes, in the order of its points.
+    [[nodiscard]] std::span<const double> clean() const noexcept {
+        return clean_;
+    }
+
     /// The surface the state gives now.
-    [[nodiscard]] const ores::analytics::quant::service::ssvi_parameters& surface() const noexcept;
+    [[nodiscard]] const ores::analytics::quant::service::essvi_surface& surface() const noexcept;
+
+    /**
+     * @brief Moves the surface's levels and shape targets to the surface the underlying's state
+     * gives now (start_from_law): each expiry's ATM total variance, skew and curvature before the
+     * surface's own noise.
+     *
+     * Refuses what start_from_law refuses for the state.
+     */
+    [[nodiscard]] std::expected<void, std::string>
+    follow(const ores::analytics::quant::domain::volatility_state& state);
+
+    /// The law the surface follows, as its last follow read it.
+    [[nodiscard]] const ores::analytics::quant::service::surface_law& law() const noexcept {
+        return law_;
+    }
+
+    /**
+     * The state the law's readings describe: the one the last follow read, whether or not the
+     * generator then took it. None before the first follow, and none after a read that failed.
+     */
+    [[nodiscard]] const std::optional<ores::analytics::quant::domain::volatility_state>&
+    followed() const noexcept {
+        return followed_;
+    }
 
 private:
     /// A surface at its start, which the maker alone builds.
-    explicit fx_vol_surface_emitter(
-        ores::analytics::quant::service::fx_vol_surface_generator generator);
+    fx_vol_surface_emitter(ores::analytics::quant::service::latent_surface_generator generator,
+                           ores::analytics::quant::service::surface_law law);
 
-    ores::analytics::quant::service::fx_vol_surface_generator generator_;
+    ores::analytics::quant::service::latent_surface_generator generator_;
+    /// The law of the surface's expiries, laid out once so that follow allocates nothing.
+    ores::analytics::quant::service::surface_law law_;
+    std::optional<ores::analytics::quant::domain::volatility_state> followed_;
     /// The expiry names, in the surface's own order, so a step need not rebuild them.
     std::vector<std::string> expiry_ids_;
     /// One market per expiry, as the caller hands them in; reused so a tick does not allocate.
     std::vector<ores::analytics::quant::service::fx_vol_slice_market> slices_;
     std::vector<double> deltas_;
-    std::vector<ores::analytics::quant::service::fx_vol_noise_profile> profiles_;
+    std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles_;
     std::vector<ores::analytics::quant::math::rng_stream> streams_;
     std::vector<std::string> names_;
     std::vector<fx_vol_point_tick> points_;
@@ -167,6 +220,14 @@ private:
     std::vector<std::optional<double>> published_;
     std::size_t per_contributor_ = 0;
 };
+
+/**
+ * @brief How a surface's law read the state it last followed, as the wire states it: the state's
+ * factors, each expiry's reading with the slice the surface quotes now, and every setting the
+ * law reads with whether its bound acted. None before the surface's first follow.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::optional<messaging::latent_law>
+latent_law_of(const fx_vol_surface_emitter& emitter, const std::string& underlying);
 
 }
 

@@ -1,0 +1,110 @@
+:PROPERTIES:
+:ID: 61FC1D6B-953C-4407-A085-6A54D064D46B
+:END:
+#+title: Task: Give a report definition its members
+#+description: A member table links a composite definition to the definitions it composes, with a role, a mode, a maximum age and an engine pin per app. A group type is a report type with a registered workflow.
+#+type: task
+#+level: s1
+#+filetags: :reporting:composite:sql:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-a-report-definition-its-members
+#+pr: 5709
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Add the member table and the composite report types: a row links a composite definition to a member definition with a role, a mode and a maximum age. The member names no engine: a member's engine is its own definition's pin. Add =parent_instance_id= and =member_role= to report instances.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A temporal member table exists with its domain type, repository, service, protocol and shell commands, scaffolded by codegen.
+- A composite definition refuses itself as a member and refuses a cycle, with a sentence that names the cycle.
+- A definition that a current composite names as a member cannot be retired; the refusal names the composite.
+- A composite whose output is a comparison is refused as a member.
+- The report type table states, for each type, the roles a composite of that type combines (=member_roles=) and its output (=output_kind=, =metrics= or =comparison=). The =diff= row itself is seeded by [[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]], with the composite workflow it names, because the seed holds no type whose workflow does not exist.
+- =ores_reporting_report_instances_tbl= carries =parent_instance_id= and =member_role=.
+
+* Plan
+
+1. Model the member as a tenant-scoped junction (=ores.reporting.report_member_junction.org=), after =ores.compute.app_version_platform=: composite and member definition ids, =member_role=, =mode=, =maximum_age_seconds=. Generate the whole stack with =compass generate=.
+2. Add =output_kind= and =member_roles= to the report type model and =parent_instance_id= and =member_role= to the report instance model; regenerate.
+3. Write the rules no column states in a hand-written guard beside the generated SQL: the insert guard and a deferred retire guard on the definitions.
+4. Wire what codegen leaves to hand: the SQL include and drop lists, the RLS policy, the permissions, the reporting registrar and the shell REPL.
+5. Test the guards with a pgTAP suite; run the reporting suites; recreate the database and provision Acme.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Member guard refusals and retire rule | 17/17 pass | =ORES_TEST_DB_DATABASE=ores_dev_brave_hopper projects/ores.sql/test/run_tests.sh projects/ores.sql/test/reporting_report_members_test.sql= | 8cafbca277 + this branch |
+| Generated services that never copy =intent.commentary= | 42 of 601 | =comm -13= of the two =grep -rln= lists in [[id:464A2C86-DEF2-43A6-BABA-F525C06576EC][A junction write drops the commentary its caller gave]] | 8cafbca277 + this branch |
+
+* Notes
+
+- *The =diff= row is seeded by the next task.* The report type seed holds no type whose workflow does not exist (its header says so), and the composite workflow arrives with [[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]]. This task adds the columns a group type needs; the acceptance line moved there.
+- *Roles are a comma-separated column.* =member_roles= lists the roles a group type combines; how many members fill each is the group type's own rule, checked when it combines. A junction of type and role would state the same list with a second table and nothing to hang on it yet.
+- *The retire guard is deferred.* A definition is versioned by closing its current row and inserting the next, and retired by the delete rule's close alone. An update trigger cannot tell the two apart; a deferred constraint trigger decides at commit, when a new current row either exists or does not.
+- *Trigger order.* Postgres fires row triggers of one event in name order, so the guard is =..._validate_trg=, after the generated =..._insert_trg=: a missing definition is reported by the generated foreign key check, not as "a type that combines no members".
+- *Codegen covered every layer, the shell included.* No gap layer; the shell commands and their recipe page are generated.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5709][#5709]] | [reporting] Give a report definition its members |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local check: the cycle path was declared =text[]= and the walk builds a =uuid[]= | reporting_report_members_guard_create.sql | Accept | Found by the pgTAP cycle case; the variable is =uuid[]=. |
+| 2 | Local check: the BFF report instance list requests leave out the new parent filter | cuts.ts, grid-report-runs.ts | Accept | Each states =parent_instance_id= and =parent_instance_id_one_of= as null. |
+| 3 | Local check: include order in the registrar and the REPL | registrar.cpp, repl.cpp | Accept | clang-format. |
+| 4 | End-to-end: a member write records the reason and drops the commentary | report_member_service.cpp | Capture | A defect of the junction service template, shared by 42 services; [[id:464A2C86-DEF2-43A6-BABA-F525C06576EC][A junction write drops the commentary its caller gave]]. |
+| 5 | PR #5709 review: a retired composite still holds its members, so a member cannot be retired | reporting_report_members_guard_create.sql | Accept | The retire guard joins a current composite only; pgTAP retires a composite, then its member. |
+| 6 | PR #5709 review: two concurrent writes can each add half of a cycle | reporting_report_members_guard_create.sql | Accept | The walk takes a transaction advisory lock on the tenant's member graph. |
+| 7 | PR #5709 review: the trigger order rests on names | reporting_report_members_guard_create.sql | Accept | A comment above the trigger states why it must follow the insert trigger. |
+| 8 | PR #5709 review: roles are split on a comma with no trimming | reporting_report_members_guard_create.sql | Accept | Each role is trimmed before the comparison. |
+| 9 | PR #5709 review: a type change after a member is added is not rechecked | reporting_report_members_guard_create.sql | Defer | Intended: the guard checks a member when it is written. Recorded on the child runs task, whose resolve step reads the types again. |
+| 10 | PR #5709 review: the 42 services that drop the commentary are a broad change | a_junction_write_drops_the_commentary_its_caller_gave.org | Decline | This PR changes none of them; the capture records a defect they already have. |
+
+* Result
+
+The member table =ores_reporting_report_members_tbl= exists with its domain type, codecs, repository, service, NATS handler and registrar, shell commands and recipe, all generated from =ores.reporting.report_member_junction.org=. A guard refuses a self member, a cycle (naming it, as =RM-PART-B -> RM-PART-A -> RM-PART-B=), a composite whose type combines no members, a role the type does not state, a comparison as a member, and a mode or maximum age that disagree; a deferred guard refuses to retire a definition a current composite names. Report types carry =output_kind= and =member_roles=; report instances carry =parent_instance_id= and =member_role=. pgTAP =reporting_report_members_test.sql= 17/17; reporting.api 1383 cases, reporting.core 308, shell.reporting 620, all pass. Against the recreated database with Acme provisioned, =report_members list= answers =ok= and =report_members add= on a =risk= definition is refused by the guard with "The report Audit Trail Summary is of type risk, which combines no members."

@@ -2,7 +2,7 @@
 :ID: 7DFE57DE-70C9-4EB6-AF94-DCEC65ADB494
 :END:
 #+title: The ORE XML infrastructure
-#+description: How an ORE document becomes rows and comes back, ordered as six notes: the component that owns the document's shape, the two boundaries that convert a rendering, the export that states the stored form, the tables that name the element, the value set that states the rule, and the trigger that enforces it.
+#+description: How an ORE document becomes rows and comes back, ordered as seven notes: the component that owns the document's shape, the two boundaries that convert a rendering, the export that states the stored form, the tables that name the element, the value set that states the rule, the trigger that enforces it, and the paths taken whole with the translation between the domains.
 #+type: knowledge
 #+level: cross
 #+filetags: :ore:xml:architecture:structure_note:
@@ -11,9 +11,10 @@
 
 * What this cluster answers
 
-A person changing how an ORE document is stored has four questions. Which
+A person changing how an ORE document is stored has five questions. Which
 component may read the XML? Where does a value change form? Which row is a given
-element? What makes a value legal? Six pages answer them, in an order that
+element? What makes a value legal? What does a value become in the other domain?
+Seven pages answer them, in an order that
 follows the dependencies between the answers rather than the file layout.
 
 [[file:the_ore_xml_infrastructure.png]]
@@ -77,6 +78,17 @@ lands on.
 Enforcement comes last because it depends on the set being reachable from every
 writer. Four trigger functions and one verdict function refuse the value, and why
 the verdict runs as a definer belongs to this page.
+
+** The whole path, and the translation between the domains
+
+[[id:336D1982-D88A-4F21-8F82-7BEFA8170074][End-to-end import and export of ORE documents]]
+
+The five paths that cross the boundary, taken whole, and the rule that every
+crossing translates a value between ORE's vocabulary and the platform's. It
+comes last because it relies on every page above: the boundary it translates
+at, the conversion it generalises, the export it completes, and the guards that
+refuse what it lets through. It also lists each entity's details and the places
+where the current state falls short of the rule.
 
 The identity page and the value set page can be swapped by a reader who wants
 only the data model. The first two cannot be: the conversion is a consequence of

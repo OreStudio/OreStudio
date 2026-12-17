@@ -55,6 +55,7 @@ export interface BookFields {
     readonly regulatoryBookType: string;
     readonly bookPurposeType: string;
     readonly ledgerFeedType: string;
+    readonly valuationRoute: string;
     readonly isSweepable: boolean;
     readonly ratesCentreCode: string;
 }
@@ -112,6 +113,8 @@ export interface BookDraft {
 export interface RaisedRequest {
     readonly requestId: string;
     readonly partCodes: readonly string[];
+    /** Set when the request is for the new portfolio and the book waits on it. */
+    readonly forPortfolio?: string;
 }
 
 export function blankFields(): BookFields {
@@ -126,6 +129,7 @@ export function blankFields(): BookFields {
         regulatoryBookType: '',
         bookPurposeType: '',
         ledgerFeedType: '',
+        valuationRoute: 'Grid',
         isSweepable: false,
         ratesCentreCode: '',
     };
@@ -159,6 +163,7 @@ function fieldsOf(book: Book): BookFields {
         regulatoryBookType: book.regulatory_book_type,
         bookPurposeType: book.book_purpose_type,
         ledgerFeedType: book.ledger_feed_type,
+        valuationRoute: book.valuation_route,
         isSweepable: book.is_sweepable,
         ratesCentreCode: book.rates_centre_code,
     };
@@ -294,6 +299,7 @@ const BOOK_LABELS: readonly (readonly [keyof BookFields, string])[] = [
     ['regulatoryBookType', 'Regulatory book type'],
     ['bookPurposeType', 'Book purpose'],
     ['ledgerFeedType', 'Ledger feed'],
+    ['valuationRoute', 'Valuation route'],
     ['isSweepable', 'Sweepable'],
     ['ratesCentreCode', 'Rates centre'],
 ];
@@ -436,6 +442,7 @@ export function writePlan(draft: BookDraft, partyId: string): WritePlan | undefi
         regulatory_book_type: f.regulatoryBookType,
         book_purpose_type: f.bookPurposeType,
         ledger_feed_type: f.ledgerFeedType,
+        valuation_route: f.valuationRoute,
         is_sweepable: f.isSweepable,
         // The walk shapes a book's classifications, not the product types it
         // allows: a new book allows every type, and an edited one keeps what it

@@ -22,6 +22,7 @@
 import { z } from 'zod';
 import type { AuthenticatedCaller } from './account-operations.js';
 import { OperationFailedError } from './errors.js';
+import { toWireTimestamp } from './time.js';
 import type { InboxRequestView } from './inbox.js';
 import { resultEnvelopeSchema } from './operations.js';
 import {
@@ -366,9 +367,32 @@ export interface BookLineInput {
     readonly regulatoryBookType: string;
     readonly bookPurposeType: string;
     readonly ledgerFeedType: string;
+    readonly valuationRoute: string;
     readonly isSweepable: boolean;
     readonly restrictsProductTypes: boolean;
     readonly ratesCentreCode: string;
+    readonly sandboxId: string | null;
+}
+
+/**
+ * One portfolio as the maker states it: the columns the person edits, and the
+ * version they read.
+ *
+ * A base version of zero says the portfolio is new.
+ */
+export interface PortfolioLineInput {
+    readonly operation: 'put' | 'delete';
+    readonly entityId: string;
+    readonly baseVersion: number;
+    readonly partyId: string;
+    readonly name: string;
+    readonly description: string;
+    readonly parentPortfolioId: string | null;
+    readonly ownerUnitId: string | null;
+    readonly purposeType: string;
+    readonly aggregationCcy: string;
+    readonly isVirtual: boolean;
+    readonly status: string;
     readonly sandboxId: string | null;
 }
 
@@ -423,6 +447,7 @@ function wireLine(
         regulatory_book_type: line.regulatoryBookType,
         book_purpose_type: line.bookPurposeType,
         ledger_feed_type: line.ledgerFeedType,
+        valuation_route: line.valuationRoute,
         is_sweepable: line.isSweepable,
         restricts_product_types: line.restrictsProductTypes,
         rates_centre_code: line.ratesCentreCode,
@@ -431,7 +456,7 @@ function wireLine(
         performed_by: '',
         change_reason_code: 'system.update',
         change_commentary: '',
-        recorded_at: '1970-01-01 00:00:00Z',
+        recorded_at: toWireTimestamp(new Date(0)),
     };
 }
 

@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/datum/schema.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_identity_reader.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.core/service/series_shape.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
@@ -137,8 +138,18 @@ series_slice_reader::read(const ores::database::context& ctx,
     // The instants the object states in the range, each with its own points: a
     // node the object does not state at an instant is a hole there, not a value
     // carried forward.
-    const auto instants = repository::market_observation_repository{}.read_instants(
-        ctx, series.front().id, request.from_instant, request.to_instant, {}, max_instants);
+    // A curve's series also holds every candidate's points, so its instants are
+    // the as-ofs of its published sets and no others.
+    const auto stated = published_curve_set::range_instants(
+        ctx, series.front(), request.from_instant, request.to_instant, {});
+    const auto instants =
+        stated ? repository::market_observation_repository{}.read_instants(ctx,
+                                                                           series.front().id,
+                                                                           request.from_instant,
+                                                                           request.to_instant,
+                                                                           *stated,
+                                                                           max_instants) :
+                 std::vector<repository::series_instant>{};
 
     for (const auto& instant : instants) {
         messaging::series_slice_instant row;

@@ -89,6 +89,7 @@ struct cut_entity {
     std::string retention_destination_code;
     bool legal_hold = false;
     bool output_is_indicative = false;
+    std::optional<boost::uuids::uuid> retaken_from_cut_id;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -130,6 +131,7 @@ struct cut_entity {
                query_builder::bind("retention_destination_code", &e::retention_destination_code) |
                query_builder::bind("legal_hold", &e::legal_hold) |
                query_builder::bind("output_is_indicative", &e::output_is_indicative) |
+               query_builder::bind("retaken_from_cut_id", &e::retaken_from_cut_id) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

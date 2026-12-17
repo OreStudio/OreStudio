@@ -26,6 +26,7 @@
 #include "ores.iam.api/workflow/provision_tenant_workflow.hpp"
 #include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -38,6 +39,7 @@
 #include "ores.refdata.api/messaging/party_protocol.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/messaging/workflow_helpers.hpp"
+#include "ores.synthetic.api/domain/trade_population_plan.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_book_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_counterparty_protocol.hpp"
@@ -314,22 +316,25 @@ private:
             return;
         }
 
-        auto assignments =
-            ores::iam::workflow::parse_trade_generation_assignments(command.arguments_json);
+        auto step = ores::iam::workflow::parse_trade_generation_step(command.arguments_json);
 
         /*
          * A run may state the population it wants rather than take the counts
          * its recipe states: a total and a percentage per class, which become
          * the count each config books. The floor is the codes the class's
          * planner cycles, because a config shorter than its code list states a
-         * prefix and drops the rest.
+         * prefix and drops the rest. A kept config books the count it states.
          */
         ores::iam::workflow::apply_population_knobs(
-            assignments,
+            step,
             ores::iam::workflow::read_population_knobs(command.parameters),
             [](const std::string& asset_class) {
                 return ores::synthetic::service::routed_code_count(asset_class);
             });
+        auto assignments = std::move(step.configs);
+        assignments.insert(assignments.end(),
+                           std::make_move_iterator(step.kept_configs.begin()),
+                           std::make_move_iterator(step.kept_configs.end()));
 
         // The party is found by name across the tenant; everything that
         // follows belongs to that party and runs in its own session.
@@ -690,6 +695,8 @@ private:
         request.change.write.seed = *entry.seed;
         request.change.write.trades_per_book = entry.trades_per_book.value_or(8);
         request.change.write.structures_per_book = entry.structures_per_book.value_or(2);
+        request.change.write.ibor_share =
+            entry.ibor_share.value_or(ores::synthetic::domain::default_ibor_share);
         request.change.write.enabled = true;
         request.change.write.reference_curve_id = reference_curve_id;
         request.change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,
@@ -724,13 +731,10 @@ private:
         const auto response = ask(client, request);
         require_read(response.result, "the market series of the tenant");
 
-        const auto prefix = "oresmd://ir/" + currency + "?type=series&instrument=";
         for (const auto& s : response.market_series) {
             if (s.party_id != party_id)
                 continue;
-            if (!s.oresmd_uri.starts_with(prefix))
-                continue;
-            if (s.oresmd_uri.find("&curve_id=") == std::string::npos)
+            if (ores::marketdata::datum::curve_series_currency(s.oresmd_uri) != currency)
                 continue;
             return s.oresmd_uri;
         }
@@ -773,9 +777,14 @@ private:
     }
 
     /// Records the scope the entry describes: the party's book of that name,
-    /// and every counterparty the party may face. A row that is already there
-    /// is left alone, so the step is re-runnable and a scope that grew between
-    /// two runs gains only what it gained.
+    /// its manual valuation sibling when the party holds one, and every
+    /// counterparty the party may face. A row that is already there is left
+    /// alone, so the step is re-runnable and a scope that grew between two runs
+    /// gains only what it gained.
+    ///
+    /// The sibling is the book named "<book> Manual Valuation" with the Manual
+    /// route. It takes the types the book's market data cannot value, so a
+    /// config that names the book books every type it states across the two.
     static void
     record_trade_generation_scope(ores::nats::service::nats_client& client,
                                   const boost::uuids::uuid& config_id,
@@ -786,18 +795,26 @@ private:
             throw std::runtime_error("The party holds no book named '" + entry.book +
                                      "', so the population has nowhere to land.");
 
+        std::vector<boost::uuids::uuid> scoped_books{book->id};
+        const auto sibling = find_party_book(client, party_id, entry.book + " Manual Valuation");
+        if (sibling && sibling->valuation_route == "Manual")
+            scoped_books.push_back(sibling->id);
+
         ores::synthetic::messaging::put_many_trade_generation_books_request book_request;
-        ores::synthetic::messaging::trade_generation_book_change book_change;
-        book_change.write.id = ores::synthetic::service::book_scope_id_for(config_id, book->id);
-        book_change.write.config_id = config_id;
-        book_change.write.book_id = book->id;
-        book_change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,
-                                    std::nullopt};
-        book_request.changes.push_back(book_change);
         book_request.intent.reason_code = "system.initial_load";
         book_request.intent.commentary = "Book scope of the population.";
-
-        if (!book_is_scoped(client, config_id, book->id))
+        for (const auto& book_id : scoped_books) {
+            if (book_is_scoped(client, config_id, book_id))
+                continue;
+            ores::synthetic::messaging::trade_generation_book_change book_change;
+            book_change.write.id = ores::synthetic::service::book_scope_id_for(config_id, book_id);
+            book_change.write.config_id = config_id;
+            book_change.write.book_id = book_id;
+            book_change.precondition = {ores::utility::domain::precondition_kind::must_not_exist,
+                                        std::nullopt};
+            book_request.changes.push_back(book_change);
+        }
+        if (!book_request.changes.empty())
             require_recorded(ask(client, book_request).result,
                              "the book scope of '" + entry.name + "'");
 

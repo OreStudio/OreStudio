@@ -25,7 +25,6 @@
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include "ores.analytics.quant/service/processes/libor_market_model_params.hpp"
 #include <cstdint>
-#include <random>
 
 namespace ores::analytics::quant::service {
 
@@ -178,7 +177,6 @@ private:
     Eigen::VectorXd correlated_;
     std::size_t tick_ = 0;
     math::rng_stream rng_;
-    std::normal_distribution<double> normal_;
 };
 
 } // namespace ores::analytics::quant::service

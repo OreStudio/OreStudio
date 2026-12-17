@@ -104,6 +104,16 @@ PUBLISHER_KEY_DIRECTORY = "publishers"
 # reads what a value is for without reading its path a second time.
 CLIENT_SECRET_KIND = "client_secret"
 
+# Where a deployment states the identity providers it offers: one JSON document
+# per provider, beside the folders a person fills rather than inside one. A
+# client id names a client somebody registered at the provider, so no run can
+# invent it and no checkout should hold it; the secret the client needs is the
+# file =identity_providers/<code>=, which the vault seals like any other value.
+PROVIDER_DEFINITIONS_DIRECTORY = "provider_definitions"
+
+# The fields a provider definition must state. The rest are derived.
+PROVIDER_REQUIRED_FIELDS = ("code", "tenant", "issuer", "client_id")
+
 
 def write_password_credential(keys_dir: Path, psql_var: str, password: str) -> Path:
     """Places the password of a service that cannot ask the vault for it.
@@ -340,17 +350,13 @@ def _refresh_placed_in_env(env_file, keys_dir) -> None:
     env_file.chmod(0o600)
 
 
-def apply_roles(env: dict, roles: list[dict]) -> None:
-    """Puts one value into every place that checks it, for every role.
+def database(env: dict):
+    """A psql that runs one statement against the environment's own database.
 
-    A service proves the same value twice: it logs in to its database role, and
-    it signs in to IAM, which compares it against the account's stored hash. The
-    two must move together, so they move in one statement list. The pooler also
-    needs the value, but only as the verifier the server derived from it, which
-    is read back after the rotation and written where the pooler looks.
-    """
+    The administrative password is the deployment's, so it comes from the
+    environment or the file and fails loudly when it is absent."""
     host = env.get("ORES_DB_HOST", "localhost")
-    database = env.get("ORES_TEST_DB_DATABASE", "")
+    name = env.get("ORES_TEST_DB_DATABASE", "")
     password = env.get("PGPASSWORD", "")
     if not password:
         print("error: PGPASSWORD is set neither in the environment nor in .env",
@@ -363,12 +369,25 @@ def apply_roles(env: dict, roles: list[dict]) -> None:
 
     def psql(*args):
         done = subprocess.run(
-            ["psql", "-h", host, "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1"]
+            ["psql", "-h", host, "-U", "postgres", "-d", name, "-v", "ON_ERROR_STOP=1"]
             + list(args), text=True, capture_output=True, env=child)
         if done.returncode != 0:
             print(f"error: {done.stderr.strip()}", file=sys.stderr)
             raise SystemExit(done.returncode)
         return done.stdout
+    return psql
+
+
+def apply_roles(env: dict, roles: list[dict]) -> None:
+    """Puts one value into every place that checks it, for every role.
+
+    A service proves the same value twice: it logs in to its database role, and
+    it signs in to IAM, which compares it against the account's stored hash. The
+    two must move together, so they move in one statement list. The pooler also
+    needs the value, but only as the verifier the server derived from it, which
+    is read back after the rotation and written where the pooler looks.
+    """
+    psql = database(env)
 
     accounts = {
         line.strip() for line in
@@ -580,6 +599,122 @@ def report_missing_acceptances(env: dict) -> None:
     print("\n".join(lines), file=sys.stderr if warns else sys.stdout)
 
 
+def _sql_literal(value: str) -> str:
+    """@p value as a SQL string literal, with its quotes doubled."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _stated_tenants(document: dict) -> list[str]:
+    """The tenants a document names, one or several, each written once."""
+    stated = document.get("tenants") or document.get("tenant") or []
+    names = [stated] if isinstance(stated, str) else list(stated)
+    seen = []
+    for name in names:
+        name = str(name).strip()
+        if name and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def load_provider_definitions(placed_dir: Path, announce) -> list[dict]:
+    """The identity providers a deployment states, one JSON document each.
+
+    The document says what a deployment knows and a run cannot: which client it
+    registered at the provider, which tenant offers that provider, and which
+    issuer answers. A document that states no client id is named and left alone,
+    because a provider written with an empty client id is a door that refuses
+    every person who tries it."""
+    directory = placed_dir / PROVIDER_DEFINITIONS_DIRECTORY
+    if not directory.is_dir():
+        return []
+    providers = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            announce(f"  {path.name}: not JSON ({error}); left alone")
+            continue
+        missing = [field for field in PROVIDER_REQUIRED_FIELDS
+                   if not str(document.get(field, "")).strip()]
+        if missing:
+            announce(f"  {path.name}: no {', '.join(missing)}; left alone")
+            continue
+        # A deployment may offer one provider to several tenants, and the
+        # document states one or a list. The row is written per tenant, because
+        # a provider belongs to a tenant and the gateway resolves a request to
+        # the tenant of the host the browser used.
+        document["tenants"] = _stated_tenants(document)
+        if not document["tenants"]:
+            announce(f"  {path.name}: names no tenant; left alone")
+            continue
+        document["display_name"] = document.get("display_name") or document["code"].title()
+        document["scopes"] = document.get("scopes") or "openid email profile"
+        document["client_secret_ref"] = (document.get("client_secret_ref")
+                                         or f"identity_providers/{document['code']}")
+        document["allowed_email_domains"] = document.get("allowed_email_domains") or ""
+        providers.append(document)
+    return providers
+
+
+def apply_providers(env: dict, providers: list[dict], announce) -> None:
+    """Writes the provider row a deployment states, once per tenant.
+
+    A row that is already there is left exactly as it is: provisioning is what
+    puts the row back after a database is recreated, not what overwrites an
+    administrator's edit. A tenant the deployment does not have is named rather
+    than invented, because a provider row belongs to a tenant and the gateway
+    resolves a sign-in to the tenant of the host the browser used."""
+    if not providers:
+        return
+    psql = database(env)
+    infinity = "ores_utility_infinity_timestamp_fn()"
+    # The row names who wrote it, and the store refuses a name that is no
+    # account: provisioning writes as the deployment's own IAM service account,
+    # which every environment states.
+    actor = (env.get("ORES_IAM_SERVICE_DB_USER", "")
+             or env.get("ORES_DB_SERVICE_ROLE", "")
+             or "system")
+    for provider in providers:
+        code = _sql_literal(provider["code"])
+        for tenant_name in _stated_tenants(provider):
+            tenant = _sql_literal(tenant_name)
+            live = psql("-t", "-A", "-c",
+                        "select count(*) from ores_iam_identity_providers_tbl "
+                        f"where code = {code} and valid_to = {infinity} "
+                        "and tenant_id in (select id from ores_iam_tenants_tbl "
+                        f"where code = {tenant} and valid_to = {infinity})").strip()
+            if live != "0":
+                announce(f"  {provider['code']}: stated already for {tenant_name}; "
+                         "left alone")
+                continue
+            known = psql("-t", "-A", "-c",
+                         "select count(*) from ores_iam_tenants_tbl "
+                         f"where code = {tenant} and valid_to = {infinity}").strip()
+            if known == "0":
+                announce(f"  {provider['code']}: no tenant {tenant_name}; left alone")
+                continue
+            domains = (_sql_literal(provider["allowed_email_domains"])
+                       if provider["allowed_email_domains"] else "null")
+            psql("-c",
+                 "insert into ores_iam_identity_providers_tbl ("
+                 "id, tenant_id, version, code, display_name, issuer, client_id, "
+                 "client_secret_ref, scopes, allowed_email_domains, is_enabled, "
+                 "modified_by, performed_by, change_reason_code, change_commentary, "
+                 "valid_from, valid_to) select gen_random_uuid(), t.id, 0, "
+                 f"{code}, {_sql_literal(provider['display_name'])}, "
+                 f"{_sql_literal(provider['issuer'])}, "
+                 f"{_sql_literal(provider['client_id'])}, "
+                 f"{_sql_literal(provider['client_secret_ref'])}, "
+                 f"{_sql_literal(provider['scopes'])}, {domains}, true, "
+                 f"{_sql_literal(actor)}, {_sql_literal(actor)}, "
+                 "'system.new_record', "
+                 "'The deployment states this provider at provisioning', "
+                 f"now(), {infinity} "
+                 "from ores_iam_tenants_tbl t "
+                 f"where t.code = {tenant} and t.valid_to = {infinity}")
+            announce(f"  {provider['code']}: written for {tenant_name}")
+
+
 def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     import argparse
 
@@ -660,6 +795,7 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     # vault that holds a value the role does not is a service that resolves a
     # password the database refuses.
     verifiers = apply_roles(env, roles) or {}
+    apply_providers(env, load_provider_definitions(placed_dir, announce), announce)
     for role in roles:
         user = env.get(role["user"].strip("{}"), "")
         if role["psql_var"] in SELF_PROVISIONING:

@@ -85,6 +85,31 @@ class TestUnitSelection:
                             "ores.compute.wrapper.1.log")
 
 
+    def test_a_disabled_service_is_selected_when_it_is_named(self, ctx,
+                                                             monkeypatch):
+        """The fleet's own rows do not include a unit the registry disables, and
+        a person who names that unit gets it: the test provider is started on
+        purpose, from this command."""
+        monkeypatch.setattr(
+            compass_services.systemd_generate, "load_service_registry",
+            lambda root: [])
+        monkeypatch.setattr(
+            compass_services.systemd_generate, "fetch_service_definitions",
+            lambda services: [
+                {"service_name": "ores.web.service", "enabled": True,
+                 "desired_replicas": 1},
+                {"service_name": "ores.test.provider", "enabled": False,
+                 "desired_replicas": 1, "runtime": "script"}])
+
+        named = compass_services._service_units(ctx, only="ores.test.provider")
+        assert named == [("ores.test.provider-eager_maxwell",
+                          "ores.test.provider.0.log")]
+
+        fleet = [unit for unit, _ in compass_services._service_units(ctx)]
+        assert "ores.test.provider-eager_maxwell" not in fleet
+        assert "ores.web.service-eager_maxwell" in fleet
+
+
 class TestStopOne:
     def test_stops_only_the_named_unit(self, ctx, monkeypatch):
         seen = []

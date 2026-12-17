@@ -197,7 +197,10 @@ TEST_CASE("ornstein_uhlenbeck_process: a long step is the same as many short one
         return sum / static_cast<double>(paths - 1);
     };
 
-    CHECK(spread(100, 4.0) == Catch::Approx(spread(400, 1.0)).epsilon(0.15));
+    // Each spread is a sample variance over 400 paths, an estimate with a standard
+    // error of about 7 per cent, so their ratio moves by about 10 per cent from one
+    // draw path to the next. 0.3 is about three of those.
+    CHECK(spread(100, 4.0) == Catch::Approx(spread(400, 1.0)).epsilon(0.3));
 }
 
 TEST_CASE("ornstein_uhlenbeck_process: a non-positive elapsed is refused",

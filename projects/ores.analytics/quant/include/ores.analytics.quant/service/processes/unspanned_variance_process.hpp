@@ -24,7 +24,6 @@
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include <memory>
 #include <optional>
-#include <random>
 
 namespace ores::analytics::quant::service {
 
@@ -99,7 +98,6 @@ private:
     std::unique_ptr<domain::i_yield_curve_process> inner_;
     unspanned_variance_params params_;
     math::rng_stream rng_;
-    std::normal_distribution<double> normal_;
     double decay_;
     double spread_;
     double mean_log_;

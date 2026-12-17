@@ -235,7 +235,7 @@ double libor_market_model_process::next() {
     const Eigen::VectorXd drift =
         lmm_spot_measure_drift(forward_rates_, displacements_, tenor_spacings_, covariance_);
     for (Eigen::Index i = 0; i < z_.size(); ++i)
-        z_[i] = normal_(rng_);
+        z_[i] = math::standard_normal(rng_);
     correlated_ = cholesky_ * z_;
     for (Eigen::Index i = 0; i < forward_rates_.size(); ++i)
         forward_rates_[i] += drift[i] * dt_ + vol_sqrt_dt_[i] *

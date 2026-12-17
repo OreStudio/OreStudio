@@ -92,13 +92,14 @@ and [[id:A296C7C0-780D-46DD-A8B4-8B7998C17B8C][Poisson Process]].
 
 ** The RNG design
 
-Every process owns a =std::mt19937= engine built from the seed passed to its
-constructor, and the constructor's default is =42=. There is no global engine
-and no shared mutable state, so concurrent feeds do not contend.
+Every process owns a keyed =math::rng_stream= built from the run seed, the
+series and the draw purpose, and reads its draws through the portable maps of
+that header. There is no global engine and no shared mutable state, so
+concurrent feeds do not contend.
 
-The mixture weight normalisation is delegated to the standard library. The
-component weights are handed to a =std::discrete_distribution<int>=, which
-normalises them itself, so no code rewrites the stored =gmm_component= rows.
+The weights are normalised at each draw. The process sums the component
+weights and picks a component by one uniform draw, so no code rewrites the
+stored =gmm_component= rows.
 
 ** The seeding rule
 
@@ -118,10 +119,9 @@ case and not recorded in the other.
 ** The facts the code shape does not show
 
 A zero standard deviation is a legal input and both mixture processes handle
-it directly by drawing the component's mean, because
-=std::normal_distribution= asserts on a zero standard deviation in a debug
-build and would abort the process. =validate_process_parameters= rejects a
-negative standard deviation but permits a zero one.
+it directly by drawing the component's mean: a component with no dispersion
+has no normal to draw. =validate_process_parameters= rejects a negative
+standard deviation but permits a zero one.
 
 =make_yield_curve_process= is a second factory entry point on the same class.
 It is not on any producer's path, it constructs only three of the five

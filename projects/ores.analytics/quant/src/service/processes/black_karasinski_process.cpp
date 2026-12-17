@@ -85,8 +85,7 @@ black_karasinski_process::black_karasinski_process(double kappa,
     , sigma_(sigma)
     , log_rate_(std::log(initial_rate))
     , dt_(dt)
-    , rng_(std::move(stream))
-    , normal_(0.0, 1.0) {
+    , rng_(std::move(stream)) {
 
     if (sigma_ < 0.0)
         throw std::invalid_argument("black_karasinski_process: sigma must be non-negative");
@@ -103,7 +102,7 @@ black_karasinski_process::black_karasinski_process(const black_karasinski_params
           params.kappa, params.theta, params.sigma, params.initial_rate, std::move(stream), dt) {}
 
 double black_karasinski_process::next() {
-    return next_with_normal(normal_(rng_));
+    return next_with_normal(math::standard_normal(rng_));
 }
 
 double black_karasinski_process::next_with_normal(double standard_normal) {

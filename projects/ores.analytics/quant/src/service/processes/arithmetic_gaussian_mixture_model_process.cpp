@@ -35,8 +35,7 @@ arithmetic_gaussian_mixture_model_process::arithmetic_gaussian_mixture_model_pro
     , stdevs_(std::move(stdevs))
     , weights_(std::move(weights))
     , price_(initial_price)
-    , rng_(std::move(stream))
-    , component_dist_(weights_.begin(), weights_.end()) {
+    , rng_(std::move(stream)) {
 
     if (means_.size() != stdevs_.size() || means_.size() != weights_.size())
         throw std::invalid_argument("arithmetic_gaussian_mixture_model_process: means, stdevs, "
@@ -66,7 +65,7 @@ double arithmetic_gaussian_mixture_model_process::next_with_normal(double standa
     // step's direction, so a driven step keeps the mixture's shape and takes its
     // correlation from the factor: the component's dispersion multiplies a
     // standard normal, which leaves the correlation with the factor unchanged.
-    const int k = component_dist_(rng_);
+    const int k = pick_component();
     const double sd = multiplier_ * stdevs_[k];
     const double mean = mean_of(k);
     const double increment = sd > 0.0 ? mean + sd * standard_normal : mean;
@@ -96,22 +95,35 @@ double arithmetic_gaussian_mixture_model_process::next(double elapsed_ticks) {
 }
 
 void arithmetic_gaussian_mixture_model_process::step_one_tick() {
-    const int k = component_dist_(rng_);
-    // std::normal_distribution requires stddev > 0 (a libstdc++ assertion aborts
-    // the process on σ <= 0 in debug builds). A zero-variance component is
-    // degenerate: the draw is exactly the mean, so handle it directly.
+    const int k = pick_component();
+    // A zero-variance component is degenerate: the draw is exactly the mean,
+    // which needs no standard normal and is what the mean states.
     const double sd = multiplier_ * stdevs_[k];
     const double mean = mean_of(k);
-    const double increment = sd > 0.0 ? std::normal_distribution<double>(mean, sd)(rng_) : mean;
+    const double increment = sd > 0.0 ? mean + sd * math::standard_normal(rng_) : mean;
     price_ += increment;
 }
 
 void arithmetic_gaussian_mixture_model_process::step_partial_tick(double part) {
-    const int k = component_dist_(rng_);
+    const int k = pick_component();
     const double sd = multiplier_ * stdevs_[k] * std::sqrt(part);
     const double mean = mean_of(k) * part;
-    const double increment = sd > 0.0 ? std::normal_distribution<double>(mean, sd)(rng_) : mean;
+    const double increment = sd > 0.0 ? mean + sd * math::standard_normal(rng_) : mean;
     price_ += increment;
+}
+
+int arithmetic_gaussian_mixture_model_process::pick_component() {
+    const double u = math::open_uniform(rng_);
+    double total = 0.0;
+    for (const double w : weights_)
+        total += w;
+    double cumulative = 0.0;
+    for (std::size_t k = 0; k < weights_.size(); ++k) {
+        cumulative += weights_[k] / total;
+        if (u <= cumulative)
+            return static_cast<int>(k);
+    }
+    return static_cast<int>(weights_.size() - 1);
 }
 
 double arithmetic_gaussian_mixture_model_process::mean_of(int k) const {

@@ -64,7 +64,7 @@ unspanned_variance_process::unspanned_variance_process(
 
 void unspanned_variance_process::step_factor() {
     const double rho = params_.correlation;
-    const double own = normal_(rng_);
+    const double own = math::standard_normal(rng_);
     const double z = rho * inner_->last_shock().value_or(0.0) + std::sqrt(1.0 - rho * rho) * own;
     log_multiplier_ = mean_log_ + (log_multiplier_ - mean_log_) * decay_ + spread_ * z;
 }

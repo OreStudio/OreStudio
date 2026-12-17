@@ -25,7 +25,6 @@
 #include "ores.analytics.quant/math/mixture_tilt.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include <cstdint>
-#include <random>
 #include <vector>
 
 namespace ores::analytics::quant::service {
@@ -64,6 +63,8 @@ private:
     void step_one_tick();
     /// The fraction of a tick left over after the whole ones.
     void step_partial_tick(double part);
+    /// One component drawn by its weight, from the stream's own bits.
+    int pick_component();
     /// Component k's mean as drawn: scaled about the mixture's mean by the multiplier.
     double mean_of(int k) const;
 
@@ -80,7 +81,6 @@ private:
     std::vector<double> weights_;
     double price_;
     math::rng_stream rng_;
-    std::discrete_distribution<int> component_dist_;
 };
 
 }

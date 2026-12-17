@@ -467,8 +467,11 @@ TEST_CASE("a surface follows its law's levels and keeps its own deviation from t
     for (auto& s : doubled)
         s.theta *= 2.0;
     REQUIRE(g.follow(doubled));
+    // The check is taken before the step: a step moves the deviation toward one
+    // whatever its shocks, so the level's doubling is exact only on the publication
+    // follow makes.
+    CHECK(g.surface().expiries.back().slice.theta == Catch::Approx(2.0 * before));
     g.step(0.0, still);
-    CHECK(g.surface().expiries.back().slice.theta == Catch::Approx(2.0 * before).epsilon(0.01));
 }
 
 TEST_CASE("a surface follows its law's shape at every expiry, on the tick it is given",

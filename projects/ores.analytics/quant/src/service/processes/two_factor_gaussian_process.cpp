@@ -71,8 +71,7 @@ two_factor_gaussian_process::two_factor_gaussian_process(double kappa_x,
     , factor_x_(initial_rate)
     , factor_y_(0.0)
     , dt_(dt)
-    , rng_(std::move(stream))
-    , normal_(0.0, 1.0) {
+    , rng_(std::move(stream)) {
 
     if (kappa_x_ < 0.0 || kappa_y_ < 0.0)
         throw std::invalid_argument("two_factor_gaussian_process: kappas must be non-negative");
@@ -98,8 +97,8 @@ two_factor_gaussian_process::two_factor_gaussian_process(const two_factor_gaussi
 
 double two_factor_gaussian_process::next() {
     // Correlated normals via Cholesky: Z_x = U1, Z_y = rho*U1 + sqrt(1-rho^2)*U2
-    const double u1 = normal_(rng_);
-    const double u2 = normal_(rng_);
+    const double u1 = math::standard_normal(rng_);
+    const double u2 = math::standard_normal(rng_);
     const double z_x = u1;
     const double z_y = rho_ * u1 + std::sqrt(1.0 - rho_ * rho_) * u2;
 

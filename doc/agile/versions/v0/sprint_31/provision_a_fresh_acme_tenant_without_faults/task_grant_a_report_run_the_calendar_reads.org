@@ -8,7 +8,7 @@
 #+filetags: :iam:reporting:ore:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: feature/grant-a-report-run-the-calendar-reads
-#+pr: 5715
+#+pr: 5721
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -73,13 +73,18 @@ task and name that file in the Command column.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5721][#5721]] | [agile] Defer the market data export timeouts as host load |
 | [[https://github.com/OreStudio/OreStudio/pull/5715][#5715]] | [iam] Grant a report run the calendar reads |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | #5721: the What section and description contradict the Findings | answer_a_market_data_export_during_a_burst_of_series_reads.org | Accepted | What and description now state a slow export, not a queue |
+| 2 | #5721: the What paragraph has an over-long line | same | Accepted | Paragraph reflowed |
+| 3 | #5721: the sentence on scheduled jobs is hard to parse | same | Accepted | Split into two sentences |
+| 4 | #5721: =#+pr:= moved from 5715 to 5721 | this task | Declined | =compass pr create= records the latest PR; the PR table keeps both |
+| 5 | #5721: the slow-statement counts cannot be traced | same | Accepted | The text says the sampler output was not kept and the sample came after the failures |
 
 * Result
 

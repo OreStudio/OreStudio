@@ -157,7 +157,6 @@ ORES_ORE_CORE_EXPORT std::vector<missing_file> missing_named_files(const input_f
  */
 ORES_ORE_CORE_EXPORT std::string describe_missing(const std::vector<missing_file>& missing);
 
-
 }
 
 #endif

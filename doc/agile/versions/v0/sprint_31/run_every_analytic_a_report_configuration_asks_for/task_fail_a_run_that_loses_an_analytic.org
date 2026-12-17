@@ -126,7 +126,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The sequence diagram still shows the pruning | greek_computation_sequence.puml | Accepted | Redrawn: packaging checks, the verdict's analytics error; PNG re-rendered. |
+| 2 | rfind(". ") cuts a verdict at "e.g. " or a decimal | run_failure_message.cpp | Declined | judge_engine_run writes the verdict; its sentences hold neither. |
+| 3 | Doubled blank line before the namespace brace | run_package.hpp | Accepted | Removed. |
+| 4 | withMemberCalendar lists the whole member table | conventions.ts | Declined | The swap and IBOR families already read it so; the member tables hold one row per calendar of a convention. |
 
 * Result
 

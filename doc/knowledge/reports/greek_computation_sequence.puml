@@ -39,17 +39,17 @@ reporting -> reporting : generate the run document:\nSetup files of the bound co
 workflow -> storage : gather_trades, gather_market_data\n(trades, market data, fixings)
 workflow -> ore : prepare_ore_package
 
-== The export writes the documents and prunes ==
+== The export writes the documents; packaging checks them ==
 ore -> reporting : get_run_document
 reporting --> ore : run document and bindings
 ore -> ore : write conventions, curve configuration,\ntoday's market, pricing engines
-ore -> ore : without_unloadable_analytics:\nremove an analytic that names\na file the export does not carry
+ore -> ore : missing_named_files:\nthe inputs, and intermediates no analytic writes,\nthat the package does not hold
 note right of ore
   sensitivity names sensitivity.xml and simulation.xml.
-  No configuration supplies them, so the analytic
-  is removed and a warning goes to the service log.
+  No configuration supplies them, so the run fails here,
+  naming the analytic and both documents.
 end note
-ore -> storage : ore_package.tar.gz (ore.xml, Setup documents, data)
+ore -> storage : ore_package.tar.gz (ore.xml, Setup documents, data),\nwhen nothing is missing
 
 == The engine runs what it is given ==
 workflow -> compute : submit_compute
@@ -57,7 +57,7 @@ compute -> storage : fetch the package
 compute -> engine : run ore.xml
 engine -> engine : build today's market;\nfor each factor in sensitivity.xml:\nshift, reprice, difference
 engine --> compute : output files and log
-compute -> compute : judge_engine_run:\nany output besides the log is success
+compute -> compute : judge_engine_run:\n"Error in ORE analytics" fails the run;\notherwise any output besides the log is success
 compute -> storage : output.tar.gz
 
 == The run records its result ==

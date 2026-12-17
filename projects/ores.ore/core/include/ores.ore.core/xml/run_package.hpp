@@ -152,9 +152,9 @@ struct pruned_analytics {
  * An analytic may name a file of its own, such as the sensitivity analysis's
  * scenario market, and a report binds the configurations it has. An analytic whose
  * input no configuration supplies, or whose intermediate no analytic left in the
- * document writes, is one the run cannot execute: the engine stops at
- * the first input it cannot open, so keeping it turns a run that could price into a
- * run that states an exit code.
+ * document writes, is one the run cannot execute: the engine stops at the first
+ * input it cannot open, so keeping it turns a run that could price into a run that
+ * states an exit code. A parameter left empty names no file.
  *
  * The analytic is dropped from the document rather than disabled in place, because
  * a block that stays states a file the package still does not hold. A document with

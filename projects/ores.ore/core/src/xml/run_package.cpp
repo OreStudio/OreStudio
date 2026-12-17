@@ -229,13 +229,13 @@ pruned_analytics without_unloadable_analytics(const input_files& files, const fi
         for (const auto& analytic : analytics)
             for (const auto& parameter : analytic.parameter) {
                 const auto* role = role_of(roles, analytic.type, parameter.name);
-                if (role != nullptr && *role == file_role::output)
+                if (role != nullptr && *role == file_role::output && !parameter.value.empty())
                     written.push_back(parameter.value);
             }
         const auto loadable = [&](const auto& analytic) {
             for (const auto& parameter : analytic.parameter) {
                 const auto* role = role_of(roles, analytic.type, parameter.name);
-                if (role != nullptr && *role != file_role::output &&
+                if (role != nullptr && *role != file_role::output && !parameter.value.empty() &&
                     !available(*role, parameter.value, files, written))
                     return false;
             }

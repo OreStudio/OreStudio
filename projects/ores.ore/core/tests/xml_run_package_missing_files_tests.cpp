@@ -290,3 +290,24 @@ TEST_CASE("drops_the_reader_of_an_intermediate_whose_writer_is_dropped",
     CHECK(pruned.dropped[0] == "simulation");
     CHECK(pruned.dropped[1] == "xva");
 }
+
+TEST_CASE("owes_no_file_for_a_parameter_left_empty", run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    // A parameter the document states with no value names no file, so the check
+    // and the prune agree on it.
+    std::map<std::string, std::string> pack;
+    pack["ore.xml"] = R"(<ORE>
+  <Setup><Parameter name="conventionsFile">conventions.xml</Parameter></Setup>
+  <Analytics>
+    <Analytic type="sensitivity">
+      <Parameter name="active">Y</Parameter>
+      <Parameter name="sensitivityConfigFile"></Parameter>
+      <Parameter name="scenarioOutputFile"></Parameter>
+    </Analytic>
+  </Analytics>
+</ORE>)";
+    pack["conventions.xml"] = "<Conventions/>";
+
+    CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
+    CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());
+}

@@ -1,0 +1,75 @@
+:PROPERTIES:
+:ID: 41B200AF-C2A0-4381-B097-1BA084854999
+:END:
+#+title: Story: Support term structures and surfaces of variable length
+#+description: A term structure ends at the longest term its source states. Today a surface grid is a fixed list that asks for terms a source does not publish, our curve config states interpolation and no extrapolation, and nothing says whether an object extrapolates its ends or with what method.
+#+type: story
+#+level: s2
+#+filetags: :product_backlog:inbox:marketdata:ir:curves:volatility:extrapolation:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A source states the terms it publishes, and the platform reads exactly those: eleven for the Fed's constant maturity curve where the Treasury stated thirteen, and a longest term that differs by currency and by period. Nothing downstream may assume a fixed ladder.
+
+This story makes the term set of every object a property of its inputs. A curve is built to the longest term its source states and stops. A surface's grid extends to the longest term it can fill and no further, and the record says what it holds and what it left out. Where an object's end needs a value the source does not state, the object declares whether it extrapolates and by which method, and a reader can see both.
+
+It ends when a USD curve, a USD swaption surface and the FX term structures all carry a length that follows their inputs, each object states its extrapolation, and the publishing pipeline treats a shorter object as complete for its source rather than broken.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | None; in the product backlog inbox. |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Triage into a sprint.                  |
+| Last touched  | 2026-12-03                               |
+
+* Acceptance
+
+- A source whose term set differs from another's is read whole, and the store holds exactly the terms it states.
+- A curve and a surface extend to the longest term their inputs fill, and no object asks for a term it cannot fill.
+- Every object whose end needs a value it does not hold states whether it extrapolates and by which method.
+- A published object of variable length is read back and shown as complete for its source, with its term set and its extrapolation stated.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:499F7789-3E09-4296-A2AC-13BAD2700935][Read variable-sized inputs in the producer pipeline]] | BACKLOG | | | A source's term set is its own: the Fed states eleven constant maturity terms where the Treasury stated thirteen, and other sources differ again. The producer announces, demands and stores exactly what its source states, and proves a short ladder is read whole rather than as a ladder with missing rungs. |
+| [[id:C8A26433-EBC7-45F9-9E2D-CB9D74A1FF99][Build the USD curve up to its longest term]] | BACKLOG | | | The curve's pillars stop at the longest term its fixings fill, and the curve states whether it extrapolates past that end and by which method, so a curve that ends at 20Y may quote a 30Y by declared extrapolation while one that ends at 30Y extrapolates nothing. |
+| [[id:2C4374A9-72B8-4B08-8088-9624723F3094][Build the USD swaption surface up to its longest term]] | BACKLOG | | | The blueprint's grid is a fixed list of four terms and nine expiries, so a surface asks for quotes its curve cannot fill. The grid follows the terms the curve and the fixings provide, and the surface record states the terms it holds and those it left out. |
+| [[id:B4438CE8-DB5F-4BAB-8698-6CCA3BF377AE][Prove FX volatility and forward term structures of variable length]] | BACKLOG | | | The same rule applies to FX: a volatility surface and a forward term structure end at the longest tenor their source states, and neither may assume the other's ladder. Prove it with a pair whose history stops short. |
+| [[id:D95E07A0-EE36-45E0-A6CE-523929F514E7][State the extrapolation of every object that has an end]] | BACKLOG | | | The refdata curve configuration already carries extrapolation and extrapolation_method from ORE's schema, while our own curve config states only interpolation_method and the derived surfaces state neither. Every object we publish declares whether it extrapolates and by which method. |
+
+* Decisions
+
+- *A term structure ends where its source ends.* The Fed states eleven constant maturity terms and
+  the Treasury stated thirteen, and the longest term differs by currency and by period. Nothing
+  downstream may pad, require or infer a rung the source does not publish. Measured 2026-12-03: the
+  store holds the Fed's eleven series and 97,907 fixings, its 1M starting 2001-07-31 and its 20Y at
+  1993-10-01, while the 2M and 4M terms the Treasury stated are absent.
+
+- *Extrapolation is declared, not assumed.* The refdata curve configuration already carries
+  =extrapolation= and =extrapolation_method=, taken from ORE's =curveconfig.xsd=, for yield curves,
+  cap/floor and swaption volatilities, FX smiles, equity curves and correlations. Our own
+  =ir_curve_bootstrap_config= states =interpolation_method= and no extrapolation, and the derived
+  surfaces state neither. An object that needs a value past its end states whether it extrapolates
+  and by which method, or is refused by name. A curve that ends at 20Y may therefore quote a 30Y by
+  declared extrapolation; a curve that ends at 30Y extrapolates nothing.
+
+- *The end of an object is visible.* A curve, surface or forward term structure records the term set
+  it holds, so a reader sees a 20Y-end object as complete for its source rather than as a 22Y grid
+  with two rungs missing.
+
+* Out of scope
+
+- A second publisher for USD's curve. This story follows the terms each source states.
+- Changing ORE's curve configuration schema.

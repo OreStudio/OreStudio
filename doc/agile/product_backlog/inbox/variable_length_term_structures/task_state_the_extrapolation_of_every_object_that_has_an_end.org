@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: D95E07A0-EE36-45E0-A6CE-523929F514E7
+:END:
+#+title: Task: State the extrapolation of every object that has an end
+#+description: The refdata curve configuration already carries extrapolation and extrapolation_method from ORE's schema, while our own curve config states only interpolation_method and the derived surfaces state neither. Every object we publish declares whether it extrapolates and by which method.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:extrapolation:refdata:variable_length_term_structures:inbox:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:41B200AF-C2A0-4381-B097-1BA084854999][Support term structures and surfaces of variable length]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:41B200AF-C2A0-4381-B097-1BA084854999][Support term structures and surfaces of variable length]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- A curve, a volatility surface and a forward term structure each state whether they extrapolate and by which method.
+- The method is a named choice, so a second algorithm is a setting and not a code change.
+- An object that needs a value beyond its end and has no extrapolation setting is refused by name.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

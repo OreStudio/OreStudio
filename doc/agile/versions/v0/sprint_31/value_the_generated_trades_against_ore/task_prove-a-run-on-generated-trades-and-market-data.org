@@ -64,6 +64,16 @@ task and name that file in the Command column.
 | Generated trades those runs value | 521 of 701 | =evidence/headline.sql= | 47545d9557 |
 | Generated bond type trades that fail in those runs | 0 of 33, over Bond, BondFuture, BondFutureOption, BondOption, BondPosition, BondRepo, BondTRS and ForwardBond | =evidence/headline.sql= | 47545d9557 |
 | Trades that fail, all CapFloor and Swaption for want of volatility | 180 | =evidence/headline_causes.sql= | 47545d9557 |
+| Trades a provision leaves, of which name a market address | 1,358, 631 | =evidence/generated_population_coverage.sql= into =evidence/generated_population_coverage.txt= | 7bb52278f6 |
+| Trades whose every requirement the market answers | 39 | =evidence/generated_population_coverage.txt= | 7bb52278f6 |
+| Addresses the population names | 133, of which 124 unanswered | =evidence/generated_population_coverage.txt= | 7bb52278f6 |
+| Unanswered, by asset class | credit 61, fx 24, ir 16, equity 11, commodity 6, inflation 3, security 3 | =evidence/generated_population_coverage.txt= | 7bb52278f6 |
+| Books whose referenced trades are all answered | Group Intercompany Loans, 11 of 11 | =evidence/generated_population_coverage.txt= | 7bb52278f6 |
+| Books the smallest report definition scopes | 21 (FRTB SA Capital); the NPV definitions scope 24 | the definition/book query in the evidence | 7bb52278f6 |
+
+The six rows at =7bb52278f6= are the first measurement, taken on 2026-11-25 before
+the story moved into this sprint. The headline rows above supersede them; the
+successor story compares against their 124 unanswered addresses of 133.
 
 * Notes
 

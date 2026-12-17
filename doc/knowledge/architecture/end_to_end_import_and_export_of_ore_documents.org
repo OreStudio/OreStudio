@@ -220,6 +220,21 @@ one member, so a re-exported joint calendar can name fewer members than the
 document did. The export is therefore canonical: equal calendars export as
 equal text, which is what the recorded export digests depend on.
 
+A composite convention, which is a tenor basis swap, a cross-currency basis or
+fix-float convention or a commodity future, is one central row of
+=ores_refdata_conventions_tbl= and part rows that name it by id. The mapper
+cannot know the importing party, so it gives each central row a provisional key
+and its parts name that key. =apply_composite_conventions= in
+=conventions_identity.cpp= resolves every central row by party, kind and name:
+a convention the party holds keeps its key, and only a new one is given a key.
+Each part is relinked to its resolved convention and takes the key of the part
+the party holds, which for a single part is its one live row and for a member of
+a settlement calendar is the member with the same code. A second import of a
+document therefore replaces the rows the first wrote. After the writes, each
+live part of a carried convention that the bundle omits is closed, which moves a
+tenor basis swap from one leg form to the other and drops a settlement calendar
+member a later document leaves out.
+
 A document states a convention's whole joint calendar, and a convention's
 members follow the write rule of the convention itself. A swap convention is a
 party row that an import replaces, so after the writes the bundle apply in
@@ -275,16 +290,11 @@ a partial one would mislead.
 ** Where the current state falls short
 
 The rule is stated above as the target. The current state departs from it in
-two places.
+one place.
 
 - *Curve configurations hold ORE's calendar names.* The curve configuration
   projection copies a calendar as text, so a stored curve configuration holds
   the name ORE wrote.
-- *A composite convention does not resolve to the row the party holds.* Only
-  the tenor basis swap resolves its central row by party, kind and name. A
-  cross-currency or commodity future convention keeps the provisional key the
-  mapper gave it, so a second import of the same convention is refused by the
-  unique index on party, kind and name.
 
 * See also
 

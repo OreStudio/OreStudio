@@ -1,0 +1,31 @@
+                           tbl                           |                  col                  | filled | unknown | unknown_values 
+---------------------------------------------------------+---------------------------------------+--------+---------+----------------
+ ores_refdata_average_ois_conventions_tbl                | fixed_calendar                        | 30     | 0       | 
+ ores_refdata_bma_basis_swap_conventions_tbl             | bma_payment_calendar                  | 0      | 0       | 
+ ores_refdata_bma_basis_swap_conventions_tbl             | index_payment_calendar                | 0      | 0       | 
+ ores_refdata_cds_conventions_tbl                        | calendar                              | 24     | 0       | 
+ ores_refdata_cms_spread_option_conventions_tbl          | calendar                              | 6      | 0       | 
+ ores_refdata_commodity_forward_conventions_tbl          | advance_calendar                      | 24     | 0       | 
+ ores_refdata_commodity_future_averaging_terms_tbl       | averaging_pricing_calendar            | 360    | 0       | 
+ ores_refdata_commodity_future_contract_terms_tbl        | balance_of_the_month_pricing_calendar | 30     | 0       | 
+ ores_refdata_commodity_future_contract_terms_tbl        | calendar                              | 4740   | 0       | 
+ ores_refdata_commodity_future_contract_terms_tbl        | expiry_calendar                       | 96     | 0       | 
+ ores_refdata_commodity_future_off_peak_indexes_tbl      | peak_calendar                         | 156    | 0       | 
+ ores_refdata_cross_currency_basis_calendars_tbl         | calendar_code                         | 2640   | 0       | 
+ ores_refdata_cross_currency_fix_float_calendars_tbl     | calendar_code                         | 414    | 0       | 
+ ores_refdata_currency_pair_convention_calendars_tbl     | calendar_code                         | 242    | 0       | 
+ ores_refdata_deposit_conventions_tbl                    | calendar                              | 6      | 0       | 
+ ores_refdata_future_conventions_tbl                     | calendar                              | 6      | 0       | 
+ ores_refdata_ibor_index_convention_fixing_calendars_tbl | calendar_code                         | 214    | 0       | 
+ ores_refdata_inflation_swap_conventions_tbl             | fix_calendar                          | 132    | 0       | 
+ ores_refdata_inflation_swap_conventions_tbl             | inflation_calendar                    | 132    | 0       | 
+ ores_refdata_ois_conventions_tbl                        | fixed_calendar                        | 0      | 0       | 
+ ores_refdata_ois_conventions_tbl                        | payment_calendar                      | 0      | 0       | 
+ ores_refdata_overnight_index_conventions_tbl            | fixing_calendar                       | 108    | 0       | 
+ ores_refdata_swap_convention_fixed_calendars_tbl        | calendar_code                         | 1896   | 0       | 
+ ores_refdata_swap_index_conventions_tbl                 | fixing_calendar                       | 192    | 0       | 
+ ores_refdata_tenor_basis_two_swap_conventions_tbl       | calendar                              | 24     | 0       | 
+ ores_refdata_zero_conventions_tbl                       | spot_calendar                         | 180    | 0       | 
+ ores_refdata_zero_conventions_tbl                       | tenor_calendar                        | 180    | 0       | 
+(27 rows)
+

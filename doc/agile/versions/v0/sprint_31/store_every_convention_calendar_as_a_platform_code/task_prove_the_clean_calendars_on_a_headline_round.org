@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prove-the-clean-calendars-on-a-headline-round
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -27,11 +27,11 @@ the conventions in platform codes.
 
 | Field        | Value                                              |
 |--------------+----------------------------------------------------|
-| State        | BACKLOG                                            |
+| State        | DONE                                            |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                                   |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                                           |
-| Next         | Begin implementation.                              |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                                         |
 
 * Acceptance
@@ -42,9 +42,24 @@ the conventions in platform codes.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Provision Acme on a fresh database from the merged tree, run the Headline round, and read
+its result in three places: the service logs, the error events of the round's runs, and
+the convention tables.
+
+1. Build, recreate the database, provision the vault, start the services and provision
+   Acme with the holding group recipe.
+2. Trigger Headline Position and Headline Position (EOD) for the UK, US and HK entities as
+   the tenant administrator. =switch-party= moves the session to each entity; a definition
+   runs only in its own party.
+3. Search the service logs for the three refusal phrases of the ORE boundary and for
+   ORE's own calendar parse errors, and the round's error events for any calendar.
+4. Audit every calendar column of the convention tables against the platform calendar
+   table, splitting comma-joined values. =NullCalendar= is reserved and has no row.
+
+The first round found a refusal the audit had missed: the power load rules pack their
+calendar inside =business_day_load_rules=, and the conventions seed generator wrote ORE's
+=US-NERC= there. The generator now translates the calendar of each rule, and the round was
+run again on a second fresh provision.
 
 * Measurements
 
@@ -58,7 +73,17 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Convention calendar columns audited, values filled, values that are no platform code | 27, 11832, 0 | =evidence/headline_round_calendar_audit.sql=, output in =evidence/headline_round_calendar_audit.out= | 2f16e51fff |
+| Power load rules, rules whose calendar is no platform code | 6, 0 (all =UnitedStates.NERC=) | =evidence/headline_round_power_load_audit.sql= | 2f16e51fff |
+| Power load rules naming ORE's =US-NERC= before the fix | 6 | =evidence/headline_round_power_load_audit.sql= | c153773097 |
+| Conventions import, export and portfolio refusals in the service logs | 0, 52, 0 | =evidence/headline_round_log_grep.out= | 2f16e51fff |
+| Distinct conventions refused on export | 1 (SKK-BRIBOR, calendar =Slovakia=, which ORE cannot parse) | =evidence/headline_round_log_grep.out= | 2f16e51fff |
+| Export refusals of =LOAD_PROFILE_1_RULEBASED= in the first round, before the fix | 21 | =grep -c= of its refusal line over the service logs | c153773097 |
+| ORE calendar parse errors in the service logs | 0 | =grep -i= for =Cannot convert ... Calendar= and =Unknown calendar= over the service logs | 2f16e51fff |
+| Error events of the Headline runs, and those naming a calendar | 4294, 0 | count over =ores_reporting_report_error_events_tbl= with =message ~* 'calendar'= | 2f16e51fff |
+| Headline Position runs completed, one per entity | 3 of 3 | =ores_reporting_report_instances_tbl= | 2f16e51fff |
+| Headline Position (EOD) runs failed, on missing quotes and curve configurations | 3 of 3 | same | 2f16e51fff |
+| Conventions seed generator tests | 16 pass; the new case fails on the unfixed generator | =python3 -m unittest test_generate_sql= | 2f16e51fff |
 
 * Notes
 
@@ -86,3 +111,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Both acceptance criteria hold on a fresh Acme provision at 2f16e51fff. The service logs hold
+no ORE calendar parse error, no conventions import refusal and no portfolio refusal, and no
+error event of the Headline runs names a calendar. The 27 calendar columns of the
+convention tables and the six power load rules hold only platform calendar codes and the
+reserved =NullCalendar=.
+
+The round found one defect, fixed here: the conventions seed staged ORE's =US-NERC= inside
+the packed power load rules, so every run's conventions export refused
+=LOAD_PROFILE_1_RULEBASED=. The off-peak index generator stated the same ORE name and now
+states =UnitedStates.NERC=.
+
+One refusal remains and is correct under the boundary rule: SKK-BRIBOR holds =Slovakia=,
+which ORE's calendar parser cannot read, so each run leaves it out of the conventions
+export. It is a capture, as is the seed's loss of the power load factors. The Headline
+Position (EOD) runs fail on missing quotes for past dates and on curve configurations the
+tenant lacks, none of them a calendar; those belong to the market data stories.

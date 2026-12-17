@@ -59,12 +59,12 @@ drift.
 
 | Field         | Value                                     |
 |---------------+-------------------------------------------|
-| State         | STARTED                                   |
+| State         | DONE                                      |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]                                 |
-| Now           | Not yet started.                          |
+| Now           | Done: every task merged or in its PR.     |
 | Waiting on    | Nothing.                                  |
-| Next          | Derive the platform-code-to-ORE-name map. |
-| Last touched  | 2026-12-16                                |
+| Next          | Nothing.                                  |
+| Last touched  | 2026-12-17                                |
 
 * Acceptance
 
@@ -109,7 +109,7 @@ drift.
 | [[id:A886E2C3-717B-44B0-9250-F16694EE7D66][Remove convention members a later import drops]]                | DONE | 2026-12-17 | 2026-12-17 | Make an import of a convention replace its member calendar rows, so a member the later document no longer names is removed.                                                                                                                                                   |
 | [[id:74589B2A-70A3-4D61-B718-B1223985E493][Name every refused convention in the export log]]               | DONE | 2026-12-17 | 2026-12-17 | Make the trial write that refuses a convention of a family with no parts log the convention's id, so every refusal can be traced from the log.                                                                                                                                |
 | [[id:00802ADA-1D2C-4212-9EF4-CA2AD3EF0EEA][Resolve composite convention identity on re-import]] | DONE | 2026-12-17 | 2026-12-17 | Make a second import of a composite convention resolve to the row the party already holds, so re-importing a conventions document that carries cross-currency or commodity future conventions succeeds and replaces their parts and members. |
-| [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | BACKLOG |            |            | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                                                   |
+| [[id:FA2D5D9E-548C-43EE-A748-2678D599848C][Prove the clean calendars on a Headline round]]                 | DONE | 2026-12-17 | 2026-12-17 | On a fresh Acme provision, show a Headline round with no calendar parse warning and no trade failed on a calendar, and an ORE conventions import that lands platform codes.                                                                                                   |
 
 * Decisions
 
@@ -150,6 +150,12 @@ drift.
   This replaces the generated header =ore_calendar_names.hpp=, which held the map a second time
   and needed a rebuild for any change. Decided by the product owner on 2026-12-16, after the
   header was found to duplicate the table.
+- A calendar packed inside a compound text field is a calendar column too, and crosses the
+  boundary in platform codes like any other. The power load rules hold their calendar as the
+  second field of each =business_day_load_rules= record; the ORE mapper translated it, but the
+  conventions seed generator wrote ORE's name, and the column audit did not see inside the
+  packed value. The Headline round found it through the export refusal phrase, which is the
+  search the story set up for a missing translation.
 
 * Out of scope
 

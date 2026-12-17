@@ -8,7 +8,7 @@
 #+filetags: :sprint_health_review:sprint_31:v0:
 #+owner: marco
 #+branch: doc/sprint-31-health-review
-#+pr:
+#+pr: 5730
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5730][#5730]] | [agile] Review the health of sprint 31 at its close |
 
 * Review
 

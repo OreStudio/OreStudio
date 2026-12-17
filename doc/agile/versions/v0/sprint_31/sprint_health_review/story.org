@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: CAB2225E-2018-4BEB-8808-9521FD4DC3BB
+:END:
+#+title: Story: Sprint health review
+#+description: System 2 health reviews of sprint 31.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Review the health of sprint 31 at its close: goal alignment, load, PR
+velocity, story and task balance, and focus, with a verdict per dimension.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Complete.                              |
+| Waiting on    | Nothing.                               |
+| Next          | Act on the close recommendations in health review 1. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- A health review task holds the analysis, and the sprint's Health Review table links it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:5A3C9F23-3DAE-4C49-81EF-3EE13A503249][Health review 1 — sprint 31 close analysis]] | DONE | 2026-12-17 | 2026-12-17 | System 2 health review 1 of sprint 31. |
+
+* Decisions
+
+* Out of scope
+
+-

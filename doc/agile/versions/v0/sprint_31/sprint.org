@@ -68,6 +68,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:83E834AC-F021-4BA6-ACC9-B39342E9669A][Run the adapter loops on the service executor]] | BACKLOG | | | The simulator and official adapters run their schedules as coroutines on the service executor, not on polling threads. |
 | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] | DONE | 2026-12-06 | 2026-12-16 | A fresh database, the vault, the services and the Acme provisioning end with every step complete, no warning and every report able to run. |
 | [[id:0B5F31AB-E16D-472B-BEB0-4AB936A00DD1][Wait for a slow market data export]] | DONE | 2026-12-17 | 2026-12-17 | A report run waits for a slow market data export within its step budget, and sends a request again only when it did not arrive. |
+| [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] | DONE | 2026-12-17 | 2026-12-17 | System 2 health reviews of sprint 31: goal alignment, load, PR velocity, balance and focus. |
 | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] | DONE | 2026-12-16 | 2026-12-16 | Each party's stored market configuration maps every IBOR index and reference curve its objects name, so a run's market no longer depends on its trades or its analytic. |
 | [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] | DONE | 2026-12-06 | 2026-12-06 | DQ holds each publisher's answers as the API sent them, and the official adapter replays them through the same parser and ingest as a live read, so one path writes every fixing. |
 | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] | DONE | | 2026-12-04 | A dataset names the licences of the values it carries, and an install refuses when any of them has no current acceptance, so compliance rests on a check rather than on a claim. |
@@ -148,7 +149,9 @@ Two blame reports were filed on 1 December 2026, one per environment, for the br
 
 * Health Review
 
-(Run =sprint-reviewer= to generate this section.)
+| # | Date       | Day    | Overall | Task |
+|---+------------+--------+---------+------|
+| 1 | 2026-12-17 | day 24 | RED     | [[id:5A3C9F23-3DAE-4C49-81EF-3EE13A503249][Health review 1 — sprint 31 close analysis]] |
 
 * Charts
 

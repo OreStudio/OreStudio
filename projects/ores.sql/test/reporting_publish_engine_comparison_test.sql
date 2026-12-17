@@ -26,14 +26,16 @@
  * - A report with no pin names none
  * - A composite holds the members the catalogue names, with their roles and modes
  * - A repeat publish adds nothing
+ * - A pin made by hand survives a catalogue that states none
  * - A pin to an engine the platform does not hold is refused
+ * - A member that does not resolve for the party is refused
  *
  * Run with: pg_prove -d <database> test/reporting_publish_engine_comparison_test.sql
  */
 
 begin;
 
-select plan(7);
+select plan(10);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 select set_config('app.visible_party_ids',
@@ -112,11 +114,35 @@ select results_eq(
 
 select is_empty($$select * from pg_temp.publish()$$, 'a repeat publish adds nothing');
 
+update ores_reporting_report_definitions_tbl
+set app_version_id = ores_reporting_pinned_app_version_fn('1.8.18.0')
+where tenant_id = ores_utility_system_tenant_id_fn() and name = 'EC-CANDIDATE'
+  and valid_to = ores_utility_infinity_timestamp_fn();
+
+update ores_dq_report_definitions_artefact_tbl set description = 'A report, restated'
+where dataset_id = (select id from t_dataset) and name = 'EC-CANDIDATE';
+
+select results_eq(
+    $$select action, record_count from pg_temp.publish()$$,
+    $$values ('updated'::text, 1::bigint)$$,
+    'a restated report is republished');
+
+select is((select engine_version from t_published where name = 'EC-CANDIDATE'), '1.8.18.0',
+    'a pin made by hand survives a catalogue that states none');
+
 select is(ores_reporting_pinned_app_version_fn(''), null, 'an empty pin is no pin');
 
 select throws_like($$select ores_reporting_pinned_app_version_fn('0.0.0.0')$$,
     '%No app version of the engine 0.0.0.0%',
     'a pin to an engine the platform does not hold is refused');
+
+update ores_dq_report_definitions_artefact_tbl
+set members = '[{"name": "EC-NO-SUCH-REPORT", "role": "baseline", "mode": "launch"}]'
+where dataset_id = (select id from t_dataset) and name = 'EC-COMPARISON';
+
+select throws_like($$select * from pg_temp.publish()$$,
+    '%EC-COMPARISON names EC-NO-SUCH-REPORT%',
+    'a member that does not resolve for the party is refused');
 
 select * from finish();
 rollback;

@@ -40,7 +40,9 @@
  * belongs to one database. The platform's app versions are the system tenant's;
  * of two builds of one engine version, the newest wrapper is the one pinned. A
  * version the platform does not hold is refused, so a catalogue never publishes
- * a pin no run can resolve.
+ * a pin no run can resolve. The platform's app versions are seeded when the
+ * database is created, before any tenant is provisioned, so a catalogue that pins
+ * a version the platform ships always resolves.
  */
 create or replace function ores_reporting_pinned_app_version_fn(p_engine_version text)
 returns uuid as $$
@@ -84,6 +86,7 @@ declare
     v_rebound bigint := 0;
     v_staged_bindings bigint := 0;
     v_members bigint := 0;
+    v_unresolved text;
 begin
     perform ores_utility_allow_version_replace_fn();
     -- Resolve root party: explicit param or query tenant's operational root.
@@ -164,7 +167,9 @@ begin
     -- a schedule that moved, a text that was rewritten. The upsert writes the
     -- statement onto the definition the party already holds, as a new version
     -- of it, and leaves the identity, the party and the pipeline phases the
-    -- party chose alone. A report the party does not hold is the insert above,
+    -- party chose alone. A pin is written only where the catalogue states one, so
+    -- a report the party pinned by hand keeps its pin through a catalogue that
+    -- states none. A report the party does not hold is the insert above,
     -- so the two paths never both make a definition of one name.
     if p_mode = 'upsert' then
         insert into ores_reporting_report_definitions_tbl (
@@ -183,7 +188,8 @@ begin
             d.fsm_state_id, d.scheduler_job_id,
             d.pre_processing, d.prepared_input_key, d.post_processing, d.is_official,
             a.regulatory_book_type, a.cut_kind_code, d.cut_id,
-            ores_reporting_pinned_app_version_fn(a.engine_version), d.app_id,
+            coalesce(ores_reporting_pinned_app_version_fn(a.engine_version), d.app_version_id),
+            d.app_id,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import', 'Republished from DQ dataset'
         from ores_dq_report_definitions_artefact_tbl a
@@ -203,8 +209,9 @@ begin
                or d.concurrency_policy is distinct from a.concurrency_policy
                or d.regulatory_book_type is distinct from a.regulatory_book_type
                or d.report_type is distinct from a.report_type
-               or d.app_version_id is distinct from
-                  ores_reporting_pinned_app_version_fn(a.engine_version)
+               or (a.engine_version is not null
+                   and d.app_version_id is distinct from
+                       ores_reporting_pinned_app_version_fn(a.engine_version))
                or d.description is distinct from coalesce(a.description, d.description))
         order by a.display_order, a.name;
 
@@ -307,10 +314,32 @@ begin
     from ores_dq_report_configurations_artefact_tbl
     where dataset_id = p_dataset_id;
 
-    -- The members of each composite the dataset stages, named by report. Both
-    -- names resolve for this party, and a member the composite already holds is
-    -- left as it is, so a publish that runs again adds nothing. The member guard
-    -- refuses a member the composite's type does not take.
+    -- The members of each composite the dataset stages, named by report. A member
+    -- whose name does not resolve for this party is refused, so a misspelt member
+    -- never publishes a composite short of one. A member the composite already
+    -- holds is left as it is, so a publish that runs again adds nothing; a later
+    -- catalogue that changes a member's role or mode, or drops it, does not reach
+    -- the rows already published. The member guard refuses a member the
+    -- composite's type does not take.
+    select string_agg(format('%s names %s', a.name, e ->> 'name'), '; ')
+    into v_unresolved
+    from ores_dq_report_definitions_artefact_tbl a
+    cross join lateral jsonb_array_elements(a.members::jsonb) e
+    join ores_reporting_report_definitions_tbl c
+      on c.tenant_id = p_target_tenant_id and c.party_id = v_root_party_id
+     and c.name = a.name and c.valid_to = ores_utility_infinity_timestamp_fn()
+    where a.dataset_id = p_dataset_id
+      and a.members is not null
+      and not exists (
+        select 1 from ores_reporting_report_definitions_tbl m
+        where m.tenant_id = p_target_tenant_id and m.party_id = v_root_party_id
+          and m.name = e ->> 'name' and m.valid_to = ores_utility_infinity_timestamp_fn());
+
+    if v_unresolved is not null then
+        raise exception 'A composite names a member the party does not hold: %.', v_unresolved
+            using errcode = '23503';
+    end if;
+
     insert into ores_reporting_report_members_tbl (
         tenant_id, composite_definition_id, member_definition_id, version,
         member_role, mode, maximum_age_seconds,

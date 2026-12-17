@@ -118,6 +118,8 @@ COMPARED_REPORT = "Headline Position"
 PREVIOUS_ENGINE = "1.8.17.0"
 PINNED_REPORT = f"{COMPARED_REPORT} on ORE {PREVIOUS_ENGINE}"
 COMPARISON_REPORT = f"{COMPARED_REPORT} engine comparison"
+# The catalogue's schedule for a report run only on demand: the 31st of February,
+# which never comes.
 ON_DEMAND = "0 0 31 2 *"
 
 
@@ -131,12 +133,13 @@ def engine_comparison(records):
     """The pinned copy of the compared report and the diff composite over it."""
     compared = next(r for r in records
                     if r["company_code"] == COMPARISON_COMPANY and r["name"] == COMPARED_REPORT)
+    last = max(r["display_order"] for r in records if r["company_code"] == COMPARISON_COMPANY)
     pinned = {**compared,
               "name": PINNED_REPORT,
               "description": (f"The {COMPARED_REPORT} pinned to ORE {PREVIOUS_ENGINE}, the "
                               "baseline of the engine comparison."),
               "schedule_expression": ON_DEMAND,
-              "display_order": compared["display_order"] + 1,
+              "display_order": last + 1,
               "engine_version": PREVIOUS_ENGINE,
               "configured_as": COMPARED_REPORT}
     composite = {**compared,
@@ -145,7 +148,7 @@ def engine_comparison(records):
                                  f"the same report on ORE {PREVIOUS_ENGINE}, on one data body."),
                  "report_type": "diff",
                  "schedule_expression": ON_DEMAND,
-                 "display_order": compared["display_order"] + 2,
+                 "display_order": last + 2,
                  "members": [{"name": PINNED_REPORT, "role": "baseline", "mode": "launch"},
                              {"name": COMPARED_REPORT, "role": "candidate", "mode": "launch"}]}
     return [pinned, composite]

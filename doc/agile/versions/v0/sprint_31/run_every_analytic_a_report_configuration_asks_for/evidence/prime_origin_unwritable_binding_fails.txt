@@ -1,0 +1,12 @@
+prime_origin, 2026-12-17 20:27, ores.reporting.service and ores.ore.service at the
+task's branch. The ACCOUK Bump and Reprice Delta Ladder (5aa03177) was given a
+sensitivity binding (configuration 0b7e3c55, no document body); Option Map
+(7ff8beab) was left as seeded. Both were triggered from ores.shell.
+
+report instance                       state      output_message
+3aada3fa-eaab-4071-a8f8-453383a67231  failed     The report definition binds a sensitivity configuration, which the export cannot write.
+f6806a8f-d200-454f-b24a-f11fcc2d707d  completed  Report execution completed.
+
+Before the change the generator refused the same binding while building the run
+document ("No file type names the document of the sensitivity configuration the
+definition binds."), because only a Setup file type could name a document.

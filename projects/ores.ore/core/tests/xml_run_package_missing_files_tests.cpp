@@ -282,3 +282,106 @@ TEST_CASE("owes_no_file_for_a_parameter_left_empty", run_package_missing_files_t
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
 }
+
+namespace {
+
+ores::reporting::domain::file_type file_type_of(const std::string& analytic,
+                                                const std::string& parameter,
+                                                const std::string& configuration_type) {
+    ores::reporting::domain::file_type t;
+    if (!analytic.empty())
+        t.analytic_type_code = analytic;
+    t.ore_parameter = parameter;
+    t.configuration_type_code = configuration_type;
+    return t;
+}
+
+ores::reporting::messaging::run_analytic
+run_analytic_of(const std::string& type,
+                const std::string& active,
+                std::vector<ores::reporting::messaging::run_parameter> parameters) {
+    ores::reporting::messaging::run_analytic a;
+    a.analytic.analytic_type_code = type;
+    a.analytic.active = active;
+    a.parameters = std::move(parameters);
+    return a;
+}
+
+std::vector<ores::reporting::domain::file_type> configuration_file_types() {
+    return {file_type_of("", "conventionsFile", "conventions"),
+            file_type_of("sensitivity", "sensitivityConfigFile", "sensitivity"),
+            file_type_of("sensitivity", "marketConfigFile", "simulation"),
+            file_type_of("simulation", "simulationConfigFile", "simulation")};
+}
+
+}
+
+TEST_CASE("names_every_file_the_run_document_gives_a_configuration",
+          run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    ores::reporting::messaging::run_document document;
+    document.files = {{.parameter = "conventionsFile", .name = "conventions.xml"}};
+    document.analytics = {
+        run_analytic_of("sensitivity",
+                        "Y",
+                        {{.name = "sensitivityConfigFile", .value = "sensitivity.xml"},
+                         {.name = "marketConfigFile", .value = "simulation.xml"}}),
+        run_analytic_of("simulation",
+                        "Y",
+                        {{.name = "simulationConfigFile", .value = "simulation.xml"},
+                         {.name = "simulationMarketFile", .value = "simulationmarket.xml"}})};
+    const auto types = configuration_file_types();
+
+    using ores::ore::xml::files_a_configuration_fills;
+    CHECK(files_a_configuration_fills(document, types, "conventions") ==
+          std::vector<std::string>{"conventions.xml"});
+    CHECK(files_a_configuration_fills(document, types, "sensitivity") ==
+          std::vector<std::string>{"sensitivity.xml"});
+    // Two analytics name the simulation document by one name, so it is written once;
+    // a parameter the file types give no configuration type names nothing.
+    CHECK(files_a_configuration_fills(document, types, "simulation") ==
+          std::vector<std::string>{"simulation.xml"});
+    CHECK(files_a_configuration_fills(document, types, "netting_set_definitions").empty());
+}
+
+TEST_CASE("names_a_file_once_when_the_setup_and_an_analytic_both_name_it",
+          run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    ores::reporting::messaging::run_document document;
+    document.files = {{.parameter = "simulationFile", .name = "simulation.xml"}};
+    document.analytics = {run_analytic_of(
+        "sensitivity", "Y", {{.name = "marketConfigFile", .value = "simulation.xml"}})};
+    auto types = configuration_file_types();
+    types.push_back(file_type_of("", "simulationFile", "simulation"));
+
+    CHECK(ores::ore::xml::files_a_configuration_fills(document, types, "simulation") ==
+          std::vector<std::string>{"simulation.xml"});
+}
+
+TEST_CASE("names_no_file_for_an_analytic_that_is_off", run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    ores::reporting::messaging::run_document document;
+    document.analytics = {run_analytic_of(
+        "sensitivity", "N", {{.name = "sensitivityConfigFile", .value = "sensitivity.xml"}})};
+    CHECK(ores::ore::xml::files_a_configuration_fills(
+              document, configuration_file_types(), "sensitivity")
+              .empty());
+}
+
+TEST_CASE("owes_no_file_for_an_analytic_that_is_off", run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    std::map<std::string, std::string> pack;
+    pack["ore.xml"] = R"(<ORE>
+  <Setup><Parameter name="conventionsFile">conventions.xml</Parameter></Setup>
+  <Analytics>
+    <Analytic type="sensitivity">
+      <Parameter name="active">N</Parameter>
+      <Parameter name="sensitivityConfigFile">sensitivity.xml</Parameter>
+      <Parameter name="marketConfigFile">simulation.xml</Parameter>
+    </Analytic>
+  </Analytics>
+</ORE>)";
+    pack["conventions.xml"] = "<Conventions/>";
+
+    CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
+}

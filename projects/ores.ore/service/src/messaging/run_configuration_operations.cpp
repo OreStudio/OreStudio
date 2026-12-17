@@ -332,15 +332,19 @@ domain::conventions_package read_conventions(nats_client& owners, const std::str
 
 }
 
-ores::ore::xml::file_roles file_roles_of(nats_client& owners) {
-    const auto types = read_all(owners,
-                                rp::list_file_types_request{},
-                                [](const rp::list_file_types_response& r) { return r.types; });
+std::vector<ores::reporting::domain::file_type> file_types_of(nats_client& owners) {
+    auto types = read_all(owners,
+                          rp::list_file_types_request{},
+                          [](const rp::list_file_types_response& r) { return r.types; });
     if (types.empty())
         throw std::runtime_error(
             "The reporting service states no file types, so no parameter of a run document "
             "can be read as a file. Publish the file types first.");
-    return ores::ore::xml::file_roles_of(types);
+    return types;
+}
+
+ores::ore::xml::file_roles file_roles_of(nats_client& owners) {
+    return ores::ore::xml::file_roles_of(file_types_of(owners));
 }
 
 domain::calendar_names calendar_names_of(nats_client& owners) {
@@ -579,52 +583,59 @@ input_files export_run(nats_client& owners, const std::string& report_definition
     const auto document = run_document_projection::reverse(run.document);
 
     lazy_calendar_names calendars(owners);
+    const auto types = file_types_of(owners);
     input_files files;
     files[std::string(run_document_file)] = run_document_projection::write(document);
     for (const auto& b : run.bindings) {
         if (b.configuration_type_code == run_settings_type ||
             b.configuration_type_code == engine_settings_type)
             continue;
-        const auto* kind = find_kind(b.configuration_type_code);
-        if (kind == nullptr)
+        const auto& code = b.configuration_type_code;
+        if (find_kind(code) == nullptr)
             throw std::invalid_argument(std::format(
                 "The report definition binds a {} configuration, which the export cannot write.",
-                b.configuration_type_code));
-        const auto file = file_of(run.document, kind->setup_parameter);
-        if (!file)
+                code));
+        // A Setup parameter or an analytic parameter may name the document, and
+        // more than one may name it, so it is written under every name given.
+        const auto names = ores::ore::xml::files_a_configuration_fills(run.document, types, code);
+        if (names.empty())
             throw std::invalid_argument(std::format(
                 "The report definition binds a {} configuration, but its run document names no "
                 "file for it.",
-                b.configuration_type_code));
+                code));
         // The run's party owns its documents; a session that acts for no party,
         // as a workflow step's does, reads them as that party.
         const auto configuration = boost::uuids::to_string(b.configuration_id);
-        const auto& code = b.configuration_type_code;
+        std::string content;
         if (code == "conventions")
-            files[*file] = conventions_mapper::write(
+            content = conventions_mapper::write(
                 join_conventions(read_conventions(owners, run.party_id), calendars.get()));
         else if (code == "curve_configuration")
-            files[*file] =
-                curve_configuration_projection::write(curve_configuration_projection::reverse(
-                    run_configuration_operations_call(
-                        owners,
-                        rd::get_curve_configuration_document_request{
-                            .configuration_id = configuration, .party_id = run.party_id})
-                        .document));
+            content = curve_configuration_projection::write(curve_configuration_projection::reverse(
+                run_configuration_operations_call(
+                    owners,
+                    rd::get_curve_configuration_document_request{.configuration_id = configuration,
+                                                                 .party_id = run.party_id})
+                    .document));
         else if (code == "todays_market")
-            files[*file] = todays_market_projection::write(todays_market_projection::reverse(
+            content = todays_market_projection::write(todays_market_projection::reverse(
                 run_configuration_operations_call(
                     owners,
                     an::get_todays_market_document_request{.configuration_id = configuration,
                                                            .party_id = run.party_id})
                     .document));
         else if (code == "pricing_engines")
-            files[*file] = pricing_engine_projection::write(pricing_engine_projection::reverse(
+            content = pricing_engine_projection::write(pricing_engine_projection::reverse(
                 run_configuration_operations_call(
                     owners,
                     an::get_pricing_engines_document_request{.configuration_id = configuration,
                                                              .party_id = run.party_id})
                     .document));
+        else
+            throw std::logic_error(std::format(
+                "The export knows the {} configuration but has no writer for its document.", code));
+        for (const auto& name : names)
+            files[name] = content;
     }
 
     return files;

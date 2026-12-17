@@ -252,14 +252,13 @@ parameter of the store, and no seed states a shift size anywhere.
 - No mapper reads or writes a =SensitivityAnalysis= document. The document is a
   name in a lookup and a row in the file library, and it is not a modelled
   entity.
-- The run package carries only the four Setup documents, which are conventions,
-  curve configuration, today's market and pricing engines. An analytic document
-  that no owner exports never reaches the engine.
-- The export removes the =sensitivity= analytic before the engine sees it,
-  because no configuration supplies the =sensitivity.xml= and =simulation.xml=
-  the analytic names, and the run still completes. The volatility market data is
-  not the cause: the tenant's runs build the FX, swaption and cap/floor surfaces.
-  The path and the two rules that lose the analytic are on
+- No owner stores the body of a =sensitivity= or =simulation= document. The
+  export writes a bound configuration under every name a Setup or analytic
+  parameter gives it, so a binding with a body reaches the engine, and a binding
+  the export cannot write fails the run with a message naming its type.
+- A run whose package lacks =sensitivity.xml= and =simulation.xml= fails before
+  the engine runs, and the failure names the analytic and both files. The path
+  is on
   [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]].
 - No shift size is stated anywhere in the store. This matters more for gamma than
   for delta, because a curvature belongs to one size and to no other.

@@ -301,6 +301,21 @@ TEST_CASE("a bound type that no file type names is refused", "[service][run_docu
     CHECK_THROWS_AS(generate_run_document(in), std::invalid_argument);
 }
 
+TEST_CASE("a bound type an analytic reads names no Setup file",
+          "[service][run_document_generator]") {
+    // The sensitivity analytic's own parameter names the document; the Setup
+    // block has no parameter for it.
+    auto in = inputs();
+    auto sensitivity =
+        analytic_file("sensitivity", "sensitivityConfigFile", "input_document", "sensitivity.xml");
+    sensitivity.configuration_type_code = "sensitivity";
+    in.file_types.push_back(sensitivity);
+    in.bound_types = {"conventions", "sensitivity"};
+    const auto& files = generate_run_document(in).files;
+    REQUIRE(files.size() == 1);
+    CHECK(files[0].parameter == "conventionsFile");
+}
+
 TEST_CASE("the risk configuration binding names no file", "[service][run_document_generator]") {
     auto in = inputs();
     in.bound_types = {"risk_report_config", "conventions"};

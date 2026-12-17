@@ -65,17 +65,26 @@ Source: =doc/knowledge/reports/greek_computation_sequence.puml=; regenerate with
    =parSensitivity=, =recalibrateModels= and =outputSensitivityThreshold=.
 2. *The reporting service generates the run document.* The generator
    (=ores.reporting.core=, =run_document_generator.cpp=) writes the Setup block,
-   naming the file of each bound Setup configuration, and the =Analytics= block,
-   adding to each analytic the files =ores_reporting_file_types_tbl= marks as
-   its defaults, such as =sensitivityOutputFile= = =sensitivity.csv=.
+   naming the file of each bound configuration a Setup parameter holds, and the
+   =Analytics= block, adding to each analytic the files
+   =ores_reporting_file_types_tbl= marks as its defaults, such as
+   =sensitivityOutputFile= = =sensitivity.csv=. A configuration that an
+   analytic parameter names, such as =sensitivity=, adds no Setup file.
 3. *The workflow gathers the run's data.* The steps of
    [[id:28438C94-4AE6-4455-8786-4CF02286944B][Report execution]] store the
    selected trades, the market data of the run's cut and the fixings.
 4. *The ORE service exports the run.* =export_run=
    (=ores.ore.service=, =run_configuration_operations.cpp=) reads the run
-   document and writes one file for each bound configuration of the four
-   Setup kinds the export knows: conventions, curve configuration, today's
-   market and pricing engines.
+   document and writes each bound configuration under every name the document
+   gives it. =files_a_configuration_fills= (=ores.ore.core=,
+   =run_package.cpp=) finds those names: a Setup parameter, or the parameter
+   of an active analytic, whose row in =ores_reporting_file_types_tbl= states
+   the configuration's type. The seeds state =sensitivity= for
+   =sensitivity.sensitivityConfigFile= and =simulation= for
+   =sensitivity.marketConfigFile=. The export writes the bodies of four
+   configuration types: conventions, curve configuration, today's market and
+   pricing engines. A binding of any other type fails the run, with a message
+   that names the type.
 5. *The packaging step refuses a package that lacks a file.* The export
    keeps every analytic the run document states. =missing_named_files=
    (=ores.ore.core=, =run_package.cpp=) lists each input the package does not

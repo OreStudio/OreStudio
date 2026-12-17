@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/export-the-documents-an-analytic-names
+#+pr: 5755
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -26,23 +26,46 @@ The export carries every document a bound configuration supplies, whether a Setu
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
 
-- A definition that binds a sensitivity or simulation configuration gets that document in its package under the name the analytic parameter states.
+- +A definition that binds a sensitivity or simulation configuration gets that document in its package under the name the analytic parameter states.+
+  Withdrawn: no owner stores the body of a sensitivity or simulation document,
+  so no binding of either type has a document to export. Generating the bodies
+  is [[id:722A8340-414E-4490-89E1-CADE7D69E455][Generate the sensitivity and simulation documents]].
+- The export writes a bound configuration under every name the run document
+  gives it, from a Setup parameter or from an active analytic's parameter whose
+  file type states the configuration's type.
+- The file types state =sensitivity= for =sensitivity.sensitivityConfigFile=
+  and =simulation= for =sensitivity.marketConfigFile=, and the run document
+  generator accepts a binding that only an analytic parameter names.
 - A bound configuration whose document the export cannot write fails the run rather than being skipped.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The file types say which configuration fills a document. Only the four Setup
+  rows stated one, so the export could name a file only from a Setup
+  parameter. =CONFIGURATION_TYPES= in =generate_file_types_populate.py= gains
+  the two sensitivity analytic rows, and the seed is regenerated. Other
+  analytic rows stay unstated until a body exists for them: an AMC pricing
+  engine document, for example, is not the Setup's pricing engine document.
+- =files_a_configuration_fills= (=ores.ore.core=, =run_package.cpp=) is a pure
+  function from the run document and the file types to the names a
+  configuration fills: the Setup's first, then each active analytic's, with no
+  repeats and no empty value.
+- =export_run= reads the file types once (=file_types_of=, which
+  =file_roles_of= now uses), builds each body once, and writes it under every
+  name. A type with no writer, or with no name in the document, still throws.
+- The run document generator no longer refuses a bound type that only an
+  analytic file type names. It adds no Setup file for such a type.
+- An analytic that is off reads and writes nothing, so neither
+  =files_a_configuration_fills= nor =missing_named_files= counts its files.
 
 * Measurements
 
@@ -56,9 +79,23 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| File types that state a configuration type | 6 (4 Setup, 2 sensitivity) | =python3 projects/ores.sql/utility/generate_file_types_populate.py= | 0ddac5dcbc + branch |
+| Unwritable sensitivity binding on the ACCOUK Delta Ladder | run failed: "The report definition binds a sensitivity configuration, which the export cannot write." | =evidence/prime_origin_unwritable_binding_fails.txt= | 0ddac5dcbc + branch |
+| Option Map, no new binding | run completed | =evidence/prime_origin_unwritable_binding_fails.txt= | 0ddac5dcbc + branch |
+| =ores.ore.core.tests= | 643 cases passed | =publish/bin/ores.ore.core.tests= | 0ddac5dcbc + branch |
+| =ores.reporting.core.tests [run_document_generator]= | 28 cases passed | =publish/bin/ores.reporting.core.tests "[run_document_generator]"= | 0ddac5dcbc + branch |
 
 * Notes
+
+- The seed inserts only missing rows, so a live database keeps the old file
+  types until it is recreated. The prime_origin proof wrote a new version of
+  the two rows by hand, then removed the test binding after the run.
+- Before this change the generator refused a sensitivity binding while it
+  built the run document ("No file type names the document of the sensitivity
+  configuration the definition binds."). The run still failed, but at the
+  wrong step and for a reason that hid the missing body.
+- The seven ladder report pages still said the export removes the sensitivity
+  analytic. Task 1 removed that pruning, so their limits are rewritten here.
 
 * Test Scenarios
 
@@ -75,12 +112,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5755][#5755]] | [ore] Export the documents an analytic names |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A known kind with no writer branch would write an empty file | run_configuration_operations.cpp | Accept | A final else throws a logic error. |
+| 2 | File types are read even for a run with no binding | run_configuration_operations.cpp | Decline | Every run binds its risk configuration, and the packaging check reads the file types for every run anyway. |
+| 3 | No test for a name the Setup and an analytic both give | xml_run_package_missing_files_tests.cpp | Accept | The new test fails if the repeat is not removed. |
+| 4 | A live database keeps the old file type rows | reporting_file_types_populate.sql | Decline | The seed adds missing rows only, as every lookup seed does; the PR and the task notes say so. |
+| 5 | The run result repository test fails on main | repository_run_result_repository_tests.cpp | Decline | Not this change. |
+| 6 | The benchmark history adds lines to the diff | benchmarks/xml/history.tsv | Decline | The xml-benchmark-recorded check requires the record. |
 
 * Result
+
+The export writes a bound configuration under every name a Setup or analytic
+parameter gives it, and the file types state which configuration the
+sensitivity analytic's two documents hold. A binding whose body the export
+cannot write fails the run and names its type; on prime_origin a sensitivity
+binding on the Delta Ladder did so, and Option Map still completed. The first
+acceptance bullet is withdrawn: no owner stores a sensitivity or simulation
+document body, which the next task generates.

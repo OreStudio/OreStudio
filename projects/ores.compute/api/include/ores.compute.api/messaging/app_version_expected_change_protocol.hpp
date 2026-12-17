@@ -56,6 +56,7 @@ struct app_version_expected_change_write {
     std::optional<std::string> measure;
     std::optional<std::string> trade_type;
     std::string change_kind;
+    std::optional<double> tolerance;
     std::string description;
 
     friend bool operator==(const app_version_expected_change_write&,
@@ -437,6 +438,7 @@ inline constexpr std::string_view deleted =
         utility::codec::field{"measure", &app_version_expected_change_write::measure},
         utility::codec::field{"trade_type", &app_version_expected_change_write::trade_type},
         utility::codec::field{"change_kind", &app_version_expected_change_write::change_kind},
+        utility::codec::field{"tolerance", &app_version_expected_change_write::tolerance},
         utility::codec::field{"description", &app_version_expected_change_write::description},
     };
 }

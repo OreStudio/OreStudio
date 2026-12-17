@@ -45,6 +45,8 @@ render_app_version_expected_change_fields(const domain::app_version_expected_cha
     fields.push_back({.name = "Measure", .value = v.measure.value_or(std::string{})});
     fields.push_back({.name = "Trade Type", .value = v.trade_type.value_or(std::string{})});
     fields.push_back({.name = "Change Kind", .value = v.change_kind});
+    fields.push_back(
+        {.name = "Tolerance", .value = v.tolerance ? std::to_string(*v.tolerance) : std::string{}});
     fields.push_back({.name = "Description", .value = v.description});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});

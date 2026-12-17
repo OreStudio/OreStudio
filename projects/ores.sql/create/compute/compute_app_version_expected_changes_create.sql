@@ -46,6 +46,7 @@ create table if not exists "ores_compute_app_version_expected_changes_tbl" (
     "measure" text null,
     "trade_type" text null,
     "change_kind" text not null,
+    "tolerance" double precision null,
     "description" text not null,
     "modified_by" text not null,
     "performed_by" text not null,

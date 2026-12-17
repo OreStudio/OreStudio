@@ -86,14 +86,14 @@ Writes a row. The change states that the row must not exist, so a create that co
 The command is shaped like this:
 
 #+begin_example
-app_version_expected_changes add <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary>
+app_version_expected_changes add <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance> <description> <reason> <commentary>
 #+end_example
 
 It is addressed at =compute.v1.app_version_expected_changes.put=.
 
 #+name: app_version_expected_changes-add
 #+begin_src ores-shell :tangle app_version_expected_changes-add.ores :exports none
-app_version_expected_changes add 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+app_version_expected_changes add 00000000-0000-0000-0000-000000000000 - - - __none__ - __none__ system.new_record generated_script
 #+end_src
 
 ** =set=
@@ -107,14 +107,14 @@ Writes a row. The change states no precondition, so it replaces whatever row the
 The command is shaped like this:
 
 #+begin_example
-app_version_expected_changes set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary> [--version <n>]
+app_version_expected_changes set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance> <description> <reason> <commentary> [--version <n>]
 #+end_example
 
 It is addressed at =compute.v1.app_version_expected_changes.put=.
 
 #+name: app_version_expected_changes-set
 #+begin_src ores-shell :tangle app_version_expected_changes-set.ores :exports none
-app_version_expected_changes set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+app_version_expected_changes set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ - __none__ system.new_record generated_script
 #+end_src
 
 ** =put-many=
@@ -128,14 +128,14 @@ Writes several rows in one request. The count states how many field groups follo
 The command is shaped like this:
 
 #+begin_example
-app_version_expected_changes put-many --count <n> <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> <commentary>
+app_version_expected_changes put-many --count <n> <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance> <description> <reason> <commentary>
 #+end_example
 
 It is addressed at =compute.v1.app_version_expected_changes.put_many=.
 
 #+name: app_version_expected_changes-put-many
 #+begin_src ores-shell :tangle app_version_expected_changes-put-many.ores :exports none
-app_version_expected_changes put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ __none__ system.new_record generated_script
+app_version_expected_changes put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - - - __none__ - __none__ system.new_record generated_script
 #+end_src
 
 ** =delete=

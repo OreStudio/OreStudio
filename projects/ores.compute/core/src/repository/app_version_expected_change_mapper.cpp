@@ -50,6 +50,7 @@ app_version_expected_change_mapper::map(const app_version_expected_change_entity
     r.measure = v.measure;
     r.trade_type = v.trade_type;
     r.change_kind = v.change_kind;
+    r.tolerance = v.tolerance;
     r.description = v.description;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
@@ -74,6 +75,7 @@ app_version_expected_change_mapper::map(const domain::app_version_expected_chang
     r.measure = v.measure;
     r.trade_type = v.trade_type;
     r.change_kind = v.change_kind;
+    r.tolerance = v.tolerance;
     r.description = v.description;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;

@@ -584,7 +584,9 @@ grant execute on function ores_reporting_compare_run_inputs_fn(uuid, uuid, uuid)
  * names, the candidate's first. The expected changes arrive as a JSON array the
  * caller read from the candidate's app version, so this function reads no
  * table of another component. An expected change explains a difference of its
- * kind whose family, measure and trade type it names or leaves empty. Of the
+ * kind whose family, measure and trade type it names or leaves empty; an expected
+ * move that states a tolerance explains only a move no larger than it, so a move
+ * beyond the release's statement is unexpected. Of the
  * changes that explain one difference, the one naming the most selectors is
  * reported. An expected change that explains no difference is reported as
  * expected but missing.
@@ -659,6 +661,7 @@ as $$
                nullif(e ->> 'measure', '') as measure,
                nullif(e ->> 'trade_type', '') as trade_type,
                e ->> 'change_kind' as change_kind,
+               (e ->> 'tolerance')::double precision as tolerance,
                coalesce(e ->> 'description', '') as description
         from jsonb_array_elements(coalesce(p_expected, '[]'::jsonb)) e
     ),
@@ -672,6 +675,7 @@ as $$
               and (x.family is null or x.family = d.family)
               and (x.measure is null or x.measure = d.measure)
               and (x.trade_type is null or x.trade_type = d.trade_type)
+          and (x.tolerance is null or d.change is null or abs(d.change) <= x.tolerance)
             order by (x.family is not null)::int + (x.measure is not null)::int
                      + (x.trade_type is not null)::int desc, x.id
             limit 1
@@ -694,6 +698,7 @@ as $$
           and (x.family is null or x.family = d.family)
           and (x.measure is null or x.measure = d.measure)
           and (x.trade_type is null or x.trade_type = d.trade_type)
+          and (x.tolerance is null or d.change is null or abs(d.change) <= x.tolerance)
     )
     order by 1, 3, 4, 5, 7;
 $$ language sql stable set search_path = public, pg_temp;

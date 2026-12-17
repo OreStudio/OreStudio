@@ -95,6 +95,13 @@ struct app_version_expected_change final {
     std::string change_kind;
 
     /**
+     * @brief For a moved change, the largest absolute change that is still the expected one; empty
+     * for a change of any size. A move beyond it is a different change from the one the release
+     * states, so the comparison sorts it as unexpected.
+     */
+    std::optional<double> tolerance;
+
+    /**
      * @brief What changes and why, in the words of the release.
      */
     std::string description;

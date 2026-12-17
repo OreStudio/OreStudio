@@ -441,6 +441,33 @@ TEST_CASE("an_expected_change_for_one_trade_type_explains_only_that_type", "[run
     CHECK(in_class(swaption, "expected_missing").empty());
 }
 
+TEST_CASE("an_expected_move_explains_only_a_move_within_its_tolerance", "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+    const auto runs = two_compared_runs(ctx);
+    const auto b = boost::uuids::to_string(runs.baseline);
+    const auto c = boost::uuids::to_string(runs.candidate);
+    run_comparison_service svc(ctx);
+
+    const auto narrow = svc.classified(
+        b, c, 0, R"([{"id":"e1","family":"npv_report","change_kind":"moved","tolerance":5}])");
+    CHECK(in_class(narrow, "expected").empty());
+    CHECK(std::ranges::count(in_class(narrow, "unexpected"),
+                             std::string("moved"),
+                             &classified_difference::difference) == 1);
+    REQUIRE(in_class(narrow, "expected_missing").size() == 1);
+    CHECK(in_class(narrow, "expected_missing").at(0).expected_change_id ==
+          std::optional<std::string>("e1"));
+
+    const auto bound = svc.classified(
+        b, c, 0, R"([{"id":"e1","family":"npv_report","change_kind":"moved","tolerance":10}])");
+    REQUIRE(in_class(bound, "expected").size() == 1);
+    CHECK(in_class(bound, "expected").at(0).subject_id == "T1");
+    CHECK(in_class(bound, "expected_missing").empty());
+}
+
 TEST_CASE("a_comparison_with_no_expected_changes_finds_every_difference_unexpected",
           "[run_comparison]") {
     auto lg(make_logger(test_suite));

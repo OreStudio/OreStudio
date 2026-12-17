@@ -21,11 +21,11 @@ A person relates several reports and reads one answer from them. A composite rep
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | DONE                                   |
+| State         | STARTED                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | All seven tasks are done. ACME London holds an engine comparison of its Headline Position, and its run sorts the differences for sign-off. |
+| Now           | Restoring the tolerance on an expected move, under the wide type exception approved on 2026-12-17. |
 | Waiting on    | Nothing.                               |
-| Next          | Nothing. |
+| Next          | Close the tolerance task. |
 | Last touched  | 2026-12-17                               |
 
 * Acceptance
@@ -51,6 +51,7 @@ A person relates several reports and reads one answer from them. A composite rep
 | [[id:25AB902A-B249-4AC7-A078-B183935A2470][Show the delta and the side by side views of a comparison]] | DONE | 2026-12-16 | 2026-12-16 | A comparison page shows old, new, absolute and relative change with a tolerance, only moved and sort by size, a side by side view of both runs, and a section for rows in one run only. |
 | [[id:244771B0-F883-40EC-9989-CFA32B577458][State an app version's expected changes and sign off a comparison]] | DONE | 2026-12-16 | 2026-12-16 | An app version lists the changes it is expected to make. A comparison sorts each difference into expected, unexpected or expected but missing, and a person signs it off through an inbox approval kind. |
 | [[id:0D1B23ED-D224-406D-A1D2-2C608C5B2E12][Seed an ACME engine comparison of the headline position]] | DONE | 2026-12-17 | 2026-12-17 | The ACME tenant holds a headline position, a candidate pinned to the new engine and a composite of type diff that compares them, so the comparison can be shown on a fresh tenant. |
+| [[id:B0EF3F79-D8C3-45EF-9E60-FEE8E753241B][Bound an expected move by a tolerance]] | STARTED | 2026-12-17 | | An expected change of kind moved may state the largest absolute change that is still the expected one, so a move far beyond the release's statement is unexpected. |
 
 * Decisions
 

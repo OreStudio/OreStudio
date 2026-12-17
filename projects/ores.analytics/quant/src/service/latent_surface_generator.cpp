@@ -231,10 +231,9 @@ void latent_surface_generator::set_law(std::span<const essvi_slice> law) {
 
 const essvi_surface& latent_surface_generator::step(double underlying_shock,
                                                     math::rng_stream& stream) {
-    std::normal_distribution<double> normal;
     std::vector<double> independent(factor_count());
     for (auto& x : independent)
-        x = normal(stream);
+        x = math::standard_normal(stream);
     return step(underlying_shock, independent);
 }
 
@@ -279,15 +278,14 @@ contributor_observation observe_contributor_point(double clean,
                                                   std::optional<double> previous,
                                                   const contributor_noise_profile& profile,
                                                   math::rng_stream& stream) {
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
     // Every draw is taken before any outcome is read, and the shock is the inverse of one uniform
     // rather than a rejection sampler's, so each call reads the stream the same number of times.
-    const double missing = uniform(stream);
-    const double stale = uniform(stream);
-    const double outlier = uniform(stream);
-    const double outlier_side = uniform(stream);
+    const double missing = math::open_uniform(stream);
+    const double stale = math::open_uniform(stream);
+    const double outlier = math::open_uniform(stream);
+    const double outlier_side = math::open_uniform(stream);
     const double shock = math::normal_quantile(
-        std::clamp(uniform(stream), std::numeric_limits<double>::min(), 1.0 - 1e-16));
+        std::clamp(math::open_uniform(stream), std::numeric_limits<double>::min(), 1.0 - 1e-16));
 
     if (missing < profile.missing_probability)
         return {};

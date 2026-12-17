@@ -149,8 +149,10 @@ inline double standard_normal_at(const stream_key& key, std::uint64_t draw_index
  * stream's draws depend on its key alone: not on the thread that draws them,
  * nor on how many other streams exist or the order they were made in.
  *
- * Satisfies UniformRandomBitGenerator, so the standard distributions take it.
- * A copy replays the draws of its original, so pass a stream by reference.
+ * Its bits are read through standard_normal and open_uniform, the portable maps
+ * below: a standard distribution over the same bits would draw another path on
+ * another standard library, and the key is meant to fix the path alone. A copy
+ * replays the draws of its original, so pass a stream by reference.
  */
 class rng_stream final {
 public:
@@ -200,6 +202,19 @@ private:
  */
 inline double open_uniform(rng_stream& stream) {
     return static_cast<double>((stream() >> 11) + 1) * 0x1.0p-53;
+}
+
+/**
+ * @brief A standard normal read in draw order, from the map standard_normal_at
+ * uses.
+ *
+ * The standard distributions lay their own algorithms over the bits, and libc++
+ * and libstdc++ do not agree on them: two platforms with one seed draw two
+ * paths. This reads the stream through the one map the keyed draws use, so a
+ * seeded path is the same on every platform.
+ */
+inline double standard_normal(rng_stream& stream) {
+    return normal_quantile(open_uniform(stream));
 }
 
 }

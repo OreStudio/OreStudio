@@ -47,8 +47,7 @@ hull_white_process::hull_white_process(double kappa,
     , sigma_(sigma)
     , rate_(initial_rate)
     , dt_(dt)
-    , rng_(std::move(stream))
-    , normal_(0.0, 1.0) {
+    , rng_(std::move(stream)) {
 
     if (theta_path_.empty())
         throw std::invalid_argument("hull_white_process: theta_path must not be empty");
@@ -64,7 +63,7 @@ double hull_white_process::theta_at(std::size_t tick) const {
 }
 
 double hull_white_process::next() {
-    return next_with_normal(normal_(rng_));
+    return next_with_normal(math::standard_normal(rng_));
 }
 
 double hull_white_process::next_with_normal(double standard_normal) {

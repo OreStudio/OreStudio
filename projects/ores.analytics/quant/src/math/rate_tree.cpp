@@ -81,8 +81,7 @@ tree_node next_tree_node(const rate_tree& tree, const tree_node& node, rng_strea
     const auto& current = tree.levels[node.level][node.index];
     validate_branching(current, tree.levels[node.level + 1].size());
 
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
-    const double u = uniform(rng);
+    const double u = math::open_uniform(rng);
 
     // Cumulative-distribution draw: pick the branch whose cumulative
     // probability first reaches u. The last branch is the default so a

@@ -245,7 +245,7 @@ double black_derman_toy_process::next() {
         // Flat region: the last fitted ladder (a_last, b_last) continues
         // with the same 1/2, 1/2 branching -- the seam is seamless.
         node_.level = node_.level + 1;
-        if (uniform_(rng_) > 0.5)
+        if (math::open_uniform(rng_) > 0.5)
             ++node_.index;
     }
     return current();

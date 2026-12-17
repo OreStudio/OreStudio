@@ -37,8 +37,7 @@ ornstein_uhlenbeck_process::ornstein_uhlenbeck_process(double kappa,
     , sigma_(sigma)
     , price_(initial_price)
     , dt_(dt)
-    , rng_(std::move(stream))
-    , normal_(0.0, 1.0) {
+    , rng_(std::move(stream)) {
 
     if (sigma_ < 0.0)
         throw std::invalid_argument("ornstein_uhlenbeck_process: sigma must be non-negative");
@@ -53,7 +52,7 @@ double ornstein_uhlenbeck_process::next() {
 }
 
 double ornstein_uhlenbeck_process::next(double elapsed_ticks) {
-    return step(normal_(rng_), elapsed_ticks);
+    return step(math::standard_normal(rng_), elapsed_ticks);
 }
 
 double ornstein_uhlenbeck_process::next_with_normal(double standard_normal) {

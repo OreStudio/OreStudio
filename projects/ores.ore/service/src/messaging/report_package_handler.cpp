@@ -418,7 +418,8 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         for (const auto& place : {places.market_data, places.fixings, places.portfolio})
             if (!place.empty())
                 held[std::filesystem::path(place).filename().string()] = std::string{};
-        const auto missing = ores::ore::xml::missing_named_files(held);
+        const auto missing = ores::ore::xml::missing_named_files(
+            held, ores::ore::service::messaging::file_roles_of(owners));
         if (!missing.empty()) {
             std::string names;
             for (const auto& name : missing)

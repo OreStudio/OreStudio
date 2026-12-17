@@ -166,4 +166,5 @@ same table.
 
 * See also
 
+- [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]] — this workflow followed for one analytic, through the package step and the verdict.
 - [[https://github.com/OpenSourceRisk/Engine][Open Source Risk Engine]] — the engine the submitted package runs.

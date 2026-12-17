@@ -52,3 +52,8 @@ administrator with the UK party chosen. Composite run 8024e2b5 (baseline child
 Classification function on the same pair with a stated FX option move of
 tolerance 100000 (ad hoc JSON, not seeded): 10 npv_report FxOption moves become
 expected, the rest stay unexpected, and the swaption move is expected but missing.
+
+9. After the review of PR 5722, a second POST .../comparison/signoff while
+   request 01a28135 waits:
+   409 "The request 01a28135-982a-73bb-a71c-772278fb389d already asks for this
+   comparison to be signed off, and it is waiting."

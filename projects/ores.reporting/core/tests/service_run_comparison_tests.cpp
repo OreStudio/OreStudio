@@ -27,6 +27,7 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include "report_instance_test_fixture.hpp"
 #include "test_suite.hpp"
+#include <boost/uuid/nil_generator.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
@@ -282,6 +283,27 @@ TEST_CASE("a_comparison_refuses_a_tolerance_that_is_not_finite", "[run_compariso
         CHECK_THROWS_AS(
             run_comparison_service(ctx).rows(baseline, candidate, "measure", tolerance, true),
             std::invalid_argument);
+}
+
+TEST_CASE("a_request_with_a_tolerance_that_is_not_finite_is_refused_not_thrown",
+          "[run_comparison]") {
+    auto lg(make_logger(test_suite));
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+    const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
+    const auto runs = two_compared_runs(ctx);
+
+    ores::reporting::messaging::compare_runs_request request;
+    request.baseline_id = boost::uuids::to_string(runs.baseline);
+    request.candidate_id = boost::uuids::to_string(runs.candidate);
+    request.level = "trade";
+    request.check_inputs = false;
+    request.classify = true;
+    request.tolerance = std::numeric_limits<double>::infinity();
+    const auto answer = run_comparison_service(ctx).compare(request, boost::uuids::nil_uuid());
+    CHECK(answer.result.outcome != ores::utility::domain::outcome::ok);
+    CHECK(answer.result.code == "bad_request");
+    CHECK(answer.classified.empty());
 }
 
 TEST_CASE("two_runs_that_read_different_inputs_name_each_difference", "[run_comparison]") {

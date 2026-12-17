@@ -74,7 +74,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Comparison cases in reporting.core | 11 passed, 66 assertions | =ores.reporting.core.tests "[run_comparison]"= | 282beda550 + this diff |
+| Comparison cases in reporting.core | 12 passed, 69 assertions | =ores.reporting.core.tests "[run_comparison]"= | 282beda550 + this diff |
 | http.reporting suite | 105 passed | =ores.http.reporting.tests= | 282beda550 + this diff |
 | compute.core suite | 92 passed | =ores.compute.core.tests= | 282beda550 + this diff |
 | reporting.service suite | 11 passed | =ores.reporting.service.tests= | 282beda550 + this diff |
@@ -124,7 +124,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Service-started composite passes the starter check for anyone | comparison_signoff_raise.cpp | Accept (comment) | Intended: a scheduled run has no person behind it; the inbox still keeps the asker from deciding. The reason is now stated above the check. |
+| 2 | A raise is not idempotent | comparison_signoff_raise.cpp | Accept | A raise while an earlier request for the composite is waiting or held is refused with signoff_open (409); checked live. |
+| 3 | Tolerance checked in two layers; a bad one over NATS may throw | run_comparison_service.cpp | Accept (test) | compare catches the invalid_argument; a new test shows an infinite tolerance answers bad_request. |
+| 4 | Reader paging loop | expected_changes_reader.cpp | No change | The reviewer found no bug. |
+| 5 | Unknown request state in the UI | ComparisonClassification.tsx | No change | A null state is shown as "State not known" and does not block a new ask. |
+| 6 | Fully qualified messaging names are noisy | run_comparison_service.cpp | Decline | The clash is with ores::reporting::service::messaging in a unity build, not with compute; qualifying is the smallest fix and an alias in a header would leak. |
+| 7 | The PR is large | — | No change | Most lines are generated. |
 
 * Result
 

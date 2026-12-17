@@ -43,6 +43,8 @@ inline auto& comparison_signoff_raise_lg() {
     return instance;
 }
 
+constexpr std::uint32_t open_signoffs_page = 100;
+
 constexpr std::string_view engine_comparison_signoff_kind = "reporting.engine_comparison_signoff";
 
 ::ores::reporting::messaging::raise_comparison_signoff_response
@@ -99,6 +101,9 @@ comparison_signoff_raise_service::raise(
                                std::format("The run {} has not completed, so its comparison "
                                            "is not final.",
                                            request.composite_instance_id));
+    // A composite the service started, by a schedule or a trigger, has no
+    // person behind it, so anybody who may raise may ask for its sign-off; the
+    // inbox still keeps the person who asks from deciding.
     const auto& actor = ctx_.actor();
     if (first.modified_by != ctx_.service_account() && first.modified_by != actor)
         return signoff_refused(outcome::denied,
@@ -107,6 +112,23 @@ comparison_signoff_raise_service::raise(
                                            "comparison to be signed off.",
                                            first.modified_by,
                                            request.composite_instance_id));
+
+    // One request at a time: a second raise while one waits would give the
+    // deciders the same comparison twice.
+    ::ores::reporting::messaging::comparison_signoffs_filter raised_for;
+    raised_for.composite_instance_id = latest.id;
+    ores::inbox::service::approval_lifecycle states(ctx_);
+    for (const auto& earlier : repository::comparison_signoff_repository{}.read_latest(
+             ctx_, 0, open_signoffs_page, {}, raised_for)) {
+        const auto request = states.request(boost::uuids::to_string(earlier.request_id));
+        if (request && (request->state_code == "waiting" || request->state_code == "held"))
+            return signoff_refused(outcome::conflict,
+                                   "signoff_open",
+                                   std::format("The request {} already asks for this comparison "
+                                               "to be signed off, and it is {}.",
+                                               boost::uuids::to_string(earlier.request_id),
+                                               request->state_code));
+    }
 
     ::ores::reporting::messaging::compare_runs_request compare;
     compare.composite_instance_id = request.composite_instance_id;

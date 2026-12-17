@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 038A06A3-F21B-4CF8-AC83-0E9307A0497B
+:END:
+#+title: SKK-BRIBOR holds a calendar ORE cannot read
+#+description: The conventions seed stages SKK-BRIBOR with fixing calendar Slovakia, translated from 'Bratislava stock exchange', QuantLib's display name mined from ORE's indexparser.cpp. ORE's calendar parser has no Slovakia entry, so the platform calendar has no ore_name and every run's conventions export refuses the convention under 'Left the ibor_index convention SKK-BRIBOR out of the conventions export'. Decide whether the seed should refuse a calendar that cannot cross back, or leave SKK-BRIBOR out of the curation.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The conventions seed stages the =SKK-BRIBOR= IBOR index with the fixing calendar =Slovakia=. The curation took the calendar from ORE's built-in index in =indexparser.cpp=, whose name is QuantLib's display name =Bratislava stock exchange=, and the calendar names seed maps that name to =Slovakia=. ORE's calendar parser has no Slovakia entry, so the platform calendar has no =ore_name=.
+
+* Why
+
+Every run's conventions export refuses the convention and logs =Left the ibor_index convention SKK-BRIBOR out of the conventions export=, 21 times in one Headline round. The refusal is correct under the boundary rule, but it is noise in the log a person searches for missing translations. Decide whether the seed should refuse a calendar that cannot cross back to ORE, or leave SKK-BRIBOR out of the curation.
+
+* References
+
+-
+
+* See also
+
+-

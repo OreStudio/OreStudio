@@ -50,7 +50,7 @@ generate_synthetic_commodity_future_off_peak_index(utility::generation::generati
     r.off_peak_index = std::string("PJM-WH-OFFPEAK");
     r.peak_index = std::string("PJM-WH-PEAK");
     r.off_peak_hours = 8.0;
-    r.peak_calendar = std::string("US-NERC");
+    r.peak_calendar = std::string("UnitedStates.NERC");
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

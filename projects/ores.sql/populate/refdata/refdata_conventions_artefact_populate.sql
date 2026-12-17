@@ -4836,7 +4836,7 @@ begin
             dataset_id, tenant_id, id, version, party_id, explicit_load_profile, business_day_load_rules, oresmd_uri
         ) values
             (v_dataset_id, v_tenant_id, 'LOAD_PROFILE_1_EXPLICT', 1, v_party_id, '2021-01-01|0;2021-01-04|50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50;2021-01-09|0;2021-01-11|50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50;2021-01-16|0;2021-01-18|50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50;2021-01-23|0;2021-01-25|50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50;2021-01-30|0', null, null),
-            (v_dataset_id, v_tenant_id, 'LOAD_PROFILE_1_RULEBASED', 1, v_party_id, null, '2020-01-01|US-NERC||', null);
+            (v_dataset_id, v_tenant_id, 'LOAD_PROFILE_1_RULEBASED', 1, v_party_id, null, '2020-01-01|UnitedStates.NERC||', null);
     end if;
 
     -- OIS: 52 rows

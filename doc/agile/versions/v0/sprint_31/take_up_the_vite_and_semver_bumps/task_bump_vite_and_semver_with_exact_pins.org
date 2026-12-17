@@ -8,7 +8,7 @@
 #+filetags: :take_up_the_vite_and_semver_bumps:sprint_31:v0:
 #+owner: marco
 #+branch: feature/bump-vite-and-semver-with-exact-pins
-#+pr:
+#+pr: 5725
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5725][#5725]] | [web] Take up the vite and semver bumps with exact pins |
 
 * Review
 

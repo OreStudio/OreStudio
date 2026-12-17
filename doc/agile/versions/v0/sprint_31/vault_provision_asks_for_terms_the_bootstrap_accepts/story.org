@@ -1,0 +1,84 @@
+:PROPERTIES:
+:ID: 07CB7C85-E2C0-4554-859E-247D7DED7535
+:END:
+#+title: Story: Vault provision asks for terms the bootstrap accepts
+#+description: compass vault provision lists sixteen publishers as unaccepted and tells a person to accept each by hand, but bootstrap setup accepts every public source a moment later unless told not to.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+After a database recreate, =compass vault provision= prints the sixteen publishers
+whose terms nobody accepted and a page of instructions to accept each one by hand,
+signed in as an administrator. The recipe for readying an environment then runs the
+Acme provisioning script, whose =bootstrap setup= accepts every public source as the
+new administrator, step 3 of 4, unless given =--no-accept-terms=. On 2026-12-09 every
+publisher was accepted at 17:06 by =super_admin= without a manual step. The message
+should say that the bootstrap accepts the terms, and keep the manual route for a
+database bootstrapped with =--no-accept-terms=.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing.                               |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.                               |
+| Last touched  | 2026-12-15                               |
+
+* Acceptance
+
+- After a database recreate, =compass vault provision= says that =bootstrap setup=
+  accepts the public sources' terms, and asks for no manual step.
+- A bootstrapped database that still misses acceptances is told the manual route.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:94E53727-05BB-40EC-A5E4-7F4EB7133FCE][Say the bootstrap accepts the terms]] | DONE | 2026-12-15 | 2026-12-15 | Make compass vault provision say that bootstrap setup accepts the public sources' terms on a database awaiting its bootstrap, and name the manual route only for a bootstrapped database still missing acceptances. |
+
+* Decisions
+
+* Out of scope
+
+- Who may accept terms, and accepting them without an administrator: the
+  bootstrap's step 3 already records the acceptance as the new administrator.
+
+* Promoted from capture
+
+Captured 2026-12-09 in the product backlog; promoted preserving the UUID.
+
+** What
+
+After a database recreate, =compass vault provision= prints the sixteen publishers
+whose terms nobody accepted and a page of instructions to accept each one by hand,
+signed in as an administrator. The recipe for readying an environment then runs the
+Acme provisioning script, whose =bootstrap setup= accepts every public source as the
+new administrator, step 3 of 4, unless given =--no-accept-terms=. On 2026-12-09 every
+publisher was accepted at 17:06 by =super_admin= without a manual step. The message
+should say that the bootstrap accepts the terms, and keep the manual route for a
+database bootstrapped with =--no-accept-terms=.
+
+** Why
+
+The message makes a person or an agent believe that sixteen manual acceptances
+follow each recreate. An agent bound by the rule never to accept terms stops on it
+and asks, as happened in this session, when nothing is left to do.
+
+** References
+
+- =projects/ores.shell/application/src/app/commands/provision_commands.cpp=, the bootstrap's step 3.
+
+** See also
+
+- [[id:435BD960-CA83-4B1A-829D-F345181206B2][Devops Recreate DB]]

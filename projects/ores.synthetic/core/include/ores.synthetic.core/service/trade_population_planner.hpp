@@ -68,10 +68,11 @@ expected_candidates(domain::trade_generation_scope scope);
  * @brief States the population on the market data the party expects, within the
  * approval of the book each trade lands in, and what each trade type did.
  *
- * The candidates are the expected ones. Each trade type the config books is tried alone; a type
- * whose planner refuses it plans no trade and keeps the refusal as its reason, and the slots
- * cycle over the types that remain, so a book keeps its size. A config none of whose types has a
- * candidate plans no trade.
+ * The candidates are the expected ones, for a book that carries risk; a book that carries none,
+ * such as a test book, is never valued and draws from every candidate. Each trade type the config
+ * books is tried alone; a type whose planner refuses it plans no trade and keeps the refusal as
+ * its reason, and the slots cycle over the types that remain, so a book keeps its size. A config
+ * none of whose types has a candidate plans no trade.
  *
  * A book states the products it permits, so the population is planned once per book: the config's
  * types are narrowed to those the book's matrix holds, and the book's trades are drawn from the

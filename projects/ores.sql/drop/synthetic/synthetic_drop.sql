@@ -18,6 +18,12 @@
  *
  */
 
+\ir ./synthetic_latent_views_drop.sql
+\ir ./synthetic_latent_faults_drop.sql
+\ir ./synthetic_latent_grades_drop.sql
+\ir ./synthetic_latent_values_drop.sql
+\ir ./synthetic_latent_coords_drop.sql
+\ir ./synthetic_latent_names_drop.sql
 \ir ./synthetic_feed_names_drop.sql
 \ir ./synthetic_trade_generation_trade_types_notify_trigger_drop.sql
 \ir ./synthetic_trade_generation_trade_types_drop.sql
@@ -43,6 +49,14 @@
 \ir ./synthetic_ir_curve_generation_configs_drop.sql
 \ir ./synthetic_variance_calibrations_notify_trigger_drop.sql
 \ir ./synthetic_variance_calibrations_drop.sql
+\ir ./synthetic_cap_floor_vol_views_notify_trigger_drop.sql
+\ir ./synthetic_cap_floor_vol_views_drop.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_notify_trigger_drop.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_drop.sql
+\ir ./synthetic_swaption_vol_views_notify_trigger_drop.sql
+\ir ./synthetic_swaption_vol_views_drop.sql
+\ir ./synthetic_swaption_vol_surface_feeds_notify_trigger_drop.sql
+\ir ./synthetic_swaption_vol_surface_feeds_drop.sql
 \ir ./synthetic_fx_vol_views_notify_trigger_drop.sql
 \ir ./synthetic_stopped_feed_nodes_notify_trigger_drop.sql
 \ir ./synthetic_stopped_feed_nodes_drop.sql
@@ -51,8 +65,8 @@
 \ir ./synthetic_fx_vol_surface_feed_expiries_drop.sql
 \ir ./synthetic_fx_vol_surface_feeds_notify_trigger_drop.sql
 \ir ./synthetic_fx_vol_surface_feeds_drop.sql
-\ir ./synthetic_fx_vol_contributors_notify_trigger_drop.sql
-\ir ./synthetic_fx_vol_contributors_drop.sql
+\ir ./synthetic_vol_contributors_notify_trigger_drop.sql
+\ir ./synthetic_vol_contributors_drop.sql
 \ir ./synthetic_variance_calibration_input_points_notify_trigger_drop.sql
 \ir ./synthetic_variance_calibration_input_points_drop.sql
 \ir ./synthetic_variance_calibration_inputs_notify_trigger_drop.sql

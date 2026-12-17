@@ -19,6 +19,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -36,7 +37,7 @@ const AGENT_GRANT_STATES = ['active', 'ended', 'all'] as const;
 type AgentGrantState = (typeof AGENT_GRANT_STATES)[number];
 
 function grantIsActive(grant: AgentGrant, now: number): boolean {
-    return !isStamped(grant.revoked_at) && Date.parse(grant.not_after) > now;
+    return !isStamped(grant.revoked_at) && wireMillis(grant.not_after) > now;
 }
 
 /**

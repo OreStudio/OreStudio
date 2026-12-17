@@ -92,6 +92,30 @@ std::expected<double, std::string> fx_strike_from_delta(
         const double d2 = -x / stdev - 0.5 * stdev;
         return phi * discount * std::exp(x) * normal_cdf(phi * d2) - delta;
     };
+    // Newton's method from the strike of the delta that is not premium-adjusted, which lies
+    // close by. The premium-adjusted delta falls with the strike on the branch that holds the
+    // answer, so an iterate where it does not fall has left that branch, and the bracketed
+    // search below, which cannot leave it, takes over. So does a search that does not settle.
+    if (scaled > 0.0 && scaled < 1.0) {
+        constexpr int newton_steps = 12;
+        constexpr double settled = 1e-14;
+        double x = -phi * normal_quantile(scaled) * stdev + 0.5 * stdev * stdev;
+        for (int step = 0; step < newton_steps; ++step) {
+            const double d2 = -x / stdev - 0.5 * stdev;
+            const double reach = discount * std::exp(x);
+            const double cdf = normal_cdf(phi * d2);
+            const double slope = phi * reach * (cdf - phi * normal_pdf(d2) / stdev);
+            if (!(slope < 0.0))
+                break;
+            const double move = (phi * reach * cdf - delta) / slope;
+            x -= move;
+            if (!std::isfinite(x))
+                break;
+            if (std::abs(move) <= settled * (1.0 + std::abs(x)))
+                return forward * std::exp(x);
+        }
+    }
+
     double lo = 0.0;
     if (side == option_side::call) {
         // The maximum of exp(x) N(d2) is where stdev N(d2) = n(d2).

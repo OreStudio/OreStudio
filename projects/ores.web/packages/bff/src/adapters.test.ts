@@ -123,7 +123,7 @@ function served(provider: string, demanded: number): Record<string, unknown> {
         adapter_id: `${provider}-sim`,
         provider_code: provider,
         state: 'serving',
-        last_heartbeat_at: '2026-10-25 15:00:00Z',
+        last_heartbeat_at: '2026-10-25T15:00:00Z',
         heartbeat_counter: 42,
         served_count: 26,
         unknown_count: 0,

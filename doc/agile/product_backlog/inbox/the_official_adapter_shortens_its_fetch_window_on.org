@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: E3276DCE-3881-4605-AE97-4405F30C75E5
+:END:
+#+title: The official adapter shortens its fetch window on an install…
+#+description: The official adapter shortens its fetch window on an install the store merely accepted, and the copy behind that install can fail afterwards. On 2026-12-05 a rebuilt database accepted all four public-history installs: dq.v1.ops.publish_datasets answered with an instance id, the adapter logged that the store had accepted the install, read a horizon of 2026-12-04 and asked the publishers only for the days after it. The bundle_publish_workflow for each instance then failed with 'Series not found for the party: oresmd://fx/TR...' because the fixings publish demanded market series the tenant did not hold. The adapter never learned of the failure. The store therefore held none of the four histories while every log line said the cache was in place, which is the silent missing data the investigation into the cache predicted. The fixings publish now creates the series it publishes into, so the copy succeeds. The adapter still trusts an acceptance rather than a completed copy: it needs to confirm the rows landed before it lets the horizon shorten its window, or the verb needs to answer only when the copy has finished. Until then a failed copy is visible in the dq service log and in the absence of rows, and nowhere in the adapter log.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

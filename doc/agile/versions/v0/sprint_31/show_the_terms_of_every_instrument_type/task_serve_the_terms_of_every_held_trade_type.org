@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 188B03AC-898E-4D53-9811-0F07C8FDBE16
+:END:
+#+title: Task: Serve the terms of every held trade type
+#+description: ores.http routes only Bond to its instrument table, so the trade page states that every other type has no table. Generate the routing from the trade type catalogue, which already generates the export routing, and serve the terms of every routed type with its family children.
+#+type: task
+#+level: s1
+#+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
+#+owner: marco
+#+branch: feature/serve-the-terms-of-every-held-trade-type
+#+pr: 5662
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The trade read route in =trade_read_routes.cpp= answers =routed: false= for
+every type but Bond, although the trading service holds 65 instrument tables and
+each has the same generated =list_<x>_instruments= request with a
+=trade_id_one_of= filter. The trade type catalogue already names the table of
+each type and generates the export routing from that name. This task generates
+the read routing from the same source, so a new table reaches the trade page
+without a hand edit. A family whose product facts sit in child tables, such as
+the rates family under =rate_instruments= and a bond under its issue and legs,
+serves those children with the terms.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-14                               |
+
+* Acceptance
+
+- The route answers =routed: true= and the terms for every type the catalogue routes to a table.
+- The routing is generated from the trade type catalogue, not written by hand.
+- A family with child tables serves its children with the terms: the rates facts, and a bond's issue and legs.
+- The trade page reads the new answer: the bond view takes its size from the instrument and shows the issue only when the terms carry one.
+
+* Plan
+
+The route reads a trade's instrument through one generic read, not through one
+list request per table. The export already reads the full instrument batch of a
+set of trades, with each family's children and a composite's components, so a
+new request, =get_trade_instruments=, answers that batch for the trades it
+names. The route takes the routing from the generated =instrument_table_for= and
+the batch member from the generated =batch_member_of=. It answers the routed
+row as the terms and every other row as the parts, one array per batch member.
+A table the catalogue gains therefore reaches the page with no edit in ores.http.
+
+The answer-shape corpus records the BFF's answers, and the BFF is a comparison
+copy that this task does not change, so the corpus item became the trade page's
+read of the new answer.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Instrument list protocols in ores.trading | 65 | =find projects/ores.trading -name '*_instrument_protocol.hpp' \vert wc -l= | 7281e67272 |
+| Instrument tables the catalogue routes a trade type to | 44 | =ores.http.trading.tests "trade_reads_state_the_terms_of_every_routed_table"=, which requires the count | 83ad95446d |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5662][#5662]] | [http,web] Serve the terms of every held trade type |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The route serves the terms of every type the catalogue routes to a table.
+
+- =get_trade_instruments= answers the instrument batch of the trades it names, by
+  the export's own read, with each family's children and a composite's components.
+- The route answers =routed=, =refused=, =terms= and =parts=. The routing and the
+  batch member come from the generated =instrument_table_for= and
+  =batch_member_of=; nothing in the route names a table.
+- The batch header gains =keyed_by_trade=, because a bond issue and its legs are
+  keyed by the security and not by a trade.
+- The trade page takes a bond's size from its instrument and shows the issue
+  only when the terms carry one.
+
+Evidence: =trade_reads_state_the_terms_of_every_routed_table= builds a batch with
+a row of every member and requires terms and parts for each of the 44 tables;
+the HTTP suite passes, 212 assertions in 8 cases. The API suite passes, 21690
+assertions in 5756 cases, with the new codec round trips. The trading core suite
+passes, 2726 assertions in 396 cases. The web suite passes, 3353 tests.
+
+Live: on the provisioned =acme_demo= tenant, a trade of each of the 16 held types
+it books reads back through =GET /api/trades/{id}= with =routed: true= and its
+row as the terms, each family with its children among the parts: swap legs,
+schedules, option rows and strikes. A Package, which is a structure, answers
+=routed: false=. The answers are in =evidence/live_trade_page_answers.txt=.

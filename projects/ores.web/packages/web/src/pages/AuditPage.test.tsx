@@ -84,7 +84,7 @@ function account(overrides: Partial<Account> = {}): Account {
         changeReasonCode: '',
         changeCommentary: '',
         performedBy: 'system',
-        recordedAt: '2026-10-01 22:14:00Z',
+        recordedAt: '2026-10-01T22:14:00Z',
         ...overrides,
     };
 }
@@ -116,7 +116,7 @@ function loginInfo(overrides: Partial<LoginInfo> = {}): LoginInfo {
         lastAttemptIp: '198.51.100.7',
         failedLogins: 7,
         locked: true,
-        lastLogin: '2026-09-29 21:03:00Z',
+        lastLogin: '2026-09-29T21:03:00Z',
         online: true,
         passwordResetRequired: false,
         ...overrides,
@@ -126,7 +126,7 @@ function loginInfo(overrides: Partial<LoginInfo> = {}): LoginInfo {
 function authEvent(overrides: Partial<AuthEvent> = {}): AuthEvent {
     return {
         id: uuid('44444444-4444-4444-4444-444444444444'),
-        eventTime: '2026-10-01 22:14:00Z',
+        eventTime: '2026-10-01T22:14:00Z',
         accountId: ACCOUNT_ID,
         eventType: 'login_failure',
         username: USERNAME,
@@ -366,8 +366,8 @@ describe('the audit helpers', () => {
         const now = new Date().toISOString().replace('T', ' ').slice(0, 19) + 'Z';
 
         expect(withinPeriod(now, 'hour')).toBe(true);
-        expect(withinPeriod('2000-01-01 00:00:00Z', 'hour')).toBe(false);
-        expect(withinPeriod('2000-01-01 00:00:00Z', 'all')).toBe(true);
+        expect(withinPeriod('2000-01-01T00:00:00Z', 'hour')).toBe(false);
+        expect(withinPeriod('2000-01-01T00:00:00Z', 'all')).toBe(true);
     });
 
     it('states a read time in UTC, and nothing before any read', () => {
@@ -382,7 +382,7 @@ describe('the audit helpers', () => {
     });
 
     it('drops the accounts whose record states no last sign-in', () => {
-        const signedIn = loginInfo({ lastLogin: '2026-09-29 21:03:00Z' });
+        const signedIn = loginInfo({ lastLogin: '2026-09-29T21:03:00Z' });
         const never = loginInfo({ lastLogin: null });
 
         expect(withoutNeverSignedIn([signedIn, never])).toEqual([signedIn]);
@@ -403,7 +403,7 @@ describe('the audit helpers', () => {
         const accountC = loginInfo({
             accountId: uuid('33333333-3333-3333-3333-333333333333'),
             failedLogins: 2,
-            lastLogin: '2026-09-29 21:03:00Z',
+            lastLogin: '2026-09-29T21:03:00Z',
         });
 
         expect(

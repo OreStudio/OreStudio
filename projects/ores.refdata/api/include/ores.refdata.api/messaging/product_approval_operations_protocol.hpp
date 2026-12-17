@@ -52,6 +52,15 @@ namespace ores::refdata::messaging {
 struct book_product_approval {
     boost::uuids::uuid book_id;
     std::optional<std::vector<std::string>> allowed_product_types;
+    /**
+     * @brief The set the book inherits from the level above it: its desk where it
+     * names one, else its party.
+     *
+     * Absent and empty read as they do for the book's own set. A book that states a
+     * set narrows this one, so a caller that draws what the book may still take
+     * reads it here: a type the book dropped is in this set and not in its own.
+     */
+    std::optional<std::vector<std::string>> inherited_product_types;
 
     friend bool operator==(const book_product_approval&, const book_product_approval&) = default;
 };
@@ -111,6 +120,8 @@ struct get_book_product_approvals_response {
         ::ores::utility::codec::field{"book_id", &book_product_approval::book_id},
         ::ores::utility::codec::field{"allowed_product_types",
                                       &book_product_approval::allowed_product_types},
+        ::ores::utility::codec::field{"inherited_product_types",
+                                      &book_product_approval::inherited_product_types},
     };
 }
 

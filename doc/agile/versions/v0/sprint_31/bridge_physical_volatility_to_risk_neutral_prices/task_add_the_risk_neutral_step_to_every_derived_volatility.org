@@ -1,0 +1,262 @@
+:PROPERTIES:
+:ID: 32238DEC-8CB1-4BC0-A40F-59BBA4385245
+:END:
+#+title: Task: Add the risk-neutral step to every derived volatility
+#+description: The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares.
+#+type: task
+#+level: s1
+#+filetags: :bridge_physical_volatility_to_risk_neutral_prices:inbox:product_backlog:volatility:risk_premium:
+#+owner: marco
+#+branch: feature/add-the-risk-neutral-step-to-every-derived-volatility
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: bright_faraday
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every derived volatility this platform produces is a physical-measure forecast: the engine measures
+a level over a window, projects it to an expiry through a named model, and shapes a smile from the
+returns' own asymmetry. Nothing changes the measure, so every value is a *projected* volatility
+rather than an *implied* one, and the difference — the premium the market charges — is either
+missing or, where a class has smuggled it in as a scale factor, unstated.
+
+The method is stated once, for every class, in
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]]. This task puts its missing step in the engine the classes already share, so the
+premium becomes one auditable parameter per class rather than five local conventions.
+
+The vocabulary is settled with the method: this premium is the *volatility risk premium λ*, spelled
+out on first use in a document and λ alone afterwards, so it cannot be read as the option premium
+where a page discusses both.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Parent story | [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] |
+| Now          | The ratio is one parameter of the engine, =risk_premium= (σ_Q / σ_P), validated and applied once by =risk_neutral_level=; the FX shadow settings are gone. |
+| Waiting on   | Nothing. The engine is shared and the swaption work names where it will be needed. |
+| Next         | Read the ratio from the feed's row, show it on the screen as σ_Q / σ_P, and state the measure on every derived value. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- The engine carries one change of measure, applied after the forecast and before the projection, so
+  every class gets it from the same code and none implements its own.
+- The premium is one scalar per asset class, and per tenor bucket where the class's evidence supports
+  it, held as configuration and versioned like configuration.
+- Setting the premium to its neutral value reproduces today's values exactly, so the step can be
+  shown to add nothing but the change of measure.
+- Every derived value states the measure it is in, the premium applied and the model that supplied
+  the change, so a value can be read without consulting the configuration.
+- A class may not silently carry a scale factor of its own: where one exists it becomes this
+  parameter, or it is removed.
+- The choice of measure is stated in the engine's own documentation, with the reason it is preferred
+  to the continuous-time alternative, so the next class does not reopen it.
+- The step is a pure function with tests: the neutral value returns the input unchanged, a positive
+  premium raises the level monotonically, and the projection is unchanged for a fixed input.
+- The shared engine gains a field naming the measure its values are in, so a value states whether it
+  is a physical forecast or a risk-neutral level without the reader having to know which code path
+  wrote it.
+- Any class already scaling a level — by a multiplier, a factor or a convention — either states that
+  scale as the premium or loses it, because an unstated scale is indistinguishable from a measured
+  one.
+
+* Plan
+
+Follow [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][the method]]: Duan-style local risk-neutral
+valuation over the realised-GARCH core, because it costs one scalar, degrades gracefully to the
+physical forecast at its neutral value, and needs no option data — which is the constraint every
+class here is under.
+
+1. *Place the step.* After the realised-measure forecast and before the projection to expiry, in the
+   shared engine, never in a class's adapter. The classes measure and project; the measure change
+   belongs to neither.
+2. *State the parameter.* One scalar per class, defaulting to neutral, with the per-class priors the
+   method states and their evidence cited beside them. Nothing is calibrated here: these are
+   priors, and they are labelled as priors.
+3. *Stamp the values.* The measure, the premium and the model that supplied the change travel with
+   every value, exactly as the model and window already do.
+4. *Retire the local ones.* Any class already scaling a level — by a multiplier, a factor or a
+   convention — either states it as this parameter or loses it. A silent scale is the defect this
+   task exists to remove.
+5. *Prove neutrality first.* Land the step at its neutral value with the whole existing suite
+   unchanged, then add the per-class priors, so a regression can only come from the priors.
+
+The first decision is the engine's, not a class's: whether the premium belongs to the shared
+derivation kind or to the feed configuration above it. The method argues for the engine, because a
+class that forgets it produces a physical number wearing an implied name.
+
+* Notes
+
+** What this does not do
+
+It does not make a derived surface a market surface, and it does not make the premium identified:
+without quotes the surface remains identified only up to the premium, as the method states. The task
+makes the assumption explicit, auditable and shared — not true.
+
+** Why now
+
+The swaption work needs the step to exist before its quotes can be called realistic, and the FX
+surface already stands a realised measure in for an implied one. Two classes is the point at which a
+local convention becomes a shared one.
+
+** The structural cost, found in review
+
+Two completed tasks fixed the engine at four inputs and the derivation kind at seven fields, and
+neither has a slot for a measure or a premium. The field is therefore a reopening of that design and
+not an addition to it, and the decision belongs to the driver rather than to this task: where the
+measure lives follows from how far the reopen goes.
+
+** The engine as it stands, surveyed 2026-12-03
+
+The structural note above is accurate, and the survey says where the premium
+already lives, which is the part the task had not stated.
+
+- =measurement_settings= is the engine's four authored choices --
+  =prior=, =level_multiplier=, =periods_per_year=, =minimum_window=
+  (=volatility_measurement.hpp:107-113=) -- and it already carries the scale, as
+  =level_multiplier=, documented "for the volatility risk premium no free source
+  publishes".
+- The interest rate class reaches it through =measure_series= and =measure_pillar=
+  (=ir_vol_derivation.cpp:206,213=), so its premium would be the engine's.
+- The FX class does not. It computes the moments itself and applies its own
+  =fx_derivation_settings::level_multiplier= to the ATM level
+  (=fx_vol_derivation.cpp:147=), and it also forwards the same value into
+  =measurement_settings= through =measurement_of= (=fx_vol_derivation.cpp:33-36=).
+  That forwarding scales nothing today, because the only shared call it reaches is
+  =measurement_window=; a later shared call on a level would apply it twice.
+- The feeds default the settings: =derived_ir_vol_feed= takes
+  =measurement_settings settings = {}= (=derived_ir_vol_feed.hpp:122=). Nothing
+  configures the premium at run time, and no value is stamped with a measure.
+- =vol_derivation_kind= has the seven fields the note names and no measure field.
+
+So the two classes already carry it by different routes: one through the engine,
+one through a class-local copy of its own. That is the defect this task names,
+found in the code rather than in the prose.
+
+The decision, with what each costs:
+
+1. *The engine settings.* λ replaces =level_multiplier= in
+   =measurement_settings=; the FX class forwards it instead of applying it; the
+   feeds gain a constructor argument. Smallest change, neutral default keeps every
+   value, and it is where the method argues the step belongs.
+2. *The kind.* =vol_derivation_kind= gains the measure and the premium. Per class
+   by construction, but the kind is deliberately arithmetic-free and holds no
+   configuration; a numeric parameter there contradicts its stated purpose.
+3. *Reference data.* A table keyed by class, and by tenor bucket where the evidence
+   supports one, versioned like configuration. It matches the acceptance's
+   "versioned like configuration" and the method's per-bucket λ, and costs a model,
+   SQL, a protocol and a stamp.
+
+The recommendation is 1 now, at its neutral value, with 3 as the source of λ when
+the bucket table is needed; 2 only if a class must state a premium that
+configuration cannot.
+
+** The change of measure as one parameter, designed 2026-12-03
+
+*The meaning.* One definition, the same for every class: λ is the ratio between
+the risk-neutral level and the physical one, =σ_Q / σ_P=. It is the premium a
+market charges for bearing volatility over a window, written as the number that
+carries a measured level to a priced one. Everything else follows: it is a pure
+ratio and has no unit; neutral is exactly 1; it is authored per class and, where
+the evidence supports it, per expiry or tenor bucket, because the ratio is a
+number the market states and not a property of the engine.
+
+The literature reaches the same quantity another way. Duan's device makes =σ_Q=
+emerge from a variance model, and the method page describes it as a drift of
+=λ√h= on the conditional mean; that is one route to this ratio, not a second
+parameter. The page should say so, which also settles the difference between its
+drift and the two class notes' "scaled by λ".
+
+*Where it is applied.* Once, at the funnel from measurement to projection, and
+nowhere else:
+
+#+begin_example
+returns -> variance -> annualised level -> λ -> projection -> smile -> quotes -> stamp
+#+end_example
+
+The engine already owns that funnel: =level_of_variance= is the one place a level
+is made, and the interest rate class reaches it through =measure_series= and
+=measure_pillar=. The FX class does not: it computes the standard deviation itself
+and multiplies its own =level_multiplier= into the ATM level
+(=fx_vol_derivation.cpp:147=). Two routes, one name. That is the defect this task
+exists to remove, and it is in the code, not only in the prose.
+
+*The seams, by owner.*
+
+- *The engine* (=ores.analytics.quant=) owns the arithmetic and the one
+  application point. Its interface changes meaning, not size:
+  =measurement_settings.risk_premium= replaces =level_multiplier=, documented as
+  =σ_Q / σ_P=, neutral at 1. It validates it, because a premium of zero, a
+  negative one or a NaN is not a premium.
+- *The class* (=fx_vol_derivation=, =ir_vol_derivation=) supplies the class's
+  facts and never a scale. =fx_derivation_settings::level_multiplier= goes, and
+  the FX smile reads the level the engine measured.
+- *The kind* (=vol_derivation_kind=) declares the measure its values are in, from
+  a closed set. It stays arithmetic-free, which is what lets a caller read a kind
+  without a class's module.
+- *The caller* (the derived feed) supplies λ, because it is the one that knows the
+  class and, soon, the bucket. Where the number comes from - a default now, a
+  versioned table later - is the caller's business and changes nothing behind the
+  engine's interface.
+- *The store* stamps what the value is: measure, λ and the method version beside
+  the kind and the config id it already carries
+  (=derived_ir_vol_adapter.cpp:296-303=).
+
+*Illegal states to remove.* A λ that is zero, negative, NaN or infinite is
+refused at the engine's boundary, where =validate_settings= already lives and
+already checks the periods. A class that scales its own level becomes impossible
+to express once the field leaves the class's settings, and a test says so. A value
+with no measure becomes impossible once the measure is a closed set rather than
+prose.
+
+*The slices, each verifiable alone.*
+
+1. *The parameter.* The engine names and validates λ and applies it once; the
+   classes' copies die; FX routes its level through the engine. At 1.0 every value
+   is unchanged, so the whole suite proves the step added nothing but the name.
+2. *The record.* The kind declares the measure; the stamp carries measure, λ and
+   version; a value can state what it is without consulting configuration.
+3. *The source.* The caller supplies λ from configuration, and the per-bucket table
+   follows when the evidence justifies one.
+
+*What this does not do.* It does not implement Duan's drift per class, which would
+need each class's variance model and would give two parameters rather than one; it
+does not identify λ from data, which no quotes allow; and it does not change a
+single emitted number at the neutral value.
+
+** Where λ comes from, decided 2026-12-04
+
+The ratio is one parameter in the engine now, and it must be a person's to set.
+It goes in the row the feed already reads when it starts: the class's calibration
+policy if that is the row in hand, otherwise the per-feed configuration beside it.
+The criterion is not which table is tidier but which one the derivation already
+reads, so that the screen a person edits is the screen they already use and no
+second path is invented to reach one number.
+
+The change follows the generated layers, as every configuration field does: the
+modelling org first, then the generated type, SQL, protocol and record routes,
+then the hand-written parts - the feed that passes the value into
+measurement_settings, the field on the existing feeds screen, its label and its
+help line, and the tests.
+
+- The field is a ratio: positive, finite, default 1.0, and the screen says
+  sigma_Q / sigma_P rather than "premium", because a reader who meets the word
+  alone thinks of the option's price.
+- The engine remains the only place it is applied; the row only supplies it.
+- A per-bucket table comes later, keyed by expiry and tenor, behind the same
+  field: the screen then lists rows instead of holding one number, and nothing
+  behind the engine's interface changes.
+- Out of scope: estimating λ from data, which no quotes allow, and a per-class
+  default that differs from neutral. Both would turn an assumption into a claim.
+
+* Result
+
+Not yet started.

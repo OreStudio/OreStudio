@@ -24,6 +24,11 @@
 \ir ./marketdata_market_series_notify_trigger_create.sql
 \ir ./marketdata_market_series_asset_class_create.sql
 \ir ./marketdata_market_series_identity_create.sql
+-- The grammar of an oresmd address, which every column that holds one names.
+\ir ./marketdata_validate_oresmd_uri_fn_create.sql
+-- The one statement of a curve series address, which the validator, the curve
+-- publish and the seeds below name their series through.
+\ir ./marketdata_curve_series_uri_create.sql
 -- The curve identity a trade's reference curve names; it reads the series
 -- table, which precedes it here.
 \ir ./marketdata_validate_curve_series_fn_create.sql
@@ -51,6 +56,9 @@
 -- The act of publishing, which every publish row below belongs to.
 \ir ./marketdata_publications_create.sql
 \ir ./marketdata_publications_notify_trigger_create.sql
+-- The messages of each attempt to build a produced object.
+\ir ./marketdata_build_messages_create.sql
+\ir ./marketdata_build_messages_notify_trigger_create.sql
 -- The subject of an approved curve publish: a request's detail row, keyed by
 -- its request id (the inbox table is created after marketdata, so the check
 -- runs at write time).
@@ -64,6 +72,8 @@
 \ir ./marketdata_fx_forward_publish_spots_notify_trigger_create.sql
 \ir ./marketdata_fx_vol_surface_calibrations_create.sql
 \ir ./marketdata_fx_vol_surface_calibrations_notify_trigger_create.sql
+\ir ./marketdata_ir_curve_candidates_create.sql
+\ir ./marketdata_ir_curve_candidates_notify_trigger_create.sql
 \ir ./marketdata_fx_vol_surface_publishes_create.sql
 \ir ./marketdata_fx_vol_surface_publishes_notify_trigger_create.sql
 \ir ./marketdata_ir_vol_surface_calibrations_create.sql
@@ -72,6 +82,13 @@
 \ir ./marketdata_ir_vol_surface_publishes_notify_trigger_create.sql
 \ir ./marketdata_market_fixings_create.sql
 \ir ./marketdata_market_fixings_notify_trigger_create.sql
+\ir ./marketdata_party_fixings_create.sql
+\ir ./marketdata_party_fixings_notify_trigger_create.sql
+\ir ./marketdata_party_fixing_withdrawals_create.sql
+\ir ./marketdata_party_fixing_withdrawals_notify_trigger_create.sql
+\ir ./marketdata_surface_resolutions_create.sql
+\ir ./marketdata_surface_resolutions_notify_trigger_create.sql
+\ir ./marketdata_party_fixing_functions_create.sql
 \ir ./marketdata_series_classification_rules_create.sql
 \ir ./marketdata_series_identity_shapes_create.sql
 \ir ./marketdata_series_identity_shape_entries_create.sql
@@ -114,6 +131,9 @@
 \ir ./marketdata_demand_intervals_notify_trigger_create.sql
 \ir ./marketdata_subscription_intervals_create.sql
 \ir ./marketdata_subscription_intervals_notify_trigger_create.sql
+
+-- The read of a system fixing, which needs the series, the fixings and the subscriptions.
+\ir ./marketdata_market_fixings_subscribed_read_create.sql
 
 \ir ./marketdata_publish_from_dq_create.sql
 \ir ./marketdata_requirement_coverage_functions_create.sql

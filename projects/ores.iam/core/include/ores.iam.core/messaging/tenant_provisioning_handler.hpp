@@ -49,9 +49,6 @@
 #include "ores.iam.core/service/tenant_provisioning_service.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
 #include "ores.logging/logger.hpp"
-#include "ores.marketdata.api/messaging/curve_publish_operations_protocol.hpp"
-#include "ores.marketdata.api/messaging/operations_protocol.hpp"
-#include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -61,8 +58,6 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
-#include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
-#include "ores.refdata.api/messaging/ir_curve_bootstrap_pillar_protocol.hpp"
 #include "ores.refdata.api/messaging/party_counterparty_protocol.hpp"
 #include "ores.refdata.api/messaging/party_identifier_protocol.hpp"
 #include "ores.refdata.api/messaging/party_protocol.hpp"
@@ -95,7 +90,6 @@
 #include <ranges>
 #include <set>
 #include <stdexcept>
-#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -828,10 +822,6 @@ public:
         std::vector<std::string> configs;
         /// What a schedule_reports step did for each party it named.
         std::vector<party_report_schedule> report_schedules;
-        /// The curves a publish_system_curves step published, by config name,
-        /// and the ones it could not, each with the reason it was last refused.
-        std::vector<std::string> curves;
-        std::vector<std::string> curves_not_published;
     };
 
 private:
@@ -952,9 +942,6 @@ private:
                 return;
             case workflow::provision_step_action::system_provision:
                 system_provision_step(wf, command);
-                return;
-            case workflow::provision_step_action::publish_system_curves:
-                publish_system_curves_step(wf, command);
                 return;
             case workflow::provision_step_action::publish_bundle:
                 publish_bundle_step(wf, command, resolve_step_actor(command));
@@ -1080,274 +1067,6 @@ private:
             const auto account = system_accounts.get_account(parse(id));
             if (account)
                 return actor_of(sys_ctx, *account);
-        }
-        return std::nullopt;
-    }
-
-    /// What one round of curve publishes did, a line for each curve.
-    struct curve_publish_outcome {
-        std::vector<std::string> published;
-        std::vector<std::string> not_published;
-    };
-
-    /**
-     * @brief Previews and publishes each curve, and asks again while its quotes have not arrived.
-     *
-     * A curve whose preview fails is asked again every ten seconds for two minutes, because its
-     * feeds may not have ticked yet. A curve whose request waits for a person is not asked again,
-     * since a second ask would raise a second request for one act.
-     *
-     * The step reports each curve it starts, and each attempt it makes at one, so a person
-     * watching the run reads what the step is waiting for while it waits.
-     *
-     * @param wf The step's own record, for the reports it makes while it runs.
-     * @param curves Each curve's bootstrap config id and name.
-     * @param label Names the step in the logs.
-     * @param deadline The instant the step's requests must stop being tried.
-     */
-    curve_publish_outcome
-    publish_curves(const ores::service::messaging::workflow_step_context& wf,
-                   internal_request_client& client,
-                   const boost::uuids::uuid& party_id,
-                   const std::vector<std::pair<std::string, std::string>>& curves,
-                   std::string_view reason,
-                   std::string_view label,
-                   std::vector<ores::workflow::messaging::step_log_entry>& step_log,
-                   std::chrono::steady_clock::time_point deadline) {
-        constexpr auto curve_quote_patience = std::chrono::minutes{2};
-        constexpr auto curve_retry_interval = std::chrono::seconds{10};
-
-        std::map<std::string, std::string> pending;
-        std::map<std::string, std::string> names;
-        for (const auto& [id, name] : curves) {
-            pending.emplace(id, "not yet asked");
-            names.emplace(id, name);
-        }
-
-        curve_publish_outcome outcome;
-        const auto started = std::chrono::steady_clock::now();
-        const auto give_up = started + curve_quote_patience;
-        while (!pending.empty()) {
-            for (auto it = pending.begin(); it != pending.end();) {
-                // The as-of moves with each attempt, so quotes a feed writes
-                // while the step waits are inside the snapshot the next attempt
-                // reads. A preview and its publish state the same instant.
-                const auto as_of = std::chrono::system_clock::now();
-                const auto curve_work = std::string(label) + ": " + names.at(it->first);
-                wf.progress(curve_work,
-                            static_cast<std::int64_t>(curves.size() - pending.size()),
-                            static_cast<std::int64_t>(curves.size()));
-
-                ores::marketdata::messaging::compute_curve_request preview;
-                preview.bootstrap_config_id = it->first;
-                preview.as_of = as_of;
-                const auto computed =
-                    request_with_retry(client,
-                                       preview,
-                                       {.deadline = deadline,
-                                        .attempt_timeout = work_request_deadline,
-                                        .what = curve_work + " curve bootstrap",
-                                        .note = attempts_recorded_in(step_log, wf)});
-                if (!computed.success) {
-                    it->second = computed.message;
-                    ++it;
-                    continue;
-                }
-
-                ores::marketdata::messaging::publish_curve_request publish;
-                publish.bootstrap_config_id = it->first;
-                publish.as_of = as_of;
-                publish.reason = std::string(reason);
-                const auto published = call_with_retry(
-                    [&](const retry_attempt& attempt)
-                        -> ores::marketdata::messaging::publish_curve_response {
-                        return do_unless_already_done(
-                            attempt,
-                            [&]() -> std::optional<
-                                      ores::marketdata::messaging::publish_curve_response> {
-                                const auto found = published_curve_of(
-                                    client, party_id, it->first, as_of, attempt.budget_left);
-                                if (!found)
-                                    return std::nullopt;
-                                return ores::marketdata::messaging::publish_curve_response{
-                                    .success = true,
-                                    .message = "Published by an earlier attempt.",
-                                    .approval_request_id = found->request_id,
-                                    .state_code = found->state_code,
-                                    .published_at = found->published_at,
-                                    .published_by = found->published_by};
-                            },
-                            [&] { return client.request(publish, attempt.budget_left); });
-                    },
-                    {.deadline = deadline,
-                     .what = curve_work + " curve publish",
-                     .note = attempts_recorded_in(step_log, wf)});
-                if (published.success && published.published_at) {
-                    ORES_LOG_SEV(tenant_provisioning_handler_lg(), info)
-                        << label << ": published " << names.at(it->first) << " at "
-                        << ores::platform::time::datetime::to_iso8601_utc(*published.published_at)
-                        << " by " << published.published_by << ", " << computed.points.size()
-                        << " point(s)";
-                    outcome.published.push_back(
-                        names.at(it->first) + " as of " +
-                        ores::platform::time::datetime::to_iso8601_utc(as_of));
-                } else if (published.success) {
-                    ORES_LOG_SEV(tenant_provisioning_handler_lg(), warn)
-                        << label << ": " << names.at(it->first) << " waits for approval: request "
-                        << published.approval_request_id << " is " << published.state_code;
-                    outcome.not_published.push_back(
-                        names.at(it->first) + ": the request " + published.approval_request_id +
-                        " is " + published.state_code + " and no person has answered it");
-                } else {
-                    // The preview passed and the publish did not, which no wait
-                    // puts right: the reason is reported and the curve is done.
-                    ORES_LOG_SEV(tenant_provisioning_handler_lg(), warn)
-                        << label << ": did not publish " << names.at(it->first) << ": "
-                        << published.message;
-                    outcome.not_published.push_back(names.at(it->first) + ": " + published.message);
-                }
-                it = pending.erase(it);
-            }
-            if (pending.empty() || std::chrono::steady_clock::now() >= give_up)
-                break;
-            const auto waited = std::chrono::duration_cast<std::chrono::seconds>(
-                                    std::chrono::steady_clock::now() - started)
-                                    .count();
-            const auto waiting = std::to_string(pending.size()) + " curve(s) have no quotes yet (" +
-                                 std::to_string(waited) + "s of " +
-                                 std::to_string(curve_quote_patience.count() * 60) +
-                                 "s), asking again in " +
-                                 std::to_string(curve_retry_interval.count()) + "s";
-            ORES_LOG_SEV(tenant_provisioning_handler_lg(), info) << label << ": " << waiting;
-            step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
-                                .message = waiting,
-                                .context = {}});
-            std::this_thread::sleep_for(curve_retry_interval);
-        }
-
-        for (const auto& [id, last_reason] : pending) {
-            ORES_LOG_SEV(tenant_provisioning_handler_lg(), warn)
-                << label << ": did not publish " << names.at(id) << ": " << last_reason;
-            outcome.not_published.push_back(names.at(id) + ": " + last_reason);
-        }
-        return outcome;
-    }
-
-    /**
-     * @brief Bootstraps and publishes each IR curve the system tenant holds a
-     * config for.
-     *
-     * The curves read the quotes of the synthetic feeds the system data starts,
-     * and a feed's first quotes arrive some time after it starts, so a curve the
-     * marketdata service cannot bootstrap yet is asked again every
-     * curve_retry_interval until curve_quote_patience has passed. A curve still
-     * refused then is named with its last reason, and the step completes: one
-     * currency's missing quotes do not hold back the system's other curves or the
-     * tenant's own setup. Each round of waiting is recorded in the step's own log,
-     * so the run says why the step is taking the time it takes rather than looking
-     * stalled.
-     *
-     * A curve is published and not merely republished: the publish goes through
-     * marketdata.v1.ops.publish_curve, so the set is recorded against the request
-     * that authorised it, and the published-curves list and the reads a surface or
-     * a price take see it. The raise is the publish in the system tenant, which
-     * is the installation, so no person has to answer first. Each attempt
-     * previews the bootstrap with
-     * marketdata.v1.ops.compute_curve and publishes only what that preview
-     * accepted, so a retry costs no approval request.
-     */
-    void
-    publish_system_curves_step(const ores::service::messaging::workflow_step_context& wf,
-                               const ores::iam::workflow::provision_tenant_step_command& command) {
-        constexpr std::string_view publish_reason =
-            "The provisioning system run bootstraps the system's curves from the quotes the "
-            "system's own feeds publish, so forwards can be read at once.";
-
-        const auto admin = system_administrator();
-        if (!admin) {
-            wf.fail("The system tenant holds no administrator to publish its curves as.");
-            return;
-        }
-        auto client = make_step_client(
-            tenant_context::system_tenant_id, admin->account_id, admin->party_id, admin->username);
-
-        ores::refdata::messaging::list_ir_curve_bootstrap_configs_request list;
-        list.limit = 1000;
-        const auto configs = client.request(list).bootstrap_configs;
-        ORES_LOG_SEV(tenant_provisioning_handler_lg(), info)
-            << "publish_system_curves: " << configs.size() << " curve config(s) to publish";
-
-        std::vector<std::pair<std::string, std::string>> curves;
-        for (const auto& config : configs)
-            curves.emplace_back(boost::uuids::to_string(config.id), config.name);
-
-        provision_step_result result;
-        result.kind = command.kind;
-        std::vector<ores::workflow::messaging::step_log_entry> step_log;
-        auto outcome = publish_curves(wf,
-                                      client,
-                                      admin->party_id,
-                                      curves,
-                                      publish_reason,
-                                      "publish_system_curves",
-                                      step_log,
-                                      deadline_of(command.kind));
-        result.curves = std::move(outcome.published);
-        result.curves_not_published = std::move(outcome.not_published);
-
-        const auto summary = std::string{"published "} + std::to_string(result.curves.size()) +
-                             " of " + std::to_string(configs.size()) + " curve(s)";
-        ORES_LOG_SEV(tenant_provisioning_handler_lg(), info)
-            << "publish_system_curves: " << summary;
-        for (const auto& not_published : result.curves_not_published)
-            step_log.push_back({.level = ores::workflow::messaging::step_log_level::warn,
-                                .message = not_published,
-                                .context = {}});
-        step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
-                            .message = summary,
-                            .context = {}});
-
-        // A curve that was not published leaves the installation without the
-        // forwards a surface reads, so the step says so in its own status rather
-        // than passing as a clean run. The run still advances.
-        if (result.curves_not_published.empty())
-            wf.complete(ores::utility::codec::json::write(result), step_log);
-        else
-            wf.warn(ores::utility::codec::json::write(result), step_log);
-    }
-
-    /// The set one curve publish is about, once an earlier attempt wrote it.
-    ///
-    /// A publish states the configuration and the as-of it is for, and the
-    /// server keeps the as-of at microsecond precision, so a set an earlier
-    /// attempt published carries this publish's as-of. A set of the same
-    /// configuration at another as-of is another run's work, which this one
-    /// takes for its own at nobody's benefit.
-    ///
-    /// A request this publish raised and nobody has answered yet is a candidate
-    /// set, and it is read back all the same: the raise already happened, so a
-    /// repeat that could not see it would raise a second request for one set.
-    static std::optional<ores::marketdata::messaging::published_curve_set>
-    published_curve_of(internal_request_client& client,
-                       const boost::uuids::uuid& party_id,
-                       const std::string& config_id,
-                       std::chrono::system_clock::time_point as_of,
-                       std::chrono::milliseconds patience) {
-        ores::marketdata::messaging::list_published_curves_request request;
-        request.party_id = boost::uuids::to_string(party_id);
-        request.include_candidates = true;
-        request.limit = 1000;
-        const auto wanted = std::chrono::floor<std::chrono::microseconds>(as_of);
-        for (const auto& set : client.request(request, patience).sets) {
-            if (set.derivation.config_id != config_id)
-                continue;
-            if (std::chrono::floor<std::chrono::microseconds>(set.as_of) != wanted)
-                continue;
-            // A withdrawn or superseded set is not the one this publish is
-            // about: the work it names has since been undone or replaced.
-            if (set.state_code == "withdrawn" || set.state_code == "superseded")
-                continue;
-            return set;
         }
         return std::nullopt;
     }
@@ -2295,7 +2014,9 @@ private:
                                  .parent_party_id = party.parent_party_id,
                                  .business_center_code = party.business_center_code,
                                  .status = status,
-                                 .image_id = image_id};
+                                 .image_id = image_id,
+                                 .is_registration_default = party.is_registration_default,
+                                 .restricts_product_types = party.restricts_product_types};
         save_req.change.precondition.kind =
             ores::utility::domain::precondition_kind::must_match_version;
         save_req.change.precondition.version = static_cast<std::uint32_t>(party.version);
@@ -2594,9 +2315,7 @@ wire_fields(std::type_identity<tenant_provisioning_handler::provision_step_resul
         field{"tenant_id", &result::tenant_id},
         field{"child_instance_id", &result::child_instance_id},
         field{"configs", &result::configs},
-        field{"report_schedules", &result::report_schedules},
-        field{"curves", &result::curves},
-        field{"curves_not_published", &result::curves_not_published}};
+        field{"report_schedules", &result::report_schedules}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<

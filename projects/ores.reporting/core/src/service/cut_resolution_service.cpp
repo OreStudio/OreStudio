@@ -72,8 +72,8 @@ cut_resolution cut_resolution_service::run(const cut_selection& selection,
 
     auto kinds = kinds_repo.read_latest(ctx_);
     const auto [from, to] = covered_year_window(ctx.covered_date);
-    auto candidates = cuts_repo.read_for_scope_in_window(
-        ctx_, ctx.scope_code, ctx.business_centre_code, from, to);
+    auto candidates = without_retakes(cuts_repo.read_for_scope_in_window(
+        ctx_, ctx.scope_code, ctx.business_centre_code, from, to));
 
     auto context = ctx;
     context.preview = preview_only;

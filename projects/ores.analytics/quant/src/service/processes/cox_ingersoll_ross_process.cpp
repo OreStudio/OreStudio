@@ -90,14 +90,39 @@ double cox_ingersoll_ross_process::next() {
         // singularity at sigma == 0, so this is a genuinely separate branch,
         // not just an optimisation.
         rate_ = theta_ + (rate_ - theta_) * std::exp(-kappa_ * dt_);
+        last_shock_ = 0.0;
     } else {
+        // The exact step draws no normal, so its shock is the move standardised by the
+        // transition's own mean and variance.
+        const double decay = std::exp(-kappa_ * dt_);
+        const double s2 = sigma_ * sigma_;
+        const double mean = theta_ + (rate_ - theta_) * decay;
+        const double variance = rate_ * s2 * decay * (1.0 - decay) / kappa_ +
+                                theta_ * s2 * (1.0 - decay) * (1.0 - decay) / (2.0 * kappa_);
         rate_ = next_stochastic();
+        last_shock_ = variance > 0.0 ? (rate_ - mean) / std::sqrt(variance) : 0.0;
     }
     return rate_ - shift_;
 }
 
+std::optional<double> cox_ingersoll_ross_process::last_shock() const {
+    return last_shock_;
+}
+
 double cox_ingersoll_ross_process::current() const {
     return rate_ - shift_;
+}
+
+std::optional<domain::volatility_state> cox_ingersoll_ross_process::physical_volatility() const {
+    const double s2 = sigma_ * sigma_;
+    // The variance is linear in the shifted rate, and moves only as the rate does: the backbone of
+    // one half states that motion, so the factor states none of its own.
+    return domain::volatility_state{.factors = {{{.variance = s2 * rate_,
+                                                  .long_run_variance = s2 * theta_,
+                                                  .reversion = kappa_}}},
+                                    .factor_count = 1,
+                                    .backbone = 0.5,
+                                    .level_reversion = kappa_};
 }
 
 double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) const {

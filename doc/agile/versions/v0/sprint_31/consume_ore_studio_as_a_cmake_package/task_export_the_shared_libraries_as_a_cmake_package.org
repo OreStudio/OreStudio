@@ -1,0 +1,122 @@
+:PROPERTIES:
+:ID: 98840593-0833-494A-A78A-A0CB72745D21
+:END:
+#+title: Task: Export the shared libraries as a CMake package
+#+description: Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and package the devel install component.
+#+type: task
+#+level: s1
+#+filetags: :cmake:build:packaging:consume_ore_studio_as_a_cmake_package:sprint_31:v0:
+#+owner: marco
+#+branch: feature/consume-ore-studio-as-a-cmake-package
+#+pr: 5699
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:46673741-0060-4B80-A6AD-C61BACB5D226][Consume ORE Studio as a CMake package]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every shared ORE Studio library installs with its public headers and joins one exported target set, OreStudioTargets, under the ores:: namespace. OreStudioConfig.cmake finds the third-party packages those targets need. A consumer project proves the package works.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:46673741-0060-4B80-A6AD-C61BACB5D226][Consume ORE Studio as a CMake package]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- cmake --install produces include/, lib/ and lib/cmake/OreStudio/.
+- Configure fails when an exported target links a third-party package the config file does not find.
+- A consumer project in the repository builds and runs against the installed prefix.
+
+* Plan
+
+- One CMake module, =cmake/ores_package.cmake=, runs after every component is added. It finds every shared =ores.*.lib= target, so no per-library edit is needed.
+- For each target it wraps the include path in =BUILD_INTERFACE= and =INSTALL_INTERFACE=, installs the headers, and adds the target to =OreStudioTargets=.
+- It follows each target's interface links. An ORE Studio target found there joins the export. A third-party target must belong to a package the config file finds, or configure fails.
+- =OreStudioConfig.cmake= calls =find_dependency= for each such package. A version file goes beside it.
+- The headers and CMake files go in a =devel= install component.
+- A consumer project under =tools/= builds against the installed prefix and proves the package.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Targets exported | 97 (82 shared, 14 static, 1 interface) | configure, =ores_package:= status line | 6e757a8ba2 |
+| Headers in the devel tarball | 13025 | =tar tzf packages/OreStudio-devel-0.0.31-Linux-x86_64.tar.gz \vert grep -c '\.hpp$'= | 6e757a8ba2 |
+| Devel tarball size | 271 MB | =ls -la packages/= | 6e757a8ba2 |
+| Third-party packages the config finds | 10 | =OreStudioConfig.cmake= =find_dependency= lines | 6e757a8ba2 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5699][#5699]] | [build] Export ORE Studio as a CMake development package |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the export is proven on Linux only, and Windows builds =ores.trading.core= static; a link item the walk refuses would fail Windows configure. | =CMakeLists.txt= | Accept | The root =CMakeLists.txt= runs the module on Linux and macOS only. A Windows package is follow-up work. |
+| 2 | Local review: =main.cpp= puts project headers before the standard library, against the checklist's include order. | =cmake/package_consumer/main.cpp= | Decline | The order is what the repository's clang-format configuration writes, and the =format= check enforces it. |
+| 3 | Local review: no Catch2 test covers the module. | =cmake/ores_package.cmake= | Decline | The module's behaviour is a package a consumer can use. =check_package_devel= tests exactly that, and the dependency guard was shown to fail configure on a missing entry. |
+| 4 | Local review: misspell check on the changed files. | all | Accept | =misspell-fixer= exit 0. |
+| 5 | @claude: the table lookup builds a regex from the key, and the last match wins. | =cmake/ores_package.cmake= | Accept | The key is now compared as a string, and the lookup stops at the first match. |
+| 6 | @claude: =check_package_devel= accepts an empty dependency prefix and fails later with a confusing error. | =cmake/check_package_devel.cmake= | Accept | The script now fails at once when the prefix holds no installed packages. |
+| 7 | @claude: multi-config generators pass no build type. | =cmake/check_package_devel.cmake= | Decline | No preset uses one, and Windows does not run the export. |
+| 8 | @claude: the install RPATH keeps build-machine vcpkg paths. | =CMakeLists.txt= | Decline | =readelf= on the installed libraries shows =RUNPATH [$ORIGIN:$ORIGIN/../lib]= only. The x64-linux triplet links third-party libraries statically, so there are none to resolve. |
+| 9 | @claude: the config pins the build's Boost version. | =cmake/ores_package.cmake= | Accept as documented | Intended: the libraries carry Boost 1.92 statically, and Boost's own version file accepts that release only. =cmake_setup.org= now says so. |
+| 10 | @claude: every header under an include directory installs, public or not. | =cmake/ores_package.cmake= | Decline | A component's =include/= holds its public headers by layout; the =_detail= names are ordinary protocol headers. |
+| 11 | @claude: only object libraries are refused, so an executable link would export silently. | =cmake/ores_package.cmake= | Accept | The module now refuses any target that is not a shared, static or interface library, and the export no longer has a =RUNTIME= destination. |
+| 12 | @claude: check an installed executable's RUNPATH for regression. | =CMakeLists.txt= | Verified, no change | =cmake_install.cmake= sets =$ORIGIN:$ORIGIN/../lib= on executables, which under =/opt/OreStudio/<version>/bin= resolves the same =lib/= as before. |
+
+* Result
+
+Every shared =ores.*.lib= library, with each ORE Studio target its interface links name, installs in the =devel= component as one exported target set, =ores::<component>=. =cmake/ores_package.cmake= does this in one place after the projects are added; no component =CMakeLists.txt= changed. =OreStudioConfig.cmake= finds the ten third-party packages the links name, from a table that fails configure on a link it does not know. The install RPATH is now relative.
+
+Verified on the =linux-clang-release-ninja= build:
+
+- =package_devel= writes =packages/OreStudio-devel-0.0.31-Linux-x86_64.tar.gz= with =lib/=, =include/= and =lib/cmake/OreStudio/=, and no executables.
+- =check_package_devel= installs into an empty prefix, then configures, builds and runs =cmake/package_consumer=. The consumer links =ores::utility= and =ores::iam.client=, prints the version and checks =tenant_session=; it exits 0. Its include paths name only the prefix and vcpkg.
+- =readelf= shows =RUNPATH [$ORIGIN:$ORIGIN/../lib]= on the installed libraries, and =ldd= resolves =libores.service.so= through =iam.client='s =$ORIGIN=.
+- Removing =msgpack-c= from the dependency table fails configure with the message that names it.
+- The full tree builds with the rewritten include paths.
+
+Gotchas for the next reader:
+
+- A third-party imported target found in a subdirectory is not visible at the root, so the walk names a package by the link's namespace, or by its whole name when it has none (=msgpack-c=). The first consumer run failed to link on =-lmsgpack-c= before that was handled.
+- Header-only packages a library includes without linking them, immer and Catch2, reach a consumer only through its own vcpkg include directory, as they reach ORE Studio's targets. The consumer's vcpkg manifest must install them.
+- The dependency table started as a copy of the packages Hedgr's find module named, which still listed reflectcpp and sqlgen after ORE Studio dropped them. Configure now also fails on a table entry no exported target links, so a dropped package cannot stay listed.
+- The unit test suites were not run: the change touches interface include properties and the install RPATH, neither of which a build-tree test exercises. The full build is the evidence.
+- The existing CPack TGZ and DEB group all components into one, so they also carry the =devel= files; =package_devel= is the archive with the =devel= component alone.

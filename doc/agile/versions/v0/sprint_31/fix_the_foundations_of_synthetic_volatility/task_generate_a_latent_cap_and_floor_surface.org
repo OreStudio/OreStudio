@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0
+:END:
+#+title: Task: Generate a latent cap and floor surface
+#+description: Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Cap and floor quotes come from a latent surface of their own, consistent with the currency's swaption surface and curves, so caps price as swaptions do.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- Each generated currency has a latent cap and floor surface built by the pattern.
+- Its levels agree with the swaption surface of the same currency where the two overlap, by a stated rule.
+- Contributors observe it, and the Headline Position prices the caps of the currencies it covers.
+
+* Plan
+
+The rule tying caps to swaptions is OD-9 option (c), one shared state with a stated mapping,
+decided with the product owner on 2026-12-11.
+
+- A caplet on an index of tenor delta, fixing at T, is an option on the forward rate over
+  [T, T + delta], a one-period swap. Its law is the swaption tenor law at term delta
+  (=swaption_tenor_law= with =term_years= = delta), read from the same short-rate state.
+- The cap surface has no latent noise of its own. Its state is the shortest swaption tenor's,
+  carried by the deviation of that tenor from its own law: at each expiry the caplet slice's
+  theta is the caplet law's theta times the swaption slice's theta over the swaption law's;
+  its rho and its curvature over root theta are the caplet law's plus the swaption slice's
+  deviations from the swaption law's. The result is held by =hold_essvi_slice=. So caps and
+  swaptions of one currency move together, and differ only by the contributors' noise.
+- A cap of maturity M at strike K is quoted as ORE quotes it: the flat Bachelier volatility
+  that reprices the strip of caplets from the first fixing after spot to M, each caplet at its
+  own slice's volatility at K, on the curve's forwards and discounts. The ATM strike is the
+  cap's forward swap rate at the index frequency.
+- The swaption feed publishes its shortest tenor's slices and law on the market board, as a new
+  member kind; the cap feed reads them, and the curve, each tick, and draws no normals.
+- One feed for each index: USD-LIBOR-1M and USD-LIBOR-6M, the indices the Headline Position's
+  caps reference.
+
+Subtasks, each its own PR:
+
+1. Read a caplet's smile from the swaption state (quant: the mapping and the flat cap volatility).
+2. Publish a latent swaption surface on the market board.
+3. Quote a cap and floor surface from the swaption state (the emitter).
+4. Stage a latent cap and floor surface and its views (entities, SQL, seeds).
+5. Tick the cap and floor surface feed and register its kind.
+6. Name a cap point in each vendor's notation and seed each vendor's cap ids.
+7. Publish a party's cap and floor surface to ORE (the publish path, cap/floor volatility
+   configs and quote keys).
+8. Show the cap and floor surface in the latent market's health.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5643][#5643]] | [quant] Read a caplet's smile from the swaption state |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The eight subtasks shipped, each in its own PR. USD caps and floors now come
+from a latent surface that shares the swaption state by the rule of OD-9 option
+(c): a caplet's law is the swaption tenor law at the index tenor, and the
+caplet slice takes the shortest swaption tenor's deviation from its law. One
+feed runs for each index the Headline Position's caps reference, USD-LIBOR-1M
+and USD-LIBOR-6M. Three vendors observe each surface, a party's surface is
+published to ORE through a pass-through blueprint, and the US Headline run
+valued its 30 cap and floor trades with no cap error. Both surfaces grade green
+on every check in latent health on a fresh Acme run.
+
+The first acceptance item holds for USD only. GBP and HKD have no cap feed and
+no cap publish path, so the UK and HK Headline runs still fail on their caps.
+The capture [[id:53281C77-B175-4920-8A1C-83E6D872865B][Publish GBP and HKD cap and floor surfaces]] tracks that work.

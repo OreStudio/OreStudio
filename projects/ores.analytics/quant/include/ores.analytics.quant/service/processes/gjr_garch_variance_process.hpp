@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/gjr_garch.hpp"
 #include <memory>
+#include <optional>
 
 namespace ores::analytics::quant::service {
 
@@ -38,6 +39,8 @@ struct daily_variance_frame final {
     /// The mean of the inner law over one day, which the multiplier does not move.
     double inner_daily_drift;
     return_measure measure;
+    /// The skewness and excess kurtosis of the inner law over one day.
+    math::return_shape inner_daily_shape{.skewness = 0.0, .excess_kurtosis = 0.0};
 };
 
 /**
@@ -59,13 +62,15 @@ class ORES_ANALYTICS_QUANT_EXPORT gjr_garch_variance_process final
 public:
     /**
      * @throws std::invalid_argument for a null inner process, one that cannot scale its
-     * volatility, a frame that is not positive and finite, or an initial variance that
-     * is not.
+     * volatility, a frame that is not positive and finite, or an initial variance or level
+     * that is not. The level starts at the long-run variance unless @p initial_daily_level
+     * names it.
      */
     gjr_garch_variance_process(std::unique_ptr<domain::i_stochastic_process> inner,
                                math::gjr_garch_model model,
                                daily_variance_frame frame,
-                               double initial_daily_variance);
+                               double initial_daily_variance,
+                               std::optional<double> initial_daily_level = std::nullopt);
 
     double next() override;
     double next(double elapsed_ticks) override;
@@ -75,10 +80,21 @@ public:
     void set_tail_tilt(double tilt) override;
     double max_step() const override;
     double current() const override;
+    /// The variance's factors, annualised over the trading year, with the volatility of
+    /// variance and correlation with the shock of their diffusion limit: one, the day's
+    /// variance, for a GJR-GARCH; two for a component GARCH, the long-run level first and the
+    /// short-run deviation from it second, with the correlation of their changes. The
+    /// independent part is the inner law's day, whose excess kurtosis is held to the most a
+    /// Gram-Charlier smile takes, four.
+    std::optional<domain::volatility_state> physical_volatility() const override;
 
     /// The variance of the market day in progress.
     double daily_variance() const noexcept {
-        return variance_;
+        return state_.variance;
+    }
+    /// The long-run level the variance reverts to on the market day in progress.
+    double daily_level() const noexcept {
+        return state_.level;
     }
     const math::gjr_garch_model& model() const noexcept {
         return model_;
@@ -90,7 +106,7 @@ private:
     std::unique_ptr<domain::i_stochastic_process> inner_;
     math::gjr_garch_model model_;
     daily_variance_frame frame_;
-    double variance_;
+    math::garch_variance state_;
     double ticks_into_day_ = 0.0;
     double day_open_ = 0.0;
 };

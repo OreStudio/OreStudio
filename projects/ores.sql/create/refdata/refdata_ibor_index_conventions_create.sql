@@ -24,16 +24,17 @@
  *
  * IBOR Index Convention Table
  *
- * Defines the fixing calendar, day count, settlement lag, and business day
- * convention for a term IBOR index such as EURIBOR or USD LIBOR.
- * Corresponds to the <IborIndex> element in ORE conventions.xml.
+ * Defines the day count, settlement lag, and business day convention for a term
+ * IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element
+ * in ORE conventions.xml. Its fixing calendar, which may join several calendars,
+ * is held as one row per member in
+ * [[id:23367F4D-72A6-409E-A686-1946A84BCC9A][ores.refdata.ibor_index_convention_fixing_calendar]].
  */
 
 create table if not exists "ores_refdata_ibor_index_conventions_tbl" (
     "id" text not null,
     "tenant_id" uuid not null,
     "version" integer not null,
-    "fixing_calendar" text not null,
     "day_count_fraction" text not null,
     "settlement_days" integer not null,
     "business_day_convention" text not null,
@@ -76,6 +77,11 @@ declare
 begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
+
+    -- Validate oresmd_uri (optional field -- skip validation when null)
+    if NEW.oresmd_uri is not null then
+        NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
+    end if;
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: EA9ABF9D-FD02-468A-A5CB-B990CBB8B4D5
+:END:
+#+title: A marketdata licence pgTAP suite is red on the base
+#+description: marketdata_public_history_licences_test.sql fails test 7, 'the cache install is refused while its publisher has not accepted', with 'no exception thrown', on a database rebuilt from the branch base. The suite is deterministic and no branch touching marketdata is involved, so the red is on the base rather than in a change.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:licences:pgtap:gate:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=projects/ores.sql/test/marketdata_public_history_licences_test.sql= fails one
+subtest of eight:
+
+#+begin_example
+# Failed test 7: "the cache install is refused while its publisher has not accepted"
+#     no exception thrown
+Failed 1/8 subtests
+#+end_example
+
+The suite asserts that installing a cache is refused while its publisher has not
+accepted the licence's terms, and no exception is thrown. It fails the same way
+twice in a row against a database rebuilt from the tree, so it is deterministic
+and not a race.
+
+The change that found it touches IAM, the inbox, the web and documentation:
+=git diff --name-only origin/main...HEAD= lists no marketdata file at all, and
+the database under the suite was rebuilt from that same tree. The marketdata
+seed under the test is therefore the base's own.
+
+* Why
+
+=compass check= reports 21 of 22 checks passing for that change, and the single
+red is this suite. A red that belongs to the base rather than to the change makes
+every pull request carried on that base look broken, and it teaches a reader to
+read past the gate, which is how a real red gets merged.
+
+Two marketdata commits about the cache's publishers and their credits are newer
+than the base this was measured at: =8241005e58= ("Answer the review on the cache
+staging") and =ee4655873a= ("Name the cache's publishers and derive the bundle's
+credits"). Either the rule moved under the test, or the test wants a publisher
+row the seed no longer creates in the state it expects.
+
+* References
+
+- =projects/ores.sql/test/marketdata_public_history_licences_test.sql= — the
+  suite, test 7, and the publisher row it writes before that test.
+- =projects/ores.sql/test/run_tests.sh= — running one suite:
+  =./run_tests.sh projects/ores.sql/test/<suite>.sql=.
+- =projects/ores.marketdata/modeling/= — the providers entity whose acceptance
+  the rule reads.
+
+* See also
+
+- [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published
+  surfaces]] — the story the licence rule serves.

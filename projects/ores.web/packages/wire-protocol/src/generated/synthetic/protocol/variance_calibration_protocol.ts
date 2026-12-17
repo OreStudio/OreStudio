@@ -43,8 +43,11 @@ export interface VarianceCalibrationWrite {
     gamma: number | null;
     beta: number | null;
     persistence: number | null;
+    long_run_persistence: number | null;
+    long_run_reaction: number | null;
     long_run_variance: number | null;
     starting_variance_ratio: number | null;
+    starting_level_ratio: number | null;
     log_likelihood: number | null;
     returns_used: number;
     starts: number;

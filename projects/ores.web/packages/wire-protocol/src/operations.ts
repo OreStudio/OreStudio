@@ -53,9 +53,30 @@ import { subjects as countrySubjects } from './generated/refdata/protocol/countr
 import { subjects as imageSubjects } from './generated/assets/protocol/image_protocol.js';
 import {
     subjects as serviceSampleSubjects,
+    type GetServiceCatalogueRequest,
+    type GetServiceCatalogueResponse,
+    type GetServiceDetailsRequest,
+    type GetServiceDetailsResponse,
     type GetServiceRosterRequest,
     type GetServiceRosterResponse,
+    type ServiceDbAccess,
+    type ServiceDetails,
+    type ServiceGrant,
     type ServiceRosterSlot,
+    type ServiceSecretRef,
+    type ServiceSummary,
+} from './generated/telemetry/protocol/service_samples_protocol.js';
+
+export type {
+    GetServiceCatalogueRequest,
+    GetServiceCatalogueResponse,
+    GetServiceDetailsRequest,
+    GetServiceDetailsResponse,
+    ServiceDbAccess,
+    ServiceDetails,
+    ServiceGrant,
+    ServiceSecretRef,
+    ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import {
     subjects as computeTelemetrySubjects,
@@ -86,6 +107,8 @@ import {
 } from './generated/telemetry/protocol/nats_samples_protocol.js';
 import {
     subjects as logSubjects,
+    type GetTelemetryLogsHistogramRequest,
+    type GetTelemetryLogsHistogramResponse,
     type GetTelemetryLogsRequest,
     type GetTelemetryLogsResponse,
     type TelemetryLogEntry,
@@ -124,6 +147,8 @@ export const SUBJECTS = {
     listChangeReasons: 'dq.v1.change_reasons.list',
     listImages: imageSubjects.list_images_request,
     serviceRoster: serviceSampleSubjects.get_service_roster_request,
+    serviceDetails: serviceSampleSubjects.get_service_details_request,
+    serviceCatalogue: serviceSampleSubjects.get_service_catalogue_request,
     gridStats: computeTelemetrySubjects.get_grid_stats_request,
     gridSeries: computeTelemetrySubjects.get_grid_series_request,
     gridUsage: computeTelemetrySubjects.get_grid_usage_request,
@@ -132,6 +157,7 @@ export const SUBJECTS = {
     natsServerSamples: natsSubjects.get_nats_server_samples_request,
     natsStreamSamples: natsSubjects.get_nats_stream_samples_request,
     logsList: logSubjects.get_telemetry_logs_request,
+    logsHistogram: logSubjects.get_telemetry_logs_histogram_request,
     bootstrapStatus: bootstrapSubjects.bootstrap_status_request,
     createInitialAdmin: bootstrapSubjects.create_initial_admin_request,
     httpInfo: httpInfoSubjects.get_http_info_request,
@@ -271,6 +297,13 @@ export const loginResponseSchema = z
         password_reset_required: flag,
         tenant_bootstrap_mode: flag,
         tenant_bootstrapping: flag,
+        /**
+         * Whether the account waits for a decision and holds nothing.
+         *
+         * The answer states it because a client renders from the answer and
+         * does not read the token, which carries the same fact for services.
+         */
+        awaiting_authorisation: flag.default(false),
         party_setup_required: flag,
         party_setup_warning: text,
         token: text,
@@ -294,6 +327,7 @@ export const loginResponseSchema = z
         passwordResetRequired: row.password_reset_required,
         tenantBootstrapMode: row.tenant_bootstrap_mode,
         tenantBootstrapping: row.tenant_bootstrapping,
+        awaitingAuthorisation: row.awaiting_authorisation,
         partySetupRequired: row.party_setup_required,
         partySetupWarning: row.party_setup_warning,
         token: row.token,
@@ -1808,6 +1842,103 @@ export const serviceRosterViewSchema = z.object({
 export type ServiceRosterView = z.infer<typeof serviceRosterViewSchema>;
 
 /**
+ * One catalogue entry, with the rows the registry states for it.
+ *
+ * The read names one service and answers with the entry and its child rows:
+ * its dependencies, the prefixes its database role may reach, its database
+ * access and the secret references it reads. A name the catalogue does not
+ * carry answers with no service, which the screen states rather than treating
+ * as a failed read.
+ */
+export const serviceGrantSchema = z.object({
+    grant_kind: z.string(),
+    prefix: z.string(),
+    comment: text,
+}) satisfies z.ZodType<ServiceGrant>;
+
+export const serviceDbAccessSchema = z.object({
+    psql_var: z.string(),
+    env_key: z.string(),
+    iam_role: z.string(),
+    account_var: z.string().nullable().default(null),
+}) satisfies z.ZodType<ServiceDbAccess>;
+
+export const serviceSecretRefSchema = z.object({
+    ref_kind: z.string(),
+    name: z.string(),
+}) satisfies z.ZodType<ServiceSecretRef>;
+
+export const serviceDetailsSchema = z.object({
+    service_name: z.string(),
+    display_name: text,
+    description: text,
+    summary: text,
+    email: text,
+    replicas: z.int().positive(),
+    enabled: z.boolean(),
+    runtime: text,
+    entry_point: text,
+    service_account: z.string().nullable().default(null),
+    vault_consumer: z.string().nullable().default(null),
+    password_secret: z.string().nullable().default(null),
+    dependencies: z.array(z.string()).default([]),
+    grants: z.array(serviceGrantSchema).default([]),
+    db_access: serviceDbAccessSchema.nullable().default(null),
+    secret_refs: z.array(serviceSecretRefSchema).default([]),
+}) satisfies z.ZodType<ServiceDetails>;
+
+/** `get_service_details_request`, strict, so a field it does not take is refused. */
+export const serviceDetailsRequestSchema = z
+    .object({ service_name: z.string().min(1) })
+    .strict() satisfies z.ZodType<GetServiceDetailsRequest>;
+
+/** `get_service_details_response`, before the screen reads it. */
+export const serviceDetailsReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    service: serviceDetailsSchema.nullable().default(null),
+}) satisfies z.ZodType<GetServiceDetailsResponse>;
+
+/** The body of the browser's catalogue-entry read. */
+export const serviceDetailsViewSchema = z.object({
+    service: serviceDetailsSchema.nullable().default(null),
+});
+
+export type ServiceDetailsView = z.infer<typeof serviceDetailsViewSchema>;
+
+/**
+ * The catalogue list: every entry the registry describes, enabled or not.
+ *
+ * The list answers one row per service, ordered by the name a person reads, so
+ * the screen opens on something to choose from. A disabled entry keeps its row:
+ * the catalogue describes a process the installation chose not to run.
+ */
+export const serviceSummarySchema = z.object({
+    service_name: z.string(),
+    display_name: text,
+    description: text,
+    enabled: z.boolean(),
+    replicas: z.int().positive(),
+}) satisfies z.ZodType<ServiceSummary>;
+
+export const serviceCatalogueRequestSchema = z
+    .object({})
+    .strict() satisfies z.ZodType<GetServiceCatalogueRequest>;
+
+export const serviceCatalogueReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    services: z.array(serviceSummarySchema).default([]),
+}) satisfies z.ZodType<GetServiceCatalogueResponse>;
+
+/** The body of the browser's catalogue list read. */
+export const serviceCatalogueViewSchema = z.object({
+    services: z.array(serviceSummarySchema).default([]),
+});
+
+export type ServiceCatalogueView = z.infer<typeof serviceCatalogueViewSchema>;
+
+/**
  * The compute grid: the stored summary, one row per node, and the wrappers.
  *
  * The grid read takes no fields, because the caller's session decides what the
@@ -2232,7 +2363,7 @@ export const telemetryLogQuerySchema = z.object({
     start_time: wireTimestampSchema,
     end_time: wireTimestampSchema,
     source: z.string().nullable().default(null),
-    source_name: z.string().nullable().default(null),
+    source_names: z.array(z.string()).default([]),
     session_id: z.string().nullable().default(null),
     account_id: z.string().nullable().default(null),
     level: z.string().nullable().default(null),
@@ -2297,3 +2428,56 @@ export const logsViewSchema = z.object({
 });
 
 export type LogsView = z.infer<typeof logsViewSchema>;
+
+/**
+ * The log histogram: the entries a filter selects, counted per time bucket and
+ * level.
+ *
+ * The query is the one the list takes, and its limit and offset are ignored:
+ * the reply states every bucket of the range, so a chart reads the whole filter
+ * rather than the page in front of it. The axis travels once, as the start of
+ * the first bucket and the width of every bucket, so the columns are read
+ * position by position. A bucket with no entry is a zero, not a gap: the store
+ * has a figure for every bucket of the range.
+ */
+export const logsHistogramRequestSchema = z.object({
+    query: telemetryLogQuerySchema,
+    bucket_seconds: z.int().positive().max(86400),
+}) satisfies z.ZodType<GetTelemetryLogsHistogramRequest>;
+
+/** `get_telemetry_logs_histogram_response`, before the BFF dates the read. */
+export const logsHistogramReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    start_time: wireTimestampSchema,
+    bucket_seconds: z.int().positive().default(60),
+    bucket_count: z.int().nonnegative().default(0),
+    error_count: z.array(z.int().nonnegative()).default([]),
+    warn_count: z.array(z.int().nonnegative()).default([]),
+    info_count: z.array(z.int().nonnegative()).default([]),
+    debug_count: z.array(z.int().nonnegative()).default([]),
+    other_count: z.array(z.int().nonnegative()).default([]),
+}) satisfies z.ZodType<GetTelemetryLogsHistogramResponse>;
+
+export type LogsHistogramReply = z.infer<typeof logsHistogramReplySchema>;
+
+/**
+ * The histogram as the browser reads it.
+ *
+ * The read time is the deployment's, stamped by the BFF, for the same reason
+ * the log list carries it: a browser's own clock would date the reading by a
+ * time the deployment never measured.
+ */
+export const logsHistogramViewSchema = z.object({
+    read_at: nullableWireTimestampSchema,
+    start_time: wireTimestampSchema,
+    bucket_seconds: z.int().positive(),
+    bucket_count: z.int().nonnegative(),
+    error_count: z.array(z.int().nonnegative()).default([]),
+    warn_count: z.array(z.int().nonnegative()).default([]),
+    info_count: z.array(z.int().nonnegative()).default([]),
+    debug_count: z.array(z.int().nonnegative()).default([]),
+    other_count: z.array(z.int().nonnegative()).default([]),
+});
+
+export type LogsHistogramView = z.infer<typeof logsHistogramViewSchema>;

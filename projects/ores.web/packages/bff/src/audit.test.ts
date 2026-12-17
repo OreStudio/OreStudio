@@ -142,7 +142,7 @@ function buildTestServer(replies: Readonly<Record<string, unknown>>): {
 /** One authentication event as the server writes it. */
 const wireEvent = {
     id: '55555555-5555-4555-8555-555555555555',
-    event_time: '2026-10-01 22:14:00Z',
+    event_time: '2026-10-01T22:14:00Z',
     account_id: '',
     event_type: 'login_failure',
     username: 'jonas.lindqvist',
@@ -181,7 +181,7 @@ describe('GET /api/auth-events', () => {
             events: [
                 {
                     id: wireEvent.id,
-                    eventTime: '2026-10-01 22:14:00Z',
+                    eventTime: '2026-10-01T22:14:00Z',
                     accountId: '',
                     eventType: 'login_failure',
                     username: 'jonas.lindqvist',

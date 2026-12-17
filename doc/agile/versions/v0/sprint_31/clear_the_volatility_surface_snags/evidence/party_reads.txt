@@ -1,0 +1,32 @@
+# Published surfaces of each Acme party, counted in the store after the run (compass sql)
+ party  | fx | ir
+ ACCOHK | 35 |  1
+ ACCOUK | 35 |  1
+ ACCOUS | 35 |  1
+ ACMCOR | 35 |  1
+
+# ores.shell, login tenant_admin@acme_corporation (party Acme Corporation Plc)
+> ir_vol_surface_operation list-published-ir-vol-surfaces --limit 1
+total 4; first row: party ACCOHK, blueprint USD-SWAPTION, currency USD, volatility_type nvol,
+smile_model normal_skew, max_cell_error 3.469446951953614e-18, cells_beyond_tolerance 0,
+violation_count 0, missing_cell_count 0, state published,
+publication_id 600357c2-d11b-4130-96b1-f2bfebaccd85
+> fx_vol_surface_operation list-published-fx-vol-surfaces --limit 1
+total 140; first row: party ACCOHK, blueprint AUDNZD_SSVI, smile_model ssvi, converged true,
+max_abs_error 0.00012070983231610155, pillars_beyond_tolerance 0, state published
+
+> ir_vol_surface_operation get-published-ir-vol-surface c132f678-c5eb-588d-a4ac-304db5a7d512 2026-12-07T08:00:50Z --expiry 1Y --term 5Y
+success true, blueprint USD-SWAPTION, model normal_skew, as_of 2026-12-07T08:00:49.779115Z,
+published_at 2026-12-07T08:00:59Z
+ strike level | volatility
+ -2           | 0.008099169857988324
+ -1           | 0.008099727362252986
+ ATM          | 0.008100284866517647
+ +1           | 0.008100842370782308
+ +2           | 0.00810139987504697
+
+# The same read of another party's blueprint (c01dc143-..., ACCOHK) as this login
+success false, "The surface USD-SWAPTION belongs to another party."
+
+# One act publishes one party's interest rate set: publication 7f95fcb4-... (ACMCOR) holds
+# 1 interest rate surface and 0 FX surfaces.

@@ -87,15 +87,16 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <code> <name> <description> <display_order> <workflow_type> <reason> <commentary>
+     * @brief add <code> <name> <description> <display_order> <workflow_type> <output_kind>
+     * <member_roles> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <code> <name> <description> <display_order> <workflow_type> <reason> <commentary>
-     * [--version <n>]
+     * @brief set <code> <name> <description> <display_order> <workflow_type> <output_kind>
+     * <member_roles> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -103,7 +104,7 @@ public:
 
     /**
      * @brief put-many --count <n> <code> <name> <description> <display_order> <workflow_type>
-     * <reason> <commentary>
+     * <output_kind> <member_roles> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

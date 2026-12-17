@@ -1,0 +1,147 @@
+:PROPERTIES:
+:ID: 244771B0-F883-40EC-9989-CFA32B577458
+:END:
+#+title: Task: State an app version's expected changes and sign off a comparison
+#+description: An app version lists the changes it is expected to make. A comparison sorts each difference into expected, unexpected or expected but missing, and a person signs it off through an inbox approval kind.
+#+type: task
+#+level: s1
+#+filetags: :reporting:comparison:inbox:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-expected-changes-and-sign-off-a-comparison
+#+pr: 5722
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Let an app version state the changes it is expected to make, by measure, trade type, family or column, as new, removed or moved within a tolerance. A comparison sorts each difference into expected, unexpected or expected but missing, and a person signs it off through an inbox approval kind. For v18 the expected changes are the swaption straddle premiums and the new XVA columns AllocatedFBA and AllocatedFCA.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- An expected change table hangs off [[id:1E563104-6F89-4858-9395-D869A7E817A6][ores.compute.app_version]].
+- A comparison states every difference as expected, unexpected or expected but missing.
+- An approval kind for an engine comparison sign-off exists, and the person who started the comparison cannot sign it off.
+- The v18 expected changes are seeded.
+
+* Plan
+
+1. Model =ores.compute.app_version_expected_change= as a system-tenant lookup
+   keyed to an app version: an optional family, measure and trade type, a
+   change kind (=new=, =removed=, =moved=) and a description. Generate the stack, and register the table, its RLS
+   policy (a tenant reads the platform's rows beside its own), its permissions
+   and its handlers by hand.
+2. Seed the four v18 changes against the ORE 1.8.18.0 version, idempotently.
+3. Sort in the database: =ores_reporting_classify_run_differences_fn= reads
+   the trade-level keys the comparison reads, takes each key's trade type from
+   its npv_report row, and matches the expected changes, which arrive as a JSON
+   argument. The reporting service has no grant on compute's tables, so it
+   reads the expected changes through compute's =list_by_app_version_id=
+   operation with its own session and hands them to the function.
+4. Add =classify= to the compare request and =classified= to its response.
+5. Add the =reporting.engine_comparison_signoff= approval kind (decided by
+   Market Risk), the =ores.reporting.comparison_signoff= detail row keyed by
+   the request, and the =raise_comparison_signoff= operation in the reporting
+   service beside the cut take, because only that layer links the inbox.
+6. Serve the sorting and the sign-off from =ores.http= (the BFF is legacy),
+   and show both on the composite's comparison tab.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Comparison cases in reporting.core | 12 passed, 69 assertions | =ores.reporting.core.tests "[run_comparison]"= | 282beda550 + this diff |
+| http.reporting suite | 105 passed | =ores.http.reporting.tests= | 282beda550 + this diff |
+| compute.core suite | 92 passed | =ores.compute.core.tests= | 282beda550 + this diff |
+| reporting.service suite | 11 passed | =ores.reporting.service.tests= | 282beda550 + this diff |
+| web suite | 3440 passed in 273 files | =npx vitest run= in =packages/web= | 282beda550 + this diff |
+| Live sorting of composite 8024e2b5 at tolerance 0.01 | 857 unexpected, 0 expected, 4 expected but missing | =evidence/t6_expected_changes_and_signoff_checks.txt= | 282beda550 + this diff |
+| Self decision of the raised sign-off | refused, 409 | =evidence/t6_expected_changes_and_signoff_checks.txt= | 282beda550 + this diff |
+
+* Notes
+
+- The sorting runs at the trade level, whatever level the reader views: an
+  expected change names a trade type or a measure, which only a trade-level key
+  carries. The runtimes and the pricing statistics are left out, because they
+  state how a run executed and not what it computed.
+- The person who started a composite is its first version's =modified_by=;
+  every later version is the service moving the run through its states. A
+  composite the service started may be raised by anyone.
+- The four-eyes rule is the inbox's own: it refuses a decision by the person
+  who raised the request. The raise rule makes that person the starter.
+- The straddle cannot be told apart from another swaption by its trade type,
+  so the seeded move names every swaption.
+- An expected change carries no tolerance of its own: a moved change is any
+  move above the tolerance the comparison is read at. A column for it would
+  put the entity at 16 fields, over the ceiling of 15, and an exception to the
+  ceiling needs an approver this task does not have.
+- On the live composite the four v18 changes are all expected but missing:
+  its swaptions did not move in npv_report and the definition writes no
+  cashflow or XVA report. T7 seeds a comparison that shows them.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5722][#5722]] | [reporting] Sort a comparison against expected changes and sign it off |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Service-started composite passes the starter check for anyone | comparison_signoff_raise.cpp | Accept (comment) | Intended: a scheduled run has no person behind it; the inbox still keeps the asker from deciding. The reason is now stated above the check. |
+| 2 | A raise is not idempotent | comparison_signoff_raise.cpp | Accept | A raise while an earlier request for the composite is waiting or held is refused with signoff_open (409); checked live. |
+| 3 | Tolerance checked in two layers; a bad one over NATS may throw | run_comparison_service.cpp | Accept (test) | compare catches the invalid_argument; a new test shows an infinite tolerance answers bad_request. |
+| 4 | Reader paging loop | expected_changes_reader.cpp | No change | The reviewer found no bug. |
+| 5 | Unknown request state in the UI | ComparisonClassification.tsx | No change | A null state is shown as "State not known" and does not block a new ask. |
+| 6 | Fully qualified messaging names are noisy | run_comparison_service.cpp | Decline | The clash is with ores::reporting::service::messaging in a unity build, not with compute; qualifying is the smallest fix and an alias in a header would leak. |
+| 7 | The PR is large | — | No change | Most lines are generated. |
+
+* Result
+
+An app version now states the changes it is expected to make in
+=ores_compute_app_version_expected_changes_tbl=, with the four v18 changes
+seeded. A comparison read with =classify= sorts every trade-level difference
+into expected or unexpected and lists each expected change no difference
+shows; the reporting service reads the expected changes from compute over
+NATS. The =reporting.engine_comparison_signoff= kind and the
+=raise_comparison_signoff= operation let the person who started a composite
+ask Market Risk to sign it off, with the counts recorded beside the request,
+and the inbox refuses that person's own decision. =ores.http= serves the
+sorting and the sign-off, and the composite's comparison tab shows the classes
+and the ask. The checks are in =evidence/t6_expected_changes_and_signoff_checks.txt=.

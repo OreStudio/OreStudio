@@ -22,11 +22,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { BundlePublishPlanEntry } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
-import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
-import { RunStep } from '../journeys/parts.js';
 import {
     inTheRun,
+    PUBLISH_MODES,
     publishBundle,
     readBundlePublishPlan,
     readBundleRoster,
@@ -37,6 +36,7 @@ import {
     type PublishMode,
 } from '../api/dq.js';
 import { matchesFilter } from './filter.js';
+import { OPEN_RUN, Rail, Run } from './PublishRail.js';
 import { RunReceipt } from './RunReceipt.js';
 import { REASON_KEY } from './readiness.js';
 import { useHeld } from '../access/holds.js';
@@ -68,12 +68,6 @@ const STEPS = ['contents', 'options', 'readiness', 'run', 'receipt'] as const;
 
 type StepName = (typeof STEPS)[number];
 
-/** The modes a publish may state, in the order the options step offers them. */
-const MODES: readonly PublishMode[] = ['upsert', 'insert_only', 'replace_all'];
-
-/** The statuses of a run that has not settled. */
-const OPEN_RUN = new Set(['', 'pending', 'in_progress', 'compensating']);
-
 /** A step named in the address, or the first one. */
 function stepOf(value: string | null): StepName {
     return STEPS.find((step) => step === value) ?? 'contents';
@@ -81,7 +75,7 @@ function stepOf(value: string | null): StepName {
 
 /** The mode named in the address, or the one a publish defaults to. */
 function modeOf(value: string | null, fallback: PublishMode = 'upsert'): PublishMode {
-    return MODES.find((mode) => mode === value) ?? fallback;
+    return PUBLISH_MODES.find((mode) => mode === value) ?? fallback;
 }
 
 /** The optional members named in the address. */
@@ -259,7 +253,7 @@ export function PublishBundlePage(): ReactNode {
                 />
             </div>
 
-            <Rail step={step} />
+            <Rail steps={STEPS} step={step} labelOf={(one) => t(`dq.publish.steps.${one}`)} />
 
             {step === 'contents' || step === 'readiness' ? (
                 <input
@@ -347,32 +341,6 @@ export function PublishBundlePage(): ReactNode {
 
             <Notice tone="info">{t('dq.publish.gap')}</Notice>
         </div>
-    );
-}
-
-/** The five steps, with the one in view marked and the ones before it done. */
-function Rail({ step }: { readonly step: StepName }): ReactNode {
-    const { t } = useTranslation();
-    const current = STEPS.indexOf(step);
-    return (
-        <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            {STEPS.map((one, index) => (
-                <li
-                    key={one}
-                    aria-current={index === current ? 'step' : undefined}
-                    className={
-                        index === current
-                            ? 'font-medium text-accent-bright'
-                            : index < current
-                              ? 'text-ink-muted'
-                              : 'text-ink-faint'
-                    }
-                >
-                    <span className="mr-1 font-mono">{index + 1}</span>
-                    {t(`dq.publish.steps.${one}`)}
-                </li>
-            ))}
-        </ol>
     );
 }
 
@@ -517,7 +485,7 @@ function Options({
                 {t('dq.publish.options.mode')}
             </h3>
             <div role="radiogroup" aria-label={t('dq.publish.options.mode')} className="space-y-1">
-                {MODES.map((one) => (
+                {PUBLISH_MODES.map((one) => (
                     <button
                         key={one}
                         type="button"
@@ -681,56 +649,6 @@ function Readiness({
                 })}
             </p>
             <Notice tone="warn">{t('dq.publish.readiness.gap')}</Notice>
-        </>
-    );
-}
-
-function Run({
-    instanceId,
-    startedBy,
-    mode,
-    progress,
-    failure,
-}: {
-    readonly instanceId: string;
-    readonly startedBy: string;
-    readonly mode: PublishMode;
-    readonly progress: WorkflowProgress | undefined;
-    readonly failure: string;
-}): ReactNode {
-    const { t } = useTranslation();
-    if (instanceId === '') {
-        return <Notice tone="info">{t('dq.publish.run.none')}</Notice>;
-    }
-    const steps = progress?.steps ?? [];
-    const halted = steps.find((step) => step.status === 'failed');
-    return (
-        <>
-            <h2 className="text-sm font-medium">{t('dq.publish.run.title')}</h2>
-            <p className="text-sm text-ink-muted">{t('dq.publish.run.lead')}</p>
-            <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-                <Fact label={t('dq.publish.instance')}>
-                    <span className="font-mono text-xs">{instanceId}</span>
-                </Fact>
-                <Fact label={t('dq.publish.run.startedBy')}>{startedBy}</Fact>
-                <Fact label={t('dq.publish.modeLabel')}>{t(`dq.publish.mode.${mode}`)}</Fact>
-                <Fact label={t('dq.publish.run.state')}>{progress?.status ?? ''}</Fact>
-            </div>
-            {failure !== '' ? <Notice tone="error">{failure}</Notice> : null}
-            {steps.length === 0 ? (
-                <p className="text-sm text-ink-muted">{t('dq.publish.run.waiting')}</p>
-            ) : (
-                <ul className="space-y-1">
-                    {steps.map((step) => (
-                        <RunStep key={step.id} step={step} words={(sentence) => sentence} />
-                    ))}
-                </ul>
-            )}
-            {halted !== undefined ? (
-                <Notice tone="error">{t('dq.publish.run.halted', { dataset: halted.name })}</Notice>
-            ) : progress?.status === 'completed' ? (
-                <Notice tone="success">{t('dq.publish.run.completed')}</Notice>
-            ) : null}
         </>
     );
 }

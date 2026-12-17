@@ -65,20 +65,6 @@ std::expected<fx_pair_codes, std::string> parse_pair(const std::string& pair_cod
     return codes;
 }
 
-std::optional<domain::curve_publish>
-select_published_set(std::span<const domain::curve_publish> sets,
-                     std::chrono::system_clock::time_point as_of) {
-    const domain::curve_publish* best = nullptr;
-    for (const auto& set : sets) {
-        if (!set.published_at || set.withdrawn_at || set.as_of > as_of)
-            continue;
-        if (!best || set.as_of > best->as_of ||
-            (set.as_of == best->as_of && *set.published_at > *best->published_at))
-            best = &set;
-    }
-    return best ? std::optional(*best) : std::nullopt;
-}
-
 std::optional<std::size_t> preferred_spot_source(std::span<const spot_source> sources) {
     std::optional<std::size_t> best;
     for (std::size_t i = 0; i < sources.size(); ++i) {

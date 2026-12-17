@@ -132,6 +132,13 @@ struct nats_trigger_body {
     std::string covered_date;
     std::string scope_code;
     std::string business_centre_code;
+    // A schedule pins no engine: its runs take the report's pin or the defaults.
+    std::string app_version_id;
+    // A schedule starts a top-level run: no composite is its parent, so it
+    // fills no role and is given no cut.
+    std::string parent_instance_id;
+    std::string member_role;
+    std::string cut_id;
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<nats_trigger_body>) {
@@ -142,7 +149,11 @@ struct nats_trigger_body {
         utility::codec::field{"kind", &nats_trigger_body::kind},
         utility::codec::field{"covered_date", &nats_trigger_body::covered_date},
         utility::codec::field{"scope_code", &nats_trigger_body::scope_code},
-        utility::codec::field{"business_centre_code", &nats_trigger_body::business_centre_code}};
+        utility::codec::field{"business_centre_code", &nats_trigger_body::business_centre_code},
+        utility::codec::field{"app_version_id", &nats_trigger_body::app_version_id},
+        utility::codec::field{"parent_instance_id", &nats_trigger_body::parent_instance_id},
+        utility::codec::field{"member_role", &nats_trigger_body::member_role},
+        utility::codec::field{"cut_id", &nats_trigger_body::cut_id}};
 }
 static_assert(utility::codec::names_every_member<nats_trigger_body>());
 

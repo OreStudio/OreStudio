@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 189CAC78-AB8F-438F-98B4-C3A6BAC220FA
+:END:
+#+title: The official adapter holds no session, so it cannot read DQ
+#+description: The adapter that fetches the public history holds no credentials, so a DQ read is refused and the cache horizon it needs is never seen.
+#+type: capture
+#+level: cross
+#+filetags: :code:marketdata:dq:sessions:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The official adapter reads the cache's horizon from =dq.v1.datasets.get= so that it
+asks a publisher only for the days after the snapshot. That verb requires a
+session, and the adapter holds no credentials: its options carry no user, no
+password and no token, and it links only NATS. The call is refused, the horizon
+reads as absent, and the adapter fetches its full backfill window.
+
+* Why
+
+The window rule is delivered and tested: =source_feed= starts after a horizon when
+it has one, keeps the backfill window when it has none, and refuses a horizon
+ahead of today. What is missing is the identity to ask with, so in a deployment
+that enforces sessions the feature is inert and the cache shortens nothing.
+
+Two projects already use the mechanism, in =ores.iam.client=:
+=make_service_token_provider= gives a service account a token, and
+=make_tenant_session_provider= enters a tenant with it. The adapter needs both
+halves: credentials to log in, and a tenant to read as.
+
+Provisioning credentials for one more binary is the work: config fields for the
+account, secrets in the vault, and the tenant the adapter serves. The install task
+owns the same question, because an install names a tenant, so the two belong
+together.
+
+* References
+
+- =projects/ores.iam/client/include/ores.iam.client/client/service_token_provider.hpp=
+- =projects/ores.marketdata/official/src/app/official_adapter.cpp=, =read_horizon=
+- The task that delivers the window rule:
+  [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the fetch window's start]]
+
+* See also
+
+- [[id:54A81098-9F52-4A56-BEED-693CDD0E4C53][The licence refusal runs on no install]]

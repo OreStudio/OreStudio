@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 206A7EDE-096F-43ED-A229-4C841ED71161
+:END:
+#+title: The surface routes pass on a party id that is not an id
+#+description: The routes of the published volatility surfaces check an id by its length alone (id_of in surface_routes.cpp). A text of 36 characters that is not an id is passed to the service and is not refused with a 400. The shared check rr::is_uuid refuses it; the route of the produced objects uses that check. Found in the review of pull request 5481.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

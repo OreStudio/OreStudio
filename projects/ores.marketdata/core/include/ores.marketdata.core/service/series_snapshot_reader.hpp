@@ -53,9 +53,9 @@ public:
      * snapshot.
      * @throws std::runtime_error if a stored oresmd URI does not read.
      */
-    static messaging::get_curve_snapshot_response
+    static ores::marketdata::messaging::get_curve_snapshot_response
     read(const ores::database::context& ctx,
-         const messaging::get_curve_snapshot_request& request,
+         const ores::marketdata::messaging::get_curve_snapshot_request& request,
          std::chrono::system_clock::time_point as_of);
 };
 

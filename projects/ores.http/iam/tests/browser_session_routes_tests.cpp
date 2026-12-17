@@ -137,7 +137,8 @@ const std::string acme_view =
     R"("availableParties":[{"id":")" +
     trading_party +
     R"(","name":"Trading","partyCategory":"Operational","businessCenterCode":"GBLO"}],)"
-    R"("accessLifetimeSeconds":1800,"passwordResetRequired":true)";
+    R"("accessLifetimeSeconds":1800,"passwordResetRequired":true,)"
+    R"("awaitingAuthorisation":false)";
 
 }
 
@@ -164,15 +165,51 @@ TEST_CASE("browser_session_routes_answer_a_login_as_the_bff_did", "[browser_sess
     CHECK(ores::http::routes::iam::session_of(system).mode == "system-administration");
 }
 
+TEST_CASE("browser_session_routes_sign_a_waiting_account_in", "[browser_session]") {
+    /*
+     * An account that waits for a decision holds no party and no permission,
+     * and its sign-in says exactly that: the person is authenticated and
+     * unauthorised, so the screen can state their own situation rather than
+     * guess at it from a refusal.
+     */
+    auto login = a_login(false);
+    login.available_parties.clear();
+    login.default_party_id.clear();
+    login.awaiting_authorisation = true;
+
+    const auto view = ores::http::routes::iam::session_of(login);
+    CHECK(view.awaitingAuthorisation);
+    CHECK_FALSE(view.party.has_value());
+    CHECK(view.availableParties.empty());
+    CHECK(browser_session_routes::login_json(login).starts_with(R"({"outcome":"awaiting")"));
+
+    /*
+     * The session's own read answers, because the person is signed in: it is
+     * how the screen learns that the account waits rather than that it is not
+     * signed in at all.
+     */
+    browser_fixture f;
+    const auto answered = f.answer(http_method::get, "/api/session", f.open(view));
+    CHECK(answered.status == http_status::ok);
+    CHECK(answered.body.find(R"("awaitingAuthorisation":true)") != std::string::npos);
+}
+
 TEST_CASE("browser_session_routes_read_the_session_the_cookie_names", "[browser_session]") {
     browser_fixture f;
     const auto no_cookie = f.answer(http_method::get, "/api/session");
     CHECK(no_cookie.status == http_status::unauthorized);
     CHECK(no_cookie.body.find("not-authenticated") != std::string::npos);
 
+    /*
+     * A login that still waits on a party is stated as one. A provider's door
+     * sends the browser back to the application and not to the form, so this
+     * read is where the browser learns that a choice is owed.
+     */
     auto waiting = ores::http::routes::iam::session_of(a_login(false));
-    CHECK(f.answer(http_method::get, "/api/session", f.open(waiting)).status ==
-          http_status::unauthorized);
+    const auto choosing = f.answer(http_method::get, "/api/session", f.open(waiting));
+    CHECK(choosing.status == http_status::ok);
+    CHECK(choosing.body.find(R"("party":null)") != std::string::npos);
+    CHECK(choosing.body.find(trading_party) != std::string::npos);
 
     const auto active = f.answer(http_method::get,
                                  "/api/session",

@@ -1,0 +1,66 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  Market data > Published curves > EUR-ESTR
+  <b>EUR-ESTR</b> | [ Refresh ]
+  Curve . amber . in use . built 08:01:18 . party ACCOUK
+  {/ <b>Dashboard (1)</b> | Shape | Compare | Building it (1) | Made from | Details | History }
+  { {+ Health
+       <b>amber</b>
+       the worst grade of 11 measures } | 10 green | 1 amber | 0 red | own: amber . effective: amber }
+  Three of the eleven tiles are drawn.
+  {
+    {+ Forward floor | green
+       0 pillars
+       none allowed } | {+ Shape without information | green
+       0 shapes
+       not flat, not a straight line } | {+ Age of the oldest input | amber
+       41 hours
+       limit: 36 . 10Y }
+  }
+  --
+  <b>Shape</b> (the Points tab and the Curve analytics screen fold into this tab)
+  { {+ ( Zero rate ) | Forward | Discount factor
+       .
+       (the curve: rate at each pillar, the published set over the set before)
+       . } | {#
+       Pillar | Market | Zero | Forward | Shift | Input as of
+       1M | 3.905 | 3.898 | 3.898 | -0.7 bp | 07 Dec 07:58
+       1Y | 3.512 | 3.471 | 3.402 | -4.1 bp | 07 Dec 07:58
+       <b>10Y</b> | <b>3.120</b> | <b>3.094</b> | <b>3.011</b> | <b>-2.6 bp</b> | <b>05 Dec 15:00</b> } }
+  1 cell: the input is older than the limit
+  Conventions: Actual/360 . log-linear discount . compare with ^an earlier instant^
+  --
+  <b>Building it</b>
+  {#
+    Severity | When | Step | Message | Code
+    warning | 08:01:17 | read the inputs | The 10Y input is 41 hours old. | input_stale
+  }
+  --
+  <b>Made from</b>
+  {#
+    Publishers | Inputs | This object | Read by
+    ecb-frankfurter | EUR ESTR swap quotes | EUR-ESTR | EUR/USD forward ladder >
+    . | . | . | EUR swaption surface >
+  }
+  A reader that takes this fault says so on its own page, with EUR-ESTR as the source.
+}
+@enduml

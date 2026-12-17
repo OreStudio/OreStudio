@@ -1,0 +1,62 @@
+:PROPERTIES:
+:ID: 0F80E055-8BA3-4D6F-8B25-F6A83823A46D
+:END:
+#+title: Register the approval junctions' request handlers
+#+description: The refdata service answers no read for the three product approval junctions, so every screen that lists a set receives 502.
+#+type: capture
+#+level: cross
+#+filetags: :refdata:approvals:nats:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The refdata service answers no request for the three product approval
+junctions. A read of =refdata.v1.party_product_types.list=,
+=refdata.v1.book_product_types.list= or either one's =list_by_*= subject reaches
+no handler, and the gateway answers 502 to the screen.
+
+The pieces exist and are generated: =party_product_type_handler.hpp=,
+=party_product_type_registrar.cpp= and their two siblings are in
+=projects/ores.refdata/core=. What was missing is the call. The aggregator
+=projects/ores.refdata/core/src/messaging/registrar.cpp= names 189 entities and
+calls each one's =register_*_handlers=. It is written by hand, not generated,
+and the three junctions appeared in it only in the history-provider list, so
+their subscriptions were never made.
+
+* Closed
+
+Three includes and three calls in that file close it. The service subscribes to
+the twelve subjects, and the harness passes ten of ten checks against the
+running environment.
+
+* Why
+
+Every screen that reads a set fails. The approval screens show a panel with a
+failed read where the set belongs, and the party's tab cannot draw its state
+from the database because the read that would say it is not answered.
+
+The gap went unnoticed because it is invisible from the outside of the code:
+the journey's operations table was read from the generated protocol headers,
+which declare the subjects, and a declared subject is not a served one. The
+harness found it because it reads the address a screen reads.
+
+* References
+
+- =projects/ores.refdata/core/src/messaging/registrar.cpp= — the hand-written
+  catalogue of request handlers, which named the three junctions only among the
+  history providers. The =handler_registrars= codec is about event registration
+  and does not write this file, which is why regenerating changed nothing.
+- The unanswered subjects, as the gateway logged them:
+  =ores.dev.jolly_knuth.refdata.v1.book_product_types.list= and
+  =...party_product_types.list= and their =list_by_*= forms.
+- The read that showed it: =tests/approvals.spec.ts= in
+  =projects/ores.web/packages/harness=, three checks answered 502.
+
+* See also
+
+- [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] — the story whose screens read the sets.
+- [[id:AEA0BD34-1114-41C2-874D-84501B2C40CE][Approve what a party and its books may trade]] — the journey whose operations
+  table states these subjects as existing.

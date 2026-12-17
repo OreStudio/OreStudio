@@ -37,11 +37,15 @@ export {
     fromWireTimestamp,
     isWireTimestamp,
     nullableWireTimestampSchema,
+    toWireDate,
     toWireTimestamp,
+    wireInstantOf,
     wireTimestamp,
+    wireMicros,
+    wireMillis,
     wireTimestampSchema,
 } from './time.js';
-export type { WireTimestamp } from './time.js';
+export type { WireDate, WireTimestamp } from './time.js';
 
 export {
     ACCOUNT_TYPES,
@@ -426,6 +430,35 @@ export {
 } from './operations.js';
 export type { ServiceRosterRow, ServiceRosterView } from './operations.js';
 
+// The catalogue entry the operations screen reads: the strict request, the wire
+// reply, the entry with its child rows, and the view the BFF serves.
+export {
+    serviceDbAccessSchema,
+    serviceDetailsReplySchema,
+    serviceDetailsRequestSchema,
+    serviceDetailsSchema,
+    serviceDetailsViewSchema,
+    serviceGrantSchema,
+    serviceSecretRefSchema,
+} from './operations.js';
+export type {
+    ServiceDbAccess,
+    ServiceDetails,
+    ServiceDetailsView,
+    ServiceGrant,
+    ServiceSecretRef,
+} from './operations.js';
+
+// The catalogue list the operations screen opens on: the strict empty request,
+// the wire reply, one row per entry, and the view the BFF serves.
+export {
+    serviceCatalogueReplySchema,
+    serviceCatalogueRequestSchema,
+    serviceCatalogueViewSchema,
+    serviceSummarySchema,
+} from './operations.js';
+export type { ServiceCatalogueView, ServiceSummary } from './operations.js';
+
 // The compute grid the operations screen reads: the empty request, the wire
 // reply with the stored counters, the host page the node names are joined from,
 // and the view the BFF serves the browser.
@@ -478,15 +511,24 @@ export {
 export type { BusView } from './operations.js';
 
 // The telemetry logs the operations screen reads: the filter query, the entry
-// rows, the reply carrying the count, and the view the BFF serves the browser.
+// rows, the reply carrying the count, the histogram that counts the filter per
+// bucket and level, and the views the BFF serves the browser.
 export {
+    logsHistogramReplySchema,
+    logsHistogramRequestSchema,
+    logsHistogramViewSchema,
     logsListReplySchema,
     logsListRequestSchema,
     logsViewSchema,
     telemetryLogEntrySchema,
     telemetryLogQuerySchema,
 } from './operations.js';
-export type { LogsListReply, LogsView } from './operations.js';
+export type {
+    LogsHistogramReply,
+    LogsHistogramView,
+    LogsListReply,
+    LogsView,
+} from './operations.js';
 
 // The door: what the deployment offers somebody who is not in it yet, and the
 // registration that acts on that answer.
@@ -714,6 +756,7 @@ export type {
     BookLineInput,
     BookPreview,
     BookRaise,
+    PortfolioLineInput,
     RequestChange,
     RequestCheck,
     RequestChecks,
@@ -742,6 +785,14 @@ export {
 export type { Timeline, TimelineEvent, TimelineField, TimelineGap } from './timeline.js';
 
 export {
+    comparisonLevelSchema,
+    runComparisonRowViewSchema,
+    runComparisonViewSchema,
+    classifiedDifferenceViewSchema,
+    comparisonSignoffViewSchema,
+    comparisonSignoffListSchema,
+    comparisonSignoffRaisedSchema,
+    runInputDifferenceViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     oreFileParameterViewSchema,
@@ -778,5 +829,12 @@ export type {
     MarketReadinessBookView,
     MarketReadinessBreakView,
     MarketReadinessView,
+    ComparisonLevel,
+    RunComparisonRowView,
+    RunComparisonView,
+    ClassifiedDifferenceView,
+    ComparisonSignoffView,
+    ComparisonSignoffRaised,
+    RunInputDifferenceView,
 } from './report-runs.js';
 export { reportHealthWordSchema } from './reporting.js';

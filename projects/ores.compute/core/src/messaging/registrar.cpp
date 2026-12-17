@@ -20,6 +20,7 @@
 #include "ores.compute.core/messaging/registrar.hpp"
 #include "ores.compute.api/messaging/app_protocol.hpp"
 #include "ores.compute.api/messaging/app_version_protocol.hpp"
+#include "ores.compute.api/messaging/app_version_resolution_protocol.hpp"
 #include "ores.compute.api/messaging/batch_protocol.hpp"
 #include "ores.compute.api/messaging/host_protocol.hpp"
 #include "ores.compute.api/messaging/platform_protocol.hpp"
@@ -28,9 +29,12 @@
 #include "ores.compute.api/messaging/telemetry_protocol.hpp"
 #include "ores.compute.api/messaging/work_protocol.hpp"
 #include "ores.compute.api/messaging/workunit_protocol.hpp"
+#include "ores.compute.core/messaging/app_default_registrar.hpp"
 #include "ores.compute.core/messaging/app_registrar.hpp"
+#include "ores.compute.core/messaging/app_version_expected_change_registrar.hpp"
 #include "ores.compute.core/messaging/app_version_platform_registrar.hpp"
 #include "ores.compute.core/messaging/app_version_registrar.hpp"
+#include "ores.compute.core/messaging/app_version_resolution_handler.hpp"
 #include "ores.compute.core/messaging/batch_registrar.hpp"
 #include "ores.compute.core/messaging/claim_handler.hpp"
 #include "ores.compute.core/messaging/host_registrar.hpp"
@@ -69,6 +73,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_app_handlers(nats, ctx, verifier));
     fold(register_app_version_handlers(nats, ctx, verifier));
     fold(register_app_version_platform_handlers(nats, ctx, verifier));
+    fold(register_app_default_handlers(nats, ctx, verifier));
+    fold(register_app_version_expected_change_handlers(nats, ctx, verifier));
     fold(register_platform_handlers(nats, ctx, verifier));
     fold(register_batch_handlers(nats, ctx, verifier));
     fold(register_workunit_handlers(nats, ctx, verifier));
@@ -114,6 +120,12 @@ registrar::register_handlers(ores::nats::service::client& nats,
         get_node_series_request::nats_subject,
         "ores.compute.service",
         [th](ores::nats::message msg) { th->get_node_series(std::move(msg)); }));
+    // The app version a run executes, from its pins and this service's defaults.
+    auto avr = std::make_shared<app_version_resolution_handler>(nats, ctx, verifier);
+    subs.push_back(
+        nats.queue_subscribe(resolve_app_version_request::nats_subject,
+                             "ores.compute.service",
+                             [avr](ores::nats::message msg) { avr->resolve(std::move(msg)); }));
     // The packages one run read and wrote, which is this service's own tree.
     auto rf = std::make_shared<run_files_handler>(nats, ctx, verifier);
     subs.push_back(nats.queue_subscribe(

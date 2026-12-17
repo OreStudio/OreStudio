@@ -66,6 +66,7 @@ The order follows dependency: each page needs the one before it.
 
 * Pages beside the sequence
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the write side of the path: the generated write function every writer of a temporal entity uses, and the append-only stores loaded by =COPY=. Read it before writing an ingest, a publication or a population.
 - [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the lane, the ring buffer, the age gate and the overload states of
   the tick ingest in full. Read it when working on a lane.
 - [[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][The tick ingest pipeline design record]] — the measurements, the practice and the options

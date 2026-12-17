@@ -1,0 +1,158 @@
+:PROPERTIES:
+:ID: D4A5E86E-8E96-4B27-B668-9D57AF9F5CC5
+:END:
+#+title: Task: Derive the ORE calendar name map from the calendar names data
+#+description: Replace the hand-written ore_calendar_name aliases with a map generated from the calendar names data, one output name per platform calendar, and test every name against ORE's CalendarParser.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch: feature/derive-the-ore-calendar-name-map
+#+pr: 5694
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=ore_calendar_name()= in =projects/ores.ore/core/src/domain/conventions_fields.cpp= becomes a
+lookup in a map generated from =projects/ores.sql/utility/calendar_name_resolutions.json= (the
+data behind =ores_refdata_calendar_names_tbl=). The map holds one ORE name for each platform
+calendar. 54 platform calendars resolve from more than one ORE name, so the generator applies a
+stated rule to choose one; the candidate is the currency code ORE's parser registers where there
+is one.
+
+* Status
+
+| Field        | Value                                              |
+|--------------+----------------------------------------------------|
+| State        | DONE                                            |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                                           |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                                         |
+
+* Acceptance
+
+- No hand-written alias map remains; the generated map covers every platform calendar code.
+- The output-name rule is total and deterministic. The generator fails, naming the calendar, on a
+  platform calendar with no ORE name and on a tie the rule does not break.
+- =compass generate= regenerates the map, and a check fails when the committed map is stale
+  against =calendar_name_resolutions.json=.
+- A test fails when a platform calendar code has no ORE name.
+- A test parses every output name with ORE's =CalendarParser= and fails on a name ORE does not
+  read.
+- The FX projection writes the same names it writes today for the codes Acme uses, or the task
+  records each change and why.
+
+* Plan
+
+- =projects/ores.sql/utility/generate_ore_calendar_names.py= writes
+  =projects/ores.ore/core/src/domain/ore_calendar_names.hpp= from
+  =calendar_name_resolutions.json=, the calendar seed and the ISO currency seed, after the
+  pattern of =generate_fixing_publishers.py=. Its =--check= mode and its tests run as the local
+  check =ore-calendar-names-table=.
+- Candidates are only the names of the static map of ORE's =CalendarParser=. Names a calendar
+  gives itself are left out, because ORE reads one only when its map constructs that calendar
+  (=Bratislava stock exchange=, which the hand map sent, is not read: ORE constructs no Slovak
+  calendar). Amended calendars are left out, because ORE may adjust them under their own name.
+- The rule takes the first kind with exactly one candidate: platform code, ISO 4217 currency
+  code, ISO 10383 market identifier, ORE's country-description form, ISO 3166 country code, the
+  only name. Two candidates of one kind fail the generator.
+- Two calendars ORE does not construct take another's name, with the reason stated in the
+  script: =Israel.Settlement= takes =ILS= (ORE has only the TASE calendar, as the hand map did),
+  and =Indonesia.BEJ= takes =IDR= (QuantLib builds BEJ, JSX and IDX from one implementation).
+- Three calendars ORE reads no name for are listed with the reason: =France= (QuantExt's French
+  calendar differs from the platform's), =Slovakia= and =US.FOMC= (ORE constructs neither).
+- =ore_calendar_name= returns =std::optional<std::string_view>=, empty for those and for any
+  string that is not a platform code. The FX projection logs a warning naming the convention and
+  the calendar, and writes the code, which ORE then refuses.
+- No test links ORE, so =CalendarParser= cannot be called. The generator's test instead requires
+  every output name to be one the data traces to a line of the parser's static map.
+- =compass generate= runs only compass-ng's codecs, which live outside this repository, so the
+  script regenerates the table and the local check catches a stale one.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Platform calendars with a generated ORE name | 58 of 61 | python3 projects/ores.sql/utility/generate_ore_calendar_names.py | 70eda2d3f8 |
+| Platform calendars ORE reads no name for | 3 (France, Slovakia, US.FOMC) | the generated header's comment | 70eda2d3f8 |
+| Generator tests | 10 passed | python3 projects/ores.sql/utility/test_generate_ore_calendar_names.py | 70eda2d3f8 |
+| ores.ore.core.tests | 621 cases passed | publish/bin/ores.ore.core.tests | 70eda2d3f8 |
+| Distinct advance calendar names in an Acme FX conventions export, before | 36, with =US settlement= and =USD= for one calendar | evidence/advance_calendars_before.txt, from Input/conventions.xml of the 11:09 package | 19320266f9 |
+| Distinct advance calendar names in an Acme FX conventions export, after | 35, all names of the parser's map | evidence/advance_calendars_after.txt, from Input/conventions.xml of the 12:46 package | 70eda2d3f8 |
+| FX conventions ORE refused on a calendar, 12:50 Headline round | 0 (all 261 refusals name a currency ORE lacks) | zcat of the round's compute logs, grep "Exception parsing convention" | 70eda2d3f8 |
+| "reads no name" warnings in the service logs | 0 | grep -h "reads no name" publish/log/*.log | 70eda2d3f8 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR    | Title                                                           |
+|-------+-----------------------------------------------------------------|
+| [[https://github.com/OreStudio/OreStudio/pull/5688][#5688]] | [agile] File Store every convention calendar as a platform code |
+
+* Review
+
+|  # | Comment summary                                                     | File                                                  | Decision | Notes                                                                                                                                                                                       |
+|----+---------------------------------------------------------------------+-------------------------------------------------------+----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|  1 | Name the mechanism that checks joint calendar members               | story.org                                             | Accepted | One child row per member, as the FX advance calendars are held, so a foreign key checks each.                                                                                               |
+|  2 | Split the unresolved values into seed errors and missing calendars  | story.org                                             | Accepted | Three kinds from calendar_name_resolutions.json: 4 joint, 10 the platform lacks, 4 seed errors (RUONIA and three exchange names).                                                           |
+|  3 | Say what import does with a name that resolves to nothing           | story.org                                             | Accepted | It refuses the convention, naming the calendar and the reason, and loads the rest.                                                                                                          |
+|  4 | The output-name rule must be total and deterministic                | task_derive_the_ore_calendar_name_map.org             | Accepted | The generator fails on a gap or an unbroken tie.                                                                                                                                            |
+|  5 | Say how the map is regenerated and how staleness is caught          | task_derive_the_ore_calendar_name_map.org             | Accepted | compass generate regenerates it and a check fails when it is stale.                                                                                                                         |
+|  6 | Status tables are not aligned                                       | all four pages                                        | Accepted | Aligned with org-table-align.                                                                                                                                                               |
+|  7 | The figures have no command or commit                               | task_store_convention_calendars_as_platform_codes.org | Accepted | evidence/convention_calendar_values.sh and its output, at c6049dbaee. Rerunning it corrected two figures: the 115 values are in the 19 free-text columns, and those span 15 tables, not 14. |
+|  8 | PR 5694: clang-format makes --check depend on the environment       | generate_ore_calendar_names.py                        | Accepted | A missing clang-format now exits naming the tool. The version is not pinned here: the format check uses the same clang-format, so the two agree.                                            |
+|  9 | PR 5694: header() reads the global UNREAD                           | generate_ore_calendar_names.py                        | Accepted | header() takes unread as a parameter, as table() does.                                                                                                                                      |
+| 10 | PR 5694: the provenance test repeats the generator's filter         | test_generate_ore_calendar_names.py                   | Declined | The C++ tests spot-check named outputs (ZAR, USD as US settlement, XLON, US-SOFR, DE) against the parser's spellings, which is the fixture the comment asks for.                            |
+| 11 | PR 5694: a code in both SUBSTITUTES and UNREAD is resolved silently | generate_ore_calendar_names.py                        | Accepted | table() refuses the overlap, with a test.                                                                                                                                                   |
+| 12 | PR 5694: the warning repeats on every projection                    | conventions_fx_projection.cpp                         | Declined | The projection runs once per conventions export, which builds one ORE package, so the warning appears once per package.                                                                     |
+| 13 | PR 5694: two blank lines after class RuleError                      | generate_ore_calendar_names.py                        | Accepted | Added.                                                                                                                                                                                      |
+| 14 | PR 5694: conventions_fields.cpp may keep an unused include          | conventions_fields.cpp                                | Declined | Checked: it includes no <map>, and <string> is still used.                                                                                                                                  |
+
+* Result
+
+=ore_calendar_name= now looks a platform calendar up in a table generated from the calendar
+names data, and the hand-written alias map is gone. The generator takes only names of ORE's
+parser map, picks one by the stated rule, and fails on a tie, an unlisted gap or a stale list;
+the local check =ore-calendar-names-table= runs its =--check= mode and its tests. 58 of the 61
+platform calendars have a name, two through a stated substitute, and three are recorded as
+read by no name.
+
+On a fresh Acme provision the FX conventions export names every advance calendar by a name of
+the parser's map, the US settlement calendar as =USD= for example, and the Headline round of
+12:50 refused no FX convention on a calendar. That round failed 16 bonds on reference curves
+unrelated to calendars; they are filed as the capture "A generated bond takes an index curve as
+its reference curve".
+
+Deviations from the acceptance: =CalendarParser= cannot be called from a test, since no target
+links ORE, so the test requires every output name to be one the data traces to a line of the
+parser's static map; and =compass generate= runs only compass-ng's codecs, so the script
+regenerates the table and the local check catches a stale one.

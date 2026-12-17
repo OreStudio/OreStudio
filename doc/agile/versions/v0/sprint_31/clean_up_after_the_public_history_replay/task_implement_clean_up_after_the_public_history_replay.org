@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 5C8F3706-376C-41A0-A103-FE9392CF1EE7
+:END:
+#+title: Task: Refuse a surface by its series, not by its quotes
+#+description: Initial task for: Clean up after the public history replay
+#+type: task
+#+level: s1
+#+filetags: :clean_up_after_the_public_history_replay:sprint_31:v0:
+#+owner: marco
+#+branch: feature/implement-clean-up-after-the-public-history-replay
+#+pr: 5459
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The replay of the public history merged with its long provisioning runs unfinished. This story finishes them and fixes what they find, so that every provisioning script runs on a rebuilt database with no ERROR line and no step that waits for data that cannot arrive.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A smoke tenant's surface step names a refused surface at once, and the smoke recipe runs in minutes.
+- The ACME, Northwind, Smokehouse and smoke scripts each run on a rebuilt database with no ERROR line, and their times are recorded.
+- compass check and every unit test suite pass on the merged code.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5459][#5459]] | [marketdata] Refuse a surface by its series, and clear the gate after the replay |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+refused_series keys each rejected id by the series of its quote, so the surface
+step sees the refusal the derived source states (52d73e80de). The smoke recipe on
+a rebuilt database ran in 2 min 29 s with no ERROR line; with the fix as merged in
+01ab258223 it took 32 min 9 s, because a quote URI never matched the series URI
+the step looks for.
+
+The check gate over PR 5453 and this branch found three more things, each fixed:
+four TypeScript interval types stale since ef7bfb3806 (e2814c34e2),
+workflow_engine one field over its ceiling (881c35727f), and seven files not
+clang-formatted (46e0137526). The gate then passed on this branch: 18 of 18
+checks, the build, the database rebuild and every test suite included.
+
+Not cleared: 13 commits of PR 5453 carry no Task-ID trailer and are on main.

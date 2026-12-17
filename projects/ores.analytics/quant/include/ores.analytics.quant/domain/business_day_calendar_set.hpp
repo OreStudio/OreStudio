@@ -99,6 +99,23 @@ public:
         return calendar_offsets_[calendar_index + 1] - calendar_offsets_[calendar_index];
     }
 
+    /// The holidays of one calendar, sorted by date; empty for a calendar
+    /// the set does not hold. The form a mask is built from.
+    [[nodiscard]] std::span<const std::chrono::year_month_day>
+    holidays(std::size_t calendar_index) const noexcept {
+        if (calendar_index + 1 >= calendar_offsets_.size())
+            return {};
+        return std::span{holidays_}.subspan(calendar_offsets_[calendar_index],
+                                            holiday_count(calendar_index));
+    }
+
+    /// The weekdays one calendar closes on, bit zero being Sunday; none for
+    /// a calendar the set does not hold.
+    [[nodiscard]] std::bitset<7> weekend_mask(std::size_t calendar_index) const noexcept {
+        return calendar_index < weekend_masks_.size() ? weekend_masks_[calendar_index] :
+                                                        std::bitset<7>{};
+    }
+
 private:
     business_day_calendar_set(std::vector<std::chrono::year_month_day> holidays,
                               std::vector<std::size_t> calendar_offsets,

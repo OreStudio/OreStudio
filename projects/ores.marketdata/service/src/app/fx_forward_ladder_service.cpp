@@ -20,11 +20,14 @@
 #include "ores.marketdata.service/app/fx_forward_ladder_service.hpp"
 #include "../curve_pillar_reader.hpp"
 #include "../fx_forward_ladder_plan.hpp"
+#include "../fx_spot_reader.hpp"
 #include "ores.analytics.quant/service/fx_forward_calculator.hpp"
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/provider_repository.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
+#include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/catalogue_page.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
@@ -51,16 +54,13 @@ namespace refdata_repo = ores::refdata::repository;
 using ores::database::context;
 using time_point = std::chrono::system_clock::time_point;
 
-/// A missing input of the ladder, whose message the reply carries.
-struct refused final : std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
+/// A missing input of the ladder, whose message the reply carries. It names the
+/// input where the input is a spot or a curve.
+using refused = build_refusal;
 
-struct spot_reading final {
-    double value = 0.0;
-    time_point observed_at{};
-    std::string series_id;
-};
+data_ref spot_of(const std::string& base, const std::string& quote) {
+    return {.kind = "fx_spot", .key = base + "/" + quote};
+}
 
 struct funding_curve final {
     std::vector<quant::service::bootstrapped_point> points;
@@ -72,46 +72,6 @@ std::chrono::year_month_day date_of(time_point t) {
     return std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(t)};
 }
 
-/// The latest spot of a pair at or before the as-of, from the party's highest-ranked source that
-/// holds one, or nothing when no source does.
-std::optional<spot_reading> find_spot(const context& ctx,
-                                      const fx_pair_codes& pair,
-                                      time_point as_of,
-                                      const std::optional<boost::uuids::uuid>& party_id) {
-    const auto uri =
-        "oresmd://fx/" + pair.base + "?type=series&instrument=fx_spot&quote=rate&ccy=" + pair.quote;
-    repository::market_series_repository series_repo;
-    repository::market_observation_repository observation_repo;
-
-    std::map<std::string, int> ranks;
-    for (const auto& provider : repository::provider_repository{}.read_latest(ctx))
-        ranks.emplace(provider.code, provider.precedence);
-
-    std::vector<spot_source> sources;
-    std::vector<std::optional<domain::market_observation>> latest;
-    for (const auto& series : series_repo.read_latest_by_uri(ctx, uri)) {
-        if (party_id && series.party_id != *party_id)
-            continue;
-        std::optional<domain::market_observation> newest;
-        for (auto& observation : observation_repo.read_as_of(ctx, series.id, as_of))
-            if (!newest || observation.observation_datetime > newest->observation_datetime)
-                newest = std::move(observation);
-        const auto rank = ranks.find(series.provider_code);
-        sources.push_back(
-            {.provider_code = series.provider_code,
-             .precedence = rank == ranks.end() ? 1000 : rank->second,
-             .latest = newest ? std::optional(newest->observation_datetime) : std::nullopt});
-        latest.push_back(std::move(newest));
-    }
-    const auto chosen = preferred_spot_source(sources);
-    if (!chosen)
-        return std::nullopt;
-    const auto& observation = *latest[*chosen];
-    return spot_reading{observation_value(observation),
-                        observation.observation_datetime,
-                        boost::uuids::to_string(observation.series_id)};
-}
-
 spot_reading read_spot(const context& ctx,
                        const fx_pair_codes& pair,
                        time_point as_of,
@@ -119,7 +79,8 @@ spot_reading read_spot(const context& ctx,
     auto spot = find_spot(ctx, pair, as_of, party_id);
     if (!spot)
         throw refused("No spot of " + pair.base + "/" + pair.quote +
-                      " was observed at or before the as-of.");
+                          " was observed at or before the as-of.",
+                      spot_of(pair.base, pair.quote));
     return *spot;
 }
 
@@ -134,9 +95,10 @@ std::pair<usd_leg, spot_reading> read_usd_leg(const context& ctx,
     if (auto spot = find_spot(ctx, {"USD", currency}, as_of, party_id))
         return {usd_leg{.currency = currency, .value = spot->value, .usd_is_base = true}, *spot};
     throw refused("No spot of " + currency +
-                  " against USD was observed at or before the as-of, "
-                  "so the cross has no USD leg for " +
-                  currency + ".");
+                      " against USD was observed at or before the as-of, "
+                      "so the cross has no USD leg for " +
+                      currency + ".",
+                  spot_of(currency, "USD"));
 }
 
 /// The one funding curve configured for a currency, or a refusal. Read before any curve is,
@@ -161,7 +123,8 @@ find_funding_config(const context& ctx, const std::string& currency, const std::
         return !party_id.empty() && boost::uuids::to_string(config.party_id) != party_id;
     });
     if (configs.empty())
-        throw refused("No funding curve is configured for " + currency + ".");
+        throw refused("No funding curve is configured for " + currency + ".",
+                      {.kind = "funding_curve", .key = currency});
     if (configs.size() > 1)
         throw refused("More than one funding curve is configured for " + currency +
                       ". Name the party.");
@@ -172,17 +135,17 @@ funding_curve read_funding_curve(const context& ctx,
                                  const std::string& currency,
                                  const ores::refdata::domain::ir_curve_bootstrap_config& config,
                                  time_point as_of) {
-    repository::curve_publish_repository publish_repo;
-    const auto sets = publish_repo.read_applied_for_series(ctx, config.output_series_id);
-    const auto set = select_published_set(sets, as_of);
+    const auto published =
+        ores::marketdata::service::published_curve_set::read(ctx, config.output_series_id, as_of);
+    const auto* set = published ? &published->set : nullptr;
     if (!set)
-        throw refused("No curve of " + currency + " is published at or before the as-of.");
+        throw refused("No curve of " + currency + " is published at or before the as-of.",
+                      {.kind = "curve", .key = boost::uuids::to_string(config.id)});
 
     const auto reference = date_of(set->as_of);
     const auto refctx = build_refdata_context(ctx, reference, config.tenor_convention_code);
     funding_curve out;
-    out.points = anchor_curve(read_discount_curve(ctx, config.output_series_id, set->as_of, refctx),
-                              reference);
+    out.points = anchor_curve(discount_curve_of(published->points, refctx), reference);
     out.interpolation =
         ores::refdata::mapping::parse_interpolation_method_code(config.interpolation_method);
     out.source = {.currency = currency,
@@ -268,7 +231,7 @@ computed_fx_forward_set answer(const context& ctx, const fx_forward_inputs& requ
     const auto expiry_rule =
         ores::refdata::service::read_pair_expiry_date_rule(ctx, request.pair_code);
     if (!expiry_rule)
-        throw refused(expiry_rule.error());
+        throw refused(expiry_rule.error().message);
     computed.calendar_codes = expiry_rule->calendar_codes;
 
     auto base = read_funding_curve(ctx, pair->base, base_config, request.as_of);

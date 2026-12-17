@@ -75,7 +75,7 @@ cut_state derive_state(const domain::cut& cut, int open_gap_count, bool later_cu
 }
 
 bool stands_in_the_place_of(const domain::cut& later, const domain::cut& cut) {
-    return later.id != cut.id && later.kind_code == cut.kind_code &&
+    return later.id != cut.id && !later.retaken_from_cut_id && later.kind_code == cut.kind_code &&
            later.party_id == cut.party_id && later.scope_code == cut.scope_code &&
            later.business_centre_code == cut.business_centre_code &&
            later.timepoint > cut.timepoint && is_usable(derive_state(later, 0));

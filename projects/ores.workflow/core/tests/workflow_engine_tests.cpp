@@ -34,6 +34,7 @@
 #include "ores.workflow.api/service/workflow_registry.hpp"
 #include "ores.workflow.core/messaging/workflow_handler.hpp"
 #include "ores.workflow.core/messaging/workflow_query_handler.hpp"
+#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/repository/step_claim_repository.hpp"
 #include "ores.workflow.core/repository/workflow_instance_repository.hpp"
 #include "ores.workflow.core/repository/workflow_step_repository.hpp"
@@ -567,6 +568,29 @@ TEST_CASE("workflow_engine stores the target a start names", "[engine][integrati
     ORES_LOG_SEV(lg, debug) << "Target stored as named.";
 }
 
+TEST_CASE("a tenant is live while it is active and not once it is gone", "[engine][integration]") {
+    fixture f;
+    ores::workflow::repository::live_tenant_repository tenants;
+
+    CHECK(tenants.is_live(f.h.context(), boost::lexical_cast<boost::uuids::uuid>(f.tenant())));
+    CHECK_FALSE(tenants.is_live(f.h.context(), boost::uuids::random_generator()()));
+}
+
+TEST_CASE("workflow_engine drops a start whose tenant is no longer active",
+          "[engine][integration]") {
+    fixture f;
+    f.register_steps("test_stale_tenant_workflow", {"one"});
+    const auto instance_id = boost::uuids::to_string(boost::uuids::random_generator()());
+    const auto gone = boost::uuids::to_string(boost::uuids::random_generator()());
+
+    f.engine->on_start_workflow(
+        as_delivery(start_for("test_stale_tenant_workflow", gone, instance_id)));
+
+    const auto system_ctx =
+        ores::database::service::tenant_context::with_system_tenant(f.h.context());
+    CHECK(workflow_instance_repository{}.read_latest(system_ctx, instance_id).empty());
+}
+
 TEST_CASE("workflow_engine refuses a start that names half a target", "[engine][integration]") {
     auto lg(make_logger(test_suite));
 
@@ -784,6 +808,12 @@ TEST_CASE("a retry re-dispatches the failed step under its own identity", "[engi
     REQUIRE(after.size() == 3);
     CHECK(after.back().headers.at(std::string(ores::workflow::messaging::step_id_header)) ==
           failed_step_id);
+
+    // The stream deduplicates on the message id, so the retry goes out as a new
+    // attempt under a key of its own; under the failed attempt's key the stream
+    // would drop it inside its duplicate window and nothing would claim it.
+    const std::string msg_id(ores::nats::headers::nats_msg_id);
+    CHECK(after.back().headers.at(msg_id) != after[1].headers.at(msg_id));
 
     // The run is running again with no error of its own, and the failure that
     // stood against the step is gone: the retry re-runs it.

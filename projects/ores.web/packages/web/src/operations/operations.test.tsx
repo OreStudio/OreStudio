@@ -32,7 +32,7 @@ import type {
     GridView,
 } from '@ores/wire-protocol/browser';
 import type { BusView } from '@ores/wire-protocol/browser';
-import type { LogsView } from '@ores/wire-protocol/browser';
+import type { LogsHistogramView, LogsView } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { enFlat } from '../i18n/locales/en.js';
 import { frFlat } from '../i18n/locales/fr.js';
@@ -66,10 +66,12 @@ import {
 } from './GridPage.js';
 import {
     LogsPage,
+    LOGS_HISTOGRAM_QUERY_KEY,
     LOGS_QUERY_KEY,
     DEFAULT_LOGS_FILTER,
     logTime,
     levelTone,
+    serviceChoicesOf,
     shownRange,
     hasPrevious,
     hasNext,
@@ -151,9 +153,9 @@ const READY: BootstrapState = {
 function gridSeriesView(overrides: Partial<GridSeriesView['grid']> = {}): GridSeriesView {
     const none = [0, 0, 0, 0];
     return {
-        read_at: '2026-10-04 14:31:02Z',
+        read_at: '2026-10-04T14:31:02Z',
         range: '1h',
-        start_time: '2026-10-04 14:00:00Z',
+        start_time: '2026-10-04T14:00:00Z',
         bucket_seconds: 60,
         bucket_count: 4,
         grid: {
@@ -200,6 +202,7 @@ function withProviders(
     permissionCodes: readonly string[] = [],
     gridSeries: GridSeriesView | undefined = undefined,
     gridUsage: GridUsageView | undefined = undefined,
+    histogram: LogsHistogramView = logsHistogramView(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['my-access'], {
@@ -213,7 +216,7 @@ function withProviders(
                           description: '',
                           permissionCodes: [...permissionCodes],
                           givenBy: 'system',
-                          givenAt: '2026-10-05 09:30:00Z',
+                          givenAt: '2026-10-05T09:30:00Z',
                           reasonCode: 'access.initial',
                           commentary: '',
                       },
@@ -228,7 +231,8 @@ function withProviders(
         client.setQueryData(GRID_USAGE_QUERY_KEY, gridUsage);
     }
     client.setQueryData([BUS_QUERY_KEY, '1h'], bus);
-    client.setQueryData([LOGS_QUERY_KEY, DEFAULT_LOGS_FILTER, 0], logs);
+    client.setQueryData([LOGS_QUERY_KEY, DEFAULT_LOGS_FILTER, 0, null], logs);
+    client.setQueryData([LOGS_HISTOGRAM_QUERY_KEY, DEFAULT_LOGS_FILTER], histogram);
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
@@ -297,7 +301,7 @@ function rosterRow(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow 
         instance_id: '91b0f33d-4b32-4f65-8809-2d3e4f506172',
         host_id: null,
         version: 'v0.0.25',
-        sampled_at: '2026-10-04 14:32:00Z',
+        sampled_at: '2026-10-04T14:32:00Z',
         age_seconds: 6,
         ...overrides,
     };
@@ -329,7 +333,7 @@ function gridNode(overrides: Partial<GridNodeRow> = {}): GridNodeRow {
 /** The grid view as the BFF answers it. */
 function gridView(overrides: Partial<GridView> = {}): GridView {
     return {
-        sampled_at: '2026-10-04 14:31:02Z',
+        sampled_at: '2026-10-04T14:31:02Z',
         total_hosts: 6,
         online_hosts: 5,
         idle_hosts: 2,
@@ -349,7 +353,7 @@ function busSample(
     overrides: Partial<BusView['samples'][number]> = {},
 ): BusView['samples'][number] {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         in_msgs: 1_240_512,
         out_msgs: 3_410_882,
         in_bytes: 220_200_960,
@@ -366,7 +370,7 @@ function busStream(
     overrides: Partial<BusView['streams'][number]> = {},
 ): BusView['streams'][number] {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         stream_name: 'ORES_TRADES',
         messages: 12_004,
         bytes: 88_080_384,
@@ -378,11 +382,11 @@ function busStream(
 /** The message bus view as the BFF answers it, newest sample first. */
 function busView(overrides: Partial<BusView> = {}): BusView {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         samples: [
             busSample(),
             busSample({
-                sampled_at: '2026-10-04 14:11:00Z',
+                sampled_at: '2026-10-04T14:11:00Z',
                 in_msgs: 1_234_002,
                 out_msgs: 3_398_144,
                 in_bytes: 209_715_200,
@@ -391,7 +395,7 @@ function busView(overrides: Partial<BusView> = {}): BusView {
                 mem_bytes: 85_983_232,
             }),
             busSample({
-                sampled_at: '2026-10-04 14:01:00Z',
+                sampled_at: '2026-10-04T14:01:00Z',
                 in_msgs: 1_228_110,
                 out_msgs: 3_392_011,
                 in_bytes: 208_666_624,
@@ -411,7 +415,7 @@ function logEntry(
 ): LogsView['entries'][number] {
     return {
         id: '11111111-1111-4111-8111-111111111111',
-        timestamp: '2026-10-04 14:31:02Z',
+        timestamp: '2026-10-04T14:31:02Z',
         source: 'server',
         source_name: 'ores.compute.service',
         session_id: null,
@@ -420,7 +424,7 @@ function logEntry(
         component: 'ores.compute.poller',
         message: 'fetch failed, retrying',
         tag: 'compute.fetch',
-        recorded_at: '2026-10-04 14:31:03Z',
+        recorded_at: '2026-10-04T14:31:03Z',
         ...overrides,
     };
 }
@@ -428,18 +432,18 @@ function logEntry(
 /** The logs view as the BFF answers it: a page, and the total it matches. */
 function logsView(overrides: Partial<LogsView> = {}): LogsView {
     return {
-        read_at: '2026-10-04 14:32:12Z',
+        read_at: '2026-10-04T14:32:12Z',
         entries: [
             logEntry(),
             logEntry({
                 id: '22222222-2222-4222-8222-222222222222',
-                timestamp: '2026-10-04 14:30:58Z',
+                timestamp: '2026-10-04T14:30:58Z',
                 level: 'warn',
                 message: 'retrying fetch after timeout',
             }),
             logEntry({
                 id: '33333333-3333-4333-8333-333333333333',
-                timestamp: '2026-10-04 14:30:44Z',
+                timestamp: '2026-10-04T14:30:44Z',
                 level: 'info',
                 source_name: 'ores.iam.service',
                 component: 'ores.iam.auth',
@@ -450,6 +454,22 @@ function logsView(overrides: Partial<LogsView> = {}): LogsView {
         total: 2431,
         limit: 100,
         offset: 0,
+        ...overrides,
+    };
+}
+
+/** The histogram the BFF answers: the range counted per bucket and level. */
+function logsHistogramView(overrides: Partial<LogsHistogramView> = {}): LogsHistogramView {
+    return {
+        read_at: '2026-10-04T14:32:12Z',
+        start_time: '2026-10-04T14:00:00.000000Z',
+        bucket_seconds: 300,
+        bucket_count: 12,
+        error_count: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        warn_count: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        info_count: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        debug_count: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        other_count: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         ...overrides,
     };
 }
@@ -1216,7 +1236,7 @@ describe('the message bus screen', () => {
     });
 
     it('states a sample time labelled UTC, and measures memory and bytes in MB', () => {
-        expect(busSampleTime('2026-10-04 14:31:45Z')).toBe('14:31:45 UTC');
+        expect(busSampleTime('2026-10-04T14:31:45Z')).toBe('14:31:45 UTC');
         expect(busSampleTime(null)).toBeUndefined();
         expect(busSampleTime('')).toBeUndefined();
         expect(busSampleTime('not a time')).toBeUndefined();
@@ -1286,6 +1306,60 @@ describe('the telemetry logs screen', () => {
         expect(html).not.toContain('>ERROR<');
     });
 
+    it('draws the range as bars split by level, and states each level’s share', () => {
+        const html = withProviders(<LogsPage />);
+
+        expect(html).toContain('Distribution');
+        expect(html).toContain('Entries per time bucket, split by level');
+        // Five entries in the seeded range: one error, two warnings, two infos.
+        expect(html).toContain('error 1 (20%)');
+        expect(html).toContain('warn 2 (40%)');
+        expect(html).toContain('info 2 (40%)');
+        // The axis states the window the read covered, in UTC.
+        expect(html).toContain('2026-10-04 14:00 UTC');
+        expect(html).toContain('2026-10-04 15:00 UTC');
+    });
+
+    it('offers the deployment’s services, once each, in the picker', () => {
+        const roster = [
+            rosterRow({ service_name: 'ores.compute.wrapper', slot: 0 }),
+            rosterRow({ service_name: 'ores.compute.wrapper', slot: 1 }),
+            rosterRow({ service_name: 'ores.iam.service', slot: 0 }),
+        ];
+        const html = withProviders(<LogsPage />, '/', roster);
+
+        expect(html).toContain('Service');
+        expect(html).toContain('Any service');
+        expect(serviceChoicesOf(roster).map((choice) => choice.name)).toEqual([
+            'ores.compute.wrapper',
+            'ores.iam.service',
+        ]);
+    });
+
+    it('states an empty range on the chart as a state, not as an error', () => {
+        const html = withProviders(
+            <LogsPage />,
+            '/',
+            [],
+            gridView(),
+            busView(),
+            logsView({ entries: [], total: 0 }),
+            [],
+            undefined,
+            undefined,
+            logsHistogramView({
+                bucket_count: 0,
+                error_count: [],
+                warn_count: [],
+                info_count: [],
+                debug_count: [],
+                other_count: [],
+            }),
+        );
+
+        expect(html).toContain('No entries in this range.');
+    });
+
     it('draws the prototype’s columns, newest entry first', () => {
         const html = withProviders(<LogsPage />);
         const panel = section(html, 'Entries');
@@ -1295,7 +1369,7 @@ describe('the telemetry logs screen', () => {
         expect(panel.indexOf('>Source<')).toBeLessThan(panel.indexOf('>Name<'));
         expect(panel.indexOf('>Name<')).toBeLessThan(panel.indexOf('>Component<'));
         expect(panel.indexOf('>Component<')).toBeLessThan(panel.indexOf('>Message<'));
-        expect(panel).toContain('14:31:02 UTC');
+        expect(panel).toContain('2026-10-04 14:31:02 UTC');
         expect(panel).toContain('ores.compute.poller');
         expect(panel).toContain('fetch failed, retrying');
     });
@@ -1305,7 +1379,7 @@ describe('the telemetry logs screen', () => {
 
         expect(html).toContain('3 of 2431');
         expect(html).toContain('Showing 1–3 of 2431 entries');
-        expect(html).toContain('Read at 14:32:12 UTC');
+        expect(html).toContain('Read at 2026-10-04 14:32:12 UTC');
         // The read answers one page at a time; the reply carries the limit,
         // the offset and the total.
         expect(html).toContain('the total is everything the filter matches');
@@ -1368,11 +1442,11 @@ describe('the telemetry logs screen', () => {
     });
 
     it('states entry times in UTC, and paints the levels the store holds', () => {
-        expect(logTime('2026-10-04 14:31:02Z')).toBe('14:31:02 UTC');
+        expect(logTime('2026-10-04T14:31:02Z')).toBe('2026-10-04 14:31:02 UTC');
         expect(logTime(null)).toBeUndefined();
         expect(logTime('')).toBeUndefined();
         expect(logTime('not a time')).toBeUndefined();
-        expect(levelTone('error')).toBe('warn');
+        expect(levelTone('error')).toBe('down');
         expect(levelTone('warn')).toBe('warn');
         expect(levelTone('info')).toBe('neutral');
         expect(levelTone('debug')).toBe('muted');
@@ -1847,7 +1921,7 @@ function usageGroup(overrides: Partial<GridUsageView['groups'][number]> = {}) {
 
 function usageView(overrides: Partial<GridUsageView> = {}): GridUsageView {
     return {
-        read_at: '2026-10-12 10:00:00Z',
+        read_at: '2026-10-12T10:00:00Z',
         group_kind: 'tenant',
         groups: [usageGroup()],
         ...overrides,

@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 464A2C86-DEF2-43A6-BABA-F525C06576EC
+:END:
+#+title: A junction write drops the commentary its caller gave
+#+description: The generated junction service stamps the change reason but never copies the intent's commentary, so 42 services write an empty change_commentary.
+#+type: capture
+#+level: cross
+#+filetags: :codegen:audit:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A write through a generated junction service records the change reason its caller gave and drops the commentary. The service's =prepare_change= copies the request's =write= into the domain value and calls =stamp=, which sets the reason code from the intent; nothing copies =intent.commentary=, so the row's =change_commentary= is empty. The entity services copy it. 42 of the 601 generated services that have =prepare_change= never read =intent.commentary=, nearly all of them junctions (=report_member=, =app_version_platform=, =party_currency=, =currency_country= and the rest), measured with:
+
+#+begin_src sh
+comm -13 <(grep -rln 'intent.commentary' projects/*/core/src/service/*_service.cpp | sort) \
+         <(grep -rln 'prepare_change(' projects/*/core/src/service/*_service.cpp | sort)
+#+end_src
+
+Seen on =report_members add ... system.test "member e2e check"=: the repository's insert carried =$10 = 'system.test'= and =$11 = ''=.
+
+* Why
+
+The commentary is the half of a change's audit record that says why in the caller's words; the history of every junction row reads blank where the caller wrote a reason. The fix belongs in the junction service template, followed by a regenerate, so the 42 services gain it together.
+
+* References
+
+- =projects/ores.reporting/core/src/service/report_member_service.cpp=, =prepare_change=.
+- =projects/ores.service/include/ores.service/messaging/handler_helpers.hpp=, =stamp=, which sets the reason and not the commentary.
+
+* See also
+
+- [[id:61FC1D6B-953C-4407-A085-6A54D064D46B][Give a report definition its members]] — the task whose end-to-end check found it.

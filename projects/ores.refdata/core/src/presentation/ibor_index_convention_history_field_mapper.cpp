@@ -38,7 +38,6 @@ render_ibor_index_convention_fields(const domain::ibor_index_convention& v) {
     std::vector<field_value> fields;
 
     fields.push_back({.name = "ID", .value = v.id});
-    fields.push_back({.name = "Fixing Calendar", .value = v.fixing_calendar});
     fields.push_back({.name = "Day Count Fraction", .value = v.day_count_fraction});
     fields.push_back({.name = "Settlement Days", .value = std::to_string(v.settlement_days)});
     fields.push_back({.name = "Business Day Convention", .value = v.business_day_convention});

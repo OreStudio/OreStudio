@@ -1,0 +1,22 @@
+Machine: RTX 2080 Ti (11264 MiB), 62 GB RAM, 8 cores. llama.cpp commit aa16847d7 (2026-12-07).
+Model: Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS (15.54 GB) with the n-gram table Qwen4-35B-A3B-ngram-Q8_0 (21.76 GB).
+Common flags: --parallel 1 --n-gpu-layers 99 --cpu-moe --flash-attn on --threads 8 --threads-batch 8 --reasoning auto --jinja.
+Each line is one run. The first run after a load is cold.
+
+== ctx 262144, KV q8_0, --moe-cache-mib 3072: loads in 50 s, GPU 9664 MiB idle
+qwen4_measure.py 8081 0      {"seconds": 33.5, "prompt_tokens": 41, "generated": 184, "prompt_tok_s": 2.5, "gen_tok_s": 10.8, "gpu": "9742 MiB"}
+qwen4_measure.py 8081 0      {"seconds": 7.2, "prompt_tokens": 41, "generated": 184, "prompt_tok_s": 26.3, "gen_tok_s": 26.6, "gpu": "9742 MiB"}
+qwen4_measure.py 8081 20000  {"seconds": 64.7, "prompt_tokens": 20033, "generated": 148, "prompt_tok_s": 343.0, "gen_tok_s": 23.6, "gpu": "9744 MiB"}
+
+== ctx 524288, KV q8_0, --moe-cache-mib 1024: does not load
+common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+
+== ctx 524288, KV q4_0, --moe-cache-mib 2048: loads, GPU 9868 MiB idle
+qwen4_measure.py 8081 0      {"seconds": 22.5, "prompt_tokens": 41, "generated": 205, "prompt_tok_s": 4.4, "gen_tok_s": 15.5, "gpu": "9968 MiB"}
+qwen4_measure.py 8081 0      {"seconds": 9.1, "prompt_tokens": 41, "generated": 205, "prompt_tok_s": 22.0, "gen_tok_s": 23.2, "gpu": "9968 MiB"}
+qwen4_measure.py 8081 20000  {"seconds": 56.9, "prompt_tokens": 20033, "generated": 149, "prompt_tok_s": 404.7, "gen_tok_s": 20.2, "gpu": "9970 MiB"}
+qwen4_needle.py 8081 500 0.3    {"seconds": 45.7, "prompt_tokens": 12137, "generated": 24, "prompt_tok_s": 272.5, "gen_tok_s": 24.4, "found": true, "gpu": "9970 MiB", "answer": "heliotrope-4471"}
+qwen4_needle.py 8081 12350 0.3  {"seconds": 1543.7, "prompt_tokens": 317467, "generated": 50, "prompt_tok_s": 206.3, "gen_tok_s": 9.9, "found": true, "gpu": "9970 MiB", "answer": "heliotrope-4471"}
+
+== llama.cpp 1.1.0-dev commit 1715275 (2026-11-26): does not load
+llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'

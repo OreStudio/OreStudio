@@ -8,12 +8,12 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/curves-as-candidates
-#+pr:
+#+pr: 5592
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A curve's numbers exist, versioned and checked, before anyone is asked to approv
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -41,9 +41,44 @@ A curve's numbers exist, versioned and checked, before anyone is asked to approv
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** Where the curve departs today
+
+A curve computes its bootstrap at the apply. Its raise states none of the checks
+every other kind states, the publish record pins no version of anything, and the
+apply either bootstraps the curve itself or takes a curve a firing built and
+handed it through the lifecycle as a =prepared_curve=. A decision therefore
+covers numbers that do not exist when it is taken.
+
+** The shape, copied from the surface
+
+The FX surface is the kind already on the rule, so the curve takes its shape:
+
+- /A candidate record per configuration and as-of./ =ir_curve_candidate= is keyed
+  by the bootstrap configuration and the as-of, with an id derived from both, and
+  is versioned by the temporal table. It holds what the bootstrap found beside the
+  points: why it did not converge, empty when it did, the configuration version
+  it followed and the health pillars the publish is graded from. The source
+  series stay in the lineage the points already carry, so the record holds six
+  fields of its own.
+- /The compute writes the points and the record./ The points go to the output
+  series at the as-of, as the surface's grid does, and the read rule keeps them
+  from every reader until a set is published. A compute whose result is
+  unchanged writes nothing, so a retry does not multiply versions.
+- /The raise refuses/ a curve with no candidate, a candidate that did not
+  converge, and a second open request, in the words the other kinds use.
+- /The publish record pins the candidate by content./ The publish record is at
+  its width ceiling, so it takes no version column. The raise copies the
+  candidate's health pillars, which hold every discount factor, onto the record,
+  and the verdict refuses an apply whose candidate no longer holds them.
+- /The apply publishes the record and computes nothing./ The =prepared_curve=
+  path through the lifecycle is deleted; the firing stores its candidates and
+  then raises and applies them like any other kind.
+
+** One pull request
+
+The candidate and the kind land together. A firing that stored candidates while
+the apply still bootstrapped would write every curve's points twice, and an apply
+that computed nothing before the firing stored candidates would publish nothing.
 
 * Measurements
 
@@ -76,12 +111,60 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5592][#5592]] | [marketdata] Publish a curve from a stored candidate |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: a compute at an as-of whose set is published would overwrite the points its readers read | curve_candidate_service.cpp | fixed | the store refuses other numbers under a published set; =a_compute_that_moves_a_published_curve_is_refused= |
+| 2 | Run on the provisioned tenant: a person's first publish computed and stored a candidate of another party's curve before the raise refused it | approval_gated_curve_publish_handler.hpp | fixed | the subject resolves against the session's party first; the test sees both parties, and fails on the old code |
+| 3 | Run on the provisioned tenant: tenant and synthetic provisioning previewed a curve without storing it, then raised | provisioning_step_handler.hpp, approval_gated_curve_publish_handler.hpp | fixed | the synthetic preview stores the candidate; a person's first publish call computes one when the as-of has none |
+| 4 | Local review: =jsonb= rewrites the stored pillars' text, so an unchanged compute wrote a second version | curve_candidate_service.cpp | fixed | pillars compared as values; =curve_pillar= gained a defaulted equality |
+| 5 | Unity build: a blueprint test borrowed =using namespace ores::logging= from its batch neighbour | messaging_party_curve_blueprints_tests.cpp | fixed | the test states its own include |
+| 6 | PR 5592 review: the published-set guard read only the first page of publishes | curve_candidate_service.cpp | fixed | it pages, as the open-request check does |
+| 7 | PR 5592 review: the verdict compared the pillars as =jsonb= text | curve_publication_kind.cpp | fixed | compared as values, as the store does |
+| 8 | PR 5592 review: a candidate's points may reach readers before a decision | series_snapshot_reader.cpp | deferred | true: the snapshot read serves them; filed as [[id:DF033CD7-32B7-4B51-8B01-A888AD2E083A][Serve a curve's points only from its published set]], and the candidate page states the gap |
+| 9 | PR 5592 review: one curve that cannot be stored aborts the firing | publish_due_curves_handler.hpp | kept | the firing is one act by design; the comment now says so |
+| 10 | PR 5592 review: the open-request check reads then writes, so two raises can race | curve_publication_kind.cpp | declined | every kind checks this way, and the verdict refuses a spent request; a unique index belongs to all kinds, not to one |
+| 11 | PR 5592 review: =prepare()= returning nothing is a no-op | curve_publication_kind.cpp | declined | the interface requires it of every kind; the deferral of the other kinds goes through it |
 
 * Result
+
+A curve is now computed and stored as a candidate before anyone is asked to
+publish it, and the apply publishes that candidate and computes nothing.
+
+- /The candidate./ =ir_curve_candidate= is keyed by the bootstrap configuration
+  and the as-of and versioned by its temporal table. It holds the configuration
+  version, the failure reason of a bootstrap that did not converge, and the
+  health pillars. =curve_candidate_service= computes it, writes the points to the
+  output series, and writes no new version when the curve is unchanged. The
+  pillars are compared as values, because the store rewrites their text.
+- /The raise./ The curve kind refuses a curve with no candidate, a candidate whose
+  bootstrap did not converge, and a second open request, in the words the other
+  kinds use.
+- /The pin./ The raise copies the candidate's pillars onto the publish record, and
+  the verdict refuses an apply whose candidate no longer holds them. The record
+  is at its width ceiling, so the pin is by content and adds no field.
+- /The apply./ The =prepared_curve= path through the lifecycle is deleted:
+  =prepare_with= and =publish_with= are gone from the kind interface, and the
+  lifecycle and the gated handler take no payload. =republish()= and
+  =health_pillars()= are deleted from =curve_republish_service=.
+- /The callers./ The firing stores every candidate in one transaction before it
+  raises, and reports a deferred curve without raising it. =republish_curve=
+  stores a candidate. A person's first publish call resolves the curve against
+  the person's party, then computes a candidate when the as-of has none and
+  leaves a stored one as it is. A compute that finds other numbers under a
+  published set is refused, so a published set's points never move. The synthetic provisioning
+  preview stores the candidate its set's raise names.
+
+Acceptance: the raise refuses a curve with no candidate
+(=a_raise_refuses_a_curve_with_no_candidate=); the apply publishes the candidate
+and computes nothing (=an_apply_publishes_the_points_its_candidate_stored=); the
+departure is removed from the code, the refusal test that recorded it, and the
+candidate page.
+
+On a provisioned Acme tenant the scheduled firing published 143 curve sets
+from stored candidates once quotes arrived. Provisioning itself deferred every
+curve: no pillar had a quote within its wait, which the unchanged preview
+reports before any changed code runs.

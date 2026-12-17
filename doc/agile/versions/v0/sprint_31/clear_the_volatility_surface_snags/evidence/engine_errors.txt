@@ -1,0 +1,128 @@
+2026-12-07 08:06:21.875980 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 33e1b762-92ae-4668-a8bd-755c72143f20: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:06:32.038322 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 9d2bef08-19e5-4bdc-a4ea-361873209746: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:06:51.673620 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 7eb6195c-13c3-4ac0-a9b2-33223f2fec5d: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+--
+2026-12-07 08:06:53.619142 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 1b5418be-f584-4f56-808b-71ad8cbd8db4: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+2026-12-07 08:06:00.926700 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 24ddb376-89f3-4169-8890-228464356f31: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:07:04.909263 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for c1a7daa5-6504-414a-b000-56175d3b620b: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+--
+2026-12-07 08:07:31.933841 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for b45649f2-aa83-479a-a404-5fd54d8d9174: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo
+2026-12-07 08:06:49.237850 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 799b83d2-173a-46af-ad2e-ec9341ca1dd4: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+--
+2026-12-07 08:07:10.757679 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 64efabbd-83df-4fa6-9872-9483f3f4922a: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo
+--
+2026-12-07 08:07:16.677148 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for bbaf1e6d-0f39-40be-be82-10f3f6b2d47f: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo
+--
+2026-12-07 08:07:30.425204 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for a82b4104-6768-42eb-9045-f4e4ea019d10: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo
+2026-12-07 08:06:17.121542 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 7671705e-0d21-4a3a-86d7-25795c81164b: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:06:38.618775 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 9d94b738-344e-49c6-80be-790c823ba58b: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+--
+2026-12-07 08:07:23.442732 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for f630d1f4-1f0d-4d5f-ad75-6d04f9acb7e4: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo
+2026-12-07 08:05:52.772348 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for 8d5b1362-c85b-42a9-8b6a-7724525dbbe7: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:06:14.006774 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for dcd3b204-ecdf-48ed-9e62-dca23da83273: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:06:27.473142 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for d66c7195-55ba-4d0d-956a-460ead757ec4: The engine's analytic failed. The engine reported 20 errors; the last 5 are:
+  fx vol curve building failed: Convention 'NZD-USD-FX' not found. (curve [FXVol(NZDUSD,FXVolatility/NZD/USD/NZDUSD)])
+  fx vol curve building failed: Convention 'USD-CZK-FX' not found. (curve [FXVol(USDCZK,FXVolatility/USD/CZK/USDCZK)])
+  fx vol curve building failed: FXVolCurve: Can't find spec Yield/ZAR/ZAR1D (curve [FXVol(USDZAR,FXVolatility/USD/ZAR/USDZAR)])
+  yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: Convention 'ZAR-ZARONIA-OIS' not found. (curve Yield/ZAR/ZAR1D)
+  Failed to build market: Cannot build all required curves! Building failed for: ([DiscountCurve(ZAR,Yield/ZAR/ZAR1D)]: yield curve building failed for curve(s) Yield/ZAR/ZAR1D on date 2026-12-07 while processing Yield/ZAR/ZAR1D: operator<<: Unsupported enum value for StructuredMessage::Group); ([FX
+--
+2026-12-07 08:07:00.009819 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for fcb48709-fd77-4a0e-9c14-e35ebbb78810: The engine's analytic failed. The engine reported 6 errors; the last 5 are:
+  error while building reduced node [IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  error while building reduced node [IndexCurve(CHF-LIBOR-6M,Yield/CHF/CHF-LIBOR-6M)] in configuration default: Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters?
+  Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-3M)
+  Failed to build ibor fallback index 'CHF-LIBOR-6M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/CHF/CHF-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([IndexCurve(CHF-LIBOR-3M,Yield/CHF/CHF-LIBOR-3M)]: Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index 'CHF-SARON' in configuration 'default' or default - is the rfr index in todays market parame
+--
+2026-12-07 08:07:18.822099 [ERROR] [ores.compute.wrapper.app.application] Engine run failed for a4085040-98a8-4f39-8910-cac8a183971c: The engine's analytic failed. The engine reported 22 errors; the last 5 are:
+  Failed to build ibor fallback index 'GBP-LIBOR-1M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1M)
+  Failed to build ibor fallback index 'GBP-LIBOR-1W', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-1W)
+  Failed to build ibor fallback index 'GBP-LIBOR-3M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-3M)
+  Failed to build ibor fallback index 'GBP-LIBOR-6M', did not find rfr index 'GBP-SONIA' in configuration 'default' or default - is the rfr index in todays market parameters? (curve Yield/GBP/GBP-LIBOR-6M)
+  Failed to build market: Cannot build all required curves! Building failed for: ([FXVol(AUDNZD,FXVolatility/AUD/NZD/AUDNZD)]: fx vol curve building failed: Convention 'AUD-NZD-FX' not found.); ([FXVol(NZDJPY,FXVolatility/NZD/JPY/NZDJPY)]: fx vol curve building failed: Convention 'NZD-JPY-FX' not fo

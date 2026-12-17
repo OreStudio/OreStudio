@@ -1125,6 +1125,78 @@ generates no service handler.
  */
 #+end_src
 
+** get_trade_instruments_request
+:PROPERTIES:
+:subject:  trading.v1.ops.get_trade_instruments
+:response: get_trade_instruments_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reads the instruments of a set of trades, as the export reads them.
+ *
+ * Each trade's type routes it to its instrument table, and the rows of that
+ * table and of every child table beneath it come back keyed by trade id. A
+ * composite trade brings the instruments of its components with it.
+ */
+#+end_src
+
+*** trade_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The trades whose instruments to read.
+ */
+#+end_src
+
+** get_trade_instruments_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instruments of the trades the request named.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the read ran.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the read failed, when it did.
+ */
+#+end_src
+
+*** instruments
+:PROPERTIES:
+:cpp_type: ores::trading::domain::instrument_batch
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The trades' instruments, one typed array per instrument entity and
+ * per child table, every element keyed by its trade id.
+ */
+#+end_src
+
 ** list_book_trade_ids_request
 :PROPERTIES:
 :subject:  trading.v1.ops.list_book_trade_ids

@@ -18,11 +18,14 @@
  *
  */
 #include "ore_example_conventions.hpp"
+#include "ores.marketdata.api/datum/ore_index_codec.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.synthetic.core/service/scripted_twins.hpp"
 #include "ores.synthetic.core/service/trade_population_planner.hpp"
 #include "ores.synthetic.core/service/trade_population_service.hpp"
 #include "ores.trading.api/builders/scripted_twins.hpp"
 #include "ores.trading.api/domain/instrument_batch.hpp"
+#include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/string_generator.hpp>
@@ -33,6 +36,7 @@
 #include <charconv>
 #include <chrono>
 #include <format>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -871,6 +875,116 @@ TEST_CASE("a_forward_rate_agreement_draws_an_ibor_index_not_an_overnight_one",
     CHECK(saw_agreement);
 }
 
+namespace {
+
+constexpr auto estr = "oresmd://ir/EUR?type=fixing&index=ibor&name=ESTR";
+
+// A rate scope whose tenant states an overnight swap the market serves, beside the Ibor ones.
+domain::trade_generation_scope overnight_rate_scope(double ibor_share) {
+    auto scope = rate_scope();
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "EUR-ESTR";
+    index.fixing_calendar = "TARGET";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = estr;
+    scope.conventions.overnight_indices.push_back(index);
+    ores::refdata::domain::ois_convention ois;
+    ois.id = "EUR-ESTR-OIS";
+    ois.index = "EUR-ESTR";
+    ois.spot_lag = 2;
+    ois.fixed_day_count_fraction = "A360";
+    ois.fixed_frequency = "Annual";
+    ois.payment_lag = 1;
+    ois.oresmd_uri = estr;
+    scope.conventions.ois_swaps.push_back(ois);
+    scope.expected_market_data.insert(estr);
+    scope.ibor_share = ibor_share;
+    scope.trades_per_book = 40;
+    return scope;
+}
+
+// How many of the plan's trades of the vanilla types float on the overnight index, of how many.
+std::pair<std::size_t, std::size_t> overnight_count(const domain::trade_population_plan& plan) {
+    std::size_t overnight = 0;
+    std::size_t vanilla = 0;
+    for (const auto& slot : plan.slots) {
+        const auto& type = slot.trade_type_code;
+        if (type != "Swap" && type != "CapFloor" && type != "Swaption" &&
+            type != "SwaptionStraddle")
+            continue;
+        ++vanilla;
+        if (slot.instruments.swap_legs.back().floating_index_code == estr)
+            ++overnight;
+    }
+    return {overnight, vanilla};
+}
+
+}
+
+TEST_CASE("a_rate_population_draws_its_vanilla_trades_overnight_save_for_the_ibor_share",
+          "[trade_population]") {
+    const auto [none_overnight, none_vanilla] = overnight_count(plan_of(overnight_rate_scope(1.0)));
+    REQUIRE(none_vanilla > 0u);
+    CHECK(none_overnight == 0u);
+
+    const auto [all_overnight, all_vanilla] = overnight_count(plan_of(overnight_rate_scope(0.0)));
+    CHECK(all_overnight == all_vanilla);
+
+    // Large enough that a tenth of the vanilla trades is a count, not a chance.
+    auto tenth = overnight_rate_scope(0.1);
+    tenth.trades_per_book = 200;
+    const auto [some_overnight, some_vanilla] = overnight_count(plan_of(tenth));
+    CHECK(some_overnight < some_vanilla);
+    CHECK(some_overnight * 10 >= some_vanilla * 7);
+}
+
+TEST_CASE("an_overnight_rate_population_still_fixes_its_agreements_on_an_ibor_index",
+          "[trade_population]") {
+    const auto plan = plan_of(overnight_rate_scope(0.0));
+    bool saw_agreement = false;
+    for (const auto& slot : plan.slots) {
+        if (slot.trade_type_code != "ForwardRateAgreement")
+            continue;
+        saw_agreement = true;
+        CHECK(slot.instruments.swap_legs.back().floating_index_code != estr);
+    }
+    CHECK(saw_agreement);
+}
+
+TEST_CASE("an_overnight_index_with_two_ois_conventions_draws_on_the_least_id",
+          "[trade_population]") {
+    auto scope = overnight_rate_scope(0.0);
+    auto quarterly = scope.conventions.ois_swaps.back();
+    quarterly.id = "EUR-ESTR-OIS-QUARTERLY";
+    quarterly.fixed_frequency = "Quarterly";
+    scope.conventions.ois_swaps.push_back(quarterly);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        if (slot.trade_type_code == "Swap")
+            CHECK(slot.instruments.swap_legs.back().payment_frequency_code == "Annual");
+}
+
+TEST_CASE("an_overnight_index_the_party_does_not_expect_is_never_drawn", "[trade_population]") {
+    constexpr auto sonia = "oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA";
+    auto scope = overnight_rate_scope(0.0);
+    auto unexpected = scope.conventions.ois_swaps.back();
+    unexpected.id = "GBP-SONIA-OIS";
+    unexpected.oresmd_uri = sonia;
+    scope.conventions.ois_swaps.push_back(unexpected);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        for (const auto& leg : slot.instruments.swap_legs)
+            CHECK(leg.floating_index_code != sonia);
+}
+
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {
     const auto scope = rate_scope();
     const auto plan = plan_of(scope);
@@ -1268,6 +1382,69 @@ TEST_CASE("an_fx_population_anchored_on_a_months_last_day_states_only_dates_that
         }
     }
     CHECK(saw_variance_swap);
+}
+
+TEST_CASE("an_fx_option_draws_only_a_pair_the_party_builds_a_surface_for", "[trade_population]") {
+    /*
+     * EUR/USD names the book's currency, so without the surface rule every slot would take
+     * it. The party builds a surface for GBP/USD only, so an option takes GBP/USD while a
+     * forward still takes EUR/USD.
+     */
+    auto scope = fx_scope();
+    scope.fx_volatility_pairs = {{"GBP", "USD"}};
+    scope.trade_type_codes = {"FxForward", "FxOption", "FxBarrierOption", "FxDigitalOption"};
+    scope.trades_per_book = 32;
+    const auto plan = plan_of(scope);
+
+    std::size_t options = 0;
+    std::size_t forwards = 0;
+    for (const auto& slot : plan.slots) {
+        const auto& batch = slot.instruments;
+        for (const auto& row : batch.fx_vanilla_option_instruments) {
+            ++options;
+            CHECK(row.bought_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_barrier_option_instruments) {
+            ++options;
+            CHECK(row.bought_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_digital_option_instruments) {
+            ++options;
+            CHECK(row.foreign_currency == "GBP");
+        }
+        for (const auto& row : batch.fx_forward_instruments) {
+            ++forwards;
+            CHECK(row.bought_currency == "EUR");
+        }
+    }
+    CHECK(options > 0);
+    CHECK(forwards > 0);
+}
+
+TEST_CASE("an_fx_option_on_no_surfaced_pair_is_refused", "[trade_population]") {
+    auto scope = fx_scope();
+    scope.fx_volatility_pairs = {{"USD", "JPY"}};
+    scope.trade_type_codes = {"FxOption"};
+
+    CHECK_THROWS_AS(plan_of(scope), trade_population_error);
+
+    scope.trade_type_codes = {"FxForward"};
+    CHECK_NOTHROW(plan_of(scope));
+}
+
+TEST_CASE("an_fx_option_on_two_pairs_takes_a_second_surfaced_pair", "[trade_population]") {
+    auto scope = fx_scope();
+    scope.currency_pairs.push_back({.base = "AUD", .quote = "USD", .fixing_source = "WMR1000NYC"});
+    scope.fx_volatility_pairs = {{"EUR", "USD"}, {"AUD", "USD"}};
+    scope.trade_type_codes = {"FxBasketOption"};
+    scope.trades_per_book = 8;
+
+    const auto plan = plan_of(scope);
+    REQUIRE_FALSE(plan.slots.empty());
+    for (const auto& slot : plan.slots) {
+        const auto json = ores::utility::codec::json::write(slot.instruments);
+        CHECK(json.find("GBP") == std::string::npos);
+    }
 }
 
 TEST_CASE("an_fx_population_without_a_pair_catalogue_is_refused", "[trade_population]") {
@@ -2330,8 +2507,9 @@ TEST_CASE("a_pairwise_twin_lists_both_members_and_derives_its_lag_as_ore_does",
     CHECK(values("UnderlyingNotionals") ==
           std::vector<std::string>{swap.first_notional.to_string(),
                                    swap.second_notional.to_string()});
-    // ORE reads no payoff limit as none, and the script needs a positive one.
-    CHECK(parameter("PayoffLimit").value == "1000000");
+    // The twin takes the native swap's payoff limit, which ORE needs positive in both.
+    REQUIRE(swap.payoff_limit);
+    CHECK(parameter("PayoffLimit").value == swap.payoff_limit->to_string());
     CHECK(parameter("AccrualLag").value == "1");
 
     // With no lagged schedule, ORE shifts the valuation dates one day, unadjusted.
@@ -2665,6 +2843,39 @@ TEST_CASE("an_fx_index_names_the_fixing_source_of_its_pairs_default_cut", "[trad
     CHECK(indices > 0);
 }
 
+TEST_CASE("a_worst_of_swap_floats_only_on_an_index_the_party_receives_fixings_for",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    namespace md = ores::marketdata::datum;
+    auto scope = fx_scope();
+    scope.trade_type_codes = {"FxWorstOfBasketSwap"};
+    scope.trades_per_book = 8;
+    scope.floating_index_codes = {"USD-FedFunds", "USD-SOFR"};
+    for (const auto* base : {"EUR", "GBP"})
+        scope.expected_market_data.insert(std::string("oresmd://fx/") + base +
+                                          "?type=fixing&index=fx&source=WMR1000NYC&ccy=USD");
+    const auto sofr = md::ore_index_codec::read("USD-SOFR");
+    REQUIRE(sofr);
+    const auto sofr_fixing = md::oresmd_uri_codec::write_index(*sofr);
+    REQUIRE(sofr_fixing);
+    scope.expected_market_data.insert(*sofr_fixing);
+    const auto fed_funds = md::ore_index_codec::read("USD-FedFunds");
+    REQUIRE(fed_funds);
+    const auto fed_funds_fixing = md::oresmd_uri_codec::write_index(*fed_funds);
+    REQUIRE(fed_funds_fixing);
+    scope.expected_market_data.erase(*fed_funds_fixing);
+
+    const auto plan = plan_on_expected_market_data(scope, no_matrix(scope));
+
+    std::size_t swaps = 0;
+    for (const auto& slot : plan.slots)
+        for (const auto& row : slot.instruments.fx_worst_of_basket_swap_instruments) {
+            ++swaps;
+            CHECK(row.floating_index == *sofr_fixing);
+        }
+    CHECK(swaps > 0);
+}
+
 TEST_CASE("a_pair_the_party_does_not_expect_leaves_the_draw_and_its_types_say_why",
           "[trade_population]") {
     using namespace ores::synthetic::service;
@@ -2708,6 +2919,113 @@ TEST_CASE("a_config_whose_types_have_no_candidate_plans_no_trade", "[trade_popul
         CHECK(outcome.planned == 0);
         CHECK_FALSE(outcome.reason.empty());
     }
+}
+
+TEST_CASE("a_test_book_draws_every_type_whatever_market_data_the_party_expects",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    auto scope = fx_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("fx"));
+    auto approvals = no_matrix(scope);
+    REQUIRE(plan_on_expected_market_data(scope, approvals).slots.empty());
+    for (auto& approval : approvals)
+        approval.draw = domain::book_draw::every_candidate;
+
+    const auto plan = plan_on_expected_market_data(scope, approvals);
+
+    std::uint32_t planned = 0;
+    for (const auto& outcome : plan.type_outcomes) {
+        INFO(outcome.trade_type_code);
+        CHECK(outcome.planned > 0);
+        CHECK(outcome.reason.empty());
+        planned += outcome.planned;
+    }
+    CHECK(planned == scope.trades_per_book * scope.book_ids.size());
+}
+
+namespace {
+
+/// The types one book of a plan books at least one trade of.
+std::set<std::string> types_booked_by(const domain::trade_population_plan& plan,
+                                      const boost::uuids::uuid& book_id) {
+    std::set<std::string> booked;
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == book_id)
+            for (const auto& outcome : book.type_outcomes)
+                if (outcome.planned > 0)
+                    booked.insert(outcome.trade_type_code);
+    return booked;
+}
+
+}
+
+TEST_CASE("a_manual_book_draws_only_the_types_the_market_cannot_value_and_loses_none",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    const std::string eur_usd = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD";
+    auto scope = fx_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("fx"));
+    scope.expected_market_data.insert(eur_usd);
+    REQUIRE(scope.book_ids.size() == 2);
+    const auto grid_book = scope.book_ids.front();
+    const auto manual_book = scope.book_ids.back();
+
+    auto every = no_matrix(scope);
+    for (auto& approval : every)
+        approval.draw = domain::book_draw::every_candidate;
+    const auto held = types_booked_by(plan_on_expected_market_data(scope, every), grid_book);
+
+    auto split = no_matrix(scope);
+    split.back().draw = domain::book_draw::unvaluable_remainder;
+    const auto plan = plan_on_expected_market_data(scope, split);
+    const auto valued = types_booked_by(plan, grid_book);
+    const auto remainder = types_booked_by(plan, manual_book);
+
+    REQUIRE_FALSE(valued.empty());
+    REQUIRE_FALSE(remainder.empty());
+    std::vector<std::string> both;
+    std::ranges::set_intersection(valued, remainder, std::back_inserter(both));
+    CHECK(both.empty());
+    std::set<std::string> either = valued;
+    either.insert(remainder.begin(), remainder.end());
+    CHECK(either == held);
+
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == manual_book)
+            CHECK(book.planned == remainder.size());
+
+    for (const auto& book : plan.book_outcomes)
+        if (book.book_id == manual_book)
+            for (const auto& outcome : book.type_outcomes)
+                if (valued.contains(outcome.trade_type_code)) {
+                    INFO(outcome.trade_type_code);
+                    CHECK(outcome.reason.find("belong in a book the engine values") !=
+                          std::string::npos);
+                }
+}
+
+TEST_CASE("every_structure_a_book_plan_names_is_one_the_population_writes", "[trade_population]") {
+    using namespace ores::synthetic::service;
+    auto scope = equity_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("equity"));
+    auto approvals = no_matrix(scope);
+    for (auto& approval : approvals)
+        approval.draw = domain::book_draw::every_candidate;
+
+    const auto plan = plan_on_expected_market_data(scope, approvals);
+
+    std::set<boost::uuids::uuid> written;
+    for (const auto& structure : plan.structures)
+        written.insert(structure.structure_id);
+    std::size_t members = 0;
+    for (const auto& slot : plan.slots) {
+        if (!slot.structure_id)
+            continue;
+        ++members;
+        INFO(slot.trade_type_code);
+        CHECK(written.contains(*slot.structure_id));
+    }
+    CHECK(members > 0);
 }
 
 TEST_CASE("a_type_the_party_expects_nothing_for_says_so_rather_than_that_the_tenant_holds_none",
@@ -2865,4 +3183,36 @@ TEST_CASE("a_book_that_permits_none_of_a_configs_types_books_nothing", "[trade_p
         CHECK(outcome.planned == 0);
         CHECK(outcome.reason.find("approval matrix does not permit") != std::string::npos);
     }
+}
+
+TEST_CASE("a_scripted_twin_lands_only_in_a_book_whose_matrix_permits_it", "[trade_population]") {
+    using namespace ores::synthetic::service;
+    auto scope = equity_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("equity"));
+    auto open = no_matrix(scope);
+    for (auto& approval : open)
+        approval.draw = domain::book_draw::every_candidate;
+
+    std::vector<std::string> natives;
+    for (const auto& slot : plan_on_expected_market_data(scope, open).slots)
+        if (!is_scripted_twin(slot) &&
+            std::ranges::find(natives, slot.trade_type_code) == natives.end())
+            natives.push_back(slot.trade_type_code);
+    REQUIRE(std::ranges::find(natives, "ScriptedTrade") == natives.end());
+
+    auto approvals = narrow_matrix(scope, natives);
+    for (auto& approval : approvals)
+        approval.draw = domain::book_draw::every_candidate;
+    const auto plan = plan_on_expected_market_data(scope, approvals);
+
+    const auto narrow_book = scope.book_ids.front();
+    std::size_t twins_in_open_book = 0;
+    for (const auto& slot : plan.slots) {
+        if (!is_scripted_twin(slot))
+            continue;
+        CHECK(slot.book_id != narrow_book);
+        ++twins_in_open_book;
+    }
+    CHECK(twins_in_open_book > 0);
+    CHECK_NOTHROW(refuse_products_the_books_do_not_permit(plan, approvals));
 }

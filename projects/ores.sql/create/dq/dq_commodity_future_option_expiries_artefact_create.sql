@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_commodity_future_option_expiries_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "convention_name" text not null,
     "kind_code" text not null,
     "option_expiry_month_lag" integer null,
@@ -45,6 +46,11 @@ create table if not exists "ores_dq_commodity_future_option_expiries_artefact_tb
     "option_business_day_convention" text null,
     "option_underlying_future_convention" text null,
     "option_continuation_mappings" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_commodity_future_option_expiries_artefact_dataset_idx

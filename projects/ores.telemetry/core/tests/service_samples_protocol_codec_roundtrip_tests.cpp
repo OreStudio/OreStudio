@@ -59,3 +59,45 @@ TEST_CASE("ores::telemetry::messaging::get_service_roster_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::telemetry::messaging::get_service_roster_response>();
 }
+
+TEST_CASE("ores::telemetry::messaging::service_grant", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::service_grant>();
+}
+
+TEST_CASE("ores::telemetry::messaging::service_db_access", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::service_db_access>();
+}
+
+TEST_CASE("ores::telemetry::messaging::service_secret_ref", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::service_secret_ref>();
+}
+
+TEST_CASE("ores::telemetry::messaging::service_details", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::service_details>();
+}
+
+TEST_CASE("ores::telemetry::messaging::get_service_details_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::get_service_details_request>();
+}
+
+TEST_CASE("ores::telemetry::messaging::get_service_details_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::get_service_details_response>();
+}
+
+TEST_CASE("ores::telemetry::messaging::service_summary", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::telemetry::messaging::service_summary>();
+}
+
+TEST_CASE("ores::telemetry::messaging::get_service_catalogue_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::telemetry::messaging::get_service_catalogue_request>();
+}
+
+TEST_CASE("ores::telemetry::messaging::get_service_catalogue_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::telemetry::messaging::get_service_catalogue_response>();
+}

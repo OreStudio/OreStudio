@@ -22,10 +22,9 @@ permission the kind names decides it, and only an approved request publishes.
 The ask is the generic approval operation,
 =inbox.v1.ops.raise_approval=, raised with the kind =marketdata.curve_publish=.
 This operation is the other half: it refuses to publish unless it is given the
-approved request of that kind, and it publishes when it is. The publish it
-applies is =curve_republish_service::republish()=, the write
-=marketdata.v1.ops.republish_curve= already triggers; the difference is that
-this operation carries the decision.
+approved request of that kind, and it publishes when it is. What it publishes
+is the candidate =marketdata.v1.ops.republish_curve= computed and stored before
+the raise; the apply writes the record and computes nothing.
 
 A request names the curve, the as-of and the party it authorises in its own
 detail table -- [[id:9BC6FEDE-01E5-43B8-8A04-ACF0A5AB12B6][ores.marketdata.curve_publish]]
@@ -219,6 +218,6 @@ decision it waits on.
 
 * See also
 
-- [[id:76a0467e-3dd0-4516-924b-5c16a10b9bf7][ores.marketdata.operations]] — where republish_curve, the write this
-  operation gates, is declared.
+- [[id:76a0467e-3dd0-4516-924b-5c16a10b9bf7][ores.marketdata.operations]] — where republish_curve, which stores the
+  candidate this operation publishes, is declared.
 - [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]] — the decision this operation waits on.

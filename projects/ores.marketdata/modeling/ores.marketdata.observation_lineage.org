@@ -126,7 +126,7 @@ The datum's canonical oresmd URI, matching the =market_observation= row's own
 and the only writer in the tree sets a real pillar.
 
 #+begin_src cpp :name generator
-std::string("")
+std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=spot")
 #+end_src
 
 ** point_source_kind
@@ -251,6 +251,13 @@ name does not change under a database that already carries it.
 | jsonb_array_length("source_series_ids") >= 0 |
 | jsonb_array_length("source_weights") in (0, jsonb_array_length("source_series_ids")) |
 | "point_source_kind" in ('derived', 'manual') |
+
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
 
 * C++
 

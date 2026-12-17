@@ -98,7 +98,8 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
             process_trigger_report_instance(std::ref(out), std::ref(session), std::move(args));
         },
         "trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] "
-        "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>]");
+        "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] "
+        "[--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]");
 
     menu->Insert(
         "get-run-health",
@@ -160,7 +161,7 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
         },
         "assemble-bundle <report_instance_id> <definition_id> <tenant_id> <correlation_id> "
         "<trades_storage_key> <market_data_storage_key> <fixings_storage_key> [--trade_count <v>] "
-        "[--trade_versions <v>] [--series_count <v>]");
+        "[--trade_versions <v>] [--series_count <v>] [--series_ids <v>]");
 
     menu->Insert(
         "prepare-ore-package",
@@ -177,7 +178,7 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
             process_submit_compute(std::ref(out), std::ref(session), std::move(args));
         },
         "submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id> "
-        "<correlation_id> <tarball_uris>");
+        "<correlation_id> <tarball_uris> [--app_version_id <v>]");
 
     menu->Insert(
         "collect-compute-results",
@@ -302,6 +303,10 @@ void report_operations_operations_commands::process_trigger_report_instance(
         {.name = "covered_date", .requires_value = true, .default_value = ""},
         {.name = "scope_code", .requires_value = true, .default_value = ""},
         {.name = "business_centre_code", .requires_value = true, .default_value = ""},
+        {.name = "app_version_id", .requires_value = true, .default_value = ""},
+        {.name = "parent_instance_id", .requires_value = true, .default_value = ""},
+        {.name = "member_role", .requires_value = true, .default_value = ""},
+        {.name = "cut_id", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -341,6 +346,20 @@ void report_operations_operations_commands::process_trigger_report_instance(
         if (const auto& raw_business_centre_code = parsed->flag("business_centre_code");
             !raw_business_centre_code.empty()) {
             req.business_centre_code = raw_business_centre_code;
+        }
+        if (const auto& raw_app_version_id = parsed->flag("app_version_id");
+            !raw_app_version_id.empty()) {
+            req.app_version_id = raw_app_version_id;
+        }
+        if (const auto& raw_parent_instance_id = parsed->flag("parent_instance_id");
+            !raw_parent_instance_id.empty()) {
+            req.parent_instance_id = raw_parent_instance_id;
+        }
+        if (const auto& raw_member_role = parsed->flag("member_role"); !raw_member_role.empty()) {
+            req.member_role = raw_member_role;
+        }
+        if (const auto& raw_cut_id = parsed->flag("cut_id"); !raw_cut_id.empty()) {
+            req.cut_id = raw_cut_id;
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
@@ -778,6 +797,7 @@ void report_operations_operations_commands::process_assemble_bundle(
         {.name = "trade_count", .requires_value = true, .default_value = ""},
         {.name = "trade_versions", .requires_value = true, .default_value = ""},
         {.name = "series_count", .requires_value = true, .default_value = ""},
+        {.name = "series_ids", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -812,6 +832,9 @@ void report_operations_operations_commands::process_assemble_bundle(
         if (const auto& raw_series_count = parsed->flag("series_count");
             !raw_series_count.empty()) {
             req.series_count = ores::shell::app::from_token<int>(raw_series_count, "series_count");
+        }
+        if (const auto& raw_series_ids = parsed->flag("series_ids"); !raw_series_ids.empty()) {
+            req.series_ids = raw_series_ids;
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
@@ -912,7 +935,9 @@ void report_operations_operations_commands::process_submit_compute(
         }
     }
 
-    const std::vector<flag_spec> specs{};
+    const std::vector<flag_spec> specs{
+        {.name = "app_version_id", .requires_value = true, .default_value = ""},
+    };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
         fail(out) << parsed.error() << std::endl;
@@ -935,6 +960,10 @@ void report_operations_operations_commands::process_submit_compute(
         req.run_grant_id = parsed->positionals[next++];
         req.correlation_id = parsed->positionals[next++];
         req.tarball_uris = report_operations_split_list_token(parsed->positionals[next++]);
+        if (const auto& raw_app_version_id = parsed->flag("app_version_id");
+            !raw_app_version_id.empty()) {
+            req.app_version_id = raw_app_version_id;
+        }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
         return;

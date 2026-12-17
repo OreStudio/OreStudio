@@ -51,6 +51,10 @@ begin
     elsif tg_table_name = 'ores_synthetic_fx_vol_views_tbl' then
         v_asset_class_name := 'FX';
         v_instrument_name := 'FX Volatility';
+    elsif tg_table_name in ('ores_synthetic_swaption_vol_views_tbl',
+                            'ores_synthetic_cap_floor_vol_views_tbl') then
+        v_asset_class_name := 'Rates';
+        v_instrument_name := 'IR Volatility';
     else
         v_asset_class_name := 'Rates';
         v_instrument_name := 'IR Curves';
@@ -146,4 +150,12 @@ for each row execute function ores_synthetic_place_feed_in_folder_fn();
 
 create or replace trigger ores_synthetic_fx_vol_views_place_trg
 before insert on "ores_synthetic_fx_vol_views_tbl"
+for each row execute function ores_synthetic_place_feed_in_folder_fn();
+
+create or replace trigger ores_synthetic_swaption_vol_views_place_trg
+before insert on "ores_synthetic_swaption_vol_views_tbl"
+for each row execute function ores_synthetic_place_feed_in_folder_fn();
+
+create or replace trigger ores_synthetic_cap_floor_vol_views_place_trg
+before insert on "ores_synthetic_cap_floor_vol_views_tbl"
 for each row execute function ores_synthetic_place_feed_in_folder_fn();

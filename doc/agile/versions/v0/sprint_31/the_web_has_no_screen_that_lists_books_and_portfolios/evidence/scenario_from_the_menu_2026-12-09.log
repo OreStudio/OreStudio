@@ -1,0 +1,45 @@
+PASS | S1 the menu opens Reference data | /refdata
+PASS | S1 the area shows the three cards and not the walk | 
+PASS | S2 the Books list names the party the session acts in | 
+PASS | S2 the list counts the 24 books of the party | 1–15 of 24
+PASS | S2 the search keeps the books that match | 2 row(s)
+PASS | S2 the status filter keeps only that status | 
+PASS | S3 the Workflows menu of the Books list opens Shape the book structure | /refdata/books/structure
+PASS | S4 the page of a book has the tabs Details, Product types, History | Details, Product types, History
+PASS | S4 Details names what the book reads from its portfolio | 
+PASS | S4 the Product types tab says what the book may carry | 
+PASS | S4 the History tab is the shared timeline and holds the creation | 
+PASS | S5 the portfolio of the book opens from the page of the book | 
+PASS | S5 the page of a portfolio has the tabs Details, Books, Portfolios, History | Details, Books, Portfolios, History
+PASS | S5 the Books tab lists the books directly under the portfolio | 2 row(s)
+PASS | S5 the history of the portfolio holds the versions of its books | 
+PASS | S6 the Portfolios list is flat and paged | 1–15 of 29
+PASS | S6 the parent in a row opens that portfolio | FX Rates London Portfolio
+PASS | S7 the tree has one line for each portfolio and each book | 29 portfolios and 24 books, 53 lines
+PASS | S7 Close all leaves the portfolios with no parent | 3 line(s)
+PASS | S7 Open all brings every line back | 
+PASS | S7 the tree draws no write | 
+PASS | S7 a name in the tree opens the page of that record | GBP Nostro Sweep
+PASS | S8 the Edit dialog says Propose and that nothing changes until the approval | 
+PASS | S8 a change of the description alone is written at once | 
+PASS | S8 the description is the one written | 
+PASS | S9 a change of the status raises a request | 
+PASS | S9 the book stands as it was while the request waits | 
+PASS | S9 the proposer follows the request from the page, and it names the book | 
+PASS | S9 the proposer cannot approve their own request, and the page says why | 
+PASS | S10 the second person approves the request | in the web
+NOTE | S10 how the second person decided | in the web
+PASS | S10 the book changes once the request is approved | 
+PASS | S10 the approved change keeps the product type restriction of the book | 
+PASS | S10 the history names the status as the only column the request changed | 
+PASS | S10 the history names the proposer and the decider | Proposed by tenant_admin, approved by leanne.shaw.Open
+PASS | S10 the status is proposed back and the book is Active again | 
+PASS | S11 Add portfolio raises a request | 
+PASS | S11 the portfolio is not there while the request waits | 
+NOTE | S11 how the second person decided | in the web
+PASS | S11 the portfolio is in the list once the request is approved | 
+NOTE | S12 how the second person decided | in the web
+PASS | S12 Delete raises a request, and the portfolio is gone once it is approved | 
+PASS | S13 a portfolio that holds books is refused in the dialog, and nothing is raised | stment Exceptional (requires audit note) Commentary The portfolio holds books. Move or remove them first. Cancel Propose
+NOTE | S14 what a member of Operations reads on the page of a book | Read only
+ALL PASS

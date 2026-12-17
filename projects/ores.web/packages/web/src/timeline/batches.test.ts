@@ -28,7 +28,7 @@ function event(over: Partial<TimelineEvent>): TimelineEvent {
         entityType: 'ores.refdata.party_currency',
         entityId: 'p/GBP',
         kind: 'raised',
-        at: '2026-10-12 02:07:59Z',
+        at: '2026-10-12T02:07:59Z',
         actor: 'ores_refdata_service',
         version: 1,
         reasonCode: 'system.external_data_import',
@@ -43,7 +43,7 @@ function act(n: number, over: Partial<TimelineEvent> = {}): TimelineEvent[] {
     return Array.from({ length: n }, (_, i) =>
         event({
             entityId: `p/C${String(i)}`,
-            at: `2026-10-12 02:07:${String(59 - i).padStart(2, '0')}Z`,
+            at: `2026-10-12T02:07:${String(59 - i).padStart(2, '0')}Z`,
             ...over,
         }),
     );
@@ -102,7 +102,7 @@ describe('entries that are one act', () => {
             actor: 'priya',
             entityType: 'ores.refdata.party',
             entityId: 'p',
-            at: '2026-10-12 02:09:00Z',
+            at: '2026-10-12T02:09:00Z',
         });
         const rows = batchesOf([edit, ...act(4)]);
 

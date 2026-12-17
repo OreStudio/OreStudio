@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/bcch.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/parse_options.hpp>
 #include <boost/json/value.hpp>
@@ -130,8 +131,8 @@ std::expected<std::vector<published_fixing>, std::string> bcch_fetcher::fixings(
                               query_encoded(account_->user),
                               query_encoded(account_->password),
                               key,
-                              iso(from),
-                              iso(to)));
+                              ores::platform::time::datetime::to_iso8601_date(from),
+                              ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
     auto read = parse_bcch_series(*body, key);

@@ -92,7 +92,6 @@ TEST_CASE("a run's lookups are measured against the work a tick does", "[.benchm
         run.add_block(series_key(std::format("synthetic.bench.spot.{}", block)),
                       std::format("synthetic.bench.surface.{}", block),
                       5,
-                      0.3,
                       -0.4,
                       0.9);
     }

@@ -20,7 +20,16 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BundleRosterMember } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
-import { imageSrc, readBundleRoster, readDatasetProfile, readDatasetRows, reasonOf } from './dq.js';
+import {
+    imageSrc,
+    publishDataset,
+    readBundleRoster,
+    readDatasetProfile,
+    readDatasetRow,
+    readDatasetRows,
+    reasonOf,
+    updateDatasetRow,
+} from './dq.js';
 
 /**
  * The DQ read, and the readiness the coverage screen draws from it.
@@ -163,13 +172,13 @@ describe('the dataset profile read', () => {
             coding_scheme: 'NONE',
             upstream_dataset_code: '',
             lineage_depth: 0,
-            as_of_date: '2026-11-28 00:00:00.000Z',
-            ingestion_timestamp: '2026-11-28 21:06:45.838Z',
+            as_of_date: '2026-11-28T00:00:00.000Z',
+            ingestion_timestamp: '2026-11-28T21:06:45.838Z',
         },
         audit: {
             version: 1,
             modified_by: 'system',
-            recorded_at: '2026-11-28 21:06:45.838Z',
+            recorded_at: '2026-11-28T21:06:45.838Z',
             change_reason_code: 'system.new_record',
             change_commentary: 'System seed data',
         },
@@ -277,5 +286,197 @@ describe('the dataset rows read', () => {
     it('points an image at the route that serves its bytes', () => {
         expect(imageSrc('gb').endsWith('/api/images/by-code/gb')).toBe(true);
         expect(imageSrc('a b').endsWith('/api/images/by-code/a%20b')).toBe(true);
+    });
+});
+
+describe('publishing one dataset', () => {
+    it('posts the dataset, the mode and the person, and answers the run', async () => {
+        const asked: { url: string; init: RequestInit }[] = [];
+        vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+            asked.push({ url, init });
+            return new Response(
+                JSON.stringify({
+                    success: true,
+                    message: '',
+                    instance_id: '7f3c-4a91-9d20',
+                    datasets_dispatched: 1,
+                }),
+                { status: 200 },
+            );
+        });
+
+        const answer = await publishDataset({
+            datasetCode: 'iso.currencies',
+            mode: 'insert_only',
+            publishedBy: 'priya',
+            resolveDependencies: false,
+        });
+
+        expect(asked[0]?.url).toContain('/api/v1/dq/publish_datasets');
+        expect(JSON.parse(String(asked[0]?.init.body))).toStrictEqual({
+            dataset_code: 'iso.currencies',
+            mode: 'insert_only',
+            published_by: 'priya',
+            resolve_dependencies: false,
+        });
+        expect(answer.success).toBe(true);
+        expect(answer.instance_id).toBe('7f3c-4a91-9d20');
+    });
+
+    it('answers a refusal in the service’s own words rather than throwing', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: 'The level of bundle world does not admit this tenant.',
+                        instance_id: '',
+                        datasets_dispatched: 0,
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        const answer = await publishDataset({
+            datasetCode: 'iso.currencies',
+            mode: 'upsert',
+            publishedBy: 'priya',
+            resolveDependencies: false,
+        });
+
+        expect(answer.success).toBe(false);
+        expect(answer.message).toBe('The level of bundle world does not admit this tenant.');
+    });
+});
+
+describe('the staged row read', () => {
+    it('takes the columns and the row out of the two the envelope names', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: true,
+                        error_message: '',
+                        columns: JSON.stringify([
+                            { name: 'alpha2_code', type: 'text', kind: 'text' },
+                            { name: 'name', type: 'text', kind: 'text' },
+                        ]),
+                        row: JSON.stringify({
+                            row_id: '0c5a7d3e-0000-0000-0000-000000000001',
+                            alpha2_code: 'GB',
+                            name: 'United Kingdom',
+                            version: 3,
+                            change_reason_code: 'correction',
+                        }),
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        const record = await readDatasetRow(
+            'iso.countries',
+            'ores_dq_countries_artefact_tbl',
+            '0c5a7d3e-0000-0000-0000-000000000001',
+        );
+
+        expect(record.columns.map((column) => column.name)).toStrictEqual(['alpha2_code', 'name']);
+        // The record keeps what a page read drops, which is what the editor draws
+        // to tell a seeded row from one already corrected.
+        expect(record.row.version).toBe(3);
+        expect(record.row.change_reason_code).toBe('correction');
+        expect(record.row.name).toBe('United Kingdom');
+    });
+
+    it('states the refusal the store answered rather than an empty record', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        error_message: 'No row was read from ores_dq_countries_artefact_tbl.',
+                        columns: '',
+                        row: '',
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        await expect(
+            readDatasetRow('iso.countries', 'ores_dq_countries_artefact_tbl', 'no-such-row'),
+        ).rejects.toThrow('No row was read from ores_dq_countries_artefact_tbl.');
+    });
+});
+
+describe('the staged row correction', () => {
+    it('sends the changes as the JSON the store reads, with the reason it asks for', async () => {
+        let sent = '';
+        vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+            sent = String(init.body);
+            return new Response(
+                JSON.stringify({
+                    success: true,
+                    error_message: '',
+                    columns: JSON.stringify([{ name: 'name', type: 'text', kind: 'text' }]),
+                    row: JSON.stringify({
+                        row_id: '0c5a7d3e-0000-0000-0000-000000000001',
+                        name: 'United Kingdom of Great Britain',
+                        version: 4,
+                        change_reason_code: 'correction',
+                    }),
+                }),
+                { status: 200 },
+            );
+        });
+
+        const record = await updateDatasetRow({
+            datasetCode: 'iso.countries',
+            tableName: 'ores_dq_countries_artefact_tbl',
+            rowId: '0c5a7d3e-0000-0000-0000-000000000001',
+            changes: { name: 'United Kingdom of Great Britain' },
+            changeReasonCode: 'correction',
+            changeCommentary: 'The official name is the longer one.',
+        });
+
+        const body = JSON.parse(sent);
+        expect(body.dataset_code).toBe('iso.countries');
+        expect(body.row_id).toBe('0c5a7d3e-0000-0000-0000-000000000001');
+        // The changes travel as a JSON string, which is the shape the store reads,
+        // so a screen that sent them as an object would be refused by the codec.
+        expect(typeof body.changes).toBe('string');
+        expect(JSON.parse(body.changes)).toStrictEqual({ name: 'United Kingdom of Great Britain' });
+        expect(body.change_reason_code).toBe('correction');
+        expect(body.change_commentary).toBe('The official name is the longer one.');
+        // The answer is the row as it now stands, not what the caller asked for.
+        expect(record.row.version).toBe(4);
+    });
+
+    it('states the refusal the service answered', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        error_message: 'A correction states why it was made, and none was given.',
+                        columns: '',
+                        row: '',
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        await expect(
+            updateDatasetRow({
+                datasetCode: 'iso.countries',
+                tableName: 'ores_dq_countries_artefact_tbl',
+                rowId: '0c5a7d3e-0000-0000-0000-000000000001',
+                changes: { name: 'United Kingdom of Great Britain' },
+                changeReasonCode: '',
+                changeCommentary: '',
+            }),
+        ).rejects.toThrow('A correction states why it was made, and none was given.');
     });
 });

@@ -150,6 +150,18 @@ Nullable, because no convention is required to state its address yet.
 std::nullopt
 #+end_src
 
+
+* Foreign keys
+
+** calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid calendar: %. It is not a platform calendar code.
+:END:
+
 * SQL
 
 ** Flags
@@ -158,6 +170,13 @@ std::nullopt
 :rls_tenant_isolation: true
 :rls_party_isolation: true
 :END:
+
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
 
 * C++
 

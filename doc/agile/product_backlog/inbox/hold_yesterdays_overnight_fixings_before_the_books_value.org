@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 6BFDBD10-F2BB-4F6B-B246-4B41E298E19D
+:END:
+#+title: Hold yesterday's overnight fixings before the books value
+#+description: On a fresh Acme provision of 2026-12-15, the 14:50 Headline runs failed 49 trades because ORE found no GBP SONIA fixing for 14 December: 24 swaps, 23 caps and 2 cross-currency swaps. Six more failed on a TONA fixing and three on a CLP CAMARA fixing. Every volatility the trades read was there; the fixing of the day before was not.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+On a fresh Acme provision of 2026-12-15, the 14:50 Headline Position runs
+failed these trades for a missing overnight fixing, each naming the index and
+the date ORE asked for:
+
+| Index        | Trade type        | Trades | Fixing date |
+|--------------+-------------------+--------+-------------|
+| GBP-SONIAON  | Swap              |     24 | 2026-12-14  |
+| GBP-SONIAON  | CapFloor          |     23 | 2026-12-14  |
+| JPY-TONARON  | CrossCurrencySwap |      6 | 2026-12-14  |
+| CLP-CAMARASN | CrossCurrencySwap |      3 | 2026-08-21  |
+| GBP-SONIAON  | CrossCurrencySwap |      2 | 2026-12-14  |
+
+An overnight coupon that has started compounds every fixing from its start to
+the valuation date, so a run on the 15th needs the 14th's. The USD SOFR fixing
+of the 14th was there in the same run; the GBP SONIA one was not.
+
+* Why
+
+These are now the largest single cause of Headline failures: every cap and
+swaption volatility the books read was published in that run. A fixing
+publisher that lags a day, or a provision that does not backfill the last
+business day, leaves every started overnight coupon unpriced until the next
+publication.
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/derive_volatility_from_a_history/evidence/headline_failures_by_key.sql=
+
+* See also
+
+- [[id:FCF292D2-37B9-4C0F-A284-B75A9DF22EDB][Price the caps and the other currencies' swaptions]]

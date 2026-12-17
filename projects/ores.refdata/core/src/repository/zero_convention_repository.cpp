@@ -333,6 +333,7 @@ std::optional<domain::zero_convention> zero_convention_repository::read_at_versi
     return entities.front();
 }
 
+
 zero_convention_repository::remove_status zero_convention_repository::remove(
     const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
     ORES_LOG_SEV(lg(), debug) << "Removing zero convention. " << "id: " << id;

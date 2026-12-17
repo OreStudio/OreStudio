@@ -29,15 +29,29 @@ import { logTime } from '../../operations/LogsPage.js';
 import { ReasonFields, useReason } from '../../refdata/shared.js';
 import { Card } from '../../ui/Card.js';
 import { Button, Dialog, Notice, Tag } from '../../ui/Primitives.js';
-import { PATHS } from '../../shell/paths.js';
+import { PATHS, fixingSeriesPath } from '../../shell/paths.js';
 import { feedPageOf } from './feedTree.js';
 import { FOLDERS_KEY } from './useCollections.js';
 import { HELD_KEY } from './useProviderFeeds.js';
 
 const graphKey = (node: string): readonly unknown[] => ['feed-graph', node];
 
+/** The kinds and the roles a derived source adds to the graph, whose words are a block of their own. */
+const DERIVED_WORDS: ReadonlySet<string> = new Set([
+    'derived',
+    'stored',
+    'term_fixing',
+    'curve_process',
+]);
+
+/** The key of the word for a kind of node or a role of an input. */
+function wordKey(part: 'kind' | 'role', code: string): string {
+    const block = DERIVED_WORDS.has(code) ? 'feedGraphDerived' : 'feedGraph';
+    return `marketdata.${block}.${part}.${code}`;
+}
+
 /** The graph around one node, read again every few seconds while the page is open. */
-function useFeedGraph(node: string) {
+export function useFeedGraph(node: string) {
     return useQuery({
         queryKey: graphKey(node),
         queryFn: () => api.feedGraph(node),
@@ -47,21 +61,35 @@ function useFeedGraph(node: string) {
 }
 
 /**
- * Where a node of the graph opens: a feed's own page, a vendor view's included, or a source's
- * provider on the Provider tab.
+ * The address of a stored series. Its node is named by the address and, in brackets, the
+ * provider, because several providers publish a series of one address.
+ */
+function storedAddress(node: Pick<FeedGraphNode, 'name' | 'provider_code'>): string {
+    const suffix = ` (${node.provider_code})`;
+    return node.name.endsWith(suffix) ? node.name.slice(0, -suffix.length) : node.name;
+}
+
+/**
+ * Where a node of the graph opens: a feed's own page, a vendor view's included, a source's
+ * provider on the Provider tab, or a stored series' own page.
  */
 export function nodePage(
     node: Pick<FeedGraphNode, 'kind' | 'name' | 'feed_config_id' | 'provider_code'>,
 ): string | undefined {
-    if (node.kind === 'source')
+    if (node.kind === 'source' || node.kind === 'derived')
         return `${PATHS.synthetic}?tab=provider&provider=${encodeURIComponent(node.provider_code)}`;
+    if (node.kind === 'stored')
+        return fixingSeriesPath(storedAddress(node), undefined, node.provider_code);
     if (node.kind === 'view')
         return node.feed_config_id === ''
             ? undefined
             : feedPageOf({ kind: 'fx_vol_view', id: node.feed_config_id });
     if (node.feed_config_id === '') return undefined;
     if (node.kind === 'latent')
-        return feedPageOf({ kind: 'fx_vol_surface', id: node.feed_config_id });
+        return node.name.includes('.swaption_vol_surface.') ||
+            node.name.includes('.cap_floor_vol_surface.')
+            ? undefined
+            : feedPageOf({ kind: 'fx_vol_surface', id: node.feed_config_id });
     return feedPageOf({
         kind: node.name.includes('.ir.yield_curve.') ? 'ir_curve' : 'fx_spot',
         id: node.feed_config_id,
@@ -117,7 +145,10 @@ function refreshNodes(queries: QueryClient): void {
         void queries.invalidateQueries({ queryKey });
 }
 
-/** Stop or start one node, with the person's reason for a stop. */
+/**
+ * Stop or start one node, with the person's reason for a stop. A derived source and a stored
+ * series are no feed of the simulator, so they offer neither.
+ */
 function NodeControl({ node }: { readonly node: FeedGraphNode }): ReactNode {
     const { t } = useTranslation();
     const mayRun = useHeld()(PERMISSION.feedsRun);
@@ -127,7 +158,7 @@ function NodeControl({ node }: { readonly node: FeedGraphNode }): ReactNode {
         mutationFn: () => api.startFeedNode(node.name),
         onSettled: () => refreshNodes(queries),
     });
-    if (!mayRun) return null;
+    if (!mayRun || node.kind === 'derived' || node.kind === 'stored') return null;
     return (
         <>
             {node.state === 'stopped' ? (
@@ -265,10 +296,12 @@ function Neighbours({
     title,
     graph,
     rows,
+    repair,
 }: {
     readonly title: string;
     readonly graph: FeedGraph;
     readonly rows: readonly { readonly name: string; readonly role: string }[];
+    readonly repair: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     const byName = new Map(graph.nodes.map((n) => [n.name, n] as const));
@@ -281,13 +314,19 @@ function Neighbours({
                     <tbody>
                         {rows.map((row) => {
                             const node = byName.get(row.name);
+                            // A neighbour that has its own page is stopped there. A vendor view
+                            // has none, so its surface's page stops it. A page of repair also
+                            // starts a neighbour that is stopped.
+                            const controlled =
+                                node !== undefined &&
+                                (node.kind === 'view' || (repair && node.state === 'stopped'));
                             return (
                                 <tr
                                     key={`${row.role}|${row.name}`}
                                     className="border-t border-line"
                                 >
                                     <td className="py-1 pr-2 text-ink-muted">
-                                        {t(`marketdata.feedGraph.role.${row.role}`)}
+                                        {t(wordKey('role', row.role))}
                                     </td>
                                     <td className="py-1 pr-2">
                                         <NodeName node={node} name={row.name} />
@@ -298,8 +337,7 @@ function Neighbours({
                                         )}
                                     </td>
                                     <td className="py-1 text-right">
-                                        {/* A neighbour that has its own page is stopped there; a vendor view has none, so its surface's page stops it. */}
-                                        {node?.kind === 'view' && <NodeControl node={node} />}
+                                        {controlled && <NodeControl node={node} />}
                                     </td>
                                 </tr>
                             );
@@ -316,28 +354,64 @@ function Neighbours({
  * node, the node that starved it; what it reads; and what reads it. A latent surface's readers
  * are its vendor views, each stopped and started on its own.
  */
-export function FeedGraphTab({ name }: { readonly name: string }): ReactNode {
+export function FeedGraphTab({
+    name,
+    repair = false,
+}: {
+    readonly name: string;
+    /** Whether a neighbour that is stopped is started from this page. */
+    readonly repair?: boolean;
+}): ReactNode {
     const { t } = useTranslation();
     const graph = useFeedGraph(name);
     if (graph.error !== null) return <Notice tone="error">{graph.error.message}</Notice>;
     if (graph.data === undefined) return null;
-    const me = graph.data.nodes.find((n) => n.name === name);
-    if (me === undefined) return <Notice tone="info">{t('marketdata.feedGraph.unknown')}</Notice>;
-    const cause = graph.data.nodes.find((n) => n.name === me.cause);
-    const reads = graph.data.edges
-        .filter((e) => e.node === name)
-        .map((e) => ({ name: e.input, role: e.role }));
-    const readBy = graph.data.edges
-        .filter((e) => e.input === name)
-        .map((e) => ({ name: e.node, role: e.role }));
+    if (!graph.data.nodes.some((n) => n.name === name))
+        return <Notice tone="info">{t('marketdata.feedGraph.unknown')}</Notice>;
     return (
         <div className="space-y-4">
             <p className="text-sm text-ink-muted">{t('marketdata.feedGraph.lead')}</p>
-            <Card
-                title={t(`marketdata.feedGraph.kind.${me.kind}`)}
-                aside={<NodeControl node={me} />}
-            >
+            <NodeInGraph graph={graph.data} name={name} repair={repair} />
+        </div>
+    );
+}
+
+/**
+ * One node of a graph that holds it: its state with its reason and the node that starved it,
+ * what it reads and what reads it.
+ */
+export function NodeInGraph({
+    graph,
+    name,
+    named = false,
+    repair = false,
+}: {
+    readonly graph: FeedGraph;
+    readonly name: string;
+    /** Whether the node's name is said, as the way to its own page: a page of another thing needs it. */
+    readonly named?: boolean;
+    /** Whether a neighbour that is stopped is started from here, as a page of repair needs. */
+    readonly repair?: boolean;
+}): ReactNode {
+    const { t } = useTranslation();
+    const me = graph.nodes.find((n) => n.name === name);
+    if (me === undefined) return null;
+    const cause = graph.nodes.find((n) => n.name === me.cause);
+    const reads = graph.edges
+        .filter((e) => e.node === name)
+        .map((e) => ({ name: e.input, role: e.role }));
+    const readBy = graph.edges
+        .filter((e) => e.input === name)
+        .map((e) => ({ name: e.node, role: e.role }));
+    return (
+        <>
+            <Card title={t(wordKey('kind', me.kind))} aside={<NodeControl node={me} />}>
                 <div className="space-y-2 text-sm">
+                    {named && (
+                        <div>
+                            <NodeName node={me} name={me.name} />
+                        </div>
+                    )}
                     <div className="flex items-center gap-2">
                         <NodeState state={me.state} />
                         <span>{me.reason}</span>
@@ -350,9 +424,19 @@ export function FeedGraphTab({ name }: { readonly name: string }): ReactNode {
                     )}
                 </div>
             </Card>
-            <Neighbours title={t('marketdata.feedGraph.reads')} graph={graph.data} rows={reads} />
-            <Neighbours title={t('marketdata.feedGraph.readBy')} graph={graph.data} rows={readBy} />
-        </div>
+            <Neighbours
+                title={t('marketdata.feedGraph.reads')}
+                graph={graph}
+                rows={reads}
+                repair={repair}
+            />
+            <Neighbours
+                title={t('marketdata.feedGraph.readBy')}
+                graph={graph}
+                rows={readBy}
+                repair={repair}
+            />
+        </>
     );
 }
 
@@ -374,6 +458,7 @@ export function FeedMessagesTab({ name }: { readonly name: string }): ReactNode 
                 range: '24h',
                 level: '',
                 source: '',
+                services: [],
                 component: '',
                 tag: name,
                 message: '',

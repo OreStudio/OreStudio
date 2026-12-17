@@ -1,0 +1,183 @@
+:PROPERTIES:
+:ID: 6301C89D-1905-4649-8EE2-0533A424187C
+:END:
+#+title: Task: Store convention and trade calendars as platform codes
+#+description: Turn the 19 free-text convention calendar columns, and the trade and instrument calendar columns, into references to platform calendar codes, restate the conventions seed in codes, resolve or record the 18 values that resolve to nothing, and translate in every convention projection.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch: feature/store-convention-calendars-as-platform-codes
+#+pr: 5719
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The 19 calendar columns of the 15 non-FX convention tables hold platform calendar codes and
+reference =ores_refdata_calendars_tbl=. =projects/ores.seeder/datasets/conventions/conventions.tsv=
+states codes. Each convention projection translates codes to ORE names on export and ORE names to
+codes on import, through the map of the first task. The trade and instrument calendar columns
+switch in the same merge, since the trade builders copy convention calendars into trade legs,
+and the trade and instrument projections translate as the convention projections do.
+
+* Status
+
+| Field        | Value                                              |
+|--------------+----------------------------------------------------|
+| State        | DONE                                            |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                                           |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                                         |
+
+* Acceptance
+
+- Every one of the 19 columns references the platform calendars. A joint calendar is one child
+  row per member, as the FX advance calendars are held, so a foreign key checks each member.
+- The 87 values that resolve today are restated as codes in the seed.
+- Of the 18 values that resolve to nothing, the 4 joint calendars are restated as members, the 4
+  seed errors are corrected, and the 10 calendars the platform lacks are recorded with their
+  reason; their conventions are refused with it, not seeded silently.
+- Import refuses a convention whose calendar resolves to nothing, naming the calendar and the
+  reason, and loads the rest of the document.
+- Round-trip tests read an ORE conventions file in and write it out with the same calendars.
+- Every trade and instrument calendar column holds platform codes; an ORE portfolio imports with
+  its calendars as codes and exports with ORE names, and a trade whose calendar does not
+  translate is refused with the calendar named.
+
+* Plan
+
+The conventions and the trades switch in one merge, because the trade builders copy
+convention calendars into trade legs and either alone leaves main with mixed vocabulary
+(story decision). The work is sequenced in units, each ending in a check, all on one branch.
+
+[[id:336D1982-D88A-4F21-8F82-7BEFA8170074][End-to-end import and export of ORE documents]] states
+the target. This task removes two of the shortfalls it lists: trade calendars, including the
+commodity literals (units 4, 6 and 7), and the seed generator (unit 5).
+
+1. *Check functions.* =ores_refdata_calendar_code_exists_fn(code)= answers whether a code is a
+   live calendar of the session's tenant or the system tenant, or the reserved =NullCalendar=.
+   =ores_refdata_calendar_expression_valid_fn(expression)= answers whether every comma member
+   is one. Check: SQL tests on both.
+2. *Single convention columns.* Seventeen columns gain a =* Foreign keys= entry with
+   =:exists_function: ores_refdata_calendar_code_exists_fn=, which the codegen writes into each
+   insert trigger. Check: =compass diff= shows only the trigger and test changes.
+3. *Joint convention columns.* =swap_convention.fixed_calendar= and
+   =ibor_index_convention.fixing_calendar= become child entities, one row per member with the
+   same check, decided by the product owner twice, the second time with trades holding the
+   comma expression. The two columns are dropped. The conventions bundle carries the child
+   rows as families of a joined kind, as the tenor basis swap carries its parts; the trading
+   lookup hands the builders the members, which they join into the comma expression a trade
+   column holds.
+4. *Trade and instrument columns.* Every calendar column of the trading models gains the check
+   through =ores_refdata_calendar_expression_valid_fn=, since a trade leg may name a joint
+   calendar.
+5. *Seed.* =conventions.tsv= keeps ORE's words, being a curation of ORE XML; =generate_sql.py=
+   translates each calendar through the calendar names data into codes, writes child rows for
+   the joint columns, corrects the four seed errors in the TSV, and refuses the conventions that
+   name a calendar the platform lacks, listing each with the reason.
+6. *Projections.* Every ORE projection reads a calendar through =to_platform_calendar= and
+   writes one through =to_ore_calendar=. A script switches the accessor calls and the
+   declarative field tables at the calendar elements, so a reviewer can rerun it. On import an
+   untranslatable calendar refuses its convention or trade, naming the calendar; on export it
+   refuses the item with a warning.
+7. *Builders and services.* Hard-coded ORE names in the builders and the synthetic generator
+   become codes. =business_day_service= stops reading an unknown code as an ORE name, which was
+   the platform reading ORE's vocabulary.
+8. *Tests.* Round trips of ORE conventions and portfolios keep their calendars; builder tests
+   state codes.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What                                          |  Value | Command                                | Commit     |
+|-----------------------------------------------+--------+----------------------------------------+------------|
+| Free-text convention calendar columns, tables | 19, 15 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Distinct values in those columns              |    115 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Values that are platform codes                |     10 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Values the calendar names resolve             |     87 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Values that resolve to nothing                |     18 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Platform calendars with several ORE names     |     54 | evidence/convention_calendar_values.sh | c6049dbaee |
+| Conventions seed rows staged, refused         | 5412, 0 | python3 projects/ores.seeder/datasets/conventions/generate_sql.py | branch tip |
+| Published member rows: swap, ibor, basis, fix-float | 316, 107, 440, 69 | count of live rows after the db check rebuilt the database | branch tip |
+| ORE example names ORE's parser builds no calendar for | about 60 (AMD, PEN, XAF, RUONIA, ...) | ores.ore.core.tests with ORES_TEST_LOG_ENABLED=true, grep "Left the" | branch tip |
+| ores.ore.core.tests                           | 633 cases pass | ores.ore.core.tests --reporter compact | branch tip |
+| ores.refdata.core.tests                       | 654 cases pass | ores.refdata.core.tests --reporter compact | branch tip |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5719][#5719]] | [ore,refdata,sql] Store convention and trade calendars as platform codes |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Joint calendar member order is not kept on export | conventions_family_cross_currency_basis.cpp | Accepted (doc) | The sort is deliberate: member rows carry no position and a join is a union. The knowledge page now states the canonical order, the collapse of two ORE names to one member, and why the digests depend on it. Swap and IBOR sort the same way. |
+| 2 | calendar_expression and calendar_members treat empty members unevenly | calendar_fields.cpp | Accepted (test) | An empty member never reaches them: to_platform refuses it on import, so the convention is left out. A new test proves the refusal for US,,UK, ,US, US, and whitespace. |
+| 3 | Whitespace-only text is refused, not read as empty | calendar_fields.cpp | Declined | ORE's parser builds no calendar from it either; refusing names the convention in the log, which is the wanted signal. Covered by the test of row 2. |
+| 4 | FX export writes twice | conventions_fx_projection.cpp | Declined | Correct and commented; the conventions file holds a few hundred FX conventions, so the cost is small next to a second translation path. |
+| 5 | No debug log when two ORE names collapse to one member | conventions_family_cross_currency_basis.cpp | Declined | The collapse is now stated in the knowledge page; a log line on every import of such a convention adds noise without a check to read it. |
+| 6 | Merged-tree build and checks were pending | PR body | Accepted | Results posted on the PR. |
+
+* Result
+
+Conventions and trades hold platform calendar codes, and ORE's names appear only at
+the document boundary.
+
+- Every convention calendar column checks its value against the platform calendars.
+  The four elements that may name a joint calendar are member tables, one row per
+  calendar: the swap fixed calendar, the IBOR index fixing calendar, and the settlement
+  calendar of each cross-currency kind (=cross_currency_basis_calendar=,
+  =cross_currency_fix_float_calendar=, named for the convention because the settlement
+  calendar is its only calendar and the longer name overran PostgreSQL's identifier
+  length). The product owner chose member tables for the cross-currency settlement
+  calendar during this task, in place of a comma-joined column.
+- Every trade and instrument calendar column accepts codes joined by commas, checked
+  member by member. The instrument projections, the table-driven product terms, the
+  scripted parameters and the literal defaults translate through the calendar map.
+- A convention or trade whose calendar does not translate is left out alone, on import
+  and on export, and the log names it ("Left the ... out of the conventions import",
+  "Left trade ... out of the portfolio"). Before this task one such calendar stopped the
+  whole file for the FX, cross-currency and commodity future conventions.
+- The seed generator translates ORE's names to codes and stages joint calendars as
+  member rows; a test checks every staged column against its staging table.
+- The business day service reads codes only.
+- The ORE example corpus names about 60 calendars, such as AMD, for which ORE's own
+  calendar parser builds no calendar. The corpus tests compare against the document
+  without those conventions, built from its text, and one test proves the import drops
+  exactly those.
+
+Not done here, and filed: curve configurations still hold ORE's calendar names
+([[file:../../../../product_backlog/inbox/store_curve_configuration_calendars_as_platform_codes.org][capture]]),
+and a member import does not remove a member a later document drops (task 5 of this
+story).

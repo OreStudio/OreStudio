@@ -1,0 +1,162 @@
+:PROPERTIES:
+:ID: D8F34948-7C16-41F3-B4BA-E348280E654D
+:END:
+#+title: Investigation: What public source states the USD par yield curve
+#+description: The Treasury's CSV export answers 404 for every year and its replacement archive keeps 2024 onward. The Fed's FRED series state the same curve from 1962 and match the Treasury point for point on the days both hold.
+#+type: investigation
+#+level: s1
+#+filetags: :marketdata:official:ir:treasury:fred:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into where the USD par yield curve comes from now that the Treasury's CSV export is gone.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The derived interest rate source announces 180 USD swaption quotes and derives
+none. The sentence it states is =the store holds no term fixing of USD=. USD is
+assigned the US Treasury par yield curve and no other source, on the rule that a
+currency with a government curve reads that curve and no other. The official
+adapter reads that curve from the Treasury's per-year CSV export, and the export
+answers 404 for every year, so no constant-maturity fixing reaches the store.
+
+This page answers one question: where does the USD par yield curve come from,
+by public means, when the Treasury's documented export no longer answers.
+
+* Methodology
+
+Every address was probed from this host on 2026-12-03 with =curl= and a desktop
+browser user agent, and the status, content type and byte count were recorded.
+The TextView page's own script bundle was read to recover the routes the site
+now builds. Values were compared against the Treasury's own archive on the days
+both sources state. No database and no code path took part: the subject is the
+publishers.
+
+The raw transcript, with every address, status and byte count, is
+=evidence/public_source_probe.txt= beside this page. Every number below it
+states.
+
+* Paths taken
+
+** The old CSV export
+
+The address the adapter builds, and the one the Treasury documented:
+
+#+begin_example
+.../interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv
+#+end_example
+
+It answers 404, and the body is the site's own Page Not Found, not a cached
+edge error. The capture that first recorded this found the same 404 for 1989
+through 2026 and from an independent network.
+
+** The legacy XML page
+
+=.../interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026=
+answers 404 as well. Both machine-readable addresses that the platform knows
+are gone.
+
+** The TextView page
+
+=.../interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026=
+answers 200 with 76,411 bytes, but it holds no table: zero table rows. The page
+is a client-rendered application. Its markup names
+=data-dfu-textview-api-base=/api/rates=, and its bundle builds three families of
+address: the old CSV path, a new annual archive, and a current-month file.
+
+** The new annual archive
+
+#+begin_example
+.../interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-<year>.csv
+#+end_example
+
+200 for 2024, 2025 and 2026 (18,740 bytes for 2026), and 404 for 2023 and for
+every earlier year probed: 1990, 1995, 2000, 2005, 2010, 2015 and 2020. The
+column layout is the old one, with a 30 Yr column last.
+
+** The current month
+
+=.../interest-rates/current-month/par-yield-curve/csv/current-month.csv= answers
+200 with 272 bytes and states the current month, its latest day 12/02/2026.
+
+** The new API
+
+=/api/rates= answers 404 at the host root, relative to the page, and with the
+documented query. It is not reachable as a public file from here, so the page's
+own data load cannot be reproduced outside a browser.
+
+** The Federal Reserve
+
+#+begin_example
+https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES>
+#+end_example
+
+answers 200 with =text/csv= and needs no key. The series are the daily Treasury
+constant-maturity rates, one per tenor.
+
+| Series | First day | Rows |
+|--------+-----------+------|
+| =DGS5=, =DGS10=, =DGS20= | 1962-01-02 | 16,937 |
+| =DGS2= | 1976-06-01 | 13,177 |
+| =DGS30= | 1977-02-15 | 12,992 |
+| =DGS1MO= | 2001-07-31 | not read further |
+
+The values agree with the Treasury archive on the days both state. For
+2026-12-01 the Treasury states 2 Yr 4.84, 5 Yr 4.89, 10 Yr 5.06, 20 Yr 5.46 and
+30 Yr 5.41, and the Fed states 4.84, 4.89, 5.06, 5.46 and 5.41.
+
+Two properties need care.
+
+The Fed lags the Treasury by a business day: its last row on 3 December is
+2026-12-01, while the Treasury's archive already states 12/02/2026. A missing
+latest day is not a stopped series.
+
+The Fed states a 30 Yr value on days the Treasury's own curve has none. It
+gives 4.64 on 2003-06-02, 5.48 on 2004-06-01 and 4.27 on 2005-06-01, while the
+30 Yr was not issued from February 2002 to February 2006. Where those values
+come from is not established here. The derivation reads a publisher's break by
+name, and this window would not appear as one.
+
+A day a series does not state arrives as an empty value, not a dot: =DGS20= has
+none from 1987 to 1993, the years its 20 Yr was not published.
+
+* Conclusions
+
+The Treasury's machine-readable export is gone and its replacement is a browser
+application with a three-year archive. That archive cannot supply what the
+derivation needs, because the derivation reads four decades of a term's history
+and asks for about 252 returns a year.
+
+The Fed states the same curve, publicly, with enough history from 1962, and its
+values match the Treasury point for point where both state a day. It is a
+working source for USD, not a workaround.
+
+The two differences are real and must be handled rather than ignored: the Fed
+publishes a day late, and it states 30 Yr values across a window where the
+Treasury's curve has none.
+
+* Recommendations
+
+- Read the Fed's =DGS= series as USD's par yield provider, under the item
+  addresses the catalogue already states, so the derived source's selection does
+  not change and each series records the provider that supplied it.
+- Treat a missing latest day as not yet published, not as a stopped series.
+- Settle the 30 Yr window's provenance before the derivation reads it as
+  continuous. If the Fed's values there are its own estimate, the term's history
+  must be read from after that window, as the derivation already does for a
+  publisher's break.
+- Reconcile against the Treasury's own three-year archive, which is public
+  domain and states the same days, as a check on the mapping rather than as the
+  source of history.
+- Record the Fed's terms of use, and let the existing licence check refuse an
+  install where no current acceptance exists.
+
+* See also
+
+- [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]]
+- [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]]
+- [[id:C2FB8933-65A7-4466-92C4-D2B5C0B08854][The Treasury par yield fetch states no fixing]]
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
+- [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]

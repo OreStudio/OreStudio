@@ -97,7 +97,7 @@ source, not restated here.
 
 The two families, term and overnight, are described in
 [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]]; legacy sources in
-[[id:6E566C97-F2A4-4AE8-B509-BDE23568A0B8][Identity and lifecycle of fixing sources]].
+[[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]].
 
 ** One name per index
 

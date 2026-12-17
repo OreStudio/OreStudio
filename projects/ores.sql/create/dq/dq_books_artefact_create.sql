@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_books_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" uuid not null,
     "version" integer not null,
     "name" text not null,
@@ -41,8 +42,14 @@ create table if not exists "ores_dq_books_artefact_tbl" (
     "regulatory_book_type" text not null,
     "book_purpose_type" text not null default 'Trading',
     "ledger_feed_type" text not null default 'None',
+    "valuation_route" text not null default 'Grid',
     "is_sweepable" boolean not null default false,
     "rates_centre_code" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_books_artefact_dataset_idx

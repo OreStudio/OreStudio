@@ -54,6 +54,7 @@ struct market_series_write {
     std::string oresmd_uri;
     std::string provider_code;
     std::string series_subclass;
+    std::string probability_measure;
     std::string derivation_kind;
     boost::uuids::uuid derivation_config_id;
     int derivation_config_version{};
@@ -84,8 +85,10 @@ struct market_series_lookup {
 
 struct market_series_filter {
     std::optional<std::string> provider_code;
+    std::optional<std::string> probability_measure;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<std::string>> provider_code_one_of;
+    std::optional<std::vector<std::string>> probability_measure_one_of;
 
     friend bool operator==(const market_series_filter&, const market_series_filter&) = default;
 };
@@ -388,6 +391,7 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.market_series.
         utility::codec::field{"oresmd_uri", &market_series_write::oresmd_uri},
         utility::codec::field{"provider_code", &market_series_write::provider_code},
         utility::codec::field{"series_subclass", &market_series_write::series_subclass},
+        utility::codec::field{"probability_measure", &market_series_write::probability_measure},
         utility::codec::field{"derivation_kind", &market_series_write::derivation_kind},
         utility::codec::field{"derivation_config_id", &market_series_write::derivation_config_id},
         utility::codec::field{"derivation_config_version",
@@ -451,8 +455,11 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.market_series.
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<market_series_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"provider_code", &market_series_filter::provider_code},
+        utility::codec::field{"probability_measure", &market_series_filter::probability_measure},
         utility::codec::field{"id_one_of", &market_series_filter::id_one_of},
         utility::codec::field{"provider_code_one_of", &market_series_filter::provider_code_one_of},
+        utility::codec::field{"probability_measure_one_of",
+                              &market_series_filter::probability_measure_one_of},
     };
 }
 

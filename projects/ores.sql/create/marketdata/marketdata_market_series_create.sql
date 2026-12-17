@@ -61,6 +61,7 @@ create table if not exists "ores_marketdata_market_series_tbl" (
     "oresmd_uri" text not null,
     "provider_code" text not null,
     "series_subclass" text not null,
+    "probability_measure" text not null,
     "derivation_kind" text not null,
     "derivation_config_id" uuid not null,
     "derivation_config_version" integer not null default 0,
@@ -81,6 +82,7 @@ create table if not exists "ores_marketdata_market_series_tbl" (
     check ("id" <> ores_utility_nil_uuid_fn()),
     check ("oresmd_uri" <> ''),
     check ("series_subclass" <> ''),
+    check ("probability_measure" <> ''),
     check (("derivation_kind" = 'OBSERVED' and "derivation_config_id" = ores_utility_nil_uuid_fn() and "derivation_config_version" = 0) or ("derivation_kind" <> 'OBSERVED' and "derivation_config_id" <> ores_utility_nil_uuid_fn() and "derivation_config_version" <> 0))
 );
 
@@ -113,11 +115,17 @@ begin
     -- Validate series_subclass
     NEW.series_subclass := ores_refdata_validate_series_subclass_code_fn(NEW.tenant_id, NEW.series_subclass);
 
+    -- Validate probability_measure
+    NEW.probability_measure := ores_refdata_validate_probability_measure_code_fn(NEW.tenant_id, NEW.probability_measure);
+
     -- Validate provider_code
     NEW.provider_code := ores_marketdata_validate_provider_fn(NEW.tenant_id, NEW.provider_code);
 
-    -- Validate derivation_kind
-    NEW.derivation_kind := ores_refdata_validate_derivation_kind_fn(NEW.tenant_id, NEW.derivation_kind);
+    -- Validate derivation_kind with derivation_config_version
+    NEW.derivation_kind := ores_refdata_validate_noted_derivation_kind_fn(NEW.tenant_id, NEW.derivation_kind, NEW.derivation_config_version);
+
+    -- Validate oresmd_uri
+    NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

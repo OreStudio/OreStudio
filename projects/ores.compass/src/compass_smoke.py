@@ -21,6 +21,14 @@ internal value never becomes a series, is never entitled and is never metered.
 Counting such a feed's ids as failed deliveries is what this check used to do,
 and it hid the tenant's real state behind a ratio. Here each feed is measured
 against what its kind owes.
+
+A derived feed that holds no point is not automatically failing: it may be
+waiting for an input the store does not hold, and one absent external series is
+not the tenant's fault. The source states why it kept nothing, so the check
+reads every reason it stated and excuses the feed only when all of them are
+absent inputs. One reason it does not recognise fails the feed, because one
+excuse beside one fault is a fault. Such a feed is reported where a person looks
+for it, above the layers, rather than counted as broken.
 """
 
 import argparse
@@ -58,10 +66,11 @@ DEMAND_LINE = re.compile(
 # what reached the store. It is the only place the loop states its counters.
 # What a derived source states when it keeps nothing: the input it wanted, and
 # why the store could not give it. It is the reason a feed is silent, said by
-# the thing that would have filled it.
+# the thing that would have filled it. The line states how many runs were left
+# out and then each reason, so the count and the reasons can be compared.
 DERIVED_SILENT_LINE = re.compile(
-    r"The derived (?:interest rate )?source '(?P<source>[^']+)': kept nothing"
-    r".*?\(the first: (?P<reason>[^)]+)\)")
+    r"The derived interest rate source '(?P<source>[^']+)': kept nothing"
+    r".*?leaving out (?P<count>\d+):(?P<reasons>.*?); read ")
 
 INGEST_LINE = re.compile(
     r"INGEST STATUS: queue=(?P<queue>\d+) dropped=(?P<dropped>\d+) "
@@ -119,6 +128,7 @@ class feed:
     instruments: int = 0
     instruments_is_provider: bool = False
     note: str = ""
+    failures: list[str] = field(default_factory=list)
 
     @property
     def source(self) -> str:
@@ -170,6 +180,17 @@ class feed:
         return "started"
 
     @property
+    def blocked_on_an_absent_input(self) -> bool:
+        """Whether every reason the source stated is an input the store does not hold.
+
+        Every reason, not the first: a feed silent because its input is absent and
+        silent again because a read failed is a broken feed, and excusing it on the
+        first reason would hide the second. A feed that states no reason is not
+        blocked: nothing has explained its silence.
+        """
+        return bool(self.failures) and all(absent_input(reason) for reason in self.failures)
+
+    @property
     def verdict(self) -> str:
         """Whether the feed is doing what its expectation states."""
         if self.kind == "internal":
@@ -197,6 +218,28 @@ class feed:
             return "not taken by any party"
         return "no point yet, which its schedule allows"
 
+
+
+# The sentences a derived source states when its input is not in the store, as
+# the sources write them. Two, because two are what the code produces: a term the
+# store holds no series for, and a term whose series holds no history.
+#
+# This is the narrow part of the check and it is deliberately provisional. Until
+# a feed declares the series it reads and the check asks the store whether that
+# series holds a point, a sentence is all there is to go on, so the rule is built
+# to fail closed: a reason it does not recognise is a reason nobody has explained,
+# and an unexplained silence fails the gate as it always did. The rule can
+# therefore under-excuse but never over-excuse.
+ABSENT_INPUT_SENTENCES = (
+    "the store holds no term fixing of",
+    "holds no history",
+)
+
+
+def absent_input(reason: str) -> bool:
+    """Whether one reason a source stated is an input the store does not hold."""
+    lowered = reason.strip().lower()
+    return bool(lowered) and any(sentence in lowered for sentence in ABSENT_INPUT_SENTENCES)
 
 
 @dataclass
@@ -232,10 +275,25 @@ class report:
             counts[row.kind] = counts.get(row.kind, 0) + 1
         return counts
 
-    def must_tick(self) -> list[feed]:
-        """The feeds whose kind says a party must receive their points."""
+    def silent_but_owed(self) -> list[feed]:
+        """The feeds whose kind says a party must receive their points, and hold none."""
         return [row for row in self.feeds
                 if row.expectation == "must tick" and row.ticks == 0]
+
+    def must_tick(self) -> list[feed]:
+        """The feeds that hold no point and have not explained why.
+
+        A feed whose every stated reason is an absent input is not one of these:
+        its silence has a cause, the cause is not the feed, and it is reported as
+        waiting rather than as failing.
+        """
+        return [row for row in self.silent_but_owed()
+                if not row.blocked_on_an_absent_input]
+
+    def blocked_on_an_input(self) -> list[feed]:
+        """The feeds that hold no point because every reason is an absent input."""
+        return [row for row in self.silent_but_owed()
+                if row.blocked_on_an_absent_input]
 
     def internal_routed(self) -> list[feed]:
         """The internal feeds a route names, which no party can ever receive."""
@@ -346,11 +404,21 @@ def latest_demand(lines: list[demand]) -> list[demand]:
     return [latest[key] for key in sorted(latest)]
 
 
-def source_reasons(text: str) -> dict[str, str]:
-    """The reason each derived source states for keeping nothing, by its name."""
-    found: dict[str, str] = {}
+def source_reasons(text: str) -> dict[str, list[str]]:
+    """Every reason each derived source stated for keeping nothing, by its name.
+
+    The count and the reasons are compared: a line whose count does not match
+    the reasons it lists is not understood, so it yields no reasons at all,
+    which makes the silence unexplained rather than excused.
+    """
+    found: dict[str, list[str]] = {}
     for match in DERIVED_SILENT_LINE.finditer(text):
-        found[match.group("source")] = match.group("reason").strip()
+        claimed = int(match.group("count"))
+        reasons = [reason.strip() for reason in match.group("reasons").split(" |")]
+        if claimed != len(reasons) or not all(reasons):
+            found[match.group("source")] = []
+            continue
+        found[match.group("source")] = reasons
     return found
 
 
@@ -473,6 +541,13 @@ def render(rep: report) -> str:
             line = (f"  {row.name:<46} {row.provider:<12} node {state:<10} "
                     f"{row.journal_last[:19]:<19} {detail[:60]}")
             lines.append(line.rstrip())
+        lines.append("")
+
+    waiting = rep.blocked_on_an_input()
+    if waiting:
+        lines.append("WAITING ON AN INPUT — no point, and the source says why")
+        for row in waiting:
+            lines.append(f"  {row.name:<46} {row.provider:<12} {row.note[:80]}")
         lines.append("")
 
     lines.append("THE LAYERS — the path, stage by stage")
@@ -610,25 +685,36 @@ def _feed_rows(root: Path, tenant: str) -> list[feed]:
 
 
 
+# The services whose logs hold what a feed said about its own silence. The
+# ingest, the store and the vendor adapters state it in the marketdata service;
+# a derived source states it in the synthetic service, because that is the
+# process that runs it. Reading only the first is why a derived feed that had
+# explained itself still looked unexplained.
+SILENCE_SERVICES = ("ores.marketdata.service", "ores.synthetic.service")
+
+
 def _log_files(root: Path, env: dict) -> list[Path]:
-    """The marketdata log of each replica, named as the launcher names them."""
+    """The log of each replica of each service that states a feed's silence."""
     preset = env.get("ORES_PRESET", "")
     log_dir = root / "build" / "output" / preset / "publish" / "log"
-    return sorted(log_dir.glob("ores.marketdata.service.*.log"))
+    found: list[Path] = []
+    for service in SILENCE_SERVICES:
+        found.extend(sorted(log_dir.glob(f"{service}.*.log")))
+    return found
 
 
-def _service_unit(env: dict) -> str:
-    """The systemd unit of the marketdata service in this checkout.
+def _service_units(env: dict) -> list[str]:
+    """The systemd units that state a feed's silence in this checkout.
 
     Each worktree names its units after its label, so the journal of this
     environment is the only one the check may read.
     """
     label = env.get("ORES_CHECKOUT_LABEL", "")
-    return f"ores.marketdata.service-{label}.service"
+    return [f"{service}-{label}.service" for service in SILENCE_SERVICES]
 
 
 def _service_text(root: Path, env: dict, start_epoch: float) -> str:
-    """The marketdata log since @p start_epoch, from its file or from the journal.
+    """What each service that states a feed's silence wrote since @p start_epoch.
 
     Services write a file only when the launcher asks them to; under systemd
     they write to the journal. The check reads whichever holds the run it
@@ -638,11 +724,12 @@ def _service_text(root: Path, env: dict, start_epoch: float) -> str:
     since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start_epoch))
     # A run that measures a tenant another run built reads the whole log, so
     # the read is bounded by lines rather than by a start it does not have.
-    result = _run(["journalctl", "--user", "-u", _service_unit(env),
-                   "--since", since, "-n", "4000", "--no-pager", "-o", "cat"], root,
-                  timeout=120, quiet=True)
-    if result.returncode == 0:
-        parts.append(result.stdout)
+    for unit in _service_units(env):
+        result = _run(["journalctl", "--user", "-u", unit,
+                       "--since", since, "-n", "4000", "--no-pager", "-o", "cat"], root,
+                      timeout=120, quiet=True)
+        if result.returncode == 0:
+            parts.append(result.stdout)
     return "\n".join(parts)
 
 
@@ -801,8 +888,9 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
 
     reasons_by_source = source_reasons(_service_text(root, env, start_epoch))
     for row in rows:
-        if not row.ticks:
-            row.note = reasons_by_source.get(row.name, "")
+        if not row.ticks and row.name in reasons_by_source:
+            row.failures = reasons_by_source[row.name]
+            row.note = "; ".join(row.failures)
 
     rep = report(
         tenant=tenant,
@@ -825,10 +913,6 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
     # check started unless the caller means to keep them.
     if args.start_services and not args.leave_running:
         _run(["./compass.sh", "services", "stop", "--keep-infra"], root)
-
-    for row in rep.feeds:
-        row.note = source_reasons(
-            _service_text(root, env, start_epoch)).get(row.name, "") if not row.ticks else ""
 
     reasons = evaluate(rep)
     if reasons:

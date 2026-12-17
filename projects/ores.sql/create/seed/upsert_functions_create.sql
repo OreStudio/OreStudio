@@ -766,6 +766,147 @@ end;
 $$ language plpgsql;
 
 /**
+ * Nominate the role a registration receives.
+ *
+ * A tenant that nominates no role refuses every sign-up, because an account
+ * that holds nothing is not an account somebody can use. The nomination is the
+ * tenant's decision, so a tenant that already nominates a role keeps it, and
+ * the seed supplies only the default a deployment starts from.
+ *
+ * The write states the version it read, so the store closes the row it replaces
+ * and the audit trail keeps the closed version.
+ */
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=a seed helper nominating a flag the repository writer does not expose, and it states the version it read so the store records the replacement
+create or replace function ores_iam_roles_nominate_default_fn(
+    p_tenant_id uuid,
+    p_name text
+) returns void as $$
+declare
+    v_role ores_iam_roles_tbl%rowtype;
+begin
+    perform ores_seed_validate_not_empty_fn(p_name, 'Role name');
+
+    if exists (
+        select 1 from ores_iam_roles_tbl
+        where tenant_id = p_tenant_id
+          and is_registration_default
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise debug 'Tenant already nominates a registration default role';
+        return;
+    end if;
+
+    select * into v_role
+    from ores_iam_roles_tbl
+    where tenant_id = p_tenant_id
+      and name = p_name
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if not found then
+        raise warning 'No role named %, so no registration default was nominated', p_name;
+        return;
+    end if;
+
+    insert into ores_iam_roles_tbl (
+        tenant_id, id, version, name, description, is_registration_default,
+        is_requestable, modified_by, performed_by, change_reason_code,
+        change_commentary
+    ) values (
+        v_role.tenant_id, v_role.id, v_role.version, v_role.name,
+        v_role.description, true, v_role.is_requestable,
+        coalesce(ores_iam_current_actor_fn(), current_user), current_user,
+        'system.update',
+        'Nominated the role a registration receives'
+    );
+
+    raise debug 'Nominated role % as the registration default', p_name;
+end;
+$$ language plpgsql;
+
+/**
+ * Nominate the tenant a registration lands in.
+ *
+ * Only one tenant of an installation receives registrations, because the store
+ * admits one marked row and no more. So nominating a tenant takes the mark away
+ * from the tenant that held it. The super administrator performs the act: the
+ * First run journey confirms the first tenant as the destination, and New tenant
+ * asks the same question when an installation grows past one. Provisioning a
+ * tenant does not nominate, because a routine act must not take an
+ * installation-wide decision.
+ *
+ * The mark decides when the address a person arrived at names no tenant. An
+ * address that names one of its own decides first, which is the multi-tenant
+ * case and needs no configuration at all.
+ *
+ * The writes state the version they read, so the store closes each row it
+ * replaces and the audit trail keeps the closed version.
+ */
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=a seed helper moving a flag the repository writer does not expose as a nomination, and it states the version it read so the store records the replacement
+create or replace function ores_iam_tenants_nominate_registration_default_fn(
+    p_tenant_id uuid
+) returns void as $$
+declare
+    v_tenant ores_iam_tenants_tbl%rowtype;
+    v_actor text;
+begin
+    -- Two nominations at once would both find the mark free, both clear the
+    -- holder and both claim the mark, and the second would break the partial
+    -- unique index that admits one marked row. The lock makes them take turns: a
+    -- caller that waits here reads the first caller's commit on its next
+    -- statement, because each statement takes a fresh snapshot under READ
+    -- COMMITTED, the isolation every caller's transaction uses. The shape is the
+    -- one ores_iam_create_initial_admin already uses for the bootstrap flag.
+    perform pg_advisory_xact_lock(
+        hashtextextended('ores_iam_tenants_nominate_registration_default', 0));
+
+    select * into v_tenant
+    from ores_iam_tenants_tbl
+    where id = p_tenant_id
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if not found then
+        raise warning 'No tenant holds %, so no registration default was nominated', p_tenant_id;
+        return;
+    end if;
+
+    if v_tenant.is_registration_default then
+        raise debug 'Tenant % already receives registrations', v_tenant.code;
+        return;
+    end if;
+
+    -- The nomination names the person who performs it, and an account must
+    -- hold that name. A caller that names no actor, such as a seed script run
+    -- as the database owner, inherits the author of the row it replaces.
+    v_actor := coalesce(nullif(ores_iam_current_actor_fn(), ''), v_tenant.modified_by);
+
+    insert into ores_iam_tenants_tbl (
+        id, tenant_id, version, code, name, type, description, hostname, status,
+        is_registration_default, modified_by, performed_by, change_reason_code,
+        change_commentary
+    )
+    select t.id, t.tenant_id, t.version, t.code, t.name, t.type, t.description,
+           t.hostname, t.status, false, v_actor, v_actor, 'system.update',
+           'Gave up the registration default to another tenant'
+    from ores_iam_tenants_tbl t
+    where t.is_registration_default
+      and t.id <> p_tenant_id
+      and t.valid_to = ores_utility_infinity_timestamp_fn();
+
+    insert into ores_iam_tenants_tbl (
+        id, tenant_id, version, code, name, type, description, hostname, status,
+        is_registration_default, modified_by, performed_by, change_reason_code,
+        change_commentary
+    ) values (
+        v_tenant.id, v_tenant.tenant_id, v_tenant.version, v_tenant.code,
+        v_tenant.name, v_tenant.type, v_tenant.description, v_tenant.hostname,
+        v_tenant.status, true, v_actor, v_actor, 'system.update',
+        'Receives the registrations this deployment admits');
+
+    raise debug 'Tenant % receives registrations', v_tenant.code;
+end;
+$$ language plpgsql;
+
+/**
  * Upsert a service account (non-human account for services, algorithms, LLMs).
  *
  * Service accounts:

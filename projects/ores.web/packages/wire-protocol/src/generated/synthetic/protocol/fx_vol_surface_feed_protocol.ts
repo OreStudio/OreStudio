@@ -51,7 +51,6 @@ export interface FxVolSurfaceFeedWrite {
     skew_volatility: number;
     curvature_reversion: number;
     curvature_volatility: number;
-    spot_variance_correlation: number;
     spot_skew_correlation: number;
     segment_correlation: number;
     start_skew: number;

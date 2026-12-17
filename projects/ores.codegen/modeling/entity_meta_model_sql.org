@@ -194,6 +194,9 @@ The bundle as a feature model:
 | =:hypertable_chunk_interval:= | interval | none | The chunk width =create_hypertable= is given, as the text an =interval= literal carries without the word =interval=: =1 day=, =30 days=. Nothing defaults it, so every hypertable model states one: a model that leaves it out renders =interval ''=, which PostgreSQL refuses. |
 | =:store_stamps_valid_from:= | bool | false | The store stamps =valid_from=, and the client never states it. The generated entity binds the column with =query_builder::store_fills=, so a read still asks for it and an insert leaves it out for the column default, and the bitemporal insert trigger stops rewriting it. A hypertable that partitions on =valid_from= states this: a hypertable routes a row by its partitioning column before any before-insert trigger runs, so the value the trigger would write is not the value the row was routed with, and the row fails the check constraint of the chunk it landed in. |
 | =:hypertable_retention_interval:= | interval | absent | The age at which a retention policy drops a whole chunk, in the same interval form. Emitted only where the installed licence allows a retention policy; without one the block reports the interval and the service's own job drops the chunks that have aged out. |
+| =:set_write:= | bool | false | Generates =<table>_write_fn=, which stores a set of rows in one call: it takes one array per column, refuses a set over =:set_write_bound:=, resolves and checks the tenant as the insert trigger and the row-level policy do, refuses a key stated twice, skips a row equal to the current row of its key, closes the current rows and inserts the new ones at the trigger's instant, and announces the set. It runs as its owner under =session_replication_role = replica=, set for the call alone, so the row triggers do not repeat that work. =EXECUTE= is revoked from PUBLIC; =setup_schema.sql= grants it to the roles that write the entity. The generated entity names the function, and =ores.database= then stores the repository's inserts through it. Rendered for a =:bitemporal_trigger: soft_update_delete= entity without audit columns, and for a junction. A junction keeps versions, so its function also resolves the author and the change reason over distinct values, checks each row's claim against the locked current row (version 0 claims a new key), and writes the next version; it announces nothing, because a junction has no notify trigger. See [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]. |
+| =:set_write_bound:= | integer | required by =:set_write:= | The most rows one call of the write function accepts. The bound belongs to the entity's use case, not to the bus: a request on the bus keeps the protocol's own bound. |
+| =:no_history_exclusion:= | bool | false | Leaves out the GiST exclusion constraint on the validity ranges of a key, which on a table written in sets of many thousand rows is most of the cost of each insert. In its place a =before update= trigger lets an update close a current row and nothing else: it may set =valid_to=, to no later than now, and =closed_by= of a row whose =valid_to= is still infinity, and any other update raises SQLSTATE =55000=, so the history is append-only. The insert trigger and the write function stamp =valid_from= and =valid_to= themselves and close the current row at an instant later than its start, and the partial unique index keeps one current row per key, so an update is the one way left to make two rows of a key overlap. Rendered for a junction. See [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]. |
 
 *Current-state is a distinct axis from =:no_audit_columns:=.* A
 =:no_audit_columns:= entity (a TimescaleDB hypertable) drops only the
@@ -307,6 +310,14 @@ window at all -- a hand-written table with no modeling org -- states
 rather than filtering on a =valid_to= the target does not have. A target
 whose model states =:immutable:= needs no such flag: the generator reads its
 immutability itself.
+
+A key may also require the target row to be of a kind. =:target_where:= holds
+a condition on the target's columns, such as =surface_kind = 'swaption'=, and
+the check adds it to the row it looks for, so a reference to a row of another
+kind is refused when it is written rather than when it is used. The
+=:error_message:= then names the kind. A generated test seeds the target from its generator,
+which need not give that kind, so =:target_seed:= holds the assignment that
+makes the seeded row match, such as =surface_kind = "swaption"=.
 
 *A foreign key into an immutable entity can be enforced by the
 database.* A foreign key is normally a trigger check against the target's

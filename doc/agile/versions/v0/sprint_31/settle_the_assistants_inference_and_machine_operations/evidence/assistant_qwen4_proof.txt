@@ -1,0 +1,30 @@
+sign in 200
+status 200 {"health":"ready","model":"Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf","server":"","start":"","detail":"","contextTokens":524288}
+empty question 400 {"code":"invalid-request","message":"State a question of at most 2000 bytes."}
+
+== How do I list the currencies?
+http 200 text/event-stream no-store
+queries ['list currencies']
+passages [(1, 'list_currencies'), (2, 'list_currency_currency_groups'), (3, 'list_currency_calendars'), (4, 'list_currency_countries'), (5, 'list_currency_groups'), (6, 'list_currency_pairs')]
+done {'cited': [1, 5, 6], 'dropped': [], 'answered': True, 'truncated': False, 'finishReason': 'stop', 'firstTokenMs': 7815, 'totalMs': 14880, 'promptTokens': 373, 'generatedTokens': 156, 'tokensPerSecond': 13.93911090595138, 'contextTokens': 524288}
+thought chars 218
+answer: Use `list_currencies`, the operation that lists currencies from reference-data / currencies; it is a read operation, so it changes nothing [1]. It simply forwards to the refdata.v1.currencies.list operation [1]. I can't call it for you or tell you which currencies come back — I hold none of ORE's data. If you need related breakdowns rather than plain currencies, `list_currency_groups` and `list_currency_pairs` are also reads available to you [5][6].
+seconds 14.9
+
+== How do I add a new book, and which operation shows the trades of a portfolio?
+http 200 text/event-stream no-store
+queries ['add new book', 'shows trades portfolio']
+passages [(1, 'web_put_books_books'), (2, 'web_get_ungrouped_trades'), (3, 'screen_create_book_status'), (4, 'web_put_books_portfolios'), (5, 'screen_create_book_purpose_type'), (6, 'web_get_books_id'), (7, 'screen_create_regulatory_book_type'), (8, 'web_get_books_portfolios_id_rights')]
+done {'cited': [1, 4, 6, 2], 'dropped': [], 'answered': True, 'truncated': False, 'finishReason': 'stop', 'firstTokenMs': 19368, 'totalMs': 26410, 'promptTokens': 545, 'generatedTokens': 454, 'tokensPerSecond': 18.761592427639066, 'contextTokens': 524288}
+thought chars 1262
+answer: To add a book you use web_put_books_books, which writes one book given the row and the version you read [1]; note that this write offers no way to claim the row is new — a version only claims the row is still the one you read [1]. If the book must sit in a portfolio, that portfolio is written with web_put_books_portfolios, likewise by row and version read [4], and afterwards web_get_books_id reads one book together with the name of the portfolio it names by id [6]. As for trades: no operation here lists the trades of a particular portfolio — web_get_ungrouped_trades only reads the trades that no structure has grouped yet, as the picker shows them, without any portfolio selection [2]. So the second half of your question is not answered by these operations.
+seconds 26.4
+
+== How do I bake sourdough bread?
+http 200 text/event-stream no-store
+queries ['bake sourdough bread', 'sourdough bread', 'bake bread', 'bake sourdough', 'bread', 'bake']
+passages []
+done {'cited': [], 'dropped': [], 'answered': True, 'truncated': False, 'finishReason': 'stop', 'firstTokenMs': 4951, 'totalMs': 6303, 'promptTokens': 107, 'generatedTokens': 87, 'tokensPerSecond': 29.32365334531739, 'contextTokens': 524288}
+thought chars 196
+answer: I couldn't find any ORE Studio operation matching your question about baking sourdough bread. Try asking with different wording, perhaps describing the task you're trying to accomplish in the studio rather than the topic itself.
+seconds 6.3

@@ -260,6 +260,21 @@ bool flag_of(const std::vector<std::optional<std::string>>& row, std::size_t at)
 
 } // namespace
 
+std::expected<void, std::string>
+publish_service::refuse_unaccepted_licences(const std::string& dataset_code) {
+    try {
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            "SELECT ores_dq_refuse_unaccepted_licences_fn($1)",
+            {dataset_code},
+            lg(),
+            std::format("Refusing an install of {} whose licences are not accepted", dataset_code));
+        return {};
+    } catch (const std::exception& e) {
+        return std::unexpected(std::string(e.what()));
+    }
+}
+
 std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster() {
     const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count, "
                      "caller_may_publish FROM ores_dq_bundles_list_fn()";
@@ -341,9 +356,15 @@ publish_service::dataset_level(const std::string& dataset_code) {
     // shared exactly when it lives in the system tenant. Stating that here rather
     // than skipping the dataset is what keeps a tenant from publishing the system
     // tenant's rows into itself through a dataset no bundle lists.
+    //
+    // The bundle the answer names is read by the same ordering that picks the
+    // level, so the two cannot disagree about which bundle decided it.
     const auto sql =
         "SELECT coalesce(string_agg(distinct b.level, ','), ''), "
-        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false) "
+        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false), "
+        "coalesce((array_agg(b.code ORDER BY CASE b.level "
+        "  WHEN 'platform' THEN 0 WHEN 'world' THEN 1 WHEN 'tenant' THEN 2 ELSE 3 END, "
+        "  b.code) FILTER (WHERE b.code IS NOT NULL))[1], '') "
         "FROM ores_dq_datasets_tbl d "
         "LEFT JOIN ores_dq_dataset_bundle_members_tbl m "
         "  ON m.dataset_code = d.code AND m.valid_to = ores_utility_infinity_timestamp_fn() "
@@ -364,6 +385,7 @@ publish_service::dataset_level(const std::string& dataset_code) {
 
     answer.has_dataset = true;
     answer.in_system_tenant = flag_of(rows.front(), 1);
+    answer.bundle_code = text_of(rows.front(), 2);
 
     const auto levels = text_of(rows.front(), 0);
     const auto has = [&](const std::string& one) {
@@ -382,6 +404,13 @@ publish_service::dataset_level(const std::string& dataset_code) {
     // else belongs to the tenant that asked.
     answer.shared =
         answer.in_system_tenant || answer.level == "platform" || answer.level == "world";
+
+    // The publish verb admits a caller to a shared dataset when that caller is the
+    // system tenant, and to anything else whoever asks. Answering the same
+    // question here is what keeps a screen from refusing a system tenant the one
+    // publish it alone may run.
+    answer.caller_is_system_tenant = ctx_.tenant_id().is_system();
+    answer.caller_may_publish = !answer.shared || answer.caller_is_system_tenant;
     return answer;
 }
 
@@ -467,13 +496,12 @@ publish_service::dataset_preview(const std::string& dataset_code) {
         return resp;
     }
     resp.level = level.level;
-    resp.caller_may_publish = !level.shared;
+    resp.caller_may_publish = level.caller_may_publish;
 
     // A dataset is published through the bundle that carries it, and that bundle
     // states the member facts. A dataset no bundle carries has none of them, so
     // its own row answers what it can.
-    const auto carrying = bundle_of_dataset(dataset_code);
-    if (!carrying) {
+    if (level.bundle_code.empty()) {
         const auto facts = read_dataset_facts(dataset_code);
         resp.dataset_name = facts.name;
         resp.artefact_type = facts.artefact_type;
@@ -486,12 +514,11 @@ publish_service::dataset_preview(const std::string& dataset_code) {
     }
 
     // One bundle's members, which is the read the roster and the plan use, so a
-    // preview states what the run would state. The bundle's code is the one the
-    // publish resolves, and the dataset is taken from it rather than from the
-    // first code that matches: one code may name two rows, and the plan states
-    // the one that can run.
-    resp.bundle_code = *carrying;
-    const auto members = list_bundle_members(*carrying);
+    // preview states what the run would state. The bundle is the one whose level
+    // the preview states, so the two facts the screen shows come from one bundle
+    // and cannot name a bundle that publishes at another level.
+    resp.bundle_code = level.bundle_code;
+    const auto members = list_bundle_members(level.bundle_code);
     const messaging::bundle_roster_member* chosen = nullptr;
     for (const auto& member : members) {
         if (member.dataset_code != dataset_code)
@@ -531,7 +558,7 @@ publish_service::list_dataset_publications(const std::string& dataset_code,
     const auto by_run = instance_id != "";
     const auto sql = by_run ? "SELECT dataset_code, instance_id::text, "
                               "to_char(published_at at time zone 'UTC', "
-                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
                               "published_by, mode, target_table, records_inserted, "
                               "records_updated, records_skipped, records_deleted, outcome, "
                               "messages::text "
@@ -540,7 +567,7 @@ publish_service::list_dataset_publications(const std::string& dataset_code,
                               "ORDER BY dataset_code" :
                               "SELECT dataset_code, coalesce(instance_id::text, ''), "
                               "to_char(published_at at time zone 'UTC', "
-                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
                               "published_by, mode, target_table, records_inserted, "
                               "records_updated, records_skipped, records_deleted, outcome, "
                               "messages::text "
@@ -590,7 +617,7 @@ publish_service::list_publication_runs(int limit, int offset, const std::string&
     const auto one_run = !instance_id.empty();
     const auto sql = std::format(
         "SELECT instance_id::text, "
-        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "max(published_by), max(mode), count(*), "
         "coalesce(sum(records_inserted), 0), coalesce(sum(records_updated), 0), "
         "coalesce(sum(records_skipped), 0), coalesce(sum(records_deleted), 0), "
@@ -713,6 +740,103 @@ messaging::dataset_contents_response publish_service::read_dataset_contents(
     return resp;
 }
 
+messaging::dataset_row_response publish_service::read_dataset_row(const std::string& dataset_code,
+                                                                  const std::string& table_name,
+                                                                  const std::string& row_id) {
+    messaging::dataset_row_response resp;
+
+    if (row_id.empty()) {
+        resp.success = false;
+        resp.error_message = "A row is read by the identity a page answered, and none was given";
+        return resp;
+    }
+
+    // The store answers the row and the columns that describe it together, and
+    // refuses a dataset it does not hold, a table outside that dataset's family
+    // and an identity no row answers.
+    const auto sql = "SELECT body ->> 'columns', body ->> 'row' "
+                     "FROM (SELECT ores_dq_dataset_row_fn($1, $2, $3::uuid) AS body) b";
+
+    try {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            sql,
+            {dataset_code, table_name, row_id},
+            lg(),
+            std::format("Reading one row of {} in dataset {}", table_name, dataset_code));
+
+        if (rows.empty() || rows.front().empty() || !rows.front().front().has_value()) {
+            resp.success = false;
+            resp.error_message =
+                std::format("No row was read from {} in dataset {}", table_name, dataset_code);
+            return resp;
+        }
+
+        resp.columns = text_of(rows.front(), 0);
+        resp.row = text_of(rows.front(), 1);
+    } catch (const std::exception& e) {
+        // The store's refusal is the answer: it names what it refused.
+        ORES_LOG_SEV(lg(), logging::warn) << "Could not read one row: " << e.what();
+        resp.success = false;
+        resp.error_message = e.what();
+        return resp;
+    }
+
+    resp.success = true;
+    return resp;
+}
+
+messaging::dataset_row_response
+publish_service::update_dataset_row(const std::string& dataset_code,
+                                    const std::string& table_name,
+                                    const std::string& row_id,
+                                    const std::string& changes,
+                                    const std::string& change_reason_code,
+                                    const std::string& change_commentary) {
+    messaging::dataset_row_response resp;
+
+    if (row_id.empty() || changes.empty()) {
+        resp.success = false;
+        resp.error_message =
+            "A correction names the row's identity and at least one column to change";
+        return resp;
+    }
+
+    // An update answers the row it wrote, so the caller reads the store's answer
+    // rather than the body it sent: the version and the provenance the store
+    // stamped are only there.
+    const auto sql = "SELECT body ->> 'columns', body ->> 'row' "
+                     "FROM (SELECT ores_dq_dataset_row_update_fn($1, $2, $3::uuid, $4::jsonb, $5, "
+                     "$6) AS body) b";
+
+    try {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            sql,
+            {dataset_code, table_name, row_id, changes, change_reason_code, change_commentary},
+            lg(),
+            std::format("Correcting one row of {} in dataset {}", table_name, dataset_code));
+
+        if (rows.empty() || rows.front().empty() || !rows.front().front().has_value()) {
+            resp.success = false;
+            resp.error_message =
+                std::format("No row was written to {} in dataset {}", table_name, dataset_code);
+            return resp;
+        }
+
+        resp.columns = text_of(rows.front(), 0);
+        resp.row = text_of(rows.front(), 1);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), logging::warn) << "Could not correct one row: " << e.what();
+        resp.success = false;
+        resp.error_message = e.what();
+        return resp;
+    }
+
+    resp.success = true;
+    return resp;
+}
+
 messaging::dataset_profile_response
 publish_service::read_dataset_profile(const std::string& dataset_code) {
     messaging::dataset_profile_response resp;
@@ -727,10 +851,10 @@ publish_service::read_dataset_profile(const std::string& dataset_code) {
         "d.origin_code, d.nature_code, d.treatment_code, "
         "d.source_system_id, d.license_info, d.coding_scheme_code, "
         "up.code, d.lineage_depth, "
-        "to_char(d.as_of_date at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
-        "to_char(d.ingestion_timestamp at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(d.as_of_date at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
+        "to_char(d.ingestion_timestamp at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "d.version, d.modified_by, "
-        "to_char(d.valid_from at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(d.valid_from at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "d.change_reason_code, d.change_commentary, "
         "m.id, m.name, m.version, m.description, m.logic_reference, m.implementation_details "
         "FROM ores_dq_datasets_tbl d "

@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 41
+Tables: 46
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -85,6 +85,46 @@ package "marketdata" #E3F2FD {
     can build the session form from data instead of from code.
     The system tenant owns the rows. Every tenant reads them and only the system
     tenant writes them.
+    end note
+
+    entity ores_marketdata_build_messages_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * kind_code : text
+        * subject_key : text
+        * as_of : timestamptz
+        * code : text
+        * message : text
+        * about : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_build_messages_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Build Message Table
+    One message of one attempt to build a produced object: a curve, an FX forward
+    ladder, or a volatility surface.
+    An attempt that is refused or deferred writes no set, so the reason was told to
+    the caller and then lost. A reader of the object saw the last set that was
+    published and nothing of the attempts after it. This row keeps the reason with
+    the object. The publication lifecycle writes one row when it refuses to raise a
+    request for a subject, and one when an apply is refused or is deferred. An
+    attempt that publishes writes its set, and the set is its record.
+    It is a record and not a lifecycle: a row is written once and nothing edits it.
+    The messages of the last build of an object are the rows of its party, kind and
+    subject that were written last. A row is written at the instant of the
+    attempt, so the row's own valid_from is that instant.
     end note
 
     entity ores_marketdata_composite_inputs_tbl <<temporal>> #C6F0D8 {
@@ -167,6 +207,7 @@ package "marketdata" #E3F2FD {
           superseded_at : timestamptz
           superseded_by_request_id : uuid <<FK>>
           superseded_as_of : timestamptz
+        * health_pillars : jsonb
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -249,9 +290,9 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
+        * feed_id : uuid <<FK>>
         * oresmd_uri : text
         * interval_from : timestamptz
-        * feed_id : uuid <<FK>>
           interval_to : timestamptz
         * modified_by : text
         * performed_by : text
@@ -480,9 +521,7 @@ package "marketdata" #E3F2FD {
         * output_series_id : uuid <<FK>>
         * forward_publish_id : uuid <<FK>>
         * smile_model : text
-        * rho : double
-        * eta : double
-        * gamma : double
+        * expiry_fits : jsonb
         * converged : boolean
         * max_abs_error : double
         * pillars_beyond_tolerance : integer
@@ -514,7 +553,8 @@ package "marketdata" #E3F2FD {
     The blueprint and the as-of are the natural key. A calibration of the same
     blueprint at the same as-of writes a new version of this record, so a rerun
     converges on one candidate and its history keeps the earlier fits.
-    The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+    expiry_fits holds the fitted surface: one eSSVI slice for each quoted expiry.
+    The other three JSON arrays are the checks, in the shapes the calibrate reply uses.
     pillar_fits has one entry for each pillar that had a quote, naming its point,
     the weighted quote, the fitted volatility, the error and whether the error is
     beyond the tolerance. violations names each arbitrage condition the surface
@@ -576,6 +616,48 @@ package "marketdata" #E3F2FD {
     natural key, so a request authorises one publish of each surface it names.
     end note
 
+    entity ores_marketdata_ir_curve_candidates_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * bootstrap_config_id : uuid <<FK>>
+        * as_of : timestamptz
+        * party_id : uuid <<FK>>
+        * bootstrap_config_version : integer
+        * failure_reason : text
+        * health_pillars : jsonb
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_ir_curve_candidates_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Ir Curve Candidate Table
+    A bootstrap solves a curve configuration's pillars against the quotes they read
+    at an as-of, and writes the discount factors as observations of the
+    configuration's output series. Those observations are the candidate's points.
+    This record is what the bootstrap found beside them: whether it converged, the
+    configuration version it followed and the facts the curve's health is graded
+    from. The series each point read are on the point's observation_lineage, and
+    the output series is the one the configuration version names. A publish names a version of this record, so a decision
+    covers the numbers it was raised for.
+    The configuration and the as-of are the natural key, and the id is derived from
+    both, so a bootstrap of the same configuration at the same as-of names the same
+    record. A bootstrap whose result is unchanged writes nothing; one whose result
+    changed writes a new version, and its history keeps the earlier one.
+    A bootstrap that did not converge is a candidate too, with no points and the
+    reason it failed, so the raise can refuse it in words a person reads. A
+    bootstrap whose inputs have not arrived is not: it waits, and writes nothing.
+    end note
+
     entity ores_marketdata_ir_vol_surface_calibrations_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -610,7 +692,7 @@ package "marketdata" #E3F2FD {
     A calibration fits a blueprint's smile model to the quotes its grid reads at an as-of,
     and writes the surface as observations of the blueprint's output series. Those
     observations are the candidate's grid. This record is what the calibration found
-    beside them: the level at the money and the skew of each cell, how far each cell's
+    beside them: the level at the money and the eSSVI rho and psi of each cell, how far each cell's
     quotes are from the smile, the arbitrage the surface admits, and the cells no
     contributor quoted. They belong to one calibration, not to the blueprint, so they
     are held here, against the candidate, and the publish of the candidate reads them.
@@ -619,7 +701,7 @@ package "marketdata" #E3F2FD {
     converges on one candidate and its history keeps the earlier fits.
     The three JSON arrays are the checks, in the shapes the calibrate reply uses.
     cell_fits has one entry for each cell that had a full set of quotes, naming its
-    expiry, its term, its level at the money, its skew, the largest error of its
+    expiry, its term, its level at the money, its rho and psi, the largest error of its
     quotes and whether that error is beyond the tolerance. violations names each
     arbitrage condition the surface breaks, by kind, cell and expiry. missing_cells
     names each cell the surface does not state, with the strike levels it lacks: a cell
@@ -965,8 +1047,6 @@ package "marketdata" #E3F2FD {
           contract : text
           contract_name : text
           curve_id : text <<FK>>
-          role : text
-          basis : text
           day_counter : text
           delivery : text
           delivery_end : text
@@ -1055,6 +1135,7 @@ package "marketdata" #E3F2FD {
         * oresmd_uri : text
         * provider_code : text
         * series_subclass : text
+        * probability_measure : text
         * derivation_kind : text
         * derivation_config_id : uuid <<FK>>
         * derivation_config_version : integer
@@ -1156,6 +1237,84 @@ package "marketdata" #E3F2FD {
     convention every other bitemporal entity in this codebase already
     gets, mirroring (not literally reusing) how market_observations
     itself handles a rerun.
+    end note
+
+    entity ores_marketdata_party_fixing_withdrawals_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * fixing_request_id : uuid <<FK>>
+        * reason_code : text
+        * explanation : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_party_fixing_withdrawals_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Party Fixing Withdrawal Table
+    The detail row of one marketdata.party_fixing_withdrawal approval request: the
+    party fixing a party's operations ask to take out of force, the reason and the
+    explanation they give.
+    Nothing is applied, as nothing is applied for the fixing itself. The withdrawal
+    is in effect while its request is approved, and from that instant the read no
+    longer answers the fixing it names. A withdrawal that waits, or was refused or
+    withdrawn, changes nothing. The fixing's row and its request are never written,
+    so both stay readable with who withdrew the fixing, when and why.
+    The withdrawal names the fixing by the request that states it, because that
+    request is the fixing's natural key. request_id is this row's own natural key,
+    so one request withdraws one fixing.
+    end note
+
+    entity ores_marketdata_party_fixings_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * party_id : uuid <<FK>>
+        * oresmd_uri : text
+        * fixing_date : date
+        * value : text
+        * reason_code : text
+        * explanation : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_party_fixings_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Party Fixing Table
+    The detail row of one marketdata.party_fixing approval request: the value a
+    party states for one fixing on one day, the reason it states it and the
+    explanation it gives.
+    The row is the party's own act and never the platform's observation. What a
+    publisher stated stays in market_fixing, which this entity does not write. The
+    subject is the party, the fixing's oresmd address and the day. The address is
+    kept as the trade's leg states it, so a day no series holds can still be stated,
+    and the series that answers the address is resolved when the fixing is read.
+    Nothing is applied. The row is in force while its request is approved: a
+    request that waits, or was withdrawn or refused, fixes nothing, and reversing an
+    approval takes the row out of force in the same act. request_id is the natural
+    key, so a request authorises one fixing. A later request for the same party,
+    address and day overrides an earlier one, and the read answers the one approved
+    last.
     end note
 
     entity ores_marketdata_providers_tbl <<temporal>> #C6F0D8 {
@@ -1373,6 +1532,7 @@ package "marketdata" #E3F2FD {
         * asset_class_source : text
           asset_class_code : text
         * series_subclass_code : text
+        * probability_measure_code : text
         * description : text
         * modified_by : text
         * performed_by : text
@@ -1549,8 +1709,8 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
-        * interval_from : timestamptz
         * feed_id : uuid <<FK>>
+        * interval_from : timestamptz
         * display : boolean
         * non_display : boolean
         * derived : boolean
@@ -1641,6 +1801,82 @@ package "marketdata" #E3F2FD {
     that supplier.
     The system tenant owns the rows. Every tenant reads them and only the system
     tenant writes them.
+    end note
+
+    entity ores_marketdata_surface_resolutions_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * blueprint_id : uuid <<FK>>
+        * as_of : timestamptz
+        * target : text
+        * resolution_kind : text
+        * party_id : uuid <<FK>>
+        * surface_kind : text
+        * value : double
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_surface_resolutions_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Surface Resolution Table
+    A calibration states its findings beside its candidate: a cell or a pillar
+    beyond the tolerance, an arbitrage, a point no contributor quoted. A trader who
+    reads them resolves each one. This record is one such resolution: it names the
+    surface by the kind of its blueprint and the blueprint itself, the as-of of the
+    calibration it applies to, the kind of resolution and the point it acts on.
+    A calibration of the blueprint at the as-of reads every resolution that stands
+    for them and applies it, so a rerun at the same as-of gives the resolved
+    candidate. That candidate is published as any other is, through an approval
+    request a second person decides: the publish is the check on the resolutions,
+    so a resolution needs no approval of its own.
+    Who recorded the resolution and why are the row's own audit columns:
+    modified_by names the person, and change_reason_code and
+    change_commentary give a reason of the surface category in that person's
+    words. A resolution is withdrawn by deleting its row. The act that withdraws it
+    first writes a version with the reason for the withdrawal, so the history keeps
+    who withdrew it and why as well as who recorded it.
+    The kind of resolution says what target names:
+    - exclude_quote leaves one quote out of the fit. For a swaption surface,
+    target is the oresmd address of the quote's point, as the source series
+    states it. An FX pillar mixes the quotes of several series that share one
+    address, so for an FX surface target names the series and the pillar, as
+    ~series=<series id>&point=1Y/25RR~, and the pillar is mixed from the other
+    sources.
+    - roll_forward writes the last published surface in place of a fit. It acts
+    on the whole surface, so target is empty.
+    - override_mark writes the trader's mark at one point of the surface, in
+    place of what the fit states there or where the quotes state nothing.
+    target is the oresmd address of the point, as the surface's output series
+    writes it, and value is the mark.
+    - pin_parameter keeps one parameter of a cell's smile at the trader's value
+    while the fit searches the rest. target names the cell and the parameter,
+    as =expiry=10Y&term=2Y&parameter=rho=, and value is the pinned value. A
+    rho or a psi can be pinned; the level is the at-the-money point, which an
+    override marks.
+    - switch_source fits the surface from another series the party holds in
+    place of the blueprint's source, such as a second vendor's quotes on a day
+    the usual vendor fails. target is the id of the chosen series, which quotes
+    the same thing as the blueprint's source. One switch stands for a
+    calibration at a time.
+    Only an override and a pin state a value; every other kind holds zero. An
+    override's value is a volatility, so it is above zero; a pinned rho may be
+    zero or below.
+    The blueprint, the as-of and the target are the natural key, so one point of
+    one calibration carries one resolution, and the whole surface carries one. Two
+    resolutions of the same point would contradict each other.
+    The reason is a change reason of the surface category. The act that records
+    a resolution holds that rule, and the table does not, so a system write such as
+    a test fixture may state a reason of its own.
     end note
 
     entity ores_marketdata_tick_coords_tbl  #F7E5FF {

@@ -63,6 +63,8 @@ struct ir_curve_bootstrap_config_entity {
     std::string curve_family_role = "FUNDING";
     std::string funding_basis_code;
     std::optional<boost::uuids::uuid> discount_curve_config_id;
+    std::optional<boost::uuids::uuid> foreign_anchor_config_id;
+    std::optional<boost::uuids::uuid> index_curve_config_id;
     std::string interpolation_method = "LOG_LINEAR_DISCOUNT";
     std::string day_count_convention;
     std::string tenor_convention_code;
@@ -91,6 +93,8 @@ struct ir_curve_bootstrap_config_entity {
                query_builder::bind("curve_family_role", &e::curve_family_role) |
                query_builder::bind("funding_basis_code", &e::funding_basis_code) |
                query_builder::bind("discount_curve_config_id", &e::discount_curve_config_id) |
+               query_builder::bind("foreign_anchor_config_id", &e::foreign_anchor_config_id) |
+               query_builder::bind("index_curve_config_id", &e::index_curve_config_id) |
                query_builder::bind("interpolation_method", &e::interpolation_method) |
                query_builder::bind("day_count_convention", &e::day_count_convention) |
                query_builder::bind("tenor_convention_code", &e::tenor_convention_code) |

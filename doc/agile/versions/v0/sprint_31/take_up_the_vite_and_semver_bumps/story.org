@@ -1,0 +1,53 @@
+:PROPERTIES:
+:ID: 73E486BD-3A96-4CB8-866B-F3112A95103C
+:END:
+#+title: Story: Take up the vite and semver bumps
+#+description: Land the vite and semver bumps Dependabot proposed for the web client, with the exact pins and trailers the gate needs.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Bring the web client onto vite 8.4.4 and semver 7.8.6, which Dependabot proposed in PR 5712 and PR 5698, through one commit the commit provenance rule accepts.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing.                               |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.                               |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- The lock file resolves vite 8.4.4 and semver 7.8.6, and every direct dependency in the lock file states the exact version its package.json pins.
+- The gate's web check passes: npm ci, typecheck, format check and tests.
+- Dependabot closes PR 5712 and PR 5698 as already on main.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:F8DFE222-2B51-4034-A9F5-F9F792B846B4][Bump vite and semver with exact pins]] | DONE | 2026-12-17 | 2026-12-17 | Apply both Dependabot bumps in one commit, pin vite exactly in the lock file, and run the web check. |
+
+* Decisions
+
+- A Dependabot pull request cannot merge as it is, because its commits have no
+  provenance trailers. Its change lands through a task commit instead, and
+  Dependabot closes the pull request when main holds the version.
+- The lock file states the exact version =package.json= pins, never the caret
+  range a bump writes.
+
+* Out of scope
+
+- An exemption for bot commits in the =commit_provenance= rule.

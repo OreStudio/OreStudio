@@ -226,6 +226,18 @@ struct curve_publish final {
     std::optional<std::chrono::system_clock::time_point> superseded_as_of;
 
     /**
+     * @brief Serialised JSON array of the facts the health of the curve is graded from, one entry
+     * for each pillar the bootstrap solved: its tenor, year fraction, discount factor, zero rate
+     * and forward rate, the age of its input, and the zero rate of the set this one replaced.
+     *
+     * The apply writes it with the publication record, because the facts are in hand only when the
+     * curve is built. The grade is not stored: a read grades the pillars, so a change of the
+     * grading rule changes every answer at once. An empty array is a set whose build stated no
+     * pillar, and it has no health.
+     */
+    std::string health_pillars = "[]";
+
+    /**
      * @brief Username of the person who last modified this curve publish.
      */
     std::string modified_by;

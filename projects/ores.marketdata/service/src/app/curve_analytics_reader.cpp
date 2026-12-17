@@ -29,6 +29,7 @@
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/staleness_policy.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
@@ -205,8 +206,7 @@ get_curve_analytics(const ores::database::context& ctx,
                 resp.compare_at = prior.as_of;
                 std::map<std::string, double> factors;
                 for (const auto& observation :
-                     repository::market_observation_repository{}.read_as_of(
-                         ctx, config.output_series_id, prior.as_of)) {
+                     ores::marketdata::service::published_curve_set::points_of(ctx, prior)) {
                     const auto named = datum::oresmd_uri_codec::read(observation.oresmd_uri);
                     const auto value = ores::platform::numeric::parse_double(observation.value);
                     if (!named || !value)

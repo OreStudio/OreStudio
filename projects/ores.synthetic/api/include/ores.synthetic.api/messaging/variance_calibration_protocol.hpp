@@ -60,8 +60,11 @@ struct variance_calibration_write {
     std::optional<double> gamma;
     std::optional<double> beta;
     std::optional<double> persistence;
+    std::optional<double> long_run_persistence;
+    std::optional<double> long_run_reaction;
     std::optional<double> long_run_variance;
     std::optional<double> starting_variance_ratio;
+    std::optional<double> starting_level_ratio;
     std::optional<double> log_likelihood;
     int returns_used{};
     int starts{};
@@ -423,9 +426,14 @@ inline constexpr std::string_view deleted = "synthetic.v1.events.variance_calibr
         utility::codec::field{"gamma", &variance_calibration_write::gamma},
         utility::codec::field{"beta", &variance_calibration_write::beta},
         utility::codec::field{"persistence", &variance_calibration_write::persistence},
+        utility::codec::field{"long_run_persistence",
+                              &variance_calibration_write::long_run_persistence},
+        utility::codec::field{"long_run_reaction", &variance_calibration_write::long_run_reaction},
         utility::codec::field{"long_run_variance", &variance_calibration_write::long_run_variance},
         utility::codec::field{"starting_variance_ratio",
                               &variance_calibration_write::starting_variance_ratio},
+        utility::codec::field{"starting_level_ratio",
+                              &variance_calibration_write::starting_level_ratio},
         utility::codec::field{"log_likelihood", &variance_calibration_write::log_likelihood},
         utility::codec::field{"returns_used", &variance_calibration_write::returns_used},
         utility::codec::field{"starts", &variance_calibration_write::starts},

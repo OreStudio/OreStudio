@@ -22,8 +22,8 @@
  * Series Identity Shapes
  *
  * The identity shape of each series family the curve, fixing and surface work
- * creates: the IBOR and swap fixings, the IR rate series and the IR volatility
- * family, and the FX fixing, spot, forward and volatility families. A shape is named by its code -- the asset class, the
+ * creates: the IBOR and swap fixings, the IR rate series, the cross-currency
+ * series and the IR volatility family, and the FX fixing, spot, forward and volatility families. A shape is named by its code -- the asset class, the
  * series subclass and the index family joined by dots -- and says what the family
  * is for. Its entries, in marketdata_series_identity_shape_entries_populate.sql,
  * state the fields it requires and forbids.
@@ -51,6 +51,9 @@ values
     (ores_utility_system_tenant_id_fn(), 'ir.yield', 'ir', 'yield', '',
      'A quoted interest rate instrument that a curve is built from, such as a deposit, a swap or a basis swap of one currency at one tenor.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
+    (ores_utility_system_tenant_id_fn(), 'ir.xccy', 'ir', 'xccy', '',
+     'A quoted cross-currency instrument that a curve is built from, such as a cross-currency basis swap of one currency against USD at one tenor.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.index_fixing.fx', 'fx', 'index_fixing', 'fx',
      'An FX fixing that an authority publishes, such as the ECB reference rate: the price of one currency in another, as that authority fixes it.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
@@ -65,6 +68,9 @@ values
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.volatility', 'fx', 'volatility', '',
      'A volatility quote of a currency pair, which an FX volatility surface is built from.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
+    (ores_utility_system_tenant_id_fn(), 'security.index_fixing.cmb', 'security', 'index_fixing', 'cmb',
+     'A fixing of a security issuer''s constant maturity par yield curve, such as the US Treasury''s: one rate of one curve at one tenor, named by the curve and by the tenor.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

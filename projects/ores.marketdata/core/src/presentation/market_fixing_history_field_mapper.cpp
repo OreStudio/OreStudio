@@ -25,8 +25,8 @@
 #include "ores.marketdata.core/presentation/market_fixing_history_field_mapper.hpp"
 #include "ores.diff/domain/field_value.hpp"
 #include "ores.marketdata.api/domain/market_fixing.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
-#include <format>
 #include <vector>
 
 namespace ores::marketdata::presentation {
@@ -39,7 +39,8 @@ render_market_fixing_fields(const domain::market_fixing& v) {
     fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
     fields.push_back({.name = "Party ID", .value = boost::uuids::to_string(v.party_id)});
     fields.push_back({.name = "Series ID", .value = boost::uuids::to_string(v.series_id)});
-    fields.push_back({.name = "Fixing Date", .value = std::format("{:%Y-%m-%d}", v.fixing_date)});
+    fields.push_back({.name = "Fixing Date",
+                      .value = ores::platform::time::datetime::to_iso8601_date(v.fixing_date)});
     fields.push_back({.name = "Value", .value = v.value});
     fields.push_back({.name = "Source", .value = v.source});
 

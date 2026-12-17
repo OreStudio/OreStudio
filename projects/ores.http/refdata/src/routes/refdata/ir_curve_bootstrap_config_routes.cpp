@@ -165,11 +165,15 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
                                                                 "f.curve_family_role",
                                                                 "f.funding_basis_code",
                                                                 "f.discount_curve_config_id",
+                                                                "f.foreign_anchor_config_id",
+                                                                "f.index_curve_config_id",
                                                                 "f.id_one_of",
                                                                 "f.currency_code_one_of",
                                                                 "f.curve_family_role_one_of",
                                                                 "f.funding_basis_code_one_of",
                                                                 "f.discount_curve_config_id_one_of",
+                                                                "f.foreign_anchor_config_id_one_of",
+                                                                "f.index_curve_config_id_one_of",
                                                             });
         ir_curve_bootstrap_config_apply_page(msg, req);
         if (const auto raw = req.get_query_param("search"); !raw.empty()) {
@@ -200,6 +204,20 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
             msg.filter->discount_curve_config_id =
                 ir_curve_bootstrap_config_read_param<boost::uuids::uuid>(
                     raw, "f.discount_curve_config_id");
+        }
+        if (const auto raw = req.get_query_param("f.foreign_anchor_config_id"); !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->foreign_anchor_config_id =
+                ir_curve_bootstrap_config_read_param<boost::uuids::uuid>(
+                    raw, "f.foreign_anchor_config_id");
+        }
+        if (const auto raw = req.get_query_param("f.index_curve_config_id"); !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->index_curve_config_id =
+                ir_curve_bootstrap_config_read_param<boost::uuids::uuid>(raw,
+                                                                         "f.index_curve_config_id");
         }
         if (const auto raw = req.get_query_param("f.id_one_of"); !raw.empty()) {
             if (!msg.filter)
@@ -233,6 +251,21 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
             msg.filter->discount_curve_config_id_one_of =
                 ir_curve_bootstrap_config_read_list<boost::uuids::uuid>(
                     raw, "f.discount_curve_config_id_one_of");
+        }
+        if (const auto raw = req.get_query_param("f.foreign_anchor_config_id_one_of");
+            !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->foreign_anchor_config_id_one_of =
+                ir_curve_bootstrap_config_read_list<boost::uuids::uuid>(
+                    raw, "f.foreign_anchor_config_id_one_of");
+        }
+        if (const auto raw = req.get_query_param("f.index_curve_config_id_one_of"); !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->index_curve_config_id_one_of =
+                ir_curve_bootstrap_config_read_list<boost::uuids::uuid>(
+                    raw, "f.index_curve_config_id_one_of");
         }
         co_return ores::http::forwarding::respond(req, session, msg);
     } catch (const std::exception& e) {
@@ -434,6 +467,16 @@ void ir_curve_bootstrap_config_routes::register_routes(
                          "",
                          false,
                          "Rows whose discount_curve_config_id is this value")
+            .query_param("f.foreign_anchor_config_id",
+                         "string",
+                         "",
+                         false,
+                         "Rows whose foreign_anchor_config_id is this value")
+            .query_param("f.index_curve_config_id",
+                         "string",
+                         "",
+                         false,
+                         "Rows whose index_curve_config_id is this value")
             .query_param("f.id_one_of",
                          "string",
                          "",
@@ -460,6 +503,17 @@ void ir_curve_bootstrap_config_routes::register_routes(
                 "",
                 false,
                 "Rows whose discount_curve_config_id is one of these comma-separated values")
+            .query_param(
+                "f.foreign_anchor_config_id_one_of",
+                "string",
+                "",
+                false,
+                "Rows whose foreign_anchor_config_id is one of these comma-separated values")
+            .query_param("f.index_curve_config_id_one_of",
+                         "string",
+                         "",
+                         false,
+                         "Rows whose index_curve_config_id is one of these comma-separated values")
             .response<messaging::list_ir_curve_bootstrap_configs_response>()
             .handler([&session](const http_request& req) { return handle_list(req, session); });
     const auto list_built = list_route.build();

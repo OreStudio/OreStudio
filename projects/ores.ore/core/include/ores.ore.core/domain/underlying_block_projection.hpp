@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_UNDERLYING_BLOCK_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_UNDERLYING_BLOCK_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/decimal_projection.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
@@ -57,15 +58,15 @@ bool states_a_list(const Record& holder, std::string_view element) {
     return f != nullptr && f->kind == xml::field_kind::repeated_nested;
 }
 
-inline auto optional_text(const record_reader& block,
-                          std::string_view name) -> std::optional<std::string> {
+inline auto optional_text(const record_reader& block, std::string_view name)
+    -> std::optional<std::string> {
     if (!block.declares(name) || !block.has(name))
         return std::nullopt;
     return block.text(name);
 }
 
-inline auto optional_integer(const record_reader& block,
-                             std::string_view name) -> std::optional<int> {
+inline auto optional_integer(const record_reader& block, std::string_view name)
+    -> std::optional<int> {
     if (!block.declares(name) || !block.has(name))
         return std::nullopt;
     if (const auto value = block.integer(name))
@@ -98,7 +99,8 @@ void read_underlying(Data& result,
     row.price_type = optional_text(block, "PriceType");
     row.future_month_offset = optional_integer(block, "FutureMonthOffset");
     row.delivery_roll_days = optional_integer(block, "DeliveryRollDays");
-    row.delivery_roll_calendar = optional_text(block, "DeliveryRollCalendar");
+    row.delivery_roll_calendar = platform_calendar(
+        block.calendars(), optional_text(block, "DeliveryRollCalendar"), "DeliveryRollCalendar");
     row.future_expiry_date = optional_text(block, "FutureExpiryDate");
     row.future_contract_month = optional_text(block, "FutureContractMonth");
     row.interpolation = optional_text(block, "Interpolation");
@@ -163,7 +165,8 @@ inline void write_underlying(record_writer block, const instrument_underlying& r
     text("PriceType", row.price_type);
     integer("FutureMonthOffset", row.future_month_offset);
     integer("DeliveryRollDays", row.delivery_roll_days);
-    text("DeliveryRollCalendar", row.delivery_roll_calendar);
+    text("DeliveryRollCalendar",
+         ore_calendar(block.calendars(), row.delivery_roll_calendar, "DeliveryRollCalendar"));
     text("FutureExpiryDate", row.future_expiry_date);
     text("FutureContractMonth", row.future_contract_month);
     text("Interpolation", row.interpolation);

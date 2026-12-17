@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: 0F688C71-4F4F-4508-B410-28B84F1C4E04
+:END:
+#+title: Task: Let a model drop the history exclusion of a table
+#+description: A model setting that leaves out the GiST exclusion constraint on the history of a temporal table, set on the calendar dates, whose exclusion costs about 70 s of refdata's 95 s first start.
+#+type: task
+#+level: s1
+#+filetags: :codegen:sql:refdata:performance:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/let-a-model-drop-the-history-exclusion-of-a-table
+#+pr: 5691
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Refdata's first start on a fresh database writes the system calendar dates without paying for the GiST exclusion constraint, which takes about three quarters of each write set (11.5 s against 3.1 s per 94,605 rows). The model of a temporal table can leave the exclusion out; the calendar dates model does, and what keeps their history free of overlaps is written down.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- A model setting leaves out the exclusion constraint of a temporal table; every model that does not set it renders the same SQL as before.
+- The calendar dates model sets it, and the regenerated schema has no exclusion on the calendar dates.
+- The knowledge page on set-based writes says which guarantee replaces the exclusion when a model leaves it out.
+- Refdata's first start on a fresh database is measured before and after, with the fleet starting together.
+
+* Plan
+
+1. Ground the exclusion: every temporal table gets it from the codegen
+   templates, so the change is a model setting and not an edit of one schema.
+2. Name what replaces it. The insert trigger and the write function stamp
+   =valid_from= and =valid_to= themselves and close the current row at an
+   instant later than its start; the partial unique index admits one current
+   row per key. An update is then the only way to make two rows of a key
+   overlap.
+3. Add =:no_history_exclusion:= to the junction template. When set, the table
+   has no exclusion and a =before update= trigger lets an update set
+   =valid_to= and =closed_by= of a current row and refuses every other update
+   with SQLSTATE 55000, so the history is append-only. The insert path pays
+   nothing for it.
+4. Set it on the calendar dates, add the trigger, the write function and the
+   guard to their hand-kept drop file, document the setting in the SQL meta
+   model and the guarantee in the knowledge page on set-based writes.
+5. Test the guard with pgTAP, recreate the database and measure refdata's first
+   start with the fleet starting together.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Refdata first start on a fresh database, fleet starting together, before | 95 s | journal Starting to Started of =ores.refdata.service= | 68531a2e41 |
+| Refdata first start on a fresh database, fleet starting together, after | 50.2 s (10:33:47.09 to 10:34:37.33) | =compass db recreate -y -k=, =vault provision=, =services start=; journal Starting to Started | 9b063d272f with this branch's schema |
+| Calendar dates written | 824,415 rows, as before | =select count(*) from ores_refdata_calendar_dates_tbl= | same |
+| Exclusion constraints on the calendar dates | 0 | =pg_constraint= where =contype = 'x'= | same |
+| Tables whose schema changed | 1 (=refdata_calendar_date_create.sql=) | =compass generate=, =git status= | same |
+| Refdata first start after a full build, with the review fixes of PR 5685, fleet starting together | 44.7 s (11:32:41.57 to 11:33:26.29) | full =compass build=, then =db recreate=, =vault provision=, =services start=; journal Starting to Started | 33e07cf26f |
+| Acme provisioning after the full build | 17/17 steps completed, no warning, no core dump | =compass shell -f .../how_do_i_provision_the_system_with_acme_corporation_holding_group.ores= | 33e07cf26f |
+| pgTAP guard and write tests | 23/23, then 26/26 after the review round | =run_tests.sh= on both files, after the Acme bootstrap | same |
+
+* Notes
+
+- The write test's case for an author who holds no account passes only after
+  the bootstrap: before it, the validator accepts any non-empty name by design.
+  On a fresh database it reports tests 9 and 12 as failed; after the Acme
+  provisioning both pass. This predates the task.
+- The first Acme provisioning ran 17 of 17 steps, but =generate_trades= ended
+  with a warning: the synthetic service aborted on heap corruption in
+  =equity_pairwise_variance_swap_builder='s destructor. The cause was a partial
+  build: =libores.trading.api.so= was rebuilt against newer trading headers
+  from main while =libores.synthetic.core.so= was not. After a full build the
+  second provisioning completed all 17 steps with no warning.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5691][#5691]] | [codegen] Let a junction model drop the exclusion on its history |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A guard that refused only key and start changes would still allow an in-place edit of a current row | =junction_create= template | Accept | The guard allows only a close: =valid_to= and =closed_by= of a current row. |
+| 2 | PR review: the guard lets an update close a current row in the future, which overlaps the next row | =junction_create= template | Accept | The guard also refuses a =valid_to= later than =clock_timestamp()=; the knowledge page and the meta model say so, and a test proves it. |
+| 3 | PR review: no test of the guarantee under set-based writes | =refdata_calendar_dates_history_guard_test.sql= | Accept | Three write function sets over the same 30 days hold 90 rows, and a self-join finds no two ranges of a day that overlap. |
+| 4 | PR review: an existing database keeps the exclusion | =refdata_calendar_date_create.sql= | Decline | Environments here are recreated, not migrated, and the PR states it. An old database keeps a correct schema, with the guard beside the exclusion, and loses only the speed. |
+| 5 | PR review: the drop file names a write function the create diff does not add | =refdata_calendar_date_drop.sql= | No change | PR 5685 added =ores_refdata_calendar_dates_write_fn= to the create file; its drop was missing. |
+| 6 | PR review: the test needs an account row for its author | =refdata_calendar_dates_history_guard_test.sql= | Decline | A recreated database holds the service accounts before any bootstrap, and the write test takes its author the same way; the test passed on a fresh database before the Acme bootstrap. |
+
+* Result
+
+A junction model can set =:no_history_exclusion:=. Its table then carries no
+GiST exclusion on the validity ranges, and a =before update= trigger keeps the
+history append-only by letting an update close a current row and nothing else.
+The calendar dates set it; no other table's schema changes. Refdata's first
+start on a fresh database, with the fleet starting together, falls from 95 s to
+50.2 s and writes the same 824,415 days; after a full build that also carries
+the review fixes of PR 5685 it is 44.7 s, and the Acme provisioning completes
+all 17 steps with no warning. The pgTAP tests of the guard and the
+write function pass, 23 of 23.

@@ -55,40 +55,40 @@ const evolution: CurveEvolution = {
         { coordinates: ['2Y', 'ATM'], status: 'never_quoted' },
     ],
     instants: [
-        { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.080', '', ''] },
-        { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['0.081', '0.011', ''] },
+        { as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['0.080', '', ''] },
+        { as_of: wireTimestamp('2026-10-02T00:00:00Z'), values: ['0.081', '0.011', ''] },
     ],
 };
 
 const snapshot: CurveSnapshot = {
-    as_of: wireTimestamp('2026-10-10 12:00:00Z'),
+    as_of: wireTimestamp('2026-10-10T12:00:00Z'),
     coordinate_fields: ['expiry', 'strike_label'],
     nodes: [
         { coordinates: ['1Y', 'ATM'], status: '' },
         { coordinates: ['2Y', 'ATM'], status: '' },
     ],
     values: ['0.080', ''],
-    recorded_at: [wireTimestamp('2026-10-10 09:00:00Z'), wireTimestamp('1970-01-01 00:00:00Z')],
+    recorded_at: [wireTimestamp('2026-10-10T09:00:00Z'), wireTimestamp('1970-01-01T00:00:00Z')],
     provenance: [
         {
             source_kind: 'derived',
             modified_by: '',
             change_reason_code: '',
             change_commentary: '',
-            recorded_at: wireTimestamp('2026-10-10 09:00:00Z'),
+            recorded_at: wireTimestamp('2026-10-10T09:00:00Z'),
             derivation_config_id: '12345678-aaaa-bbbb-cccc-1234567890ab',
             derivation_config_version: 3,
-            source_as_of: wireTimestamp('2026-10-10 08:00:00Z'),
+            source_as_of: wireTimestamp('2026-10-10T08:00:00Z'),
         },
         {
             source_kind: '',
             modified_by: '',
             change_reason_code: '',
             change_commentary: '',
-            recorded_at: wireTimestamp('1970-01-01 00:00:00Z'),
+            recorded_at: wireTimestamp('1970-01-01T00:00:00Z'),
             derivation_config_id: '',
             derivation_config_version: 0,
-            source_as_of: wireTimestamp('1970-01-01 00:00:00Z'),
+            source_as_of: wireTimestamp('1970-01-01T00:00:00Z'),
         },
     ],
     oldest_age_seconds: 10800,
@@ -154,9 +154,9 @@ const curve: CurveEvolution = {
         { coordinates: ['3M'], status: 'persistent' },
     ],
     instants: [
-        { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.050', '0.040', '0.030'] },
-        { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['0.055', '0.045', '0.031'] },
-        { as_of: wireTimestamp('2026-10-03 00:00:00Z'), values: ['0.060', '0.050', '0.032'] },
+        { as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['0.050', '0.040', '0.030'] },
+        { as_of: wireTimestamp('2026-10-02T00:00:00Z'), values: ['0.055', '0.045', '0.031'] },
+        { as_of: wireTimestamp('2026-10-03T00:00:00Z'), values: ['0.060', '0.050', '0.032'] },
     ],
 };
 

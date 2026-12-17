@@ -1,0 +1,72 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title A composite report: a definition whose members are definitions
+
+hide empty methods
+skinparam classAttributeIconSize 0
+
+class "report type" as rt {
+  code
+  workflow type
+  output : metrics | comparison
+  roles it requires
+}
+
+class "report definition" as def {
+  name, party, schedule
+  report type
+  cut selection
+  engine pin : app version or app
+  run grant
+}
+
+class "report member" as mem {
+  role
+  mode : launch | latest
+  maximum age
+}
+
+class "report instance" as inst {
+  definition
+  state
+  cut
+  app version run on
+  parent instance
+  member role
+}
+
+rt "1" -- "*" def : classifies >
+def "1" -- "*" mem : composite >
+mem "*" -- "1" def : member >
+def "1" -- "*" inst : runs as >
+inst "0..1" -- "*" inst : parent of >
+
+note right of mem
+  The member names no engine and no cut.
+  The engine is the member definition's own pin;
+  the data body is the composite's cut.
+end note
+
+note bottom of inst
+  A child run is an ordinary instance of its
+  member definition, with a parent and a role.
+end note
+
+@enduml

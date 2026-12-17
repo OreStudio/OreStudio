@@ -49,6 +49,7 @@ struct report_input_bundle_entity {
     int trade_count = 0;
     std::optional<std::string> trade_versions;
     int series_count = 0;
+    std::optional<std::string> series_ids;
     db_timestamp created_at;
 
     /**
@@ -67,6 +68,7 @@ struct report_input_bundle_entity {
                query_builder::bind("trade_count", &e::trade_count) |
                query_builder::bind_text("trade_versions", &e::trade_versions) |
                query_builder::bind("series_count", &e::series_count) |
+               query_builder::bind_text("series_ids", &e::series_ids) |
                query_builder::bind("created_at", &e::created_at);
     }
 };

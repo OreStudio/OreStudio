@@ -1,0 +1,57 @@
+:PROPERTIES:
+:ID: A93A8244-A64D-4EC4-ACEF-41F88C7C7F93
+:END:
+#+title: Story: Price every generated trade, and the FX options
+#+description: The Headline round values about nine trades in ten; every failure is a missing fixing, an index ORE is not set up for, or the ZAR calendar. Close those gaps, and add FX options to the books so the published FX surfaces are priced.
+#+type: story
+#+level: s2
+#+filetags: :pricing:marketdata:fixings:fx:sprint_31:v0:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+On 2026-12-15 the 21:40 Headline round valued 633 of 701 trades. No trade failed for want of a
+volatility. Every failure was a missing overnight fixing, an index ORE is not set up for, or the
+ZAR calendar. The books also hold no FX option, so the published FX surfaces are never priced.
+
+Every trade the generated books hold values in the Headline round, and the books hold FX options priced off the published FX volatility surfaces.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing; every task is done. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-15                               |
+
+* Acceptance
+
+- A Headline round on a fresh Acme provision fails no trade for a missing fixing, a missing index or a curve that cannot build.
+- An overnight fixing published the next business day is in the store when the end-of-day round runs, or the round projects it, and the choice is written down.
+- The books hold FX options, and each one prices off its party's published FX surface.
+- A Headline round on a fresh Acme provision values every trade the books hold, whatever the cause
+  of a failure.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:FBA556EF-A5B9-4DDE-AEB8-8B005DF9CCBB][Scaffold story: Price every generated trade, and the FX options]] | DONE | 2026-12-15 | 2026-12-15 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C][Find why the overnight fixings of the day before are missing]] | DONE | 2026-12-15 | 2026-12-15 | An end-of-day round values every overnight trade, whichever day its index publishes a fixing on. |
+| [[id:C8C3F0F4-81DC-44DD-BDC1-FFE6B981067D][Set up the overnight indices the cross currency swaps float on]] | DONE | 2026-12-15 | 2026-12-15 | ORE knows no MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI index, so the cross currency swaps that float on them fail. Set each one up, with its curve and its fixings. |
+| [[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]] | DONE | 2026-12-15 | 2026-12-16 | ORE cannot read the calendar name SouthAfrica, so the ZAR-ZARONIA curve fails and the swaps that need it fail. Give the curve a calendar name ORE reads. |
+| [[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]] | DONE | 2026-12-16 | 2026-12-16 | The FX volatility surfaces are calibrated and published, but the books hold no FX option, so nothing proves ORE prices off them. Draw FX options into the books and price each off its party's published surface. |
+
+* Decisions
+
+* Out of scope
+
+- Trade types the books do not hold yet, other than FX options.

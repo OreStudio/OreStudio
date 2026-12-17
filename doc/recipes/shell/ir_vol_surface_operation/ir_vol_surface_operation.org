@@ -101,19 +101,19 @@ ir_vol_surface_operation get-published-ir-vol-surface __none__ 1970-01-01T00:00:
 :ID: 17261FD4-C240-5F63-A26D-294DF2E50E1E
 :END:
 
-Sends =list_published_ir_vol_surfaces_request= and prints =list_published_ir_vol_surfaces_response=, so the shape is the protocol's and the meaning is the service's. The caller must have established a session first.
+Sends =list_published_ir_vol_surfaces_request= and prints =list_published_ir_vol_surfaces_response=, so the shape is the protocol's and the meaning is the service's. It reads =publish_id_one_of=, in that order. The caller must have established a session first.
 
 
 The command is shaped like this:
 
 #+begin_example
-ir_vol_surface_operation list-published-ir-vol-surfaces [--party_id <v>] [--search <v>] [--include_ended <v>] [--publication_id <v>] [--offset <v>] [--limit <v>]
+ir_vol_surface_operation list-published-ir-vol-surfaces <publish_id_one_of> [--party_id <v>] [--search <v>] [--include_ended <v>] [--publication_id <v>] [--offset <v>] [--limit <v>]
 #+end_example
 
 It is addressed at =marketdata.v1.ops.list_published_ir_vol_surfaces=.
 
 #+name: ir_vol_surface_operation-list-published-ir-vol-surfaces
 #+begin_src ores-shell :tangle ir_vol_surface_operation-list-published-ir-vol-surfaces.ores :exports none
-ir_vol_surface_operation list-published-ir-vol-surfaces
+ir_vol_surface_operation list-published-ir-vol-surfaces __none__
 #+end_src
 

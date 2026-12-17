@@ -71,6 +71,14 @@ TEST_CASE("ores::iam::messaging::exchange_agent_key_response", "[codec][roundtri
     ores::testing::check_wire_roundtrip<ores::iam::messaging::exchange_agent_key_response>();
 }
 
+TEST_CASE("ores::iam::messaging::rotate_agent_key_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::rotate_agent_key_request>();
+}
+
+TEST_CASE("ores::iam::messaging::rotate_agent_key_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::rotate_agent_key_response>();
+}
+
 TEST_CASE("ores::iam::messaging::list_own_agent_grants_request", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::iam::messaging::list_own_agent_grants_request>();
 }

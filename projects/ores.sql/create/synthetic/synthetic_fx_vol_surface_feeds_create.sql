@@ -60,7 +60,6 @@ create table if not exists "ores_synthetic_fx_vol_surface_feeds_tbl" (
     "skew_volatility" double precision not null,
     "curvature_reversion" double precision not null,
     "curvature_volatility" double precision not null,
-    "spot_variance_correlation" double precision not null,
     "spot_skew_correlation" double precision not null,
     "segment_correlation" double precision not null,
     "start_skew" double precision not null,
@@ -95,7 +94,6 @@ create table if not exists "ores_synthetic_fx_vol_surface_feeds_tbl" (
     check ("skew_volatility" >= 0 and "skew_volatility" < 'Infinity'),
     check ("curvature_reversion" >= 0 and "curvature_reversion" < 'Infinity'),
     check ("curvature_volatility" >= 0 and "curvature_volatility" < 'Infinity'),
-    check ("spot_variance_correlation" > -1 and "spot_variance_correlation" < 1),
     check ("spot_skew_correlation" > -1 and "spot_skew_correlation" < 1),
     check ("segment_correlation" >= 0 and "segment_correlation" < 1),
     check ("start_skew" > -1 and "start_skew" < 1),
@@ -166,6 +164,9 @@ begin
 
     -- Validate spot_provider_code
     NEW.spot_provider_code := ores_marketdata_validate_provider_fn(NEW.tenant_id, NEW.spot_provider_code);
+
+    -- Validate spot_oresmd_uri
+    NEW.spot_oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.spot_oresmd_uri);
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

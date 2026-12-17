@@ -22,6 +22,7 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include "ores.http/routes/workflow/inbox_view_routes.hpp"
 #include "ores.http/routes/workflow/page_query.hpp"
 #include "ores.http/routes/workflow/request_joins.hpp"
 #include "ores.iam.api/messaging/account_protocol.hpp"
@@ -293,14 +294,18 @@ void request_routes::register_routes(
                     for (const auto& link : links)
                         written_subjects.push_back(joins::subject_json(link));
 
-                    return http_response::json(
+                    return http_response::json(inbox_view_routes::with_kind_subject(
                         joins::request_json(request,
                                             joins::roles_of(req, session, id),
                                             requesters,
                                             usernames,
                                             decisions,
                                             rr::array_of(written_parts),
-                                            rr::array_of(written_subjects)));
+                                            rr::array_of(written_subjects)),
+                        request.kind_code,
+                        id,
+                        req,
+                        session));
                 });
             }));
 

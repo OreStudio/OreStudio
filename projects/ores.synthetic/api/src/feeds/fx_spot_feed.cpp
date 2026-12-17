@@ -26,6 +26,7 @@
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.client/market_data_client.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_feed.hpp"
@@ -166,7 +167,8 @@ resolve_fx_start_from(ores::nats::service::nats_client& auth_nats,
         // none.
         const bool exact = item.policy != "latest_on_or_before_clock";
         if (!latest->fixing_date || (exact && *latest->fixing_date != *date)) {
-            skip("no fixing on or before " + std::format("{:%F}", std::chrono::sys_days(*date)));
+            skip("no fixing on or before " + ores::platform::time::datetime::to_iso8601_date(
+                                                 std::chrono::year_month_day{*date}));
             continue;
         }
         const auto value = number_of(latest->value);
@@ -400,7 +402,11 @@ make_fx_spot_feed(ores::nats::service::client& nats,
                                  << " carries a GJR-GARCH variance from calibration "
                                  << choice.record.calibration_id << " version "
                                  << choice.record.calibration_version << ", persistence "
-                                 << choice.record.persistence;
+                                 << choice.record.persistence
+                                 << (choice.long_run ?
+                                         ", around a long-run level of persistence " +
+                                             std::to_string(choice.long_run->persistence) :
+                                         std::string(", one component"));
         process = ores::analytics::quant::service::process_factory::make_gjr_garch_process(
             cfg.process_type,
             std::move(means),
@@ -410,7 +416,9 @@ make_fx_spot_feed(ores::nats::service::client& nats,
             price_stream_for(market.loop().run_seed(), cfg.source_name),
             choice.shape,
             cfg.ticks_per_hour * hours_per_market_day,
-            choice.record.initial_ratio);
+            choice.record.initial_ratio,
+            choice.long_run,
+            choice.record.initial_level_ratio.value_or(1.0));
     } else {
         process = ores::analytics::quant::service::process_factory::make_process(
             cfg.process_type,
@@ -471,8 +479,14 @@ fx_spot_feed::fx_spot_feed(
     // The run's board holds this pair's spot, so a surface on the pair can quote against the
     // same spot this feed moves. The member is taken once, here, so a tick writes by index.
     if (!pair_code.empty())
-        board_member_ = market_.values().member_of(
+        board_.spot = market_.values().member_of(
             ores::analytics::quant::domain::market_member_kind::spot, std::move(pair_code));
+
+    // A surface struck against this feed starts from and follows the volatility state of its
+    // process, so the board holds it under the feed's own name.
+    if (process_->physical_volatility())
+        board_.volatility = market_.values().member_of(
+            ores::analytics::quant::domain::market_member_kind::volatility_state, source_name_);
     // The scheduler builds the law when the feed starts, so a spec it would refuse is refused
     // here, when the feed is built.
     const auto arrival_check = ores::analytics::quant::domain::validate_arrival_process_parameters(
@@ -544,8 +558,21 @@ std::string fx_spot_feed::tick(const ores::analytics::quant::service::tick_conte
             << quote_uri_ << "' count=" << n << " value=" << value;
     }
     const auto now = context.observed_at;
-    if (board_member_)
-        market_.values().publish_spot(*board_member_, price, now);
+    if (board_.spot)
+        market_.values().publish_spot(*board_.spot, price, now);
+    if (board_.volatility)
+        if (const auto state = process_->physical_volatility())
+            market_.values().publish_volatility_state(*board_.volatility, *state, now);
+    // A spot is a positive number, and no pair trades above ten million.
+    if (watch_ && watch_->due(source_name(), now))
+        watch_->observe(
+            {.object = source_name(),
+             .kind = std::string(latent_spot_kind),
+             .at = now,
+             .values = {{.label = "spot", .value = price}},
+             .low = 1.0e-9,
+             .high = 1.0e7,
+             .stale_after_seconds = latent_stale_after_seconds(arrival_.ticks_per_hour)});
 
     const auto& codec = ores::nats::default_wire_codec();
     // A quote is perishable, so it goes out on core NATS without a wait for an

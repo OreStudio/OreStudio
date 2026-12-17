@@ -62,6 +62,7 @@ struct trade_generation_config_write {
     std::uint64_t seed{};
     int trades_per_book{};
     int structures_per_book{};
+    double ibor_share{};
     bool enabled{};
     std::string reference_curve_id;
 
@@ -417,6 +418,7 @@ inline constexpr std::string_view deleted = "synthetic.v1.events.trade_generatio
         utility::codec::field{"trades_per_book", &trade_generation_config_write::trades_per_book},
         utility::codec::field{"structures_per_book",
                               &trade_generation_config_write::structures_per_book},
+        utility::codec::field{"ibor_share", &trade_generation_config_write::ibor_share},
         utility::codec::field{"enabled", &trade_generation_config_write::enabled},
         utility::codec::field{"reference_curve_id",
                               &trade_generation_config_write::reference_curve_id},

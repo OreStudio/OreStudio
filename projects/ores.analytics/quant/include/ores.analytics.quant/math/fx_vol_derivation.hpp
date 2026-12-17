@@ -24,6 +24,7 @@
 #include "ores.analytics.quant/math/return_moments.hpp"
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -38,6 +39,16 @@ struct fx_expiry final {
     /// The forward the quotes are read against; with no rates, the spot itself.
     fx_market market{.spot = 1.0, .domestic_discount = 1.0, .foreign_discount = 1.0};
 };
+
+/**
+ * @brief The settings an FX derivation reads with unless told otherwise.
+ *
+ * A pair's returns carry outliers and clustered variance, so its shape is read with returns
+ * clipped at eight robust standard deviations and fades over an expiry at a decay of 0.85,
+ * where the engine's defaults read every return as it is and fade the shape as over
+ * independent days.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT measurement_settings fx_measurement_settings();
 
 /**
  * @brief The returns an expiry's level is read over: its length in trading days, and never

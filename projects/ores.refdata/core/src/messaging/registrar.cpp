@@ -26,10 +26,13 @@
 #include "ores.refdata.core/messaging/asset_class_registrar.hpp"
 #include "ores.refdata.core/messaging/asset_measure_registrar.hpp"
 #include "ores.refdata.core/messaging/benchmark_rate_registrar.hpp"
+#include "ores.refdata.core/messaging/book_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/business_process_registrar.hpp"
+#include "ores.refdata.core/messaging/business_unit_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/cashflow_type_registrar.hpp"
 #include "ores.refdata.core/messaging/entity_classification_registrar.hpp"
 #include "ores.refdata.core/messaging/local_jurisdiction_registrar.hpp"
+#include "ores.refdata.core/messaging/party_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/party_relationship_registrar.hpp"
 #include "ores.refdata.core/messaging/person_role_registrar.hpp"
 #include "ores.refdata.core/messaging/product_family_code_registrar.hpp"
@@ -48,6 +51,7 @@
 #include "ores.refdata.core/messaging/book_status_registrar.hpp"
 #include "ores.refdata.core/messaging/business_centre_registrar.hpp"
 #include "ores.refdata.core/messaging/business_day_convention_type_registrar.hpp"
+#include "ores.refdata.core/messaging/business_day_registrar.hpp"
 #include "ores.refdata.core/messaging/business_unit_registrar.hpp"
 #include "ores.refdata.core/messaging/business_unit_type_registrar.hpp"
 #include "ores.refdata.core/messaging/calendar_adjustment_registrar.hpp"
@@ -97,6 +101,7 @@
 #include "ores.refdata.core/messaging/fixing_source_status_registrar.hpp"
 #include "ores.refdata.core/messaging/floating_index_type_registrar.hpp"
 #include "ores.refdata.core/messaging/fra_convention_registrar.hpp"
+#include "ores.refdata.core/messaging/fx_forward_blueprint_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_vol_surface_blueprint_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_vol_surface_pillar_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_vol_surface_pillar_source_registrar.hpp"
@@ -127,8 +132,10 @@
 #include "ores.refdata.core/messaging/party_status_registrar.hpp"
 #include "ores.refdata.core/messaging/party_type_registrar.hpp"
 #include "ores.refdata.core/messaging/payment_frequency_registrar.hpp"
+#include "ores.refdata.core/messaging/portfolio_change_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_right_registrar.hpp"
+#include "ores.refdata.core/messaging/probability_measure_code_registrar.hpp"
 #include "ores.refdata.core/messaging/producer_kind_registrar.hpp"
 #include "ores.refdata.core/messaging/purpose_type_registrar.hpp"
 #include "ores.refdata.core/messaging/regulatory_book_type_registrar.hpp"
@@ -146,6 +153,7 @@
 #include "ores.refdata.core/messaging/tenor_resolution_algorithm_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_schedule_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_unit_registrar.hpp"
+#include "ores.refdata.core/messaging/valuation_route_registrar.hpp"
 #include "ores.refdata.core/messaging/zero_convention_registrar.hpp"
 
 // Wired inline rather than through a generated sub-registrar:
@@ -245,6 +253,8 @@
 #include "ores.refdata.core/messaging/crm_driver_pair_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/crm_enabled_derived_pair_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/crm_topology_config_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/cross_currency_basis_calendar_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/cross_currency_basis_calendar_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_basis_convention_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_basis_flat_leg_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_basis_flat_leg_registrar.hpp"
@@ -252,6 +262,8 @@
 #include "ores.refdata.core/messaging/cross_currency_basis_spread_leg_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_basis_swap_terms_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_basis_swap_terms_registrar.hpp"
+#include "ores.refdata.core/messaging/cross_currency_fix_float_calendar_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/cross_currency_fix_float_calendar_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_fix_float_convention_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_fix_float_fixed_leg_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/cross_currency_fix_float_fixed_leg_registrar.hpp"
@@ -338,6 +350,8 @@
 #include "ores.refdata.core/messaging/deposit_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/derivation_kind_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/derivation_kind_registrar.hpp"
+#include "ores.refdata.core/messaging/derivation_method_note_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/derivation_method_note_registrar.hpp"
 #include "ores.refdata.core/messaging/diary_entry_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/entity_classification_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/equity_curve_config_history_provider_registrar.hpp"
@@ -353,6 +367,7 @@
 #include "ores.refdata.core/messaging/fra_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/future_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/future_convention_registrar.hpp"
+#include "ores.refdata.core/messaging/fx_forward_blueprint_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_option_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_option_convention_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_vol_surface_blueprint_history_provider_registrar.hpp"
@@ -361,6 +376,8 @@
 #include "ores.refdata.core/messaging/fx_volatility_config_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_volatility_config_registrar.hpp"
 #include "ores.refdata.core/messaging/fx_volatility_smile_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/ibor_index_convention_fixing_calendar_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/ibor_index_convention_fixing_calendar_registrar.hpp"
 #include "ores.refdata.core/messaging/ibor_index_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/inflation_cap_floor_volatility_config_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/inflation_cap_floor_volatility_config_registrar.hpp"
@@ -405,8 +422,10 @@
 #include "ores.refdata.core/messaging/party_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/payment_frequency_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/person_role_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/portfolio_change_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_right_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/probability_measure_code_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/producer_kind_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/product_family_code_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/purpose_type_history_provider_registrar.hpp"
@@ -420,6 +439,8 @@
 #include "ores.refdata.core/messaging/source_kind_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/sub_periods_coupon_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/supervisory_body_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/swap_convention_fixed_calendar_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/swap_convention_fixed_calendar_registrar.hpp"
 #include "ores.refdata.core/messaging/swap_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/swap_index_convention_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/swap_index_convention_registrar.hpp"
@@ -443,6 +464,7 @@
 #include "ores.refdata.core/messaging/tenor_schedule_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/tenor_unit_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/trading_account_type_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/valuation_route_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_curve_config_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_curve_config_registrar.hpp"
 #include "ores.refdata.core/messaging/yield_volatility_config_history_provider_registrar.hpp"
@@ -488,6 +510,9 @@ registrar::register_handlers(ores::nats::service::client& nats,
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     };
 
+    append(register_book_product_type_handlers(nats, ctx, verifier));
+    append(register_business_unit_product_type_handlers(nats, ctx, verifier));
+    append(register_party_product_type_handlers(nats, ctx, verifier));
     append(register_trading_account_type_handlers(nats, ctx, verifier));
     append(register_asset_class_code_handlers(nats, ctx, verifier));
     append(register_asset_class_handlers(nats, ctx, verifier));
@@ -495,6 +520,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_benchmark_rate_handlers(nats, ctx, verifier));
     append(register_book_handlers(nats, ctx, verifier));
     append(register_book_change_handlers(nats, ctx, verifier));
+    append(register_portfolio_change_handlers(nats, ctx, verifier));
     append(register_book_purpose_type_handlers(nats, ctx, verifier));
     append(register_book_status_handlers(nats, ctx, verifier));
     append(register_fixing_source_kind_handlers(nats, ctx, verifier));
@@ -510,6 +536,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_calendar_date_handlers(nats, ctx, verifier));
     append(register_bundle_import_operations_handlers(nats, ctx, verifier));
     append(register_calendar_materialisation_handlers(nats, ctx, verifier));
+    append(register_business_day_handlers(nats, ctx, verifier));
     append(register_cashflow_type_handlers(nats, ctx, verifier));
     append(register_configuration_document_handlers(nats, ctx, verifier));
     append(register_calendar_adjustment_handlers(nats, ctx, verifier));
@@ -554,10 +581,12 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_floating_index_type_handlers(nats, ctx, verifier));
     append(register_fra_convention_handlers(nats, ctx, verifier));
     append(register_ibor_index_convention_handlers(nats, ctx, verifier));
+    append(register_ibor_index_convention_fixing_calendar_handlers(nats, ctx, verifier));
     append(register_ir_curve_bootstrap_config_handlers(nats, ctx, verifier));
     append(register_ir_curve_bootstrap_pillar_handlers(nats, ctx, verifier));
     append(register_ir_vol_surface_blueprint_handlers(nats, ctx, verifier));
     append(register_fx_vol_surface_blueprint_handlers(nats, ctx, verifier));
+    append(register_fx_forward_blueprint_handlers(nats, ctx, verifier));
     append(register_fx_vol_surface_pillar_handlers(nats, ctx, verifier));
     append(register_fx_vol_surface_pillar_source_handlers(nats, ctx, verifier));
     append(register_ledger_feed_type_handlers(nats, ctx, verifier));
@@ -593,9 +622,11 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_purpose_type_handlers(nats, ctx, verifier));
     append(register_regulatory_book_type_handlers(nats, ctx, verifier));
     append(register_rounding_type_handlers(nats, ctx, verifier));
+    append(register_probability_measure_code_handlers(nats, ctx, verifier));
     append(register_series_subclass_code_handlers(nats, ctx, verifier));
     append(register_supervisory_body_handlers(nats, ctx, verifier));
     append(register_swap_convention_handlers(nats, ctx, verifier));
+    append(register_swap_convention_fixed_calendar_handlers(nats, ctx, verifier));
     append(register_tenor_handlers(nats, ctx, verifier));
     append(register_tenor_anchor_handlers(nats, ctx, verifier));
     append(register_tenor_convention_handlers(nats, ctx, verifier));
@@ -605,10 +636,12 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_tenor_unit_handlers(nats, ctx, verifier));
     append(register_tenor_resolution_algorithm_handlers(nats, ctx, verifier));
     append(register_tenor_schedule_handlers(nats, ctx, verifier));
+    append(register_valuation_route_handlers(nats, ctx, verifier));
     append(register_zero_convention_handlers(nats, ctx, verifier));
     append(register_calendar_exception_handlers(nats, ctx, verifier));
     append(register_calendar_rule_handlers(nats, ctx, verifier));
     append(register_derivation_kind_handlers(nats, ctx, verifier));
+    append(register_derivation_method_note_handlers(nats, ctx, verifier));
     append(register_producer_kind_handlers(nats, ctx, verifier));
     append(register_source_kind_handlers(nats, ctx, verifier));
     append(register_average_ois_convention_handlers(nats, ctx, verifier));
@@ -634,10 +667,12 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_cross_currency_basis_flat_leg_handlers(nats, ctx, verifier));
     append(register_cross_currency_basis_spread_leg_handlers(nats, ctx, verifier));
     append(register_cross_currency_basis_swap_terms_handlers(nats, ctx, verifier));
+    append(register_cross_currency_basis_calendar_handlers(nats, ctx, verifier));
     append(register_cross_currency_fix_float_convention_handlers(nats, ctx, verifier));
     append(register_cross_currency_fix_float_fixed_leg_handlers(nats, ctx, verifier));
     append(register_cross_currency_fix_float_float_leg_handlers(nats, ctx, verifier));
     append(register_cross_currency_fix_float_swap_terms_handlers(nats, ctx, verifier));
+    append(register_cross_currency_fix_float_calendar_handlers(nats, ctx, verifier));
     append(register_curve_bootstrap_config_handlers(nats, ctx, verifier));
     append(register_curve_configuration_handlers(nats, ctx, verifier));
     append(register_curve_configuration_section_handlers(nats, ctx, verifier));
@@ -707,6 +742,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
             publish_currencies_from_dq_request::nats_subject,
             publish_curve_configuration_from_dq_request::nats_subject,
             publish_fx_vol_surface_blueprints_from_dq_request::nats_subject,
+            publish_fx_forward_blueprints_from_dq_request::nats_subject,
             publish_currency_groups_from_dq_request::nats_subject,
             publish_currency_currency_groups_from_dq_request::nats_subject,
             publish_currency_pairs_from_dq_request::nats_subject,
@@ -781,6 +817,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_tenor_convention_resolution_history_provider(hist_registry);
         register_book_history_provider(hist_registry);
         register_book_change_history_provider(hist_registry);
+        register_portfolio_change_history_provider(hist_registry);
         register_book_purpose_type_history_provider(hist_registry);
         register_book_status_history_provider(hist_registry);
         register_fixing_source_kind_history_provider(hist_registry);
@@ -817,6 +854,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_floating_index_type_history_provider(hist_registry);
         register_fra_convention_history_provider(hist_registry);
         register_ibor_index_convention_history_provider(hist_registry);
+        register_ibor_index_convention_fixing_calendar_history_provider(hist_registry);
         register_ledger_feed_type_history_provider(hist_registry);
         register_leg_type_history_provider(hist_registry);
         register_monetary_nature_history_provider(hist_registry);
@@ -838,8 +876,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_purpose_type_history_provider(hist_registry);
         register_regulatory_book_type_history_provider(hist_registry);
         register_rounding_type_history_provider(hist_registry);
+        register_probability_measure_code_history_provider(hist_registry);
         register_series_subclass_code_history_provider(hist_registry);
         register_swap_convention_history_provider(hist_registry);
+        register_swap_convention_fixed_calendar_history_provider(hist_registry);
         register_tenor_history_provider(hist_registry);
         register_tenor_anchor_history_provider(hist_registry);
         register_tenor_convention_history_provider(hist_registry);
@@ -847,6 +887,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_tenor_resolution_algorithm_history_provider(hist_registry);
         register_tenor_schedule_history_provider(hist_registry);
         register_tenor_unit_history_provider(hist_registry);
+        register_valuation_route_history_provider(hist_registry);
         register_zero_convention_history_provider(hist_registry);
         register_calendar_exception_history_provider(hist_registry);
         register_calendar_rule_history_provider(hist_registry);
@@ -858,6 +899,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_csa_history_provider(hist_registry);
         register_csa_eligible_currency_history_provider(hist_registry);
         register_derivation_kind_history_provider(hist_registry);
+        register_derivation_method_note_history_provider(hist_registry);
         register_producer_kind_history_provider(hist_registry);
         register_source_kind_history_provider(hist_registry);
         register_instrument_code_history_provider(hist_registry);
@@ -865,6 +907,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_ir_curve_bootstrap_pillar_history_provider(hist_registry);
         register_ir_vol_surface_blueprint_history_provider(hist_registry);
         register_fx_vol_surface_blueprint_history_provider(hist_registry);
+        register_fx_forward_blueprint_history_provider(hist_registry);
         register_fx_vol_surface_pillar_history_provider(hist_registry);
         register_fx_vol_surface_pillar_source_history_provider(hist_registry);
         register_party_contact_information_history_provider(hist_registry);
@@ -899,9 +942,11 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_cross_currency_basis_flat_leg_history_provider(hist_registry);
         register_cross_currency_basis_spread_leg_history_provider(hist_registry);
         register_cross_currency_basis_swap_terms_history_provider(hist_registry);
+        register_cross_currency_basis_calendar_history_provider(hist_registry);
         register_cross_currency_fix_float_fixed_leg_history_provider(hist_registry);
         register_cross_currency_fix_float_float_leg_history_provider(hist_registry);
         register_cross_currency_fix_float_swap_terms_history_provider(hist_registry);
+        register_cross_currency_fix_float_calendar_history_provider(hist_registry);
         register_curve_bootstrap_config_history_provider(hist_registry);
         register_curve_configuration_history_provider(hist_registry);
         register_curve_configuration_section_history_provider(hist_registry);

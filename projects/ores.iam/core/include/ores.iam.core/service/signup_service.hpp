@@ -165,6 +165,8 @@ public:
      * it without a database that states one.
      * @param waits_for_approval Whether the deployment approves new accounts by
      * hand, which creates the account pending rather than refusing it.
+     * @param full_name The name the provider stated for the person, recorded
+     * as the account's full name. Empty when the provider stated none.
      * @return signup_result with the account's details, or why it was refused.
      * A pair that already has a link answers the account it names and writes
      * nothing, so a callback that arrives twice registers one account.
@@ -176,7 +178,8 @@ public:
                                          const signup_destination& destination,
                                          const std::string& actor,
                                          bool signups_enabled,
-                                         bool waits_for_approval);
+                                         bool waits_for_approval,
+                                         const std::string& full_name = {});
 
     /**
      * @brief Checks if signups are currently enabled.

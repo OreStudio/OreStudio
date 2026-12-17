@@ -30,11 +30,17 @@
 create table if not exists "ores_dq_netting_set_identifiers_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id_value" text not null,
     "version" integer not null,
     "id_scheme" text not null,
     "netting_set_code" text not null,
     "description" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_netting_set_identifiers_artefact_dataset_idx

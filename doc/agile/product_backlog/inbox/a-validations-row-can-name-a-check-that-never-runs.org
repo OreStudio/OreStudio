@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: E61FC2A8-53D8-4E3A-8274-04E792A44FCE
+:END:
+#+title: A model's Validations row can name a check that never runs
+#+description: A ** Validations row is read by the template only for the arguments it decides to pass, and nothing reports a row that renders nothing or renders a call the store cannot resolve: one market data column shipped a call with the wrong arity and every write to its table failed, and another row rendered nothing at all.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:codegen:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A model states a store check as a row in its =** Validations= table, and the
+generated insert trigger either calls the validator with
+=(NEW.tenant_id, NEW.column)= or with =(NEW.column)=, according to whether the
+model declares =:has_tenant_id:=. Nothing reports a row that produces a call the
+store cannot resolve, and nothing reports a row that produces no call at all.
+Both happened while wiring the oresmd columns.
+
+Two measurements, both on 2026-12-04, on
+=feature/wire-the-sixty-one-oresmd-columns-to-the-uri-validator=:
+
+| Case | Model | What shipped | What reported it |
+|------+-------+--------------+------------------|
+| wrong arguments | =ores.marketdata.tick_coord= | the trigger called =ores_marketdata_validate_oresmd_uri_fn(NEW.oresmd_uri)= against a function that took a tenant and an address, so every insert raised =function ... does not exist= | the ticks smoke run, because no seed and no pgTAP case wrote a coordinate row |
+| no call at all | =ores.marketdata.market_observation= | the row rendered no validation into the insert trigger, and the create script never carried the call | nothing: =compass-ng generate= writes no file with the row present or absent |
+
+The first is the more dangerous of the two because it fails closed at runtime
+rather than silently: every write to the table is refused, and a table written
+only by the running system is refused where the gate cannot see it.
+
+The second was not isolated. That model differs from every model whose
+validations do render in three ways at once -- it is a hypertable, it declares
+=:bitemporal_trigger:, and it declares =:no_audit_columns:= -- and one probe
+that moved the section to the position every rendering model uses changed
+nothing either. So the condition is measured but its cause is not.
+
+* Why
+
+The wiring of a validation looks finished once the row is written, and it is
+not: the arguments are the template's decision, not the model's. A grammar
+validator that consults no tenant is refused by the argument shape on exactly
+the tables that hold no tenant, and a validation on a table whose writes only
+the running system makes is exercised by no gate that runs before the heavy
+ones. The two ways to encode the lesson are a test that exercises the call
+rather than reading the trigger -- which the market data suite now does for the
+one shape that arises -- or a codegen check that resolves each rendered call
+against the function's signature.
+
+* References
+
+- =projects/ores.sql/test/marketdata_oresmd_uri_grammar_test.sql= -- the two
+  cases that insert through the coordinate table rather than read its trigger.
+- =projects/ores.sql/create/marketdata/marketdata_tick_coords_create.sql= -- the
+  trigger whose arguments the model's =:has_tenant_id: false= decided.
+- =projects/ores.marketdata/modeling/ores.marketdata.market_observation.org= --
+  the row that rendered nothing, now stating only the exception it means.

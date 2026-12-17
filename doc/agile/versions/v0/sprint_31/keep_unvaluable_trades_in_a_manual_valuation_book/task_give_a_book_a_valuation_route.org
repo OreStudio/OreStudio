@@ -1,0 +1,136 @@
+:PROPERTIES:
+:ID: 1E6DD0B5-5219-4811-83A9-277A15DEED91
+:END:
+#+title: Task: Give a book a valuation route
+#+description: A book says nothing about how it is valued, so a report run sends every risk book to the engine. Add a valuation route lookup, Grid, Manual or None, modelled like the ledger feed type, and give each book one, Grid by default.
+#+type: task
+#+level: s1
+#+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-a-book-a-valuation-route
+#+pr: 5667
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A book states how it is valued. Code that needs to know, the trade generator and the report run, reads one field and does not infer the answer from the book's purpose.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A refdata lookup of valuation routes holds Grid, Manual and None, managed by the system tenant, with a description of each.
+- A book has a valuation route, and a book created without one is Grid.
+- The book's wire form, its ores.http answer and its ores.web page show the route.
+- The width check of the book table passes, or the owner approves its new ceiling.
+
+* Plan
+
+The route is generated as the entity it is, from the model
+=ores.refdata.valuation_route=, which copies =ores.refdata.ledger_feed_type=:
+a simple lookup with a validation function, managed by the system tenant. The
+book and the book change gain a =valuation_route= column, default =Grid=, that
+the insert trigger validates against the lookup. =compass generate= writes the
+domain, protocol, repository, service, handlers, shell commands, classification
+routes, TypeScript and the create SQL.
+
+The hand-written places that name the ledger feed type are mirrored for the
+route: the SQL masters, the seed rows, the permissions and the Member grant,
+the DQ badges and code domain, the approval policy (market risk), the book
+publish from DQ, the refdata and shell registrars, the history types, the
+classification catalogue and pick lists of the gateway, the book proposal route
+and service, and the web book page, wizard, proposals and labels.
+
+The book's types gain one field each, so their width ceilings rise. The rise
+needs the owner's approval.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Web unit tests | 3402 tests in 269 files pass | =npm run test= in =projects/ores.web/packages/web= | 1ba472f28a |
+| BFF unit tests | 1394 tests in 100 files pass | =npm run test= in =projects/ores.web/packages/bff= | 1ba472f28a |
+| refdata API tests | 7295 test cases pass | =ores.refdata.api.tests= | 5246aede2c |
+| HTTP refdata tests | 599 test cases pass | =ores.http.refdata.tests= | 5246aede2c |
+| HTTP trading tests | 32 test cases pass | =ores.http.trading.tests= | 5246aede2c |
+| Shell refdata tests | 3847 test cases pass | =ores.shell.refdata.tests= | 5246aede2c |
+| New ratchet findings | 0 | =compass-ng check --ratchet origin/main= | 7c2ef72849 |
+| pgTAP files failing | 2 of 154, neither touching books | =projects/ores.sql/test/run_tests.sh= | 5246aede2c |
+| A proposal line naming no route, stored | valuation_route Grid | =POST /api/book-changes=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5667][#5667]] | [refdata,sql,http,web] Give a book a valuation route |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The gate's =format= check names =pick_list_routes.cpp=. | =projects/ores.http/refdata/src/routes/refdata/pick_list_routes.cpp= | Accepted | Formatted with clang-format. |
+| 2 | The wire-protocol catalogue test still counts 28 lists. | =projects/ores.web/packages/wire-protocol/src/classifications.test.ts= | Accepted | Now 29, the valuation route list included. |
+| 3 | The history served-types count reads 91; main already serves 95 and this change adds one. | =projects/ores.http/core/tests/history_routes_tests.cpp= | Accepted | Now 96. The check failed on main before this change. |
+| 4 | The answer corpus lacks the route's members, so the gateway's answers differ from the recorded BFF shapes. | =build/scripts/answer_shapes.json= | Accepted | Added the three members by hand, as an earlier corpus change did; the BFF answers them too. |
+| 5 | Six type widths rise by one. | =compass/checks/wide_types.org= | Approved | See row 11. |
+| 6 | =misspell-fixer= on the changed files. | (change set) | Clean | Exit 0. |
+| 7 | PR review: a proposal line that names no route is refused at apply time, because only the direct write path defaults it. | =projects/ores.http/trading/src/routes/trading/book_routes.cpp= | Accepted | An empty route on a proposal line now maps to Grid. |
+| 8 | PR review: the lookup's validate function comment says it returns a default; it raises. | =projects/ores.sql/create/refdata/refdata_valuation_routes_create.sql= | Declined | The lookup template writes the comment, and every lookup built from it shares it; a template fix is its own change. |
+| 9 | PR review: the =pick_list_routes.cpp= pointer-to-member spacing is noise. | =projects/ores.http/refdata/src/routes/refdata/pick_list_routes.cpp= | Declined | The gate's clang-format check requires it. |
+| 10 | PR review: rerun the gate's remaining failures on main. | (gate) | Declined | The failing pgTAP files, the marketdata subject and the six answer-shape routes touch no file of the stack, which =git diff --name-only origin/main= shows. |
+| 11 | Owner decision on the six width rises. | =compass/checks/wide_types.org= | Approved | Approved by the owner on 2026-12-15, recorded on the PR. |
+
+* Result
+
+A book now has a valuation route, Grid, Manual or None, held as a lookup
+modelled on the ledger feed type. A new book is Grid, both through the model's
+default and through a SQL column default, so an insert that names no route
+still lands. The route travels through the domain, the repository, the HTTP
+book routes, the book change proposals, the inbox approval policy, the shell,
+the classification page and the web book screens, in three languages.
+
+The first database recreate failed on a badge named Manual, which the ledger
+feed type already holds; the route's badge is named "Manual Mark". The pgTAP
+suite then showed that a book insert naming no route was refused, because the
+table column had no default; the model now gives it one.
+
+Six type widths rise by one, with a reason in =compass/checks/wide_types.org=.
+The owner approved that rise on 2026-12-15.
+

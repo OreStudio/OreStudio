@@ -191,17 +191,21 @@ begin
 
     -- currency, overnight benchmark, annual kappa, annual sigma, theta (the
     -- mean and the start level). USD's kappa and sigma are fitted, with its
-    -- shift, by fit_curve_process.py; every other row is authored.
+    -- shift, by fit_curve_process.py. GBP and HKD, whose swaption and cap
+    -- surfaces follow their curve's law, take USD's kappa and a sigma scaled so
+    -- the short rate's normal volatility at theta is USD's:
+    -- 0.0502 * sqrt((0.04 + 0.0082) / (0.045 + 0.01)) = 0.0470. Every other row
+    -- is authored.
     insert into t_bloomberg_ir values
         ('USD', 'sofr',    0.01, 0.0502, 0.0400),
         ('EUR', 'estr',    0.35, 0.010, 0.0300),
         ('JPY', 'tona',    0.20, 0.006, 0.0025),
-        ('GBP', 'sonia',   0.25, 0.013, 0.0450),
+        ('GBP', 'sonia',   0.01, 0.0470, 0.0450),
         ('CHF', 'saron',   0.30, 0.009, 0.0100),
         ('AUD', 'aonia',   0.40, 0.012, 0.0430),
         ('CAD', 'corra',   0.45, 0.011, 0.0350),
         ('CNY', 'shibor',  0.20, 0.006, 0.0180),
-        ('HKD', 'honia',   0.50, 0.009, 0.0450),
+        ('HKD', 'honia',   0.01, 0.0470, 0.0450),
         ('SGD', 'sora',    0.35, 0.010, 0.0300),
         ('SEK', 'swestr',  0.30, 0.012, 0.0250),
         ('NOK', 'nowa',    0.30, 0.013, 0.0400),
@@ -238,6 +242,8 @@ begin
         'Simulated Bloomberg curve on ' || c.currency_code || '-' || upper(c.index_family)
         || ': ' || case when c.currency_code = 'USD'
                         then 'a Cox-Ingersoll-Ross short rate on the rate plus a 0.82% shift, with kappa, sigma and the shift fitted by projects/ores.synthetic/tools/fit_curve_process.py to the US Treasury par yield curve fixings from 2016-12-02 to 2026-11-27: the shift to the square-root law of the 5Y term, kappa and sigma to the realised volatility of the 2Y to 30Y terms, RMSE 7.7 bp, with kappa at its floor of 0.01'
+                        when c.currency_code in ('GBP', 'HKD')
+                        then 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, with the kappa of the USD curve fitted by projects/ores.synthetic/tools/fit_curve_process.py and its sigma scaled so the normal volatility of the short rate at theta is the USD one; no public term-structure source fits the currency'
                         else 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, below the lowest overnight rate any of these currencies has published; its parameters are authored, no public term-structure source' end
         || ', from deposits to a 10Y swap, starting at '
         || case when c.currency_code = 'CHF'
@@ -280,6 +286,39 @@ begin
         (10, 'SPOT', '20Y', 'IRS'),
         (11, 'SPOT', '30Y', 'IRS')
     ) as e(sequence_index, start_tenor_code, end_tenor_code, instrument_code);
+
+    -- The currencies a dealer funds against USD quote a cross-currency basis against USD
+    -- overnight flat. The basis of each is authored: its sign and rough size at five years,
+    -- with no public term-structure source, so the source says so.
+    create temporary table t_bloomberg_xccy (
+        currency_code text, basis_points double precision
+    ) on commit drop;
+
+    insert into t_bloomberg_xccy values
+        ('EUR', -10.0), ('GBP', -5.0), ('JPY', -40.0), ('CHF', -20.0), ('AUD', 15.0),
+        ('CAD', -5.0), ('NZD', 20.0), ('SEK', -10.0), ('NOK', -5.0);
+
+    update ores_dq_ir_curve_generation_configs_artefact_tbl c
+    set xccy_basis_basis_points = x.basis_points,
+        xccy_basis_source = 'Authored: the sign and rough size of the currency''s five-year '
+                            || 'basis against USD SOFR; no public term-structure source.'
+    from t_bloomberg_xccy x
+    where c.dataset_id = v_dataset_id
+      and c.currency_code = x.currency_code
+      and c.tenor = '';
+
+    insert into ores_dq_ir_curve_template_entries_artefact_tbl (
+        dataset_id, tenant_id, currency_code, index_family, tenor,
+        sequence_index, start_tenor_code, end_tenor_code, instrument_code
+    )
+    select
+        v_dataset_id, v_tenant_id, c.currency_code, c.index_family, '',
+        e.sequence_index, 'SPOT', e.end_tenor_code, 'XCCY'
+    from t_bloomberg_ir c
+    join t_bloomberg_xccy x on x.currency_code = c.currency_code
+    cross join (values
+        (12, '12M'), (13, '2Y'), (14, '3Y'), (15, '5Y'), (16, '7Y'), (17, '10Y')
+    ) as e(sequence_index, end_tenor_code);
 
     -- The USD FOMC-dated short end: one series per meeting-dated OIS pillar,
     -- with the main USD curve's calibration so the two segments move together.

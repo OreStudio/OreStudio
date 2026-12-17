@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: 54C4A6CC-ECB7-45F3-A44F-A1BB1F0517B3
+:END:
+#+title: A stale approval editor saves with no warning
+#+description: An editor of a product set opened before another save writes its staged change with no word that the set moved.
+#+type: capture
+#+level: cross
+#+filetags: :web:ux:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Two people open the editor of one book's product set. The first removes a
+type and saves. The second, whose editor was opened before that save, removes
+another type and saves. The second save writes its one change and says nothing:
+the editor still drew the first type as carried, and no word says the set moved
+while it was open. The wish is a ruling: either a stale editor is told that the
+set changed and offered a reload, or the standard says that a set of links needs
+no such warning.
+
+* Why
+
+The record screen standard refuses a stale save of a record (RS-WRITE-23,
+ES-EDIT-04) and warns of a newer version while a dialog is open (ES-REFRESH-25).
+A set is a list of links, and a link carries no version to claim, so nothing
+refuses.
+
+What the run of 2026-12-08 at =ccd9fe26b4= saw, in the step /Amend the set
+against a stale copy/ of =evidence/scenario_runner.mjs=: both changes stood and
+none was lost, because the Save writes the difference the person staged and not
+the whole set. So the cost is not a lost update. The cost is that the second
+person saved against a set they did not see.
+
+Not tried: two editors that both change the state between stating a set and
+stating none. That write is the level's own row and carries a version.
+
+* References
+
+- =evidence/scenario_runner.mjs= of the story, the step named above.
+- =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx=, =writeProductSet=.
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.

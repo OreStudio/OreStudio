@@ -19,3 +19,4 @@
 
 -- The oresmd addresses a set of trades names.
 drop function if exists ores_trading_market_references_fn(uuid, uuid[], timestamptz);
+drop function if exists ores_trading_market_reference_columns_fn();

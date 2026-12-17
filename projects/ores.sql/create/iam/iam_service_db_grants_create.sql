@@ -192,6 +192,7 @@ select _ores_grant_execute_fn('ores_iam_unapplied_role_grants_', :'iam_service_u
 select _ores_grant_dml_fn('ores_refdata_', :'refdata_service_user');
 select _ores_grant_dml_fn('ores_inbox_approval_requests_', :'refdata_service_user');
 select _ores_grant_dml_fn('ores_inbox_approval_request_parts_', :'refdata_service_user');
+select _ores_grant_dml_fn('ores_inbox_approval_decisions_', :'refdata_service_user');
 select _ores_grant_dml_fn('ores_inbox_notifications_', :'refdata_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_arguments_', :'refdata_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_recipients_', :'refdata_service_user');
@@ -208,6 +209,9 @@ select _ores_grant_select_fn('ores_variability_system_settings_', :'refdata_serv
 select _ores_grant_execute_fn('ores_refdata_publish_', :'refdata_service_user');
 select _ores_grant_execute_fn('ores_refdata_book_change_parties_', :'refdata_service_user');
 select _ores_grant_execute_fn('ores_refdata_counterparty_change_parties_', :'refdata_service_user');
+select _ores_grant_execute_fn('ores_refdata_portfolio_change_parties_', :'refdata_service_user');
+select _ores_grant_execute_fn('ores_refdata_book_delete_refusal_', :'refdata_service_user');
+select _ores_grant_execute_fn('ores_refdata_portfolio_delete_refusal_', :'refdata_service_user');
 select _ores_grant_execute_fn('ores_assets_get_template_image_', :'refdata_service_user');
 
 -- ---------------------------------------------------------------------------
@@ -239,6 +243,7 @@ select _ores_grant_dml_fn('ores_scheduler_', :'scheduler_service_user');
 select _ores_grant_dml_fn('ores_reporting_', :'reporting_service_user');
 select _ores_grant_dml_fn('ores_inbox_approval_requests_', :'reporting_service_user');
 select _ores_grant_dml_fn('ores_inbox_approval_request_parts_', :'reporting_service_user');
+select _ores_grant_dml_fn('ores_inbox_approval_decisions_', :'reporting_service_user');
 select _ores_grant_dml_fn('ores_inbox_notifications_', :'reporting_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_arguments_', :'reporting_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_recipients_', :'reporting_service_user');
@@ -264,6 +269,7 @@ select _ores_grant_dml_fn('ores_telemetry_', :'telemetry_service_user');
 -- ---------------------------------------------------------------------------
 select _ores_grant_dml_fn('ores_trading_', :'trading_service_user');
 select _ores_grant_dml_fn('ores_inbox_approval_requests_', :'trading_service_user');
+select _ores_grant_dml_fn('ores_inbox_approval_decisions_', :'trading_service_user');
 select _ores_grant_dml_fn('ores_inbox_notifications_', :'trading_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_arguments_', :'trading_service_user');
 select _ores_grant_dml_fn('ores_inbox_notification_recipients_', :'trading_service_user');

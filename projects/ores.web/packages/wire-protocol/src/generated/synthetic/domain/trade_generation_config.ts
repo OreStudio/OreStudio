@@ -46,6 +46,7 @@ export interface TradeGenerationConfig {
     seed: number;
     trades_per_book: number;
     structures_per_book: number;
+    ibor_share: number;
     enabled: boolean;
     reference_curve_id: string;
     modified_by: string;

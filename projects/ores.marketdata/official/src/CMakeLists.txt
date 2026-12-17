@@ -63,8 +63,17 @@ target_link_libraries(${lib_target_name}
         # A publisher's key is sealed to the account this unit acts for, and the
         # exchange that opens it is the client's, not this component's.
         ores.vault.client.lib
+        # The store's verbs demand a session, and the adapter signs in on the
+        # account its deployment states.
+        ores.iam.client.lib
         Boost::json
         Boost::program_options)
+
+target_link_libraries(${lib_target_name}
+    PRIVATE
+        # The horizon a fetch window starts after is the as_of_date of the dataset the
+        # source caches, and its message types are DQ's.
+        ores.dq.api.lib)
 
 install(TARGETS ${lib_target_name} LIBRARY DESTINATION lib)
 

@@ -21,9 +21,11 @@
 #include "ores.history.core/service/dispatch_registry.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache_registrar.hpp"
+#include "ores.refdata.api/messaging/calendar_materialisation_protocol.hpp"
 #include "ores.service/messaging/step_command_stream.hpp"
 #include "ores.trading.api/messaging/blotter_protocol.hpp"
 #include "ores.trading.api/messaging/publish_operation_protocol.hpp"
+#include "ores.trading.api/messaging/schedule_generation_protocol.hpp"
 #include "ores.trading.core/messaging/activity_category_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/activity_category_registrar.hpp"
 #include "ores.trading.core/messaging/activity_type_history_provider_registrar.hpp"
@@ -59,6 +61,7 @@
 #include "ores.trading.core/messaging/bond_repo_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/bond_trs_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/booking_nature_type_registrar.hpp"
+#include "ores.trading.core/messaging/calendar_change_handler.hpp"
 #include "ores.trading.core/messaging/callable_swap_call_date_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/cbo_basket_member_registrar.hpp"
 #include "ores.trading.core/messaging/cbo_structure_registrar.hpp"
@@ -83,6 +86,7 @@
 #include "ores.trading.core/messaging/flexi_swap_lower_notional_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/fpml_event_type_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/fpml_event_type_registrar.hpp"
+#include "ores.trading.core/messaging/generated_schedule_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/index_credit_default_swap_instrument_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/index_credit_default_swap_option_instrument_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/instrument_barrier_level_registrar.hpp"
@@ -122,6 +126,7 @@
 #include "ores.trading.core/messaging/return_type_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/return_type_registrar.hpp"
 #include "ores.trading.core/messaging/risk_participation_agreement_instrument_history_provider_registrar.hpp"
+#include "ores.trading.core/messaging/schedule_generation_handler.hpp"
 #include "ores.trading.core/messaging/script_calibration_registrar.hpp"
 #include "ores.trading.core/messaging/script_calibration_strike_registrar.hpp"
 #include "ores.trading.core/messaging/script_coarsening_registrar.hpp"
@@ -177,6 +182,8 @@
 #include "ores.trading.core/messaging/trade_state_registrar.hpp"
 #include "ores.trading.core/messaging/trade_summary_registrar.hpp"
 #include "ores.trading.core/service/bus_book_rules.hpp"
+#include "ores.trading.core/service/bus_business_days.hpp"
+#include "ores.trading.core/service/bus_index_conventions.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <atomic>
 #include <memory>
@@ -256,6 +263,27 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_trade_handlers(nats, ctx, verifier));
     append(register_trade_activity_handlers(nats, ctx, verifier));
     {
+        // Schedule generation (hand-written handler, not codegen). The engine
+        // asks refdata for the business days and the index conventions over
+        // the bus this process already holds, as the caller. The ports have
+        // static lifetime because the handler keeps a reference to each.
+        static const service::bus_business_days calendars(nats);
+        static const service::bus_index_conventions indexes(nats);
+        auto sgh =
+            std::make_shared<schedule_generation_handler>(nats, calendars, indexes, ctx, verifier);
+        subs.push_back(nats.queue_subscribe(
+            generate_schedules_request::nats_subject, queue_group, [sgh](ores::nats::message msg) {
+                sgh->generate_schedules(std::move(msg));
+            }));
+    }
+    // Refdata announces the calendar days it changed, and the generated
+    // schedules that read them are marked stale here, by the service that
+    // owns them. One member of the queue group takes each notice.
+    subs.push_back(nats.queue_subscribe(
+        ores::refdata::messaging::calendar_days_changed_event::nats_subject,
+        queue_group,
+        [ctx](ores::nats::message msg) { mark_stale_on_calendar_change(ctx, std::move(msg)); }));
+    {
         // Trade operations (hand-written handler, not codegen).
         // The booking rules ask refdata for the book and the product types it
         // allows over the bus this process already holds, as the caller, so the
@@ -296,6 +324,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
             export_trades_to_storage_request::nats_subject,
             queue_group,
             [toh](ores::nats::message msg) { toh->export_trades_to_storage(std::move(msg)); }));
+        subs.push_back(nats.queue_subscribe(
+            get_trade_instruments_request::nats_subject,
+            queue_group,
+            [toh](ores::nats::message msg) { toh->get_trade_instruments(std::move(msg)); }));
         subs.push_back(nats.queue_subscribe(
             list_book_trade_ids_request::nats_subject, queue_group, [toh](ores::nats::message msg) {
                 toh->list_book_trade_ids(std::move(msg));
@@ -466,6 +498,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     register_instrument_option_history_provider(hist_registry);
     register_instrument_option_payment_date_history_provider(hist_registry);
     register_instrument_option_premium_history_provider(hist_registry);
+    register_generated_schedule_history_provider(hist_registry);
     register_instrument_schedule_date_history_provider(hist_registry);
     register_instrument_schedule_history_provider(hist_registry);
     register_instrument_strike_history_provider(hist_registry);

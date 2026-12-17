@@ -30,6 +30,7 @@
 import { useMemo } from 'react';
 import { api } from '../api/client.js';
 import { books } from '../api/books.js';
+import { portfolioLineOf } from '../refdata/proposals.js';
 import type {
     BookIntent,
     BookPickLists,
@@ -98,6 +99,11 @@ export interface BooksServer {
      */
     readonly previewBook: (write: Book, version: number | null) => Promise<BookProposal>;
     /** Raises one request that holds the book change, for the parts the policy named. */
+    /**
+     * Raises one request that holds a new portfolio. An answer with no request
+     * and no refusal says the portfolio needs none, and is written directly.
+     */
+    readonly raisePortfolio: (write: Portfolio, reason: string) => Promise<BookRaised>;
     readonly raiseBook: (
         write: Book,
         version: number | null,
@@ -123,6 +129,7 @@ export function bookLine(write: Book, version: number | null): BookLineInput {
         regulatoryBookType: write.regulatory_book_type,
         bookPurposeType: write.book_purpose_type,
         ledgerFeedType: write.ledger_feed_type,
+        valuationRoute: write.valuation_route,
         isSweepable: write.is_sweepable,
         restrictsProductTypes: write.restricts_product_types,
         ratesCentreCode: write.rates_centre_code,
@@ -148,6 +155,20 @@ export function useBooksServer(): BooksServer {
                     refusal: line?.refusal ?? '',
                     columns: line?.columns ?? [],
                     linePartCodes: line?.partCodes ?? [],
+                };
+            },
+            raisePortfolio: async (write, reason) => {
+                const raised = await api.raisePortfolioChanges({
+                    reason,
+                    lines: [portfolioLineOf('put', { ...write }, null)],
+                });
+                return {
+                    requestId: raised.requestId,
+                    partCodes: raised.partCodes,
+                    refusalCode: raised.refusalCode,
+                    refusalMessage:
+                        raised.lines.find((line) => line.refusal !== '')?.refusal ??
+                        (raised.partCodes.length > 0 ? raised.refusalMessage : ''),
                 };
             },
             raiseBook: async (write, version, reason) => {

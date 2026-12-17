@@ -128,6 +128,7 @@ rate_source(const domain::feed& source,
  *
  * - per_instrument: the charge of each instrument is shared among the parties that demanded it.
  * - per_party: each active subscriber bears the charge.
+ * - history: each active subscriber bears the charge for the values from before its start.
  * - per_licence: each party that holds the right bears the charge.
  * - per_thousand_ticks: the total is split by the deliveries counted for each party.
  * - fixed_per_period: the total is split equally among the active subscribers.

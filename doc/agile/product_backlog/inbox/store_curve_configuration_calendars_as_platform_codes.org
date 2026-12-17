@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 0C1B917D-1AA2-4B55-B712-C324216DDD96
+:END:
+#+title: Curve configurations store calendars as ORE names. The refda…
+#+description: Curve configurations store calendars as ORE names. The refdata curve configuration tables (equity, inflation, IR bootstrap, correlation and others) keep the Calendar text that curve_configuration_projection reads from the ORE document, so ORE vocabulary lives in the ORE Studio store. This breaks the two-domain rule that conventions and trades now follow. Translate them through the calendar map at the ORE boundary, the same way as convention and trade calendars, and correct the stored rows.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

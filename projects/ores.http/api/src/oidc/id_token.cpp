@@ -67,6 +67,7 @@ std::expected<id_token_claims, std::string> read_claims(std::string_view token) 
     claims.email = read_claim(object, "email");
     claims.nonce = read_claim(object, "nonce");
     claims.name = read_claim(object, "name");
+    claims.picture = read_claim(object, "picture");
     claims.authorized_party = read_claim(object, "azp");
 
     if (const auto* verified = object.if_contains("email_verified")) {

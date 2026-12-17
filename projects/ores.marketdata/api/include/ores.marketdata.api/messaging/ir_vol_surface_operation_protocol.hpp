@@ -41,8 +41,8 @@
 namespace ores::marketdata::messaging {
 
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 struct ir_vol_cell_fit {
     std::string expiry;
@@ -52,9 +52,14 @@ struct ir_vol_cell_fit {
      */
     double at_money = 0.0;
     /**
-     * @brief The slope of the smile per standardised distance from the money.
+     * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
      */
-    double skew = 0.0;
+    double rho = 0.0;
+    /**
+     * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+     * money.
+     */
+    double psi = 0.0;
     /**
      * @brief The largest absolute error of a quote of this cell, in volatility.
      */
@@ -64,6 +69,13 @@ struct ir_vol_cell_fit {
      * @brief How many of the cell's strike levels were quoted and fitted.
      */
     int quotes = 0;
+    /**
+     * @brief The address of the quote the smile misses most, the one max_error is measured at.
+     *
+     * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+     * resolve it.
+     */
+    std::string worst_quote;
 
     friend bool operator==(const ir_vol_cell_fit&, const ir_vol_cell_fit&) = default;
 };
@@ -158,6 +170,40 @@ struct calibrate_ir_vol_surface_response {
     std::vector<ir_vol_surface_point> grid;
     std::vector<ir_vol_violation> violations;
     std::vector<ir_vol_missing_cell> missing;
+    /**
+     * @brief The addresses of the source quotes the fit left out, because a party's resolution
+     * that stands for the blueprint and the as-of excludes them.
+     */
+    std::vector<std::string> excluded_quotes;
+    /**
+     * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+     * states, because an override that stands for the blueprint and the as-of names them.
+     */
+    std::vector<std::string> overridden_points;
+    /**
+     * @brief The cells and parameters the fit kept at a party's value, as
+     * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+     * names them.
+     */
+    std::vector<std::string> pinned_parameters;
+    /**
+     * @brief The oresmd address of the series the surface is written to. A point of the surface is
+     * this address with the point's expiry, term and strike level, which an override names.
+     */
+    std::string output_series;
+    /**
+     * @brief The id of the series the fit read its quotes from: the blueprint's source, or the
+     * series a source switch that stands for the blueprint and the as-of chose.
+     */
+    std::string source_series_id;
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits no cell, so its cells, its cell error and its count of cells beyond
+     * tolerance are empty or zero: they say nothing about the copied surface's quality.
+     */
+    std::optional<std::chrono::system_clock::time_point> rolled_forward_from;
 
     friend bool operator==(const calibrate_ir_vol_surface_response&,
                            const calibrate_ir_vol_surface_response&) = default;
@@ -309,7 +355,7 @@ struct get_published_ir_vol_surface_response {
     std::string message;
     std::string blueprint_name;
     /**
-     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     * @brief The smile model the surface was calibrated with, such as normal_essvi.
      */
     std::string model;
     std::string publish_request_id;
@@ -411,6 +457,22 @@ struct published_ir_vol_surface {
 };
 
 /**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+struct published_ir_vol_surface_shape {
+    std::string publish_id;
+    std::vector<double> values;
+
+    friend bool operator==(const published_ir_vol_surface_shape&,
+                           const published_ir_vol_surface_shape&) = default;
+};
+
+/**
  * @brief The published interest rate surfaces the filters select, the one in use
  * first and newest published instant first within each state.
  *
@@ -448,6 +510,11 @@ struct list_published_ir_vol_surfaces_request {
      * call.
      */
     std::string publication_id = "";
+    /**
+     * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+     * objects of one health reads their surfaces in one call. Empty asks for every surface.
+     */
+    std::vector<std::string> publish_id_one_of;
     std::uint32_t offset = 0;
     std::uint32_t limit = 50;
 
@@ -461,6 +528,10 @@ struct list_published_ir_vol_surfaces_request {
  */
 struct list_published_ir_vol_surfaces_response {
     std::vector<published_ir_vol_surface> surfaces;
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    std::vector<published_ir_vol_surface_shape> shapes;
     std::uint32_t total = 0;
     bool success = false;
     /**
@@ -485,10 +556,12 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"expiry", &ir_vol_cell_fit::expiry},
         ::ores::utility::codec::field{"term", &ir_vol_cell_fit::term},
         ::ores::utility::codec::field{"at_money", &ir_vol_cell_fit::at_money},
-        ::ores::utility::codec::field{"skew", &ir_vol_cell_fit::skew},
+        ::ores::utility::codec::field{"rho", &ir_vol_cell_fit::rho},
+        ::ores::utility::codec::field{"psi", &ir_vol_cell_fit::psi},
         ::ores::utility::codec::field{"max_error", &ir_vol_cell_fit::max_error},
         ::ores::utility::codec::field{"beyond_tolerance", &ir_vol_cell_fit::beyond_tolerance},
         ::ores::utility::codec::field{"quotes", &ir_vol_cell_fit::quotes},
+        ::ores::utility::codec::field{"worst_quote", &ir_vol_cell_fit::worst_quote},
     };
 }
 
@@ -586,6 +659,18 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"grid", &calibrate_ir_vol_surface_response::grid},
         ::ores::utility::codec::field{"violations", &calibrate_ir_vol_surface_response::violations},
         ::ores::utility::codec::field{"missing", &calibrate_ir_vol_surface_response::missing},
+        ::ores::utility::codec::field{"excluded_quotes",
+                                      &calibrate_ir_vol_surface_response::excluded_quotes},
+        ::ores::utility::codec::field{"overridden_points",
+                                      &calibrate_ir_vol_surface_response::overridden_points},
+        ::ores::utility::codec::field{"pinned_parameters",
+                                      &calibrate_ir_vol_surface_response::pinned_parameters},
+        ::ores::utility::codec::field{"output_series",
+                                      &calibrate_ir_vol_surface_response::output_series},
+        ::ores::utility::codec::field{"source_series_id",
+                                      &calibrate_ir_vol_surface_response::source_series_id},
+        ::ores::utility::codec::field{"rolled_forward_from",
+                                      &calibrate_ir_vol_surface_response::rolled_forward_from},
     };
 }
 
@@ -813,6 +898,21 @@ wire_fields(std::type_identity<get_published_ir_vol_surface_response>) {
 }
 
 /**
+ * @brief The members of published_ir_vol_surface_shape, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<published_ir_vol_surface_shape>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"publish_id", &published_ir_vol_surface_shape::publish_id},
+        ::ores::utility::codec::field{"values", &published_ir_vol_surface_shape::values},
+    };
+}
+
+/**
  * @brief The members of list_published_ir_vol_surfaces_request, named as the wire names them and in
  * the order the type declares them.
  *
@@ -830,6 +930,8 @@ wire_fields(std::type_identity<list_published_ir_vol_surfaces_request>) {
                                       &list_published_ir_vol_surfaces_request::include_ended},
         ::ores::utility::codec::field{"publication_id",
                                       &list_published_ir_vol_surfaces_request::publication_id},
+        ::ores::utility::codec::field{"publish_id_one_of",
+                                      &list_published_ir_vol_surfaces_request::publish_id_one_of},
         ::ores::utility::codec::field{"offset", &list_published_ir_vol_surfaces_request::offset},
         ::ores::utility::codec::field{"limit", &list_published_ir_vol_surfaces_request::limit},
     };
@@ -848,6 +950,7 @@ wire_fields(std::type_identity<list_published_ir_vol_surfaces_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"surfaces",
                                       &list_published_ir_vol_surfaces_response::surfaces},
+        ::ores::utility::codec::field{"shapes", &list_published_ir_vol_surfaces_response::shapes},
         ::ores::utility::codec::field{"total", &list_published_ir_vol_surfaces_response::total},
         ::ores::utility::codec::field{"success", &list_published_ir_vol_surfaces_response::success},
         ::ores::utility::codec::field{"message", &list_published_ir_vol_surfaces_response::message},
@@ -1029,6 +1132,20 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::published_ir_vol_surface& v);
     static ores::marketdata::messaging::published_ir_vol_surface
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::published_ir_vol_surface_shape> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::published_ir_vol_surface_shape& v);
+    static ores::marketdata::messaging::published_ir_vol_surface_shape
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::published_ir_vol_surface_shape& v);
+    static ores::marketdata::messaging::published_ir_vol_surface_shape
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

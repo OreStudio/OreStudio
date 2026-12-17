@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 450FDDF5-259D-468D-8D13-0E59437D1604
+:END:
+#+title: Story: Read the telemetry logs by service and see their shape
+#+description: The operations screen shows how telemetry entries are distributed over a window and filters them by service, on ores.http, so an administrator can find a spike and narrow to the service that caused it.
+#+type: story
+#+level: s2
+#+filetags: :operations:telemetry:web:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:759A73AD-4DA0-4BBF-A684-4C6F39F8396C][Scaffold story: Read the telemetry logs by service and see their shape]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:9074637F-7CBD-4CE5-BF83-A4F8576E96A8][Show the shape of the telemetry logs and filter them by service]] | BACKLOG | | | Initial task for: Read the telemetry logs by service and see their shape |
+
+* Decisions
+
+* Out of scope
+
+-

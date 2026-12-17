@@ -26,7 +26,7 @@ import type { BadgePresentation, ClassificationList } from '@ores/wire-protocol/
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Label } from '../ui/Label.js';
-import { Field, Input, Select } from '../ui/Primitives.js';
+import { Field, Input, Notice, Select } from '../ui/Primitives.js';
 
 /** The topics of the classification lists, in screen order. A list's topic is one of these. */
 export const TOPICS = [
@@ -345,6 +345,12 @@ export function LabelPicker({
 }
 
 /** A reason picker and its commentary, refusing an empty commentary the reason needs. */
+/** The line a dialog says when its write is a proposal (ES-PROPOSE-01). */
+export function ProposalNote(): ReactNode {
+    const { t } = useTranslation();
+    return <Notice tone="info">{t('refdata.proposals.note')}</Notice>;
+}
+
 export function ReasonFields({
     reason,
     commentary,

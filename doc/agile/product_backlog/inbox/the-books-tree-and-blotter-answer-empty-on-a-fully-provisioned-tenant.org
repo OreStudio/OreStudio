@@ -1,0 +1,81 @@
+:PROPERTIES:
+:ID: 2C6E0C0D-6B0E-4E0F-9A0B-0C4A1A6C2E11
+:END:
+#+title: The books tree and the blotter answer empty on a fully provisioned tenant
+#+description: With the full Acme provision in place, GET /api/books/tree answers no portfolios and no books, GET /api/trades answers no rows, and the books pick-lists carry no business units, for both the tenant administrator and the system administrator. The tenant holds 42 books, 327 portfolios and 5,179 trades, and /api/parties answers its five parties, so the reads lose what the store holds.
+#+type: capture
+#+level: cross
+#+filetags: :trading:refdata:http:screens:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Measured on a database rebuilt from scratch and provisioned with
+=how_do_i_provision_the_system_with_acme_corporation_holding_group.ores=, which
+ran every step to completion:
+
+- =GET /api/books/tree= answers ={"portfolios":[],"books":[]}=, 28 bytes.
+- =GET /api/trades= answers ={"rows":[],"total":0}=, 21 bytes.
+- =GET /api/books/pick-lists= answers =businessUnits: 0= and 451 KB of other
+  lists, so the route is answering and one of its lists is empty.
+
+Both principals see the same nothing: the tenant's own administrator,
+=tenant_admin@acme_corporation=, and =super_admin@localhost.com=. Re-reading after
+the provision had finished gives the same answer, so a cached empty view is not
+the explanation; the views state a 60-second freshness and the reads were minutes
+apart.
+
+What the same tenant holds, counted with the row policies satisfied rather than
+trusting an unelevated count:
+
+- 42 books, every one carrying a party the administrator holds a grant for
+  (=24= UK, =8= US, =8= HK, =2= Plc)
+- 327 portfolios and 32 business units
+- 5,179 trades
+- 29 party rows, of which the five the screens name answer over the API
+
+=GET /api/parties= answers 200 with those five parties, so the session reaches the
+store with the right tenant, and the DQ reads (bundle roster, datasets) answer 200
+for the same session.
+
+* Why
+
+The provisioning is judged by what a person can see, and on a freshly provisioned
+environment the books tree and the blotter are blank while the store is full.
+Nothing in the gateway's own reads is broken for every route: the party read and
+the DQ reads answer, so the loss is in the composed trading views, which forward
+=list_books_request=, =list_portfolios_request= and the trade summary reads to the
+trading and refdata services.
+
+That is worth chasing for two reasons. First, it hides a provisioning result: every
+step reported completed and wrote rows, and a person reading the screens would call
+the provision broken. Second, the same empty answers make the answer-shape check
+report =parent_business_unit_id=, =parent_portfolio_id= and =imageId= as =null=
+where the BFF's corpus states a string, because the collections they ride on answer
+nothing.
+
+Not caused by the concurrency branch that recorded it: that branch's only source
+change is a log-level condition in the HTTP session's teardown, and it changes no
+request, no forwarding and no store read.
+
+* References
+
+- =projects/ores.http/trading/src/routes/trading/trading_view_routes.cpp=, the
+  composed views: =/api/books/tree= at line 523 and =/api/blotter= below it, both
+  built by =guarded<trading_messaging::list_structures_request>=.
+- =projects/ores.sql/populate/dq/dq_artefact_types_populate.sql=, the books
+  artefact type, which publishes =dq_books_artefact_tbl= into =refdata_books_tbl=.
+- The measurement: the isolation policies read =app.current_tenant_id= and
+  =app.visible_party_ids= from the session, so a count taken with both set to the
+  tenant and its five parties is the count a correctly scoped reader sees. Without
+  them the same tables answer =0=, which is what makes this easy to misread as a
+  provisioning failure.
+- Recorded while re-provisioning for
+  =51142B17= on branch =feature/serve-concurrent-reads-through-the-gateway=.
+
+* See also
+
+- [[id:45B89A49-B2B8-4C1C-9BB7-09EB27E4D50C][How do I provision the system with Acme Corporation (holding group)?]]

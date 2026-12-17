@@ -20,7 +20,15 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import {
+    Navigate,
+    Route,
+    Routes,
+    useLocation,
+    useNavigate,
+    useParams,
+    useSearchParams,
+} from 'react-router';
 import { CardScreen } from './shell/CardScreen.js';
 import { MOVED, PATHS, takeCutPath } from './shell/paths.js';
 import { useQuery } from '@tanstack/react-query';
@@ -76,9 +84,11 @@ import {
     AuthorisationRequestPage,
 } from './operations/AuthorisationQueuePage.js';
 import { ServicesPage } from './operations/ServicesPage.js';
+import { ServiceCataloguePage } from './operations/ServiceCataloguePage.js';
 import { ConnectivityPage } from './marketdata/ConnectivityPage.js';
 import { IdentityShapePage, IdentityShapesPage } from './marketdata/IdentityShapesPage.js';
 import { FixingObservationsPage } from './marketdata/FixingObservationsPage.js';
+import { FixingsManagerPage } from './operations/FixingsManagerPage.js';
 import { FixingSeriesPage } from './marketdata/FixingSeriesPage.js';
 import { MarketDataFeedsPage } from './operations/MarketDataFeedsPage.js';
 import { PublicRatesPage } from './marketdata/PublicRatesPage.js';
@@ -103,6 +113,7 @@ import { NEEDS } from './access/screens.js';
 import { StaffOfMyParties } from './membership/StaffOfMyParties.js';
 import { PersonPage } from './access/PersonPage.js';
 import { RolePage } from './access/RolePage.js';
+import { SignOffPage } from './access/SignOffPage.js';
 import { RolesPage } from './access/RolesPage.js';
 import { RequestPage } from './inbox/RequestPage.js';
 import { RequestStoryPage } from './inbox/RequestStoryPage.js';
@@ -140,6 +151,7 @@ import { InstrumentFinderPage } from './marketdata/InstrumentFinderPage.js';
 import { RateLadderPage } from './marketdata/RateLadderPage.js';
 import { FxMontagePage } from './marketdata/FxMontagePage.js';
 import { QuotesPage } from './marketdata/QuotesPage.js';
+import { MarketHealthPage } from './marketdata/MarketHealthPage.js';
 import { MarketReadinessPage } from './marketdata/MarketReadinessPage.js';
 import { CurveAnalyticsPage } from './marketdata/CurveAnalyticsPage.js';
 import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
@@ -147,19 +159,24 @@ import { PublicationPage } from './marketdata/PublicationPage.js';
 import { PublicationsPage } from './marketdata/PublicationsPage.js';
 import { PublishedCurvesPage } from './marketdata/PublishedCurvesPage.js';
 import { PublishedIrSurfacePage } from './marketdata/PublishedIrSurfacePage.js';
+import { SurfaceResolutionPage } from './marketdata/SurfaceResolutionPage.js';
 import { PublishedIrSurfacesPage } from './marketdata/PublishedIrSurfacesPage.js';
 import { PublishedSurfacePage } from './marketdata/PublishedSurfacePage.js';
 import { PublishedSurfacesPage } from './marketdata/PublishedSurfacesPage.js';
 import { CurveBlueprintsPage, CurveBlueprintPage } from './marketdata/curveBlueprints.js';
+import { CurveFamiliesPage } from './marketdata/CurveFamiliesPage.js';
 import { SubscriptionsPage } from './marketdata/SubscriptionsPage.js';
 import { FxFeedPage } from './marketdata/synthetic/fxFeeds.js';
 import { IrFeedPage } from './marketdata/synthetic/irFeeds.js';
 import { VolFeedPage } from './marketdata/synthetic/volFeeds.js';
+import { LatentObjectPage } from './marketdata/synthetic/market/LatentObjectPage.js';
 import { VolViewPage } from './marketdata/synthetic/viewFeeds.js';
 import { VolContributorPage } from './marketdata/synthetic/volContributors.js';
 import { SyntheticScreen } from './marketdata/synthetic/SyntheticScreen.js';
 import { TenantAccountPage } from './access/TenantAccountPage.js';
-import { BookPage } from './refdata/BookPage.js';
+import { BookPage, BooksPage } from './refdata/books.js';
+import { PortfolioPage, PortfolioTreePage, PortfoliosPage } from './refdata/portfolios.js';
+import { ProductPage } from './trading/ProductPage.js';
 import { CounterpartyPage } from './refdata/CounterpartyPage.js';
 import { PartiesPage, PartyPage } from './refdata/parties.js';
 import { ConfigurationPage } from './reporting/ConfigurationPage.js';
@@ -189,8 +206,11 @@ import { TenantRunPage } from './pages/TenantRunPage.js';
 import { SetupReportPage } from './shell/SetupReport.js';
 import { TenantsPage } from './pages/TenantsPage.js';
 import { SignInPage, type SignInPageProps } from './pages/SignInPage.js';
+import { CONSENT_PATH, ConsentPage, ConsentRefused } from './pages/ConsentPage.js';
+import { oauthConsent } from './api/oauthConsent.js';
+import { AwaitingAuthorisation } from './access/AwaitingAuthorisation.js';
 import { Button, Notice } from './ui/Primitives.js';
-import type { Account, SessionView } from '@ores/wire-protocol/browser';
+import type { Account, PartySummary, SessionView } from '@ores/wire-protocol/browser';
 import type { EnvironmentView } from '@ores/contracts';
 
 /**
@@ -396,6 +416,72 @@ export function AppRoutes({
         session.status === 'authenticated' && session.session.tenantBootstrapping;
 
     /*
+     * A person whose account waits for a decision holds a session that reaches
+     * only their own state, so every route but the screen that states the wait
+     * would answer with a refusal about a permission they do not hold. The wait
+     * is therefore a place the person stays rather than one screen among many,
+     * and it is stated for what it is: the identity was accepted and the access
+     * is somebody's decision.
+     */
+    const awaiting =
+        session.status === 'authenticated' && session.session.awaitingAuthorisation
+            ? session.session
+            : undefined;
+
+    /*
+     * The wait is decided before any rail. The setup flags are settings, and a
+     * session with no permission is refused the read, so the answer says the
+     * setup has not finished whether it has or not: a rail drawn from it would
+     * hand the wizard to a person who may do none of its steps.
+     */
+    if (awaiting !== undefined) {
+        return (
+            <Routes>
+                <Route
+                    path="*"
+                    element={
+                        <PublicShell serverVersion={gate.version} environment={environment}>
+                            <AwaitingAuthorisation
+                                tenantName={awaiting.tenantName}
+                                onSignOut={() => void onSignOut()}
+                            />
+                        </PublicShell>
+                    }
+                />
+            </Routes>
+        );
+    }
+
+    /*
+     * A session with no party, for an account that does not wait, is a sign-in
+     * that still owes a choice. It is asked here and before any rail, because
+     * nothing the person may do is decided until the session acts for a party.
+     * The sign-in page draws it, so the choice is one screen however the person
+     * signed in.
+     */
+    if (session.status === 'authenticated' && session.session.party === null) {
+        return (
+            <Routes>
+                <Route
+                    path="*"
+                    element={
+                        <PublicShell serverVersion={gate.version} environment={environment}>
+                            <SignInPage
+                                onSignIn={onSignIn}
+                                onChooseParty={onChooseParty}
+                                owedChoice={{
+                                    parties: session.session.availableParties,
+                                    lifetimeSeconds: session.session.accessLifetimeSeconds,
+                                }}
+                            />
+                        </PublicShell>
+                    }
+                />
+            </Routes>
+        );
+    }
+
+    /*
      * A rail is the one public screen somebody can be signed in on, so it
      * carries the way out a signed-in person owes. A setup that cannot be
      * finished, or a session the deployment has forgotten, must not be a room
@@ -466,6 +552,36 @@ export function AppRoutes({
                     )
                 }
             />
+            {/*
+             * A client that asks to act for a person sends the browser here.
+             * A visitor signs in at this address, so the request is still in
+             * it when the session opens.
+             */}
+            <Route
+                path="/consent"
+                element={
+                    <ConsentGate
+                        authenticated={session.status === 'authenticated'}
+                        refusal={(code) => (
+                            <PublicShell serverVersion={gate.version} environment={environment}>
+                                <ConsentRefused code={code} />
+                            </PublicShell>
+                        )}
+                        visitor={
+                            <PublicShell serverVersion={gate.version} environment={environment}>
+                                <SignInPage
+                                    onSignIn={onSignIn}
+                                    onChooseParty={onChooseParty}
+                                    sessionEnded={sessionEnded}
+                                />
+                            </PublicShell>
+                        }
+                        decide={signedIn(gate.version, session, shell, () => (
+                            <ConsentPage />
+                        ))}
+                    />
+                }
+            />
             <Route
                 path="/signup"
                 element={
@@ -480,16 +596,20 @@ export function AppRoutes({
             />
             <Route
                 path="/"
-                element={signedIn(gate.version, session, shell, (view) => (
-                    <HomePage
-                        username={view.username}
-                        email={view.email}
-                        tenantName={view.tenantName}
-                        partyName={view.party.name}
-                        mode={view.mode}
-                        self={shell.self}
-                    />
-                ))}
+                element={
+                    <ResumeConsent authenticated={session.status === 'authenticated'}>
+                        {signedIn(gate.version, session, shell, (view) => (
+                            <HomePage
+                                username={view.username}
+                                email={view.email}
+                                tenantName={view.tenantName}
+                                partyName={view.party.name}
+                                mode={view.mode}
+                                self={shell.self}
+                            />
+                        ))}
+                    </ResumeConsent>
+                }
             />
             {/*
              * The roster is a table, so it takes the room it is given: a list
@@ -637,6 +757,30 @@ export function AppRoutes({
                     shell,
                     () => (
                         <ServicesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path="/operations/services/catalogue"
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ServiceCataloguePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path="/operations/services/catalogue/:serviceName"
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ServiceCataloguePage />
                     ),
                     'workspace',
                 )}
@@ -930,6 +1074,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.fixingsManager}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <FixingsManagerPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={`${PATHS.authorisationQueue}/:requestId`}
                 element={signedIn(
                     gate.version,
@@ -997,6 +1153,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <PublishedIrSurfacesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.publishedIrSurfaces}/:blueprintId/resolve`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <SurfaceResolutionPage />
                     ),
                     'workspace',
                 )}
@@ -1105,6 +1273,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <FxForwardLadderPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.curveFamilies}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <CurveFamiliesPage />
                     ),
                     'workspace',
                 )}
@@ -1224,6 +1404,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.books}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <BooksPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={`${PATHS.books}/:id`}
                 element={signedIn(
                     gate.version,
@@ -1231,6 +1423,42 @@ export function AppRoutes({
                     shell,
                     () => (
                         <BookPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.portfolios}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfoliosPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.portfolios}/:id`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfolioPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.portfolioTree}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfolioTreePage />
                     ),
                     'workspace',
                 )}
@@ -1598,6 +1826,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={`${PATHS.people}/:username/sign-off`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <SignOffPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path="/refdata"
                 element={signedIn(
                     gate.version,
@@ -1748,6 +1988,20 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.marketHealth}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires needs={NEEDS.marketHealth} screen={t('marketdata.health.title')}>
+                            <MarketHealthPage />
+                        </Requires>
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={PATHS.marketReadiness}
                 element={signedIn(
                     gate.version,
@@ -1808,6 +2062,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <VolFeedPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.latentObject}/:name`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <LatentObjectPage />
                     ),
                     'workspace',
                 )}
@@ -1880,6 +2146,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <TradingPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.trading}/products/:code`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ProductPage />
                     ),
                     'workspace',
                 )}
@@ -2237,7 +2515,7 @@ export function ConnectedApp(): ReactNode {
      * visitor with no session cannot reach the journey, so an empty id here is
      * only a screen that has not asked.
      */
-    const partyId = session.status === 'authenticated' ? session.session.party.id : '';
+    const partyId = session.status === 'authenticated' ? (session.session.party?.id ?? '') : '';
     /*
      * The gate's setup flags are read through the session, and the session they
      * were first read through was nobody's. Signing in changes what that answer
@@ -2294,10 +2572,19 @@ export function ConnectedApp(): ReactNode {
      * so a refused answer is left alone here; the shell falls back to the
      * username and the initials, and the profile screen states the refusal.
      */
+    /*
+     * A session that still owes a choice of party holds a token that can choose
+     * one and do nothing else, so the read would be refused as a session that
+     * has ended and would undo the sign-in it belongs to. It waits for the party.
+     */
+    const choosingParty =
+        session.status === 'authenticated' &&
+        session.session.party === null &&
+        !session.session.awaitingAuthorisation;
     const account = useQuery({
         queryKey: ['account', username],
         queryFn: () => api.account(username),
-        enabled: username !== '',
+        enabled: username !== '' && !choosingParty,
         meta: { quiet: true },
     });
 
@@ -2438,11 +2725,22 @@ interface ShellActions {
     readonly environment: EnvironmentView | undefined;
 }
 
+/**
+ * The session of an account that works in a party.
+ *
+ * The screens behind `signedIn` are a party's: they read its name, they scope
+ * their reads to it, and they offer no way to work in another. The gate states
+ * the two cases that reach this function without one -- a login that still has
+ * to choose, and an account that waits for a decision -- so the narrowing is
+ * made once, here, rather than every screen proving it again.
+ */
+export type ActingSessionView = SessionView & { readonly party: PartySummary };
+
 function signedIn(
     serverVersion: string,
     session: SessionState,
     shell: ShellActions,
-    screen: (session: SessionView, serverVersion: string) => ReactNode,
+    screen: (session: ActingSessionView, serverVersion: string) => ReactNode,
     width: ShellWidth = 'column',
 ): ReactNode {
     if (session.status !== 'authenticated') {
@@ -2456,23 +2754,32 @@ function signedIn(
      * so the versions panel cannot state a build the footer disagrees with.
      */
     const version = view.version !== '' ? view.version : serverVersion;
+    /*
+     * A session that names no party cannot work in one. The two states that
+     * reach this function that way are a login that never finished and an
+     * account that waits, and the form is where both belong.
+     */
+    if (view.party === null) {
+        return <Navigate to="/login" replace />;
+    }
+    const acting: ActingSessionView = { ...view, party: view.party };
     return (
         <EntityEventsProvider>
             <RouteTrail />
             <AppShell
-                username={view.username}
-                tenantName={view.tenantName}
-                partyName={view.party.name}
-                partyId={view.party.id}
+                username={acting.username}
+                tenantName={acting.tenantName}
+                partyName={acting.party.name}
+                partyId={acting.party.id}
                 onSwitchParty={shell.onSwitchParty}
-                mode={view.mode}
+                mode={acting.mode}
                 width={width}
                 serverVersion={version}
                 environment={shell.environment}
                 onSignOut={shell.onSignOut}
                 self={shell.self}
             >
-                <RefusalGuard>{screen(view, version)}</RefusalGuard>
+                <RefusalGuard>{screen(acting, version)}</RefusalGuard>
             </AppShell>
         </EntityEventsProvider>
     );
@@ -2491,6 +2798,46 @@ function NewTenantScreen({ children }: { readonly children: ReactNode }): ReactN
 
 function Centred({ children }: { readonly children: ReactNode }): ReactNode {
     return <div className="grid min-h-full place-items-center bg-bg-primary px-5">{children}</div>;
+}
+
+/**
+ * The consent page's address, for whoever arrives at it. A refusal of the
+ * authorization endpoint needs no session. A request does: a visitor gets the
+ * sign-in form here, and the request is kept for the tab in case the sign-in
+ * leaves the application for a provider.
+ */
+function ConsentGate({
+    authenticated,
+    refusal,
+    visitor,
+    decide,
+}: {
+    readonly authenticated: boolean;
+    readonly refusal: (code: string) => ReactNode;
+    readonly visitor: ReactNode;
+    readonly decide: ReactNode;
+}): ReactNode {
+    const [params] = useSearchParams();
+    const refused = params.get('refused');
+    const request = params.get('request') ?? '';
+    useEffect(() => {
+        if (!authenticated && refused === null && request !== '') oauthConsent.remember(request);
+    }, [authenticated, refused, request]);
+    if (refused !== null) return refusal(refused);
+    return authenticated ? decide : visitor;
+}
+
+/** Sends a person who signed in to decide a client's request back to it. */
+function ResumeConsent({
+    authenticated,
+    children,
+}: {
+    readonly authenticated: boolean;
+    readonly children: ReactNode;
+}): ReactNode {
+    const pending = authenticated ? oauthConsent.pending() : null;
+    if (pending === null) return children;
+    return <Navigate to={`${CONSENT_PATH}?request=${encodeURIComponent(pending)}`} replace />;
 }
 
 /** The first build's address for one list, kept so a saved link still opens it. */

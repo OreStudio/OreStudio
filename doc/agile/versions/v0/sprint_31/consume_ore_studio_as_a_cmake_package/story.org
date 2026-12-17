@@ -1,0 +1,57 @@
+:PROPERTIES:
+:ID: 46673741-0060-4B80-A6AD-C61BACB5D226
+:END:
+#+title: Story: Consume ORE Studio as a CMake package
+#+description: Install ORE Studio's shared libraries, public headers and an exported OreStudioConfig.cmake, so a downstream project such as Hedgr links ores:: targets with find_package.
+#+type: story
+#+level: s2
+#+filetags: :cmake:build:packaging:hedgr:sprint_31:v0:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A downstream project, Hedgr first, builds against an installed ORE Studio development package: it calls find_package(OreStudio CONFIG) and links ores:: targets, and each target carries its own include path, its ORE Studio dependencies and its third-party dependencies. Hedgr no longer needs a hand-written find module that reads the ORE Studio source and build trees.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing.                               |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.                               |
+| Last touched  | 2026-12-16                               |
+
+* Acceptance
+
+- cmake --install of a configured build produces lib/, include/ and lib/cmake/OreStudio/ under the chosen prefix.
+- The package_devel target produces a devel archive that holds the libraries, the headers and the CMake package files.
+- A minimal consumer project configures, builds and runs against the installed prefix with find_package(OreStudio CONFIG REQUIRED) alone.
+- A new ORE Studio library joins the export with no per-library CMake edit.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:98840593-0833-494A-A78A-A0CB72745D21][Export the shared libraries as a CMake package]] | DONE | 2026-12-16 | 2026-12-16 | Install headers, export every shared ORE Studio library as an ores:: target, generate OreStudioConfig.cmake, and package the devel install component. |
+| [[id:08B9D29C-2098-40BB-AA01-71F1976DF22D][Publish the devel package from the release build]] | DONE | 2026-12-16 | 2026-12-16 | The Linux Clang release presets install the devel component into a directory per checkout on every build, so Hedgr builds against it until CI publishes the package. |
+
+* Decisions
+
+- One module after the projects, not an edit per library. =cmake/ores_package.cmake= walks the directory tree for shared =ores.*.lib= targets and rewrites their interface include paths with =BUILD_INTERFACE= and =INSTALL_INTERFACE=. The roughly 110 component =CMakeLists.txt= files and their codegen templates stay as they are, and a new library joins the export by existing.
+- The export follows interface links. A static or interface ORE Studio target that a shared library's interface names joins the export too, because a consumer cannot link the shared library without it.
+- The config file's =find_dependency= list is generated from the links, against a table of known packages. An unknown namespace fails configure rather than producing a config that fails later in the consumer.
+- Targets are named for their component: =ores::iam.client=, not =ores::ores.iam.client.lib=. These are the names Hedgr's find module already uses.
+- The install RPATH is relative, so the unpacked package works under any prefix.
+- The version file asks for the exact version, because the headers must match the libraries.
+
+* Out of scope
+
+- The static libraries behind the shell and the HTTP server. They link into ORE Studio's own executables and are not an API.
+- Changing Hedgr itself. Hedgr moves to the package in its own repository.

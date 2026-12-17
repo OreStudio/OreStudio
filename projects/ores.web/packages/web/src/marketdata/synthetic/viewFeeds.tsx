@@ -68,10 +68,11 @@ const VIEW_FIELDS: readonly FieldSpec[] = [
         history: 'Contributor ID',
         kind: {
             kind: 'record',
-            resource: 'fx-vol-contributors',
+            resource: 'vol-contributors',
             value: 'id',
             label: 'provider_code',
             store: syntheticStore,
+            where: { surface_kind: 'fx' },
         },
         fixed: true,
         help: 'marketdata.volViews.help.contributor_id',
@@ -92,7 +93,7 @@ const VIEW_EDIT_FIELDS: readonly FieldSpec[] = VIEW_FIELDS.filter(
 function ViewInputs({ feed }: { readonly feed: RecordRow }): ReactNode {
     const { t } = useTranslation();
     const surface = useRecord('fx-vol-surface-feeds', show(feed['feed_id']));
-    const noise = useRecord('fx-vol-contributors', show(feed['contributor_id']));
+    const noise = useRecord('vol-contributors', show(feed['contributor_id']));
     const vendor = show(noise.data?.['provider_code']);
     return (
         <div className="space-y-4">

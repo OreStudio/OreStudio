@@ -47,7 +47,7 @@ std::string datetime::to_iso8601_utc(const std::chrono::system_clock::time_point
         throw std::runtime_error("to_iso8601_utc: failed to convert time_t to UTC tm");
 
     std::ostringstream oss;
-    oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
+    oss << std::put_time(&tm_buf, "%Y-%m-%dT%H:%M:%S");
     oss << '.' << std::setw(6) << std::setfill('0') << fraction.count();
     oss << 'Z';
     return oss.str();
@@ -79,16 +79,60 @@ std::chrono::system_clock::time_point parse_utc_format(const std::string& text,
 }
 
 /**
- * Parses a UTC timestamp carrying either separator.
+ * Parses a UTC timestamp.
  *
- * The designator is the one thing the two forms differ on: the wire form always
- * states it, and a timestamp read back out of a text column never does, because
- * to_db_string writes the form PostgreSQL returns and that form has none. A
- * caller that must not accept an ambiguous local time requires it; a caller
- * reading a column cannot.
+ * The two callers differ on the designator and on the separator. The wire form
+ * always states both, and the wire reader requires both. The text written for a
+ * database parameter states neither, because PostgreSQL reads such a parameter in
+ * the transaction's own zone and an offset would be a second statement of a fact
+ * the session already holds; a value PostgreSQL returns is rendered with a space,
+ * so the column reader accepts one. A caller that must not accept an ambiguous
+ * local time requires the designator; a caller reading a column cannot.
  */
+/**
+ * @brief The text a timestamp reader takes.
+ *
+ * The wire states the 'T' and a UTC designator. A PostgreSQL column states a
+ * space, may state no designator, and may put a space before its offset.
+ */
+enum class timestamp_text { wire, column };
+
+/**
+ * @brief Whether the text is YYYY-MM-DD, one separator, then HH:MM:SS.
+ *
+ * std::get_time accepts a single-digit field and stops at the first character
+ * it cannot match, so the shape is checked before it reads the text.
+ */
+bool has_fixed_width_shape(const std::string& text) {
+    if (text.size() != 19)
+        return false;
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        switch (i) {
+            case 4:
+            case 7:
+                if (c != '-')
+                    return false;
+                break;
+            case 10:
+                if (c != ' ')
+                    return false;
+                break;
+            case 13:
+            case 16:
+                if (c != ':')
+                    return false;
+                break;
+            default:
+                if (c < '0' || c > '9')
+                    return false;
+        }
+    }
+    return true;
+}
+
 std::chrono::system_clock::time_point
-parse_utc_timestamp(const std::string& str, const bool designator_required, const char* const who) {
+parse_utc_timestamp(const std::string& str, const timestamp_text form, const char* const who) {
     if (str.empty())
         throw std::invalid_argument(std::string(who) + ": empty string");
 
@@ -99,36 +143,43 @@ parse_utc_timestamp(const std::string& str, const bool designator_required, cons
         clean = clean.substr(0, clean.size() - 6);
     } else if (clean.size() >= 3 && clean.substr(clean.size() - 3) == "+00") {
         clean = clean.substr(0, clean.size() - 3);
-    } else if (designator_required) {
+    } else if (form == timestamp_text::wire) {
         throw std::invalid_argument(std::string(who) +
                                     ": missing UTC designator (Z, +00:00, or +00) in: " + str);
     }
 
-    // PostgreSQL may insert a trailing space before the offset.
-    while (!clean.empty() && clean.back() == ' ')
-        clean.pop_back();
+    if (form == timestamp_text::column)
+        while (!clean.empty() && clean.back() == ' ')
+            clean.pop_back();
 
-    // Callers may supply either the ISO 8601 'T' separator or the relaxed space.
+    // The wire states ISO 8601's 'T'. PostgreSQL renders a timestamp with a
+    // space, so the column reader still accepts one and the wire reader does not:
+    // std::get_time reads the relaxed form, so the wire's T is folded here.
     if (clean.size() > 10 && clean[10] == 'T')
         clean[10] = ' ';
+    else if (form == timestamp_text::wire)
+        throw std::invalid_argument(std::string(who) +
+                                    ": missing ISO 8601 'T' separator in: " + str);
 
-    // A decimal fraction carries up to six digits of microseconds. PostgreSQL
-    // states it only when it is non-zero, so the dot is optional, and a caller
-    // may supply fewer than six digits.
+    // A decimal fraction carries one to six digits of microseconds. PostgreSQL
+    // states it only when it is non-zero, so the dot is optional.
     auto whole = clean;
     std::chrono::microseconds fraction{0};
     if (const auto dot = clean.rfind('.'); dot != std::string::npos) {
         const auto digits = clean.substr(dot + 1);
-        if (digits.empty() || digits.find_first_not_of("0123456789") != std::string::npos)
+        if (digits.empty() || digits.size() > 6 ||
+            digits.find_first_not_of("0123456789") != std::string::npos)
             throw std::invalid_argument(std::string(who) +
                                         ": malformed fractional seconds in: " + str);
         whole = clean.substr(0, dot);
-        // Right-pad to the six digits a time_point is read back at; anything past
-        // six is below the microsecond it keeps.
-        const auto six =
-            digits.size() >= 6 ? digits.substr(0, 6) : digits + std::string(6 - digits.size(), '0');
-        fraction = std::chrono::microseconds{std::stoll(six)};
+        fraction =
+            std::chrono::microseconds{std::stoll(digits + std::string(6 - digits.size(), '0'))};
     }
+
+    if (!has_fixed_width_shape(whole))
+        throw std::invalid_argument(std::string(who) + ": not YYYY-MM-DD" +
+                                    (form == timestamp_text::wire ? "T" : " ") +
+                                    "HH:MM:SS[.ffffff] in: " + str);
 
     return parse_utc_format(whole, "%Y-%m-%d %H:%M:%S", who, str) + fraction;
 }
@@ -136,11 +187,11 @@ parse_utc_timestamp(const std::string& str, const bool designator_required, cons
 }
 
 std::chrono::system_clock::time_point datetime::from_iso8601_utc(const std::string& str) {
-    return parse_utc_timestamp(str, true, "from_iso8601_utc");
+    return parse_utc_timestamp(str, timestamp_text::wire, "from_iso8601_utc");
 }
 
 std::chrono::system_clock::time_point datetime::from_db_string(const std::string& str) {
-    return parse_utc_timestamp(str, false, "from_db_string");
+    return parse_utc_timestamp(str, timestamp_text::column, "from_db_string");
 }
 
 std::chrono::system_clock::time_point datetime::from_utc_format(const std::string& str,

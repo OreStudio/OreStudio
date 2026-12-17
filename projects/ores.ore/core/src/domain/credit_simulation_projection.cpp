@@ -39,9 +39,9 @@ namespace {
 
 namespace xg = xml::generated::credit_simulation;
 
-constexpr std::string_view audit_modified_by = "ores";
-constexpr std::string_view audit_reason_code = "system.external_data_import";
-constexpr std::string_view audit_commentary = "Imported from ORE XML";
+constexpr std::string_view import_audit_modified_by = "ores";
+constexpr std::string_view import_audit_reason_code = "system.external_data_import";
+constexpr std::string_view import_audit_commentary = "Imported from ORE XML";
 constexpr std::size_t rating_count = 8;
 
 boost::uuids::uuid new_uuid() {
@@ -50,11 +50,11 @@ boost::uuids::uuid new_uuid() {
 }
 
 template <typename T>
-void set_audit(T& r) {
-    r.modified_by = std::string(audit_modified_by);
-    r.performed_by = std::string(audit_modified_by);
-    r.change_reason_code = std::string(audit_reason_code);
-    r.change_commentary = std::string(audit_commentary);
+void set_import_audit(T& r) {
+    r.modified_by = std::string(import_audit_modified_by);
+    r.performed_by = std::string(import_audit_modified_by);
+    r.change_reason_code = std::string(import_audit_reason_code);
+    r.change_commentary = std::string(import_audit_commentary);
 }
 
 double parse_double(const std::string& text) {
@@ -147,7 +147,7 @@ mapped_credit_simulation credit_simulation_projection::map(const document& v) {
     config.paths = static_cast<int>(v.risk.paths);
     config.credit_mode = v.risk.credit_mode;
     config.loan_exposure_mode = v.risk.loan_exposure_mode;
-    set_audit(config);
+    set_import_audit(config);
 
     std::unordered_map<std::string, boost::uuids::uuid> matrix_ids;
     for (const auto& tm : v.transition_matrices.transition_matrix) {
@@ -156,7 +156,7 @@ mapped_credit_simulation credit_simulation_projection::map(const document& v) {
         matrix.name = tm.name;
         matrix.t0 = tm.data.t0.empty() ? 0.0 : parse_double(tm.data.t0);
         matrix.t1 = tm.data.t1.empty() ? 0.0 : parse_double(tm.data.t1);
-        set_audit(matrix);
+        set_import_audit(matrix);
         matrix_ids[matrix.name] = matrix.id;
 
         const auto grid = parse_credit_simulation_grid(tm.data.value);
@@ -179,7 +179,7 @@ mapped_credit_simulation credit_simulation_projection::map(const document& v) {
             row.p_b = grid.values[r * side + 5];
             row.p_c = grid.values[r * side + 6];
             row.p_default = grid.values[r * side + 7];
-            set_audit(row);
+            set_import_audit(row);
             mapped.rows.push_back(std::move(row));
         }
 
@@ -198,7 +198,7 @@ mapped_credit_simulation credit_simulation_projection::map(const document& v) {
         entity.transition_matrix_id = found->second;
         entity.initial_state = static_cast<int>(e.initial_state);
         entity.factor_loadings = e.factor_loadings;
-        set_audit(entity);
+        set_import_audit(entity);
         mapped.entities.push_back(std::move(entity));
     }
 
@@ -218,7 +218,7 @@ mapped_credit_simulation credit_simulation_projection::map(const document& v) {
         netting_set.credit_simulation_config_id = config.id;
         netting_set.netting_set_id = current.substr(first, last - first + 1);
         netting_set.position = code_position++;
-        set_audit(netting_set);
+        set_import_audit(netting_set);
         mapped.netting_sets.push_back(std::move(netting_set));
     }
     return mapped;

@@ -81,8 +81,8 @@ TEST_CASE("curves_refuse_a_slice_that_names_no_component", "[curve]") {
     const auto slice = [](const std::string& field) {
         return with_identity(R"(,"component_field":")" + field +
                              R"(","component_value":"ATM",)"
-                             R"("from_instant":"2026-03-14 00:00:00Z",)"
-                             R"("to_instant":"2026-03-15 00:00:00Z")");
+                             R"("from_instant":"2026-03-14T00:00:00Z",)"
+                             R"("to_instant":"2026-03-15T00:00:00Z")");
     };
 
     CHECK(curve_status("/api/curves/slice", slice("")) == http_status::bad_request);
@@ -101,10 +101,10 @@ TEST_CASE("curves_refuse_a_slice_whose_range_ends_before_it_starts", "[curve]") 
     };
 
     CHECK(
-        curve_status("/api/curves/slice", slice("2026-03-15 00:00:00Z", "2026-03-14 00:00:00Z")) ==
+        curve_status("/api/curves/slice", slice("2026-03-15T00:00:00Z", "2026-03-14T00:00:00Z")) ==
         http_status::bad_request);
     CHECK(
-        curve_status("/api/curves/slice", slice("2026-03-14 00:00:00Z", "2026-03-15 00:00:00Z")) ==
+        curve_status("/api/curves/slice", slice("2026-03-14T00:00:00Z", "2026-03-15T00:00:00Z")) ==
         http_status::bad_gateway);
 }
 
@@ -114,10 +114,10 @@ TEST_CASE("curves_refuse_an_evolution_that_names_no_instant", "[curve]") {
 
     CHECK(curve_status("/api/curves/evolution", with_identity("")) == http_status::bad_request);
     CHECK(curve_status("/api/curves/evolution",
-                       with_identity(R"(,"from_instant":"2026-03-14 00:00:00Z")")) ==
+                       with_identity(R"(,"from_instant":"2026-03-14T00:00:00Z")")) ==
           http_status::bad_request);
     CHECK(curve_status("/api/curves/evolution",
-                       with_identity(R"(,"instants":["2026-03-14 00:00:00Z"])")) ==
+                       with_identity(R"(,"instants":["2026-03-14T00:00:00Z"])")) ==
           http_status::bad_gateway);
 }
 
@@ -153,6 +153,11 @@ TEST_CASE("curves_refuse_a_page_that_asks_for_nothing", "[curve]") {
     CHECK(curve_status("/api/curves/published", R"({"offset":-1})") == http_status::bad_request);
     CHECK(curve_status("/api/curves/published", R"({"request_id_one_of":["not-an-id"]})") ==
           http_status::bad_request);
+    CHECK(curve_status("/api/curves/published", R"({"publish_id_one_of":["not-an-id"]})") ==
+          http_status::bad_request);
+    CHECK(curve_status("/api/curves/published",
+                       R"({"publish_id_one_of":["00000000-0000-7000-8000-0000000000a1"]})") ==
+          http_status::bad_gateway);
     CHECK(curve_status("/api/curves/published", "{}") == http_status::bad_gateway);
     CHECK(curve_status("/api/curves/published-sets", R"({"series_id":""})") ==
           http_status::bad_request);

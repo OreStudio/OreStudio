@@ -66,14 +66,30 @@ import {
 } from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_surface_feed_expiry_protocol';
 import {
     subjects as volContributorSubjects,
-    type FxVolContributorWrite,
-    type FxVolContributorsFilter,
-} from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_contributor_protocol';
+    type VolContributorWrite,
+    type VolContributorsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/vol_contributor_protocol';
 import {
     subjects as volFeedContributorSubjects,
     type FxVolViewWrite,
     type FxVolViewsFilter,
 } from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_view_protocol';
+import {
+    subjects as swaptionFeedSubjects,
+    type SwaptionVolSurfaceFeedsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/swaption_vol_surface_feed_protocol';
+import {
+    subjects as swaptionViewSubjects,
+    type SwaptionVolViewsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/swaption_vol_view_protocol';
+import {
+    subjects as capFloorFeedSubjects,
+    type CapFloorVolSurfaceFeedsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/cap_floor_vol_surface_feed_protocol';
+import {
+    subjects as capFloorViewSubjects,
+    type CapFloorVolViewsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/cap_floor_vol_view_protocol';
 import { subjects as tenorSubjects } from '@ores/wire-protocol/generated/refdata/protocol/tenor_protocol';
 import { subjects as instrumentCodeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/instrument_code_protocol';
 import { subjects as paymentFrequencySubjects } from '@ores/wire-protocol/generated/refdata/protocol/payment_frequency_protocol';
@@ -95,6 +111,7 @@ import {
 import { subjects as fxConvertSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/convert_fx_mixture_protocol';
 import { subjects as fxSimpleSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/convert_fx_simple_protocol';
 import { subjects as feedOverviewSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/feed_overview_protocol';
+import { subjects as latentMarketSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/latent_market_protocol';
 import type { ListFolderFeedsRequest } from '@ores/wire-protocol/generated/synthetic/protocol/feed_overview_protocol';
 import { subjects as feedSelectionSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/feed_selection_protocol';
 import type {
@@ -384,6 +401,8 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             rate_source: code.default('process'),
             derived_spread_basis_points: z.number().default(0),
             derived_spread_source: text.default(''),
+            xccy_basis_basis_points: z.number().default(0),
+            xccy_basis_source: text.default(''),
             description: text,
             fixed_leg_payment_frequency_code: z.string().max(100),
             source_name: label,
@@ -552,7 +571,6 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             skew_volatility: z.number().min(0),
             curvature_reversion: z.number().min(0),
             curvature_volatility: z.number().min(0),
-            spot_variance_correlation: z.number().gt(-1).lt(1),
             spot_skew_correlation: z.number().gt(-1).lt(1),
             segment_correlation: z.number().min(0).lt(1),
             start_skew: z.number().gt(-1).lt(1),
@@ -592,22 +610,23 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
         }) satisfies z.ZodType<FxVolSurfaceFeedExpiryWrite>,
     },
     {
-        key: 'fx-vol-contributors',
+        key: 'vol-contributors',
         systemOwned: true,
-        entityType: 'ores.synthetic.fx_vol_contributor',
+        entityType: 'ores.synthetic.vol_contributor',
         keyField: 'id',
         oneOf: 'id_one_of',
-        rows: 'fx_vol_contributors',
-        filter: { id_one_of: null } satisfies FxVolContributorsFilter,
+        rows: 'vol_contributors',
+        filter: { id_one_of: null } satisfies VolContributorsFilter,
         subjects: {
-            list: volContributorSubjects.list_fx_vol_contributors_request,
-            putMany: volContributorSubjects.put_many_fx_vol_contributors_request,
-            remove: volContributorSubjects.delete_fx_vol_contributor_request,
-            removeMany: volContributorSubjects.delete_many_fx_vol_contributors_request,
+            list: volContributorSubjects.list_vol_contributors_request,
+            putMany: volContributorSubjects.put_many_vol_contributors_request,
+            remove: volContributorSubjects.delete_vol_contributor_request,
+            removeMany: volContributorSubjects.delete_many_vol_contributors_request,
         },
         writes: z.strictObject({
             id: idSchema,
             provider_code: code,
+            surface_kind: z.enum(['fx', 'swaption', 'cap_floor']),
             noise: z.number().min(0),
             wing_widening: z.number().min(0),
             expiry_widening: z.number().min(0),
@@ -617,7 +636,88 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             outlier_probability: z.number().min(0).max(1),
             outlier_size: z.number().min(0),
             bias: z.number(),
-        }) satisfies z.ZodType<FxVolContributorWrite>,
+        }) satisfies z.ZodType<VolContributorWrite>,
+    },
+    {
+        key: 'swaption-vol-surface-feeds',
+        systemOwned: true,
+        entityType: 'ores.synthetic.swaption_vol_surface_feed',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'swaption_vol_surface_feeds',
+        filter: { id_one_of: null } satisfies SwaptionVolSurfaceFeedsFilter,
+        subjects: {
+            list: swaptionFeedSubjects.list_swaption_vol_surface_feeds_request,
+            putMany: swaptionFeedSubjects.put_many_swaption_vol_surface_feeds_request,
+            remove: swaptionFeedSubjects.delete_swaption_vol_surface_feed_request,
+            removeMany: swaptionFeedSubjects.delete_many_swaption_vol_surface_feeds_request,
+        },
+        readOnlyBecause:
+            'A swaption surface is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'swaption-vol-views',
+        systemOwned: true,
+        entityType: 'ores.synthetic.swaption_vol_view',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'swaption_vol_views',
+        filter: {
+            feed_id: null,
+            contributor_id: null,
+            id_one_of: null,
+            feed_id_one_of: null,
+            contributor_id_one_of: null,
+        } satisfies SwaptionVolViewsFilter,
+        parentField: 'feed_id',
+        subjects: {
+            list: swaptionViewSubjects.list_swaption_vol_views_request,
+            putMany: swaptionViewSubjects.put_many_swaption_vol_views_request,
+            remove: swaptionViewSubjects.delete_swaption_vol_view_request,
+            removeMany: swaptionViewSubjects.delete_many_swaption_vol_views_request,
+        },
+        readOnlyBecause: 'A swaption view is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'cap-floor-vol-surface-feeds',
+        systemOwned: true,
+        entityType: 'ores.synthetic.cap_floor_vol_surface_feed',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'cap_floor_vol_surface_feeds',
+        filter: { id_one_of: null } satisfies CapFloorVolSurfaceFeedsFilter,
+        subjects: {
+            list: capFloorFeedSubjects.list_cap_floor_vol_surface_feeds_request,
+            putMany: capFloorFeedSubjects.put_many_cap_floor_vol_surface_feeds_request,
+            remove: capFloorFeedSubjects.delete_cap_floor_vol_surface_feed_request,
+            removeMany: capFloorFeedSubjects.delete_many_cap_floor_vol_surface_feeds_request,
+        },
+        readOnlyBecause:
+            'A cap and floor surface is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'cap-floor-vol-views',
+        systemOwned: true,
+        entityType: 'ores.synthetic.cap_floor_vol_view',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'cap_floor_vol_views',
+        filter: {
+            feed_id: null,
+            contributor_id: null,
+            id_one_of: null,
+            feed_id_one_of: null,
+            contributor_id_one_of: null,
+        } satisfies CapFloorVolViewsFilter,
+        parentField: 'feed_id',
+        subjects: {
+            list: capFloorViewSubjects.list_cap_floor_vol_views_request,
+            putMany: capFloorViewSubjects.put_many_cap_floor_vol_views_request,
+            remove: capFloorViewSubjects.delete_cap_floor_vol_view_request,
+            removeMany: capFloorViewSubjects.delete_many_cap_floor_vol_views_request,
+        },
+        readOnlyBecause:
+            'A cap and floor view is seeded with its dataset; no web journey writes one.',
     },
     {
         key: 'fx-vol-views',
@@ -879,6 +979,9 @@ export const feedStartSchema = z.object({
             beta: z.number(),
             persistence: z.number(),
             initial_ratio: z.number(),
+            long_run_persistence: z.number().nullish(),
+            long_run_reaction: z.number().nullish(),
+            initial_level_ratio: z.number().nullish(),
             returns: z.int(),
             note: z.string(),
         })
@@ -921,6 +1024,61 @@ function nodeName(request: FastifyRequest): string {
 }
 
 /** One feed the service runs now, and where its run started. */
+const LATENT_KINDS = [
+    'fx_spot',
+    'ir_curve',
+    'fx_vol_surface',
+    'derived_fx_vol',
+    'derived_ir_vol',
+] as const;
+
+const latentGradeSchema = z.enum(['green', 'amber', 'red']);
+
+const latentObjectSchema = z.object({
+    name: z.string(),
+    // A kind this build does not know passes as its own code.
+    kind: z.string(),
+    state: z.enum(['running', 'stopped', 'starved', 'failing']),
+    health: z.enum(['green', 'amber', 'red', 'none']),
+    reason: z.string().default(''),
+    observed_at: z.string(),
+    watched_since: z.string().default(''),
+    values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
+    views: z
+        .array(
+            z.object({
+                name: z.string(),
+                expected: z.int(),
+                delivered: z.int(),
+                stale: z.int(),
+                distance: z.number(),
+                allowed: z.number(),
+            }),
+        )
+        .default([]),
+    checks: z
+        .array(
+            z.object({
+                code: z.string(),
+                grade: latentGradeSchema,
+                reason: z.string(),
+                where: z.array(z.string()).default([]),
+            }),
+        )
+        .default([]),
+    changes: z
+        .array(
+            z.object({
+                at: z.string(),
+                code: z.string(),
+                grade: latentGradeSchema,
+                reason: z.string(),
+                from: latentGradeSchema.default('green'),
+            }),
+        )
+        .default([]),
+});
+
 const runningFeedSchema = z.object({
     source_name: z.string(),
     start: feedStartSchema.nullish(),
@@ -1228,6 +1386,7 @@ const feedFilterSchema = z.object({
     folder: z.string().trim().max(100).default(''),
     provider: z.string().trim().max(64).default(''),
     assetClass: z.string().trim().max(64).default(''),
+    kind: z.string().trim().max(64).default(''),
     state: z.enum(['', 'all', 'started', 'stopped']).default(''),
     shouldRun: z.stringbool().default(false),
     search: z.string().trim().max(200).default(''),
@@ -1237,6 +1396,7 @@ interface FeedFilter {
     readonly folder: string;
     readonly provider: string;
     readonly assetClass: string;
+    readonly kind: string;
     readonly state: string;
     readonly shouldRun: boolean;
     readonly search: string;
@@ -1247,6 +1407,7 @@ function wireFilter(filter: FeedFilter): Omit<ListFolderFeedsRequest, 'offset' |
         folder_id: filter.folder,
         provider_code: filter.provider,
         asset_class: filter.assetClass,
+        kind: filter.kind,
         state: filter.state,
         should_run: filter.shouldRun,
         search: filter.search,
@@ -1304,6 +1465,29 @@ export function registerSyntheticRoutes(
                 };
             }),
         };
+    });
+
+    /**
+     * Every latent object of the generator, or those of one kind, each with its
+     * state, its values now and a grade for each check. The generator grades,
+     * and the answer depends on no party. Only the system tenant reads it.
+     */
+    server.get('/api/synthetic/latent-market', async (request) => {
+        const session = requireSession(request);
+        const query = input(
+            z.object({ kind: z.enum(LATENT_KINDS).optional() }).strict(),
+            request.query,
+        );
+        const reply = await session.client.callAuthenticated(
+            latentMarketSubjects.get_latent_market_request,
+            { kind: query.kind ?? '' },
+            operationReplySchema.extend({
+                as_of: z.string().default(''),
+                objects: z.array(latentObjectSchema).default([]),
+            }),
+        );
+        refuseUnless(reply, upstreamFailure);
+        return { asOf: reply.as_of, objects: reply.objects };
     });
 
     /**

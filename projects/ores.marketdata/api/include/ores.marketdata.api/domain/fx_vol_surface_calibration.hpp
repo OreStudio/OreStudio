@@ -49,7 +49,8 @@ namespace ores::marketdata::domain {
  * blueprint at the same as-of writes a new version of this record, so a rerun
  * converges on one candidate and its history keeps the earlier fits.
  *
- * The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+ * expiry_fits holds the fitted surface: one eSSVI slice for each quoted expiry.
+ * The other three JSON arrays are the checks, in the shapes the calibrate reply uses.
  * pillar_fits has one entry for each pillar that had a quote, naming its point,
  * the weighted quote, the fitted volatility, the error and whether the error is
  * beyond the tolerance. violations names each arbitrage condition the surface
@@ -111,19 +112,10 @@ struct fx_vol_surface_calibration final {
     std::string smile_model;
 
     /**
-     * @brief The fitted SSVI skew, shared by every expiry.
+     * @brief Serialised JSON array: for each quoted expiry the eSSVI slice it was fitted to, its
+     * ATM total variance theta, its skew rho and its curvature psi.
      */
-    double rho{};
-
-    /**
-     * @brief The fitted SSVI curvature level, shared by every expiry.
-     */
-    double eta{};
-
-    /**
-     * @brief The fitted SSVI curvature power, shared by every expiry.
-     */
-    double gamma{};
+    std::string expiry_fits;
 
     /**
      * @brief Whether the search stopped within its tolerance, with no expiry's ATM variance held at

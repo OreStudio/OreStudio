@@ -33,7 +33,7 @@ import {
     type ChartSeries,
 } from './SeriesChart.js';
 
-const AXIS: ChartAxis = { startTime: '2026-10-11 10:00:00Z', bucketSeconds: 60, count: 6 };
+const AXIS: ChartAxis = { startTime: '2026-10-11T10:00:00Z', bucketSeconds: 60, count: 6 };
 
 function series(values: readonly (number | null)[], key = 'a'): ChartSeries {
     return { key, label: key, values, tone: 'accent' };

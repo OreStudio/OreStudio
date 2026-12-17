@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :web:ux:standards:navigation:
 #+created: 2026-10-10
-#+updated: 2026-11-28
+#+updated: 2026-12-07
 
 * Summary
 
@@ -183,7 +183,7 @@ The test for a screen is one question: which topic would a person look in?
 | Market data | The prices and curves the platform receives or generates: the Catalogue, Subscriptions, Usage and cost, the Simulator (with the Simulated market screen), and the curve evolution | Any one of those screens |
 | Trades | Trades, and Structures and packages, with the workflows Import a portfolio from ORE, Export a portfolio to ORE and Group trades | Any one of those screens |
 | Requests | Every request, a person's own, and the queue of those who decide | Always, because every person has their own |
-| Operations | Running services, Compute grid, Message bus, Telemetry logs, Versions and the database, and Sign-ins | Any one of those screens |
+| Operations | Running services, Compute grid, Message bus, Telemetry logs, Versions and the database, Sign-ins, and the Fixings manager | Any one of those screens |
 | Reporting | Reports, the definitions a party runs, and the cuts they price from | Any one of those screens |
 | Data quality | The library, the history of publishing, and the workflow Publish a bundle | Any one of those screens |
 | Development | The tests a tester can run, the board and the backlog, and the documents they open | Always |
@@ -444,6 +444,7 @@ the first step of every trail.
 | Data library, Publications, Publish a bundle, and a dataset's or a run's page | Data quality | They say what data the tenant holds, what its publishes wrote, and whether each dataset in a bundle is fit to publish, which is neither how the installation runs nor what a party ran |
 | Tests, Board, Backlog | Development | They are the work a team does on the product, not how an installation runs |
 | Versions and the database | Operations | They state the build and the store |
+| Fixings manager | Operations | It says how the tenant is running: which days a party fixed by its own decision, and which of those decisions wait on a second person. Its actor is the party's operations, and the authorisation queue is beside it. It is not Market data, which states what the platform observed, and the second person's decision stays in Requests |
 | Requests | Requests | It is the one place for every kind of request |
 | Synthetic, Watch a curve evolve | Market data | A feed generates the prices that market data holds, and a curve is one of them |
 | Subscriptions | Market data | A subscription says what a party takes and a route says which feed serves it, so it belongs with the data the party reads |
@@ -472,6 +473,7 @@ the same thing. A screen has one address.
 | Rescue access | =/organisation/rescue= |
 | Sign-ins | =/operations/sign-ins= |
 | Market data feeds | =/operations/market-data-feeds= |
+| Fixings manager | =/operations/fixings-manager= |
 | Reporting, the area page | =/reporting= |
 | Reports | =/reporting/reports= |
 | A report definition's page | =/reporting/reports/:id= |

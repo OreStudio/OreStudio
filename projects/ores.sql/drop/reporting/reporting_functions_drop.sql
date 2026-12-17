@@ -22,6 +22,9 @@ drop function if exists ores_reporting_initial_definition_state_fn();
 drop function if exists ores_reporting_active_definition_state_fn();
 drop function if exists ores_reporting_suspended_definition_state_fn();
 drop function if exists ores_reporting_in_flight_instance_fn(uuid, uuid);
+drop function if exists ores_reporting_compare_run_inputs_fn(uuid, uuid, uuid);
+drop function if exists ores_reporting_compare_runs_fn(uuid, uuid, uuid, text, double precision, boolean);
+drop function if exists ores_reporting_compare_run_keys_fn(uuid, uuid, uuid);
 drop function if exists ores_reporting_resolve_book_ids_for_config_fn(uuid, uuid, uuid);
 drop function if exists ores_reporting_config_refuses_book_fn(uuid, uuid, uuid);
 drop function if exists ores_reporting_definition_scope_names_other_type_fn(uuid, uuid, text);
@@ -29,6 +32,7 @@ drop function if exists ores_reporting_config_scope_names_other_type_fn(uuid, uu
 drop function if exists ores_reporting_definition_regulatory_type_fn(uuid, uuid);
 drop function if exists ores_reporting_definition_exists_fn(uuid, uuid);
 drop function if exists ores_reporting_book_regulatory_type_fn(uuid, uuid);
+drop function if exists ores_reporting_book_valuation_route_fn(uuid, uuid);
 drop function if exists ores_reporting_definition_scope_has_sandbox_fn(uuid, uuid);
 drop function if exists ores_reporting_definition_is_official_fn(uuid, uuid);
 drop function if exists ores_reporting_config_scope_has_sandbox_fn(uuid, uuid);

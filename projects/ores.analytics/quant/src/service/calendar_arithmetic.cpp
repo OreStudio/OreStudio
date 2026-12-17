@@ -18,6 +18,8 @@
  *
  */
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
+#include "ores.analytics.quant/service/business_day_adjustment.hpp"
+#include "ores.analytics.quant/service/month_shift.hpp"
 #include <stdexcept>
 #include <string>
 
@@ -41,6 +43,24 @@ void require_known_calendar(const business_day_calendar_set& calendars,
     }
 }
 
+/// The first business day at or after a date, found a day at a time.
+auto walk_on(const business_day_calendar_set& calendars, std::size_t calendar_index) {
+    return [&calendars, calendar_index](sys_days d) {
+        while (!calendars.is_business_day(calendar_index, year_month_day{d}))
+            d += days{1};
+        return d;
+    };
+}
+
+/// The last business day at or before a date, found a day at a time.
+auto walk_back(const business_day_calendar_set& calendars, std::size_t calendar_index) {
+    return [&calendars, calendar_index](sys_days d) {
+        while (!calendars.is_business_day(calendar_index, year_month_day{d}))
+            d -= days{1};
+        return d;
+    };
+}
+
 /// The last calendar day of @p date's month -- QuantLib's
 /// @c Date::endOfMonth, which is what a clamped period lands on and what the
 /// last business day is found from.
@@ -58,21 +78,10 @@ year_month_day calendar_arithmetic::add_period(year_month_day date, date_period 
             return year_month_day{sys_days{date} + days{n}};
         case period_unit::week:
             return year_month_day{sys_days{date} + weeks{n}};
-        case period_unit::month: {
-            // The clamp is explicit because `date + months` yields an invalid
-            // day when the target month is shorter. It happens once, against
-            // the total, so 31 January plus two months is 31 March.
-            const auto shifted = date + months{n};
-            if (!shifted.ok())
-                return last_calendar_day(shifted);
-            return shifted;
-        }
-        case period_unit::year: {
-            const auto shifted = date + years{n};
-            if (!shifted.ok())
-                return last_calendar_day(shifted);
-            return shifted;
-        }
+        case period_unit::month:
+            return shift_months(date, n);
+        case period_unit::year:
+            return shift_months(date, 12 * n);
         case period_unit::none:
             throw std::invalid_argument("A period with no unit has no length");
     }
@@ -88,62 +97,10 @@ year_month_day calendar_arithmetic::adjust(year_month_day date,
 
     require_known_calendar(calendars, calendar_index);
 
-    const auto is_holiday = [&](year_month_day d) {
-        return !calendars.is_business_day(calendar_index, d);
-    };
-    const auto next_day = [](year_month_day d) {
-        return year_month_day{sys_days{d} + days{1}};
-    };
-    const auto previous_day = [](year_month_day d) {
-        return year_month_day{sys_days{d} - days{1}};
-    };
+    const auto next = walk_on(calendars, calendar_index);
+    const auto previous = walk_back(calendars, calendar_index);
 
-    auto candidate = date;
-    switch (convention) {
-        case business_day_convention::unadjusted:
-            return date;
-
-        case business_day_convention::following:
-        case business_day_convention::modified_following:
-        case business_day_convention::half_month_modified_following: {
-            while (is_holiday(candidate))
-                candidate = next_day(candidate);
-            if (convention == business_day_convention::following)
-                return candidate;
-            // A modified roll that leaves the month turns back from the date
-            // as it was given, not from where the forward walk reached.
-            if (candidate.month() != date.month())
-                return adjust(date, business_day_convention::preceding, calendar_index, calendars);
-            if (convention == business_day_convention::half_month_modified_following &&
-                date.day() <= day{15} && candidate.day() > day{15})
-                return adjust(date, business_day_convention::preceding, calendar_index, calendars);
-            return candidate;
-        }
-
-        case business_day_convention::preceding:
-        case business_day_convention::modified_preceding: {
-            while (is_holiday(candidate))
-                candidate = previous_day(candidate);
-            if (convention == business_day_convention::preceding)
-                return candidate;
-            if (candidate.month() != date.month())
-                return adjust(date, business_day_convention::following, calendar_index, calendars);
-            return candidate;
-        }
-
-        case business_day_convention::nearest: {
-            auto backwards = date;
-            // The two walks move together, so the first side to reach a
-            // business day is the nearer one; on a tie the forward walk, which
-            // is the one tested first, wins.
-            while (is_holiday(candidate) && is_holiday(backwards)) {
-                candidate = next_day(candidate);
-                backwards = previous_day(backwards);
-            }
-            return is_holiday(candidate) ? backwards : candidate;
-        }
-    }
-    throw std::invalid_argument("Unrecognised business day convention");
+    return year_month_day{adjust_day(sys_days{date}, convention, next, previous)};
 }
 
 year_month_day calendar_arithmetic::advance(year_month_day date,
@@ -157,24 +114,14 @@ year_month_day calendar_arithmetic::advance(year_month_day date,
 
     require_known_calendar(calendars, calendar_index);
 
-    // A zero count still moves the date onto a business day: QuantLib adjusts
-    // rather than returning the date untouched.
-    if (period.multiplier == 0)
-        return adjust(date, convention, calendar_index, calendars);
-
-    if (period.unit == period_unit::day) {
-        // A day-counted period walks business days and lands on one, so no
-        // convention applies: the walk has already skipped every holiday.
-        const auto step = period.multiplier > 0 ? days{1} : days{-1};
-        auto d = date;
-        for (int remaining = period.multiplier > 0 ? period.multiplier : -period.multiplier;
-             remaining > 0;
-             --remaining) {
-            do {
-                d = year_month_day{sys_days{d} + step};
-            } while (!calendars.is_business_day(calendar_index, d));
-        }
-        return d;
+    // A zero count still moves the date onto a business day, and a
+    // day-counted period walks business days, so no convention applies to it.
+    if (period.multiplier == 0 || period.unit == period_unit::day) {
+        return year_month_day{advance_business_days(sys_days{date},
+                                                    period.multiplier,
+                                                    convention,
+                                                    walk_on(calendars, calendar_index),
+                                                    walk_back(calendars, calendar_index))};
     }
 
     const auto shifted = add_period(date, period);

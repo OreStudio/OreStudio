@@ -18,10 +18,13 @@
  *
  */
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
+#include "ores.analytics.quant/service/curve_instrument_pricer.hpp"
 #include "ores.analytics.quant/service/day_count_calculator.hpp"
 #include <cmath>
 #include <magic_enum/magic_enum.hpp>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
 namespace ores::analytics::quant::service {
 
@@ -39,6 +42,29 @@ bool is_supported_interpolation_method(interpolation_method_code method) {
 double interpolation_time_metric(std::chrono::year_month_day a, std::chrono::year_month_day b) {
     return static_cast<double>((std::chrono::sys_days(b) - std::chrono::sys_days(a)).count()) /
            365.0;
+}
+
+const std::vector<bootstrapped_point>&
+read_cross_curve(const std::vector<bootstrapped_point>* curve,
+                 std::string_view what,
+                 const bootstrap_pillar& pillar) {
+    // The lambda dereferences curve, so it runs only after the null check below.
+    const auto covers = [&](std::chrono::year_month_day d) {
+        return std::chrono::sys_days(d) >= std::chrono::sys_days(curve->front().date) &&
+               std::chrono::sys_days(d) <= std::chrono::sys_days(curve->back().date);
+    };
+    if (curve == nullptr || curve->empty())
+        throw discount_curve_required_error("curve_bootstrap_engine: pillar '" + pillar.point_id +
+                                            "' needs the " + std::string(what) +
+                                            " curve, and none was supplied");
+    bool covered = covers(pillar.start_date) && covers(pillar.end_date);
+    for (const auto& d : pillar.fixed_leg_dates)
+        covered = covered && covers(d);
+    if (!covered)
+        throw discount_curve_required_error("curve_bootstrap_engine: the " + std::string(what) +
+                                            " curve does not cover pillar '" + pillar.point_id +
+                                            "'");
+    return *curve;
 }
 
 }
@@ -96,7 +122,8 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                                   const std::vector<bootstrap_pillar>& pillars,
                                   day_count_convention_code day_count_convention,
                                   interpolation_method_code interpolation_method,
-                                  const std::vector<bootstrapped_point>* discount_curve) {
+                                  const std::vector<bootstrapped_point>* discount_curve,
+                                  const cross_currency_curves* cross_currency) {
     if (pillars.empty())
         throw std::invalid_argument("curve_bootstrap_engine: pillars must not be empty");
     if (!is_supported_interpolation_method(interpolation_method))
@@ -190,46 +217,201 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                         "' must supply a non-empty fixed_leg_dates ending at its own end_date");
 
                 const double df_start = get_df(p.start_date);
-                double partial_annuity = 0.0;
-                auto previous = p.start_date;
-                for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i) {
-                    const auto& d = p.fixed_leg_dates[i];
-                    // Every intermediate fixed-leg date (all but the pillar's own
-                    // maturity) must already be resolvable from previously-
-                    // bootstrapped points. A date strictly beyond the current
-                    // frontier would need its discount factor derived from this
-                    // very pillar's own not-yet-solved df_end -- a genuine
-                    // circular dependency (df_end appears on both sides of the
-                    // equation via a fractional power under log-linear
-                    // interpolation) that only resolves via iterative
-                    // root-finding. Not implemented: this engine requires a
-                    // SWAP's fixed-leg schedule to align with the curve's own
-                    // tenor grid (a common simplifying convention, not a
-                    // silent gap), and raises a specific, distinct error rather
-                    // than a confusing generic one when it doesn't.
-                    if (std::chrono::sys_days(d) > std::chrono::sys_days(curve_points.back().date))
+
+                // Every intermediate fixed-leg date must already be resolvable
+                // from previously-bootstrapped points of the curve being solved.
+                // A date beyond the current frontier would need a factor derived
+                // from this very pillar's unsolved maturity, and the projection
+                // curve cannot break that dependency, because it is the curve
+                // being solved. The funding curve has no such restriction: it is
+                // read, never solved.
+                // A payment falling on the start date accrues nothing and
+                // contributes nothing to either leg, so the ladder that follows
+                // is the payment dates strictly after it.
+                std::vector<std::chrono::year_month_day> payment_dates;
+                std::vector<double> accruals;
+                {
+                    auto previous = p.start_date;
+                    for (std::size_t i = 0; i < p.fixed_leg_dates.size(); ++i) {
+                        const auto& d = p.fixed_leg_dates[i];
+                        // The pillar's own maturity is the unknown being solved
+                        // for and is expected to lie beyond the frontier; every
+                        // earlier date is not, and cannot be derived from a
+                        // factor this pillar has not produced yet.
+                        const bool is_maturity = i + 1 == p.fixed_leg_dates.size();
+                        if (!is_maturity && std::chrono::sys_days(d) >
+                                                std::chrono::sys_days(curve_points.back().date))
+                            throw std::invalid_argument(
+                                "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
+                                "' has a fixed-leg date that falls strictly between the last "
+                                "bootstrapped point and this pillar's own (still unknown) maturity "
+                                "-- intermediate fixed-leg dates must align with the curve's own "
+                                "tenor grid; resolving an unaligned intermediate date requires "
+                                "iterative root-finding, not yet implemented");
+                        const double accrual =
+                            day_count_calculator::year_fraction(previous, d, day_count_convention);
+                        previous = d;
+                        if (accrual <= 0.0)
+                            continue;
+                        payment_dates.push_back(d);
+                        accruals.push_back(accrual);
+                    }
+                }
+                if (payment_dates.empty())
+                    throw std::invalid_argument("curve_bootstrap_engine: SWAP pillar '" +
+                                                p.point_id +
+                                                "' has no accrual period after its start date");
+
+                if (!discount_curve) {
+                    // Self-discounting, so the floating leg telescopes and the
+                    // par-rate identity solves in closed form:
+                    //   S = (df_start - df_end) / (partial + last*df_end)
+                    //   => df_end = (df_start - S*partial) / (1 + S*last)
+                    double partial_annuity = 0.0;
+                    for (std::size_t i = 0; i + 1 < payment_dates.size(); ++i)
+                        partial_annuity += accruals[i] * get_df(payment_dates[i]);
+                    const double last_accrual = accruals.back();
+                    df_end = (df_start - p.observed_rate * partial_annuity) /
+                             (1.0 + p.observed_rate * last_accrual);
+                } else {
+                    // Dual-curve: the forwards project off the curve being solved
+                    // while the cash flows discount on the funding curve, so the
+                    // floating leg no longer telescopes and the maturity factor
+                    // has no closed form. The gap against the fixed leg falls
+                    // monotonically as that factor rises, which makes bisection
+                    // both safe and cheap.
+                    std::vector<double> discount_factors;
+                    discount_factors.reserve(payment_dates.size());
+                    for (const auto& d : payment_dates)
+                        discount_factors.push_back(
+                            interpolate_discount_factor(*discount_curve, d, interpolation_method));
+
+                    std::vector<double> known_projection;
+                    known_projection.reserve(payment_dates.size());
+                    for (std::size_t i = 0; i + 1 < payment_dates.size(); ++i)
+                        known_projection.push_back(get_df(payment_dates[i]));
+
+                    const double annuity =
+                        curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors, accruals);
+                    auto gap = [&](double candidate) {
+                        std::vector<double> projection;
+                        projection.reserve(known_projection.size() + 2);
+                        projection.push_back(df_start);
+                        projection.insert(
+                            projection.end(), known_projection.begin(), known_projection.end());
+                        projection.push_back(candidate);
+                        return curve_instrument_pricer::swap_floating_leg_present_value(
+                                   projection, discount_factors) -
+                               p.observed_rate * annuity;
+                    };
+
+                    // The root is normally below P(start), because a positive
+                    // forward drives the factor down. A quote that implies a
+                    // negative forward puts it above, which is legitimate, so the
+                    // bracket expands until the gap changes sign rather than
+                    // assuming the upper bound.
+                    double lo = 1e-12;
+                    double hi = df_start;
+                    if (gap(lo) <= 0.0)
                         throw std::invalid_argument(
                             "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
-                            "' has a fixed-leg date that falls strictly between the last "
-                            "bootstrapped point and this pillar's own (still unknown) maturity -- "
-                            "intermediate fixed-leg dates must align with the curve's own tenor "
-                            "grid; resolving an unaligned intermediate date requires iterative "
-                            "root-finding, not yet implemented");
+                            "' cannot be repriced against the supplied funding curve at any "
+                            "positive maturity factor");
+                    for (int expansion = 0; gap(hi) > 0.0 && expansion < 60; ++expansion)
+                        hi *= 2.0;
+                    if (gap(hi) > 0.0)
+                        throw std::invalid_argument(
+                            "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
+                            "' cannot be repriced against the supplied funding curve");
+                    for (int iteration = 0; iteration < 200; ++iteration) {
+                        const double mid = 0.5 * (lo + hi);
+                        if (gap(mid) > 0.0)
+                            lo = mid;
+                        else
+                            hi = mid;
+                    }
+                    df_end = 0.5 * (lo + hi);
+                }
+                break;
+            }
+            case bootstrap_curve_role_code::FX_FORWARD: {
+                const auto& foreign =
+                    read_cross_curve(cross_currency ? cross_currency->foreign_discount : nullptr,
+                                     "foreign discount",
+                                     p);
+                if (cross_currency->fx_spot <= 0.0 || cross_currency->fx_points_scale <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: FX_FORWARD pillar '" +
+                                                p.point_id +
+                                                "' needs a positive spot and points scale");
+                const double spot = cross_currency->fx_spot;
+                const double forward = spot + p.observed_rate / cross_currency->fx_points_scale;
+                if (forward <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: FX_FORWARD pillar '" +
+                                                p.point_id +
+                                                "' implies a forward at or below zero");
+                const double foreign_start =
+                    interpolate_discount_factor(foreign, p.start_date, interpolation_method);
+                const double foreign_end =
+                    interpolate_discount_factor(foreign, p.end_date, interpolation_method);
+                const double ratio =
+                    cross_currency->domestic_is_base ? forward / spot : spot / forward;
+                df_end = get_df(p.start_date) * ratio * foreign_end / foreign_start;
+                break;
+            }
+            case bootstrap_curve_role_code::XCCY_BASIS: {
+                const auto& projection =
+                    read_cross_curve(cross_currency ? cross_currency->domestic_projection : nullptr,
+                                     "domestic projection",
+                                     p);
+                if (p.fixed_leg_dates.empty() || std::chrono::sys_days(p.fixed_leg_dates.back()) !=
+                                                     std::chrono::sys_days(p.end_date))
+                    throw std::invalid_argument(
+                        "curve_bootstrap_engine: XCCY_BASIS pillar '" + p.point_id +
+                        "' must supply a non-empty payment schedule ending at its own end_date");
+                // With both notional exchanges the currency's leg is worth zero:
+                //   -P(start) + sum_i (F_i + s) t_i P(d_i) + P(end) = 0
+                // so the maturity factor solves in closed form once every
+                // earlier payment date lies on the solved part of the curve.
+                const double df_start = get_df(p.start_date);
+                double earlier = 0.0;
+                double last_coupon = 0.0;
+                auto previous = p.start_date;
+                for (std::size_t i = 0; i < p.fixed_leg_dates.size(); ++i) {
+                    const auto& d = p.fixed_leg_dates[i];
+                    const bool is_maturity = i + 1 == p.fixed_leg_dates.size();
+                    if (!is_maturity &&
+                        std::chrono::sys_days(d) > std::chrono::sys_days(curve_points.back().date))
+                        throw std::invalid_argument(
+                            "curve_bootstrap_engine: XCCY_BASIS pillar '" + p.point_id +
+                            "' has a payment date between the last solved point and its own "
+                            "maturity -- payment dates must align with the curve's tenor grid");
                     const double accrual =
                         day_count_calculator::year_fraction(previous, d, day_count_convention);
-                    partial_annuity += accrual * get_df(d);
+                    if (accrual <= 0.0) {
+                        previous = d;
+                        continue;
+                    }
+                    const double forward =
+                        (interpolate_discount_factor(projection, previous, interpolation_method) /
+                             interpolate_discount_factor(projection, d, interpolation_method) -
+                         1.0) /
+                        accrual;
+                    const double coupon = (forward + p.observed_rate) * accrual;
                     previous = d;
+                    if (is_maturity)
+                        last_coupon = coupon;
+                    else
+                        earlier += coupon * get_df(d);
                 }
-                const double last_accrual =
-                    day_count_calculator::year_fraction(previous, p.end_date, day_count_convention);
-
-                // Closed-form solve of swap_par_rate's identity for the one
-                // unknown (df_end appears in both the numerator and the final
-                // annuity term):
-                //   S = (df_start - df_end) / (partial_annuity + last_accrual*df_end)
-                //   => df_end = (df_start - S*partial_annuity) / (1 + S*last_accrual)
-                df_end = (df_start - p.observed_rate * partial_annuity) /
-                         (1.0 + p.observed_rate * last_accrual);
+                if (last_coupon == 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: XCCY_BASIS pillar '" +
+                                                p.point_id +
+                                                "' accrues nothing in its last period");
+                df_end = (df_start - earlier) / (1.0 + last_coupon);
+                if (df_end <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: XCCY_BASIS pillar '" +
+                                                p.point_id +
+                                                "' implies a maturity factor at or below zero");
                 break;
             }
             default:

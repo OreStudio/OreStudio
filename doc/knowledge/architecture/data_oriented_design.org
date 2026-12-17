@@ -363,6 +363,7 @@ component's regime is a review error, not a finding.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, which opens with this page's principle of batch over per-object.
 - Richard Fabian, =Data-Oriented Design= (2013) — the book this page draws
   its axioms and its section 5.4 rule from.
   https://www.dataorienteddesign.com/dodmain/

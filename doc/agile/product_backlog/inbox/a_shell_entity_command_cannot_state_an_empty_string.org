@@ -1,0 +1,39 @@
+:PROPERTIES:
+:ID: 8B973AD0-83CB-4F2A-9303-A9E5B3EA668E
+:END:
+#+title: A shell entity command cannot state an empty string
+#+description: The shell drops an empty quoted argument and stores the recipe placeholder __none__ literally, so a text column cannot be set empty from the shell.
+#+type: capture
+#+level: cross
+#+filetags: :shell:codegen:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Give the shell's entity commands a token for the empty string, and translate it
+before the request leaves. Today =report_definitions add= stores the generated
+recipe's placeholder =__none__= literally in a plain text column, and an empty
+quoted argument, two double quotes, is dropped by the tokenizer, so the command then counts
+too few arguments ("Expected 22 arguments, got 19"). A text column that must be
+empty, such as =skipped_families=, cannot be written empty from the shell.
+
+* Why
+
+=skipped_families= is parsed into a family selection when the run starts, and an
+unknown family name throws, so a definition added from the shell with the recipe
+placeholder fails every run. Found while seeding a live composite check for
+[[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]]; the scratch definitions were corrected
+in SQL. The operations commands already translate =__none__= to the empty list
+(=account_operations_operations_commands.cpp=); the entity commands do not.
+
+* References
+
+- =doc/recipes/shell/report_definitions/= — the generated =add= example that sends =__none__=.
+- =projects/ores.shell/iam/src/app/commands/iam/account_operations_operations_commands.cpp= — the translation the entity commands lack.
+
+* See also
+
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports]]

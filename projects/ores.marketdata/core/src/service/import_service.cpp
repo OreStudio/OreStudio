@@ -41,6 +41,7 @@
 #include "ores.refdata.api/messaging/currency_pair_protocol.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <expected>
 #include <functional>
@@ -256,6 +257,7 @@ import_service::import(const messaging::import_market_data_request& req) {
         s.tenant_id = ctx_.tenant_id();
         s.party_id = ctx_.party_id().value_or(boost::uuids::uuid{});
         s.series_subclass = cl.series_subclass;
+        s.probability_measure = cl.probability_measure;
         s.oresmd_uri = oresmd_uri;
         s.provider_code = provider;
         s.modified_by = ctx_.actor();

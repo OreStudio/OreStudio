@@ -31,6 +31,10 @@ TEST_CASE("ores::marketdata::messaging::fx_vol_pillar_fit", "[codec][roundtrip][
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::fx_vol_pillar_fit>();
 }
 
+TEST_CASE("ores::marketdata::messaging::fx_vol_expiry_fit", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::fx_vol_expiry_fit>();
+}
+
 TEST_CASE("ores::marketdata::messaging::fx_vol_grid_point", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::fx_vol_grid_point>();
 }
@@ -105,6 +109,12 @@ TEST_CASE("ores::marketdata::messaging::get_published_fx_vol_surface_response",
 
 TEST_CASE("ores::marketdata::messaging::published_fx_vol_surface", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::published_fx_vol_surface>();
+}
+
+TEST_CASE("ores::marketdata::messaging::published_fx_vol_surface_shape",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::published_fx_vol_surface_shape>();
 }
 
 TEST_CASE("ores::marketdata::messaging::list_published_fx_vol_surfaces_request",

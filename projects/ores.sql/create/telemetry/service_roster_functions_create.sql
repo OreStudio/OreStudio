@@ -21,13 +21,15 @@
 /**
  * Services Roster
  *
- * One row per expected instance of every expected service, ordered by service
- * name and then slot. A service expects as many slots as its replicas in
- * ores_telemetry_expected_services_tbl. The instances that ever reported are
- * ranked by their last report, newest first, and the newest fill the slots.
- * An older instance on a host that has a newer one is a restart's leftover,
- * because an instance id is new at every start, so it fills no slot. A slot no
- * instance fills has null report columns.
+ * One row per expected instance of every enabled catalogue service, ordered by
+ * service name and then slot. A service expects as many slots as its replicas in
+ * ores_telemetry_services_tbl. A disabled entry describes a process the
+ * installation does not run, so it expects no slot and has no row here.
+ *
+ * The instances that ever reported are ranked by their last report, newest
+ * first, and the newest fill the slots. An older instance on a host that has a
+ * newer one is a restart's leftover, because an instance id is new at every
+ * start, so it fills no slot. A slot no instance fills has null report columns.
  *
  * The caller decides running or lost from sampled_at; this function only
  * ranks, so the running window lives in one place.
@@ -54,8 +56,9 @@ as $$
         select distinct on (s.service_name, s.instance_id)
                s.service_name, s.instance_id, s.host_id, s.version, s.sampled_at
         from ores_telemetry_service_samples_tbl s
-        join ores_telemetry_expected_services_tbl e
+        join ores_telemetry_services_tbl e
           on e.service_name = s.service_name
+         and e.enabled
         order by s.service_name, s.instance_id, s.sampled_at desc
     ),
     newest as (
@@ -78,12 +81,13 @@ as $$
     slots as (
         select e.service_name, e.display_name, e.description, e.service_account,
                g.slot::integer as slot
-        from ores_telemetry_expected_services_tbl e
+        from ores_telemetry_services_tbl e
         cross join lateral generate_series(
             1,
             greatest(e.replicas,
                      (select count(*) from ranked r where r.service_name = e.service_name))
         ) as g(slot)
+        where e.enabled
     )
     select sl.service_name, sl.display_name, sl.description, sl.service_account, sl.slot,
            r.instance_id, r.host_id, r.version, r.sampled_at

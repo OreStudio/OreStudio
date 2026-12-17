@@ -294,13 +294,17 @@ describe('the routes of the application', () => {
         PATHS.housekeepingCapacity,
         // Opened from the secrets list's own button, so no card leads to it.
         PATHS.secretsConsumers,
+        // Opened from the services screen's own link to one catalogue entry, so
+        // no card leads to it.
+        '/operations/services/catalogue',
     ]);
 
     /**
      * The addresses that only redirect: the trade list and the structures list,
-     * both of which the blotter now answers.
+     * both of which the blotter now answers, and the curve analytics, which the
+     * Shape tab of the page of a curve now answers.
      */
-    const REDIRECTS = new Set<string>([PATHS.trades, PATHS.structures]);
+    const REDIRECTS = new Set<string>([PATHS.trades, PATHS.structures, PATHS.curveAnalytics]);
 
     /** Routes that are a record's page, a redirect or outside the signed-in shell. */
     const exempt = (path: string): boolean =>
@@ -309,6 +313,8 @@ describe('the routes of the application', () => {
         path === '*' ||
         path === '/login' ||
         path === '/signup' ||
+        // Opened by the authorization endpoint, which sends a browser to it.
+        path === '/consent' ||
         path === '/' ||
         path === '/classifications' ||
         // The fixing series page, which needs the item its address names.

@@ -148,6 +148,19 @@ struct series_classification_rule final {
     std::string series_subclass_code;
 
     /**
+     * @brief The measure every series this rule matches is in, from
+     * refdata.probability_measure_code.
+     *
+     * The identity decides the measure as it decides the subclass: a published fixing or a realised
+     * observation is physical, an implied volatility or a traded quote is risk_neutral. Stating it
+     * here rather than at each write means a new instrument is a row, and no ingest can label its
+     * series by accident.
+     *
+     * Example: 'physical' for RATE and FIXING, 'risk_neutral' for VOL.
+     */
+    std::string probability_measure_code;
+
+    /**
      * @brief Why the identity carries this taxonomy, and the evidence behind it.
      *
      * Example: 'The two operands of a correlation datum name the classes it relates; the subclass

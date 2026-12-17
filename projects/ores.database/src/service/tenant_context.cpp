@@ -118,6 +118,17 @@ std::string tenant_context::lookup_name(const context& ctx,
     return results[0];
 }
 
+std::vector<std::string> tenant_context::active_tenant_ids(const context& ctx) {
+    return ores::database::query_builder::execute_parameterized_string_query(
+        ctx,
+        "SELECT id::text FROM ores_iam_read_all_latest_tenants_fn() "
+        "WHERE status = 'active' AND valid_to = ores_utility_infinity_timestamp_fn() "
+        "ORDER BY id",
+        {},
+        tenant_context_lg(),
+        "Reading the active tenants");
+}
+
 namespace {
 
 using namespace ores::logging;

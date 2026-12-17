@@ -37,15 +37,24 @@ constexpr vol_derivation_kind fx_kind{.code = "FX_VOL_DERIVATION",
                                       .asset_class = "fx",
                                       .transform = volatility_transform::log_return,
                                       .coordinates = fx_coordinates,
-                                      .smile_model = "gram_charlier_delta"};
+                                      .smile_model = "gram_charlier_delta",
+                                      .probability_measure = "physical"};
 
+// The premium and the smile are assumptions, not estimates: nothing this platform holds
+// identifies them. Implied swaption volatility sits above realised on average (Trolle and
+// Schwartz 2014), so the premium lifts the level by a tenth; the smile's mild negative skew and
+// moderate wings are a starting point a desk is expected to challenge.
 constexpr vol_derivation_kind ir_kind{.code = "IR_VOL_DERIVATION",
-                                      .version = 4,
+                                      .version = 5,
                                       .method_id = "2869a43f-2202-5b12-9e30-cfd8d5df3500",
                                       .asset_class = "interest_rates",
                                       .transform = volatility_transform::difference,
                                       .coordinates = ir_coordinates,
-                                      .smile_model = "gram_charlier_normal_skew"};
+                                      .smile_model = "normal_sabr",
+                                      .probability_measure = "risk_neutral",
+                                      .risk_premium = 0.10};
+
+constexpr normal_sabr_shape ir_shape{.rho = -0.2, .nu = 0.4};
 
 constexpr std::array<vol_derivation_kind, 2> kinds{fx_kind, ir_kind};
 
@@ -57,6 +66,10 @@ const vol_derivation_kind& fx_vol_derivation() {
 
 const vol_derivation_kind& ir_vol_derivation() {
     return ir_kind;
+}
+
+normal_sabr_shape ir_smile_shape() noexcept {
+    return ir_shape;
 }
 
 std::span<const vol_derivation_kind> vol_derivation_kinds() {

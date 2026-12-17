@@ -16,16 +16,20 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.ore.core/xml/roundtrip_harness.hpp"
 #include "ores.platform/environment/environment.hpp"
 #include "ores.refdata.api/domain/convention_codec.hpp"
+#include "ores.refdata.api/domain/cross_currency_fix_float_calendar_codec.hpp"
 #include "ores.refdata.api/domain/inflation_swap_convention_codec.hpp"
 #include "ores.refdata.api/domain/intraday_power_load_convention_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_long_short_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/conventions_rows.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.utility/crypto/sha256.hpp"
@@ -74,9 +78,17 @@ ores::ore::xml::roundtrip_kind conventions_kind() {
         "conventions",
         &conventions_mapper::read,
         &conventions_mapper::write,
-        &ores::ore::domain::split_conventions,
-        &ores::ore::domain::join_conventions,
-        conventions_difference);
+        [](const auto& v) {
+            return ores::ore::domain::split_conventions(v, ores::testing::seeded_calendar_names());
+        },
+        [](const auto& p) {
+            return ores::ore::domain::join_conventions(p, ores::testing::seeded_calendar_names());
+        },
+        [](const auto& a, const auto& b, const std::string& path) {
+            // The export holds the conventions that cross into the platform.
+            return ores::ore::domain::conventions_difference(
+                crossing_conventions(a), b, path, ores::testing::seeded_calendar_names());
+        });
 }
 
 int element_count(const std::string& xml, const std::string& name) {
@@ -175,23 +187,25 @@ TEST_CASE("every_conventions_family_round_trips",
         int files = 0;
         for (const auto& path : ores::ore::xml::files_of_kind(
                  "conventions", xml_roundtrip_conventions_corpus_root())) {
-            const auto document = load(path);
+            const auto document = crossing_conventions(load(path));
             const auto expected_ids = ids_in(document, f.element);
             if (expected_ids.empty())
                 continue;
 
             ++files;
-            const auto mapped = split_conventions(document);
+            const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
             INFO(path.string());
             CHECK(f.ids(mapped) == expected_ids);
 
-            const std::string exported = conventions_mapper::write(join_conventions(mapped));
+            const std::string exported = conventions_mapper::write(
+                join_conventions(mapped, ores::testing::seeded_calendar_names()));
             CHECK(element_count(exported, f.element) == static_cast<int>(expected_ids.size()));
 
             const auto reparsed = conventions_mapper::read(exported, path.string());
             REQUIRE(ids_in(reparsed, f.element).size() == expected_ids.size());
 
-            const auto remapped = split_conventions(reparsed);
+            const auto remapped =
+                split_conventions(reparsed, ores::testing::seeded_calendar_names());
             for (std::size_t i = 0; i < expected_ids.size(); ++i) {
                 INFO(f.element << " element " << i);
                 CHECK(f.same_row(remapped, mapped, i));
@@ -209,14 +223,14 @@ TEST_CASE("conventions_intraday_power_load_round_trips", "[ore][xml][roundtrip][
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto profiles =
             xml_roundtrip_conventions_root_of(document).children("IntradayPowerLoad");
         if (profiles.empty())
             continue;
 
         elements += profiles.size();
-        const auto mapped = split_conventions(document);
+        const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
         const auto rows = rows_of<ores::refdata::domain::intraday_power_load_convention>(
             mapped, "intraday_power_load");
         REQUIRE(rows.size() == profiles.size());
@@ -283,7 +297,7 @@ TEST_CASE("conventions_cross_currency_fix_float_optional_fields_survive",
             1);
 
     namespace rd = ores::refdata::domain;
-    const auto mapped = split_conventions(document);
+    const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
     const auto terms = rows_of<rd::cross_currency_fix_float_swap_terms>(
         mapped, "cross_currency_fix_float_swap_terms");
     const auto floats = rows_of<rd::cross_currency_fix_float_float_leg>(
@@ -307,8 +321,10 @@ TEST_CASE("conventions_cross_currency_fix_float_optional_fields_survive",
 
     // Each map mints new provisional keys, so the parts are compared with the
     // keys of the first map put on them.
-    const auto remapped = split_conventions(
-        conventions_mapper::read(conventions_mapper::write(join_conventions(mapped))));
+    const auto remapped =
+        split_conventions(conventions_mapper::read(conventions_mapper::write(
+                              join_conventions(mapped, ores::testing::seeded_calendar_names()))),
+                          ores::testing::seeded_calendar_names());
     auto again_terms = rows_of<rd::cross_currency_fix_float_swap_terms>(
         remapped, "cross_currency_fix_float_swap_terms");
     auto again_floats = rows_of<rd::cross_currency_fix_float_float_leg>(
@@ -346,9 +362,11 @@ TEST_CASE("conventions_cross_currency_fix_float_without_a_part_is_refused",
                                    "cross_currency_fix_float_fixed_leg",
                                    "cross_currency_fix_float_float_leg"}) {
         INFO("without " << part);
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         std::erase_if(package.bundle.rows, [&](const auto& row) { return row.family == part; });
-        CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+        CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                        std::runtime_error);
     }
 }
 
@@ -362,7 +380,7 @@ TEST_CASE("conventions_cross_currency_fix_float_round_trips",
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto swaps =
             xml_roundtrip_conventions_root_of(document).children("CrossCurrencyFixFloat");
         if (swaps.empty())
@@ -370,7 +388,7 @@ TEST_CASE("conventions_cross_currency_fix_float_round_trips",
 
         ++files;
         INFO(path.string());
-        const auto mapped = split_conventions(document);
+        const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
         std::vector<rd::convention> centrals;
         for (const auto& c : rows_of<rd::convention>(mapped, "convention"))
             if (c.identity.kind_code == "CROSS_CURRENCY_FIX_FLOAT")
@@ -381,6 +399,8 @@ TEST_CASE("conventions_cross_currency_fix_float_round_trips",
             mapped, "cross_currency_fix_float_fixed_leg");
         const auto floats = rows_of<rd::cross_currency_fix_float_float_leg>(
             mapped, "cross_currency_fix_float_float_leg");
+        const auto calendars = rows_of<rd::cross_currency_fix_float_calendar>(
+            mapped, "cross_currency_fix_float_calendar");
         REQUIRE(centrals.size() == swaps.size());
         REQUIRE(terms.size() == swaps.size());
         REQUIRE(fixeds.size() == swaps.size());
@@ -402,15 +422,28 @@ TEST_CASE("conventions_cross_currency_fix_float_round_trips",
             const auto f = std::ranges::find_if(floats, belongs);
             REQUIRE(t != terms.end());
             REQUIRE(f != floats.end());
-            CHECK(t->settlement_calendar == in.text("SettlementCalendar").value_or(std::string()));
+            // A joint calendar is one row per member, each a platform code.
+            std::vector<std::string> members;
+            for (const auto& m : calendars)
+                if (belongs(m))
+                    members.push_back(m.calendar_code);
+            std::ranges::sort(members);
+            auto expected = calendar_members(
+                ores::testing::seeded_calendar_names()
+                    .to_platform(in.text("SettlementCalendar").value_or(std::string()))
+                    .value_or("untranslatable"));
+            std::ranges::sort(expected);
+            CHECK(members == expected);
             CHECK(f->index == in.text("Index").value_or(std::string()));
         }
 
-        const std::string exported = conventions_mapper::write(join_conventions(mapped));
+        const std::string exported = conventions_mapper::write(
+            join_conventions(mapped, ores::testing::seeded_calendar_names()));
         CHECK(element_count(exported, "CrossCurrencyFixFloat") == static_cast<int>(swaps.size()));
 
         const auto reparsed = conventions_mapper::read(exported, path.string());
-        CHECK(conventions_difference(document, reparsed, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, reparsed, path.string(), ores::testing::seeded_calendar_names()) == "");
     }
 
     CHECK(files == 18);
@@ -434,9 +467,11 @@ TEST_CASE("conventions_cross_currency_basis_without_a_part_is_refused",
                                    "cross_currency_basis_flat_leg",
                                    "cross_currency_basis_spread_leg"}) {
         INFO("without " << part);
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         std::erase_if(package.bundle.rows, [&](const auto& row) { return row.family == part; });
-        CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+        CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                        std::runtime_error);
     }
 }
 
@@ -450,7 +485,7 @@ TEST_CASE("conventions_cross_currency_basis_round_trips",
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto swaps =
             xml_roundtrip_conventions_root_of(document).children("CrossCurrencyBasis");
         if (swaps.empty())
@@ -458,7 +493,7 @@ TEST_CASE("conventions_cross_currency_basis_round_trips",
 
         ++files;
         INFO(path.string());
-        const auto mapped = split_conventions(document);
+        const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
         std::vector<rd::convention> centrals;
         for (const auto& c : rows_of<rd::convention>(mapped, "convention"))
             if (c.identity.kind_code == "CROSS_CURRENCY_BASIS")
@@ -499,11 +534,13 @@ TEST_CASE("conventions_cross_currency_basis_round_trips",
             CHECK(sp->spread_tenor == in.text("SpreadTenor"));
         }
 
-        const std::string exported = conventions_mapper::write(join_conventions(mapped));
+        const std::string exported = conventions_mapper::write(
+            join_conventions(mapped, ores::testing::seeded_calendar_names()));
         CHECK(element_count(exported, "CrossCurrencyBasis") == static_cast<int>(swaps.size()));
 
         const auto reparsed = conventions_mapper::read(exported, path.string());
-        CHECK(conventions_difference(document, reparsed, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, reparsed, path.string(), ores::testing::seeded_calendar_names()) == "");
     }
 
     CHECK(files == 49);
@@ -527,33 +564,40 @@ TEST_CASE("conventions_commodity_future_without_its_contract_terms_is_refused",
 </Conventions>)";
 
     {
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         std::erase_if(package.bundle.rows, [](const auto& row) {
             return row.family == "commodity_future_contract_terms";
         });
-        CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+        CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                        std::runtime_error);
     }
     {
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         const auto anchor = std::ranges::find_if(package.bundle.rows, [](const auto& row) {
             return row.family == "commodity_future_expiry_anchor";
         });
         REQUIRE(anchor != package.bundle.rows.end());
         package.bundle.rows.push_back(*anchor);
-        CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+        CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                        std::runtime_error);
     }
     {
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         std::erase_if(package.bundle.rows, [](const auto& row) {
             return row.family == "commodity_future_expiry_anchor";
         });
-        CHECK_NOTHROW(join_conventions(package));
+        CHECK_NOTHROW(join_conventions(package, ores::testing::seeded_calendar_names()));
     }
     {
-        auto package = split_conventions(conventions_mapper::read(text));
+        auto package = split_conventions(conventions_mapper::read(text),
+                                         ores::testing::seeded_calendar_names());
         std::erase_if(package.bundle.rows,
                       [](const auto& row) { return row.family == "convention"; });
-        CHECK_THROWS_AS(join_conventions(package), std::runtime_error);
+        CHECK_THROWS_AS(join_conventions(package, ores::testing::seeded_calendar_names()),
+                        std::runtime_error);
     }
 }
 
@@ -572,7 +616,7 @@ TEST_CASE("conventions_commodity_future_round_trips",
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto futures =
             xml_roundtrip_conventions_root_of(document).children("CommodityFuture");
         if (futures.empty())
@@ -580,7 +624,7 @@ TEST_CASE("conventions_commodity_future_round_trips",
 
         ++files;
         INFO(path.string());
-        const auto mapped = split_conventions(document);
+        const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
         std::vector<rd::convention> centrals;
         for (const auto& c : rows_of<rd::convention>(mapped, "convention"))
             if (c.identity.kind_code == "COMMODITY_FUTURE")
@@ -619,15 +663,19 @@ TEST_CASE("conventions_commodity_future_round_trips",
 
             const auto t = std::ranges::find_if(terms, belongs);
             REQUIRE(t != terms.end());
-            CHECK(t->calendar == in.text("Calendar").value_or(std::string()));
+            CHECK(t->calendar == ores::testing::seeded_calendar_names()
+                                     .to_platform(in.text("Calendar").value_or(std::string()))
+                                     .value_or("untranslatable"));
             CHECK(t->index_name == in.text("IndexName"));
         }
 
-        const std::string exported = conventions_mapper::write(join_conventions(mapped));
+        const std::string exported = conventions_mapper::write(
+            join_conventions(mapped, ores::testing::seeded_calendar_names()));
         CHECK(element_count(exported, "CommodityFuture") == static_cast<int>(futures.size()));
 
         const auto reparsed = conventions_mapper::read(exported, path.string());
-        CHECK(conventions_difference(document, reparsed, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, reparsed, path.string(), ores::testing::seeded_calendar_names()) == "");
     }
 
     CHECK(files == 5);
@@ -643,7 +691,7 @@ TEST_CASE("conventions_inflation_swap_publication_schedules_are_modelled",
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto swaps = xml_roundtrip_conventions_root_of(document).children("InflationSwap");
         const bool carries_a_schedule = std::ranges::any_of(
             swaps, [](const auto& swap) { return swap.has("PublicationSchedule"); });
@@ -656,7 +704,8 @@ TEST_CASE("conventions_inflation_swap_publication_schedules_are_modelled",
         CHECK(conventions_mapper::unmodelled(document).count("InflationSwap.PublicationSchedule") ==
               0);
         for (const auto& out : rows_of<ores::refdata::domain::inflation_swap_convention>(
-                 split_conventions(document), "inflation_swap")) {
+                 split_conventions(document, ores::testing::seeded_calendar_names()),
+                 "inflation_swap")) {
             if (out.publication_schedule_rules)
                 CHECK(!out.publication_schedule_rules->empty());
         }
@@ -711,13 +760,13 @@ TEST_CASE("conventions_tenor_basis_swap_round_trips",
 
     for (const auto& path :
          ores::ore::xml::files_of_kind("conventions", xml_roundtrip_conventions_corpus_root())) {
-        const auto document = load(path);
+        const auto document = crossing_conventions(load(path));
         const auto swaps = xml_roundtrip_conventions_root_of(document).children("TenorBasisSwap");
         if (swaps.empty())
             continue;
 
         ++files;
-        const auto mapped = split_conventions(document);
+        const auto mapped = split_conventions(document, ores::testing::seeded_calendar_names());
         std::vector<ores::refdata::domain::convention> centrals;
         for (const auto& c : rows_of<ores::refdata::domain::convention>(mapped, "convention"))
             if (c.identity.kind_code == "TENOR_BASIS_SWAP")
@@ -750,7 +799,8 @@ TEST_CASE("conventions_tenor_basis_swap_round_trips",
                 CHECK(long_short->short_leg.short_index == in.text("ShortIndex"));
         }
 
-        const std::string exported = conventions_mapper::write(join_conventions(mapped));
+        const std::string exported = conventions_mapper::write(
+            join_conventions(mapped, ores::testing::seeded_calendar_names()));
         CHECK(element_count(exported, "TenorBasisSwap") == static_cast<int>(swaps.size()));
 
         // The mapper mints a provisional key for each convention so its part can
@@ -759,7 +809,8 @@ TEST_CASE("conventions_tenor_basis_swap_round_trips",
         // pairs the rows by the convention they belong to.
         const auto reparsed = conventions_mapper::read(exported, path.string());
         INFO(path.string());
-        CHECK(conventions_difference(document, reparsed, path.string()).empty());
+        CHECK(conventions_difference(
+                  document, reparsed, path.string(), ores::testing::seeded_calendar_names()) == "");
     }
 
     // Twenty-nine of the seventy-two files carry it.
@@ -866,7 +917,9 @@ std::filesystem::path digests_path() {
  * store's shape, and write that shape back out.
  */
 std::string exported_bytes(const std::filesystem::path& path) {
-    return conventions_mapper::write(join_conventions(split_conventions(load(path))));
+    return conventions_mapper::write(
+        join_conventions(split_conventions(load(path), ores::testing::seeded_calendar_names()),
+                         ores::testing::seeded_calendar_names()));
 }
 
 /**

@@ -179,11 +179,17 @@ seeded_cascade seed_cascade(ores::testing::scoped_database_helper& h,
         for (const auto& d : definition_repo.read_latest(system_ctx))
             if (d.process_type_code == "VASICEK")
                 definitions.push_back(d);
-        REQUIRE(definitions.size() == 4);
+        REQUIRE(definitions.size() == 7);
         std::set<std::string> names;
         for (const auto& d : definitions)
             names.insert(d.parameter_name);
-        REQUIRE(names == std::set<std::string>({"initial_rate", "kappa", "sigma", "theta"}));
+        REQUIRE(names == std::set<std::string>({"initial_rate",
+                                                "kappa",
+                                                "sigma",
+                                                "theta",
+                                                "variance_correlation",
+                                                "variance_reversion",
+                                                "volatility_of_variance"}));
     }
 
     dom::folder root;
@@ -325,8 +331,13 @@ seeded_cascade seed_cascade(ores::testing::scoped_database_helper& h,
     entry.recorded_at = now;
     repo::ir_curve_template_entry_repository().write(party_ctx, entry);
 
-    const std::map<std::string, double> value_by_name = {
-        {"kappa", 0.05}, {"theta", 0.03}, {"sigma", 0.01}, {"initial_rate", 0.025}};
+    const std::map<std::string, double> value_by_name = {{"kappa", 0.05},
+                                                         {"theta", 0.03},
+                                                         {"sigma", 0.01},
+                                                         {"initial_rate", 0.025},
+                                                         {"variance_reversion", 1.0},
+                                                         {"volatility_of_variance", 0.6},
+                                                         {"variance_correlation", 0.0}};
     for (const auto& d : definitions) {
         dom::ir_curve_generation_config_process_parameter_value v;
         v.tenant_id = h.tenant_id();
@@ -423,6 +434,8 @@ TEST_CASE("folder_cascade_starts_and_stops_both_kinds_with_per_kind_counts",
                                                {"synthetic::fx_spot_generation_configs:read",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
+                                                "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
     const auto folder = boost::uuids::to_string(seeds.root_folder_id);
     const std::string fx_kind(ores::synthetic::feed::fx_spot_feed_kind);
@@ -503,7 +516,8 @@ TEST_CASE("folder_cascade_rejects_without_the_ir_curve_permission",
         ores::nats::default_wire_codec().encode(start_feeds_under_folder_request{
             .folder_id = boost::uuids::to_string(seeds.root_folder_id)}),
         {{std::string(ores::nats::headers::authorization),
-          std::string(ores::nats::headers::bearer_prefix) + token}});
+          std::string(ores::nats::headers::bearer_prefix) + token}},
+        reply_timeout());
     REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
     CHECK(f.fleet.running_count() == 0);
@@ -519,6 +533,8 @@ TEST_CASE("folder_cascade_rejects_a_malformed_folder_id",
                                                {"synthetic::fx_spot_generation_configs:read",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
+                                                "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
 
     const auto resp =
@@ -546,6 +562,8 @@ TEST_CASE("selection_starts_the_feeds_a_filter_matches_and_stops_a_pick",
                                                {"synthetic::fx_spot_generation_configs:read",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
+                                                "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
     const auto folder = boost::uuids::to_string(seeds.root_folder_id);
 
@@ -607,6 +625,8 @@ TEST_CASE("selection_refuses_what_a_query_must_not_be_given_and_what_the_caller_
                                                {"synthetic::fx_spot_generation_configs:read",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
+                                                "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
 
     const auto malformed =
@@ -630,7 +650,8 @@ TEST_CASE("selection_refuses_what_a_query_must_not_be_given_and_what_the_caller_
         test_select_start_subject,
         ores::nats::default_wire_codec().encode(start_selected_feeds_request{.state = "all"}),
         {{std::string(ores::nats::headers::authorization),
-          std::string(ores::nats::headers::bearer_prefix) + narrow}});
+          std::string(ores::nats::headers::bearer_prefix) + narrow}},
+        reply_timeout());
     REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
@@ -653,7 +674,8 @@ TEST_CASE("feed_verbs_refuse_a_caller_who_may_read_the_feeds_but_not_run_them",
             f.nats.request_sync(subject,
                                 std::move(body),
                                 {{std::string(ores::nats::headers::authorization),
-                                  std::string(ores::nats::headers::bearer_prefix) + reader}});
+                                  std::string(ores::nats::headers::bearer_prefix) + reader}},
+                                reply_timeout());
         REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
         CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
     };

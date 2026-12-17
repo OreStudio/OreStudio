@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 68B0B505-F234-4201-994C-CC4732007F10
+:END:
+#+title: The db check recreates this environment's database
+#+description: compass check --only db drops and rebuilds the environment's own development database, so it wipes a provisioned tenant; run it before provisioning, or not while a tenant is under test.
+#+type: memory
+#+memory_subtype: project
+#+level: cross
+#+filetags: :llm:checks:database:memory:project:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+The db check (compass check --only db, and the full gate) recreates the environment's own database, not a separate test database. A tenant provisioned in it is gone afterwards.
+
+*Why:* On 16 December 2026 a db check run while a fresh Acme tenant's report runs were being measured wiped the tenant mid-measurement, and the services kept running against an empty database.
+
+*How to apply:* Run the db check before recreating and provisioning an environment for verification, never between provisioning and the measurement. After a db check, treat the environment as unprovisioned.

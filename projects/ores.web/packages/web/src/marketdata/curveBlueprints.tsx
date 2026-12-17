@@ -22,6 +22,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { toWireTimestamp } from '@ores/wire-protocol/browser';
 import type { HistoryVersion } from '@ores/wire-protocol/browser';
 import { api, type PublishedCurveSet, type RecordRow } from '../api/client.js';
 import { PersonCell } from '../access/PersonRef.js';
@@ -65,6 +66,7 @@ import {
     INTERPOLATION_METHODS,
     NAMED_FUNDING_BASES,
     PILLAR_ROLES,
+    placedAgainstForeign,
     TWO_SEGMENT_METHOD,
     buildPoints,
     checkRecipe,
@@ -215,6 +217,24 @@ export function blueprintFields(inputs: {
             optional: true,
             pathOf: (value) => curveBlueprintPath(value),
             means: { key: 'marketdata.curveBlueprints.fields.discountMeans' },
+        },
+        {
+            field: 'foreign_anchor_config_id',
+            history: 'Foreign Anchor Config Id',
+            kind: { kind: 'pick', choices: inputs.fundings },
+            when: placedAgainstForeign,
+            optional: true,
+            pathOf: (value) => curveBlueprintPath(value),
+            means: { key: 'marketdata.curveBlueprints.fields.foreignAnchorMeans' },
+        },
+        {
+            field: 'index_curve_config_id',
+            history: 'Index Curve Config Id',
+            kind: { kind: 'pick', choices: inputs.fundings },
+            when: placedAgainstForeign,
+            optional: true,
+            pathOf: (value) => curveBlueprintPath(value),
+            means: { key: 'marketdata.curveBlueprints.fields.indexCurveMeans' },
         },
         {
             field: 'interpolation_method',
@@ -1478,5 +1498,5 @@ function CheckTab({
 
 /** The instant a test reads when the person names none: now, as the wire writes it. */
 function wireNow(): string {
-    return `${new Date().toISOString().slice(0, 19).replace('T', ' ')}Z`;
+    return toWireTimestamp(new Date());
 }

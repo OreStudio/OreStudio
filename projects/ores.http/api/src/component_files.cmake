@@ -20,6 +20,9 @@
 # Template: cmake_component_files_src.mustache
 # To modify, update the template and regenerate.
 set(files
+    "assistant/answer.cpp"
+    "assistant/llama.cpp"
+    "assistant/turn.cpp"
     "domain/catalogue_rules.cpp"
     "domain/http_request.cpp"
     "domain/http_response.cpp"
@@ -42,6 +45,10 @@ set(files
     "net/router.cpp"
     "net/server_counters.cpp"
     "net/view_answer.cpp"
+    "oauth/authorization_request.cpp"
+    "oauth/client_document.cpp"
+    "oauth/metadata.cpp"
+    "oauth/token_request.cpp"
     "oidc/base64url.cpp"
     "oidc/id_token.cpp"
     "oidc/jwks.cpp"
@@ -52,6 +59,9 @@ set(files
 
 # The headers are listed for the install and IDE targets.
 set(HEADERS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/answer.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/llama.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/turn.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/awaitable_body_source.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/bearer_exchange.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/body_sink.hpp"
@@ -86,6 +96,10 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/session_bytes_accumulator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/view_answer.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/worker_pool.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oauth/authorization_request.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oauth/client_document.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oauth/metadata.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oauth/token_request.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/base64url.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/id_token.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/jwks.hpp"

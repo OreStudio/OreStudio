@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/riksbank.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -90,13 +91,15 @@ std::expected<std::vector<published_fixing>, std::string> riksbank_fetcher::fixi
             url += std::format("{}subscription-key={}", separator, *subscription_key_);
         return url;
     };
-    auto body = read_window(
-        transport_,
-        with_key(
-            std::format(
-                "{}/swestr/v1/all/{}?fromDate={}&toDate={}", base_url_, key, iso(from), iso(to)),
-            '&'),
-        with_key(std::format("{}/swestr/v1/latest/{}", base_url_, key), '?'));
+    auto body =
+        read_window(transport_,
+                    with_key(std::format("{}/swestr/v1/all/{}?fromDate={}&toDate={}",
+                                         base_url_,
+                                         key,
+                                         ores::platform::time::datetime::to_iso8601_date(from),
+                                         ores::platform::time::datetime::to_iso8601_date(to)),
+                             '&'),
+                    with_key(std::format("{}/swestr/v1/latest/{}", base_url_, key), '?'));
     if (!body)
         return std::unexpected(body.error());
     if (!*body)

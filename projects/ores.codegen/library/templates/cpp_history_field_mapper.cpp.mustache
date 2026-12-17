@@ -19,7 +19,9 @@
 #include "ores.platform/time/datetime.hpp"
 {{/has_render_datetime_columns}}
 {{#has_date_natural_keys}}
-#include <format>
+{{^has_render_datetime_columns}}
+#include "ores.platform/time/datetime.hpp"
+{{/has_render_datetime_columns}}
 {{/has_date_natural_keys}}
 {{#has_enum_columns}}
 #include "ores.utility/codec/text_form.hpp"
@@ -51,7 +53,7 @@ render_{{entity_singular}}_fields(const domain::{{entity_singular}}& v) {
 {{/is_uuid}}
 {{^is_uuid}}
 {{#is_date}}
-    fields.push_back({.name = "{{render_label}}", .value = std::format("{:%Y-%m-%d}", v.{{{group_prefix}}}{{column}})});
+    fields.push_back({.name = "{{render_label}}", .value = ores::platform::time::datetime::to_iso8601_date(v.{{{group_prefix}}}{{column}})});
 {{/is_date}}
 {{^is_date}}
 {{#is_timestamp}}

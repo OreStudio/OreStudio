@@ -349,6 +349,12 @@
 \ir ./trading_instrument_schedule_dates_create.sql
 \ir ./trading_instrument_schedule_dates_notify_trigger_create.sql
 
+\ir ./trading_generated_schedules_create.sql
+\ir ./trading_generated_schedules_notify_trigger_create.sql
+
+\ir ./trading_generated_schedule_dates_create.sql
+\ir ./trading_generated_schedule_dates_notify_trigger_create.sql
+
 \ir ./trading_instrument_options_create.sql
 \ir ./trading_instrument_options_notify_trigger_create.sql
 
@@ -534,6 +540,8 @@
 \ir ./trading_trades_functions_create.sql
 \ir ./trading_trades_bu_functions_create.sql
 \ir ./trading_market_references_functions_create.sql
+\ir ./trading_fixing_days_functions_create.sql
+\ir ./trading_generated_schedules_stale_triggers_create.sql
 
 -- Common-date views (read the family tables above)
 \ir ./trading_common_dates_vw_create.sql

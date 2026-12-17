@@ -54,6 +54,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"oresmd_uri", &market_series::oresmd_uri},
         utility::codec::field{"provider_code", &market_series::provider_code},
         utility::codec::field{"series_subclass", &market_series::series_subclass},
+        utility::codec::field{"probability_measure", &market_series::probability_measure},
         utility::codec::field{"derivation_kind", &market_series::derivation_kind},
         utility::codec::field{"derivation_config_id", &market_series::derivation_config_id},
         utility::codec::field{"derivation_config_version",

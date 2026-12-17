@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 723AE4BC-1821-5F79-A9DF-6BE912634E18
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the swap_convention_fixed_calendars commands from the shell?
+#+description: Every command the swap_convention_fixed_calendars submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:swap_convention_fixed_calendars:
+
+This file documents the swap_convention_fixed_calendars resource at the shell, one section per command. Every command is a subcommand of =swap_convention_fixed_calendars=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 09E962B9-66B6-55FF-9D0B-C734145D6B34
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.list=.
+
+#+name: swap_convention_fixed_calendars-list
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-list.ores :exports none
+swap_convention_fixed_calendars list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 95C42283-DA00-5332-8536-22DC3B47721F
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars get <id>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.get=.
+
+#+name: swap_convention_fixed_calendars-get
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-get.ores :exports none
+swap_convention_fixed_calendars get __none__
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: B8B8BA05-A35A-53FD-A32C-69F25688D84D
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars get-many <id>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.get_many=.
+
+#+name: swap_convention_fixed_calendars-get-many
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-get-many.ores :exports none
+swap_convention_fixed_calendars get-many __none__
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: A823805B-2ADA-5000-923F-599D49371C68
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars add <id> <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.put=.
+
+#+name: swap_convention_fixed_calendars-add
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-add.ores :exports none
+swap_convention_fixed_calendars add __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: E6CDA0C2-911C-5814-BF09-90C0FEF48A42
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars set <id> <convention_id> <calendar_code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.put=.
+
+#+name: swap_convention_fixed_calendars-set
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-set.ores :exports none
+swap_convention_fixed_calendars set __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 8439330F-031C-57BE-9780-AC098A623F31
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars put-many --count <n> <id> <convention_id> <calendar_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.put_many=.
+
+#+name: swap_convention_fixed_calendars-put-many
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-put-many.ores :exports none
+swap_convention_fixed_calendars put-many --count 1 __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: FECB19B2-80F4-56F5-9A56-955B67523495
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.delete=.
+
+#+name: swap_convention_fixed_calendars-delete
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-delete.ores :exports none
+swap_convention_fixed_calendars delete __none__ system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: C847A3BF-89CC-58A2-A5E2-F6FE1E81ECA2
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars.delete_many=.
+
+#+name: swap_convention_fixed_calendars-delete-many
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-delete-many.ores :exports none
+swap_convention_fixed_calendars delete-many __none__ system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 9A539122-64A0-55EF-A852-9B8CACEEDA4C
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars_versions.list=.
+
+#+name: swap_convention_fixed_calendars-versions
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-versions.ores :exports none
+swap_convention_fixed_calendars versions __none__ --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: FE59A4B4-CE05-53C9-9A28-6931296C208B
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swap_convention_fixed_calendars version <id> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.swap_convention_fixed_calendars_versions.get=.
+
+#+name: swap_convention_fixed_calendars-version
+#+begin_src ores-shell :tangle swap_convention_fixed_calendars-version.ores :exports none
+swap_convention_fixed_calendars version __none__ --version 1
+#+end_src
+

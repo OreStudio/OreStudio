@@ -1,0 +1,56 @@
+:PROPERTIES:
+:ID: 7344BA76-3C2F-50E8-A0C4-07E4E0981085
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the surface_resolution_operation commands from the shell?
+#+description: Every command the surface_resolution_operation submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:surface_resolution_operation:
+
+This file documents declared operations at the shell, one section per command. Every command is a subcommand of =surface_resolution_operation=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =record-surface-resolution=
+:PROPERTIES:
+:ID: 17BE30DC-36B1-59AE-B78D-A9E71017E649
+:END:
+
+Sends =record_surface_resolution_request= and prints =record_surface_resolution_response=, so the shape is the protocol's and the meaning is the service's. It reads =surface_kind=, =blueprint_id=, =as_of=, =resolution_kind=, =reason_code=, =commentary=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolution_operation record-surface-resolution <surface_kind> <blueprint_id> <as_of> <resolution_kind> <reason_code> <commentary> [--target <v>] [--value <v>]
+#+end_example
+
+It is addressed at =marketdata.v1.ops.record_surface_resolution=.
+
+#+name: surface_resolution_operation-record-surface-resolution
+#+begin_src ores-shell :tangle surface_resolution_operation-record-surface-resolution.ores :exports none
+surface_resolution_operation record-surface-resolution __none__ __none__ 1970-01-01T00:00:00Z __none__ system.new_record generated_script
+#+end_src
+
+** =withdraw-surface-resolution=
+:PROPERTIES:
+:ID: D02C2807-A019-55B9-9F7E-ACA5378013D1
+:END:
+
+Sends =withdraw_surface_resolution_request= and prints =withdraw_surface_resolution_response=, so the shape is the protocol's and the meaning is the service's. It reads =id=, =reason_code=, =commentary=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolution_operation withdraw-surface-resolution <id> <reason_code> <commentary>
+#+end_example
+
+It is addressed at =marketdata.v1.ops.withdraw_surface_resolution=.
+
+#+name: surface_resolution_operation-withdraw-surface-resolution
+#+begin_src ores-shell :tangle surface_resolution_operation-withdraw-surface-resolution.ores :exports none
+surface_resolution_operation withdraw-surface-resolution __none__ system.new_record generated_script
+#+end_src
+

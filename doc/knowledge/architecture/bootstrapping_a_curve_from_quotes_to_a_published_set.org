@@ -165,15 +165,23 @@ the blueprint's convention, so the factor a pillar implies depends on the
 convention as much as on the rate. The engine is at
 =projects/ores.analytics/quant=.
 
-The three relationships above price a curve's own instruments against the curve
-being solved, which is the case where a curve discounts itself. A projection
-member is priced against its anchor instead: its instruments' cash flows are
-discounted with the anchor's factors, which are known before its solve begins.
-The engine does not accept those factors yet. It reads the named funding curve
-only to check that one exists, and it prices every instrument against the curve it
-is solving, so a projection member cannot yet be built from its own market.
-[[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding
-curve]] closes that gap.
+These relationships price a curve's own instruments against the curve being
+solved, which is the case where a curve discounts itself. A projection member is
+priced against its anchor instead: its instruments' cash flows are discounted with
+the anchor's factors, which are known before its own solve begins.
+
+Only the swap changes when the two curves differ. A deposit and a FRA still fix
+their factor as a ratio of the projection curve's own values, because neither
+discounts anything between two dates. A swap cannot: its floating leg projects off
+the curve being solved while its cash flows discount on the anchor, so the leg no
+longer telescopes to a difference of factors and the par condition has no closed
+form. The engine finds the factor at the swap's end by bisection, which is safe
+because the gap between the two legs is monotone in it.
+
+One restriction survives. An intermediate fixed-leg date must still coincide with
+the projection curve's own tenor grid, because it would otherwise need a factor
+derived from the swap's own unsolved maturity. The anchor has no such restriction
+beyond the coverage the checks enforce: it is read, never solved.
 
 * The checks
 

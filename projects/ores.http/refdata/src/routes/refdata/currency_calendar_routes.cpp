@@ -305,7 +305,8 @@ currency_calendar_routes::handle_by_currency_iso_code(const http_request& req,
     using request_type = messaging::list_by_currency_iso_code_currency_calendars_request;
     try {
         request_type msg;
-        msg.currency_iso_code = currency_calendar_read_param<std::string>(
+        msg.currency_iso_code = currency_calendar_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.currency_iso_code})>>(
             req.get_path_param("currency_iso_code"), "currency_iso_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

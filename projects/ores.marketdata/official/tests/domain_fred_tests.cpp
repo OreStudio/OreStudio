@@ -1,0 +1,337 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "ores.marketdata.official/domain/fred.hpp"
+#include "ores.marketdata.official/domain/source_feed.hpp"
+#include <algorithm>
+#include <array>
+#include <catch2/catch_test_macros.hpp>
+#include <deque>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using namespace ores::marketdata::official::domain;
+using namespace std::chrono;
+namespace net = ores::http::client::net;
+
+/// The curve as the Fed sent it on 2026-12-06 for a window from 27 November: one column a
+/// series, and no line for the holiday of 26 November.
+const std::string fred_curve_file =
+    "observation_date,DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30\n"
+    "2026-11-27,4.27,4.35,4.46,4.61,4.69,4.72,4.74,4.82,4.94,5.36,5.33\n"
+    "2026-11-30,4.28,4.32,4.50,4.64,4.74,4.74,4.76,4.83,4.93,5.35,5.31\n"
+    "2026-12-01,4.30,4.32,4.52,4.69,4.84,4.85,4.89,4.96,5.06,5.46,5.41\n";
+
+/// The ten year series alone, the newest day first.
+const std::string fred_dgs10_file = "observation_date,DGS10\n"
+                                    "2026-12-01,5.06\n"
+                                    "2026-11-30,4.93\n"
+                                    "2026-11-27,5.05\n";
+
+/// An answer whose header is all it holds, which is a window the Fed holds no day of.
+const std::string fred_empty_series = "observation_date,DGS1MO\n";
+
+constexpr std::array<std::string_view, 1> fred_ten{{"DGS10"}};
+constexpr std::array<std::string_view, 1> fred_one_month{{"DGS1MO"}};
+
+/// A transport that gives its stored answers in order, and records each address asked.
+class fred_transport final : public net::transport {
+public:
+    std::deque<net::response> answers;
+    std::vector<std::string> asked;
+
+    std::expected<net::response, net::failure> get(std::string_view url,
+                                                   const net::request_limits&) override {
+        asked.emplace_back(url);
+        if (answers.empty())
+            return std::unexpected(net::failure{net::failure_kind::network, "no stored answer"});
+        auto answer = std::move(answers.front());
+        answers.pop_front();
+        return answer;
+    }
+};
+
+constexpr year_month_day fred_day(int y, int m, int d) {
+    return year_month_day{year{y}, month{static_cast<unsigned>(m)}, day{static_cast<unsigned>(d)}};
+}
+
+const published_fixing* find_fred(const std::vector<published_fixing>& fixings,
+                                  year_month_day date,
+                                  std::string_view series) {
+    const auto it = std::ranges::find_if(
+        fixings, [&](const auto& f) { return f.date == date && f.external_id == series; });
+    return it == fixings.end() ? nullptr : &*it;
+}
+
+}
+
+TEST_CASE("a_series_reads_each_day_as_a_decimal_fixing", "[domain][fred]") {
+    const auto fixings = parse_fred_cmt(fred_dgs10_file, fred_ten);
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 3);
+    const auto* ten = find_fred(*fixings, fred_day(2026, 12, 1), "DGS10");
+    REQUIRE(ten != nullptr);
+    CHECK(ten->value == "0.0506");
+    const auto* previous = find_fred(*fixings, fred_day(2026, 11, 30), "DGS10");
+    REQUIRE(previous != nullptr);
+    CHECK(previous->value == "0.0493");
+}
+
+TEST_CASE("a_series_with_no_day_in_the_window_reads_as_no_fixing", "[domain][fred]") {
+    const auto fixings = parse_fred_cmt(fred_empty_series, fred_one_month);
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->empty());
+}
+
+TEST_CASE("a_day_the_series_does_not_state_holds_no_fixing", "[domain][fred]") {
+    const std::string with_gaps = "observation_date,DGS10\n"
+                                  "2026-11-27,5.05\n"
+                                  "2026-11-26,\n"
+                                  "2026-11-25,.\n";
+
+    const auto fixings = parse_fred_cmt(with_gaps, fred_ten);
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 1);
+    CHECK(fixings->front().date == fred_day(2026, 11, 27));
+}
+
+TEST_CASE("a_series_the_fed_writes_another_way_is_an_error_and_not_a_fixing", "[domain][fred]") {
+    CHECK_FALSE(parse_fred_cmt("<html>Not found</html>", fred_ten).has_value());
+    CHECK_FALSE(parse_fred_cmt("date,DGS10\n2026-12-01,5.06\n", fred_ten).has_value());
+    CHECK_FALSE(parse_fred_cmt("observation_date,DGS30\n2026-12-01,5.06\n", fred_ten).has_value());
+    CHECK_FALSE(parse_fred_cmt("observation_date,DGS10\n2026-12-01\n", fred_ten).has_value());
+    CHECK_FALSE(parse_fred_cmt("observation_date,DGS10\n12/01/2026,5.06\n", fred_ten).has_value());
+    CHECK_FALSE(parse_fred_cmt("observation_date,DGS10\n2026-12-01,5.0x\n", fred_ten).has_value());
+}
+
+TEST_CASE("the_fred_fetcher_serves_the_series_of_the_curve", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto series = fetcher.universe("CMT");
+    REQUIRE(series.has_value());
+    CHECK(series->size() == 11);
+    CHECK(series->front() == "DGS1MO");
+    CHECK(series->back() == "DGS30");
+    CHECK_FALSE(fetcher.universe("PAR_YIELD").has_value());
+    CHECK(transport.asked.empty());
+}
+
+TEST_CASE("an_answer_of_the_curve_reads_every_series_it_names", "[domain][fred]") {
+    const auto fixings = parse_fred_cmt(fred_curve_file, fred_cmt_series());
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 33);
+    const auto* month = find_fred(*fixings, fred_day(2026, 11, 27), "DGS1MO");
+    REQUIRE(month != nullptr);
+    CHECK(month->value == "0.0427");
+    const auto* thirty = find_fred(*fixings, fred_day(2026, 12, 1), "DGS30");
+    REQUIRE(thirty != nullptr);
+    CHECK(thirty->value == "0.0541");
+}
+
+TEST_CASE("a_series_that_states_no_value_on_a_day_of_the_curve_holds_no_fixing", "[domain][fred]") {
+    // The Fed states the one month rate from 2001 and the twenty year rate from 1993, so an
+    // early day of the curve holds empty cells for them.
+    const std::string early =
+        "observation_date,DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30\n"
+        "1990-01-02,,7.83,7.89,7.81,7.87,7.90,7.87,7.98,7.94,,8.00\n";
+
+    const auto fixings = parse_fred_cmt(early, fred_cmt_series());
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 9);
+    CHECK(find_fred(*fixings, fred_day(1990, 1, 2), "DGS1MO") == nullptr);
+    CHECK(find_fred(*fixings, fred_day(1990, 1, 2), "DGS20") == nullptr);
+}
+
+TEST_CASE("an_answer_that_leaves_out_a_series_of_the_curve_is_an_error", "[domain][fred]") {
+    const auto fixings = parse_fred_cmt(fred_dgs10_file, fred_cmt_series());
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("DGS1MO"));
+}
+
+TEST_CASE("a_window_asks_the_whole_curve_in_one_request", "[domain][fred]") {
+    fred_transport transport;
+    transport.answers.push_back({200, "text/csv", fred_curve_file});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org/");
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    // 27 November is before the window, so two days of eleven series.
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 22);
+    // Each series states its own first and last day: a request that states one pair for the
+    // eleven is answered with the whole history of every series.
+    const std::string from = "2026-11-30";
+    const std::string to = "2026-12-03";
+    std::string starts = from;
+    std::string ends = to;
+    for (int i = 1; i < 11; ++i) {
+        starts += "," + from;
+        ends += "," + to;
+    }
+    REQUIRE(transport.asked.size() == 1);
+    CHECK(transport.asked.front() ==
+          "https://fred.stlouisfed.org/graph/fredgraph.csv?"
+          "id=DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30&cosd=" +
+              starts + "&coed=" + ends);
+}
+
+TEST_CASE("a_series_with_no_day_in_the_window_does_not_bring_its_history", "[domain][fred]") {
+    // The Fed answers a series that holds no day of the window with its whole history, so an
+    // answer may hold days the window did not ask for.
+    fred_transport transport;
+    transport.answers.push_back({200, "text/csv", fred_curve_file + "2031-01-02,4.00,,,,,,,,,,\n"});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 27), fred_day(2026, 12, 3));
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 33);
+}
+
+TEST_CASE("a_cached_answer_of_the_curve_parses_as_a_live_one_does", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings = fetcher.parse("CMT", fred_curve_file);
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 33);
+    CHECK_FALSE(fetcher.parse("PAR_YIELD", fred_curve_file).has_value());
+    CHECK(transport.asked.empty());
+}
+
+TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 12, 3), fred_day(2026, 11, 30));
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->empty());
+    CHECK(transport.asked.empty());
+}
+
+TEST_CASE("a_curve_the_fed_no_longer_states_fails_the_window", "[domain][fred]") {
+    fred_transport transport;
+    transport.answers.push_back({404, "text/html", "not found"});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("holds no curve"));
+}
+
+TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
+    fred_transport transport;
+    transport.answers.push_back({500, "text/html", "Server Error"});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("answered 500"));
+}
+
+TEST_CASE("a_key_that_is_not_the_curve_is_refused", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+
+    const auto fixings =
+        fetcher.fixings("PAR_YIELD", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("CMT"));
+    CHECK(transport.asked.empty());
+}
+
+TEST_CASE("a_series_with_windows_line_ends_reads_the_same", "[domain][fred]") {
+    const std::string crlf = "observation_date,DGS10\r\n"
+                             "2026-12-01,5.06\r\n"
+                             "\r\n";
+
+    const auto fixings = parse_fred_cmt(crlf, fred_ten);
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 1);
+    CHECK(fixings->front().value == "0.0506");
+}
+
+TEST_CASE("the_curves_source_names_the_cache_of_its_history", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    source_feed sut({"ustreasury-par-yield", "ustreasury", "fred_cmt", "CMT"}, fetcher, 13515);
+
+    CHECK(sut.cache_dataset() ==
+          std::optional<std::string>{"marketdata.public_history_ustreasury"});
+}
+
+TEST_CASE("a_feed_replays_the_cached_curve_and_asks_the_fed_for_the_days_after_it",
+          "[domain][fred]") {
+    // The cache holds the curve through 30 November, and the Fed states 1 December since. The
+    // cached answer and the live one are the same document, read by the same parser.
+    const std::string header =
+        "observation_date,DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30\n";
+    const std::string cached =
+        header + "2026-11-27,4.27,4.35,4.46,4.61,4.69,4.72,4.74,4.82,4.94,5.36,5.33\n"
+                 "2026-11-30,4.28,4.32,4.50,4.64,4.74,4.74,4.76,4.83,4.93,5.35,5.31\n";
+    const std::string live =
+        header + "2026-12-01,4.30,4.32,4.52,4.69,4.84,4.85,4.89,4.96,5.06,5.46,5.41\n";
+    fred_transport transport;
+    transport.answers.push_back({200, "text/csv", live});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    source_feed sut({"ustreasury-par-yield", "ustreasury", "fred_cmt", "CMT"}, fetcher, 13515);
+    REQUIRE(sut.load_universe().has_value());
+    sut.demand({{{"fred_cmt", "DGS10", "par_yield"}, {"fred_cmt", "DGS30", "par_yield"}}});
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ustreasury", fred_day(2026, 11, 30)});
+
+    std::vector<std::string> sent;
+    int cache_reads = 0;
+    const auto count = sut.refresh(
+        fred_day(2026, 12, 3),
+        [&](const ores::marketdata::messaging::adapter_tick& t) { sent.push_back(t.value); },
+        [&](year_month_day from,
+            year_month_day) -> std::expected<std::optional<cached_answer>, std::string> {
+            ++cache_reads;
+            if (from > fred_day(2026, 11, 30))
+                return std::optional<cached_answer>{};
+            return cached_answer{cached, fred_day(2026, 11, 27), fred_day(2026, 11, 30)};
+        });
+
+    // Two days of two series from the cache, and one day of them from the Fed.
+    REQUIRE(count.has_value());
+    CHECK(*count == 6);
+    CHECK(cache_reads == 1);
+    CHECK(std::ranges::count(sent, "0.0494") == 1);
+    CHECK(std::ranges::count(sent, "0.0541") == 1);
+    REQUIRE(transport.asked.size() == 1);
+    CHECK(transport.asked.front().contains("&cosd=2026-12-01,"));
+    CHECK(transport.asked.front().contains("&coed=2026-12-03,"));
+}

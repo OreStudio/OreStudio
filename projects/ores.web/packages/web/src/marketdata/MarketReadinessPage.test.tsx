@@ -119,6 +119,48 @@ function render(view: MarketReadinessView, query = ''): string {
 }
 
 describe('MarketReadinessPage', () => {
+    it('lists the inputs the parties are not set up with, by what is missing', () => {
+        const client = new QueryClient({
+            defaultOptions: { queries: { retry: false, retryOnMount: false } },
+        });
+        client.setQueryData(marketReadinessKey, population);
+        client.setQueryData(['market-not-set-up'], {
+            objects: [],
+            total: 0,
+            healthCounts: [],
+            measureCounts: [],
+            lacks: [
+                {
+                    kind: 'funding_curve',
+                    key: 'HUF',
+                    objectKind: 'fx_forward',
+                    assetClass: 'fx',
+                    partyId: 'party',
+                    party: 'ACMCOR',
+                    objects: ['EUR/HUF', 'USD/HUF'],
+                },
+            ],
+        });
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={['/market-data/readiness']}>
+                        <Routes>
+                            <Route
+                                path="/market-data/readiness"
+                                element={<MarketReadinessPage />}
+                            />
+                        </Routes>
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(html).toContain('id="not-set-up"');
+        expect(html).toContain('No funding curve');
+        expect(html).toContain('EUR/HUF, USD/HUF');
+    });
+
     it('states the three counts the server decided, and none it derives', () => {
         const html = render(population);
 

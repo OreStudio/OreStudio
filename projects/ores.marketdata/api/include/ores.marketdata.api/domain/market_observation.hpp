@@ -82,11 +82,22 @@ struct market_observation final {
 
     /**
      * @brief The datum's canonical oresmd URI: the series' URI with =type=quote= and the coordinate
-     * fields of this observation, e.g.
-     * =oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M&term=5Y=.
+fields of this observation, e.g.
+=oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M&term=5Y=.
      *
      * It is the row's only identity. The ORE key is not stored: ore_key_codec writes it from the
-     * datum this URI names, so a row cannot hold two identities that disagree.
+datum this URI names, so a row cannot hold two identities that disagree.
+
+This is the one oresmd column of the store that names no grammar check. The table is a hypertable
+whose rows arrive at tick-level volume, and the check would run on that path for an address the
+ingest composes in process through the codec's own writer; a row here cannot carry an address the
+writer did not produce. The other eight market data columns are checked, and
+marketdata_oresmd_uri_grammar_test.sql proves both halves.
+
+The generator states an address rather than a bare name, because the writer this column is an output
+of composes one: a value the codec cannot read teaches every suite that reads these rows the wrong
+shape. The counter the profile appends to a natural key ends the maturity, so each row still carries
+an address of its own.
      */
     std::string oresmd_uri;
 

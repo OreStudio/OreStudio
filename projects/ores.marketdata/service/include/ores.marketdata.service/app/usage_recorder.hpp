@@ -35,7 +35,9 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
+#include <utility>
 
 namespace ores::marketdata::service::app {
 
@@ -44,9 +46,11 @@ namespace ores::marketdata::service::app {
  * counts of deliveries.
  *
  * @c sync() compares the routes, the subscriptions and the demand now with the intervals that are
- * open, and opens and closes intervals to match. The supervisor calls it after each catalogue
- * read, so the intervals are by-products of control actions and cost nothing at tick time. A
- * thread writes the counts of the delivery meter every flush interval and once more at stop.
+ * open, and opens and closes intervals to match. The supervisor posts each catalogue it reads,
+ * so the intervals are by-products of control actions and cost nothing at tick time. The
+ * recorder's own thread syncs the latest catalogue posted, and writes the counts of the delivery
+ * meter every flush interval and once more at stop. A sync is written row by row and a provision
+ * can open tens of thousands of intervals, so it never runs on the thread that sends demand.
  * A count that cannot be written goes back into the meter, so a store that is down loses none.
  *
  * No event holds a price. The rate card of a source prices the events later.
@@ -68,8 +72,14 @@ public:
     usage_recorder(const usage_recorder&) = delete;
     usage_recorder& operator=(const usage_recorder&) = delete;
 
-    /// Starts the thread that writes the counts.
+    /// Starts the thread that syncs the posted catalogues and writes the counts.
     void start();
+
+    /// Hands @p catalogue to the recorder's thread and returns at once. A catalogue posted while
+    /// another waits replaces it: a sync matches the intervals to the catalogue it is given, so
+    /// the latest one is all that needs writing. A catalogue still waiting at stop is not synced:
+    /// the next start matches the stored open intervals to its own first catalogue.
+    void post(demand_catalogue catalogue, std::chrono::system_clock::time_point now);
 
     /// Opens and closes the subscription and demand intervals to match @p catalogue at @p now.
     void sync(const demand_catalogue& catalogue, std::chrono::system_clock::time_point now);
@@ -78,7 +88,7 @@ public:
     void flush(std::chrono::system_clock::time_point now);
 
 private:
-    void flush_loop();
+    void work_loop();
 
     ores::database::context ctx_;
     std::shared_ptr<delivery_meter> meter_;
@@ -86,7 +96,9 @@ private:
     std::mutex wait_mu_;
     std::condition_variable wake_;
     std::atomic<bool> stop_{false};
-    std::thread flusher_;
+    std::thread worker_;
+    /// The latest catalogue posted and not yet synced, guarded by wait_mu_.
+    std::optional<std::pair<demand_catalogue, std::chrono::system_clock::time_point>> posted_;
 
     /// The deliveries counted so far this period, per subscription and item.
     /// The table holds one row per key, so a flush writes the running total

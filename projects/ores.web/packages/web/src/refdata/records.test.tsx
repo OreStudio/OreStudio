@@ -39,6 +39,7 @@ import {
     valuesFromHistory,
     writeOf,
     type FieldSpec,
+    offeredRecords,
 } from './records.js';
 import { reasonsFor } from './shared.js';
 import { accessOf, resourceView } from './testSupport.js';
@@ -257,7 +258,7 @@ describe('the currency screens', () => {
                 ...euro,
                 modified_by: 'svc',
                 performed_by: 'priya',
-                recorded_at: '2026-10-04 22:10:00Z',
+                recorded_at: '2026-10-04T22:10:00Z',
                 change_reason_code: 'common.rectification',
                 change_commentary: 'Fixed the symbol',
             });
@@ -366,8 +367,8 @@ describe('the reasons a write offers', () => {
 describe('a relative time', () => {
     it("says how long ago, in the person's language", () => {
         const now = new Date('2026-10-05T12:00:00Z');
-        expect(relativeTime(parseTimestamp('2026-10-05 10:00:00Z'), now, 'en')).toBe('2 hours ago');
-        expect(relativeTime(parseTimestamp('2026-10-04 12:00:00Z'), now, 'en')).toBe('yesterday');
+        expect(relativeTime(parseTimestamp('2026-10-05T10:00:00Z'), now, 'en')).toBe('2 hours ago');
+        expect(relativeTime(parseTimestamp('2026-10-04T12:00:00Z'), now, 'en')).toBe('yesterday');
     });
 });
 
@@ -380,7 +381,7 @@ describe('what a revert would change', () => {
     const older = (name: string): HistoryVersion => ({
         version: 1,
         modifiedBy: 'ana',
-        recordedAt: '2026-10-01 10:00:00Z',
+        recordedAt: '2026-10-01T10:00:00Z',
         fields: [
             { name: 'Short Code', value: 'ACME' },
             { name: 'Full Name', value: name },
@@ -457,7 +458,7 @@ describe('a classified value', () => {
         displayOrder: 1,
         version: 1,
         modifiedBy: 'priya',
-        recordedAt: '2026-10-04 09:05:00Z',
+        recordedAt: '2026-10-04T09:05:00Z',
         reasonCode: 'system.initial_load',
         commentary: 'Seeded',
         labelCode: null,
@@ -484,5 +485,20 @@ describe('a classified value', () => {
 
     it('leaves a code the list does not hold as plain text, so the gap shows', () => {
         expect(draw('unheard')).toBe('unheard');
+    });
+});
+
+describe('offeredRecords', () => {
+    const rows = [
+        { id: 'a', provider_code: 'bloomberg', surface_kind: 'fx' },
+        { id: 'b', provider_code: 'bloomberg', surface_kind: 'swaption' },
+    ];
+
+    it('offers only the rows that hold every named field value', () => {
+        expect(offeredRecords(rows, { surface_kind: 'fx' }).map((row) => row.id)).toEqual(['a']);
+    });
+
+    it('offers every row when the picker names no field', () => {
+        expect(offeredRecords(rows)).toHaveLength(2);
     });
 });

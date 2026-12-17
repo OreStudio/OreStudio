@@ -47,6 +47,7 @@ export interface BookWrite {
     regulatory_book_type: string;
     book_purpose_type: string;
     ledger_feed_type: string;
+    valuation_route: string;
     is_sweepable: boolean;
     restricts_product_types: boolean;
     rates_centre_code: string;
@@ -70,8 +71,11 @@ export interface BookLookup {
 
 export interface BooksFilter {
     parent_portfolio_id: string | null;
+    book_status: string | null;
     id_one_of: string[] | null;
     parent_portfolio_id_one_of: string[] | null;
+    book_status_one_of: string[] | null;
+    search: string | null;
 }
 
 export interface BookEvent {

@@ -21,10 +21,11 @@
 # To modify, update the template and regenerate.
 set(files
     "calibration_fallback_commands_tests.cpp"
+    "cap_floor_vol_surface_feed_commands_tests.cpp"
+    "cap_floor_vol_view_commands_tests.cpp"
     "folder_commands_tests.cpp"
     "fx_spot_fixing_item_commands_tests.cpp"
     "fx_spot_generation_config_commands_tests.cpp"
-    "fx_vol_contributor_commands_tests.cpp"
     "fx_vol_surface_feed_commands_tests.cpp"
     "fx_vol_surface_feed_expiry_commands_tests.cpp"
     "fx_vol_view_commands_tests.cpp"
@@ -37,6 +38,8 @@ set(files
     "market_data_generation_config_commands_tests.cpp"
     "market_data_provider_commands_tests.cpp"
     "stopped_feed_node_commands_tests.cpp"
+    "swaption_vol_surface_feed_commands_tests.cpp"
+    "swaption_vol_view_commands_tests.cpp"
     "trade_generation_book_commands_tests.cpp"
     "trade_generation_config_commands_tests.cpp"
     "trade_generation_counterparty_commands_tests.cpp"
@@ -44,6 +47,7 @@ set(files
     "variance_calibration_commands_tests.cpp"
     "variance_calibration_input_commands_tests.cpp"
     "variance_calibration_input_point_commands_tests.cpp"
+    "vol_contributor_commands_tests.cpp"
     "yield_curve_process_parameter_definition_commands_tests.cpp"
     "yield_curve_process_type_commands_tests.cpp"
 )

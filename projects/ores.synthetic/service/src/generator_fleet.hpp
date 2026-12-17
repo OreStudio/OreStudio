@@ -22,6 +22,7 @@
 
 #include "feed_node_halt.hpp"
 #include "generator_runner.hpp"
+#include "latent_monitor.hpp"
 #include "ores.marketdata.api/domain/i_feed.hpp"
 #include "running_set.hpp"
 #include "shared_surfaces.hpp"
@@ -32,6 +33,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::service {
@@ -57,9 +59,24 @@ public:
         return names_;
     }
 
+    /** Where every feed of the service states its latent values, and a read takes them. */
+    [[nodiscard]] const std::shared_ptr<latent_monitor>& latent() const {
+        return latent_;
+    }
+
     /** The latent surfaces the adapters share, so every vendor quotes one market. */
     [[nodiscard]] shared_surfaces& surfaces() {
         return surfaces_;
+    }
+
+    /** The latent swaption surfaces the adapters share. */
+    [[nodiscard]] shared_swaption_surfaces& swaption_surfaces() {
+        return swaption_surfaces_;
+    }
+
+    /** The latent cap and floor surfaces the adapters share. */
+    [[nodiscard]] shared_cap_floor_surfaces& cap_floor_surfaces() {
+        return cap_floor_surfaces_;
     }
 
     /**
@@ -71,6 +88,10 @@ public:
     [[nodiscard]] std::vector<std::string> running_source_names() const {
         auto out = names_.names();
         for (const auto& surface : surfaces_.held())
+            out.push_back(surface->source_name());
+        for (const auto& surface : swaption_surfaces_.held())
+            out.push_back(surface->source_name());
+        for (const auto& surface : cap_floor_surfaces_.held())
             out.push_back(surface->source_name());
         return out;
     }
@@ -85,6 +106,14 @@ public:
     [[nodiscard]] std::vector<running_feed_start> running_feeds() const {
         auto out = manual_.running_feeds();
         for (const auto& surface : surfaces_.held())
+            out.push_back({.source_name = surface->source_name(),
+                           .start = surface->start_source(),
+                           .watch_subjects = surface->vendor_watch_subjects()});
+        for (const auto& surface : swaption_surfaces_.held())
+            out.push_back({.source_name = surface->source_name(),
+                           .start = surface->start_source(),
+                           .watch_subjects = surface->vendor_watch_subjects()});
+        for (const auto& surface : cap_floor_surfaces_.held())
             out.push_back({.source_name = surface->source_name(),
                            .start = surface->start_source(),
                            .watch_subjects = surface->vendor_watch_subjects()});
@@ -146,19 +175,69 @@ public:
         return halt_.contains(node_name);
     }
 
-    /** Takes an adapter's runner into the fleet, so its runs are read and stopped here. */
-    void attach(generator_runner& runner) {
+    /**
+     * @brief A runner's place in the fleet, given back when the hold ends.
+     *
+     * The fleet reads a runner through a pointer, so a runner that is destroyed while the
+     * fleet still names it is read after its end. The hold lives with the runner's owner
+     * and ends before the runner does, whatever path replaces or drops that owner.
+     */
+    class attachment final {
+    public:
+        attachment() = default;
+        attachment(const attachment&) = delete;
+        attachment& operator=(const attachment&) = delete;
+        attachment(attachment&& other) noexcept
+            : fleet_(std::exchange(other.fleet_, nullptr))
+            , runner_(std::exchange(other.runner_, nullptr)) {}
+        attachment& operator=(attachment&& other) noexcept {
+            if (this != &other) {
+                release();
+                fleet_ = std::exchange(other.fleet_, nullptr);
+                runner_ = std::exchange(other.runner_, nullptr);
+            }
+            return *this;
+        }
+        ~attachment() {
+            release();
+        }
+
+        /** Gives the runner back now; a hold that holds nothing does nothing. */
+        void release() noexcept {
+            if (fleet_ != nullptr)
+                fleet_->detach(*runner_);
+            fleet_ = nullptr;
+            runner_ = nullptr;
+        }
+
+    private:
+        friend class generator_fleet;
+        attachment(generator_fleet& fleet, generator_runner& runner)
+            : fleet_(&fleet)
+            , runner_(&runner) {}
+
+        generator_fleet* fleet_ = nullptr;
+        generator_runner* runner_ = nullptr;
+    };
+
+    /**
+     * @brief Takes an adapter's runner into the fleet, so its runs are read and stopped here.
+     *
+     * The fleet names the runner for as long as the answer lives, so the answer must not
+     * outlive the runner.
+     */
+    [[nodiscard]] attachment attach(generator_runner& runner) {
         std::lock_guard lock(mu_);
         attached_.push_back(&runner);
+        return attachment(*this, runner);
     }
 
-    /** Gives an adapter's runner back, before the runner is destroyed. */
-    void detach(generator_runner& runner) {
+private:
+    void detach(generator_runner& runner) noexcept {
         std::lock_guard lock(mu_);
         std::erase(attached_, &runner);
     }
 
-private:
     std::vector<generator_runner*> attached() const {
         std::lock_guard lock(mu_);
         return attached_;
@@ -168,6 +247,9 @@ private:
     std::vector<generator_runner*> attached_;
     feed_node_halt halt_;
     shared_surfaces surfaces_;
+    shared_swaption_surfaces swaption_surfaces_;
+    shared_cap_floor_surfaces cap_floor_surfaces_;
+    std::shared_ptr<latent_monitor> latent_ = std::make_shared<latent_monitor>();
     running_set names_;
     // The runner the operator drives. No generator is offered to it, because a manual run is
     // built from a feed's config by the verb that asks for it.

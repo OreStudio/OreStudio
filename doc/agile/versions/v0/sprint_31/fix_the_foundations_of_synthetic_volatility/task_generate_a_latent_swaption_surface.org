@@ -1,0 +1,190 @@
+:PROPERTIES:
+:ID: 0A95DF46-9C8F-4542-A264-B69FE7A5B345
+:END:
+#+title: Task: Generate a latent swaption surface
+#+description: Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/close-generate-a-latent-swaption-surface
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Swaption quotes move with the generated rates and reach tenants as vendor views, as FX option quotes do.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11 |
+
+* Acceptance
+
+- Each generated currency has a latent swaption surface built by the pattern, struck against the generated curves.
+- Contributors observe it with noise of their own, and a party's adapters receive their quotes.
+- A party calibrates and publishes a swaption surface from vendor quotes, and the Headline Position prices its swaptions from it.
+- The surface steps on the common tick pipeline, with the arrival laws the other feeds take.
+- The latent series is stored under the system provider latent, the clean contributor demo records it as market ticks for the tests, and no tenant reads it.
+- The quotes travel as swaption series under each contributor's own ids, mapped to the oresmd items their keys name, as the FX surfaces' ids are mapped.
+- The derived source stays a second source a party may calibrate from.
+- The Simulated market screens and the health of the latent market show the surface as they show an FX surface.
+
+* Plan
+
+The swaption surface takes the pattern's six parts from what exists. Its underlying is a
+currency's generated curve, whose process already states its volatility on the board. Its law
+is the short rate's volatility carried to each pillar by the projection factor the derived IR
+source uses (=projection_factor= in =ir_vol_derivation=), so the latent surface and the derived
+source read one model. Its state processes are the latent surface generator's, one generator
+per swap tenor along the expiries, on normal total variance. Its correlation joins each
+generator to its curve's shock. Its contributors are the FX surface's.
+
+The work is phased so that each phase is a PR that ends in something checkable.
+
+1. *The law, in =ores.analytics.quant=.* Delivered by
+   [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]]. The volatility state gains the rate at which the
+   underlying's level reverts, which the projection needs and which the variance's own
+   reversion is not: zero for a spot, the mean reversion of a short rate. Each short-rate
+   process states it. A swaption pillar's ATM normal volatility is the root of the state's
+   variance forecast to the expiry times the Gaussian projection factor at that reversion, and
+   a tenor's start is that across the expiry ladder, as normal total variance. Checked against
+   the closed form, and against the derived source's projection on the same model.
+2. *The feed, in =ores.synthetic=.* The swaption feed rows, by codegen as the FX surface's
+   are; the feed on the common tick pipeline, struck against the curve on the board, starting
+   from the curve's law and following its state; the latent series under the latent provider;
+   contributors and their ids mapped to the oresmd swaption items. Checked on a live run.
+3. *The consumers.* The Simulated market screens and the latent market's health show the
+   surface; a party calibrates a swaption surface from vendor quotes, and the Headline Position
+   prices its swaptions from it. Checked on a live run with the Acme tenant.
+
+The smile is flat in phase 1: a Gaussian short rate has no skew, and the law gives none. A
+skewed rate law is the bridge's concern, not this story's.
+
+Phase 2 opens with the smile, delivered by
+[[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]]. =surface_law= reads a rate in Bachelier volatility, each expiry
+scaled by its pillar's projection factor (=swaption_tenor_law=), from the curve's unspanned
+variance factor: its correlation with the rate gives the skew, its volatility of variance the
+curvature. Checked against Hagan's normal SABR smile in the limit of a variance that does not
+revert. The feed then follows this law as the FX surface follows its spot's.
+
+The emitter is delivered by
+[[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]].
+
+The feed's shape, decided while building it:
+
+- *One feed per currency, one surface per swap tenor.* A currency's feed holds a latent surface for
+  each tenor along the expiries, and the run's market gives the feed one block per tenor, whose
+  drivers the feed reads in the order the blocks were added (=run_market::add_block='s =feed=).
+- *The derived source's items.* The latent quotes are the swaption items the derived source quotes:
+  each tenor, each expiry, ATM and the money moved by a whole number of ATM deviations
+  (=derived_ir_strike_levels=). A strike d deviations away sits at d sqrt(theta) of normal total
+  variance, so a quote needs no forward, and a party's IR blueprint calibrates from the vendors'
+  views as it does from the derived quotes.
+- *Forwards only for a backbone.* A Gaussian rate's law reads no forward. A square-root or
+  lognormal rate's reads each pillar's forward swap rate, from the curve on the board
+  (=forward_swap_rate=: annual fixed leg, single curve).
+- *The curve takes no shock from the market yet.* The run's market anchors a block on its
+  underlying's series, and a curve's process draws its own normal. Until it takes the market's,
+  a swaption surface moves with its curve through the law it follows, not through its shocks.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Latent swaption objects on the board | 1, =synthetic.latent.ir.swaption_vol_surface.usd=: one per currency of a published swaption blueprint, and USD is the only one | =select kind, count(distinct object_id) from ores_synthetic_latent_names_tbl group by 1= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Its contributor views | 27 | =select count(*) from ores_synthetic_latent_views_tbl v join ores_synthetic_latent_names_tbl n on n.object_id = v.object_id where n.kind = 'swaption_vol_surface'= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Its health | 251 graded ticks on each of butterfly, inputs, motion, range, view_distance and views, all at grade 0, which is green | =ores_synthetic_latent_grades_tbl= joined to the names, grouped by check and grade | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Acme swaption surfaces calibrated from the vendor and published | 4, one per entity, from Bloomberg's series: 4 cells beyond the 1 bp tolerance each, signed off; 0 violations | =ores_marketdata_ir_vol_surface_publishes_tbl=, current rows | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Headline Position of ACCOUS prices its swaptions from the published surface | 30 swaptions priced; the run's ORE market data matches the ACCOUS publish of 11:34:45, e.g. 10Y by 10Y ATM 0.0154881253 in both | run =3abc038e=: =npv.csv= and =marketdata.csv= of its =output.tar.gz=, against =ores_marketdata_market_observations_tbl= of series =43725402= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Simulated market web tests | 337 in 27 files, the swaption kind in the shape, law and health tests | =npx vitest run src/marketdata/synthetic= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+
+* Notes
+
+- *A swaption tenor is not one underlying across its expiries.* Each expiry of a fixed swap tenor
+  is an option on a different forward swap, so its normal total variance need not rise with the
+  expiry: a short rate whose variance falls can give a five-year pillar below the one-year one.
+  =start_swaption_tenor= refuses such a ladder today, because the eSSVI generator holds a calendar
+  condition across expiries. This task decides whether a swaption surface keeps that condition,
+  holds it along another axis, or drops it, before a feed generates the surface.
+  *Decided 2026-12-10, with the product owner: dropped.* No static arbitrage links options on
+  different forward swaps, so a swaption tenor's slices are held each alone by their butterfly
+  bounds. =essvi_surface= states its =expiry_ladder=; on =own_underlyings= the generator moves
+  each expiry's variance to it rather than the forward variance between two expiries, and
+  =essvi_violations= checks no calendar.
+
+The feed waits on the smile: a swaption surface is generated only once
+[[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]],
+[[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] and
+[[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]] are done, so its smile
+is normal SABR read from the curve's law rather than flat.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5641][#5641]] | [agile] Close task generate a latent swaption surface |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | "Last touched" is stale | this task | Fix | 2026-12-11, and Now says Nothing. |
+| 2 | Check the commit the measurements cite | this task | Fix | The services ran the build of the branch that PR #5640 merged as =fb73931e08=; the cell says so. |
+| 3 | Say what grade 0 means | this task | Fix | Green. |
+| 4 | Ragged status table cells | this task | Decline | Cosmetic; org aligns the table on edit. |
+| 5 | Long sentences in the Result | this task | Fix | Split. |
+
+* Result
+
+The latent surface pattern generates a swaption surface for each currency of a
+published swaption blueprint. The surface is struck against the generated curve
+and follows its law: normal SABR read from the curve's unspanned variance factor.
+Each tenor's expiries are held alone by their butterfly bounds. Contributors observe
+it with noise of their own, from the swaption profiles of the vendors, and a
+party's adapters receive their quotes under each vendor's ids.
+
+All acceptance holds on a fresh Acme tenant. Each entity calibrates its USD
+swaption surface from Bloomberg's quotes and publishes it. The run signs off the
+cells that quote noise puts beyond the 1 bp tolerance. The Headline Position prices its
+30 swaptions from that surface: the ORE run's swaption volatilities are the
+published ones. The Simulated market screens and the latent market's health show
+the surface as they show an FX surface.
+
+Two limits remain and are outside this task. ORE reads the published surface's
+36 ATM points only, because =USD_SW_N= is configured at the money. The same run
+reports no cap and floor curve for =USD-LIBOR-1M= and =USD-LIBOR-6M=, which
+[[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]]
+owns.

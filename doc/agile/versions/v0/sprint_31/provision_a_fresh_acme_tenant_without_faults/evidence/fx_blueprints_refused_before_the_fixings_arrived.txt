@@ -1,0 +1,20 @@
+Fresh Acme provisioning, 2026-12-07, at 005149f3a6 plus the first review fixes, before the blueprint step asked a refusing source again.
+Load average at the end of the run: 14.09 on 8 cores.
+
+== provisioning output: the surface steps ==
+[11/17] give_party_surface_blueprints: completed_with_warnings
+warn: 140 surface blueprint(s) were not given. A rerun is safe: Acme Corporation Plc: NZDJPY_SSVI: its source refuses orestudio oresmd://fx/NZD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=JPY (underivable: the levels of NZD/JPY: fixing_sources_invalid: Every fixing publisher of this party quotes against more than one base, so no one base cancels: wmr.); Acme Corporation Plc: USDJPY_SSVI: its source refuses orestudio oresmd://fx/USD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=JPY (underivable: the levels of USD/JPY: fixing_sources_invalid: Every fixing publisher of this part
+[13/17] publish_party_surfaces: in_progress
+[13/17] publish_party_surfaces: completed_with_warnings
+info: Acme Corporation Plc: published 1 of 1 surface(s)
+info: ACME Corporation UK plc: published 1 of 1 surface(s)
+info: ACME Corporation US Inc: published 1 of 1 surface(s)
+info: ACME Corporation HK Ltd: published 1 of 1 surface(s)
+warn: Acme Corporation Plc: the party holds no surface blueprint
+warn: ACME Corporation UK plc: the party holds no surface blueprint
+warn: ACME Corporation US Inc: the party holds no surface blueprint
+warn: ACME Corporation HK Ltd: the party holds no surface blueprint
+warn: 4 surface(s) were not published. A rerun is safe: it publishes only the missing surfaces: Acme Corporation Plc: the party holds no surface blueprint; ACME Corporation UK plc: the party holds no surface blueprint; ACME Corporation US Inc: the party holds no surface blueprint; ACME Corporation HK Ltd: the party holds no surface blueprint;
+✓ All 17 step(s) completed; 2 ended with warnings, read their logs above: give_party_surface_blueprints publish_party_surfaces.
+
+The derived source refused every pair at 03:41:34, when the system party held the fixing series of wmr and not yet those of ecb, which arrived at 03:42. It sent 2,275 quotes at 03:43:40. The step read the refusals at 03:44:00, before the source's next announce at 03:44:21.

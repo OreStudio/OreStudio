@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-855 tables in 23 groups.
+902 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -35,6 +35,7 @@ entity "iam" as iam {
   ores_iam_account_credentials_tbl
   ores_iam_account_parties_tbl
   ores_iam_account_roles_tbl
+  ores_iam_account_signup_requests_tbl
   ores_iam_account_statuses_tbl
   ores_iam_account_types_tbl
   ores_iam_accounts_tbl
@@ -43,6 +44,8 @@ entity "iam" as iam {
   ores_iam_agent_held_writes_tbl
   ores_iam_agent_keys_tbl
   ores_iam_agent_token_issues_tbl
+  ores_iam_assistant_conversations_tbl
+  ores_iam_assistant_turns_tbl
   ores_iam_auth_events_tbl
   ores_iam_external_identities_tbl
   ores_iam_identity_providers_tbl
@@ -66,7 +69,7 @@ entity "iam" as iam {
 }
 note bottom of iam
 Identity & Access Management
-32 tables — ores_schema.iam.puml
+35 tables — ores_schema.iam.puml
 end note
 
 entity "assets" as assets {
@@ -145,9 +148,11 @@ entity "refdata" as refdata {
   ores_refdata_crm_driver_pairs_tbl
   ores_refdata_crm_enabled_derived_pairs_tbl
   ores_refdata_crm_topology_configs_tbl
+  ores_refdata_cross_currency_basis_calendars_tbl
   ores_refdata_cross_currency_basis_flat_legs_tbl
   ores_refdata_cross_currency_basis_spread_legs_tbl
   ores_refdata_cross_currency_basis_swap_terms_tbl
+  ores_refdata_cross_currency_fix_float_calendars_tbl
   ores_refdata_cross_currency_fix_float_fixed_legs_tbl
   ores_refdata_cross_currency_fix_float_float_legs_tbl
   ores_refdata_cross_currency_fix_float_swap_terms_tbl
@@ -212,6 +217,7 @@ entity "refdata" as refdata {
   ores_refdata_default_curve_yield_reinterpretations_tbl
   ores_refdata_deposit_conventions_tbl
   ores_refdata_derivation_kinds_tbl
+  ores_refdata_derivation_method_notes_tbl
   ores_refdata_diary_entry_types_tbl
   ores_refdata_entity_classifications_tbl
   ores_refdata_equity_curve_configs_tbl
@@ -223,12 +229,14 @@ entity "refdata" as refdata {
   ores_refdata_floating_index_types_tbl
   ores_refdata_fra_conventions_tbl
   ores_refdata_future_conventions_tbl
+  ores_refdata_fx_forward_blueprints_tbl
   ores_refdata_fx_option_conventions_tbl
   ores_refdata_fx_vol_surface_blueprints_tbl
   ores_refdata_fx_vol_surface_pillar_sources_tbl
   ores_refdata_fx_vol_surface_pillars_tbl
   ores_refdata_fx_volatility_configs_tbl
   ores_refdata_fx_volatility_smiles_tbl
+  ores_refdata_ibor_index_convention_fixing_calendars_tbl
   ores_refdata_ibor_index_conventions_tbl
   ores_refdata_inflation_cap_floor_volatility_configs_tbl
   ores_refdata_inflation_cap_floor_volatility_strikes_tbl
@@ -269,8 +277,10 @@ entity "refdata" as refdata {
   ores_refdata_party_types_tbl
   ores_refdata_payment_frequencies_tbl
   ores_refdata_person_roles_tbl
+  ores_refdata_portfolio_changes_tbl
   ores_refdata_portfolio_rights_tbl
   ores_refdata_portfolios_tbl
+  ores_refdata_probability_measure_codes_tbl
   ores_refdata_producer_kinds_tbl
   ores_refdata_product_family_codes_tbl
   ores_refdata_purpose_types_tbl
@@ -284,6 +294,7 @@ entity "refdata" as refdata {
   ores_refdata_source_kinds_tbl
   ores_refdata_sub_periods_coupon_types_tbl
   ores_refdata_supervisory_bodies_tbl
+  ores_refdata_swap_convention_fixed_calendars_tbl
   ores_refdata_swap_conventions_tbl
   ores_refdata_swap_index_conventions_tbl
   ores_refdata_swaption_proxy_configs_tbl
@@ -301,6 +312,7 @@ entity "refdata" as refdata {
   ores_refdata_tenor_units_tbl
   ores_refdata_tenors_tbl
   ores_refdata_trading_account_types_tbl
+  ores_refdata_valuation_routes_tbl
   ores_refdata_yield_curve_configs_tbl
   ores_refdata_yield_volatility_configs_tbl
   ores_refdata_zero_conventions_tbl
@@ -308,7 +320,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-225 tables — ores_schema.refdata.puml
+234 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {
@@ -331,10 +343,13 @@ entity "dq_staging" as dq_staging {
   ores_dq_business_centres_artefact_tbl
   ores_dq_business_processes_artefact_tbl
   ores_dq_business_units_artefact_tbl
+  ores_dq_cached_answers_artefact_tbl
   ores_dq_calendar_events_artefact_tbl
   ores_dq_calendar_exceptions_artefact_tbl
   ores_dq_calendar_types_artefact_tbl
   ores_dq_calendars_artefact_tbl
+  ores_dq_cap_floor_vol_surface_feeds_artefact_tbl
+  ores_dq_cap_floor_vol_views_artefact_tbl
   ores_dq_cap_floor_volatility_configs_artefact_tbl
   ores_dq_cashflow_types_artefact_tbl
   ores_dq_cds_conventions_artefact_tbl
@@ -358,9 +373,11 @@ entity "dq_staging" as dq_staging {
   ores_dq_counterparty_identifiers_artefact_tbl
   ores_dq_countries_artefact_tbl
   ores_dq_crm_topology_configs_artefact_tbl
+  ores_dq_cross_currency_basis_calendars_artefact_tbl
   ores_dq_cross_currency_basis_flat_legs_artefact_tbl
   ores_dq_cross_currency_basis_spread_legs_artefact_tbl
   ores_dq_cross_currency_basis_swap_terms_artefact_tbl
+  ores_dq_cross_currency_fix_float_calendars_artefact_tbl
   ores_dq_cross_currency_fix_float_fixed_legs_artefact_tbl
   ores_dq_cross_currency_fix_float_float_legs_artefact_tbl
   ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl
@@ -415,10 +432,10 @@ entity "dq_staging" as dq_staging {
   ores_dq_equity_volatility_configs_artefact_tbl
   ores_dq_fra_conventions_artefact_tbl
   ores_dq_future_conventions_artefact_tbl
+  ores_dq_fx_forward_blueprints_artefact_tbl
   ores_dq_fx_option_conventions_artefact_tbl
   ores_dq_fx_spot_fixing_items_artefact_tbl
   ores_dq_fx_spot_generation_configs_artefact_tbl
-  ores_dq_fx_vol_contributors_artefact_tbl
   ores_dq_fx_vol_surface_blueprints_artefact_tbl
   ores_dq_fx_vol_surface_feed_expiries_artefact_tbl
   ores_dq_fx_vol_surface_feeds_artefact_tbl
@@ -428,6 +445,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_fx_volatility_configs_artefact_tbl
   ores_dq_fx_volatility_smiles_artefact_tbl
   ores_dq_gmm_components_artefact_tbl
+  ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl
   ores_dq_ibor_index_conventions_artefact_tbl
   ores_dq_image_tags_artefact_tbl
   ores_dq_images_artefact_tbl
@@ -448,7 +466,6 @@ entity "dq_staging" as dq_staging {
   ores_dq_lei_relationships_artefact_tbl
   ores_dq_local_jurisdictions_artefact_tbl
   ores_dq_market_data_providers_artefact_tbl
-  ores_dq_market_fixings_artefact_tbl
   ores_dq_market_observations_artefact_tbl
   ores_dq_netting_agreements_artefact_tbl
   ores_dq_netting_set_identifiers_artefact_tbl
@@ -486,8 +503,11 @@ entity "dq_staging" as dq_staging {
   ores_dq_scripts_artefact_tbl
   ores_dq_supervisory_bodies_artefact_tbl
   ores_dq_suppliers_artefact_tbl
+  ores_dq_swap_convention_fixed_calendars_artefact_tbl
   ores_dq_swap_conventions_artefact_tbl
   ores_dq_swap_index_conventions_artefact_tbl
+  ores_dq_swaption_vol_surface_feeds_artefact_tbl
+  ores_dq_swaption_vol_views_artefact_tbl
   ores_dq_swaption_volatility_configs_artefact_tbl
   ores_dq_swaption_volatility_smiles_artefact_tbl
   ores_dq_tags_artefact_tbl
@@ -501,13 +521,14 @@ entity "dq_staging" as dq_staging {
   ores_dq_todays_market_configurations_artefact_tbl
   ores_dq_todays_market_entries_artefact_tbl
   ores_dq_trading_account_types_artefact_tbl
+  ores_dq_vol_contributors_artefact_tbl
   ores_dq_yield_curve_configs_artefact_tbl
   ores_dq_zero_conventions_artefact_tbl
   ores_dq_zero_inflation_index_conventions_artefact_tbl
 }
 note bottom of dq_staging
 Data Staging
-192 tables — ores_schema.dq_staging.puml
+201 tables — ores_schema.dq_staging.puml
 end note
 
 entity "dq_datasets" as dq_datasets {
@@ -566,15 +587,19 @@ Feature Flags
 end note
 
 entity "telemetry" as telemetry {
-  ores_telemetry_expected_services_tbl
   ores_telemetry_logs_tbl
   ores_telemetry_nats_server_samples_tbl
   ores_telemetry_nats_stream_samples_tbl
+  ores_telemetry_service_db_access_tbl
+  ores_telemetry_service_dependencies_tbl
+  ores_telemetry_service_grants_tbl
   ores_telemetry_service_samples_tbl
+  ores_telemetry_service_secret_refs_tbl
+  ores_telemetry_services_tbl
 }
 note bottom of telemetry
 Telemetry & Logging
-5 tables — ores_schema.telemetry.puml
+9 tables — ores_schema.telemetry.puml
 end note
 
 entity "geo" as geo {
@@ -681,6 +706,8 @@ entity "trading" as trading {
   ores_trading_fx_variance_swap_instruments_tbl
   ores_trading_fx_window_barrier_option_instruments_tbl
   ores_trading_fx_worst_of_basket_swap_instruments_tbl
+  ores_trading_generated_schedule_dates_tbl
+  ores_trading_generated_schedules_tbl
   ores_trading_index_cds_instruments_tbl
   ores_trading_index_cds_option_instruments_tbl
   ores_trading_inflation_swap_instruments_tbl
@@ -756,7 +783,7 @@ entity "trading" as trading {
 }
 note bottom of trading
 Trading & Lifecycle
-167 tables — ores_schema.trading.puml
+169 tables — ores_schema.trading.puml
 end note
 
 entity "mq" as mq {
@@ -787,6 +814,8 @@ end note
 
 entity "reporting" as reporting {
   ores_reporting_analytic_types_tbl
+  ores_reporting_comparison_signoffs_tbl
+  ores_reporting_composite_awaits_tbl
   ores_reporting_concurrency_policies_tbl
   ores_reporting_configuration_analytic_parameters_tbl
   ores_reporting_configuration_analytics_tbl
@@ -817,6 +846,7 @@ entity "reporting" as reporting {
   ores_reporting_report_input_bundles_tbl
   ores_reporting_report_instance_kinds_tbl
   ores_reporting_report_instances_tbl
+  ores_reporting_report_members_tbl
   ores_reporting_report_metrics_tbl
   ores_reporting_report_run_market_readinesses_tbl
   ores_reporting_report_text_values_tbl
@@ -832,10 +862,12 @@ entity "reporting" as reporting {
 }
 note bottom of reporting
 Reporting & Analytics
-43 tables — ores_schema.reporting.puml
+46 tables — ores_schema.reporting.puml
 end note
 
 entity "compute" as compute {
+  ores_compute_app_defaults_tbl
+  ores_compute_app_version_expected_changes_tbl
   ores_compute_app_version_platforms_tbl
   ores_compute_app_versions_tbl
   ores_compute_apps_tbl
@@ -854,7 +886,7 @@ entity "compute" as compute {
 }
 note bottom of compute
 Distributed Compute Grid (BOINC)
-15 tables — ores_schema.compute.puml
+17 tables — ores_schema.compute.puml
 end note
 
 entity "workflow" as workflow {
@@ -879,6 +911,7 @@ end note
 
 entity "marketdata" as marketdata {
   ores_marketdata_adapters_tbl
+  ores_marketdata_build_messages_tbl
   ores_marketdata_composite_inputs_tbl
   ores_marketdata_composites_tbl
   ores_marketdata_curve_publishes_tbl
@@ -891,6 +924,7 @@ entity "marketdata" as marketdata {
   ores_marketdata_fx_forward_publishes_tbl
   ores_marketdata_fx_vol_surface_calibrations_tbl
   ores_marketdata_fx_vol_surface_publishes_tbl
+  ores_marketdata_ir_curve_candidates_tbl
   ores_marketdata_ir_vol_surface_calibrations_tbl
   ores_marketdata_ir_vol_surface_publishes_tbl
   ores_marketdata_market_calibration_values_tbl
@@ -904,6 +938,8 @@ entity "marketdata" as marketdata {
   ores_marketdata_market_series_identity_tbl
   ores_marketdata_market_series_tbl
   ores_marketdata_observation_lineages_tbl
+  ores_marketdata_party_fixing_withdrawals_tbl
+  ores_marketdata_party_fixings_tbl
   ores_marketdata_providers_tbl
   ores_marketdata_publications_tbl
   ores_marketdata_rate_card_components_tbl
@@ -917,12 +953,13 @@ entity "marketdata" as marketdata {
   ores_marketdata_subscription_intervals_tbl
   ores_marketdata_subscriptions_tbl
   ores_marketdata_suppliers_tbl
+  ores_marketdata_surface_resolutions_tbl
   ores_marketdata_tick_coords_tbl
   ores_marketdata_ticks_tbl
 }
 note bottom of marketdata
 Market Data (Quotes, Fixings, Series)
-41 tables — ores_schema.marketdata.puml
+46 tables — ores_schema.marketdata.puml
 end note
 
 entity "ore" as ore {
@@ -981,11 +1018,12 @@ entity "synthetic" as synthetic {
   ores_synthetic_calibration_fallbacks_tbl
   ores_synthetic_calibration_policies_tbl
   ores_synthetic_calibration_provider_orders_tbl
+  ores_synthetic_cap_floor_vol_surface_feeds_tbl
+  ores_synthetic_cap_floor_vol_views_tbl
   ores_synthetic_config_process_parameter_values_tbl
   ores_synthetic_folders_tbl
   ores_synthetic_fx_spot_fixing_items_tbl
   ores_synthetic_fx_spot_generation_configs_tbl
-  ores_synthetic_fx_vol_contributors_tbl
   ores_synthetic_fx_vol_surface_feed_expiries_tbl
   ores_synthetic_fx_vol_surface_feeds_tbl
   ores_synthetic_fx_vol_views_tbl
@@ -993,10 +1031,18 @@ entity "synthetic" as synthetic {
   ores_synthetic_ir_curve_generation_configs_tbl
   ores_synthetic_ir_curve_index_families_tbl
   ores_synthetic_ir_curve_template_entries_tbl
+  ores_synthetic_latent_coords_tbl
+  ores_synthetic_latent_faults_tbl
+  ores_synthetic_latent_grades_tbl
+  ores_synthetic_latent_names_tbl
+  ores_synthetic_latent_values_tbl
+  ores_synthetic_latent_views_tbl
   ores_synthetic_market_data_generation_configs_tbl
   ores_synthetic_market_data_providers_tbl
   ores_synthetic_process_parameter_definitions_tbl
   ores_synthetic_stopped_feed_nodes_tbl
+  ores_synthetic_swaption_vol_surface_feeds_tbl
+  ores_synthetic_swaption_vol_views_tbl
   ores_synthetic_trade_generation_books_tbl
   ores_synthetic_trade_generation_configs_tbl
   ores_synthetic_trade_generation_counterparties_tbl
@@ -1004,11 +1050,12 @@ entity "synthetic" as synthetic {
   ores_synthetic_variance_calibration_input_points_tbl
   ores_synthetic_variance_calibration_inputs_tbl
   ores_synthetic_variance_calibrations_tbl
+  ores_synthetic_vol_contributors_tbl
   ores_synthetic_yield_curve_process_types_tbl
 }
 note bottom of synthetic
 Synthetic Data Generation
-27 tables — ores_schema.synthetic.puml
+37 tables — ores_schema.synthetic.puml
 end note
 
 entity "inbox" as inbox {

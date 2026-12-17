@@ -345,6 +345,7 @@ std::optional<domain::swap_index_convention> swap_index_convention_repository::r
     return entities.front();
 }
 
+
 swap_index_convention_repository::remove_status swap_index_convention_repository::remove(
     const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
     ORES_LOG_SEV(lg(), debug) << "Removing swap index convention. " << "id: " << id;

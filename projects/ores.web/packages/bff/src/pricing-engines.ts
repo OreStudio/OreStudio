@@ -21,7 +21,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readEntityHistory, readMyParties } from '@ores/wire-protocol';
+import { readEntityHistory, readMyParties, toWireTimestamp } from '@ores/wire-protocol';
 import { subjects as configSubjects } from '@ores/wire-protocol/generated/analytics/protocol/pricing_model_config_protocol';
 import { subjects as productSubjects } from '@ores/wire-protocol/generated/analytics/protocol/pricing_model_product_protocol';
 import { subjects as parameterSubjects } from '@ores/wire-protocol/generated/analytics/protocol/pricing_model_product_parameter_protocol';
@@ -73,7 +73,7 @@ const OWNING_COMPONENT = 'ores.analytics';
 
 /** The value a row carries for an id or a time the service stamps itself. */
 const NIL = '00000000-0000-0000-0000-000000000000';
-const EPOCH = '1970-01-01 00:00:00.000000Z';
+const EPOCH = toWireTimestamp(new Date(0));
 
 // The seed and the publish from the DQ staging give rows ids that carry no version
 // and variant bits, so a strict UUID would refuse a row the service itself holds.

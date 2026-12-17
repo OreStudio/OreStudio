@@ -48,16 +48,16 @@ Data Sourcing and Generation Steps:
    sed patch becomes a no-op (harmless) until explicitly removed once
    confirmed unnecessary.
 
-3. PACKAGE THE ENGINE BINARY
-   Script: external/ore/tools/package_ore.sh
+3. TAKE UP THE ENGINE PACKAGES
+   Source: the ore-packages-<version> release of the Engine fork, built
+   by its .github/workflows/package-ore.yml for x64-linux, x64-osx and
+   x64-windows from the same engine commit as step 1.
    Command:
-     ./external/ore/tools/package_ore.sh <path-to-ore-engine-build-dir>
-   Target: external/ore/packages/ore-<version>-x64-linux.tar.gz (+
-   diff-report.txt + this directory's own manifest.json). See
-   external/ore/packages/methodology.txt for the full build/package/
-   verify/install detail -- this step needs the engine actually built
-   first (cmake --preset + cmake --build against the same checkout
-   step 1 produced), not just the source sync from step 2.
+     gh release download ore-packages-<version> -R OreStudio/Engine -D <new-empty-dir>
+   Target: external/ore/packages/ore-<version>-<platform>.tar.gz (+
+   provenance.json + diff-report.txt + release note + that directory's
+   own manifest.json). See external/ore/packages/methodology.txt for the
+   checksum, review, vendor, seed and publish detail.
 
 4. CODE GENERATION
    Regenerate the codec's record tables from the (freshly synced) XSD

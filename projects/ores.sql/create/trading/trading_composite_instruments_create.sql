@@ -115,6 +115,22 @@ begin
     -- Set party_id from session context
     NEW.party_id := current_setting('app.current_party_id')::uuid;
 
+    -- Validate return_observation_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.return_observation_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.return_observation_calendar) then
+            raise exception 'Invalid return_observation_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.return_observation_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
+    -- Validate return_payment_calendar (optional soft FK to ores_refdata_calendars_tbl)
+    if NEW.return_payment_calendar is not null then
+        if not ores_refdata_calendar_expression_valid_fn(NEW.return_payment_calendar) then
+            raise exception 'Invalid return_payment_calendar: %. It is not a platform calendar code, or codes joined by commas.', NEW.return_payment_calendar
+                using errcode = '23503';
+        end if;
+    end if;
+
     -- Validate trade_id (soft FK to ores_trading_trades_tbl)
     if not exists (
         select 1 from ores_trading_trades_tbl

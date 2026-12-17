@@ -110,7 +110,7 @@ std::string("Monthly")
 Calendar the contract's expiry rolls on.
 
 #+begin_src cpp :name generator
-std::string("ICE_FuturesUS")
+std::string("ICE.FuturesUS")
 #+end_src
 
 ** expiry_calendar
@@ -459,6 +459,33 @@ table must carry the same payload.
 :END:
 
 * Foreign keys
+
+** balance_of_the_month_pricing_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid balance_of_the_month_pricing_calendar: %. It is not a platform calendar code.
+:END:
+
+** expiry_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid expiry_calendar: %. It is not a platform calendar code.
+:END:
+
+** calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        false
+:exists_function: ores_refdata_calendar_code_exists_fn
+:error_message:   Invalid calendar: %. It is not a platform calendar code.
+:END:
 
 ** convention_id
 :PROPERTIES:

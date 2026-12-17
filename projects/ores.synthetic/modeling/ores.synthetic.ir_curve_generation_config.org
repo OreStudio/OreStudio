@@ -335,6 +335,41 @@ source is a number nobody can check.
 std::string("")
 #+end_src
 
+** xccy_basis_basis_points
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 0.0
+:END:
+
+The cross-currency basis of the curve's currency against USD, in basis points: the
+spread over the curve's own index that a swap against USD overnight flat pays, and
+negative where that leg receives less than its index, as EUR's does. The feed sets
+the zero rate of the currency's USD-collateral curve this far above its own and
+prices the =XCCY= pillars of its template off that curve, so each quote is close to
+this basis and the quotes and the curve the batch reads come from one process. Zero
+on a curve with no =XCCY= pillar.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+** xccy_basis_source
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      true
+:END:
+
+Who states the basis: the publication or decision it was read from. Empty when
+=xccy_basis_basis_points= is zero, because a basis without its source is a number
+nobody can check.
+
+#+begin_src cpp :name generator
+std::string("")
+#+end_src
+
 ** description
 :PROPERTIES:
 :type:     text
@@ -503,7 +538,7 @@ leaves today's behaviour unchanged.
 :key: id
 :END:
 
-One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma, the initial rate and, for a square root, the shift) and its provider. Publishing splits the row across the curve config and the tables it refers to.
+One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma, the initial rate, for a square root the shift, and the three parameters of the rate's unspanned variance factor) and its provider. Publishing splits the row across the curve config and the tables it refers to.
 
 ** id
 :PROPERTIES:
@@ -586,6 +621,30 @@ One import row stands for a whole IR curve feed: the curve, its process paramete
 
 How far below zero a square-root process lets the rate go. Publishing writes it only for a process type that defines a shift; zero is the plain process.
 
+** variance_reversion
+:PROPERTIES:
+:type: double precision
+:default: 1.0
+:END:
+
+How fast the short rate's unspanned variance factor returns to the rate's own variance, per year.
+
+** volatility_of_variance
+:PROPERTIES:
+:type: double precision
+:default: 0.6
+:END:
+
+The annualised volatility of the relative change of the unspanned variance factor. Zero holds the variance a surface reads at the rate's own.
+
+** variance_correlation
+:PROPERTIES:
+:type: double precision
+:default: 0.0
+:END:
+
+The correlation of the unspanned variance factor's shock with the rate's.
+
 ** ticks_per_hour
 :PROPERTIES:
 :type: integer
@@ -615,6 +674,18 @@ How far below zero a square-root process lets the rate go. Publishing writes it 
 :END:
 
 ** derived_spread_source
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+** xccy_basis_basis_points
+:PROPERTIES:
+:type: double precision
+:default: 0.0
+:END:
+
+** xccy_basis_source
 :PROPERTIES:
 :type: text
 :nullable: true

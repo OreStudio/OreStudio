@@ -8,12 +8,12 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-horizon-in-the-fetch-window
-#+pr:
+#+pr: 5424
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
-#+environment:
+#+updated: 2026-12-04
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -29,12 +29,12 @@ backfill window.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Not yet started.                       |
+| Now          | The window starts the day after the horizon, and the horizon read needs a session the adapter does not hold. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-03                               |
+| Next         | Give the official adapter a session so the horizon read answers; [[id:189CAC78-AB8F-438F-98B4-C3A6BAC220FA][the capture]] carries it. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -45,9 +45,20 @@ backfill window.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Teach =source_feed= to take a horizon: a date it starts after instead of
+   today minus =backfill_days=. It is the class that computes the window, so it
+   is where the rule belongs, and a test can drive it with no service running.
+2. Read the horizon from the dataset the source caches. The dataset's
+   =as_of_date= is the horizon, and =dq.v1.datasets.get= already carries it, so
+   no protocol changes: the adapter asks DQ for the dataset and reads one field.
+3. Map one source to one cache dataset. The cache names a dataset per publisher
+   (=marketdata.public_history_ecb= and its three siblings), so the map is a
+   convention to state once, beside the source catalogue, not a query.
+4. Keep today's behaviour where there is no horizon: a source with no cache
+   dataset, or a store that holds none, starts at today minus =backfill_days=.
+5. Refuse a horizon ahead of today rather than asking for a window that cannot
+   be filled, and state the horizon and the window in the log line the read
+   already writes.
 
 * Measurements
 
@@ -61,9 +72,28 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The official adapter suite | 156 cases, 659 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | 3b0b8f972e |
+| Cases this task adds | 5, driving the feed with a horizon and with none | the same suite | 3b0b8f972e |
+| The horizon the read refuses | one day after today | the same suite | 3b0b8f972e |
+| After the review round | 170 cases, 706 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | 612e5eda0d |
+| Cases the round adds | 2: a cached source names its dataset, and a source sharing a cached publisher has none | the same suite | 612e5eda0d |
 
 * Notes
+
+** What the tree states, measured on 2026-12-03
+
+- The window is computed in one place: =source_feed::refresh(today, publish)= in
+  =projects/ores.marketdata/official/src/domain/source_feed.cpp=. It starts at
+  =today - backfill_days_= and narrows per id by what it sent and what it read
+  through, so a horizon belongs there and nowhere else.
+- The official adapter links =ores.nats= and no DQ library. Reading the horizon
+  means adding =ores.dq.api= to it for the message types. That is the house way;
+  hand-written JSON is not.
+- The read already carries the field: =as_of_date= is part of the dataset entity
+  model (=projects/ores.dq/modeling/ores.dq.dataset.org=), so
+  =dq.v1.datasets.get= answers it, and no protocol change is needed.
+- The horizon the cache moves is that same =as_of_date=, written by
+  =ores_dq_move_horizon_fn=, which is on main.
 
 * Test Scenarios
 
@@ -80,12 +110,64 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5424][#5424]] | [marketdata] Start the fetch window after the cache's horizon |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A shared publisher code names another source's cache: the ECB's ESTR series and the Boc's Corra carry the codes of the cached FX sources, and would have started their window after a cache that holds none of their history | =source_feed.cpp= | Applied | The four datasets the cache holds are now a table matching the dataset to the fetcher that reads it, so a source outside it has no horizon. A case proves the ECB ESTR source has none. |
+| 2 | A refused or empty horizon read is silent, so a failed read looks exactly like a store with no cache | =official_adapter.cpp= | Applied | =throw_if_refused= runs on the reply, and a refusal, a missing dataset and an unreadable answer are each warned by name. The refusal is stated every refresh because it lasts until the deployment changes. |
+| 3 | The horizon is stored apart from the dataset it came from, so every message re-derives the name | =source_feed.hpp= | Applied | =cache_horizon= carries the dataset and its =as_of= date, and the refusal and the read line name the dataset from it. |
+| 4 | An exported =cache_dataset_code= whose only caller is =cache_dataset()=, and a =horizon()= getter no one reads | =source_feed.hpp= | Applied | The free function is file-local now, and the getter is gone. |
+| 5 | The comments state the horizon rule three times, and =text_of='s comment claims the log uses it | =official_adapter.cpp=, =source_feed.cpp= | Applied | The rule stays in =refresh=; the adapter keeps one line naming what its two statements do, and =text_of='s comment states only the refusal. |
+| 6 | A horizon of today asks for the horizon day, not the day after, because the window is capped at today | =source_feed.cpp= | Declined | The cap keeps a read of today, which cannot lose a fixing the cache may lack, where returning nothing could. The next day's read starts the day after the horizon, so no day is lost. |
+| 7 | =refresh= should take the horizon as a parameter rather than reading state set a line before | =source_feed.hpp= | Declined | The horizon is state that changes once per refresh and is read by two methods; a parameter would add an argument to every caller and test without removing the adapter's need to state it. |
+| 8 | The guard =from > today= cannot fire, because =from= is capped at today by construction | =source_feed.cpp= | Declined | Kept as the invariant's guard: it is pre-existing, and removing it would make a later change read a window that ends before it starts. |
+| 9 | Five window cases live in =domain_frankfurter_tests.cpp= | =domain_frankfurter_tests.cpp= | Declined | That file already holds every =source_feed= case; moving five of them would split one suite across two files for no gain to a reader. |
 
 * Result
+
+=source_feed= states an optional horizon and starts its window the day after it.
+The per-id narrowing by what a source sent and read through still applies on top,
+so a horizon does not lose it. A source with no horizon keeps the backfill window
+exactly as it was, which is the path every source without a cache dataset takes.
+
+A horizon ahead of today is refused before any read, with a message that names
+the dataset and the date, and the feed fetches nothing. The read's own line states
+the window it asked for and the horizon it used, so a reader can tell a gap fetch
+from a backfill.
+
+The adapter reads the horizon from the dataset its source caches, at
+=dq.v1.datasets.get=. Which dataset caches which source is stated once, as the
+four datasets the cache holds beside the fetcher that reads each, because a
+publisher code alone would give the ECB's ESTR series the FX cache's horizon and
+hide its own history. A source outside that table, and a store that answers no
+dataset, leave the horizon unset and the read carries on.
+
+** What the review round changed
+
+The round found two defects and a design fault. The first was the shared
+publisher code above, which would have skipped years of history for two sources
+the cache does not hold. The second was a silent failure: a refused or empty read
+looked exactly like a store with no cache, so an operator could not tell a
+backfill from a broken read. The design fault was that the horizon travelled
+apart from the dataset it came from, so every message re-derived the name; the two
+now travel together. Six findings were applied and four declined, each for a
+stated reason, in the table above.
+
+** The read is unauthenticated, and that is where this stops
+
+The adapter holds no credentials. Its options carry no user, no password and no
+token, and it links only NATS. =dq.v1.datasets.get= requires a session, so the DQ
+handler refuses the call, =read_horizon= treats that as no horizon, and the feed
+reads its backfill window. In a deployment that enforces sessions the task is
+therefore inert: the mechanism is in place and the horizon is never read.
+
+That is not a defect of the window rule, which is tested and holds. It is the
+missing half of the story: a service that asks DQ needs an identity to ask with.
+The install task already owns the same question, because the install names a
+tenant, so the credential and session work belongs beside it rather than in this
+delivery. It is captured as
+[[id:189CAC78-AB8F-438F-98B4-C3A6BAC220FA][The official adapter holds no
+session, so it cannot read DQ]].

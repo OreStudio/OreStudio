@@ -1,0 +1,173 @@
+:PROPERTIES:
+:ID: 630041C8-46E3-4CE7-820C-B665D1688461
+:END:
+#+title: Task: Seed and build the USD-collateral and onshore families
+#+description: A currency's USD-collateral family and a restricted currency's onshore family are seeded and built: the market quotes cross-currency basis and onshore forward points, the blueprint records the foreign anchor it is placed against, and the batch builds both families after the families they read.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/seed-usd-collateral-families
+#+pr: 5615
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A currency's USD-collateral family and a restricted currency's onshore family
+are seeded and built from the instruments the engine now prices.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The market quotes cross-currency basis spreads against USD and onshore forward points where the seed holds such families.
+- A currency's =USD= family is seeded, and its anchor names the USD =OIS= family's anchor it is placed against.
+- A restricted currency's =ONSHORE-<JUR>= family is seeded where the jurisdiction quotes onshore forward points.
+- The build of both families runs in the batch, after the families they read.
+
+* Plan
+
+Three units, each its own pull request and each ending in a check.
+
+1. *The blueprint names the curves it is placed against.* A party can hold
+   several USD =OIS= anchors, so no rule picks the one a USD anchor reads: the
+   blueprint names it. =foreign_anchor_config_id= is set exactly on a =FUNDING=
+   config of the =USD= or =ONSHORE-<JUR>= basis and names an =OIS= anchor of
+   another currency, of USD for a =USD= anchor. =index_curve_config_id= names the
+   currency's own =OIS= anchor that projects a basis swap's currency leg. The
+   batch reads both curves and the pair's spot and pip factor, defers when one is
+   missing, and solves the named curves first. The party copy remaps both links
+   and writes them first; provisioning publishes level by level until a pass
+   moves nothing.
+2. *The market quotes the two instruments.* A synthetic feed publishes
+   cross-currency basis spreads against USD and FX forward points, consistent
+   with the curves it already generates, under the =cc_basis_swap= and =fx_fwd=
+   keys.
+3. *The seed holds the families.* Each currency of the coverage table gets its
+   =USD= family and each jurisdiction its =ONSHORE-<JUR>= family, built live on
+   Acme.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| USD families published on Acme | 8 currencies, 4 parties each, 6 points each | =compass sql= over the output series of configs with basis =USD= | 432b03e5ad |
+| marketdata service suite | 576 test cases pass | =ores.marketdata.service.tests "~[feed_ingest_loop]"= | e336be6cdc |
+
+* Notes
+
+The blueprint editor shows =foreign_anchor_config_id= and
+=index_curve_config_id= on a =FUNDING= blueprint of the =USD= or
+=ONSHORE-<JUR>= basis.
+
+Split from
+[[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Price FX forwards and cross-currency basis swaps in the bootstrap engine]]
+on 2026-12-10. On that date the system tenant held no series with a cross-currency
+basis or forward point instrument. The blueprint holds no column for an anchor
+that reads another currency's family: the insert trigger requires a projection's
+anchor to be of its own currency and basis. The engine reads the foreign curve
+and the spot through =cross_currency_curves=, which the batch does not fill yet.
+
+The second unit quotes the cross-currency basis and not the FX forward points.
+An IR curve feed prices a basis swap from its own process and the currency's
+basis against USD, which its config now holds. A forward also needs the pair's
+spot, which another feed publishes, so no one feed holds every input. The
+forward points are the capture
+[[id:E059AD2B-B567-45CD-BD08-033EE317E1EA][Quote FX forward points from the spot and the curves]].
+Until a feed quotes them, a USD family starts at its twelve-month basis pillar.
+
+The synthetic coverage route (=ir_curve_coverage.cpp=, =is_funding=) names a
+currency by its =OIS= anchor only. A currency whose only anchor is of another
+basis shows no curve there; decide whether coverage extends to it.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5615][#5615]] | [marketdata,sql,web] Seed and build the USD-collateral curve families |
+| [[https://github.com/OreStudio/OreStudio/pull/5614][#5614]] | [synthetic,marketdata] Quote the cross-currency basis against USD |
+| [[https://github.com/OreStudio/OreStudio/pull/5612][#5612]] | [refdata,marketdata] Place a USD or onshore anchor against its curves |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR #5612: a referenced OIS anchor could later leave the role, basis or currency its readers rely on | ores.refdata.ir_curve_bootstrap_config.org | Accept | The trigger refuses it; a pgTAP case moves a referenced USD anchor to another basis and is refused. |
+| 2 | PR #5612: the spot and pip factor are read once per curve | curve_batch_service.cpp | No change | One read per USD or onshore anchor; a per-pair cache waits for a batch where it shows. |
+| 3 | PR #5612: the coverage error does not name the input | curve_batch_service.cpp | No change | The engine's message names the foreign discount or domestic projection curve it lacks. |
+| 4 | PR #5612: explain the inverse pip factor | curve_batch_service.cpp | Accept | Commented. |
+| 5 | PR #5612: can the level-by-level publish loop spin | provisioning_step_handler.hpp | No change | The loop breaks when a pass moves nothing, so a cycle or a missing input ends it. |
+| 6 | PR #5612: track the editor gap | task notes | Accept | Recorded in the notes; the editor gains the links with the seed unit. |
+| 7 | PR #5614: the basis grid depends on sequence order | ir_curve_template_resolver.cpp | Accept | Commented: the bootstrap requires sequence order to be maturity order, so an end that does not follow the last is no payment date. |
+| 8 | PR #5614: rename fixed_leg_schedule for the basis leg | ir_curve_template_resolver.hpp | No change | The field's comment names both legs it serves; a rename touches every swap reader for no change in behaviour. |
+| 9 | PR #5614: the basis is set in one place | ir_curve_template_resolver.hpp | Accept | The field states that resolve() leaves it zero and the feed sets it, so the preview quotes zero. |
+| 10 | PR #5614: a basis on a curve with no basis pillar is ignored | ores.synthetic.ir_curve_generation_config.org | No change | The model states it is zero on a curve with no XCCY pillar. |
+| 11 | PR #5614: say what reads the basis source | ores.synthetic.ir_curve_generation_config.org | No change | The model states it names who states the basis, so a reader can check it; no code reads it, as no code reads the derived spread's source. |
+| 12 | PR #5614: test the non-spot refusal | oresmd_pillar_quote_tests.cpp | No change | The XCCY test already moves the start to 1Y and checks the refusal. |
+| 13 | PR #5614: name the USD overnight leg | pillar_quote.hpp | No change | The datum's doc states the leg is USD overnight flat; a non-USD collateral is a change to that doc and that code together. |
+| 14 | PR #5614: two service tests fail with the fleet up | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Pre-existing and outside this change; the class is the calendar capture filed with PR #5608. |
+| 15 | PR #5615: the refusal text always says the curve reads itself | curve_republish_service.cpp | Accept | The text names a cycle only when the refusal is a cycle. |
+| 16 | PR #5615: compute() callers that catch invalid_argument | curve_republish_service.hpp | No change | The one caller, curve_analytics_reader, catches std::exception. |
+| 17 | PR #5615: does the batch turn a curve's exception into a failed outcome | curve_batch_service.cpp | No change | It does: each curve's build catches std::exception and returns failed. |
+| 18 | PR #5615: note that FX_FORWARD pillars come later | refdata_ir_curve_usd_collateral_families_populate.sql | No change | The task notes and the FX forward capture record it. |
+| 19 | PR #5615: the ladder address must match the quotes | marketdata_market_series_usd_collateral_curves_populate.sql | No change | Verified live: every family reads its ladder and publishes. |
+| 20 | PR #5615: test the deferral when the USD curve is not published | curve_batch_service_tests.cpp | Accept | A test builds the EUR curve alone with nothing published and expects a deferral. |
+
+* Result
+
+The USD-collateral families are seeded and built live. The third unit seeds
+one family for each currency that holds a funding =OIS= anchor in the system
+tenant: EUR, GBP, JPY, CHF, AUD, CAD, NZD and SEK. Each family places its
+anchor against =USD-SOFR-FOMC= by six cross-currency basis pillars from twelve
+months to ten years, and names its own =OIS= anchor as the index curve. On a
+fresh database, Acme provisioning publishes all eight families on all four
+parties, six points each.
+
+Two defects stood in the way and are fixed. The single-curve path solved a
+config on its own and read neither the foreign anchor nor the index curve, so
+each family failed there with no domestic projection; =prepare()= now runs the
+batch with one config. The currency pairs seed held no USD/SEK, USD/NOK or
+USD/DKK pair, because its coverage pass skips a currency that a EUR cross
+already names; the three pairs join the curated list.
+
+NOK has no family: the system tenant holds no NOK funding anchor. No
+=ONSHORE-<JUR>= family is seeded: no feed quotes onshore forward points, which
+waits on the capture
+[[id:E059AD2B-B567-45CD-BD08-033EE317E1EA][Quote FX forward points from the spot and the curves]].
+The acceptance line on onshore families is met in its conditional form, as the
+seed holds no jurisdiction that quotes them.

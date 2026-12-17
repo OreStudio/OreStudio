@@ -1,0 +1,14 @@
+PASS Sign in as the tenant administrator, acting in the UK party -- signed in; 5 parties, acting in ACME Corporation UK plc
+PASS List the party's set on its Market approvals tab -- the state sentence; pager 1–15 of 120; a search for Ascot left 1 row(s)
+PASS Read one type of the set on the page that describes it -- Asset Swapped Convertible Option Transaction opened /trading/products/Ascot, titled Asset Swapped Convertible Option Transaction
+PASS Read a book's set beside the set it inherits -- book Liquidity Buffer Bonds carries 11 of the 11 types it inherits; pager 1–11 of 11
+PASS Delete a type from the book's set -- Bond removed and saved; the book carries 10, and the table still lists 11
+PASS Create the row again: the book takes the type back -- Bond added and saved; the book carries its 11 types again
+PASS Discard writes nothing -- a staged removal was discarded, and the set is unchanged
+PASS Amend the set against a stale copy -- the stale save wrote its one change beside the first: the book carries BondFutureOption, BondOption, BondPosition, BondRepo, BondTRS, CallableBond, CashPosition, ConvertibleBond, ForwardBond
+PASS Stop stating a set, then state it again -- "This book follows its desk and carries every type it permits."; then 11 types stated again
+PASS The party is refused a drop that a desk still permits -- The set was not saved. A desk of this party permits CapFloor, so the party cannot drop it. Take it out of the desk first.
+PASS A party the session does not act in says its set is not read here -- Acme Corporation Plc: A session reads the approvals of the party it acts in, and this session does not act in Acme Corporation Plc. Switch to Acme Corporation Plc to read or change this set.
+PASS The tenant is as the scenario found it -- book Liquidity Buffer Bonds carries its 11 types
+
+12 of 12 steps passed; screenshots in /tmp/claude-1000/s/087752082875/scratchpad/scn

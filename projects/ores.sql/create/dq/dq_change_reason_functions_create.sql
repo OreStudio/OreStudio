@@ -55,3 +55,31 @@ $$ language plpgsql
     stable
     security definer
     set search_path = public, pg_temp;
+
+-- Whether a change reason of a category applies to a new record ('create') or to a
+-- deletion ('delete'). An act that states its own reason rule asks here before it
+-- writes, as the system tenant's governance data says.
+--
+-- SECURITY DEFINER for the reason ores_dq_validate_change_reason_fn gives: a service
+-- asks without holding SELECT on ores_dq_change_reasons_tbl.
+create or replace function ores_dq_change_reason_applies_fn(
+    p_change_reason_code text,
+    p_category_code text,
+    p_use text
+) returns boolean as $$
+    select coalesce((
+        select case p_use
+                   when 'create' then applies_to_new
+                   when 'delete' then applies_to_delete
+                   else false
+               end
+          from ores_dq_change_reasons_tbl
+         where code = p_change_reason_code
+           and category_code = p_category_code
+           and tenant_id = ores_utility_system_tenant_id_fn()
+           and valid_to = ores_utility_infinity_timestamp_fn()
+         limit 1), false);
+$$ language sql
+    stable
+    security definer
+    set search_path = public, pg_temp;

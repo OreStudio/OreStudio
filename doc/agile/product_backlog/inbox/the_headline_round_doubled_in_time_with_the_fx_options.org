@@ -1,0 +1,34 @@
+:PROPERTIES:
+:ID: 04FEA9AE-09D2-4C9B-B8B6-F832C4511B15
+:END:
+#+title: The Headline round doubled in time with the FX options
+#+description: On 2026-12-16 the Headline Position round on a fresh Acme provision took 368 s, against 159 to 166 s in the rounds before the FX option books and the scripted Monte Carlo FX Asian option. The cause is not measured; find what limits the round before the ten-minute cadence is at risk.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:performance:ore:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Measure where the Headline Position round spends its time now that the books hold FX options,
+and bring the round back to a duration with room inside its ten-minute cadence.
+
+* Why
+
+The three Headline Position reports of a round finished in 159 to 166 s in the rounds of
+2026-12-16 01:20 to 02:40. In the round of 03:00 they finished in 368 s. That round was the
+first with the arithmetic FX Asian option priced as a scripted trade by Monte Carlo (10000
+samples, 24 time steps a year); the population also held 137 FX options, as in the rounds
+before. The scripted Asian options are the likely cause, but this is a guess: no profile of the
+round was taken. The ORE run of each party, and the time ORE spends on each trade, would say.
+
+* References
+
+- The Headline rounds of 2026-12-16, 01:20 to 03:00, on fresh Acme provisions.
+
+* See also
+
+- [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]]

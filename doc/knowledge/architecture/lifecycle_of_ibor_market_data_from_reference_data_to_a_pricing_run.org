@@ -1,0 +1,306 @@
+:PROPERTIES:
+:ID: 3F7BA720-4CE1-4104-BEC9-24DF5A59776A
+:END:
+#+title: Lifecycle of IBOR market data from reference data to a pricing run
+#+description: The seven stages an interbank term rate passes through, from its convention to the market a pricing run builds.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:marketdata:ibor:curves:ore:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+startup: inlineimages
+
+* Summary
+
+An IBOR index, such as =USD-LIBOR-6M=, passes through seven stages before a
+pricing run can value a trade on it: the index is identified, its pillar
+instruments are quoted, each party bootstraps a projection curve from them, the
+party publishes the curve with the fixings and volatilities that belong to the
+index, the party's market configuration maps the index onto the curve, trades
+are drawn on the index, and a run assembles all of these into the market ORE
+builds.
+
+This page argues that the lifecycle is sound only while one invariant holds:
+the run's market configuration is closed, so every object it names, and every
+curve its trades reference, can be built from it.
+
+All seven stages hold their data as stored, versioned records. The mapping in
+the fifth stage stores every index a trade may name and every curve a bond may
+reference, so a run infers nothing from its trades but the term rates of
+overnight indices. The page states each stage, the invariant, how the stored
+configuration keeps it, and where it remains open.
+
+* Detail
+
+** Purpose
+
+An IBOR index is a term rate: the rate at which panel banks lend unsecured for
+a stated tenor, which embeds bank credit and liquidity risk that an overnight
+risk-free rate does not
+([[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]]).
+Since the basis between the two widened in 2008, a term rate is projected off a
+curve of its own and discounted off a funding curve
+([[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]];
+Ametrano and Bianchetti, 2013). The platform therefore holds, for each IBOR
+index a party trades:
+
+- the index's identity and conventions;
+- a projection curve for each funding basis the party prices under;
+- the index's past fixings, which settle the coupons already fixed;
+- the cap and floor volatilities quoted on the index, where a market quotes them;
+- an entry in the party's market configuration that tells the pricer which
+  curve projects the index.
+
+The purpose of the lifecycle is that a run built from these records values any
+trade on the index, under any analytic, without an object the run needs being
+absent. Most LIBOR settings ceased between 2021 and 2023, and the platform
+keeps them live on purpose, as
+[[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]
+explains.
+
+#+caption: The seven stages of IBOR market data, the record each stage keeps, and the run that reads them; the shaded mapping is the stage that states what a run needs.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/ibor_market_data_lifecycle.png]]
+
+Source: [[./ibor_market_data_lifecycle.puml][=ibor_market_data_lifecycle.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/ibor_market_data_lifecycle.puml=.
+
+** Stage 1: identity
+
+An IBOR index is named by ORE's index name, =CCY-NAME-TENOR=, such as
+=USD-LIBOR-6M= or =EUR-EURIBOR-3M=. Three records give the name its meaning.
+
+- The *index convention* (=ibor_index_convention=) is keyed by the name
+  without its tenor, such as =USD-LIBOR=, and states the fixing calendar, the
+  day count and the settlement lag. The platform holds 106 of them, among them
+  =GENERIC= entries, which are ORE's name for a currency whose IBOR it does not
+  know.
+- The *index family* (=ir_curve_index_family=) groups indices for curve
+  generation and states whether a family admits overnight indices, term
+  indices or both. =libor=, =euribor= and =wibor= admit term indices only;
+  =hibor=, =ibr= and =sofr= admit both.
+- The *fixing source* names who publishes the rate: =LIBOR= by ICE Benchmark
+  Administration, with the status =ceased=; =EURIBOR= by the European Money
+  Markets Institute; =HIBOR= by the Treasury Markets Association
+  ([[id:6E566C97-F2A4-4AE8-B509-BDE23568A0B8][Identity and lifecycle of fixing sources]]).
+
+The convention is what every later stage reads to turn a tenor into dates, so
+it is the only record that is shared by all parties of a tenant.
+
+** Stage 2: quotes
+
+A projection curve is bootstrapped from the quotes of its pillar instruments:
+deposits at the short end, then swaps against the index
+([[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]]). Each
+IBOR curve has its own vendor source: ICE quotes eleven LIBOR curves across
+CHF, GBP, JPY and USD; Tradeweb quotes four EURIBOR tenors and three HKD HIBOR
+tenors; GPW quotes WIBOR 6M, Banco de la República IBR 3M, and CME the SOFR 1M
+term rate. The quotes travel the one ingest path every value takes, and reach
+each party the source is routed to
+([[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]]).
+Which vendor serves which index is a catalogue decision, recorded in
+[[id:F6094D03-3914-4046-8E57-3FF4AA14764B][The Acme market data catalogue]].
+
+** Stage 3: curve construction
+
+Each party builds its own curves from the quotes it received
+([[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]]).
+An IBOR index appears in two curve families, one per funding basis
+([[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]]):
+
+| Family | Curve name | Role of the IBOR curve | Discounted on |
+|--------+------------+------------------------+---------------|
+| Overnight (=OIS=) | =USD-LIBOR-6M= | Projection | The currency's overnight curve, =USD1D= |
+| Unsecured (=UNSECURED=) | =USD-LIBOR-6M-UNSECURED= | The anchor for one tenor, projection for the others | The anchor itself |
+
+The unsecured family has one anchor per currency: the 6M tenor for USD, GBP,
+EUR and CHF, and the 3M tenor for JPY and HKD. Each of the five Acme parties
+holds eighteen IBOR projection curves in the overnight family (eleven LIBOR,
+four EURIBOR, three HIBOR) and the same eighteen in the unsecured family, six of
+them as anchors. The build order follows from the families: the overnight
+curve first, then the projection curves that it discounts
+([[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]]).
+
+A curve name and an index name coincide in the overnight family, because the
+curve is named after the index it projects. They do not coincide in the
+unsecured family: =USD-LIBOR-6M-UNSECURED= names a curve, and no index of that
+name exists.
+
+** Stage 4: publication
+
+A built curve is a candidate until the party publishes it
+([[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]]).
+A published curve enters a run as its discount factors, keyed
+=DISCOUNT/RATE/CCY/NAME/TENOR=, and the run's curve configuration declares it as
+a curve whose discount factors are given rather than bootstrapped
+([[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]]).
+
+Two further kinds of IBOR data are published beside the curves.
+
+- *Fixings.* The fixing series of an index, such as =USD-LIBOR-6M=, is held
+  under the system party and exported into a run for each index its trades
+  name: 520 business days per index in the runs measured on 16 December 2026
+  ([[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]]).
+- *Cap and floor volatilities.* A cap surface is quoted on one index and is
+  built from a blueprint named for it, such as =USD-LIBOR-6M-CAP=. Acme holds
+  three IBOR cap surfaces, on =USD-LIBOR-1M=, =USD-LIBOR-6M= and
+  =GBP-LIBOR-3M=, beside the overnight ones on =USD-SOFR=, =GBP-SONIA= and
+  =HKD-HONIA=. The run's curve configuration declares each surface with its
+  =<Index>= and its discount curve, so ORE cannot build the surface without the
+  index ([[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface from quotes to a published set]]).
+  A swaption surface is built per currency, such as =USD-SWAPTION=, and the
+  market configuration maps it under the currency's indices.
+
+** Stage 5: the party's market configuration
+
+ORE's =todaysmarket.xml= is the map from what a trade names to the object the
+market builds. Each party holds its own, as collections of entries
+([[id:3F7F814B-E96F-4A62-99E2-76A3074AC832][Market Data Configuration]]).
+The collections an IBOR index touches are:
+
+| Collection | Key | What it maps the key onto |
+|------------+-----+---------------------------|
+| =IndexForwardingCurves= | An index name | The curve that projects the index |
+| =CapFloorVolatilities= | An index name | The cap surface quoted on the index |
+| =SwaptionVolatilities= | A currency or an index | The swaption surface |
+| =DiscountingCurves= | A currency | The curve that discounts it |
+| =YieldCurves= | A curve name | A curve that is no index, such as a bond's reference curve |
+
+Each stored entry is a versioned row, written when the tenant is provisioned.
+The stored =IndexForwardingCurves= collection maps each overnight index onto its
+=1D= curve, and each IBOR index whose overnight-family projection curve the
+party publishes onto that curve, such as =USD-LIBOR-6M= onto
+=Yield/USD/USD-LIBOR-6M=. The IBOR entries derive from the IBOR bootstrap
+configurations of the system reference data, which each party copies, so a new
+projection curve brings its entry with it. Each trading party holds 22
+overnight and 18 IBOR entries; the holding company, whose market builds four
+currencies, holds 4 and 14. The overnight index of a currency the market builds
+no curve for, such as =COP-IBR=, is mapped onto the overnight curve the party
+publishes for it, because a trade may still float on it: three entries in each
+party. The stored =CapFloorVolatilities= collection
+holds 17 entries keyed by an IBOR index across the four Acme parties. Each
+party holds a cap surface entry for every surface its entity's currencies
+publish, so the UK party, for example, holds =USD-LIBOR-6M= and
+=GBP-LIBOR-3M= surfaces.
+
+A curve that is no index is stored in the =YieldCurves= collection, because
+ORE reads a bond's reference curve as an IBOR index name or, failing that, as a
+=YieldCurves= key (=MarketImpl::yieldCurve= in OREData). Each party stores the
+unsecured family of every IBOR projection curve, such as
+=USD-LIBOR-6M-UNSECURED=, and the USD-collateral family of every overnight
+funding curve that has one, such as =EUR-ESTR-USD=, in the currencies its
+market builds: 26 entries for a trading party. Both lists derive from the
+system reference data that defines the two families.
+
+** Stage 6: trades on the index
+
+The trade population draws rate trades from the swap conventions the tenant
+holds, and only on an index the party's market is expected to serve
+([[id:A1310399-0ACD-4FA1-9645-AB24B3C8BEB8][Trade population weights]]).
+A swap, a cap and a swaption float on an overnight index, save for the share of
+trades the generation configuration states as IBOR. A forward rate agreement
+always floats on an IBOR index, because it fixes once on a term rate
+([[id:11714B3F-A790-4797-BE01-41426289E7C7][Forward Rate Agreement]]).
+
+A bond names its reference curve by an =oresmd= address, such as
+=oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-6M-UNSECURED=,
+taken from the generation configuration. The Acme configurations name five
+such curves: =USD-LIBOR-6M-UNSECURED=, =GBP-LIBOR-1M=, =HKD-HIBOR-1M=,
+=EUR-ESTR-USD= and =GBP1D=.
+
+** Stage 7: the run
+
+A report run assembles its package from the records of the earlier stages, and
+ORE builds a market from it
+([[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]]).
+Four steps of the assembly concern IBOR data.
+
+1. *Export.* The published curves, cap surfaces and fixings are written into
+   the run's market data and fixings files; the conventions, all 106 IBOR index
+   conventions included, into =conventions.xml=; the party's stored market
+   configuration into =todaysmarket.xml=.
+2. *Published curves and term rates.* Each curve a stored index forwarding or
+   yield curve entry targets, and the stored curve configuration does not
+   build, is added to the run's curve configuration from its published discount
+   factors. A published curve the stored configuration does not name is left
+   out, whatever the portfolio names. The one inference left forwards a term
+   rate of a stored overnight index, such as =GBP-SONIA-3M=, on the overnight
+   index's curve (=name_forwarding_curves= in =ores.ore=).
+3. *Reference resolution.* The =oresmd= addresses in the portfolio are
+   rewritten to the curve names of the market configuration, using the stored
+   entries of the party. An entry whose target is a curve of the stored curve
+   configuration names that curve's zero series; any other entry names the
+   published discount series of its target, as a bond's reference does
+   (=curve_names_of= in =ores.ore=).
+4. *Fallbacks.* The run is given an =iborfallbackconfig.xml= that disables the
+   ISDA fallbacks, so ORE projects a LIBOR coupon on the LIBOR curve
+   ([[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]]).
+
+ORE then builds the market. Its =lazyMarketBuilding= setting defaults to true,
+so under the =npv= analytic the market builds an object only when a trade asks
+for it. Under an empty =<Analytics/>=, as in the Trades Since Last In report
+([[id:3A74B881-4D97-485F-9E9B-0179FA90ACBA][Report: Trades Since Last In]]),
+ORE inserts its =MARKETDATA= analytic and forces =lazyMarketBuilding= to false,
+so the market builds every object the configuration names (=OREApp= and
+=InputParameters= in OREAnalytics, and =TodaysMarket= in OREData).
+
+#+caption: How a run is assembled from the stored configuration: the stored entries name every index and reference curve, the run builds the published curves they target, and the portfolio adds only the term rates of overnight indices.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/ibor_forwarding_at_run_assembly.png]]
+
+Source: [[./ibor_forwarding_at_run_assembly.puml][=ibor_forwarding_at_run_assembly.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/ibor_forwarding_at_run_assembly.puml=.
+
+** The invariant the lifecycle relies on
+
+A market configuration is closed when every object it names can be built from
+it: each cap surface finds its index, each index finds its curve, and each
+curve a trade references is a curve the configuration builds. This is the
+dependency closure of
+[[id:C573A598-52FF-46F7-A1C0-D008F4364601][Market Data Dependency Resolution]],
+applied to one configuration rather than to a set of trades. A closed
+configuration makes a run's success independent of which trades the run holds
+and of which analytic it runs.
+
+The stored configuration keeps the invariant. Each cap surface finds its
+index, because the configuration maps every IBOR index a cap surface is quoted
+on; each bond's reference curve resolves, because the configuration holds every
+curve a bond may reference; and the run adds no index from a curve name, so no
+name that is no index reaches ORE as one. A run's market then builds the same
+objects whatever trades the run holds and whatever analytic it runs.
+
+The invariant rests on the stored entries naming only objects ORE can build. An
+entry whose index convention ORE cannot read breaks it as surely as a missing
+one: the =INR-MIBOR= convention, for example, names a calendar ORE does not
+know, which is why no Acme party forwards that published curve.
+
+The run assembly checks the invariant before it ships a package
+(=configuration_gaps= in =ores.ore=). The default configuration is closed when
+each cap surface keyed by an index finds that index's forwarding entry, and each
+curve an index forwarding, yield curve or discounting entry targets is a yield
+curve of the curve configuration. Each gap is logged with the object and what
+the configuration lacks for it. The check reads the configuration alone, so it
+reports a gap whatever trades the run holds and whatever analytic it runs,
+where ORE reports it only in a run that builds the object.
+
+The =px != 0= error that ORE raises in some report runs does not belong to
+this lifecycle. It comes from bond future trades: a run package carries no
+reference data, so the reference data manager ORE reads a bond future's
+contract from is null when the trade is built (=BondFutureUtils::createIndex=,
+=OREData/ored/portfolio/bondutils.cpp=, ORE commit 2839372d24).
+
+* See also
+
+- [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]] — the structure note this page belongs to.
+- [[id:0F01E961-1BD0-43D4-B3A2-84DC3077B19F][Ceased IBOR settings as legacy benchmarks]] — completes: why a ceased index is live in every stage.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]] — completes: the two families each IBOR index appears in.
+- [[id:C573A598-52FF-46F7-A1C0-D008F4364601][Market Data Dependency Resolution]] — answers: the closure this page asks of a market configuration.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — completes: the form a published IBOR curve takes in a run.
+- [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]] — the provenance of the same values, followed from a fixing to a report.
+
+* Sources
+
+- Ametrano, F. M. and Bianchetti, M. (2013). /Everything You Always Wanted to Know About Multiple Interest Rate Curve Bootstrapping but Were Afraid to Ask/. SSRN working paper 2219548. [[https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2219548][ssrn.com]]
+- [[https://github.com/OpenSourceRisk/Engine][Open Source Risk Engine]] — the engine whose =todaysmarket.xml=, =curveconfig.xml= and =iborfallbackconfig.xml= the run assembles.

@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_commodity_future_averaging_terms_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "convention_name" text not null,
     "kind_code" text not null,
     "averaging_commodity_name" text not null,
@@ -40,6 +41,11 @@ create table if not exists "ores_dq_commodity_future_averaging_terms_artefact_tb
     "averaging_delivery_roll_days" integer null,
     "averaging_future_month_offset" integer null,
     "averaging_daily_expiry_offset" integer null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_commodity_future_averaging_terms_artefact_dataset_idx

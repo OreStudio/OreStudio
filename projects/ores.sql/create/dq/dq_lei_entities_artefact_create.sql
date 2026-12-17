@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_lei_entities_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "lei" text not null,
     "version" integer not null,
     "entity_legal_name" text not null,
@@ -56,6 +57,11 @@ create table if not exists "ores_dq_lei_entities_artefact_tbl" (
     "registration_registration_status" text null,
     "entity_transliterated_name_1" text null,
     "entity_transliterated_name_1_type" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_lei_entities_artefact_dataset_idx

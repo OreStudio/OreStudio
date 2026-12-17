@@ -1,0 +1,39 @@
+:PROPERTIES:
+:ID: 32F25EDC-458F-42FF-AECD-134A564771A5
+:END:
+#+title: A report run has no cancel path
+#+description: No person and no workflow can cancel a report run, so a failed composite cannot stop its children still in flight.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:workflow:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Add a cancel path for a report run. A person cancels a run from its page or the
+shell, and a workflow cancels a run it started. The run moves to =cancelled=
+through its state machine, its workflow stops dispatching steps, and a compute
+batch it submitted is withdrawn where compute allows it.
+
+* Why
+
+The report instance state machine has a =cancelled= state, and no code moves a
+run into it. No message, handler or shell command cancels a report run or the
+workflow that drives it.
+
+A composite run needs the path most. When one child fails, the composite fails
+at once, and its other children run on to their own end. Each child holds a
+compute slot until it finishes, and nothing reads its result. The composite
+page records this limit.
+
+* References
+
+- [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — the section on failure records the limit.
+- [[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]] — the task that found the gap.
+
+* See also
+
+- [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports]]

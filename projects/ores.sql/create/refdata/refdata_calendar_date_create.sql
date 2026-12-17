@@ -63,12 +63,6 @@ create table if not exists "ores_refdata_calendar_dates_tbl" (
     "valid_to" timestamp with time zone not null,
     "closed_by" text null,
     primary key (tenant_id, calendar_code, date, valid_from),
-    exclude using gist (
-        tenant_id WITH =,
-        calendar_code WITH =,
-        date WITH =,
-        tstzrange(valid_from, valid_to) WITH &&
-    ),
     check ("valid_from" < "valid_to")
 );
 
@@ -183,6 +177,29 @@ do instead
   and tenant_id = ores_iam_current_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn();
 
+create or replace function ores_refdata_calendar_dates_history_guard_fn()
+returns trigger as $$
+declare
+    v_closed "ores_refdata_calendar_dates_tbl";
+begin
+    v_closed := old;
+    v_closed.valid_to := new.valid_to;
+    v_closed.closed_by := new.closed_by;
+    if old.valid_to <> ores_utility_infinity_timestamp_fn()
+       or v_closed is distinct from new
+       or new.valid_to > clock_timestamp() then
+        raise exception 'ores_refdata_calendar_dates_tbl: an update may only close a current row'
+            using errcode = '55000';
+    end if;
+    return new;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+create or replace trigger ores_refdata_calendar_dates_history_guard_trg
+before update on "ores_refdata_calendar_dates_tbl"
+for each row
+execute function ores_refdata_calendar_dates_history_guard_fn();
+
 -- =============================================================================
 -- Row-level security: tenant isolation for Calendar Date
 -- Every session reads its own rows and the system tenant's rows; writes
@@ -215,3 +232,177 @@ for select using (
     tenant_id = ores_iam_current_tenant_id_fn()
     or tenant_id = ores_utility_system_tenant_id_fn()
 );
+
+create or replace function ores_refdata_calendar_dates_write_fn(
+    p_calendar_code text[],
+    p_tenant_id text[],
+    p_date date[],
+    p_version integer[],
+    p_is_business_day boolean[],
+    p_source text[],
+    p_modified_by text[],
+    p_performed_by text[],
+    p_change_reason_code text[],
+    p_change_commentary text[],
+    p_closed_by text[]
+)
+returns table (action text, row_count bigint) as $$
+#variable_conflict use_column
+declare
+    v_now constant timestamptz := clock_timestamp();
+    v_rows constant integer := coalesce(cardinality(p_calendar_code), 0);
+    v_performed_by constant text := coalesce(ores_iam_current_service_fn(), current_user);
+    v_acting_agent constant text := coalesce(ores_iam_current_agent_fn(), '');
+    v_key text;
+    v_claimed integer;
+    v_current integer;
+    v_skipped bigint;
+    v_updated bigint;
+    v_written bigint;
+begin
+    if v_rows > 100000 then
+        raise exception 'ores_refdata_calendar_dates_write_fn: % rows exceed the bound of 100000', v_rows
+            using errcode = '54000';
+    end if;
+    if coalesce(cardinality(p_tenant_id), 0) <> v_rows
+       or coalesce(cardinality(p_date), 0) <> v_rows
+       or coalesce(cardinality(p_version), 0) <> v_rows
+       or coalesce(cardinality(p_is_business_day), 0) <> v_rows
+       or coalesce(cardinality(p_source), 0) <> v_rows
+       or coalesce(cardinality(p_modified_by), 0) <> v_rows
+       or coalesce(cardinality(p_change_reason_code), 0) <> v_rows
+       or coalesce(cardinality(p_change_commentary), 0) <> v_rows
+    then
+        raise exception 'ores_refdata_calendar_dates_write_fn: the column arrays differ in length'
+            using errcode = '22023';
+    end if;
+    if v_rows = 0 then
+        return;
+    end if;
+
+    if to_regclass('pg_temp.ores_refdata_calendar_dates_write_set') is not null then
+        drop table pg_temp.ores_refdata_calendar_dates_write_set;
+    end if;
+    create temporary table ores_refdata_calendar_dates_write_set on commit drop as
+    select u.*, null::integer as current_version, 'created'::text as change
+    from unnest(p_calendar_code, p_tenant_id::uuid[], p_date, p_version, p_is_business_day, p_source, p_modified_by, p_change_reason_code, p_change_commentary)
+        as u(calendar_code, tenant_id, date, version, is_business_day, source, modified_by, change_reason_code, change_commentary);
+    analyze pg_temp.ores_refdata_calendar_dates_write_set;
+
+    update pg_temp.ores_refdata_calendar_dates_write_set s
+    set tenant_id = r.resolved
+    from (select d.tenant_id, ores_iam_validate_tenant_fn(d.tenant_id) as resolved
+          from (select distinct tenant_id from pg_temp.ores_refdata_calendar_dates_write_set) d) r
+    where s.tenant_id is not distinct from r.tenant_id
+      and s.tenant_id is distinct from r.resolved;
+
+    if exists (select 1 from pg_temp.ores_refdata_calendar_dates_write_set
+               where tenant_id is distinct from ores_iam_current_tenant_id_fn()) then
+        raise exception 'new row violates row-level security policy for table "ores_refdata_calendar_dates_tbl"'
+            using errcode = '42501';
+    end if;
+
+    update pg_temp.ores_refdata_calendar_dates_write_set s
+    set modified_by = r.resolved
+    from (select d.modified_by, ores_iam_validate_account_username_fn(d.modified_by) as resolved
+          from (select distinct modified_by from pg_temp.ores_refdata_calendar_dates_write_set) d) r
+    where s.modified_by is not distinct from r.modified_by
+      and s.modified_by is distinct from r.resolved;
+
+    if exists (select 1 from pg_temp.ores_refdata_calendar_dates_write_set
+               group by tenant_id, calendar_code, date
+               having count(*) > 1) then
+        raise exception 'ores_refdata_calendar_dates_write_fn: the set holds a key more than once'
+            using errcode = '23505';
+    end if;
+
+    update pg_temp.ores_refdata_calendar_dates_write_set s
+    set change_reason_code = r.resolved
+    from (select d.tenant_id, d.change_reason_code,
+                 ores_dq_validate_change_reason_fn(d.tenant_id, d.change_reason_code) as resolved
+          from (select distinct tenant_id, change_reason_code
+                from pg_temp.ores_refdata_calendar_dates_write_set) d) r
+    where s.tenant_id = r.tenant_id
+      and s.change_reason_code is not distinct from r.change_reason_code
+      and s.change_reason_code is distinct from r.resolved;
+
+    -- The current rows of the set's keys are locked in key order, so two calls
+    -- over overlapping keys wait on each other rather than deadlock.
+    update pg_temp.ores_refdata_calendar_dates_write_set s
+    set current_version = c.version,
+        change = case when true
+                           and c.is_business_day is not distinct from s.is_business_day
+                           and c.source is not distinct from s.source
+                      then 'unchanged' else 'updated' end
+    from (select t.*
+          from "ores_refdata_calendar_dates_tbl" t
+          join pg_temp.ores_refdata_calendar_dates_write_set w
+            on t.tenant_id = w.tenant_id
+           and t.calendar_code = w.calendar_code
+           and t.date = w.date
+          where t.valid_to = ores_utility_infinity_timestamp_fn()
+          order by t.tenant_id, t.calendar_code, t.date
+          for update of t) c
+    where c.tenant_id = s.tenant_id
+      and c.calendar_code = s.calendar_code
+      and c.date = s.date;
+
+    -- Version zero means that no current row exists, so a create that meets
+    -- one is refused unless the writer states that it replaces whatever is
+    -- there. Any other version must be the current one.
+    if not ores_utility_version_replace_allowed_fn() then
+        select s.calendar_code::text into v_key
+        from pg_temp.ores_refdata_calendar_dates_write_set s
+        where s.version = 0 and s.current_version is not null
+        limit 1;
+        if found then
+            perform ores_outcome_raise_fn('already_exists', 'calendar_dates', 'calendar_code');
+        end if;
+    end if;
+    select s.version, s.current_version into v_claimed, v_current
+    from pg_temp.ores_refdata_calendar_dates_write_set s
+    where s.version <> 0 and s.current_version is not null and s.version <> s.current_version
+    limit 1;
+    if found then
+        perform ores_outcome_raise_fn('version_conflict', 'calendar_dates', 'calendar_code',
+                                      v_claimed::text, v_current::text);
+    end if;
+
+    delete from pg_temp.ores_refdata_calendar_dates_write_set where change = 'unchanged';
+    get diagnostics v_skipped = row_count;
+    analyze pg_temp.ores_refdata_calendar_dates_write_set;
+
+    update "ores_refdata_calendar_dates_tbl" t
+    set valid_to = v_now
+    from pg_temp.ores_refdata_calendar_dates_write_set s
+    where s.change = 'updated'
+      and t.tenant_id = s.tenant_id
+      and t.calendar_code = s.calendar_code
+      and t.date = s.date
+      and t.valid_to = ores_utility_infinity_timestamp_fn()
+      and t.valid_from < v_now;
+    get diagnostics v_updated = row_count;
+
+    insert into "ores_refdata_calendar_dates_tbl" (
+        calendar_code, tenant_id, date, version, is_business_day, source,
+        modified_by, performed_by, acting_agent, change_reason_code, change_commentary, valid_from, valid_to)
+    select calendar_code, tenant_id, date, coalesce(current_version, 0) + 1, is_business_day, source,
+           modified_by, v_performed_by, v_acting_agent, change_reason_code, change_commentary, v_now,
+           ores_utility_infinity_timestamp_fn()
+    from pg_temp.ores_refdata_calendar_dates_write_set;
+    get diagnostics v_written = row_count;
+
+    return query values ('created', v_written - v_updated),
+                        ('updated', v_updated),
+                        ('skipped', v_skipped);
+end;
+$$ language plpgsql security definer
+set search_path = public, pg_temp
+set session_replication_role = replica
+-- Every join here matches the set on its whole key, so a hash join is the
+-- plan. Rows written moments before have no statistics yet, and the planner
+-- then takes a merge join on the leading columns alone, which compares every
+-- pair of a set that shares them.
+set enable_mergejoin = off;
+
+revoke execute on function ores_refdata_calendar_dates_write_fn from public;

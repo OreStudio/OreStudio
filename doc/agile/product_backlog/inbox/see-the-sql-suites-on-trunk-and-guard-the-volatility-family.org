@@ -66,6 +66,17 @@ Measured on a tree at =13292f0b69=.
 | Shapes the seed states | =ir.index_fixing.ibor=, =ir.index_fixing.swap=, =ir.yield=, =fx.forward=, =fx.index_fixing.fx=, =fx.spot=, =fx.volatility= | =marketdata_series_identity_shapes_populate.sql= |
 | CI legs that run the SQL suites | 0 | =git grep -l "pg_prove\|run_tests.sh" origin/main -- .github= |
 
+* Two more reds on 2026-12-14
+
+The pgtap run on the branch of PR 5661, which does not touch either table, found
+two more suites red on main after the cross currency basis change (c9b3a30122):
+
+- =marketdata_series_identity_shape_test.sql= tests 6 to 8 name the =ir/xccy/=
+  family in use with no shape.
+- =synthetic_feeds_publish_test.sql= stops at line 172: its fixture inserts an
+  IR curve generation config with no =xccy_basis_basis_points=, which is now not
+  null.
+
 * References
 
 - =projects/ores.sql/populate/marketdata/marketdata_series_identity_shapes_populate.sql=

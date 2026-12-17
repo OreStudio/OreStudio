@@ -1,0 +1,159 @@
+:PROPERTIES:
+:ID: 2EF20FB4-04E1-4869-AD47-92B0E6D6A75E
+:END:
+#+title: Task: Show how a derived quote was projected
+#+description: A derived swaption quote passes through a history window, a measured level, a short-rate projection, a premium, a smile and the cube checks before a surface reads it. None of that is visible. Show each step beside the value it made, the cube it builds, and the cells it refused, so a user can see why a quote is what it is and whether to trust it.
+#+type: task
+#+level: s1
+#+filetags: :derive_volatility_from_a_history:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-how-a-derived-quote-was-projected
+#+pr: 5677
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A user who opens a derived swaption quote, or the cube it belongs to, can follow it back step by step to the history it came from, and can see where the construction refused or strained.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A cell shows its chain in order: the history window (dates and returns read), the measured level (physical), the short-rate model and mean reversion, the expiry factor, the premium and its version, the ATM normal vol (risk-neutral), the SABR alpha, rho and nu, and the quote at each strike of the blueprint's ladder.
+- The cube shows as an expiry by term grid of ATM vols, a term structure per expiry, and the smile of a selected cell across its strikes, so a flat term axis or a parallel sheet is visible at a glance.
+- Refused cells show in place with their reason (history too short, butterfly, calendar), and the co-terminal diagnostic shows as a measured residual, not a pass or fail.
+- Each cell sets the realised level next to the implied ATM, so the premium the construction applied can be read as a gap. Where a vendor cube exists for the same currency, the derived and vendor ATM can be compared.
+- The surface calibrated from the derived quotes is linked from the cube, and shows its fit residual per cell and whether it was published, held back or withdrawn.
+- The method note and the method, model and config versions show beside every value, read from the stamps on the series, so the page cannot drift from what the code wrote.
+- Moving the as-of time replays the cube, so a user can see that a quote moves continuously with its history.
+
+* Plan
+
+Decided with the owner on 2026-12-15: the views go on the derived quote's series page, beside the
+method note, because the volatility production page does not exist yet.
+
+- The chain is not stored, so the read runs the derivation again. =derived_ir_vol_feed::explain=
+  takes a currency and a day, cuts each term's history at the day, and runs =derive_ir_quotes= on
+  the currency's own ladder. The run is the one the source publishes from, so the view cannot
+  disagree with the quotes, and a day before the newest replays the surface.
+- The read shares no state with the source's loop: the adapter lists the terms the loop last
+  stored and reads their fixings itself, uncounted, and the system party is guarded.
+- =ores.synthetic.derived_ir_projection= is an operation model: one request
+  (=synthetic.v1.ops.get_derived_ir_projection=) and a reply of cells, each with its window, level,
+  expiry factor, physical ATM, premium, risk-neutral ATM, SABR alpha, rho and nu, and its ladder,
+  plus the refusals and the co-terminal residuals. =derived_ir_projection_of= maps a run to it.
+- The service answers any session, since the quotes come from public fixings. The gateway route
+  =GET /api/synthetic/derived-ir-projection= returns the reply whole, so a refusal shows its reason.
+- The web's =ProjectionPanel= shows the grid of risk-neutral ATM by expiry and term, the chain of
+  the selected cell with physical and risk-neutral side by side, the smile across the ladder, the
+  refusals, the co-terminal residuals and a day picker that replays the surface.
+- The vendor comparison and the calibrated surface's residuals move to
+  [[id:4CACB209-FA62-4F98-AA72-39CABF091B54][Compare a derived cube with its vendors]].
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Feed and mapping tests | derived_ir_vol 26 cases (3 new: replay, refusal, chain closes); projection protocol round trip 2 cases | =ores.synthetic.api.tests "[derived_ir_vol]"= | 6abd061294 plus this branch |
+| Gateway route tests | ores.http.synthetic 202 cases, with four new projection refusals | =ores.http.synthetic.tests= | 6abd061294 plus this branch |
+| Web tests | projectionPanel 7, fixingSeriesScreen 6, i18n 3 | =npx vitest run= | 6abd061294 plus this branch |
+| Live service | synthetic and gateway restarted on the build; the subject is subscribed and the route answers 401 without a login | =systemctl --user restart=, =curl= | 6abd061294 plus this branch |
+
+* Notes
+
+** What to present, and why
+
+The projection is a chain of small steps, and each one is a place a value can be wrong. The page
+earns trust by showing each step next to the number it produced, not by showing the end value
+alone.
+
+- *The chain per cell.* The history window, the measured level, the projection and the premium
+  together make the ATM; the SABR parameters and the ladder make the smile. The order on screen
+  follows the order of the code, so a reader can find the step that changed a value.
+- *The cube as a whole.* A cell is fine alone and wrong beside its neighbours: a flat term axis, a
+  parallel sheet or an outlier (the HKD 1Yx2Y cell of 2026-12-15) shows only in the grid.
+- *Refusals and diagnostics.* A refused cell is information, not a gap; it shows where the history
+  or the construction ran out. The co-terminal relation is measured, not enforced (the decision of
+  2026-12-15), so it shows as a number.
+- *Physical next to risk-neutral.* The realised level is P and the implied ATM is Q. The premium is
+  one authored scalar for the class (the decision of 2026-12-15), and showing the two side by side
+  makes that one judgement visible.
+- *Downstream.* The quotes exist to be calibrated. The fitted surface's residuals and its state
+  close the loop from history to a priced trade.
+- *Versions and the method note.* They come from the stamps on the series and from
+  [[id:D2209924-4F07-40AE-BD0F-477D43356020][Explain the method behind a derived value]], so this
+  task adds no copy of them.
+
+** Order and overlap
+
+This task comes after [[id:26D8976E-ADE0-4BCB-BD69-96AA12DD3029][Project the derived volatility
+onto swaption quotes]], which writes the values and stamps, and after the method note. It uses the
+expiry and term coordinates that [[id:A49B1E52-4C34-4EA9-B238-D250689B1852][Watch the second
+class without touching the page]] adds. Where a field fits the surface description, it goes
+there rather than into a branch for the class.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5677][#5677]] | [synthetic] Show how a derived swaption quote was projected |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local: the vendor comparison and the calibrated surface's residuals are not built | task acceptance | Split | Moved to Compare a derived cube with its vendor and its fit; this task shows the chain, the grid, the smile, the refusals, the residuals and the replay. |
+| 2 | Local: a refusal is reported as text, not placed on its cell | derived_ir_vol.cpp | Accepted as is | The derivation states refusals as sentences; the grid marks a cell it did not state, and the reasons list below it. Structured refusals would change the derivation's result type. |
+| 3 | Local: the read was not driven end to end | ProjectionPanel.tsx | Limitation | An authenticated read needs a person's login. The feed tests run the same derivation, and the route and handler are wired on the running service. |
+| 4 | PR 5677: a later source's error hides the real refusal | application.cpp | Accepted | The fleet asks only the sources whose universe quotes the currency, and keeps the first of their refusals; =quotes= is tested on the feed. |
+| 5 | PR 5677: the new explain comment orphans the inputs() comment | derived_ir_vol_adapter.hpp | Accepted | The inputs() comment is back above inputs(). |
+| 6 | PR 5677: each read is unbounded on the NATS callback; cache or rate limit | derived_ir_projection_handler.hpp | Declined | A read costs one derivation over the currency's term histories, the work of one refresh. The day picker fires on a change of day, and the queue subscription takes one request at a time. The read shares no state with the loop, so it cannot race a refresh; it only adds database load. A cache waits until a measured load asks for it. |
+| 7 | PR 5677: alpha duplicates implied_atm | derived_ir_projection.cpp | Declined | Intended: normal SABR alpha is pinned to the risk-neutral ATM, and the model's field documentation says so. The cell keeps both because the chain shows each step. |
+| 8 | PR 5677: a zero expiry factor reads as a value | ProjectionPanel.tsx | Accepted | The panel shows a dash for the factor of a cell whose level is zero; a test covers it. |
+| 9 | PR 5677: stray blank line before private: | application.cpp | Accepted | Removed. |
+| 10 | PR 5677: the route accepts 2026-13-45 | feed_operation_routes.cpp | Declined | The handler parses the day and answers a refusal with its reason, which the page shows in place. The route checks the shape only. |
+
+* Result
+
+Shipped, with the vendor comparison and the calibrated surface split to a task of their own. A
+derived swaption series' page shows how its surface was projected: an expiry by term grid of the
+risk-neutral ATM, the chain of a selected cell from the history window through the physical level,
+the expiry factor, the premium and its method version to the risk-neutral ATM and the normal SABR
+parameters, the quote at each strike of the ladder, the refused cells and the co-terminal residuals,
+and a day picker that replays the surface. The numbers come from the derivation run again on the
+history, so the view cannot disagree with the quotes.

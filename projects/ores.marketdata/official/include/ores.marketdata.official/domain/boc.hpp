@@ -157,6 +157,10 @@ public:
             std::chrono::year_month_day from,
             std::chrono::year_month_day to) override;
 
+    /// The rates of the series @p key that one Valet answer holds, each under its pair.
+    [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
+    parse(std::string_view key, std::string_view body) override;
+
 private:
     http::client::net::transport& transport_;
     std::string base_url_;

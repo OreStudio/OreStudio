@@ -20,14 +20,8 @@
 #define ORES_REFDATA_CORE_SERVICE_CONVENTIONS_IDENTITY_HPP
 
 #include "ores.database/domain/context_fwd.hpp"
-#include "ores.refdata.api/domain/convention.hpp"
-#include "ores.refdata.api/domain/tenor_basis_swap_long_short.hpp"
-#include "ores.refdata.api/domain/tenor_basis_swap_pay_receive.hpp"
-#include <boost/uuid/uuid.hpp>
-#include <set>
-#include <string>
+#include "ores.refdata.core/service/conventions_bundle.hpp"
 #include <string_view>
-#include <vector>
 
 namespace ores::refdata::service {
 
@@ -37,58 +31,39 @@ namespace ores::refdata::service {
 inline constexpr std::string_view tenor_basis_swap_kind = "TENOR_BASIS_SWAP";
 
 /**
- * @brief The identities and leg forms of the one convention family that spans a central row and two
- * parts.
+ * @brief Whether a family is the central convention row or a part that names
+ * one by id.
  *
- * Both write paths take this snapshot before the rows move, because a write
- * consumes them, and the closure step needs to know which form the caller
- * carried.
+ * These are the families apply_composite_conventions writes; the bundle apply
+ * passes every other family to its generated unit.
  */
-struct tenor_basis_swap_forms {
-    std::vector<boost::uuids::uuid> central;
-    std::set<std::string> pay_receive;
-    std::set<std::string> long_short;
-};
+bool is_composite_family(std::string_view family);
 
 /**
- * @brief The identities and leg forms a set of tenor basis swap rows carries.
- */
-tenor_basis_swap_forms
-tenor_basis_swap_forms_of(const std::vector<domain::convention>& central,
-                          const std::vector<domain::tenor_basis_swap_pay_receive>& pay_receive,
-                          const std::vector<domain::tenor_basis_swap_long_short>& long_short);
-
-/**
- * @brief Resolves the identity of every tenor basis swap the rows carry.
+ * @brief Writes the central convention rows a bundle carries and every part
+ * that names one, resolved to the conventions the party already holds.
  *
  * A convention is identified by its party, its kind and the name it carries in
  * the source document. The mapper states the kind and the name but cannot state
- * the party, so it emits a provisional key per convention and the part rows
- * name their central row by that key. Here the party is known, so the identity
- * resolves through the generated finder: the row the party already holds keeps
- * its key, and only a genuinely new convention is given one. The parts are
- * relinked to the key the identity resolved to, and each takes the key of the
- * part the party already holds for that convention, so a second import replaces
- * the rows the first wrote rather than adding a second convention.
+ * the party, so it gives each central row a provisional key and the part rows
+ * name their central row by that key. Here the party is known: a central row
+ * the party already holds keeps its key, and only a genuinely new convention is
+ * given one. Each part is relinked to the key its convention resolved to and
+ * takes the key of the part the party already holds for that convention: the
+ * one live row of a single part, or the member with the same calendar code of a
+ * joint calendar. A second import therefore replaces the rows the first wrote
+ * rather than adding a second convention.
  *
- * The rows must be stamped, because the identity includes the party.
- */
-void resolve_tenor_basis_swap_identity(
-    const ores::database::context& ctx,
-    std::vector<domain::convention>& central,
-    std::vector<domain::tenor_basis_swap_pay_receive>& pay_receive,
-    std::vector<domain::tenor_basis_swap_long_short>& long_short);
-
-/**
- * @brief Closes every live leg form a convention carries and the rows omit.
+ * A document states a convention whole, so after the writes every live part of
+ * a carried convention that the bundle omits is closed: a tenor basis swap that
+ * moves to the other leg form leaves one form live, and a member a later
+ * document drops from a settlement calendar is closed. The close is bitemporal,
+ * and a convention the bundle does not carry keeps its parts.
  *
- * A convention fills exactly one leg form. The writes make the form the rows
- * carry current, and a live part the rows omit is closed here, so an import
- * that moves a convention from one form to the other does not leave both live.
- * It runs after the writes, so a convention is never left with neither.
+ * The rows are stamped here, because the identity includes the party.
  */
-void close_omitted_leg_forms(const ores::database::context& ctx,
-                             const tenor_basis_swap_forms& forms);
+void apply_composite_conventions(const ores::database::context& ctx,
+                                 const conventions_bundle& bundle);
 
 }
 

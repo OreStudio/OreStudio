@@ -28,7 +28,7 @@ function event(over: Partial<TimelineEvent>): TimelineEvent {
         entityType: 'ores.iam.account',
         entityId: 'a',
         kind: 'changed',
-        at: '2026-10-04 10:00:00Z',
+        at: '2026-10-04T10:00:00Z',
         actor: '',
         version: 1,
         reasonCode: '',
@@ -45,8 +45,8 @@ function event(over: Partial<TimelineEvent>): TimelineEvent {
  */
 describe('the order of a timeline', () => {
     it('reads newest first', () => {
-        const older = event({ at: '2026-10-01 09:00:00Z', version: 1 });
-        const newer = event({ at: '2026-10-02 09:00:00Z', version: 2 });
+        const older = event({ at: '2026-10-01T09:00:00Z', version: 1 });
+        const newer = event({ at: '2026-10-02T09:00:00Z', version: 2 });
 
         expect(orderTimeline([older, newer])).toEqual([newer, older]);
     });
@@ -98,7 +98,7 @@ describe('the story of a party', () => {
         return {
             version: number,
             modified_by: modifiedBy,
-            recorded_at: `2026-10-0${String(number)} 10:00:00Z`,
+            recorded_at: `2026-10-0${String(number)}T10:00:00Z`,
             fields: [
                 { name: 'ID', value: id },
                 ...Object.entries(fields).map(([name, value]) => ({ name, value })),
@@ -207,7 +207,7 @@ describe('the story of a party', () => {
         return {
             version: number,
             modified_by: 'priya',
-            recorded_at: `2026-10-0${String(number)} 10:00:00.000000Z`,
+            recorded_at: `2026-10-0${String(number)}T10:00:00.000000Z`,
             fields: [
                 { name: 'ID', value: link },
                 { name: 'Party', value: PARTY },
@@ -230,7 +230,7 @@ describe('the story of a party', () => {
                     {
                         'ores.refdata.party_country': [
                             linkVersion(1, link),
-                            linkVersion(2, link, '2026-10-05 10:00:00Z', 'priya'),
+                            linkVersion(2, link, '2026-10-05T10:00:00Z', 'priya'),
                         ],
                     },
                 ),
@@ -246,7 +246,7 @@ describe('the story of a party', () => {
         ]);
         // The store records when a link ended and who ended it.
         expect(own[0]?.actor).toBe('priya');
-        expect(own[0]?.at).toBe('2026-10-05 10:00:00Z');
+        expect(own[0]?.at).toBe('2026-10-05T10:00:00Z');
         expect(own[0]?.fields.map((f) => f.name)).toEqual(['ID', 'Party', 'Country']);
     });
 

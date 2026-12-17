@@ -106,7 +106,8 @@ CONFIGURATION_DOCUMENTS = [
     ("curve_configuration", "Curve Configuration",
      ["curve_configurations", "curve_definitions", "yield_curve_configs", "curve_segments",
       "curve_segment_conventions", "curve_quotes", "inflation_curve_configs",
-      "fx_volatility_configs", "fx_volatility_smiles"]),
+      "fx_volatility_configs", "fx_volatility_smiles", "swaption_volatility_configs",
+      "cap_floor_volatility_configs"]),
     ("risk_report_configs", "Risk Report Configurations",
      ["risk_report_configs", "configuration_analytics", "configuration_analytic_parameters",
       "configuration_market_bindings"]),
@@ -690,7 +691,8 @@ def generate_books_populate(company, books, portfolios):
             f"{sql_bool(b.get('is_sweepable', False))}, "
             f"{sql_str(b.get('rates_centre_code'))}, "
             f"{sql_str(book_purpose_type(b))}, "
-            f"{sql_str(ledger_feed_type(b))})"
+            f"{sql_str(ledger_feed_type(b))}, "
+            f"{sql_str(b.get('valuation_route', 'Grid'))})"
         )
     values = ",\n".join(rows)
     affinity_rows = []
@@ -739,7 +741,7 @@ begin
         dataset_id, tenant_id, id, version, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, is_sweepable, rates_centre_code,
-        book_purpose_type, ledger_feed_type
+        book_purpose_type, ledger_feed_type, valuation_route
     )
     values
 {values};
@@ -1089,7 +1091,9 @@ def generate_report_definitions_populate(company, reports, bindings):
         f"{sql_str(r['name'])}, {sql_str(r['description'])}, {sql_str(r['report_type'])}, "
         f"{sql_str(r['schedule_expression'])}, {sql_str(r['concurrency_policy'])}, "
         f"{r['display_order']}, {sql_str(r['tier'])}, {sql_str(r['applicable_jurisdiction'])}, "
-        f"{sql_str(r['regulatory_book_type'])}, {sql_str(r.get('cut_kind_code'))})"
+        f"{sql_str(r['regulatory_book_type'])}, {sql_str(r.get('cut_kind_code'))}, "
+        f"{sql_str(r.get('engine_version'))}, "
+        f"{sql_str(json.dumps(r['members']) if r.get('members') else None)})"
         for r in reports]
     script = netting_artefact_script(
         company, "report_definitions", "Report Definitions",
@@ -1097,7 +1101,7 @@ def generate_report_definitions_populate(company, reports, bindings):
         "ores_dq_report_definitions_artefact_tbl",
         ["id", "version", "name", "description", "report_type", "schedule_expression",
          "concurrency_policy", "display_order", "tier", "applicable_jurisdiction",
-         "regulatory_book_type", "cut_kind_code"],
+         "regulatory_book_type", "cut_kind_code", "engine_version", "members"],
         rows)
     binding_rows = ",\n".join(
         "        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, "

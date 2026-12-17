@@ -42,6 +42,7 @@
 \ir ./marketdata_orestudio_provider_populate.sql
 \ir ./marketdata_derived_catalogue_populate.sql
 \ir ./marketdata_ir_vol_surface_series_populate.sql
+\ir ./marketdata_cap_floor_surface_series_populate.sql
 \ir ./marketdata_fixing_publishers_catalogue_populate.sql
 
 \echo '--- FX Driver Rates Seed Data: 2016 Vintages ---'
@@ -55,6 +56,16 @@
 
 \echo '--- Public History Cache: dataset and bundle registration ---'
 \ir ./marketdata_public_history_cache_populate.sql
+
+\echo '--- Public History Cache: the publishers'' answers, one file per publisher ---'
+\ir ./public_history_ecb_answers_populate.sql
+\ir ./public_history_imf_answers_populate.sql
+\ir ./public_history_boc_answers_populate.sql
+\ir ./public_history_tcmb_answers_populate.sql
+\ir ./public_history_ustreasury_answers_populate.sql
+
+\echo '--- Public History Cache: the horizon each cache states, read from its answers ---'
+\ir ./marketdata_public_history_horizon_populate.sql
 
 \echo ''
 \echo '--- FOMC Segment Market Series Seed Data ---'

@@ -151,6 +151,14 @@ struct variance_start {
     /** @brief The first day's variance over the long-run level: above one when history ended
      * turbulent. */
     double initial_ratio = 1.0;
+    /** @brief The persistence of the long-run level, when the variance has two components. */
+    std::optional<double> long_run_persistence;
+    /** @brief The long-run level's reaction to a day's surprise, when the variance has two
+     * components. */
+    std::optional<double> long_run_reaction;
+    /** @brief The first day's long-run level over the long-run variance, when the variance has two
+     * components. */
+    std::optional<double> initial_level_ratio;
     /** @brief How many daily returns the fit read; zero when nothing was fitted. */
     int returns = 0;
     /** @brief Why the authored shape was kept, when it was. */
@@ -317,7 +325,7 @@ struct list_simulated_sources_response {
 struct feed_graph_node {
     /** @brief The node's name: a source's catalogue name, or a feed's or a view's scheme name. */
     std::string name;
-    /** @brief What sort of node it is: source, upstream, latent or view. */
+    /** @brief What sort of node it is: source, upstream, latent, view, derived or stored. */
     std::string kind;
     /** @brief The provider whose notation its ticks use, or latent for a latent surface. */
     std::string provider_code;
@@ -326,7 +334,10 @@ struct feed_graph_node {
     std::string feed_config_id;
     /** @brief Its state: running, stopped, starved or failing. */
     std::string state;
-    /** @brief Why it is in that state; empty when it runs. */
+    /**
+     * @brief Why it is in that state. Empty when it runs, but for a derived source that waits
+     * for the values of a currency, which says so.
+     */
     std::string reason;
     /** @brief For a starved node, the name of the input that starved it. */
     std::string cause;
@@ -342,7 +353,10 @@ struct feed_graph_edge {
     std::string node;
     /** @brief The name of the input node. */
     std::string input;
-    /** @brief What the input is to the node: source, spot, base_curve, quote_curve or surface. */
+    /**
+     * @brief What the input is to the node: source, spot, base_curve, quote_curve, surface,
+     * curve, term_fixing or curve_process.
+     */
     std::string role;
 
     friend bool operator==(const feed_graph_edge&, const feed_graph_edge&) = default;
@@ -366,6 +380,13 @@ struct get_feed_graph_request {
     static constexpr bool requires_session = true;
     /** @brief The node to centre on; empty for the whole graph. */
     std::string node_name;
+    /**
+     * @brief The address of a stored series, read when no node is named: the answer is centred on
+     * the node that makes the series, and is empty when no node of the graph makes it.
+     */
+    std::string series_uri;
+    /** @brief The provider that publishes the series the address names. */
+    std::string provider_code;
 
     friend bool operator==(const get_feed_graph_request&, const get_feed_graph_request&) = default;
 };
@@ -380,6 +401,9 @@ struct get_feed_graph_response {
     std::vector<feed_graph_node> nodes;
     /** @brief The edges, in node then input order. */
     std::vector<feed_graph_edge> edges;
+    /** @brief The node the answer is centred on; empty for the whole graph or when none was found.
+     */
+    std::string node_name;
 
     friend bool operator==(const get_feed_graph_response&,
                            const get_feed_graph_response&) = default;
@@ -547,6 +571,11 @@ struct variance_calibration_summary {
     std::optional<double> beta;
     /** @brief alpha + gamma p_minus + beta; absent when rejected. */
     std::optional<double> persistence;
+    /** @brief The persistence of the long-run level; absent for one component or when rejected. */
+    std::optional<double> long_run_persistence;
+    /** @brief The long-run level's reaction to a day's surprise; absent for one component or when
+     * rejected. */
+    std::optional<double> long_run_reaction;
     /** @brief The first day's variance over the long-run level; absent when rejected. */
     std::optional<double> starting_variance_ratio;
     /** @brief How many starts the fit ran from. */
@@ -786,6 +815,10 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"beta", &variance_start::beta},
         ::ores::utility::codec::field{"persistence", &variance_start::persistence},
         ::ores::utility::codec::field{"initial_ratio", &variance_start::initial_ratio},
+        ::ores::utility::codec::field{"long_run_persistence",
+                                      &variance_start::long_run_persistence},
+        ::ores::utility::codec::field{"long_run_reaction", &variance_start::long_run_reaction},
+        ::ores::utility::codec::field{"initial_level_ratio", &variance_start::initial_level_ratio},
         ::ores::utility::codec::field{"returns", &variance_start::returns},
         ::ores::utility::codec::field{"note", &variance_start::note},
     };
@@ -962,6 +995,8 @@ struct review_variance_calibration_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_feed_graph_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"node_name", &get_feed_graph_request::node_name},
+        ::ores::utility::codec::field{"series_uri", &get_feed_graph_request::series_uri},
+        ::ores::utility::codec::field{"provider_code", &get_feed_graph_request::provider_code},
     };
 }
 
@@ -979,6 +1014,7 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"message", &get_feed_graph_response::message},
         ::ores::utility::codec::field{"nodes", &get_feed_graph_response::nodes},
         ::ores::utility::codec::field{"edges", &get_feed_graph_response::edges},
+        ::ores::utility::codec::field{"node_name", &get_feed_graph_response::node_name},
     };
 }
 
@@ -1123,6 +1159,10 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"gamma", &variance_calibration_summary::gamma},
         ::ores::utility::codec::field{"beta", &variance_calibration_summary::beta},
         ::ores::utility::codec::field{"persistence", &variance_calibration_summary::persistence},
+        ::ores::utility::codec::field{"long_run_persistence",
+                                      &variance_calibration_summary::long_run_persistence},
+        ::ores::utility::codec::field{"long_run_reaction",
+                                      &variance_calibration_summary::long_run_reaction},
         ::ores::utility::codec::field{"starting_variance_ratio",
                                       &variance_calibration_summary::starting_variance_ratio},
         ::ores::utility::codec::field{"starts", &variance_calibration_summary::starts},

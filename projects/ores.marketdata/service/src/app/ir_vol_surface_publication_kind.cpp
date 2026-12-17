@@ -22,6 +22,7 @@
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.core/messaging/surface_findings.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_calibration_repository.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
@@ -34,6 +35,8 @@
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/publication_refusals.hpp"
+#include "ores.marketdata.service/app/published_curve_reader.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
@@ -98,39 +101,6 @@ int missing_count_of(const domain::ir_vol_surface_calibration& calibration) {
     return missing ? static_cast<int>(missing->size()) : 0;
 }
 
-/// The strike level a published point names: the money for a datum that states no level, the
-/// distance otherwise.
-std::optional<std::string> published_level_of(const datum::market_datum& quote) {
-    if (!quote.holds(datum::field::dimension))
-        return std::nullopt;
-    const auto* dimension = quote.get<datum::field::dimension>();
-    if (!dimension)
-        return std::nullopt;
-    if (dimension->text() == "ATM")
-        return std::string("ATM");
-    if (!quote.holds(datum::field::strike_level))
-        return std::nullopt;
-    const auto* level = quote.get<datum::field::strike_level>();
-    if (!level)
-        return std::nullopt;
-    return level->text();
-}
-
-/// The level the blueprint lists a published distance under, so that a series that writes -1 and
-/// a grid that lists -1 name one level.
-std::optional<std::string> listed_level(const std::string& text,
-                                        const std::vector<std::string>& labels) {
-    const auto stated = strike_distance(text);
-    if (!stated)
-        return std::nullopt;
-    for (const auto& label : labels) {
-        const auto distance = strike_distance(label);
-        if (distance && *distance == *stated)
-            return label;
-    }
-    return std::nullopt;
-}
-
 /// Refuses a subject a request of this kind already asks to publish.
 ///
 /// One raise at a time: a second request for the same calibration would publish
@@ -161,11 +131,13 @@ std::optional<std::string> ir_vol_open_raise_refusal(const context& ctx,
 
 std::optional<std::string>
 ir_vol_blocking_failure_of(const domain::ir_vol_surface_calibration& calibration) {
-    const auto violations =
-        ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
-            calibration.violations);
+    auto violations = ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
+        calibration.violations);
     if (!violations)
         return "Its arbitrage checks cannot be read, so it cannot be published under any rule.";
+    // A soft finding is the approver's to sign off, so only a hard one is refused here.
+    ores::marketdata::messaging::keep_hard(*violations,
+                                           ores::marketdata::messaging::ir_surface_findings);
     if (violations->empty())
         return std::nullopt;
     std::string out = "It breaks " + std::to_string(violations->size()) +
@@ -398,7 +370,9 @@ msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read
                           datetime::to_iso8601_utc(req.as_of) + ".";
             return out;
         }
-        const auto level_axis = strike_ladder_from(blueprint.output_strike_levels);
+        const auto level_axis = blueprint.smile_model == "pass_through" ?
+                                    cap_strike_ladder_from(blueprint.output_strike_levels) :
+                                    strike_ladder_from(blueprint.output_strike_levels);
         if (!level_axis)
             throw std::invalid_argument("The grid of " + blueprint.name +
                                         " is refused: " + level_axis.error() + ".");
@@ -415,27 +389,16 @@ msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read
                     << " that does not read: " << obs.oresmd_uri;
                 continue;
             }
-            if (!named->holds(datum::field::expiry) || !named->holds(datum::field::term))
-                continue;
-            const auto* expiry = named->get<datum::field::expiry>();
-            const auto* term = named->get<datum::field::term>();
-            const auto level = published_level_of(*named);
-            if (!expiry || !term || !level)
-                continue;
-            const auto listed = listed_level(*level, level_axis->labels);
-            if (!listed)
-                continue;
-            points.push_back({.expiry = expiry->text(),
-                              .term = term->text(),
-                              .level = *listed,
-                              .volatility = *value});
+            if (auto point = grid_point_of(*named, *level_axis, *value))
+                points.push_back(std::move(*point));
         }
         const auto grid = ir_vol_surface_grid_of(std::move(points),
                                                  blueprint.output_expiries,
                                                  blueprint.output_terms,
                                                  blueprint.output_strike_levels,
                                                  req.expiry,
-                                                 req.term);
+                                                 req.term,
+                                                 blueprint.smile_model);
         if (!grid)
             throw std::invalid_argument("The published surface of " + blueprint.name + ": " +
                                         grid.error() + ".");
@@ -752,16 +715,22 @@ list_published_ir_vol_surfaces(const context& ctx,
                         "   and ($2::uuid is null or sp.party_id = $2::uuid)"
                         "   and ($3::boolean or sp.superseded_at is null)"
                         "   and ($4::uuid is null or sp.publication_id = $4::uuid)"
-                        "   and ($5::uuid[] is null or sp.blueprint_id = any($5::uuid[]))";
+                        "   and ($5::uuid[] is null or sp.blueprint_id = any($5::uuid[]))"
+                        "   and (cardinality($6::uuid[]) = 0 or sp.id = any($6::uuid[]))";
     const std::vector<std::optional<std::string>> filter_params{
-        tenant, party, request.include_ended ? "true" : "false", publication, matching};
+        tenant,
+        party,
+        request.include_ended ? "true" : "false",
+        publication,
+        matching,
+        id_array_of(request.publish_id_one_of)};
 
     // The set in use comes first and the superseded sets follow it, each newest
     // first, so a set nobody can price from never stands above the live one.
     const auto page_sql = std::string("select") + ir_surface_columns + ir_surface_from + filter +
                           " order by (sp.superseded_at is not null), sp.published_at desc,"
                           " sp.as_of desc, sp.blueprint_id::text"
-                          " offset $6::bigint limit $7::bigint";
+                          " offset $7::bigint limit $8::bigint";
     auto page_params = filter_params;
     page_params.push_back(std::to_string(request.offset));
     page_params.push_back(std::to_string(std::max(1U, request.limit)));
@@ -779,6 +748,16 @@ list_published_ir_vol_surfaces(const context& ctx,
         surfaces.push_back(ir_surface_of(row));
     ir_name_blueprints(blueprint_ctx, surfaces);
     ir_name_parties(ctx, surfaces);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(surfaces.size());
+    for (const auto& one : surfaces)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] :
+         read_surface_shapes(ctx,
+                             "ores_marketdata_ir_vol_surface_publishes_tbl",
+                             shape_axis::expiry_at_the_money,
+                             publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.surfaces = std::move(surfaces);
 
     // The total is the whole filtered set and not the page, so a screen pages

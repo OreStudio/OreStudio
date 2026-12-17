@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "analytic_type_commands_tests.cpp"
+    "comparison_signoff_commands_tests.cpp"
     "concurrency_policy_commands_tests.cpp"
     "configuration_analytic_parameter_commands_tests.cpp"
     "configuration_commands_tests.cpp"
@@ -49,8 +50,10 @@ set(files
     "report_error_scope_commands_tests.cpp"
     "report_instance_commands_tests.cpp"
     "report_instance_kind_commands_tests.cpp"
+    "report_member_commands_tests.cpp"
     "report_operations_operations_commands_tests.cpp"
     "report_trigger_type_commands_tests.cpp"
     "report_type_commands_tests.cpp"
     "report_type_configuration_type_commands_tests.cpp"
+    "run_comparison_operations_commands_tests.cpp"
 )

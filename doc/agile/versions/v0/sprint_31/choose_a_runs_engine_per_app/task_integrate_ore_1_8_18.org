@@ -1,0 +1,124 @@
+:PROPERTIES:
+:ID: 1A4E53C2-148C-437B-896B-74D19A7CAB32
+:END:
+#+title: Task: Integrate ORE 1.8.18.0 and its intraday build
+#+description: Download and verify the ore-packages-1.8.18.0 release, update the manifest and the app seed for six packages on three platforms with their release notes, publish them with a release note option on compute publish-package, and remove the packaging scripts that now live in the Engine fork.
+#+type: task
+#+level: s1
+#+filetags: :compute:ore:packaging:choose_a_runs_engine_per_app:sprint_31:v0:
+#+owner: marco
+#+branch: feature/integrate-ore-1-8-18
+#+pr: 5692
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Take up the Linux half of ORE 1.8.18 from the OreStudio/Engine fork: the regular and intraday x64-linux packages, which the packaging run built before its macOS and Windows jobs finished. Linux is where the grid runs, so it does not wait for the release. This task runs after the engine resolution, because publishing the intraday version before it would move every run onto that build. The macOS and Windows packages, the release notes and the tooling clean-up are in [[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]].
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The two x64-linux packages, =ore-1.8.18.0-x64-linux= and =ore-1.8.18.0-intraday-x64-linux=, are vendored from the Engine run's artifacts, and each matches the sha256 of its =.provenance.json=.
+- =external/ore/packages/manifest.json= holds both from their =.provenance.json= files, and the 1.8.17.0 entries stay.
+- =compute_ore_app_seed.sql= holds 1.8.18.0 under =ORE= and 1.8.18.0-intraday under =ORE-intraday=, each with its =x64-linux= package, and both platform defaults move to 1.8.18.
+- The Acme provisioning recipe publishes both packages.
+
+* Plan
+
+1. Take the two x64-linux packages, with their provenance and diff reports,
+   from the artifacts of Engine run 49770971940, and check each sha256
+   against its provenance and the packaging session's values.
+2. Vendor them in =external/ore/packages=, and add their manifest entries
+   from the provenance files.
+3. Seed 1.8.18.0 under =ORE= and 1.8.18.0-intraday under =ORE-intraday=,
+   each with its =x64-linux= package, and move both platform defaults.
+4. Publish both in the Acme provisioning recipe, and make the build's
+   vendor glob see a new package without a manual reconfigure.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- Linux goes first because the user asked not to wait for every platform.
+  Moving the defaults before the macOS and Windows packages exist is safe:
+  a ledger entry carries the platforms its version has packages for, and a
+  node claims only entries for its own platform (=work_ledger_repository=,
+  =$2 = ANY (q.platforms)=). A Windows node therefore never takes a 1.8.18
+  job and fails it; the job waits for a Linux node.
+- The vendor glob ran at configure time only, so a new tarball was not
+  copied until CMake reconfigured. =CONFIGURE_DEPENDS= makes the build check
+  the glob again. The glob named =arm64-osx=, for which no package is
+  built; it now names =x64-osx=.
+
+The brief came from the Engine packaging session on 2026-12-15 and was corrected the same day from eight packages to six: arm64-osx is dropped. Upstream never tagged v1.8.17.0; the fork's tag of that name was provisional, as the manifest already says. The intraday build is tagged =v1.8.18.0-intraday= on the fork.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5695][#5695]] | [inbox] Capture that a bump and reprice run prices in 2016 |
+| [[https://github.com/OreStudio/OreStudio/pull/5692][#5692]] | [compute] Integrate the ORE 1.8.18 Linux packages |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local check: =xml-benchmark-recorded= and =ore-parameters-seed= | various | Decline | Both fail on a clean checkout of main (19320266f9); this branch touches neither the XML code nor the parameter texts. |
+| 2 | PR #5692: unpinned jobs wait where no Linux worker runs | =compute_ore_app_seed.sql= | Accept | The Result asks the release notes to say so. |
+| 3 | PR #5692: keep the follow-up open until the packages match =SHA256SUMS= | follow-up task | Decline | Already its first acceptance item. |
+| 4 | PR #5692: rewrap the long intraday line in the recipe | provisioning recipe | Accept | Rewrapped at 72 columns. |
+| 5 | PR #5692: ctest and a grid job were not run | various | Decline | No CI runs on a pull request; the PR states the limitation. |
+
+* Result
+
+ORE 1.8.18 runs on the Linux grid. The regular and intraday x64-linux
+packages are vendored from Engine run 49770971940, with their provenance and
+diff reports, and the manifest holds both. The seed registers 1.8.18.0 under
+=ORE= and 1.8.18.0-intraday under =ORE-intraday=, and both platform defaults
+moved to them. Both packaged engines ran the TA002 sample on this host with
+the expected NPV, 3257771.390727, exactly. Suites: compute.core 91 and
+reporting.core 308, all pass. The macOS and Windows packages follow in
+[[id:85EE65AA-81AD-4DAB-81C8-3EB1A8C241B2][Take up the macOS and Windows ORE 1.8.18 packages]].
+Release notes: a run that pins no version now executes 1.8.18, which has only
+an =x64-linux= package until the macOS and Windows packages arrive, so a
+deployment with no Linux worker sees unpinned runs wait.

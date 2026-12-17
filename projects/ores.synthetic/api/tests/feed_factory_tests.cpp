@@ -246,9 +246,12 @@ private:
 TEST_CASE("make_default_feed_factory registers every kind", "[feed_factory]") {
     const auto factory = make_default_feed_factory();
     CHECK(factory.kinds() ==
-          std::vector<std::string>{std::string(fx_spot_feed_kind),
-                                   std::string(ores::synthetic::feed::fx_vol_surface_feed_kind),
-                                   std::string(ir_curve_feed_kind)});
+          std::vector<std::string>{
+              std::string(ores::synthetic::feed::cap_floor_vol_surface_feed_kind),
+              std::string(fx_spot_feed_kind),
+              std::string(ores::synthetic::feed::fx_vol_surface_feed_kind),
+              std::string(ir_curve_feed_kind),
+              std::string(ores::synthetic::feed::swaption_vol_surface_feed_kind)});
 }
 
 TEST_CASE("factory::make constructs an fx_spot_feed from its persisted config", "[feed_factory]") {
@@ -700,10 +703,11 @@ TEST_CASE("a_curve_the_policy_refuses_when_its_series_cannot_be_read_is_refused"
     CHECK(start.source.note.find("refuses to start without a fixing") != std::string::npos);
 }
 
-TEST_CASE("only the currency's discounting curve writes its curve on the run's board",
+TEST_CASE("a projection curve writes its curve on the run's board under its own name",
           "[feed_factory]") {
-    // A surface strikes its expiries against the board's curve of each currency, so a
-    // projection curve that wrote there would replace the discounts with a shorter curve.
+    // A cap surface prices its caplets on its index's projection curve, and an FX surface strikes
+    // against its currency's discounting curve, so each curve is read by its own name and a
+    // projection curve never replaces the discounts.
     ores::nats::service::client nats(ores::testing::make_nats_options());
     nats.connect();
     REQUIRE(nats.is_connected());
@@ -728,6 +732,11 @@ TEST_CASE("only the currency's discounting curve writes its curve on the run's b
                                                                       market);
     projecting->tick(tick);
     CHECK_FALSE(market.values().view(usd).published);
+    const auto libor =
+        market.values().find(ores::analytics::quant::domain::market_member_kind::curve,
+                             ores::synthetic::feed::curve_member_code("usd_libor_3m_test"));
+    REQUIRE(libor);
+    CHECK(market.values().view(*libor).published);
 
     const auto f = make_ir_fixture();
     const auto discounting = ores::synthetic::feed::make_ir_curve_feed(
@@ -760,4 +769,34 @@ TEST_CASE("a discounting curve writes the board under its own name only", "[feed
 
     CHECK(market.values().view(demo_usd).published);
     CHECK_FALSE(market.values().view(vendor_usd).published);
+}
+
+TEST_CASE("a curve publishes the volatility state of its process under its own name",
+          "[feed_factory]") {
+    // A surface struck against the curve follows its process's volatility, so the board holds
+    // it under the name the surface's contract gives its underlying.
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    nats.connect();
+    REQUIRE(nats.is_connected());
+    ores::analytics::quant::service::manual_run_clock clock(std::chrono::system_clock::now());
+    ores::analytics::quant::service::run_market market(clock, {}, 42);
+    using ores::analytics::quant::domain::market_member_kind;
+
+    const auto f = make_ir_fixture();
+    const auto curve = ores::synthetic::feed::make_ir_curve_feed(
+        nats, f.config, f.entries, f.values, f.definitions, f.refctx, market);
+    const auto member =
+        market.values().find(market_member_kind::volatility_state, f.config.source_name);
+    REQUIRE(member.has_value());
+    CHECK_FALSE(market.values().view(*member).published);
+
+    curve->tick({.elapsed_seconds = 1.0, .observed_at = std::chrono::system_clock::now()});
+
+    const auto view = market.values().view(*member);
+    REQUIRE(view.published);
+    // The fixture's Vasicek sigma is 0.01, a constant variance.
+    REQUIRE(view.volatility.factor_count == 1);
+    CHECK(view.volatility.variance() == Catch::Approx(1e-4));
+    CHECK(view.volatility.long_run_variance() == Catch::Approx(1e-4));
+    CHECK(view.volatility.factors[0].reversion == 0.0);
 }

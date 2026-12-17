@@ -28,6 +28,7 @@
 #include "ores.workflow.api/domain/workflow_plan_step_codec.hpp"
 #include "ores.workflow.api/messaging/workflow_claim_messages.hpp"
 #include "ores.workflow.api/messaging/workflow_protocol.hpp"
+#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/service/workflow_actor.hpp"
 #include "ores.workflow.core/service/workflow_graph.hpp"
 #include <boost/lexical_cast.hpp>
@@ -37,6 +38,7 @@
 #include <chrono>
 #include <cstddef>
 #include <format>
+#include <map>
 #include <ranges>
 #include <set>
 #include <span>
@@ -1197,6 +1199,17 @@ void workflow_engine::on_start_workflow(ores::nats::delivery delivery) {
                                  << e.what();
     }
 
+    // A request can outlive its tenant, such as one left queued while the engine was down. No
+    // run exists for it and nothing waits on it, so it is dropped rather than failed.
+    if (!repository::live_tenant_repository{}.is_live(ctx_, tenant_id)) {
+        ORES_LOG_SEV(lg(), warn) << "Workflow " << boost::uuids::to_string(instance_id)
+                                 << " of type " << req.type << " was not started, and its request "
+                                 << "is dropped: its tenant " << boost::uuids::to_string(tenant_id)
+                                 << " is no longer active.";
+        std::move(delivery).commit();
+        return;
+    }
+
     // Who asked for the run. The publisher forwards the caller's token, so a
     // person-initiated workflow is attributed to the person and the service
     // account is left to the runs that genuinely have no caller.
@@ -1294,6 +1307,25 @@ void workflow_engine::recover_in_progress() {
     instances.insert(instances.end(),
                      std::make_move_iterator(compensating.begin()),
                      std::make_move_iterator(compensating.end()));
+
+    // A run can outlive its tenant, such as one a test run left behind. Its writes would be
+    // refused, and nothing waits on it, so it is left out of the pass with one warning a tenant.
+    std::map<boost::uuids::uuid, std::size_t> gone;
+    std::map<boost::uuids::uuid, bool> live;
+    std::erase_if(instances, [&](const domain::workflow_instance& i) {
+        const auto tenant = i.tenant_id.to_uuid();
+        auto [found, inserted] = live.try_emplace(tenant, false);
+        if (inserted)
+            found->second = repository::live_tenant_repository{}.is_live(ctx_, tenant);
+        if (found->second)
+            return false;
+        ++gone[tenant];
+        return true;
+    });
+    for (const auto& [tenant, count] : gone)
+        ORES_LOG_SEV(lg(), warn) << "Left " << count << " workflow instance(s) of tenant "
+                                 << boost::uuids::to_string(tenant)
+                                 << " out of recovery: the tenant is no longer active.";
 
     ORES_LOG_SEV(lg(), info) << "Found " << instances.size()
                              << " recoverable workflow instance(s).";
@@ -1689,14 +1721,19 @@ workflow_engine::retry_instance(const boost::uuids::uuid& instance_id,
         return {.reason = "The step '" + target->name +
                           "' has completed, so there is nothing to resume."};
 
-    // The target goes back to running with its error and its failed
-    // attempt's log cleared, the instance loses its error, and the command
-    // goes out again under the step id the store already holds: that id is
-    // the step's idempotency key, so a service that answers twice is the
-    // engine's to catch rather than the retry's to prevent.
-    set_step_state(*target, in_progress_id, "", "", "[]");
+    // The target goes back to running as a new attempt, with its error and
+    // its failed attempt's log cleared, and the instance loses its error. The
+    // attempt takes a new idempotency key: the stream deduplicates on it, and
+    // a retry under the failed attempt's key inside the duplicate window is
+    // dropped as a repeat, so the step would wait unclaimed past its deadline.
+    // The step id stays, because it is how the run names the step.
+    auto attempt = *target;
+    attempt.idempotency_key = boost::uuids::to_string(boost::uuids::random_generator()());
+    attempt.started_at = std::chrono::system_clock::now();
+    step_repo_.write(ctx_, attempt);
+    set_step_state(attempt, in_progress_id, "", "", "[]");
     set_instance_state(instance.id, instance_states_.require("in_progress"), "", "");
-    publish_command(*target, instance.id, instance.tenant_id.to_uuid());
+    publish_command(attempt, instance.id, instance.tenant_id.to_uuid());
     publish_status_event(instance.id, instance.tenant_id.to_uuid());
 
     /*
@@ -1706,10 +1743,10 @@ workflow_engine::retry_instance(const boost::uuids::uuid& instance_id,
      * recovery restamps it -- the budget belongs to this attempt, not to the
      * failed one it replaces.
      */
-    note_awaiting(*target, instance.id, instance.tenant_id.to_uuid());
-    stamp_command_published(target->id);
+    note_awaiting(attempt, instance.id, instance.tenant_id.to_uuid());
+    stamp_command_published(attempt.id);
 
-    ORES_LOG_SEV(lg(), info) << "Retried step " << target->step_index << " (" << target->name
+    ORES_LOG_SEV(lg(), info) << "Retried step " << attempt.step_index << " (" << attempt.name
                              << ") for instance " << instance_id_str;
 
     return {.resumed = true, .step_index = target->step_index, .step_name = target->name};

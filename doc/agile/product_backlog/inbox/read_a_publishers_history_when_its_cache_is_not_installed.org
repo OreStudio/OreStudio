@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: B5D66416-CB16-4298-B29B-A9B9F2E7A948
+:END:
+#+title: Backfill of a publisher's history when its cache is not installed
+#+description: The Frankfurter source feeds read only after the public-history cache horizon, so a tenant without the cache holds a few days of imf fixings; imf outranks wmr, so every pair it covers gets under four returns and derived-fx-vol never ticks in the ticks smoke.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A Frankfurter source feed backfills the publisher's history when the
+public-history cache that would supply it is not installed. Today
+=source_feed= reads only the days after the cache horizon of the dataset it
+names ("Reading 'imf-frankfurter', key IMF, from 2026-12-03 to 2026-12-05 ...
+after the cache horizon 2026-12-02 of marketdata.public_history_imf"), whether
+or not that cache was installed. A tenant without the cache therefore holds a
+few days of the publisher's fixings and no history before them.
+
+* Why
+
+The ticks smoke failed on 2026-12-05 in festive_dijkstra with "the derived feed
+'derived-fx-vol' carries 2275 item(s), is named by 12 route(s), and holds no
+point". The smoke's fresh database held no row in
+=ores_dq_dataset_publications_tbl= for any =marketdata.public_history_*=
+dataset. In the 3650-day window the system tenant held 3 distinct fixing days
+for =imf= (36 series) and 2 for =tcmb=, against 520 for =wmr= and 1840 for
+=ecb=. The provider precedence ranks =imf= at 21 and =wmr= at 50, so pair
+levels serves every pair =imf= covers from three levels. The derived source then
+refuses each pair with "the moments of a sample need at least four returns".
+
+The chain runs through =source_feed=, =fixing_sources.cpp=, =pair_levels.cpp= and
+=derived_fx_vol_feed.cpp=, none of which the branch under test changed. That the
+same failure occurs on main is inferred from this, not observed.
+
+Options: backfill from the publisher when the cache is absent, skip a publisher
+whose window holds fewer days than the derivation needs when ranking, or install
+the cache in the provisioning the smoke runs.
+
+* References
+
+- =projects/ores.marketdata/service/src/app/fixing_sources.cpp=
+- =projects/ores.synthetic/api/src/feeds/derived_fx_vol_feed.cpp=
+
+* See also
+
+-

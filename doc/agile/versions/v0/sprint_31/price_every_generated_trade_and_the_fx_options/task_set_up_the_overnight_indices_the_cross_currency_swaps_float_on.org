@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID: C8C3F0F4-81DC-44DD-BDC1-FFE6B981067D
+:END:
+#+title: Task: Set up the overnight indices the cross currency swaps float on
+#+description: ORE knows no MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI index, so the cross currency swaps that float on them fail. Set each one up, with its curve and its fixings.
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch: feature/set-up-the-overnight-indices-the-cross-currency-swaps-float-on
+#+pr: 5684
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The cross currency swaps that float on MXN-FTIIE, NOK-NOWA, EUR-ESTER, PLN-POLONIA or BRL-CDI
+value, because ORE is given each index, its curve and its fixings.
+
+In the Headline round of 2026-12-15 21:40, 12 cross currency swaps failed with "did not find
+object '<index>' of type ibor index".
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- Each of the five indices is set up for ORE wherever the export states an index: its conventions,
+  its curve and its fixings.
+- A Headline round on a fresh Acme provision fails no trade for a missing index.
+
+* Plan
+
+The indices were not missing from the platform. Their conventions, their fixings and their
+curves exist, and the UK and US markets already mapped NOK-NOWA and MXN-FTIIE. Each failure was a
+party trading a currency its own market does not build: the UK books held MXN and BRL swaps, the
+US books NOK and PLN, and the HK books all five. The trade generator draws a cross currency
+swap's foreign leg from every overnight index the market data serves
+(=swap_choices_of= in =trade_population_planner.cpp=), while each entity's market built curves
+only for the currencies in =ENTITY_CURRENCIES=.
+
+The choice: the market follows the trades, not the reverse. A UK treasury may well hedge an MXN
+exposure, and narrowing the generator would hide the gap rather than close it. So
+=MARKET_CURRENCIES= in =generate_configuration_data.py= gives each subsidiary an overnight curve,
+a discounting curve and a dollar spot for every overnight currency the group trades. The FX,
+swaption and cap and floor surfaces and the inflation curves stay on the entity's own currencies,
+because only those are calibrated and published for it. The group keeps its own four.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Trades failed for a missing index, round 23:10 | 14 (MXN-FTIIE, PLN-POLONIA, NOK-NOWA, BRL-CDI, EUR-ESTER) | psql query on ores_reporting_report_error_events_tbl, severity error, joined to ores_trading_trades_tbl | 507880f424 |
+| Trades failed, round 23:40 on a fresh provision | 9 of 990, none for a missing index; all on the ZAR curve | the same query | 507880f424 plus this branch |
+| Longest Headline report, round 23:40 | 153 s | completed_at - started_at on ores_reporting_report_instances_tbl | 507880f424 plus this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5684][#5684]] | [seeder] Build each subsidiary a curve for every currency the group trades |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Cost of the extra curves not measured | generate_configuration_data.py | Noted | Stated as a limitation; the next round's time is the baseline for later changes. |
+| 2 | Make sure the ZAR task exists | story.org | Checked | Build the ZAR curve on a calendar ORE reads is the story's next task. |
+| 3 | The subsidiary list is hardcoded | generate_configuration_data.py | Accepted | Derived from ENTITY_CURRENCIES without the group; regeneration leaves no diff. |
+| 4 | Comment placement | generate_configuration_data.py | No change | The reviewer found it compliant. |
+
+* Result
+
+Each subsidiary's ORE market now builds a curve and a dollar spot for every overnight currency the
+group trades, so a cross currency swap on any of the five indices finds its index. The Headline
+round of 23:40 on a fresh Acme provision failed no trade for a missing index. The 9 trades left
+fail on the ZAR curve, which the next task owns: 6 FX average forwards and 3 cross currency swaps. The round time before the change was lost with the database rebuild, so the cost of
+the extra curves is not measured; the slowest report took 153 s of its 10 minute cycle.

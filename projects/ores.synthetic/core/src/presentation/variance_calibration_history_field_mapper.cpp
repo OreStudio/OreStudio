@@ -53,6 +53,12 @@ render_variance_calibration_fields(const domain::variance_calibration& v) {
     fields.push_back({.name = "Beta", .value = v.beta ? std::to_string(*v.beta) : std::string{}});
     fields.push_back({.name = "Persistence",
                       .value = v.persistence ? std::to_string(*v.persistence) : std::string{}});
+    fields.push_back({.name = "Long Run Persistence",
+                      .value = v.long_run_persistence ? std::to_string(*v.long_run_persistence) :
+                                                        std::string{}});
+    fields.push_back(
+        {.name = "Long Run Reaction",
+         .value = v.long_run_reaction ? std::to_string(*v.long_run_reaction) : std::string{}});
     fields.push_back(
         {.name = "Long Run Variance",
          .value = v.long_run_variance ? std::to_string(*v.long_run_variance) : std::string{}});
@@ -60,6 +66,9 @@ render_variance_calibration_fields(const domain::variance_calibration& v) {
                       .value = v.starting_variance_ratio ?
                                    std::to_string(*v.starting_variance_ratio) :
                                    std::string{}});
+    fields.push_back({.name = "Starting Level Ratio",
+                      .value = v.starting_level_ratio ? std::to_string(*v.starting_level_ratio) :
+                                                        std::string{}});
     fields.push_back(
         {.name = "Log Likelihood",
          .value = v.log_likelihood ? std::to_string(*v.log_likelihood) : std::string{}});

@@ -99,6 +99,43 @@ selects its workflow from its type rather than from code. Example:
 std::string("report_execution_workflow")
 #+end_src
 
+** output_kind
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:default:  'metrics'
+:END:
+
+What a run of this type writes: 'metrics', rows in the result stores under its
+own instance, so the run reads as a report; or 'comparison', the differences
+between two runs. A definition whose type's output is a comparison cannot be a
+member of a composite.
+
+#+begin_src cpp :name generator
+std::string("metrics")
+#+end_src
+
+** member_roles
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:default:  ''
+:END:
+
+The roles a composite of this type combines, comma-separated, such as
+'baseline,candidate' for a diff. Empty for a type that is not a group type,
+whose definitions have no members.
+
+How many members fill each role is the group type's own rule, checked when its
+combination runs: a diff needs one baseline and one candidate, a partition two
+or more parts.
+
+#+begin_src cpp :name generator
+std::string("")
+#+end_src
+
 * SQL
 
 ** Flags

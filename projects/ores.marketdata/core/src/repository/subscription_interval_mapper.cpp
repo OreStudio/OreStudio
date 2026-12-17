@@ -51,8 +51,8 @@ subscription_interval_mapper::map(const subscription_interval_entity& v) {
     r.id = v.id;
     r.party_id = v.party_id;
     r.provider_code = v.provider_code;
-    r.interval_from = v.interval_from;
     r.feed_id = v.feed_id;
+    r.interval_from = v.interval_from;
     r.display = v.display;
     r.non_display = v.non_display;
     r.derived = v.derived;
@@ -77,8 +77,8 @@ subscription_interval_mapper::map(const domain::subscription_interval& v) {
     r.version = v.version;
     r.party_id = v.party_id;
     r.provider_code = v.provider_code;
-    r.interval_from = v.interval_from;
     r.feed_id = v.feed_id;
+    r.interval_from = v.interval_from;
     r.display = v.display;
     r.non_display = v.non_display;
     r.derived = v.derived;

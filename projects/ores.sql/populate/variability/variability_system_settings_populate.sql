@@ -49,7 +49,7 @@ BEGIN
         'system.signup_requires_authorization',
         'false',
         'boolean',
-        'Controls whether new signups require admin authorization. NOT YET IMPLEMENTED - enabling will cause signup to fail.'
+        'Controls whether a new sign-up waits for an administrator: when enabled, a registration that needs a decision leaves the account pending and raises an approval request, and the account cannot sign in until somebody decides it.'
     );
 
     PERFORM ores_variability_system_settings_upsert_fn(ores_utility_system_tenant_id_fn(),

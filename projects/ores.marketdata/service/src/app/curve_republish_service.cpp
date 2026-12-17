@@ -18,9 +18,6 @@
  *
  */
 #include "ores.marketdata.service/app/curve_republish_service.hpp"
-#include "../curve_pillar_reader.hpp"
-#include "../curve_republish_resolver.hpp"
-#include "../published_curve.hpp"
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
@@ -32,13 +29,12 @@
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/observation_lineage_repository.hpp"
 #include "ores.marketdata.core/service/observation_lineage_service.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.core/service/series_shape_writer.hpp"
 #include "ores.marketdata.service/app/catalogue_page.hpp"
+#include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
-#include "ores.refdata.api/domain/ir_curve_bootstrap_pillar.hpp"
-#include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
-#include "ores.refdata.core/repository/ir_curve_bootstrap_pillar_repository.hpp"
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
@@ -47,7 +43,6 @@
 #include <format>
 #include <optional>
 #include <stdexcept>
-#include <unordered_map>
 #include <utility>
 
 namespace ores::marketdata::service::app {
@@ -68,22 +63,6 @@ read_config(const ores::database::context& ctx, const boost::uuids::uuid& bootst
         throw std::invalid_argument("curve_republish_service: bootstrap config not found: " +
                                     boost::uuids::to_string(bootstrap_config_id));
     return configs.front();
-}
-
-// The config's own pillars, read through the filter the store applies, so a
-// bootstrap costs what this config holds.
-std::vector<ores::refdata::domain::ir_curve_bootstrap_pillar>
-read_pillars(const ores::database::context& ctx, const boost::uuids::uuid& bootstrap_config_id) {
-    ores::refdata::repository::ir_curve_bootstrap_pillar_repository pillar_repo;
-    ores::refdata::messaging::ir_curve_bootstrap_pillars_filter wanted;
-    wanted.bootstrap_config_id = bootstrap_config_id;
-    auto pillars = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
-        return pillar_repo.read_latest(ctx, offset, limit, {}, wanted);
-    });
-    if (pillars.empty())
-        throw std::invalid_argument("curve_republish_service: bootstrap config has no pillars: " +
-                                    boost::uuids::to_string(bootstrap_config_id));
-    return pillars;
 }
 
 // Reads the config's pre-minted output market_series, which the keys below are projected
@@ -109,7 +88,8 @@ void stamp_output_series(const ores::database::context& ctx,
     if (s.derivation_kind != "OBSERVED")
         return;
 
-    s.derivation_kind = "IR_CURVE_BOOTSTRAP";
+    s.derivation_kind =
+        std::string(ores::marketdata::service::published_curve_set::curve_bootstrap_kind);
     s.derivation_config_id = config.id;
     s.derivation_config_version = config.version;
     s.modified_by = ctx.service_account();
@@ -131,105 +111,6 @@ datum::market_datum datum_for(const datum::market_datum& series, const std::stri
     return std::move(*d);
 }
 
-// One republish's whole input and output: the config, the curve it bootstraps, and
-// the series its quotes were read from. republish() needs the last of those for the
-// lineage and compute() needs only the curve, so both call this rather than reading
-// the pillars twice.
-struct curve_computation final {
-    ores::refdata::domain::ir_curve_bootstrap_config config;
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    std::vector<std::string> source_series_ids;
-};
-
-std::expected<curve_computation, curve_deferral>
-compute_curve(const ores::database::context& ctx,
-              const boost::uuids::uuid& bootstrap_config_id,
-              std::chrono::system_clock::time_point as_of) {
-    namespace quant = ores::analytics::quant::service;
-
-    const auto config = read_config(ctx, bootstrap_config_id);
-    const auto pillars = read_pillars(ctx, bootstrap_config_id);
-    const auto horizon = std::chrono::floor<std::chrono::days>(as_of);
-    const auto refctx = build_refdata_context(
-        ctx, std::chrono::year_month_day{horizon}, config.tenor_convention_code);
-    const auto raw = read_pillar_rates(ctx, pillars, refctx, as_of);
-
-    // Readiness is a question about data, not about order: a pillar whose series
-    // has published nothing at this instant keeps the curve out of this pass, and
-    // says so, rather than failing the bootstrap on a grid it did not read.
-    for (const auto& pillar : pillars)
-        if (!raw.rates_by_point_id.contains(pillar.end_tenor_code))
-            return std::unexpected(curve_deferral{"curve '" + config.name +
-                                                  "' has no quote for pillar '" +
-                                                  pillar.end_tenor_code + "'"});
-
-    const auto bootstrap_pillars =
-        resolve_bootstrap_pillars(pillars, refctx, raw.rates_by_point_id);
-
-    const auto day_count_convention =
-        ores::refdata::mapping::parse_day_count_convention_code(config.day_count_convention);
-    const auto interpolation_method =
-        ores::refdata::mapping::parse_interpolation_method_code(config.interpolation_method);
-
-    std::vector<quant::bootstrapped_point> discount_curve;
-    std::optional<ores::refdata::domain::ir_curve_bootstrap_config> discount_config;
-    const bool is_projection = config.curve_family_role == "PROJECTION";
-    if (is_projection) {
-        // A projection discounts off a funding curve, so a projection naming none is
-        // a config the schema refuses: say so rather than discount off nothing.
-        if (!config.discount_curve_config_id)
-            throw std::invalid_argument(
-                "curve_republish_service: PROJECTION bootstrap config names no discount "
-                "curve: " +
-                boost::uuids::to_string(config.id));
-        discount_config = read_config(ctx, *config.discount_curve_config_id);
-        discount_curve = read_discount_curve(ctx, discount_config->output_series_id, as_of, refctx);
-        if (discount_curve.empty())
-            return std::unexpected(curve_deferral{"curve '" + config.name + "' discounts off '" +
-                                                  discount_config->name +
-                                                  "', which has published nothing yet"});
-
-        // A stored set leaves out its own reference date, where the discount factor
-        // is one by definition, so the curve is anchored before it is judged. A
-        // projection may hold a pillar shorter than the funding curve's first one --
-        // a one month deposit against a curve whose first deposit is three months --
-        // and that pillar lies between the reference date and the first point.
-        discount_curve =
-            anchor_curve(std::move(discount_curve), std::chrono::year_month_day{horizon});
-    }
-
-    curve_computation out;
-    out.config = config;
-    out.source_series_ids = raw.series_ids;
-    if (discount_config)
-        out.source_series_ids.push_back(boost::uuids::to_string(discount_config->output_series_id));
-    // A pillar read from the grid names the same series as its neighbours, and a
-    // provenance list that repeats one id says less than one that names it once.
-    std::vector<std::string> distinct;
-    for (const auto& id : out.source_series_ids)
-        if (std::find(distinct.begin(), distinct.end(), id) == distinct.end())
-            distinct.push_back(id);
-    out.source_series_ids = std::move(distinct);
-
-    try {
-        out.points =
-            quant::curve_bootstrap_engine::bootstrap(std::chrono::year_month_day{horizon},
-                                                     bootstrap_pillars,
-                                                     day_count_convention,
-                                                     interpolation_method,
-                                                     is_projection ? &discount_curve : nullptr);
-    } catch (const quant::discount_curve_required_error& e) {
-        // The funding curve has published, and it still does not span a pillar's
-        // dates once its own reference date is put back. The next firing reads the
-        // same set and refuses it the same way, so this is a break in the pair, not
-        // an input that has not arrived: it is reported as one.
-        throw std::runtime_error("curve '" + config.name + "' discounts off '" +
-                                 (discount_config ? discount_config->name : std::string{}) +
-                                 "', which does not cover it: " + e.what());
-    }
-    return out;
-}
-
 std::string source_series_ids_json(const std::vector<std::string>& ids) {
     std::string out = "[";
     for (std::size_t i = 0; i < ids.size(); ++i) {
@@ -249,32 +130,46 @@ curve_republish_service::compute(const context& ctx,
     ORES_LOG_SEV(lg(), info) << "Computing bootstrap config " << bootstrap_config_id << " as of "
                              << as_of;
 
-    auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
-    if (!computed) {
+    auto built = prepare(ctx, bootstrap_config_id, as_of);
+    if (built.state == prepared_state::failed)
+        throw std::runtime_error(built.reason);
+    if (built.state == prepared_state::deferred) {
         ORES_LOG_SEV(lg(), info) << "Deferred bootstrap config " << bootstrap_config_id << ": "
-                                 << computed.error().reason;
-        return std::unexpected(std::move(computed.error()));
+                                 << built.reason;
+        return std::unexpected(curve_deferral{std::move(built.reason)});
     }
-    return std::move(computed->points);
+    return std::move(built.points);
 }
 
-std::expected<void, curve_deferral>
-curve_republish_service::republish(const context& ctx,
-                                   const boost::uuids::uuid& bootstrap_config_id,
-                                   std::chrono::system_clock::time_point as_of) {
-    ORES_LOG_SEV(lg(), info) << "Republishing bootstrap config " << bootstrap_config_id << " as of "
-                             << as_of;
-
-    auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
-    if (!computed) {
-        ORES_LOG_SEV(lg(), info) << "Deferred bootstrap config " << bootstrap_config_id << ": "
-                                 << computed.error().reason;
-        return std::unexpected(std::move(computed.error()));
+prepared_curve curve_republish_service::prepare(const context& ctx,
+                                                const boost::uuids::uuid& bootstrap_config_id,
+                                                std::chrono::system_clock::time_point as_of) {
+    // One curve is a batch of one: the batch reads every input the config names, its
+    // funding curve and the curves a cross-currency anchor is placed against, as they
+    // were published, so the two paths cannot solve one config two ways.
+    const auto config = read_config(ctx, bootstrap_config_id);
+    auto batch = curve_batch_service::build(ctx, {config}, as_of);
+    if (batch.refusal || batch.outcomes.empty()) {
+        prepared_curve out;
+        out.config = config;
+        out.as_of = as_of;
+        out.state = prepared_state::failed;
+        const bool cycle =
+            batch.refusal &&
+            batch.refusal->kind == ores::marketdata::service::curve_build_refusal_kind::cycle;
+        out.reason = "curve '" + config.name + "' cannot be planned: " +
+                     (cycle ? "it reads itself" : "the batch attempted no curve");
+        return out;
     }
+    return std::move(batch.outcomes.front());
+}
 
-    const auto& config = computed->config;
-    const auto& bootstrapped = computed->points;
-
+void curve_republish_service::write_points(
+    const context& ctx,
+    const ores::refdata::domain::ir_curve_bootstrap_config& config,
+    const std::vector<ores::analytics::quant::service::bootstrapped_point>& bootstrapped,
+    const std::vector<std::string>& computed_source_series_ids,
+    std::chrono::system_clock::time_point as_of) {
     const auto output_series = read_output_series(ctx, config);
     // Every key before the series is stamped or a row is written: a point the output
     // series cannot name fails here, so a failure leaves neither a half-claimed series
@@ -290,7 +185,7 @@ curve_republish_service::republish(const context& ctx,
 
     stamp_output_series(ctx, config, output_series);
 
-    const std::string source_series_ids = source_series_ids_json(computed->source_series_ids);
+    const std::string source_series_ids = source_series_ids_json(computed_source_series_ids);
 
     boost::uuids::random_generator uuid_gen;
     std::vector<domain::market_observation> observations;
@@ -355,9 +250,8 @@ curve_republish_service::republish(const context& ctx,
     ores::marketdata::service::observation_lineage_service lineage_service(ctx);
     lineage_service.save_observation_lineages(lineages);
 
-    ORES_LOG_SEV(lg(), info) << "Republished " << observations.size()
-                             << " points for bootstrap config " << bootstrap_config_id;
-    return {};
+    ORES_LOG_SEV(lg(), info) << "Wrote " << observations.size() << " points for bootstrap config "
+                             << config.id;
 }
 
 }

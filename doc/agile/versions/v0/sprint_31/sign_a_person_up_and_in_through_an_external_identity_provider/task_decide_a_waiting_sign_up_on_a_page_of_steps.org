@@ -1,0 +1,157 @@
+:PROPERTIES:
+:ID: 2B003E05-B134-4033-8CCD-FD1B14BBBCE2
+:END:
+#+title: Task: Decide a waiting sign-up on a page of steps
+#+description: The decision is a page in steps, not a dialog over the record: the person, the access, the record and a review.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/decide-a-waiting-sign-up-on-a-page-of-steps
+#+pr: 5464
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An administrator decides a waiting sign-up on a page that gives each part of the decision room. The parts are the person with the evidence the provider left, the access the decider grants, the record the decision keeps, and a review that restates what the approval will write. The parties and the roles are searched rather than scrolled, and a role links to the page that states what it grants, because a tenant's catalogue is longer than a list a person reads at once.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The decision has a route of its own, reached from the waiting line above the person's record and from the inbox request, and no dialog carries it.
+- The parts are steps: the person and the provider's evidence, the access, the record, and the review that restates what approving writes.
+- The parties and the roles are searched, and a role links to its own page, which states what the role grants.
+- A step that cannot be completed says what it still needs, and the approve and refuse controls say what the decision still needs.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5464][#5464]] | [iam] Decide a waiting sign-up on a page of steps |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Important. A waiting session is limited only by holding no permission, so it reaches every operation that asks for none, the image upload included. A person no one admitted can write to the tenant's image store. | auth_handler.hpp, request_context.cpp | Decline here | The limit is a change to the shared request context. Filed as the capture =bound_what_a_waiting_session_may_write=. |
+| 2 | Minor. The step that reads and stores the provider's picture has a test for its address rule only. The read, the upload and the write have no automated test, because the route tests hold no provider. | browser_session.cpp | Decline | Proven by a real provider sign-in. Stated as a limitation on the PR. |
+| 3 | Minor. The picture is read during the sign-in request, so a slow provider adds up to five seconds to it. | browser_session.cpp | Decline | The read has a five second bound and never refuses the sign-in. |
+| 4 | Minor. Two commit messages and the result said the waiting session reads the sign-up "and nothing else", which finding 1 contradicts. | commit messages, task | Accept | Reworded to state the limit that holds. |
+| 5 | Minor. Seven changed C++ files did not match clang-format. | several | Accept | Formatted. |
+| 6 | Minor. =jwt_claims= and =login_response= rose one field past their recorded ceilings. | wide_types.org | Accept | Ceilings raised with the reason, as the rule allows for a field the record must carry. |
+| 7 | PR round 1. The picture's address needs only an https prefix, so a provider whose profile picture a person sets can make the gateway read a host inside the deployment. | browser_session.cpp, transport.cpp | Accept | The transport takes =public_hosts_only= and refuses a host that resolves to a loopback, private, link-local, shared or unique local address. It judges the addresses it connects to, and it follows no redirect. Tested on the rule and on a local server. |
+| 8 | PR round 1. A pending password account now gets the waiting session too, not only an external one. | auth_handler.hpp | Decline | Intended. The wait is a state of the account, not of the way a person proved who they are, and one rule for both is the design this task chose. The web client reads the =account_pending= address parameter only as a landing message. |
+| 9 | PR round 1. The waiting session reaches every permission-free operation; treat the limit as a release blocker. | request_context.cpp | Decline | Same as finding 1. The capture =bound_what_a_waiting_session_may_write= holds it, and it belongs in the shared request context, outside this task. |
+| 10 | PR round 1. The picture read blocks the sign-in for up to five seconds. | browser_session.cpp | Decline | Same as finding 3. It runs only while the account has no picture. |
+| 11 | PR round 1. The profile write copies the name and the title from an earlier read, so an edit between the two is lost. | browser_session.cpp | Decline | The two calls are milliseconds apart inside one sign-in, and the step runs only while the account has no picture. |
+| 12 | PR round 1. =delete_account= and =decide_sign_up= read every link of the tenant and filter in memory. | account_operations_service.cpp | Decline | A tenant holds one link per person who signs in through a provider, and both are rare administrative acts. A read by account is a fair refinement and not a defect. |
+| 13 | PR round 1. A test for the refresh of an approved account would state the intent. | messaging_auth_refresh_tests.cpp | Decline | The test exists: an =active= account's waiting token answers =ended=. |
+| 14 | PR round 1. The refusal for a deployment with no registration tenant must not describe settings to an anonymous caller. | auth_handler.hpp | Decline | The text is the one the public registration route already answers, and it names no setting. |
+| 15 | Gate. =GET /api/session= answered =awaitingAuthorisation= and the answer-shape corpus did not hold it. | answer_shapes.json | Accept | The BFF answers the member too, so the corpus states it. |
+| 16 | Gate. =ores.compute.api.tests= failed once on the fresh database: two suites provisioned a tenant at the same time and both took the registration default mark. | iam_tenant_provisioner_create.sql | Decline | The race is on main and not in this diff; the suite passes on a second run. Captured as =serialise_the_nomination_of_the_registration_default_tenant=. |
+
+* Result
+
+The decision is a page at the person's own address, `.../<username>/sign-off`,
+reached from the waiting line above their record. Its parts are steps: the person
+with the evidence the provider left, the access, the record, and the review that
+restates what approving writes. A step can be revisited, so a decider who chose
+the roles returns to the parties without losing either. Both catalogues are
+searched, and every role carries a link to the page that states what it grants,
+opened beside the decision so the answers stay.
+
+*What running it taught.* The first version died on the page's own reads. A tenant
+with no party to place a person in refuses `/api/parties`, and the refusal took
+the whole screen through the error banner. Every read on the page now states its
+own failure where it is used, and the platform tenant — where a person who
+registered at the deployment address waits — says it has no party to place them
+in, which is the truth about that tenant rather than a failure of the screen.
+
+*The session the waiting person holds.* A person who waits is given a session
+that states it waits, and a screen that says so in place of the application. The
+session holds no permission and reads their own sign-up, so the screen states who they
+are, which tenant they wait in, and that a decider has the request. The wait is
+decided before any rail, because the first run showed the setup wizard to a person
+no one had admitted.
+
+*What the end to end run taught.* Six things showed only when a real provider
+sign-in was followed through to an approved session:
+
+- A person who arrived at the deployment address was registered in the platform
+  tenant, where no tenant administrator sees the request. The sign-in now asks
+  which tenant is flagged to receive registrations when the platform tenant
+  holds no link for the pair.
+- The name the provider states is recorded as the account's full name, and its
+  picture as the account's picture when the account has none. The picture is
+  read by the gateway and stored as the person, through the upload and the
+  profile write a person makes for themselves, so no privilege is added for it.
+- The page of steps offered Approve on every step, so a decider who filled the
+  record step never reached the review. Approve and Refuse are on the review
+  alone.
+- A provider sign-in for an account with several parties returns to the
+  application, not to the sign-in form, so nothing asked which party to open and
+  the gate waited without end. The gate now asks, with the sign-in page's own
+  picker, so the choice is one screen however the person signed in.
+- The shell read the account profile with a token that can only choose a party.
+  The refusal was taken as a session that ended and undid the sign-in. The read
+  waits for the party.
+- Deleting a waiting account left its identity link, which refused the next
+  sign-in of the same person. The refusal deletes both.
+
+*Not delivered.* The roster still cannot be filtered to the accounts that wait,
+which is named in
+[[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]]. The picture is set once and does not follow a later change
+at the provider. The setup read answers "not complete" to any session that
+cannot read the setting, so a person with read-only access in the platform tenant
+may still be shown the wizard.

@@ -22,8 +22,8 @@
  * Curve Roles Population Script
  *
  * Populates the valid instrument_code curve-role values (DEPOSIT, FRA,
- * SWAP), plus the NONE sentinel for the great majority of instrument
- * codes that are not curve instruments at all.
+ * SWAP, FX_FORWARD, XCCY_BASIS), plus the NONE sentinel for the great
+ * majority of instrument codes that are not curve instruments at all.
  *
  * This script is idempotent - uses INSERT ON CONFLICT.
  */
@@ -46,7 +46,13 @@ values
      3, current_user, current_user, 'system.initial_load', 'Initial population of curve roles'),
     (ores_utility_system_tenant_id_fn(), 'NONE', 0, 'None',
      'Sentinel for instrument codes that are not curve instruments (options, credit, equity, and so on).',
-     4, current_user, current_user, 'system.initial_load', 'Initial population of curve roles')
+     4, current_user, current_user, 'system.initial_load', 'Initial population of curve roles'),
+    (ores_utility_system_tenant_id_fn(), 'FX_FORWARD', 0, 'FX Forward',
+     'Point instrument priced by covered interest parity from forward points against a foreign discount curve.',
+     5, current_user, current_user, 'system.initial_load', 'Initial population of curve roles'),
+    (ores_utility_system_tenant_id_fn(), 'XCCY_BASIS', 0, 'Cross-Currency Basis Swap',
+     'Point instrument priced as a constant-notional basis swap against the foreign overnight rate flat, with no mark-to-market notional resets.',
+     6, current_user, current_user, 'system.initial_load', 'Initial population of curve roles')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;

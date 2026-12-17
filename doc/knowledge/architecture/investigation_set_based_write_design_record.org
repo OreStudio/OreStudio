@@ -1,0 +1,227 @@
+:PROPERTIES:
+:ID: 9026E024-4E21-486A-9908-8715110E61CB
+:END:
+#+title: Investigation: The set-based write design record
+#+description: The measurements and the alternatives behind the set-based write of temporal entities: row triggers, hand suppression, a signal setting, statement triggers with transition tables, a bypass role, and a write function under the replica role.
+#+type: investigation
+#+level: s1
+#+filetags: :architecture:database:bulk:investigation:knowledge:doc:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how a set of a temporal entity should be written: the measurements on the deployed schema, the earlier analyses they continue, and the mechanisms set aside before the generated write function was chosen.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject, [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]; cite that page from code, recipes and models, not this one.
+
+* Context
+
+A replay of the public fixing history, in progress on its own branch when this
+record was written, parsed four publishers' cached answers, 675,363 fixings, in
+about 3.7 seconds, and the fixing ingest then stored them at about 3,400 rows a
+second. The figures are from that branch's live run and are not reproduced here.
+The same ceiling had been met three times before, each time answered locally.
+
+#+ATTR_HTML: :class hug-leading
+| Where | Finding | Answer then |
+|-------+---------+-------------|
+| Trade population, sprint 25 ([[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]]) | 2,200 rows a second on the deployed trading schema; the notify trigger 1.5% of it; a clone with the exclusion constraint and no triggers 56,032 | a population entry point that copies and suppresses the trigger, with the set operation left as an open question |
+| Bond migration, sprint 25 ([[id:D7943D7E-2889-4C6B-857A-C382DBF755BA][the bond relational model task]]) | the insert triggers validate the actor and rewrite the validity window | triggers disabled by hand, audit and validity columns set by hand |
+| Tick ingest, sprint 28 ([[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][Investigation: The tick ingest pipeline design record]]; [[id:67B0CD39-58AB-40D6-AF41-EAD84E566F51][Measure the write ceiling from the application]]) | batching stops near 8,300 rows a second because the insert trigger runs per row | an append-only table with no trigger |
+| Batch reads, sprint 30 ([[id:4E2AD35F-121F-452F-8D01-8B27723022B8][Read a batch of rows in one query]]) | a 1,000-row put spent 12.5 seconds in 2,000 single-row reads | one read per batch: 0.51 seconds |
+
+After sprint 30 the reads of a batch were set-based and the writes were not: the
+trigger was what remained.
+
+* Methodology
+
+Each measurement runs in a transaction that rolls back, on the environment's
+database: PostgreSQL 18.7 with TimescaleDB under the Apache licence, no continuous
+aggregates and no compressed hypertables. The fixing table held 1,044,571 current
+rows in 452 chunks of 30 days by =fixing_date=, under one tenant. Single runs, on a
+server shared with other environments, so the figures are orders of magnitude, not
+benchmarks. The scripts were throwaway =psql= files run with =compass sql -f=.
+
+Two sets were used: 44,000 new rows (44 series of 1,000 days before any held date),
+and 44,000 replacements of current rows with a changed value, which make every
+close do work.
+
+* Paths taken
+
+** Measuring where the row trigger spends its time
+
+New rows, with one trigger function at a time replaced by a no-op inside the
+transaction. Disabling a trigger on the parent table does not reach the copies
+TimescaleDB keeps on each chunk, as the catalogue of the chunks shows, so the
+functions were replaced instead.
+
+#+ATTR_HTML: :class hug-leading
+| Case | Seconds |
+|------+---------|
+| Every trigger | 13.1 |
+| The notify trigger a no-op | 12.6 |
+| The insert trigger without its tenant check | 10.3 |
+| The insert trigger without its per-row close | 3.2 |
+| Both trigger functions no-ops | 0.56 |
+| No trigger, replica role | 0.43 |
+| The tenant check alone, 44,000 calls | 0.067 |
+
+The per-row close is three quarters of the cost. The call of a =security definer=
+function with a =set search_path= clause is most of the rest. The notice costs the
+database little, and the earlier trade measurement agrees.
+
+** Keeping the row triggers and batching harder
+
+Rejected. Sprint 28 measured the ceiling of this path, and the replacements here
+took 25.6 seconds for 44,000 rows through today's triggers, 1,700 rows a second.
+
+** Suppressing triggers by hand
+
+Rejected. =ALTER TABLE ... DISABLE TRIGGER= changes the table for every session
+until it is re-enabled, does not reach the chunks of a hypertable, and leaves
+whoever disables it to redo the trigger's rules by hand, as the bond migration did.
+It is the unrecorded second way of writing this design removes.
+
+** A transaction-local signal the triggers obey
+
+Rejected on security. The project already uses transaction-local settings as
+signals, such as =ores.utility.allow_version_replace=. A signal that told the
+triggers to stand down would be a custom setting, which any role can set, so any
+writer could insert rows that skip validation. It would also keep the per-row
+call of the trigger function, which the first measurement shows is most of what is
+left once the close is gone.
+
+** Statement-level triggers with a transition table
+
+The idiomatic PostgreSQL answer, and the one that would have covered every writer
+with no new function: an =AFTER INSERT ... FOR EACH STATEMENT= trigger with
+=REFERENCING NEW TABLE= sees every row a statement inserted and could validate and
+close them as a set. PostgreSQL allows a transition table only on an =AFTER=
+trigger (PostgreSQL Global Development Group, 2025a), and a trigger of that shape
+was accepted on the fixing hypertable.
+
+Rejected, on three findings.
+
+- *The constraints act first.* A partial unique index on the current row is checked
+  when the row is inserted, before an =AFTER= trigger could close the row it
+  replaces. The database holds 1,461 such indexes and 613 exclusion constraints on
+  validity ranges, none deferrable. The path works only if every one becomes a
+  deferrable constraint. A prototype that did so for the fixing table took 11.2
+  seconds to build the exclusion constraint once, then 2.5 seconds to close and 1.1
+  to insert the 44,000 replacements, so the constraint itself is affordable.
+- *Errors move to commit.* A deferred constraint fails at commit, after the
+  statement and outside the trigger, where it can no longer raise the structured
+  outcomes, =already_exists= and =version_conflict=, that clients rely on.
+- *A transition table has no statistics.* An unanalysed set of 44,000 rows was
+  planned as a merge join on tenant and party alone, which with one tenant and one
+  party compares nearly every row with every row. The prototype's close inside the
+  statement trigger ran for more than nine minutes and was stopped. The same close
+  over an analysed set took 2.5 seconds.
+
+The version a versioned entity's trigger assigns before the insert would, in
+addition, have to be assigned by the writer or by a second =UPDATE= after it.
+
+** Binary COPY by a role that bypasses row-level security
+
+Rejected. It is how ticks reach their table, and there it is right, because the
+table has no trigger and holds no tenant. On a temporal table =COPY FROM= fires the
+triggers, so it changes the transport and not the cost (PostgreSQL Global
+Development Group, 2025b), and it would give a service a role that ignores every
+tenant's policy for tenant data.
+
+** One generated write function under the replica role
+
+Chosen. The function receives the set, does the trigger's work once for it and
+inserts with no row trigger firing; the constraints still hold.
+
+#+ATTR_HTML: :class hug-leading
+| Case, 44,000 replacements | Seconds |
+|---------------------------+---------|
+| Today's row triggers | 25.6 |
+| Set-based close and insert under the replica role, from an analysed table | 1.88 + 0.50 |
+| The same, the set sent as one array: unnest 0.12, analyse 0.03, close 1.66, insert 0.44 | 2.25 |
+
+The count of current rows was unchanged after each replacement run, as it must be.
+A new row costs the insert only, so a replay into an empty table is expected near
+the 0.43 seconds per 44,000 of the first measurement, about 7 seconds for the
+675,363 fixings; that is extrapolated, not measured.
+
+The generated function for fixings was then timed on a rebuilt database, with
+44,000 fixings seeded through the row triggers and replaced in a transaction that
+was rolled back. Each step was timed on its own to find what limits the whole.
+
+#+ATTR_HTML: :class hug-leading
+| Case, 44,000 replacements | Seconds |
+|---------------------------+---------|
+| Row triggers | 18.3 |
+| Write function, statistics taken once, before the classification | 4.62 |
+| Write function, statistics taken again after the classification | 1.75 |
+| Write function, the same set again, every row unchanged | 0.51 |
+
+The first version took 4.62 seconds, and the close alone took 2.81 of them. Its
+plan probed every one of the table's 35 chunks once per row, 1.5 million index
+probes, because an =UPDATE= of a hypertable is planned over a plain append of
+the chunks, with no pruning while it runs. The planner chose that nested loop
+because the statistics of the call's table were taken before the classification
+wrote its =change= column, so they said that no row was replaced. Analysing the
+table on the chunks after the seed did not change the plan, which ruled out the
+chunks' own statistics. Analysing the call's table again after the
+classification did: the planner then chose a merge join, and the close fell to
+0.96 seconds. The generated function therefore analyses its table twice. With
+the arrays built before the call, as the service sends them, the function is
+9.0 to 10.5 times faster than the row triggers; the triggers' own time varied from
+15.7 to 18.3 seconds between runs.
+
+A set of one row costs more through the function than through the trigger, and
+was timed as 200 single-row writes in one session.
+
+#+ATTR_HTML: :class hug-leading
+| Case, one row, mean of 200 | Milliseconds |
+|----------------------------+--------------|
+| Row trigger | 0.6 |
+| Write function, every chunk planned | 9.9 |
+| Write function, the classification and close bounded by the set's dates | 4.0 |
+
+Setting the replica role discards the session's cached plans, so each call plans
+its statements again, and a statement over a hypertable is planned over every
+chunk. Bounding the classification and the close by the first and last partition
+value of the set lets the planner leave out the chunks the set does not reach. The
+remaining 3.4 milliseconds are the call's own table and its two analyses, which
+an edit can afford and a caller that writes row by row in a loop cannot.
+
+* Conclusions
+
+- The cost of a temporal write is the per-row trigger, and inside it the per-row
+  close. Batching, transport and the notice are secondary.
+- A set-based close needs a table with statistics. A transition table has none, so
+  the set must be materialised and analysed by whoever does the close.
+- The statistics must describe the set as the close sees it. Taken before the
+  rows are classified, they describe no replaced row, and the close falls back to a
+  probe of every chunk per row.
+- The replica role is the one setting that stops row triggers for a bounded scope
+  and cannot be taken by an ordinary role, which makes it safe to use inside a
+  function and unsafe to replace with a custom signal.
+- Every earlier local answer --- the hand suppression, the population entry point,
+  the append-only table --- is either subsumed by the write function or, for ticks,
+  correct because the table has no temporal axis.
+
+* Recommendations
+
+- Adopt [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] as the target state.
+- Generate the write function, its grants and the repository call first, and move
+  the fixing table, whose replay is the first use.
+- Generate the DQ publish functions over it, which closes
+  [[id:53116563-2667-48CD-941E-8521D3E42CBC][Codegen facet: generate the DQ publish-from-dq pattern]].
+- Measure the plan-cache cost on a backend shared through the pooler before edits
+  move.
+
+* See also
+
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] --- the structure note.
+- [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] --- the target state this record argues for.
+- [[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][Investigation: The tick ingest pipeline design record]] --- the earlier record whose conclusion this one acts on.
+- [[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]] --- the trade measurements.
+
+* Sources
+
+- PostgreSQL Global Development Group (2025a). /PostgreSQL 18 Documentation/, "CREATE TRIGGER", transition relations. https://www.postgresql.org/docs/18/sql-createtrigger.html
+- PostgreSQL Global Development Group (2025b). /PostgreSQL 18 Documentation/, "COPY", Notes. https://www.postgresql.org/docs/18/sql-copy.html

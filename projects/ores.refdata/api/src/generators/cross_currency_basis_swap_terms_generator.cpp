@@ -48,7 +48,6 @@ generate_synthetic_cross_currency_basis_swap_terms(utility::generation::generati
     r.convention_id = ctx.generate_uuid();
     r.party_id = ctx.generate_uuid();
     r.settlement_days = 2;
-    r.settlement_calendar = std::string("TARGET");
     r.roll_convention = std::string("ModifiedFollowing");
     r.eom = std::nullopt;
     r.is_resettable = std::nullopt;

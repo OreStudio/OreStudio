@@ -18,6 +18,7 @@
  *
  */
 #include "ores.trading.api/builders/scripted_twins.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.trading.api/builders/scripted_builders.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
@@ -61,7 +62,7 @@ std::optional<std::string> text_of(const T& value) {
     } else if constexpr (std::is_integral_v<T>) {
         return std::to_string(value);
     } else if constexpr (std::is_same_v<T, std::chrono::year_month_day>) {
-        return std::format("{:%Y-%m-%d}", value);
+        return ores::platform::time::datetime::to_iso8601_date(value);
     } else if constexpr (requires { value.to_string(); }) {
         return value.to_string();
     } else {
@@ -396,7 +397,8 @@ scripted_dates dated_list(const instrument_batch& batch,
     std::ranges::sort(sorted);
     if (const auto repeated = std::ranges::adjacent_find(sorted); repeated != sorted.end())
         throw scripted_twin_error("The twin recipe source '" + std::string(source) + "' lists " +
-                                  std::format("{:%Y-%m-%d}", *repeated) +
+                                  ores::platform::time::datetime::to_iso8601_date(
+                                      std::chrono::year_month_day{*repeated}) +
                                   " twice, which ORE reads once.");
     return out;
 }

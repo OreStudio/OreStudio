@@ -30,11 +30,11 @@
 #include "ores.marketdata.service/export.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include <chrono>
-#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -62,12 +62,6 @@ inline std::string rate_status_to_string(ores::analytics::quant::domain::rate_st
     return "unavailable";
 }
 
-inline std::string as_of_to_string(std::chrono::system_clock::time_point tp) {
-    if (tp == std::chrono::system_clock::time_point{})
-        return {};
-    return std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::seconds>(tp));
-}
-
 inline crm_rate_item to_item(const std::string& crm_name,
                              const ores::analytics::quant::domain::derived_rate& r) {
     return crm_rate_item{.crm_name = crm_name,
@@ -75,7 +69,9 @@ inline crm_rate_item to_item(const std::string& crm_name,
                          .quote_currency_code = r.quote_code,
                          .rate = r.rate,
                          .status = rate_status_to_string(r.status),
-                         .as_of = as_of_to_string(r.as_of)};
+                         .as_of = r.as_of == std::chrono::system_clock::time_point{} ?
+                                      std::string{} :
+                                      ores::platform::time::datetime::to_iso8601_utc(r.as_of)};
 }
 
 inline crm_rate_item to_item(const std::string& crm_name,
@@ -85,7 +81,9 @@ inline crm_rate_item to_item(const std::string& crm_name,
                          .quote_currency_code = v.quote_code,
                          .rate = v.rate,
                          .status = rate_status_to_string(v.status),
-                         .as_of = as_of_to_string(v.as_of),
+                         .as_of = v.as_of == std::chrono::system_clock::time_point{} ?
+                                      std::string{} :
+                                      ores::platform::time::datetime::to_iso8601_utc(v.as_of),
                          .reciprocal = v.reciprocal,
                          .delta_pct = v.delta_pct};
 }

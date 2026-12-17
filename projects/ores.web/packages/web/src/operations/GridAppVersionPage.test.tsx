@@ -53,7 +53,7 @@ function view(overrides: Partial<AppVersionPageView> = {}): AppVersionPageView {
             version: 3,
             modified_by: 'super_admin',
             recorded_at:
-                '2026-10-23 08:43:09.000000Z' as AppVersionPageView['version']['recorded_at'],
+                '2026-10-23T08:43:09.000000Z' as AppVersionPageView['version']['recorded_at'],
         },
         packages: [
             {
@@ -79,14 +79,14 @@ function view(overrides: Partial<AppVersionPageView> = {}): AppVersionPageView {
                 engine_version: '1.8.17.0',
                 wrapper_version: '1.0.0',
                 recorded_at:
-                    '2026-10-23 08:43:09.000000Z' as AppVersionPageView['version']['recorded_at'],
+                    '2026-10-23T08:43:09.000000Z' as AppVersionPageView['version']['recorded_at'],
             },
             {
                 id: OLDER,
                 engine_version: '1.8.16.0',
                 wrapper_version: '1.0.0',
                 recorded_at:
-                    '2026-10-22 08:00:00.000000Z' as AppVersionPageView['version']['recorded_at'],
+                    '2026-10-22T08:00:00.000000Z' as AppVersionPageView['version']['recorded_at'],
             },
         ],
         may_write: false,

@@ -116,6 +116,18 @@ std::optional<query_builder::condition> ir_curve_bootstrap_config_filter_conditi
                             "discount_curve_config_id",
                             query_builder::filter_value(**filter->discount_curve_config_id)) :
                         query_builder::is_null("discount_curve_config_id"));
+    if (filter->foreign_anchor_config_id)
+        r.push_back(*filter->foreign_anchor_config_id ?
+                        query_builder::equals(
+                            "foreign_anchor_config_id",
+                            query_builder::filter_value(**filter->foreign_anchor_config_id)) :
+                        query_builder::is_null("foreign_anchor_config_id"));
+    if (filter->index_curve_config_id)
+        r.push_back(*filter->index_curve_config_id ?
+                        query_builder::equals(
+                            "index_curve_config_id",
+                            query_builder::filter_value(**filter->index_curve_config_id)) :
+                        query_builder::is_null("index_curve_config_id"));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -145,6 +157,18 @@ std::optional<query_builder::condition> ir_curve_bootstrap_config_filter_conditi
         for (const auto& v : *filter->discount_curve_config_id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("discount_curve_config_id", std::move(values)));
+    }
+    if (filter->foreign_anchor_config_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->foreign_anchor_config_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("foreign_anchor_config_id", std::move(values)));
+    }
+    if (filter->index_curve_config_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->index_curve_config_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("index_curve_config_id", std::move(values)));
     }
     if (filter->search && !filter->search->empty())
         r.push_back(

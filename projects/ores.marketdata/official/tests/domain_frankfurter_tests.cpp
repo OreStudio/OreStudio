@@ -64,6 +64,8 @@ public:
 class series_fetcher final : public fetcher {
 public:
     std::vector<published_fixing> published;
+    /// The windows the source asked it for, in the order it asked.
+    std::vector<std::pair<year_month_day, year_month_day>> asked;
 
     std::string_view adapter_code() const override {
         return "series";
@@ -78,7 +80,8 @@ public:
         return std::vector<std::string>{"RATE_ON"};
     }
     std::expected<std::vector<published_fixing>, std::string>
-    fixings(std::string_view, year_month_day, year_month_day) override {
+    fixings(std::string_view, year_month_day from, year_month_day to) override {
+        asked.emplace_back(from, to);
         return published;
     }
 };
@@ -213,15 +216,17 @@ TEST_CASE("a_rate_against_another_base_than_the_pivot_is_refused", "[domain][sou
     CHECK(fetcher.misbased() == 1);
 }
 
-TEST_CASE("a_demanded_currency_with_no_rates_reads_only_the_new_day_next_time",
+TEST_CASE("a_demanded_currency_with_no_rates_reads_only_the_open_days_next_time",
           "[domain][source_feed]") {
     stored_transport transport;
     const std::string base = "https://x";
+    const std::string others = R"([{"date":"2026-10-20","base":"EUR","quote":"USD","rate":1.1612},)"
+                               R"({"date":"2026-10-21","base":"EUR","quote":"USD","rate":1.1598}])";
     transport.bodies[base + "/v2/providers"] = providers;
     transport.bodies[base + "/v2/providers/ecb/rates?from=2026-10-19&to=2026-10-21&base=EUR"] =
-        "[]";
+        others;
     transport.bodies[base + "/v2/providers/ecb/rates?from=2026-10-21&to=2026-10-22&base=EUR"] =
-        "[]";
+        others;
     frankfurter_fetcher fetcher(transport, base);
     source_feed sut({"ecb-frankfurter", "ecb", "frankfurter", "ECB"}, fetcher, 2);
     REQUIRE(sut.load_universe().has_value());
@@ -292,4 +297,119 @@ TEST_CASE("a_source_speaks_the_notation_of_its_fetcher", "[domain][source_feed]"
     CHECK(sent[0].field == "value");
     CHECK(sent[0].value == "3.61");
     CHECK(sent[1].value == "3.62");
+}
+
+TEST_CASE("a_store_held_through_the_horizon_starts_the_window_the_day_after_it",
+          "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
+    REQUIRE(sut.load_universe().has_value());
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids = {{"series_code", "RATE_ON", "value"}};
+    request.held_through = {{{"series_code", "RATE_ON", "value"}, d(21)}};
+    sut.demand(request);
+    const auto none = [](const ores::marketdata::messaging::adapter_tick&) {
+    };
+
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(21)});
+
+    REQUIRE(sut.refresh(d(24), none).value() == 0);
+    REQUIRE(fetcher.asked.size() == 1);
+    CHECK(fetcher.asked.front().first == d(22));
+    CHECK(fetcher.asked.front().second == d(24));
+
+    // An answer that states nothing settles no day, so the next read asks for the same days
+    // again: the publisher may state any of them later.
+    REQUIRE(sut.refresh(d(26), none).value() == 0);
+    REQUIRE(fetcher.asked.size() == 2);
+    CHECK(fetcher.asked.back().first == d(22));
+    CHECK(fetcher.asked.back().second == d(26));
+
+    // Once it states a day, the days before that one are settled and the stated day stays open.
+    fetcher.published = {{d(25), "RATE_ON", "3.62"}};
+    REQUIRE(sut.refresh(d(27), none).value() == 1);
+    REQUIRE(sut.refresh(d(28), none).value() == 0);
+    CHECK(fetcher.asked.back().first == d(26));
+    CHECK(fetcher.asked.back().second == d(28));
+}
+
+TEST_CASE("a_source_with_no_cache_horizon_starts_its_window_at_the_backfill",
+          "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
+    REQUIRE(sut.load_universe().has_value());
+    sut.demand({{{"series_code", "RATE_ON", "value"}}});
+    const auto none = [](const ores::marketdata::messaging::adapter_tick&) {
+    };
+
+    REQUIRE(sut.refresh(d(22), none).value() == 0);
+
+    REQUIRE(fetcher.asked.size() == 1);
+    CHECK(fetcher.asked.front().first == d(17));
+    CHECK(fetcher.asked.front().second == d(22));
+}
+
+TEST_CASE("a_cache_horizon_ahead_of_today_is_refused_and_fetches_nothing",
+          "[domain][source_feed]") {
+    series_fetcher fetcher;
+    fetcher.published = {{d(24), "RATE_ON", "3.62"}};
+    source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
+    REQUIRE(sut.load_universe().has_value());
+    sut.demand({{{"series_code", "RATE_ON", "value"}}});
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(25)});
+
+    std::vector<ores::marketdata::messaging::adapter_tick> sent;
+    const auto refused =
+        sut.refresh(d(24), [&](const ores::marketdata::messaging::adapter_tick& tick) {
+            sent.push_back(tick);
+        });
+
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error() == "The cache horizon 2026-10-25 of dataset "
+                             "'marketdata.public_history_ecb' is ahead of today, 2026-10-24, "
+                             "so no window of 'ecb-series' is fetched");
+    CHECK(fetcher.asked.empty());
+    CHECK(sent.empty());
+}
+
+TEST_CASE("the_read_states_the_window_and_the_cache_horizon_it_used", "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
+    REQUIRE(sut.load_universe().has_value());
+    sut.demand({{{"series_code", "RATE_ON", "value"}}});
+
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(21)});
+    CHECK(sut.read_statement(d(22), d(24)) ==
+          "Reading 'ecb-series', key PUB, from 2026-10-22 to 2026-10-24, for 1 id(s), after the "
+          "cache horizon 2026-10-21 of marketdata.public_history_ecb");
+
+    sut.set_horizon(std::nullopt);
+    CHECK(sut.read_statement(d(17), d(22)) ==
+          "Reading 'ecb-series', key PUB, from 2026-10-17 to 2026-10-22, for 1 id(s), with no "
+          "cache horizon, so a backfill of 5 day(s)");
+}
+
+TEST_CASE("a_source_names_its_cache_dataset_after_its_provider", "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"ecb-series", "ECB", "frankfurter", "PUB"}, fetcher, 5);
+
+    REQUIRE(sut.cache_dataset().has_value());
+    CHECK(*sut.cache_dataset() == "marketdata.public_history_ecb");
+}
+
+TEST_CASE("a_source_of_a_cached_publisher_that_the_cache_holds_no_history_of_has_none",
+          "[domain][source_feed]") {
+    // The ECB's ESTR series carries the code of the cached FX source, so its publisher alone
+    // would name the FX cache and hide the years the cache does not hold.
+    series_fetcher fetcher;
+    source_feed sut({"ecb-estr", "ecb", "ecb_portal", "EST.B.EU000A2X2A25.WT"}, fetcher, 5);
+    CHECK_FALSE(sut.cache_dataset().has_value());
+}
+
+TEST_CASE("a_source_the_cache_holds_reads_its_horizon_from_the_dataset_it_names",
+          "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"boc-fx", "boc", "boc_valet_fx", "FXEURCAD"}, fetcher, 5);
+    REQUIRE(sut.cache_dataset().has_value());
+    CHECK(*sut.cache_dataset() == "marketdata.public_history_boc");
 }

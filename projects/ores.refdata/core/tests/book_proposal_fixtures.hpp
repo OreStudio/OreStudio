@@ -148,7 +148,9 @@ inline book_change edit_line(const ores::refdata::domain::book& live, book_chang
     like.regulatory_book_type = live.regulatory_book_type;
     like.book_purpose_type = live.book_purpose_type;
     like.ledger_feed_type = live.ledger_feed_type;
+    like.valuation_route = live.valuation_route;
     like.is_sweepable = live.is_sweepable;
+    like.restricts_product_types = live.restricts_product_types;
     like.rates_centre_code = live.rates_centre_code;
     like.sandbox_id = live.sandbox_id;
     like.operation = "put";
@@ -185,7 +187,9 @@ inline ores::refdata::domain::book make_live(const world& w, const book_change& 
     b.regulatory_book_type = line.regulatory_book_type;
     b.book_purpose_type = line.book_purpose_type;
     b.ledger_feed_type = line.ledger_feed_type;
+    b.valuation_route = line.valuation_route;
     b.is_sweepable = line.is_sweepable;
+    b.restricts_product_types = line.restricts_product_types;
     b.rates_centre_code = line.rates_centre_code;
     b.change_reason_code = "system.test";
     return write_live(w, b);

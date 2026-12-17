@@ -31,6 +31,7 @@
 #include "ores.nats/config/nats_options.hpp"
 #include "ores.utility/codec/member_count.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
+#include <cstdint>
 #include <iosfwd>
 #include <optional>
 #include <string>
@@ -110,6 +111,26 @@ struct options final {
      * If empty, defaults to "http://localhost:{server.port}".
      */
     std::string http_base_url;
+    /**
+     * @brief Host of the llama.cpp server the assistant asks.
+     *
+     * The deployment runs that server; this server starts none.
+     */
+    std::string assistant_host{"127.0.0.1"};
+    /**
+     * @brief Port of the llama.cpp server the assistant asks.
+     */
+    std::uint16_t assistant_port{8081};
+    /**
+     * @brief The model file the llama.cpp server was started with.
+     *
+     * It is named in the assistant's status and in the command that starts the server.
+     */
+    std::string assistant_model{"model.gguf"};
+    /**
+     * @brief The context window, in tokens, the llama.cpp server was started with.
+     */
+    std::uint32_t assistant_context_tokens{65536};
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<options>) {
@@ -125,6 +146,11 @@ struct options final {
         ::ores::utility::codec::field{"site_config", &options::site_config},
         ::ores::utility::codec::field{"site_env", &options::site_env},
         ::ores::utility::codec::field{"http_base_url", &options::http_base_url},
+        ::ores::utility::codec::field{"assistant_host", &options::assistant_host},
+        ::ores::utility::codec::field{"assistant_port", &options::assistant_port},
+        ::ores::utility::codec::field{"assistant_model", &options::assistant_model},
+        ::ores::utility::codec::field{"assistant_context_tokens",
+                                      &options::assistant_context_tokens},
     };
 }
 

@@ -158,4 +158,5 @@ describes.
 - [[id:DF9EFAF9-1340-48F2-BFD9-1F4ED0ADBC76][Date Rolling and Business-Day Calendars]] — the business-day/settlement-day distinction and rolling conventions a calendar's holidays feed into.
 - [[id:267DD5E8-F095-47C1-B42B-733565306776][FX spot date and settlement]] — canonical definition of business day vs. settlement day.
 - [[https://www.quantlibguide.com/Calendars%20and%20holidays.html][QuantLib: Calendars and holidays]] — the computational calendar model this reference-data layer sits above.
+- [[id:C4B7F6A6-C3C6-4A2B-BE48-D5C9EF11E333][Schedule Generation in QuantLib: Rules, Edge Cases and Test Oracle]] — the phases by which a calendar, a convention and a rule become the dates of a schedule, and the cases that assert them.
 - [[https://www.quantlibguide.com/Schedules.html][QuantLib: Schedules]] — schedule generation, the natural downstream consumer of a calendar.

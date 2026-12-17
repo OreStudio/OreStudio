@@ -1,0 +1,57 @@
+:PROPERTIES:
+:ID: 283828E6-AE6F-40AA-B553-7D5CE563A3F0
+:END:
+#+title: The USD swaption surface is not published when the par yield history stops mid day
+#+description: On a fresh Acme provisioning under heavy load the stored Treasury par yield history ended on 2025-07-14 for the 1M and 3M terms and on 2025-07-11 for the other nine, so the derived interest rate source refused nine terms and the USD swaption surface was never published.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:synthetic:provisioning:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The derived interest rate source states the USD swaption surface when the stored Treasury par
+yield history ends on two different days. Today it refuses every term that stops short of the
+newest day any term reaches, so a history whose last day was written for two terms only leaves
+the surface with no quote, and =publish_party_surfaces= warns "USD-SWAPTION: no series" for each
+party.
+
+* Why
+
+Measured 2026-12-07 on a fresh Acme provisioning at =dfc18abcce= plus the tree of [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]],
+with a load average near 50 on 8 cores. The store held the history below, all of it written at
+01:43:36, and nothing was written after it: the ingest status of =ustreasury-par-yield= read
+=ticks=0 last_tick=never= every minute until the run ended.
+
+| Terms | Fixings | Last day |
+|-------+---------+----------|
+| 1M, 3M | 5,694 and 8,593 | 2025-07-14 |
+| 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y | 7,652 to 8,592 | 2025-07-11 |
+
+=derive_ir_quotes= in =projects/ores.synthetic/api/src/feeds/derived_ir_vol.cpp= takes the newest
+day any term reaches as the day of the surface and refuses a term that stops short of it, so it
+refused nine of eleven terms on every pass and kept nothing. Four earlier runs of the same day at
+the same commit published the surface. The task changes no code on this path: the refusal is made
+before any measurement.
+
+What is not known: why the last day was written for two terms only. That a write of the history
+was cut short under load is a guess. Two decisions follow from the cause: whether the ingest
+writes a day for every term or for none, and whether the source states the surface at the newest
+day every term reaches, in place of the newest day any term reaches.
+
+* Outcome
+
+The adapter now sends again a fixing the store did not take: [[id:4F324A08-D9C0-4127-ADD0-1AF4AF526F37][Send again a fixing the store did not take]]. A fresh Acme provisioning published the surface for each of the four parties.
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/fx_surfaces_clip_decay_run.txt=, section "synthetic service".
+- The history: =select substring(s.oresmd_uri from 'tenor=(.*)') term, count(*), max(f.fixing_date) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%US-TREASURY%' group by 1=
+
+* See also
+
+- [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]]
+- [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]]

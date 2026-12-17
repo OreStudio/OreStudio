@@ -99,6 +99,22 @@ TEST_CASE("an_act_answers_the_surfaces_it_moved_and_no_other", published_surface
     CHECK(answer.surfaces.front().state_code == "published");
 }
 
+TEST_CASE("a_read_that_names_sets_answers_those_sets_and_no_other", published_surface_tags) {
+    surface_fixture f(std::chrono::system_clock::now() - std::chrono::minutes{1});
+    auto request = a_list_request(f);
+    const auto every =
+        ores::marketdata::service::app::list_published_fx_vol_surfaces(*f.party, request);
+    REQUIRE(every.total == 1);
+
+    request.publish_id_one_of = {every.surfaces.front().publish_id};
+    CHECK(ores::marketdata::service::app::list_published_fx_vol_surfaces(*f.party, request).total ==
+          1);
+
+    request.publish_id_one_of = {boost::uuids::to_string(boost::uuids::random_generator{}())};
+    CHECK(ores::marketdata::service::app::list_published_fx_vol_surfaces(*f.party, request).total ==
+          0);
+}
+
 TEST_CASE("a_page_past_the_end_states_no_row_and_the_size_of_the_set", published_surface_tags) {
     surface_fixture f(std::chrono::system_clock::now() - std::chrono::minutes{1});
     auto request = a_list_request(f);

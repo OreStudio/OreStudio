@@ -26,6 +26,7 @@
 #include "ores.refdata.api/generators/currency_generator.hpp"
 #include "ores.refdata.core/repository/calendar_date_repository.hpp"
 #include "ores.refdata.core/repository/calendar_exception_repository.hpp"
+#include "ores.refdata.core/repository/calendar_name_repository.hpp"
 #include "ores.refdata.core/repository/calendar_repository.hpp"
 #include "ores.refdata.core/repository/calendar_rule_repository.hpp"
 #include "ores.refdata.core/repository/country_repository.hpp"
@@ -39,6 +40,7 @@
 #include "ores.utility/streaming/std_vector.hpp" // IWYU pragma: keep.
 #include "test_suite.hpp"
 #include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <stdexcept>
@@ -373,15 +375,27 @@ TEST_CASE("regenerate_is_extend_only_and_does_not_rewrite_existing_watermark",
 
     const auto first_pass = service.regenerate(cal.code, next_year);
     CHECK(first_pass > 0);
+    REQUIRE(service.changes().size() == 1);
+    const auto first_change = service.changes().front();
+    CHECK(first_change.calendar_code == cal.code);
+    CHECK(first_change.last_date == next_year / std::chrono::December / 31);
 
     // Re-running with the same horizon must not rewrite anything already
     // materialised below the watermark.
     const auto second_pass = service.regenerate(cal.code, next_year);
     CHECK(second_pass == 0);
+    CHECK(service.changes() == std::vector{first_change});
 
-    // Extending the horizon further only writes the newly-covered days.
-    const auto extended_pass = service.regenerate(cal.code, next_year + std::chrono::years{1});
+    // Extending the horizon further only writes the newly-covered days, and
+    // the change it records names those days alone.
+    calendar_materialisation_service extending(h.context());
+    const auto extended_pass = extending.regenerate(cal.code, next_year + std::chrono::years{1});
     CHECK(extended_pass > 0);
+    REQUIRE(extending.changes().size() == 1);
+    CHECK(extending.changes().front().first_date ==
+          (next_year + std::chrono::years{1}) / std::chrono::January / 1);
+    CHECK(extending.changes().front().last_date ==
+          (next_year + std::chrono::years{1}) / std::chrono::December / 31);
 }
 
 TEST_CASE("regenerate_in_use_builds_only_the_calendars_a_currency_names",
@@ -421,6 +435,48 @@ TEST_CASE("regenerate_in_use_builds_only_the_calendars_a_currency_names",
     CHECK(service.regenerate_in_use(today_y) > 0);
     CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[0].code).empty());
     CHECK(date_repo.read_latest_by_calendar(calendars[1].code).empty());
+}
+
+TEST_CASE("regenerate_in_use_builds_the_calendars_a_calendar_name_stands_for",
+          "[service][calendar_materialisation]") {
+    scoped_database_helper h;
+    calendar_repository cal_repo;
+    calendar_date_repository date_repo(h.context());
+    calendar_materialisation_service service(h.context());
+
+    auto gctx = ores::testing::make_generation_context(h);
+    service_calendar_materialisation_service_write_zz_country_sentinel(h, gctx);
+
+    auto calendars = generate_synthetic_calendars(3, gctx);
+    for (auto& c : calendars) {
+        c.source = "user";
+        c.is_editable = true;
+    }
+    cal_repo.write(h.context(), calendars);
+
+    // One name stands for a joint calendar, with a member that is not
+    // defined and two that are blank; another stands for no calendar.
+    std::vector<ores::refdata::domain::calendar_name> names(2);
+    names[0].code = "Name of " + calendars[0].code;
+    names[0].calendar_expression =
+        calendars[0].code + ", Undefined.Calendar, ,," + calendars[1].code + ",";
+    names[1].code = "Name of nothing " + calendars[2].code;
+    for (auto& name : names) {
+        name.tenant_id = h.tenant_id();
+        name.modified_by = h.db_user();
+        name.performed_by = h.db_user();
+        name.change_reason_code = "system.test";
+        name.change_commentary = "Synthetic test data";
+    }
+    ores::refdata::repository::calendar_name_repository().write(h.context(), names);
+
+    const auto today_y = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
+                                                         std::chrono::system_clock::now())}
+                             .year();
+    CHECK(service.regenerate_in_use(today_y) > 0);
+    CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[0].code).empty());
+    CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[1].code).empty());
+    CHECK(date_repo.read_latest_by_calendar(calendars[2].code).empty());
 }
 
 TEST_CASE("purge_removes_the_tenant_copies_of_the_installation_days",
@@ -485,9 +541,14 @@ TEST_CASE("purge_removes_the_tenant_copies_of_the_installation_days",
         }
     REQUIRE(found);
 
-    const auto purged = calendar_materialisation_service(h.context()).purge_shared_copies(code);
+    calendar_materialisation_service purger(h.context());
+    const auto purged = purger.purge_shared_copies(code);
     CHECK(purged.rows_removed == 1);
     CHECK(purged.calendars_purged == 1);
+    REQUIRE(purger.changes().size() == 1);
+    CHECK(purger.changes().front().calendar_code == code);
+    CHECK(purger.changes().front().first_date == plain_business_day);
+    CHECK(purger.changes().front().last_date == plain_business_day);
 
     // The installation's answer shows again, and its own day is untouched.
     const auto after = days.days(code);
@@ -578,12 +639,75 @@ TEST_CASE("a_calendar_date_batch_write_matches_a_live_day_by_its_date",
     const auto added = day_of(nth_monday_of_june(year, 2));
     date_repo.write(live);
 
-    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{live, added});
+    // The batch changes the live day, because a row the table holds unchanged
+    // is skipped and keeps its version.
+    auto changed = live;
+    changed.is_business_day = false;
+    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{changed, added});
 
     const auto live_rows = date_repo.read_latest(cal.code, live.date);
     REQUIRE(live_rows.size() == 1);
     CHECK(live_rows[0].version == 2);
+    CHECK_FALSE(live_rows[0].is_business_day);
     const auto added_rows = date_repo.read_latest(cal.code, added.date);
     REQUIRE(added_rows.size() == 1);
     CHECK(added_rows[0].version == 1);
+}
+
+TEST_CASE("regenerate_fills_the_gaps_between_the_days_a_calendar_holds",
+          "[service][calendar_materialisation]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    calendar_repository cal_repo;
+    calendar_date_repository date_repo(h.context());
+    calendar_materialisation_service service(h.context());
+
+    auto gctx = ores::testing::make_generation_context(h);
+    service_calendar_materialisation_service_write_zz_country_sentinel(h, gctx);
+
+    auto cal = generate_synthetic_calendar(gctx);
+    cal.source = "user";
+    cal.is_editable = true;
+    cal_repo.write(h.context(), {cal});
+
+    const auto next_year = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
+                                                           std::chrono::system_clock::now())}
+                               .year() +
+                           std::chrono::years{1};
+    const auto day_of = [&](std::chrono::year_month_day date) {
+        ores::refdata::domain::calendar_date d;
+        d.tenant_id = h.tenant_id().to_string();
+        d.calendar_code = cal.code;
+        d.date = date;
+        d.is_business_day = false;
+        d.modified_by = h.db_user();
+        d.performed_by = h.db_user();
+        d.change_reason_code = "system.test";
+        d.change_commentary = "Synthetic test data";
+        return d;
+    };
+    // Two held days with ten days between them: their span is not whole, so
+    // the build reads them rather than trusting the span.
+    const auto first_held = day_of(next_year / std::chrono::March / 2);
+    const auto second_held = day_of(next_year / std::chrono::March / 13);
+    date_repo.write(std::vector<ores::refdata::domain::calendar_date>{first_held, second_held});
+
+    const auto range_start =
+        std::chrono::sys_days{(next_year - std::chrono::years{3}) / std::chrono::January / 1};
+    const auto range_end = std::chrono::sys_days{next_year / std::chrono::December / 31};
+    const auto range_days = static_cast<std::size_t>((range_end - range_start).count() + 1);
+
+    CHECK(service.regenerate(cal.code, next_year) == range_days - 2);
+
+    for (const auto& held : {first_held, second_held}) {
+        const auto rows = date_repo.read_latest(cal.code, held.date);
+        REQUIRE(rows.size() == 1);
+        CHECK(rows[0].version == 1);
+        CHECK_FALSE(rows[0].is_business_day);
+    }
+    const auto between = date_repo.read_latest(cal.code, next_year / std::chrono::March / 7);
+    REQUIRE(between.size() == 1);
+    CHECK(between[0].version == 1);
+    CHECK(between[0].source == "user_defined");
 }

@@ -47,7 +47,7 @@ const ROOT_SECRETS: readonly VaultSecret[] = [
         key_version: 2,
         description: 'The market data service connects with it',
         modified_by: 'vault provision',
-        written_at: '2026-11-28 09:00:00Z',
+        written_at: '2026-11-28T09:00:00Z',
         labels: { kind: 'database' },
     },
 ];
@@ -60,7 +60,7 @@ const VENDOR_SECRETS: readonly VaultSecret[] = [
         key_version: 1,
         description: 'The vendor key the market data service reads',
         modified_by: 'marco',
-        written_at: '2026-11-28 10:00:00Z',
+        written_at: '2026-11-28T10:00:00Z',
         labels: { environment: 'production', provider: 'bloomberg' },
     },
 ];
@@ -100,7 +100,7 @@ const CONSUMERS: readonly VaultConsumer[] = [
         public_key: '8f2c0d4e6a1b39f0a1b2c3d4e5f60718',
         is_enabled: true,
         description: 'Writes the tick series',
-        recorded_at: '2026-11-20 08:00:00Z',
+        recorded_at: '2026-11-20T08:00:00Z',
     },
     {
         id: '44444444-4444-4444-8444-444444444444',
@@ -109,13 +109,13 @@ const CONSUMERS: readonly VaultConsumer[] = [
         public_key: 'c41b02aa11bb22cc33dd44ee55ff6607',
         is_enabled: false,
         description: '',
-        recorded_at: '2026-11-20 08:00:00Z',
+        recorded_at: '2026-11-20T08:00:00Z',
     },
 ];
 
 const VERSIONS: readonly VaultSecretVersion[] = [
     {
-        version: '2026-11-28 09:00:00.000000Z',
+        version: '2026-11-28T09:00:00.000000Z',
         key_version: 2,
         modified_by: 'shell@system.ores',
         performed_by: 'shell@system.ores',
@@ -124,7 +124,7 @@ const VERSIONS: readonly VaultSecretVersion[] = [
         labels: { kind: 'database' },
     },
     {
-        version: '2026-11-27 09:00:00.000000Z',
+        version: '2026-11-27T09:00:00.000000Z',
         key_version: 1,
         modified_by: 'shell@system.ores',
         performed_by: 'shell@system.ores',
@@ -148,7 +148,7 @@ function render(
         name: 'db.marketdata_service.password',
         owner: 'marketdata_service',
         key_version: 2,
-        written_at: '2026-11-28 09:00:00Z',
+        written_at: '2026-11-28T09:00:00Z',
         labels: { kind: 'database' },
     });
     client.setQueryData(['vault-secret-versions', 'db.marketdata_service.password'], VERSIONS);

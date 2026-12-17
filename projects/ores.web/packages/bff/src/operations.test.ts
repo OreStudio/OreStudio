@@ -30,7 +30,13 @@ import {
 } from '@ores/wire-protocol';
 import type { Config } from './config.js';
 import { MY_ROLES_SUBJECT, myRolesAnswer } from './deployment-roles.testing.js';
-import { busStreamNames, busWindow, logWindow, secondsSinceReport } from './operations.js';
+import {
+    busStreamNames,
+    busWindow,
+    logBucketSeconds,
+    logWindow,
+    secondsSinceReport,
+} from './operations.js';
 import { resolveBroker } from './broker.js';
 import { buildServer, sessionCookieName } from './server.js';
 import { createSessionStore } from './sessions.js';
@@ -110,7 +116,7 @@ function wireHost(overrides: Record<string, unknown> = {}): Record<string, unkno
         performed_by: 'sysadmin',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-04 14:31:02Z',
+        recorded_at: '2026-10-04T14:31:02Z',
         ...overrides,
     };
 }
@@ -129,7 +135,7 @@ function wireGridStats(overrides: Record<string, unknown> = {}): Record<string, 
         outcomes_success: 4,
         outcomes_client_error: 1,
         outcomes_no_reply: 0,
-        sampled_at: '2026-10-04 14:31:02Z',
+        sampled_at: '2026-10-04T14:31:02Z',
         node_summaries: [
             {
                 host_id: HOST,
@@ -186,7 +192,7 @@ function wireUsageTenant(id: string, code: string, name: string): Record<string,
         performed_by: 'system',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-01 09:00:00Z',
+        recorded_at: '2026-10-01T09:00:00Z',
     };
 }
 
@@ -215,7 +221,7 @@ function wireGridSeries(overrides: Record<string, unknown> = {}): Record<string,
     return {
         success: true,
         message: '',
-        start_time: '2026-10-04 13:00:00Z',
+        start_time: '2026-10-04T13:00:00Z',
         bucket_seconds: 60,
         bucket_count: 3,
         samples: [2, 0, 1],
@@ -241,7 +247,7 @@ function wireNodeSeries(overrides: Record<string, unknown> = {}): Record<string,
     return {
         success: true,
         message: '',
-        start_time: '2026-10-04 13:00:00Z',
+        start_time: '2026-10-04T13:00:00Z',
         bucket_seconds: 60,
         bucket_count: 3,
         nodes: [
@@ -275,6 +281,7 @@ function buildTestServer(
     parties: readonly Record<string, unknown>[] = [],
     tenants: readonly Record<string, unknown>[] = [],
     usageByTenant: Readonly<Record<string, Record<string, unknown> | Error>> = {},
+    histogram: Record<string, unknown> = wireLogHistogram(),
 ) {
     const sessions = createSessionStore({ ttlSeconds: 60 });
     const calls: { subject: string; body: unknown }[] = [];
@@ -395,6 +402,10 @@ function buildTestServer(
         },
         async close(): Promise<void> {
             return undefined;
+        },
+        async logHistogram(input: Record<string, unknown>): Promise<Record<string, unknown>> {
+            calls.push({ subject: 'telemetry.v1.logs.histogram', body: input });
+            return histogram;
         },
     } as unknown as OresClient;
     const session = sessions.create({
@@ -597,7 +608,7 @@ describe('GET /api/operations/grid/series', () => {
         expect(response.statusCode).toBe(200);
         const body = response.json() as SeriesBody;
         expect(body.range).toBe('24h');
-        expect(body.start_time).toBe('2026-10-04 13:00:00Z');
+        expect(body.start_time).toBe('2026-10-04T13:00:00Z');
         expect(body.bucket_count).toBe(3);
         // The columns travel as the read gave them, with the gap kept in place.
         expect(body.grid['samples']).toEqual([2, 0, 1]);
@@ -1056,7 +1067,7 @@ describe('GET /api/operations/grid', () => {
         expect(response.statusCode).toBe(200);
         const body = response.json() as GridBody;
         // The counters travel as stored, with the sample time beside them.
-        expect(body.sampled_at).toBe('2026-10-04 14:31:02Z');
+        expect(body.sampled_at).toBe('2026-10-04T14:31:02Z');
         expect(body.total_hosts).toBe(2);
         // The node the host registry knows is named by its display name; the one
         // it does not keeps its row with no name, so its id is never printed as
@@ -1192,8 +1203,8 @@ describe('the age a roster row is marked with', () => {
     const NOW = Date.UTC(2026, 9, 4, 14, 32, 5);
 
     it('is the seconds since the instance reported', () => {
-        expect(secondsSinceReport('2026-10-04 14:32:00Z', NOW)).toBe(5);
-        expect(secondsSinceReport('2026-10-04 14:27:05Z', NOW)).toBe(300);
+        expect(secondsSinceReport('2026-10-04T14:32:00Z', NOW)).toBe(5);
+        expect(secondsSinceReport('2026-10-04T14:27:05Z', NOW)).toBe(300);
     });
 
     it('is nothing when the slot never reported, or its time is unreadable', () => {
@@ -1203,14 +1214,14 @@ describe('the age a roster row is marked with', () => {
     });
 
     it('is never negative when the report time is ahead of the clock', () => {
-        expect(secondsSinceReport('2026-10-04 14:32:10Z', NOW)).toBe(0);
+        expect(secondsSinceReport('2026-10-04T14:32:10Z', NOW)).toBe(0);
     });
 });
 
 /** One NATS server sample as the read answers it. */
 function wireServerSample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         in_msgs: 1_240_512,
         out_msgs: 3_410_882,
         in_bytes: 220_200_960,
@@ -1225,7 +1236,7 @@ function wireServerSample(overrides: Record<string, unknown> = {}): Record<strin
 /** One stream sample as the read answers it. */
 function wireStreamSample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         stream_name: 'ores_dev_test_workflow',
         messages: 12_004,
         bytes: 88_080_384,
@@ -1243,7 +1254,7 @@ describe('GET /api/operations/bus', () => {
         const samples = [
             wireServerSample(),
             wireServerSample({
-                sampled_at: '2026-10-04 14:01:00Z',
+                sampled_at: '2026-10-04T14:01:00Z',
                 in_msgs: 1_228_110,
                 out_msgs: 3_392_011,
                 in_bytes: 208_666_624,
@@ -1282,10 +1293,10 @@ describe('GET /api/operations/bus', () => {
         };
         // The newest sample dates the reading; the samples travel whole and
         // newest first, exactly as the read orders them.
-        expect(body.sampled_at).toBe('2026-10-04 14:31:45Z');
+        expect(body.sampled_at).toBe('2026-10-04T14:31:45Z');
         expect(body.samples.map((sample) => sample.sampled_at)).toEqual([
-            '2026-10-04 14:31:45Z',
-            '2026-10-04 14:01:00Z',
+            '2026-10-04T14:31:45Z',
+            '2026-10-04T14:01:00Z',
         ]);
         // One row per declared stream, and only one for the stream that has a
         // sample in the range.
@@ -1425,7 +1436,7 @@ describe('the stream names a bus window reads', () => {
 function wireLogEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         id: '11111111-1111-4111-8111-111111111111',
-        timestamp: '2026-10-04 14:31:02Z',
+        timestamp: '2026-10-04T14:31:02Z',
         source: 'server',
         source_name: 'ores.compute.service',
         session_id: null,
@@ -1434,7 +1445,7 @@ function wireLogEntry(overrides: Record<string, unknown> = {}): Record<string, u
         component: 'ores.compute.poller',
         message: 'fetch failed, retrying',
         tag: 'compute.fetch',
-        recorded_at: '2026-10-04 14:31:03Z',
+        recorded_at: '2026-10-04T14:31:03Z',
         ...overrides,
     };
 }
@@ -1446,6 +1457,34 @@ interface LogsBody {
     readonly total: number;
     readonly limit: number;
     readonly offset: number;
+}
+
+/** A log histogram as the wire client answers it. */
+function wireLogHistogram(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        startTime: '2026-10-04T14:00:00.000000Z',
+        bucketSeconds: 300,
+        bucketCount: 12,
+        errorCount: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        warnCount: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        infoCount: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        debugCount: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        otherCount: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ...overrides,
+    };
+}
+
+/** The histogram as the browser reads it. */
+interface LogsHistogramBody {
+    readonly read_at: string | null;
+    readonly start_time: string;
+    readonly bucket_seconds: number;
+    readonly bucket_count: number;
+    readonly error_count: readonly number[];
+    readonly warn_count: readonly number[];
+    readonly info_count: readonly number[];
+    readonly debug_count: readonly number[];
+    readonly other_count: readonly number[];
 }
 
 describe('GET /api/operations/logs', () => {
@@ -1470,6 +1509,7 @@ describe('GET /api/operations/logs', () => {
             range: '1h',
             level: 'error',
             source: 'server',
+            service: 'ores.compute.a,ores.compute.b',
             component: 'ores.compute.poller',
             tag: 'compute.fetch',
             message: 'fetch',
@@ -1490,7 +1530,7 @@ describe('GET /api/operations/logs', () => {
         expect(body.offset).toBe(0);
         // The read time is the deployment's, in the wire spelling the screens
         // label UTC.
-        expect(body.read_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}Z$/);
+        expect(body.read_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
 
         // One call, carrying every filter at once: the read combines them with
         // AND, so the BFF narrows nothing itself.
@@ -1499,6 +1539,7 @@ describe('GET /api/operations/logs', () => {
         expect(calls[0]?.body).toMatchObject({
             level: 'error',
             source: 'server',
+            sourceNames: ['ores.compute.a', 'ores.compute.b'],
             component: 'ores.compute.poller',
             tag: 'compute.fetch',
             messageContains: 'fetch',
@@ -1530,6 +1571,7 @@ describe('GET /api/operations/logs', () => {
         expect(calls[0]?.body).toMatchObject({
             level: null,
             source: null,
+            sourceNames: [],
             component: null,
             tag: null,
             messageContains: null,
@@ -1643,6 +1685,143 @@ describe('GET /api/operations/logs', () => {
         await server.close();
 
         expect(response.statusCode).toBe(401);
+    });
+
+    it('narrows the table to the bucket a click drilled into', async () => {
+        const { server, cookies, calls } = buildTestServer(
+            'system-administration',
+            [wireSlot()],
+            wireGridStats(),
+            [wireHost()],
+            [],
+            [],
+            [wireLogEntry()],
+        );
+
+        const start = '2026-10-04T14:05:00.000000Z';
+        const end = '2026-10-04T14:10:00.000000Z';
+        const query = new URLSearchParams({ range: '1h', start, end });
+        const response = await server.inject({
+            method: 'GET',
+            url: `/api/operations/logs?${query.toString()}`,
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(200);
+        expect(calls[0]?.body).toMatchObject({ startTime: start, endTime: end });
+    });
+
+    it('refuses a drilled window that states only one instant', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs?range=1h&start=2026-10-04T14:05:00.000000Z',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+
+    it('refuses a drilled window longer than the widest preset', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url:
+                '/api/operations/logs?range=1h' +
+                '&start=2026-10-01T00:00:00.000000Z' +
+                '&end=2026-10-04T00:00:00.000000Z',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+});
+
+describe('GET /api/operations/logs/histogram', () => {
+    it('counts the whole filter per bucket, and never a page', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const query = new URLSearchParams({
+            range: '1h',
+            level: 'error',
+            service: 'ores.compute.a',
+            component: 'ores.compute.poller',
+        });
+        const response = await server.inject({
+            method: 'GET',
+            url: `/api/operations/logs/histogram?${query.toString()}`,
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(200);
+        const body = response.json() as LogsHistogramBody;
+        expect(body.bucket_seconds).toBe(300);
+        expect(body.bucket_count).toBe(12);
+        expect(body.error_count[1]).toBe(1);
+        expect(body.warn_count[0]).toBe(2);
+        expect(body.info_count).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        expect(body.read_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
+
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.subject).toBe('telemetry.v1.logs.histogram');
+        expect(calls[0]?.body).toMatchObject({
+            bucketSeconds: 300,
+            level: 'error',
+            sourceNames: ['ores.compute.a'],
+            component: 'ores.compute.poller',
+        });
+        const call = calls[0]?.body as { readonly startTime: string; readonly endTime: string };
+        const windowSeconds =
+            (fromWireTimestamp(call.endTime).getTime() -
+                fromWireTimestamp(call.startTime).getTime()) /
+            1000;
+        expect(windowSeconds).toBe(3600);
+    });
+
+    it('charts each range at a width that divides it into a few dozen bars', () => {
+        expect(logBucketSeconds('15m')).toBe(60);
+        expect(logBucketSeconds('1h')).toBe(300);
+        expect(logBucketSeconds('6h')).toBe(900);
+        expect(logBucketSeconds('24h')).toBe(3600);
+    });
+
+    it('refuses a page, which the count does not take', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs/histogram?range=1h&offset=100',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+
+    it('refuses a session that does not act on the deployment', async () => {
+        const { server, cookies, calls } = buildTestServer('tenant-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs/histogram?range=1h',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(403);
+        expect(calls).toEqual([]);
     });
 });
 

@@ -81,6 +81,24 @@ public:
      * has read the definition. The admission states the trigger and the time,
      * so both are one reading of the clock.
      */
+    /**
+     * @brief The cut a run resolved its report's selection to, with its label,
+     * kind and instant.
+     *
+     * The run records what it resolved because the selection may have moved
+     * since: the report's page shows the definition's selection beside this
+     * run's resolved cut, and they are two different facts.
+     *
+     * The label is the cut's own, derived from its kind, scope and instant,
+     * and copied here so a run's card names the body without a second read.
+     */
+    struct resolved_cut {
+        boost::uuids::uuid id;
+        std::optional<std::string> label;
+        std::string kind_code;
+        std::chrono::system_clock::time_point timepoint;
+    };
+
     struct plan {
         boost::uuids::uuid definition_id;
         // A tenant id has no default constructor, so the member states one and
@@ -119,21 +137,23 @@ public:
          */
         std::optional<std::chrono::system_clock::time_point> started_at;
         /**
-         * @brief The cut the run resolved its report's selection to, and its
-         * label, kind and instant.
-         *
-         * The run records what it resolved because the selection may have moved
-         * since: the report's page shows the definition's selection beside this
-         * run's resolved cut, and they are two different facts. A definition
-         * that selected no cut names none, and the run prices from no body.
-         *
-         * The label is the cut's own, derived from its kind, scope and instant,
-         * and copied here so a run's card names the body without a second read.
+         * @brief The cut the run resolved. A definition that selected no cut
+         * names none, and the run prices from no body.
          */
-        std::optional<boost::uuids::uuid> cut_id;
-        std::optional<std::string> cut_label;
-        std::optional<std::string> cut_kind_code;
-        std::optional<std::chrono::system_clock::time_point> cut_timepoint;
+        std::optional<resolved_cut> cut;
+
+        /**
+         * @brief The app version the run executes, resolved at admission.
+         */
+        std::optional<boost::uuids::uuid> app_version_id;
+
+        /**
+         * @brief The composite run that launched this one, and the role it fills there.
+         *
+         * Both are absent for a run no composite started.
+         */
+        std::optional<boost::uuids::uuid> parent_instance_id;
+        std::optional<std::string> member_role;
     };
 
     /**

@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 68EFDE62-840A-40D8-A872-0EC75FB36182
+:END:
+#+title: Task: Generate a display book with one trade of every held type
+#+description: The Acme population books only the types the market data can value, so most held types never reach the trade page. Give the trade generator a display book that holds one trade of every held type and that valuation runs leave out, so a person can open each type in ores.web.
+#+type: task
+#+level: s1
+#+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-a-display-book-of-every-held-type
+#+pr: 5665
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can see every held type on the trade page of a real tenant, not only in a test. The display book is generated like any other book, and the valuation runs skip it, so the market data gap does not hide a type.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-14                               |
+
+* Acceptance
+
+- The trade generator can book one trade of every held type into a named display book for Acme.
+- Valuation runs leave the display book out.
+- The provisioning recipe states how to add the display book.
+
+* Plan
+
+The planner narrows each book's candidates to the market data the party
+expects, because a run values what it books. A book that no run values
+does not need that filter, so the decision belongs to the book, not to a
+config: the book approval states whether the book carries risk, read
+from its purpose (=Test= carries none, as the book purpose catalogue
+defines it). The configs tables already sit at the wide-types ceiling, so
+a member on the approval also keeps the ratchet where it is.
+
+The display book is an ordinary dataset book of purpose =Test= under a
+root portfolio of its own, so the reports, which scope the =Global
+Portfolio= and =Group Treasury Portfolio= subtrees, never read it. Its
+configs go straight into the =acme_demo= starting point, one per asset
+class, each stating the class's whole cycle, so every demonstration
+tenant shows every held type with no extra step.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Held types in the display book | 119 of 119 | live read, =evidence/live_display_book_answers.txt= | c5bde5d9f9 |
+| Held types whose page carries no terms | 0 | live read, =evidence/live_display_book_answers.txt= | c5bde5d9f9 |
+| Display book trade rows (with container legs) | 147 | live read, =evidence/live_display_book_answers.txt= | c5bde5d9f9 |
+| Report configs by scope | Global Portfolio 65, Group Treasury Portfolio 7 | =compass sql= on =ores_dq_risk_report_configs_artefact_tbl= | c5bde5d9f9 |
+| Population tests | 3215 assertions in 95 cases | =ores.synthetic.core.tests "[trade_population]"= | c5bde5d9f9 |
+| Population knob tests | 71 assertions in 15 cases | =ores.iam.api.tests "[population_knobs]"= | c5bde5d9f9 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5665][#5665]] | [synthetic,seeder] Book one trade of every held type into a display book |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The UK entity of a provisioned =acme_demo= tenant holds an =Instrument
+Display= book with one trade of every held type: all 119 types the
+planners cycle, and every one answers on the trade page with its terms
+(=evidence/live_display_book_answers.txt=). The book is of purpose
+=Test=, so the planner draws its trades whatever market data the party
+expects, and it sits under a root of its own, outside every report's
+scope.
+
+Two defects surfaced on the way, both fixed with a test that failed
+first:
+
+- The population merged each book's trades and dropped its structures,
+  so every container type (composite, total return swap, contract for
+  difference) booked legs that named an unwritten structure, and the
+  equity config wrote nothing. No live run had shown it, because the
+  market-data filter refused every equity type.
+- A run that states a population spread the display configs into their
+  class's share, and the bond share could not hold five configs, so the
+  demonstration run refused its whole population. A step now lists such
+  configs as =kept_configs=, which book the count they state. The list
+  sits on the step's arguments rather than as a member of each config,
+  because the config record is at its width ceiling.
+
+Limitation: the live check reads one trade of each type; it does not
+check that every family's children render, which the instrument tab's
+fixture test covers.

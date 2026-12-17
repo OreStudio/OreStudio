@@ -1,0 +1,39 @@
+:PROPERTIES:
+:ID: 640D4E72-A5E4-43DD-BA86-B283071F3D9B
+:END:
+#+title: The as-of merge is stated twice in the market observation re…
+#+description: The as-of merge is stated twice in the market observation repository. read_as_of_records builds the CTE that unions the observation table with the latest tick of each coordinate, then breaks the tie on src_rank, and then overlays the manual points. read_as_of_all, which serves a party's own quotes through read_party_quotes, carries its own copy of that statement instead of calling read_as_of_records, so a change to the merge has to be made in two places and the two can drift. The fix is for read_as_of_all to take the results of one shared statement, with the series filter as an optional predicate rather than a second query. Found while reviewing PR #5435, which corrected the rule the two statements implement.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=read_as_of_records= states the as-of merge once: a CTE unions the observation
+table with the latest tick of each coordinate, the rows are ranked by
+=observation_datetime= and then by =src_rank= so an observation wins a tie, and the
+current manual points are overlaid last. =read_as_of_all= states the same merge in a
+statement of its own, and =read_party_quotes= reads a party's quotes through it.
+
+* Why
+
+A change to how the two stores are merged has to be made twice, and nothing keeps the
+two statements equal, so one can gain a rule the other lacks. The two reads also serve
+different callers, so a regression appears on one path only: the FX curve and surface
+withhold through =read_as_of=, the party's own quotes through =read_as_of_all=. The
+fix is one statement whose series filter is an optional predicate, called by both.
+
+* References
+
+- =projects/ores.marketdata/core/src/repository/market_observation_repository.cpp=,
+  =read_as_of_records= and =read_as_of_all=.
+- Found while reviewing PR #5435, which corrected the rule the two statements
+  implement.
+
+* See also
+
+- [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]

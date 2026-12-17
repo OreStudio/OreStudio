@@ -1,0 +1,47 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Account lifecycle: identity is established before authorisation is granted
+
+state "Awaiting authorisation" as pending
+state "Authorised" as active
+state "Deleted" as gone
+
+[*] --> pending : a first sign-in the deployment does not authorise at once
+[*] --> active : a first sign-in the deployment authorises at once
+pending --> active : a person at the tenant approves the request
+pending --> gone : a person at the tenant refuses the request
+pending --> pending : the deadline passes, and the person asks again
+
+note bottom of pending
+  The account exists and holds no role and no party.
+  It may authenticate and read its own state, and nothing else.
+end note
+
+note bottom of active
+  A decision admitted the actor: it holds a party,
+  and the roles the decision named, which may be none.
+end note
+
+note right of gone
+  The account and its identity link are deleted:
+  a link to a deleted account signs nobody in.
+end note
+
+@enduml

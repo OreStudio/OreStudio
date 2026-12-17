@@ -33,6 +33,23 @@ export interface FxVolPillarFit {
     fitted: number;
     error: number;
     beyond_tolerance: boolean;
+    /**
+     * @brief The source quote of the pillar farthest from the fitted value, as an exclusion names
+     * it: series=<series id>&point=1Y/25RR. A pillar mixes the quotes of its sources, so an outlier
+     * of one source pulls the mix, and this names the quote to exclude.
+     */
+    worst_quote: string;
+}
+
+/**
+ * @brief The eSSVI slice one expiry was fitted to: its ATM total variance theta, its skew rho
+ * and its curvature psi.
+ */
+export interface FxVolExpiryFit {
+    expiry: string;
+    theta: number;
+    rho: number;
+    psi: number;
 }
 
 /**
@@ -87,15 +104,21 @@ export interface CalibrateFxVolSurfaceResponse {
     blueprint_version: number;
     as_of: string;
     forward_publish_id: string;
-    rho: number;
-    eta: number;
-    gamma: number;
+    expiries: FxVolExpiryFit[];
     converged: boolean;
     max_abs_error: number;
     pillars: FxVolPillarFit[];
     grid: FxVolGridPoint[];
     violations: FxVolViolation[];
     missing: FxVolMissingPillar[];
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits nothing: its expiries, pillars and errors are the published
+     * calibration's, so the checker reads the quality of the surface it is asked to publish again.
+     */
+    rolled_forward_from: string | null;
 }
 
 /**
@@ -340,6 +363,19 @@ export interface PublishedFxVolSurface {
 }
 
 /**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+export interface PublishedFxVolSurfaceShape {
+    publish_id: string;
+    values: number[];
+}
+
+/**
  * @brief The published surfaces the filters select, newest first.
  *
  * The total is the size of the whole filtered set and not of the page, so a
@@ -366,6 +402,11 @@ export interface ListPublishedFxVolSurfacesRequest {
      * call.
      */
     publication_id: string;
+    /**
+     * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+     * objects of one health reads their surfaces in one call. Empty asks for every surface.
+     */
+    publish_id_one_of: string[];
     offset: number;
     limit: number;
 }
@@ -376,6 +417,10 @@ export interface ListPublishedFxVolSurfacesRequest {
  */
 export interface ListPublishedFxVolSurfacesResponse {
     surfaces: PublishedFxVolSurface[];
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    shapes: PublishedFxVolSurfaceShape[];
     total: number;
     success: boolean;
     /**

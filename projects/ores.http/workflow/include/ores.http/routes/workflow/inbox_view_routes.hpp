@@ -24,6 +24,7 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http.api/net/router.hpp"
 #include "ores.http.api/openapi/endpoint_registry.hpp"
+#include "ores.marketdata.api/messaging/party_fixing_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
@@ -58,6 +59,29 @@ public:
     /// The cut a request authorises, as its row carries it.
     static std::string
     cut_subject_json(const ores::reporting::messaging::cut_authorisation_subject& subject);
+
+    /**
+     * @brief The party fixing a request is about, as its row carries it.
+     *
+     * A statement's request and a withdrawal's carry the same subject: the fixing,
+     * the platform's value of its day and what the day reads now. A fact that is
+     * not there is null and never an empty text.
+     */
+    static std::string
+    fixing_subject_json(const ores::marketdata::messaging::party_fixing_subject& subject);
+
+    /**
+     * @brief One request's row with the subject its kind keeps.
+     *
+     * The read of one request joins the same subject a page joins, so a request
+     * opened from a notice states what it is about as the queue does. A kind
+     * that keeps no subject returns the row it was given.
+     */
+    static std::string with_kind_subject(const std::string& row,
+                                         const std::string& kind_code,
+                                         const std::string& request_id,
+                                         const ores::http::domain::http_request& req,
+                                         ores::nats::service::nats_client& session);
 
     static void register_routes(std::shared_ptr<ores::http::net::router> router,
                                 std::shared_ptr<ores::http::openapi::endpoint_registry> registry,

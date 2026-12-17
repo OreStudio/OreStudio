@@ -142,6 +142,7 @@ struct fixture {
         s.party_id = party_id;
         s.oresmd_uri = uri;
         s.series_subclass = "yield";
+        s.probability_measure = "physical";
         s.provider_code = "ore";
         s.derivation_kind = "OBSERVED";
         s.derivation_config_id = boost::uuids::nil_uuid();

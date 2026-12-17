@@ -143,7 +143,7 @@ void series_classification_rule_commands::register_commands(cli::Menu& root_menu
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
         "add <instrument> <quote> <key_kind> <asset_class_source> <asset_class_code> "
-        "<series_subclass_code> <description> <reason> <commentary>");
+        "<series_subclass_code> <probability_measure_code> <description> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -151,7 +151,8 @@ void series_classification_rule_commands::register_commands(cli::Menu& root_menu
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
         "set <instrument> <quote> <key_kind> <asset_class_source> <asset_class_code> "
-        "<series_subclass_code> <description> <reason> <commentary> [--version <n>]");
+        "<series_subclass_code> <probability_measure_code> <description> <reason> <commentary> "
+        "[--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -159,7 +160,8 @@ void series_classification_rule_commands::register_commands(cli::Menu& root_menu
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <instrument> <quote> <key_kind> <asset_class_source> "
-        "<asset_class_code> <series_subclass_code> <description> <reason> <commentary>");
+        "<asset_class_code> <series_subclass_code> <probability_measure_code> <description> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -369,8 +371,8 @@ void series_classification_rule_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -387,6 +389,9 @@ void series_classification_rule_commands::process_add(std::ostream& out,
         series_classification_rule_read_token(req.change.write.series_subclass_code,
                                               parsed->positionals[next++],
                                               "series_subclass_code");
+        series_classification_rule_read_token(req.change.write.probability_measure_code,
+                                              parsed->positionals[next++],
+                                              "probability_measure_code");
         series_classification_rule_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         req.intent.reason_code = parsed->positionals[next++];
@@ -433,8 +438,8 @@ void series_classification_rule_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -451,6 +456,9 @@ void series_classification_rule_commands::process_set(std::ostream& out,
         series_classification_rule_read_token(req.change.write.series_subclass_code,
                                               parsed->positionals[next++],
                                               "series_subclass_code");
+        series_classification_rule_read_token(req.change.write.probability_measure_code,
+                                              parsed->positionals[next++],
+                                              "probability_measure_code");
         series_classification_rule_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         req.intent.reason_code = parsed->positionals[next++];
@@ -509,8 +517,8 @@ void series_classification_rule_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 7 + 2) {
-            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 8 + 2) {
+            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -529,6 +537,9 @@ void series_classification_rule_commands::process_put_many(std::ostream& out,
             series_classification_rule_read_token(change.write.series_subclass_code,
                                                   parsed->positionals[next++],
                                                   "series_subclass_code");
+            series_classification_rule_read_token(change.write.probability_measure_code,
+                                                  parsed->positionals[next++],
+                                                  "probability_measure_code");
             series_classification_rule_read_token(
                 change.write.description, parsed->positionals[next++], "description");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;

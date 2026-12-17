@@ -92,6 +92,8 @@ This hub orders none of the following, and each has a hub of its own.
   [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]].
 - The fixed world a report prices from once a set is bound:
   [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]].
+- IBOR market data as one subject, followed through every stage of this chain:
+  [[id:096DA749-350A-4419-9370-C2ABE69EE620][IBOR market data]].
 - How an ORE document becomes rows and comes back:
   [[id:7DFE57DE-70C9-4EB6-AF94-DCEC65ADB494][The ORE XML infrastructure]].
 - The journeys a person follows, which are

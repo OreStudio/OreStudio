@@ -606,6 +606,7 @@ def cmd_setup(project_root, env, args):
         "-v", f"shell_user={env.get('ORES_DB_SHELL_USER', '')}",
         "-v", f"http_user={env.get('ORES_DB_HTTP_USER', '')}",
         "-v", f"compute_wrapper_user={env.get('ORES_DB_COMPUTE_WRAPPER_USER', '')}",
+        "-v", f"marketdata_official_user={env.get('ORES_DB_MARKETDATA_OFFICIAL_USER', '')}",
         "-v", f"test_ddl_user={env.get('ORES_TEST_DB_DDL_USER', '')}",
         "-v", f"test_dml_user={env.get('ORES_TEST_DB_USER', '')}",
         "-v", f"marketdata_writer_user={env.get('ORES_MARKETDATA_SERVICE_WRITER_DB_USER', '')}",

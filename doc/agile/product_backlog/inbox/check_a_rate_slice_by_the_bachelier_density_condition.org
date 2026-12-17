@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 891FD292-7BEF-4462-AC8A-79ACA2E54BF4
+:END:
+#+title: Check a rate's eSSVI slice by the Bachelier density conditio…
+#+description: Check a rate's eSSVI slice by the Bachelier density condition. A swaption tenor's slices hold normal total variance over the strike's distance from the forward, but hold_essvi_surface and essvi_violations apply Gatheral and Jacquier's butterfly bounds, which are stated for Black total variance over log-moneyness. They keep a slice's wings in check but are not the no-butterfly condition of a Bachelier smile, that (1 - x s'/s)^2 + s s'' is at least zero in the strike's distance x and the total deviation s, so the held_by butterfly bit of a rate reading is approximate. Either check the Bachelier condition on a rate surface's slices or derive bounds on theta, rho and psi that imply it. Raised by the review of PR #5626.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

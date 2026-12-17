@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -35,10 +36,10 @@ conventions_mapper::map_bma_basis_swap(const record_reader& v) {
     r.id = text_of(v, "Id");
     r.index = text_of(v, "Index");
     r.bma_index = text_of(v, "BMAIndex");
-    assign(r.bma_payment_calendar, opt_text(v, "BMAPaymentCalendar"));
+    assign(r.bma_payment_calendar, opt_calendar(v, "BMAPaymentCalendar"));
     assign(r.bma_payment_convention, opt_bdc(v, "BMAPaymentConvention"));
     assign(r.bma_payment_lag, opt_integer(v, "BMAPaymentLag"));
-    assign(r.index_payment_calendar, opt_text(v, "IndexPaymentCalendar"));
+    assign(r.index_payment_calendar, opt_calendar(v, "IndexPaymentCalendar"));
     assign(r.index_payment_convention, opt_bdc(v, "IndexPaymentConvention"));
     assign(r.index_payment_lag, opt_integer(v, "IndexPaymentLag"));
     assign(r.index_settlement_days, opt_integer(v, "IndexSettlementDays"));
@@ -53,10 +54,13 @@ void conventions_mapper::reverse_bma_basis_swap(const refdata::domain::bma_basis
     w.set_text("Id", v.id);
     w.set_text("Index", v.index);
     w.set_text("BMAIndex", v.bma_index);
-    w.set_optional_text("BMAPaymentCalendar", v.bma_payment_calendar);
+    w.set_optional_text("BMAPaymentCalendar",
+                        ore_calendar(w.calendars(), v.bma_payment_calendar, "BMAPaymentCalendar"));
     put_bdc(w, "BMAPaymentConvention", v.bma_payment_convention);
     w.set_optional_integer("BMAPaymentLag", as_integer(v.bma_payment_lag));
-    w.set_optional_text("IndexPaymentCalendar", v.index_payment_calendar);
+    w.set_optional_text(
+        "IndexPaymentCalendar",
+        ore_calendar(w.calendars(), v.index_payment_calendar, "IndexPaymentCalendar"));
     put_bdc(w, "IndexPaymentConvention", v.index_payment_convention);
     w.set_optional_integer("IndexPaymentLag", as_integer(v.index_payment_lag));
     w.set_optional_integer("IndexSettlementDays", as_integer(v.index_settlement_days));

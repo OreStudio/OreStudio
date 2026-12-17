@@ -22,9 +22,12 @@
 #include "ores.marketdata.api/datum/ore_key_codec.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_publish_repository.hpp"
+#include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.core/service/fixing_fallback.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.ore.core/market/market_data_serializer.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -37,6 +40,8 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <tuple>
 #include <vector>
 
 namespace ores::marketdata::service {
@@ -184,6 +189,33 @@ bool is_fx_market_input(const std::string& uri) {
            instrument == datum::instrument_type::fx_vol_surface;
 }
 
+/**
+ * @brief Whether @p s is a published interest rate surface: the output series of a blueprint, a
+ * swaption surface or a cap and floor surface.
+ *
+ * A swaption or a cap names its index and not a surface, as an FX option names its pair, so the
+ * surface travels with every run for the reason the FX surfaces do. Another series of the same
+ * instrument, observed or derived from a history, holds quotes no one published, and a trade's
+ * requirement decides it.
+ */
+bool is_ir_vol_surface(const domain::market_series& s) {
+    return s.derivation_kind == "IR_VOL_SURFACE_CALIBRATION";
+}
+
+}
+
+std::string measure_lines(const std::vector<const domain::market_series*>& series) {
+    if (series.empty())
+        return {};
+    std::vector<std::tuple<std::string, std::string, std::string>> rows;
+    rows.reserve(series.size());
+    for (const auto* s : series)
+        rows.emplace_back(s->oresmd_uri, s->provider_code, s->probability_measure);
+    std::ranges::sort(rows);
+    std::string text = "# ORE reads no measure. The measure each series below states:\n";
+    for (const auto& [uri, provider, measure] : rows)
+        text += "# " + measure + "\t" + provider + "\t" + uri + "\n";
+    return text;
 }
 
 std::vector<const domain::market_series*>
@@ -197,7 +229,8 @@ series_to_export(const std::vector<domain::market_series>& series,
     // built from are an answer to a need no trade states, so they are always carried.
     const auto wanted = [&requirement_uris](const domain::market_series& s) {
         return !requirement_uris || requirement_uris->contains(s.oresmd_uri) ||
-               is_curve_input(s.oresmd_uri) || is_fx_market_input(s.oresmd_uri);
+               is_curve_input(s.oresmd_uri) || is_fx_market_input(s.oresmd_uri) ||
+               is_ir_vol_surface(s);
     };
     std::vector<const domain::market_series*> out;
     if (!party) {
@@ -265,6 +298,7 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     repository::market_observation_repository obs_repo;
     repository::market_fixing_repository fixings_repo;
     repository::fx_vol_surface_publish_repository surface_repo;
+    repository::ir_vol_surface_publish_repository swaption_surface_repo;
 
     const auto all_series = series_repo.read_latest(ctx_);
     ORES_LOG_SEV(lg(), info) << "market data export: read " << all_series.size() << " series in "
@@ -300,6 +334,9 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     // The option quotes of a pair with a published surface are that surface's points: the pair's
     // raw quotes share their keys, and ORE must read one value for each.
     std::set<std::string> surface_pairs;
+    // The keys a published surface writes. A quote of the same key from another series gives way
+    // to the published one, as a pair's raw option quotes give way to its surface.
+    std::set<std::string> surface_keys;
     std::vector<ores::ore::market::market_datum> surface_points;
     // The fixings are read once for each tenant and party that holds them, after the loop,
     // because a read for each series pays a query for each of them.
@@ -310,6 +347,11 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     const auto exported =
         series_to_export(all_series, ctx_.tenant_id(), ctx_.party_id(), requirement_uris);
     const auto exported_series = static_cast<int>(exported.size());
+    // The keys each quote series adds, so that a series whose lines are all replaced later
+    // is not stated as carried.
+    std::map<const domain::market_series*, std::vector<std::string>> keys_of;
+    std::map<boost::uuids::uuid, const domain::market_series*> fixing_series_of;
+    std::set<const domain::market_series*> surface_series_carried;
     for (const auto* sp : exported) {
         const auto& s = *sp;
         // A quote series has a URI the datum codec reads and a fixing series one
@@ -327,35 +369,74 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             tenants.emplace(s.tenant_id.to_uuid(), s.tenant_id);
             fixing_series[{s.tenant_id.to_uuid(), s.party_id}].push_back(
                 boost::uuids::to_string(s.id));
+            fixing_series_of.emplace(s.id, sp);
             continue;
         }
         auto observations = std::move(latest[s.id]);
-        if (quote_series->type() == datum::instrument_type::fx_vol_surface) {
-            // A surface reaches ORE only as it was published: the newest published set at or before
-            // the close, each point an FX option quote. A candidate is never written.
-            if (s.derivation_config_id.is_nil()) {
-                ORES_LOG_SEV(lg(), debug) << "market data export: surface series " << s.id
-                                          << " has no blueprint, so it has no published set";
+        if (published_curve_set::is_curve_output(s)) {
+            // A curve reaches ORE only as it was published: the set the read rule
+            // selects at the close, or the live set when the run names no date. The
+            // series also holds every candidate's points, and none is written.
+            const auto set = published_curve_set::read(
+                ctx_, s.id, date ? close : std::chrono::system_clock::time_point::max());
+            if (!set) {
+                ORES_LOG_SEV(lg(), debug) << "market data export: curve series " << s.id
+                                          << " has no published set at or before the close";
                 continue;
             }
-            const auto published =
-                surface_repo.read_published_for_blueprint(ctx_, s.derivation_config_id);
-            const auto set = std::ranges::find_if(
-                published, [&](const auto& p) { return !date || p.as_of <= close; });
-            if (set == published.end()) {
+            for (const auto& o : set->points) {
+                data.push_back(to_datum(o, date));
+                keys_of[sp].push_back(data.back().key);
+            }
+            continue;
+        }
+        const bool fx_surface = quote_series->type() == datum::instrument_type::fx_vol_surface;
+        if (fx_surface || is_ir_vol_surface(s)) {
+            // A surface reaches ORE only as it was published: the newest published set at or before
+            // the close. A candidate is never written.
+            if (s.derivation_config_id.is_nil()) {
+                ORES_LOG_SEV(lg(), warn) << "market data export: surface series " << s.id
+                                         << " names no blueprint, so it has no published set";
+                continue;
+            }
+            const auto newest =
+                [&](const auto& published) -> std::optional<std::chrono::system_clock::time_point> {
+                const auto set = std::ranges::find_if(
+                    published, [&](const auto& p) { return !date || p.as_of <= close; });
+                if (set == published.end())
+                    return std::nullopt;
+                return set->as_of;
+            };
+            const auto as_of = fx_surface ?
+                                   newest(surface_repo.read_published_for_blueprint(
+                                       ctx_, s.derivation_config_id)) :
+                                   newest(swaption_surface_repo.read_published_for_blueprint(
+                                       ctx_, s.derivation_config_id));
+            if (!as_of) {
                 ORES_LOG_SEV(lg(), debug) << "market data export: surface series " << s.id
                                           << " has no published set at or before the close";
                 continue;
             }
             for (const auto& o : observations) {
-                if (o.observation_datetime != set->as_of)
+                if (o.observation_datetime != *as_of)
                     continue;
                 const auto point = datum::oresmd_uri_codec::read(o.oresmd_uri);
                 if (!point)
                     throw std::runtime_error("market data export: surface point " +
                                              boost::uuids::to_string(o.id) +
                                              " does not read: " + point.error());
-                const auto quote = fx_option_quote_of(*point);
+                // An FX point is written as an FX option quote. A swaption point is a swaption
+                // quote already, but only the money is written: a wing's strike is a number of
+                // standard deviations, and ORE reads a smile strike as a spread over the money.
+                // A cap point is a cap quote at an absolute strike, and every one is written.
+                std::expected<datum::market_datum, std::string> quote = *point;
+                if (fx_surface) {
+                    quote = fx_option_quote_of(*point);
+                } else if (point->type() == datum::instrument_type::swaption) {
+                    const auto* dimension = point->get<datum::field::dimension>();
+                    if (!dimension || datum::text_of(datum::value(*dimension)) != "ATM")
+                        continue;
+                }
                 if (!quote)
                     throw std::runtime_error("market data export: surface point " +
                                              boost::uuids::to_string(o.id) +
@@ -366,12 +447,16 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                                              boost::uuids::to_string(o.id) +
                                              " has no ORE key: " + key.error());
                 ores::ore::market::market_datum d;
-                d.date = date ? *date :
-                                std::chrono::year_month_day{
-                                    std::chrono::floor<std::chrono::days>(set->as_of)};
+                d.date =
+                    date ?
+                        *date :
+                        std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(*as_of)};
                 d.value = o.value;
                 d.key = *key;
-                surface_pairs.insert(pair_prefix_of(d.key));
+                if (fx_surface)
+                    surface_pairs.insert(pair_prefix_of(d.key));
+                surface_keys.insert(d.key);
+                surface_series_carried.insert(sp);
                 surface_points.push_back(std::move(d));
             }
             continue;
@@ -393,35 +478,74 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                         std::chrono::floor<std::chrono::days>(o.observation_datetime)} != *date)
                     ++carried_forward;
                 data.push_back(to_datum(o, date));
+                keys_of[sp].push_back(data.back().key);
             }
         }
-        for (const auto& o : observations)
+        for (const auto& o : observations) {
             data.push_back(to_datum(o, std::nullopt));
+            keys_of[sp].push_back(data.back().key);
+        }
     }
+    std::set<const domain::market_series*> fixing_series_carried;
     for (const auto& [owner, ids] : fixing_series) {
         const auto& tenant = tenants.at(owner.first);
-        for (const auto& f : fixings_repo.read_latest_for_series(ctx_, tenant, owner.second, ids))
+        for (const auto& f : fixings_repo.read_latest_for_series(ctx_, tenant, owner.second, ids)) {
             fixings.push_back(to_fixing(index_names.at(f.series_id), f));
+            fixing_series_carried.insert(fixing_series_of.at(f.series_id));
+        }
     }
-    std::erase_if(data, [&](const ores::ore::market::market_datum& d) {
-        return d.key.starts_with("FX_OPTION/") && surface_pairs.contains(pair_prefix_of(d.key));
-    });
+    // A run values at a date, and the feeds deliver an overnight fixing days late, so each gap
+    // before the date takes the last fixing within the fallback lag. The count is what a grep of
+    // the log finds.
+    int filled = 0;
+    if (date) {
+        for (const auto& fill : fill_fixing_gaps(fixings, *date)) {
+            filled += fill.count;
+            ORES_LOG_SEV(lg(), warn)
+                << "market data export: filled " << fill.count
+                << " missing weekday fixing(s), holidays included, of " << fill.index_name
+                << " from " << ores::platform::time::datetime::to_iso8601_date(fill.first) << " to "
+                << ores::platform::time::datetime::to_iso8601_date(fill.last)
+                << " with the last fixing before each, within " << fixing_fallback_lag_days
+                << " days";
+        }
+    }
+    const auto replaced_by_surface = [&](const std::string& key) {
+        return surface_keys.contains(key) ||
+               (key.starts_with("FX_OPTION/") && surface_pairs.contains(pair_prefix_of(key)));
+    };
+    std::erase_if(
+        data, [&](const ores::ore::market::market_datum& d) { return replaced_by_surface(d.key); });
+    std::vector<const domain::market_series*> quote_series_written(surface_series_carried.begin(),
+                                                                   surface_series_carried.end());
+    for (const auto& [series, keys] : keys_of)
+        if (!std::ranges::all_of(keys, replaced_by_surface))
+            quote_series_written.push_back(series);
+    const std::vector<const domain::market_series*> fixing_series_written(
+        fixing_series_carried.begin(), fixing_series_carried.end());
     std::ranges::move(surface_points, std::back_inserter(data));
     ORES_LOG_SEV(lg(), info) << "market data export: built " << data.size() << " datum(s) and "
-                             << fixings.size() << " fixing(s) in " << lapped() << " ms";
+                             << fixings.size() << " fixing(s), " << filled << " of them filled, in "
+                             << lapped() << " ms";
 
     ore_export_result result;
     result.series_count = exported_series;
+    result.series_ids.reserve(exported.size());
+    for (const auto* sp : exported)
+        result.series_ids.push_back(boost::uuids::to_string(sp->id));
     result.observation_count = static_cast<int>(data.size());
     result.fixing_count = static_cast<int>(fixings.size());
+    result.filled_fixing_count = filled;
     result.carried_forward_count = carried_forward;
     result.stale_count = stale;
 
     std::ostringstream market_data;
+    market_data << measure_lines(quote_series_written);
     ores::ore::market::serialize_market_data(market_data, data);
     result.market_data = market_data.str();
 
     std::ostringstream fixing_text;
+    fixing_text << measure_lines(fixing_series_written);
     ores::ore::market::serialize_fixings(fixing_text, fixings);
     result.fixings = fixing_text.str();
 

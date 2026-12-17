@@ -25,8 +25,11 @@
 
 -- Books
 drop policy if exists book_changes_sandbox_isolation_policy on "ores_refdata_book_changes_tbl";
+drop policy if exists portfolio_changes_sandbox_isolation_policy on "ores_refdata_portfolio_changes_tbl";
 drop policy if exists book_changes_party_isolation_policy on "ores_refdata_book_changes_tbl";
+drop policy if exists portfolio_changes_party_isolation_policy on "ores_refdata_portfolio_changes_tbl";
 drop policy if exists book_changes_tenant_isolation_policy on "ores_refdata_book_changes_tbl";
+drop policy if exists portfolio_changes_tenant_isolation_policy on "ores_refdata_portfolio_changes_tbl";
 drop policy if exists counterparty_changes_tenant_isolation_policy on "ores_refdata_counterparty_changes_tbl";
 drop policy if exists counterparty_identifier_changes_tenant_isolation_policy on "ores_refdata_counterparty_identifier_changes_tbl";
 drop policy if exists party_counterparty_changes_tenant_isolation_policy on "ores_refdata_party_counterparty_changes_tbl";

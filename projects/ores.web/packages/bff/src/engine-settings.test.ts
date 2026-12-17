@@ -285,7 +285,7 @@ const central = {
     description: 'What the Hong Kong reports share',
     configuration_id: HEADER_ID,
     modified_by: 'analyst',
-    recorded_at: '2026-10-20 09:00:00.000000Z',
+    recorded_at: '2026-10-20T09:00:00.000000Z',
     change_reason_code: 'common.correction',
     change_commentary: '',
 };
@@ -297,7 +297,7 @@ const execution = {
     log_mask: null,
     gzip_compression_level: null,
     modified_by: 'analyst',
-    recorded_at: '2026-10-20 09:00:00.000000Z',
+    recorded_at: '2026-10-20T09:00:00.000000Z',
     change_reason_code: 'common.correction',
     change_commentary: '',
 };

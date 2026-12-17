@@ -75,6 +75,7 @@ namespace ores::reporting::domain {
         utility::codec::field{"retention_destination_code", &cut::retention_destination_code},
         utility::codec::field{"legal_hold", &cut::legal_hold},
         utility::codec::field{"output_is_indicative", &cut::output_is_indicative},
+        utility::codec::field{"retaken_from_cut_id", &cut::retaken_from_cut_id},
         utility::codec::field{"modified_by", &cut::modified_by},
         utility::codec::field{"performed_by", &cut::performed_by},
         utility::codec::field{"change_reason_code", &cut::change_reason_code},

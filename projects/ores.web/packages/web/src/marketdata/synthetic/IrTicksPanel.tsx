@@ -19,6 +19,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api, type RecordRow } from '../../api/client.js';
@@ -28,7 +29,7 @@ import { Button, Input, Notice, Tag } from '../../ui/Primitives.js';
 import { parameterLines, type ParameterLine } from './irCurve.js';
 import { curvesCsv, curvesOf, pillarsOf, slopeOf } from './irTicks.js';
 import { LineChart } from '../LineChart.js';
-import { instantOf } from './ticks.js';
+
 import { Stat, clock } from './TicksPanel.js';
 
 /** The most curves the plot overlays, as the Qt market simulator allows. */
@@ -133,7 +134,7 @@ export function IrTicksPanel({
                     {newest !== undefined && (
                         <>
                             <Stat label={t('marketdata.irTicks.at')}>
-                                {clock(instantOf(newest.at))}
+                                {clock(wireMillis(newest.at))}
                             </Stat>
                             <Stat label={t('marketdata.irTicks.short', { tenor: tenors[0] ?? '' })}>
                                 {rate(newest.rates[0] ?? 0)}

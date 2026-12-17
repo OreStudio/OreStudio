@@ -28,8 +28,11 @@ _SCALARS = (
     # placed_secrets names the folders under build/keys whose files a run
     # stores in the vault as secrets this unit's account owns: a provider client
     # secret is placed by the deployment, not invented by the run.
+    # password_secret names the secret holding the unit's own password, for a
+    # unit that holds no database to take one from a role: the official rates
+    # adapter signs in to IAM and opens no pool.
     "account_var", "role", "email", "vault_consumer", "publisher_keys",
-    "placed_secrets",
+    "placed_secrets", "password_secret",
     "runtime", "entry_point",
 )
 _HEADING = re.compile(r"^(\*+)\s+(.+?)\s*$")

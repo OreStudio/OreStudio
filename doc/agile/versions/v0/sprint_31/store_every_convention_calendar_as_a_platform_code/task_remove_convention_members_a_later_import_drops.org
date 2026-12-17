@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: A886E2C3-717B-44B0-9250-F16694EE7D66
+:END:
+#+title: Task: Remove convention members a later import drops
+#+description: Make an import of a convention replace its member calendar rows, so a member the later document no longer names is removed.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch: feature/remove-convention-members-a-later-import-drops
+#+pr: 5733
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's swap fixed calendar and IBOR fixing calendar members always equal what the last imported document states for that convention.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- Importing a swap convention with fixed calendar A,B and then with A leaves one member row, A, for that party; the same holds for an IBOR fixing calendar.
+- The removal is bitemporal: the dropped member's history remains readable.
+- The end-to-end import and export page no longer lists this as a shortfall.
+
+* Plan
+
+The ORE import reaches the store through =conventions_bundle_service::apply=,
+which writes each member row by its key and never closes one. A document states
+a convention's whole joint calendar, so after the writes the apply closes each
+live member of a carried convention that the bundle does not name. It follows
+=close_omitted_leg_forms=, which closes an omitted tenor basis leg form the same
+way. The close goes through the repository's =remove=, which is bitemporal, so
+the dropped member's history stays readable. A convention the bundle does not
+carry keeps its members. The swap member is held per party, so only the acting
+party's rows close; the IBOR member is held per tenant.
+
+The cross-currency settlement calendar members are left to the new task
+[[id:00802ADA-1D2C-4212-9EF4-CA2AD3EF0EEA][Resolve composite convention identity on re-import]]. A probe showed that a
+second import of any cross-currency convention fails on
+=conventions_party_id_kind_code_name_uniq_idx=, because only the tenor basis
+swap resolves its central row; member removal cannot be reached for those
+conventions until that is fixed.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Member closure tests | 2 cases, 7 assertions pass | =ores.refdata.core.tests "a later import closes*"= | bf58967c77 plus this change |
+| Member closure tests without the remove call | 3 of 7 assertions fail | same, with =repo.remove= replaced by a no-op | bf58967c77 plus this change |
+| refdata core suite | 656 cases, 6765 assertions pass | =ores.refdata.core.tests= | bf58967c77 plus this change |
+| Cross-currency re-import probe | second apply throws on =conventions_party_id_kind_code_name_uniq_idx= | throwaway test, not committed | bf58967c77 plus this change |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5733][#5733]] | [refdata] Let IBOR fixing calendar members follow the world rule |
+| [[https://github.com/OreStudio/OreStudio/pull/5728][#5728]] | [refdata] Close the convention members a later import drops |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the closure decodes the carried parent and member payloads a second time | conventions_bundle_service.cpp | Declined | A few hundred rows per document; one pass keeps the write path unchanged |
+| 2 | Local review: the closure reads every live member of the family on each import | conventions_bundle_service.cpp | Declined | The same read replace_party_rows already makes per row; the tables hold hundreds of rows |
+| 3 | Local review: cross-currency settlement members are not closed | conventions_bundle_service.cpp | Deferred | A re-import of a cross-currency convention fails before it reaches them; owned by the new composite identity task |
+| 4 | misspell-fixer on the changed files | all | Clean | exit 0 |
+| 5 | Review 1: ids_in can throw after the writes; confirm apply is atomic or read the ids first | conventions_bundle_service.cpp | Accepted | apply runs in the import's unit of work, which rolls back on a throw; the member sets are now read before any write all the same |
+| 6 | Review 2: state the transaction boundary | conventions_bundle_service.cpp | Declined | The boundary belongs to bundle_import_operations_service, which states it; the apply's own comment now says the sets are read before the writes |
+| 7 | Review 3: the closure scans the whole member table | conventions_bundle_service.cpp | Declined | Hundreds of rows, the same read replace_party_rows makes |
+| 8 | Review 4: no test with another party's member of the same convention | conventions_bundle_service_tests.cpp | Declined | Party row-level security hides another party's rows from the test context, so such a case passes with or without the filter; the filter guards a party that sees parties below it |
+| 9 | Review 5: cross-currency members | conventions_bundle_service.cpp | Deferred | Owned by the composite identity task |
+| 10 | Review nit: reorder member_bundle's template parameters so the convention deduces | conventions_bundle_service_tests.cpp | Accepted | Call sites name only the member type |
+| 11 | Review nit: the closure comment is long | conventions_bundle_service.cpp | Declined | It states the rule the code enforces, which the code cannot show |
+| 12 | #5733 review 1: blank lines around held_ibor_conventions | conventions_bundle_service.cpp | Accepted | One blank line before the helper, one before the namespace close |
+| 13 | #5733 review 2: confirm read_latest returns only live rows | conventions_bundle_service.cpp | Confirmed | The generated read_latest filters valid_to = infinity and the tenant |
+| 14 | #5733 review 3: member ids in world_kept read beside convention ids | conventions_bundle_service.cpp | No change | world_kept is a list of kept row ids, and a member's id names its convention and code |
+| 15 | #5733 review 4: the flaky tenor test | service_tenor_resolution_service_tests.cpp | Deferred | Filed as a capture |
+
+* Result
+
+/Correction after merge./ IBOR index conventions are world rows: an import
+keeps a convention the tenant holds and adds only the ones it lacks. Closing the
+fixing calendar members of a held IBOR convention gave its members a different
+rule from the convention row, so on the user's decision the members now follow
+the convention. A new IBOR convention takes the document's members, and the
+members of a held one are neither added nor closed and are reported as kept.
+The swap member closure stands. The IBOR test now proves the world rule, and
+fails when the skip is disabled.
+
+A re-import now makes a convention's swap fixed calendar and IBOR fixing
+calendar members equal what the document states. The bundle apply closes each
+live member of a carried convention that the bundle omits, bitemporally, and
+leaves the members of conventions the bundle does not carry. Two database tests
+prove it: importing a swap convention with =Australia,Brazil= and then
+=Australia= leaves one live member, =Australia=, keeps another convention's
+member, keeps the dropped member's history, and an import with no fixed calendar
+closes every member; the IBOR test proves the same for a fixing calendar. The
+end-to-end import and export page describes the closure and no longer lists it
+as a shortfall; it now lists the composite identity gap the probe found, which
+the new task owns.

@@ -62,6 +62,10 @@ struct trigger_report_instance_request {
     std::string covered_date = "";
     std::string scope_code = "";
     std::string business_centre_code = "";
+    std::string app_version_id = "";
+    std::string parent_instance_id = "";
+    std::string member_role = "";
+    std::string cut_id = "";
 
     friend bool operator==(const trigger_report_instance_request&,
                            const trigger_report_instance_request&) = default;
@@ -432,6 +436,14 @@ struct gather_market_data_result {
     bool success = false;
     std::string message;
     int series_count = 0;
+    /**
+     * @brief The series the export wrote, as a JSON array of their ids. Empty when
+     * it wrote none.
+     *
+     * A comparison of two runs checks that both read the same series, so the run
+     * carries their identities to the bundle and not only their count.
+     */
+    std::string series_ids = "";
     std::string storage_key;
     /**
      * @brief Where the gather step put the fixings body.
@@ -480,6 +492,14 @@ struct assemble_bundle_request {
      */
     std::string trade_versions = "";
     int series_count = 0;
+    /**
+     * @brief The series the run read, as the JSON array the gather step returned.
+     * Empty when the run read none.
+     *
+     * The bundle stores it so a comparison can name a series one run read and the
+     * other did not.
+     */
+    std::string series_ids = "";
 
     friend bool operator==(const assemble_bundle_request&,
                            const assemble_bundle_request&) = default;
@@ -547,6 +567,7 @@ struct submit_compute_request {
     std::string run_grant_id;
     std::string correlation_id;
     std::vector<std::string> tarball_uris;
+    std::string app_version_id = "";
 
     friend bool operator==(const submit_compute_request&, const submit_compute_request&) = default;
 };
@@ -678,6 +699,8 @@ struct report_execution_request {
     std::string post_processing;
     std::optional<std::string> skipped_families;
     std::optional<std::string> kind;
+    std::string app_version_id = "";
+    int await_budget_seconds = 0;
 
     friend bool operator==(const report_execution_request&,
                            const report_execution_request&) = default;
@@ -1090,6 +1113,12 @@ struct get_market_readiness_response {
         ::ores::utility::codec::field{"scope_code", &trigger_report_instance_request::scope_code},
         ::ores::utility::codec::field{"business_centre_code",
                                       &trigger_report_instance_request::business_centre_code},
+        ::ores::utility::codec::field{"app_version_id",
+                                      &trigger_report_instance_request::app_version_id},
+        ::ores::utility::codec::field{"parent_instance_id",
+                                      &trigger_report_instance_request::parent_instance_id},
+        ::ores::utility::codec::field{"member_role", &trigger_report_instance_request::member_role},
+        ::ores::utility::codec::field{"cut_id", &trigger_report_instance_request::cut_id},
     };
 }
 
@@ -1394,6 +1423,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"success", &gather_market_data_result::success},
         ::ores::utility::codec::field{"message", &gather_market_data_result::message},
         ::ores::utility::codec::field{"series_count", &gather_market_data_result::series_count},
+        ::ores::utility::codec::field{"series_ids", &gather_market_data_result::series_ids},
         ::ores::utility::codec::field{"storage_key", &gather_market_data_result::storage_key},
         ::ores::utility::codec::field{"fixings_storage_key",
                                       &gather_market_data_result::fixings_storage_key},
@@ -1424,6 +1454,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"trade_count", &assemble_bundle_request::trade_count},
         ::ores::utility::codec::field{"trade_versions", &assemble_bundle_request::trade_versions},
         ::ores::utility::codec::field{"series_count", &assemble_bundle_request::series_count},
+        ::ores::utility::codec::field{"series_ids", &assemble_bundle_request::series_ids},
     };
 }
 
@@ -1504,6 +1535,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"run_grant_id", &submit_compute_request::run_grant_id},
         ::ores::utility::codec::field{"correlation_id", &submit_compute_request::correlation_id},
         ::ores::utility::codec::field{"tarball_uris", &submit_compute_request::tarball_uris},
+        ::ores::utility::codec::field{"app_version_id", &submit_compute_request::app_version_id},
     };
 }
 
@@ -1685,6 +1717,9 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"skipped_families",
                                       &report_execution_request::skipped_families},
         ::ores::utility::codec::field{"kind", &report_execution_request::kind},
+        ::ores::utility::codec::field{"app_version_id", &report_execution_request::app_version_id},
+        ::ores::utility::codec::field{"await_budget_seconds",
+                                      &report_execution_request::await_budget_seconds},
     };
 }
 

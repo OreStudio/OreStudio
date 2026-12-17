@@ -22,16 +22,28 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/messaging/curve_family_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
+#include "ores.marketdata.service/app/curve_family_builder.hpp"
+#include "ores.marketdata.service/app/curve_family_member_service.hpp"
+#include "ores.marketdata.service/app/curve_family_reader.hpp"
 #include "ores.marketdata.service/app/curve_withdrawal.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
+#include "ores.nats/domain/headers.hpp"
 #include "ores.nats/domain/message.hpp"
+#include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
+#include "ores.nats/service/nats_client.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
+#include "ores.utility/codec/struct_codec.hpp"
+#include "ores.workflow.api/messaging/workflow_protocol.hpp"
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <chrono>
 #include <exception>
 #include <optional>
 
@@ -59,6 +71,12 @@ using namespace ores::logging;
  * `marketdata::curve_publishes:read`. That is also the permission the decider of
  * a publish holds, which is what lets a queue row and a request page name the
  * subject the decision is about.
+ *
+ * The family read serves the builder screen: a currency's families, their
+ * members, and what each member's last build and publish left. The family
+ * build solves those members now and stores candidates, publishing nothing, so
+ * it asks for the permission that computes a candidate:
+ * `marketdata::curve_bootstrap:compute`.
  *
  * The withdrawal is the maker's act and not the decider's: the account that may
  * publish a curve may take one out of use, as the journey states, so it asks for
@@ -121,6 +139,132 @@ public:
                 << msg.subject << " failed: " << e.what();
             resp.success = false;
             resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief The families of one currency, for the builder screen.
+     *
+     * A family's state is its members' builds and publishes, so the read asks
+     * for the permission the publish records name, as the other reads here do.
+     */
+    void families(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(published_curves_handler_lg(), msg);
+        const auto req_ctx = context_of(msg, "marketdata::curve_publishes:read");
+        if (!req_ctx)
+            return;
+        auto req = decode<get_currency_curve_families_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(published_curves_handler_lg(), warn)
+                << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        get_currency_curve_families_response resp;
+        try {
+            resp = service::app::curve_family_reader::read(*req_ctx, *req);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(published_curves_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    void build_family(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(published_curves_handler_lg(), msg);
+        const auto req_ctx = context_of(msg, "marketdata::curve_bootstrap:compute");
+        if (!req_ctx)
+            return;
+        auto req = decode<build_curve_family_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(published_curves_handler_lg(), warn)
+                << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        build_curve_family_response resp;
+        try {
+            resp = service::app::curve_family_builder::build(
+                *req_ctx, *req, std::chrono::system_clock::now());
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(published_curves_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    void check_member(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(published_curves_handler_lg(), msg);
+        const auto req_ctx = context_of(msg, "marketdata::curve_bootstrap:compute");
+        if (!req_ctx)
+            return;
+        auto req = decode<check_curve_family_member_request>(msg);
+        if (!req) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        check_curve_family_member_response resp;
+        try {
+            resp = service::app::curve_family_member_service::check(
+                *req_ctx, *req, std::chrono::system_clock::now());
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(published_curves_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    void add_member(ores::nats::message msg) {
+        const auto correlation_id = log_handler_entry(published_curves_handler_lg(), msg);
+        const auto req_ctx = context_of(msg, "refdata::ir_curve_bootstrap_configs:write");
+        if (!req_ctx)
+            return;
+        auto req = decode<add_curve_family_member_request>(msg);
+        if (!req) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        add_curve_family_member_response resp;
+        try {
+            const auto prepared = service::app::curve_family_member_service::prepare_add(
+                *req_ctx, *req, req_ctx->actor(), std::chrono::system_clock::now());
+            if (const auto* why = std::get_if<std::string>(&prepared)) {
+                resp.message = *why;
+                reply(nats_, msg, resp);
+                return;
+            }
+            const auto& add =
+                std::get<ores::refdata::workflow::curve_family_member_add_request>(prepared);
+            ores::workflow::messaging::start_workflow_message start;
+            start.type =
+                std::string(ores::refdata::workflow::curve_family_member_add_workflow_type);
+            start.tenant_id = add.tenant_id;
+            start.request_json = ores::utility::codec::object::write_json(add);
+            start.correlation_id = correlation_id;
+            start.instance_id = boost::uuids::to_string(boost::uuids::random_generator()());
+            nats_.js_publish(
+                ores::workflow::messaging::start_workflow_message::nats_subject,
+                ores::nats::default_wire_codec().encode(start),
+                ores::nats::headers::with_publish_identity(
+                    ores::nats::service::forwarded_caller_headers(msg), start.instance_id));
+            resp.config_id = add.config_id;
+            resp.workflow_instance_id = start.instance_id;
+            resp.success = true;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(published_curves_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = std::string("The member was not added: ") + e.what();
         }
         reply(nats_, msg, resp);
     }

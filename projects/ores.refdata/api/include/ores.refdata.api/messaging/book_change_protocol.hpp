@@ -57,8 +57,11 @@ struct book_change_lookup {
 
 struct book_changes_filter {
     std::optional<boost::uuids::uuid> request_id;
+    std::optional<std::string> book_status;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> request_id_one_of;
+    std::optional<std::vector<std::string>> book_status_one_of;
+    std::optional<std::string> search;
 
     friend bool operator==(const book_changes_filter&, const book_changes_filter&) = default;
 };
@@ -304,8 +307,11 @@ inline constexpr std::string_view deleted = "refdata.v1.events.book_changes.dele
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<book_changes_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"request_id", &book_changes_filter::request_id},
+        utility::codec::field{"book_status", &book_changes_filter::book_status},
         utility::codec::field{"id_one_of", &book_changes_filter::id_one_of},
         utility::codec::field{"request_id_one_of", &book_changes_filter::request_id_one_of},
+        utility::codec::field{"book_status_one_of", &book_changes_filter::book_status_one_of},
+        utility::codec::field{"search", &book_changes_filter::search},
     };
 }
 

@@ -37,6 +37,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::domain {
@@ -120,7 +121,14 @@ struct trade_population_trader final {
     std::string username;
 };
 
-// compass:except(wide_types/over_ceiling) expires=2026-12-04 approver=marco reason=the scope names every filter a generation run takes, and #5027 added to it
+/**
+ * @brief The share of rate trades a population draws on an Ibor index where its
+ * config states none: enough that a person sees an Ibor trade booked, fixed
+ * and priced, in a book that is otherwise overnight.
+ */
+inline constexpr double default_ibor_share = 0.1;
+
+// compass:except(wide_types/over_ceiling) expires=2027-06-14 approver=marco reason=the scope names every filter and parameter a generation run takes, and the Ibor share added to it
 struct trade_generation_scope final {
     boost::uuids::uuid config_id;
     boost::uuids::uuid party_id;
@@ -147,6 +155,13 @@ struct trade_generation_scope final {
      * the population it made rather than of the configuration.
      */
     std::uint32_t structures_per_book = 0;
+    /**
+     * @brief The share of rate trades drawn on an Ibor index rather than an overnight one.
+     *
+     * A currency whose market serves no overnight swap draws Ibor whatever the
+     * share, so a share of nought still leaves Ibor trades in such a currency.
+     */
+    double ibor_share = default_ibor_share;
     /**
      * @brief The commodities the tenant's catalogue holds.
      *
@@ -179,6 +194,17 @@ struct trade_generation_scope final {
      * store does not hold.
      */
     std::vector<currency_pair_reference> currency_pairs;
+    /**
+     * @brief The pairs the party's market builds an FX volatility surface for, as base and
+     * quote.
+     *
+     * An FX option prices off the party's surface for its pair, so an option, and the
+     * second pair of an option on two pairs, draws only from these. The set is read from the
+     * party's FX volatility configurations, which ORE reads too. A party that holds none
+     * constrains nothing, as a party with no yield curve keeps every pair, and pricing is
+     * then the engine's to refuse.
+     */
+    std::set<std::pair<std::string, std::string>> fx_volatility_pairs;
     /**
      * @brief The equity underlyings the tenant's catalogue holds.
      *
@@ -427,6 +453,18 @@ struct trade_population_plan final {
 };
 
 /**
+ * @brief Which candidates a book draws, from how the book is valued.
+ *
+ * A Grid book is valued by the engine, so it draws only the candidates whose
+ * market data the party expects. A Manual book is real but valued from an
+ * external mark, so it draws the types the expected market data cannot value,
+ * and only those: a type the engine values belongs in the Grid book. A book
+ * that is not valued, a Test book or one routed None, needs no market data and
+ * draws from every candidate.
+ */
+enum class book_draw { valued, unvaluable_remainder, every_candidate };
+
+/**
  * @brief The product types one book of a scope permits, as the approval chain
  * resolves them.
  *
@@ -438,6 +476,7 @@ struct trade_population_plan final {
 struct book_approval final {
     boost::uuids::uuid book_id;
     std::optional<std::vector<std::string>> allowed_product_types;
+    book_draw draw = book_draw::valued;
 };
 
 }

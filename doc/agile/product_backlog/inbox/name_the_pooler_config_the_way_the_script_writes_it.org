@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 241492E0-7590-4F74-BEC8-12DA2C41A613
+:END:
+#+title: Name the pooler's configuration the way its script writes it
+#+description: render_pooler_unit turns a hyphen in the environment name into an underscore for the pgbouncer .ini path, while start_ci_pooler.sh writes the file under ORES_ENV_NAME as written, so an environment with a hyphenated name runs a stale configuration.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The pooler unit and the script that writes the pooler's configuration name the
+file the same way. Today =render_pooler_unit= in
+=projects/ores.compass/src/systemd_generate.py= sets the =ExecStart= path to
+=build/pgbouncer/{label}.ini= with =label = env_name.replace("-", "_")=. Its
+=ExecStartPre=, =build/scripts/start_ci_pooler.sh print-config=, writes
+=build/pgbouncer/${ORES_ENV_NAME}.ini= as the name is written. For a name with a
+hyphen the two paths differ, so each start rewrites one file and pgbouncer reads
+the other.
+
+* Why
+
+The festive_dijkstra environment carried =ORES_ENV_NAME=festive-dijkstra= from an
+older =.env=, because =env configure= keeps an existing name. Its pooler read a
+configuration from 2026-11-24 with =auth_type = plain=, while the users file the
+script regenerates holds SCRAM secrets. pgbouncer then refused every server
+login with "server login failed: wrong password type", and no service started.
+The environment was repaired by renaming it to =festive_dijkstra=, the form every
+other environment uses; the generator still breaks for any hyphenated name.
+
+Either the unit uses the name as written, or the script and the unit share one
+function that derives the label. =vault_provision.py= names the unit
+=ores-pooler-{label}.service= and should agree with whichever is chosen.
+
+* References
+
+- =projects/ores.compass/src/systemd_generate.py=, =render_pooler_unit=
+- =build/scripts/start_ci_pooler.sh=, =write_config=
+
+* See also
+
+-

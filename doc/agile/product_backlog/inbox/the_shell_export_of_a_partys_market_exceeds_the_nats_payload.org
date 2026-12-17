@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 4B24F819-7DD8-443C-AD44-DB9461A23883
+:END:
+#+title: The shell export of a party's market exceeds the NATS payload
+#+description: marketdata export in the shell asks for a party's whole market in one reply, and the reply is larger than the NATS maximum payload, so the export fails.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:export:shell:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=marketdata export= in the shell sends =export_market_data_request= and waits for
+the text of both files in one NATS reply. On 2026-12-09, for the UK party of Acme on a
+freshly provisioned database, the request failed with "NATS publish failed: Maximum
+Payload Exceeded". A run does not meet this, because it asks for the export to
+storage and reads the files from there. The shell export could do the same: export
+to storage, then download the two files.
+
+* Why
+
+The shell export is how a person sees by hand the files a run reads. It fails for
+any party whose market is larger than one NATS message, which is every trading party
+of the reference tenant.
+
+* References
+
+- =projects/ores.shell/application/src/app/commands/marketdata_commands.cpp=, =process_export=.
+
+* See also
+
+- [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]], whose proof hit this failure.

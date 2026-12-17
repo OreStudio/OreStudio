@@ -660,11 +660,12 @@ export interface GetCrmRatesResponse {
 }
 
 /**
- * @brief Request to bootstrap and republish an ir_curve_bootstrap_config's
- * output as of a given snapshot -- the on-demand trigger for
- * curve_republish_service::republish(), callable identically from the shell,
- * an HTTP caller, or a scheduler job. No review/approval gate here; that is a
- * separate, later layer on top of this always-auto-publishing mechanism.
+ * @brief Request to bootstrap an ir_curve_bootstrap_config as of a given
+ * snapshot and store the result as the curve's candidate.
+ *
+ * The candidate is the points on the output series and the record of what the
+ * bootstrap found; no reader sees it until a publish request that names it is
+ * decided and applied. Success means the bootstrap converged.
  */
 export interface RepublishCurveRequest {
     bootstrap_config_id: string;
@@ -1277,6 +1278,13 @@ export interface ExportMarketDataToStorageResponse {
      */
     message: string;
     series_count: number;
+    /**
+     * @brief The id of every series the export read, in the order it read them.
+     *
+     * A report run records them, so a comparison of two runs can say whether both
+     * read the same series.
+     */
+    series_ids: string[];
     storage_key: string;
     /**
      * @brief Where the fixings body was written.
@@ -1390,6 +1398,82 @@ export interface ClearManualPointRequest {
 
 export interface ClearManualPointResponse {
     success: boolean;
+    message: string;
+}
+
+/**
+ * @brief States one day of a fixing item for the caller's party.
+ *
+ * The item must be a fixing item, and the day must be one the item's series
+ * does not already hold from its own source. The value is checked as a number
+ * and stored as the caller wrote it.
+ */
+export interface StateFixingRequest {
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    item: string;
+    /**
+     * @brief The provider to state the day under, or empty for the one that carries
+     * the item.
+     *
+     * An item that more than one provider carries is refused as ambiguous unless
+     * the request names one.
+     */
+    provider_code: string;
+    /**
+     * @brief The day the party states.
+     */
+    fixing_date: string;
+    /**
+     * @brief The value the party states, as a number written in text.
+     */
+    value: string;
+    /**
+     * @brief The reason code that says why the day is stated.
+     */
+    change_reason_code: string;
+    /**
+     * @brief The free-text explanation the record keeps.
+     */
+    change_commentary: string;
+}
+
+export interface StateFixingResponse {
+    success: boolean;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
+    message: string;
+}
+
+/**
+ * @brief Releases a stated day of a fixing item for the caller's party.
+ *
+ * A day the party did not state is refused, which is also how a day the
+ * platform observed is kept from this call's reach.
+ */
+export interface ClearStatedFixingRequest {
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    item: string;
+    /**
+     * @brief The provider the day was stated under, or empty for the one that
+     * carries the item.
+     */
+    provider_code: string;
+    /**
+     * @brief The day to release.
+     */
+    fixing_date: string;
+}
+
+export interface ClearStatedFixingResponse {
+    success: boolean;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
     message: string;
 }
 
@@ -1648,6 +1732,8 @@ export const subjects = {
     backfill_series_identity_request: 'marketdata.v1.ops.backfill_series_identity',
     key_manual_point_request: 'marketdata.v1.ops.key_manual_point',
     clear_manual_point_request: 'marketdata.v1.ops.clear_manual_point',
+    state_fixing_request: 'marketdata.v1.ops.state_fixing',
+    clear_stated_fixing_request: 'marketdata.v1.ops.clear_stated_fixing',
     export_market_data_request: 'marketdata.v1.ops.export_market_data',
     market_tick: 'marketdata.v1.ops.market_tick',
     get_series_ticks_request: 'marketdata.v1.ops.get_series_ticks',
@@ -1686,6 +1772,8 @@ export const requiresSession = {
     backfill_series_identity_request: true,
     key_manual_point_request: true,
     clear_manual_point_request: true,
+    state_fixing_request: true,
+    clear_stated_fixing_request: true,
     export_market_data_request: true,
     market_tick: false,
     get_series_ticks_request: true,

@@ -36,6 +36,8 @@
 #include "ores.refdata.api/messaging/cut_code_protocol.hpp"
 #include "ores.refdata.api/messaging/equity_underlying_protocol.hpp"
 #include "ores.refdata.api/messaging/floating_index_type_protocol.hpp"
+#include "ores.refdata.api/messaging/fx_volatility_config_protocol.hpp"
+#include "ores.refdata.api/messaging/ibor_index_convention_fixing_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/inflation_swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/legal_entity_protocol.hpp"
@@ -43,11 +45,11 @@
 #include "ores.refdata.api/messaging/ois_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/overnight_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/product_approval_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/swap_convention_fixed_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/yield_curve_config_protocol.hpp"
 #include "ores.synthetic.api/feeds/expected_market_data.hpp"
 #include "ores.synthetic.api/messaging/fx_spot_generation_config_protocol.hpp"
-#include "ores.synthetic.api/messaging/fx_vol_contributor_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_surface_feed_expiry_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_view_protocol.hpp"
@@ -58,6 +60,7 @@
 #include "ores.synthetic.api/messaging/trade_generation_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_counterparty_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_trade_type_protocol.hpp"
+#include "ores.synthetic.api/messaging/vol_contributor_protocol.hpp"
 #include "ores.trading.api/messaging/bond_issue_protocol.hpp"
 #include "ores.trading.api/messaging/script_input_protocol.hpp"
 #include "ores.trading.api/messaging/structure_member_protocol.hpp"
@@ -175,11 +178,35 @@ trading_trade_population_writer::book_approvals(const std::vector<boost::uuids::
     request.book_ids = book_ids;
     const auto answer = read_from(nats_, ores::nats::default_wire_codec(), request);
 
+    /*
+     * What a book may draw follows from how it is valued, which the planner
+     * reads from the approval because it decides per book. A test book carries
+     * no risk and a book routed None is not valued, so either draws from every
+     * candidate. Only the scope's books are read, so no page of the tenant's
+     * books can leave one out.
+     */
+    ores::refdata::messaging::list_books_request books_req;
+    books_req.limit = static_cast<std::uint32_t>(book_ids.size());
+    books_req.filter = ores::refdata::messaging::books_filter{.id_one_of = book_ids};
+    const auto books = read_from(nats_, ores::nats::default_wire_codec(), books_req).books;
+    const auto draw_of = [&](const boost::uuids::uuid& book_id) {
+        const auto book = std::ranges::find(books, book_id, [](const auto& b) { return b.id; });
+        if (book == books.end())
+            return domain::book_draw::valued;
+        if (book->book_purpose_type == "Test" || book->valuation_route == "None")
+            return domain::book_draw::every_candidate;
+        if (book->valuation_route == "Manual")
+            return domain::book_draw::unvaluable_remainder;
+        return domain::book_draw::valued;
+    };
+
     std::vector<domain::book_approval> approvals;
     approvals.reserve(answer.approvals.size());
     for (const auto& approval : answer.approvals)
-        approvals.push_back(domain::book_approval{
-            .book_id = approval.book_id, .allowed_product_types = approval.allowed_product_types});
+        approvals.push_back(
+            domain::book_approval{.book_id = approval.book_id,
+                                  .allowed_product_types = approval.allowed_product_types,
+                                  .draw = draw_of(approval.book_id)});
     return approvals;
 }
 
@@ -224,6 +251,7 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     scope.seed = config.seed;
     scope.trades_per_book = config.trades_per_book;
     scope.structures_per_book = static_cast<std::uint32_t>(config.structures_per_book);
+    scope.ibor_share = config.ibor_share;
     scope.reference_curve_id = config.reference_curve_id;
 
     synthetic::list_trade_generation_books_request book_scope_req;
@@ -350,6 +378,28 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     }
 
     /*
+     * An FX option prices off the party's volatility surface for its pair, so the scope
+     * carries the pairs the party's market builds one for. A configuration names its pair
+     * by the spot it reads, FX/<base>/<quote>.
+     */
+    ores::refdata::messaging::list_fx_volatility_configs_request vol_req;
+    vol_req.limit = page;
+    for (const auto& vol : read(vol_req).fx_volatility_configs) {
+        if (vol.party_id != scope.party_id || !vol.fx_spot_id)
+            continue;
+        const std::string_view spot = *vol.fx_spot_id;
+        constexpr std::string_view prefix = "FX/";
+        if (!spot.starts_with(prefix))
+            continue;
+        const auto rest = spot.substr(prefix.size());
+        const auto slash = rest.find('/');
+        if (slash == std::string_view::npos)
+            continue;
+        scope.fx_volatility_pairs.emplace(std::string(rest.substr(0, slash)),
+                                          std::string(rest.substr(slash + 1)));
+    }
+
+    /*
      * An equity trade names an underlying from the tenant's equity catalogue,
      * and a worst-of basket states the kind beside each name because the store
      * refuses a code its kind's catalogue does not hold. An empty catalogue is
@@ -456,9 +506,9 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
             whole(read(req).fx_vol_surface_feed_expiries, "surface expiries");
     }
     {
-        synthetic::list_fx_vol_contributors_request req;
+        synthetic::list_vol_contributors_request req;
         req.limit = page;
-        generators.contributors = whole(read(req).fx_vol_contributors, "surface contributors");
+        generators.contributors = whole(read(req).vol_contributors, "surface contributors");
     }
     {
         synthetic::list_fx_vol_views_request req;
@@ -509,6 +559,13 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     ores::refdata::messaging::list_swap_conventions_request swap_req;
     swap_req.limit = page;
     scope.conventions.swaps = read(swap_req).swap_conventions;
+    ores::refdata::messaging::list_ibor_index_convention_fixing_calendars_request ibor_cal_req;
+    ibor_cal_req.limit = page;
+    scope.conventions.ibor_fixing_calendars =
+        read(ibor_cal_req).ibor_index_convention_fixing_calendars;
+    ores::refdata::messaging::list_swap_convention_fixed_calendars_request swap_cal_req;
+    swap_cal_req.limit = page;
+    scope.conventions.swap_fixed_calendars = read(swap_cal_req).swap_convention_fixed_calendars;
     ores::refdata::messaging::list_ois_conventions_request ois_req;
     ois_req.limit = page;
     scope.conventions.ois_swaps = read(ois_req).ois_conventions;

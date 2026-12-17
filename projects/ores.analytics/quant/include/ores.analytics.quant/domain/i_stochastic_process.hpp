@@ -20,7 +20,9 @@
 #ifndef ORES_ANALYTICS_QUANT_DOMAIN_I_STOCHASTIC_PROCESS_HPP
 #define ORES_ANALYTICS_QUANT_DOMAIN_I_STOCHASTIC_PROCESS_HPP
 
+#include "ores.analytics.quant/domain/volatility_state.hpp"
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 
 namespace ores::analytics::quant::domain {
@@ -151,6 +153,17 @@ public:
      * @brief Return the current price without advancing.
      */
     virtual double current() const = 0;
+
+    /**
+     * @brief The process's physical volatility state now, or nothing when it holds none.
+     *
+     * A process whose volatility is a state or a parameter states it, so a surface struck
+     * against the process can read it from the run's board. A process that states nothing
+     * leaves its surface to revert to the long-run level of its own law.
+     */
+    [[nodiscard]] virtual std::optional<volatility_state> physical_volatility() const {
+        return std::nullopt;
+    }
 };
 
 } // namespace ores::analytics::quant::domain

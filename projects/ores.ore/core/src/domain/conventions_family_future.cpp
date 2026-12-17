@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -35,7 +36,7 @@ refdata::domain::future_convention conventions_mapper::map_future(const record_r
     r.index = text_of(v, "Index");
     assign(r.date_generation_rule, opt_spelling(v, "DateGenerationRule"));
     assign(r.netting_type, opt_spelling(v, "OvernightIndexFutureNettingType"));
-    assign(r.calendar, opt_text(v, "Calendar"));
+    assign(r.calendar, opt_calendar(v, "Calendar"));
     assign(r.overnight_index_tenor, opt_text(v, "OvernightIndexTenor"));
     set_audit(r);
     return r;
@@ -50,7 +51,7 @@ void conventions_mapper::reverse_future(const refdata::domain::future_convention
              "OvernightIndexFutureNettingType",
              v.netting_type,
              "overnight index future netting type");
-    w.set_optional_text("Calendar", v.calendar);
+    w.set_optional_text("Calendar", ore_calendar(w.calendars(), v.calendar, "Calendar"));
     w.set_optional_text("OvernightIndexTenor", v.overnight_index_tenor);
 }
 

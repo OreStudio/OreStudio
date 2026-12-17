@@ -75,6 +75,8 @@ interface SessionRecord {
     availableParties: readonly PartySummary[];
     accessLifetimeSeconds: number;
     passwordResetRequired: boolean;
+    /** Whether the account waits for a decision and holds nothing. */
+    awaitingAuthorisation: boolean;
     /** Carried so a pending party selection can complete on a later request. */
     sessionId: string;
     expiresAt: number;
@@ -102,6 +104,15 @@ export interface LiveSession {
     readonly availableParties: readonly PartySummary[];
     readonly accessLifetimeSeconds: number;
     readonly passwordResetRequired: boolean;
+    /**
+     * Whether the account waits for a decision and holds nothing.
+     *
+     * The person is authenticated and unauthorised, and every read that
+     * consults a permission is refused because the account holds no role. The
+     * view states the wait so the client can say so instead of guessing from a
+     * refusal.
+     */
+    readonly awaitingAuthorisation: boolean;
     /** The IAM session id, forwarded as `Nats-Session-Id`. */
     readonly sessionId: string;
 }
@@ -129,6 +140,7 @@ export interface SessionStore {
         readonly availableParties: readonly PartySummary[];
         readonly accessLifetimeSeconds: number;
         readonly passwordResetRequired: boolean;
+        readonly awaitingAuthorisation?: boolean;
         readonly sessionId: string;
     }): LiveSession;
     get(id: string): LiveSession | undefined;
@@ -205,6 +217,7 @@ export function createSessionStore(options: SessionStoreOptions): SessionStore {
             availableParties: record.availableParties,
             accessLifetimeSeconds: record.accessLifetimeSeconds,
             passwordResetRequired: record.passwordResetRequired,
+            awaitingAuthorisation: record.awaitingAuthorisation,
             sessionId: record.sessionId,
         };
     }
@@ -228,6 +241,7 @@ export function createSessionStore(options: SessionStoreOptions): SessionStore {
             availableParties: input.availableParties,
             accessLifetimeSeconds: input.accessLifetimeSeconds,
             passwordResetRequired: input.passwordResetRequired,
+            awaitingAuthorisation: input.awaitingAuthorisation ?? false,
             sessionId: input.sessionId,
             expiresAt: now() + ttlMs,
         };

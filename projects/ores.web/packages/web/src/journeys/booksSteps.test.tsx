@@ -117,6 +117,12 @@ function fakeServer(log: string[], overrides: Partial<BooksServer> = {}): BooksS
         // The policy names no part unless a case says it does, so a book is
         // written directly, as it was before the policy gated it.
         previewBook: vi.fn(async () => ungated),
+        raisePortfolio: vi.fn(async () => ({
+            requestId: null,
+            partCodes: [],
+            refusalCode: '',
+            refusalMessage: '',
+        })),
         raiseBook: vi.fn(async () => {
             throw new Error('no request is raised here');
         }),
@@ -237,6 +243,77 @@ describe('the book structure steps', () => {
         expect(state.recordRefusal).toHaveBeenCalledWith(
             expect.objectContaining({ step: 'portfolio', written: [] }),
         );
+    });
+
+    it('raises a request for a new portfolio the policy guards, and writes neither it nor the book', async () => {
+        const log: string[] = [];
+        const draft = [
+            { kind: 'start-portfolio', parentPortfolioId: '' },
+            { kind: 'set-portfolio-field', field: 'name', value: 'Credit' },
+            { kind: 'set-portfolio-field', field: 'purposeType', value: 'Trading' },
+            { kind: 'set-portfolio-field', field: 'aggregationCcy', value: 'GBP' },
+            { kind: 'start-book' },
+            { kind: 'set-field', field: 'name', value: 'CREDIT-1' },
+            { kind: 'set-field', field: 'functionalCurrency', value: 'GBP' },
+            { kind: 'set-field', field: 'bookStatus', value: 'Active' },
+            { kind: 'set-field', field: 'regulatoryBookType', value: 'Trading' },
+            { kind: 'set-field', field: 'bookPurposeType', value: 'Hedging' },
+            { kind: 'set-field', field: 'ledgerFeedType', value: 'Daily' },
+        ].reduce(reduceBook, blankDraft());
+        const state = asStructure(draft);
+        const writePortfolio = vi.fn(async () => refused<Portfolio>('Not reached.'));
+        const server = fakeServer(log, {
+            writePortfolio,
+            raisePortfolio: vi.fn(async () => ({
+                requestId: 'request-9',
+                partCodes: ['operations'],
+                refusalCode: '',
+                refusalMessage: '',
+            })),
+        });
+
+        await reviewOf(stepsFor(state, server)).next?.run?.();
+
+        expect(writePortfolio).not.toHaveBeenCalled();
+        expect(log).toEqual([]);
+        expect(state.recordRaised).toHaveBeenCalledWith({
+            requestId: 'request-9',
+            partCodes: ['operations'],
+            forPortfolio: 'Credit',
+        });
+    });
+
+    it('stops at a new portfolio the server refuses to raise, with its reason', async () => {
+        const draft = [
+            { kind: 'start-portfolio', parentPortfolioId: '' },
+            { kind: 'set-portfolio-field', field: 'name', value: 'Credit' },
+            { kind: 'set-portfolio-field', field: 'purposeType', value: 'Trading' },
+            { kind: 'set-portfolio-field', field: 'aggregationCcy', value: 'GBP' },
+            { kind: 'start-book' },
+            { kind: 'set-field', field: 'name', value: 'CREDIT-1' },
+            { kind: 'set-field', field: 'functionalCurrency', value: 'GBP' },
+            { kind: 'set-field', field: 'bookStatus', value: 'Active' },
+            { kind: 'set-field', field: 'regulatoryBookType', value: 'Trading' },
+            { kind: 'set-field', field: 'bookPurposeType', value: 'Hedging' },
+            { kind: 'set-field', field: 'ledgerFeedType', value: 'Daily' },
+        ].reduce(reduceBook, blankDraft());
+        const state = asStructure(draft);
+        const writePortfolio = vi.fn(async () => refused<Portfolio>('Not reached.'));
+        const server = fakeServer([], {
+            writePortfolio,
+            raisePortfolio: vi.fn(async () => ({
+                requestId: null,
+                partCodes: [],
+                refusalCode: 'line_refused',
+                refusalMessage: 'A portfolio of that name is there.',
+            })),
+        });
+
+        await expect(reviewOf(stepsFor(state, server)).next?.run?.()).rejects.toThrow(
+            /A portfolio of that name is there/,
+        );
+        expect(writePortfolio).not.toHaveBeenCalled();
+        expect(state.recordRaised).not.toHaveBeenCalled();
     });
 
     it('names the book step and what was already written when the book is refused', async () => {

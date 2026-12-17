@@ -91,6 +91,27 @@ wire_traits<ores::marketdata::messaging::published_curve_set>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::published_curve_set>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::published_curve_shape>::write_json(
+    const ores::marketdata::messaging::published_curve_shape& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::published_curve_shape
+wire_traits<ores::marketdata::messaging::published_curve_shape>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::published_curve_shape>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::published_curve_shape>::write_msgpack(
+    const ores::marketdata::messaging::published_curve_shape& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::published_curve_shape
+wire_traits<ores::marketdata::messaging::published_curve_shape>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::published_curve_shape>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::list_published_curves_request>::write_json(
     const ores::marketdata::messaging::list_published_curves_request& v) {
     return object::write_json(v);

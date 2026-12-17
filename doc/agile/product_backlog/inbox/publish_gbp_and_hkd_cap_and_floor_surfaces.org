@@ -1,0 +1,34 @@
+:PROPERTIES:
+:ID: 53281C77-B175-4920-8A1C-83E6D872865B
+:END:
+#+title: Publish GBP and HKD cap and floor surfaces
+#+description: The UK and HK Headline Position runs still fail their caps: GBP-LIBOR-3M, HKD-HIBOR-1M, HKD-HIBOR-2W and HKD-HIBOR-3M have no latent cap feed, no cap blueprint and no ORE cap curve. The USD path of PR 5649 is the template.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:synthetic:capfloor:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Give GBP-LIBOR-3M, HKD-HIBOR-1M, HKD-HIBOR-2W and HKD-HIBOR-3M the path USD-LIBOR-1M and
+USD-LIBOR-6M now have: a latent cap and floor feed with its vendor views and instruments, a
+=pass_through= cap blueprint per index over a vendor's strike series, an ORE cap and floor
+volatility curve per index, and a =CapFloorVolatilities= entry keyed by index in each entity's
+today's market.
+
+* Why
+
+Each of the UK and HK entities holds 31 CapFloor trades. The Headline Position runs of
+2026-12-13 still fail 30 UK caps on GBP-LIBOR-3M and 30 HK caps on the three HIBOR indices,
+with ORE's "did not find capfloor curve for key" error. The USD caps price since PR 5649.
+
+* References
+
+- [[id:AF083EAC-56A1-4670-A8BA-3CEE8A1057C2][Publish a party's cap and floor surface to ORE]]
+
+* See also
+
+-

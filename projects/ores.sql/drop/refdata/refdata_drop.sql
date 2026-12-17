@@ -208,6 +208,7 @@
 \ir ./refdata_curve_configuration_parts_validate_fn_drop.sql
 \ir ./refdata_conventions_validate_fn_drop.sql
 \ir ./refdata_calendar_names_validate_fn_drop.sql
+\ir ./refdata_calendar_code_exists_fn_drop.sql
 \ir ./refdata_calendar_names_notify_trigger_drop.sql
 \ir ./refdata_calendar_names_drop.sql
 \ir ./refdata_day_counters_notify_trigger_drop.sql
@@ -222,6 +223,8 @@
 \ir ./refdata_cds_conventions_drop.sql
 \ir ./refdata_overnight_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_overnight_index_conventions_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_notify_trigger_drop.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_drop.sql
 \ir ./refdata_ibor_index_conventions_notify_trigger_drop.sql
 \ir ./refdata_ibor_index_conventions_drop.sql
 \ir ./refdata_zero_inflation_index_conventions_notify_trigger_drop.sql
@@ -234,6 +237,8 @@
 \ir ./refdata_cross_currency_fix_float_fixed_legs_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_float_legs_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_fix_float_calendars_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_drop.sql
 \ir ./refdata_cms_spread_option_conventions_notify_trigger_drop.sql
@@ -258,6 +263,8 @@
 \ir ./refdata_fra_conventions_drop.sql
 \ir ./refdata_ois_conventions_notify_trigger_drop.sql
 \ir ./refdata_ois_conventions_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_notify_trigger_drop.sql
+\ir ./refdata_swap_convention_fixed_calendars_drop.sql
 \ir ./refdata_swap_conventions_notify_trigger_drop.sql
 \ir ./refdata_swap_conventions_drop.sql
 \ir ./refdata_swap_index_conventions_notify_trigger_drop.sql
@@ -272,6 +279,8 @@
 \ir ./refdata_cross_currency_basis_flat_legs_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_spread_legs_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_notify_trigger_drop.sql
+\ir ./refdata_cross_currency_basis_calendars_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_notify_trigger_drop.sql
 \ir ./refdata_cross_currency_basis_swap_terms_drop.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_notify_trigger_drop.sql
@@ -289,7 +298,9 @@
 
 -- Books, portfolios, and business units (drop first, depend on parties and lookup tables)
 \ir ./refdata_book_changes_notify_trigger_drop.sql
+\ir ./refdata_portfolio_changes_notify_trigger_drop.sql
 \ir ./refdata_book_changes_drop.sql
+\ir ./refdata_portfolio_changes_drop.sql
 \ir ./refdata_counterparty_changes_notify_trigger_drop.sql
 \ir ./refdata_counterparty_changes_drop.sql
 \ir ./refdata_counterparty_identifier_changes_notify_trigger_drop.sql
@@ -381,6 +392,8 @@
 \ir ./refdata_regulatory_book_types_drop.sql
 \ir ./refdata_book_purpose_types_notify_trigger_drop.sql
 \ir ./refdata_book_purpose_types_drop.sql
+\ir ./refdata_valuation_routes_notify_trigger_drop.sql
+\ir ./refdata_valuation_routes_drop.sql
 \ir ./refdata_ledger_feed_types_notify_trigger_drop.sql
 \ir ./refdata_ledger_feed_types_drop.sql
 \ir ./refdata_sub_periods_coupon_types_notify_trigger_drop.sql
@@ -416,6 +429,11 @@
 -- function).
 \ir ./refdata_series_subclass_codes_notify_trigger_drop.sql
 \ir ./refdata_series_subclass_codes_drop.sql
+\ir ./refdata_probability_measure_codes_notify_trigger_drop.sql
+\ir ./refdata_probability_measure_codes_drop.sql
+\ir ./refdata_derivation_method_note_validate_fn_drop.sql
+\ir ./refdata_derivation_method_notes_notify_trigger_drop.sql
+\ir ./refdata_derivation_method_notes_drop.sql
 \ir ./refdata_derivation_kinds_notify_trigger_drop.sql
 \ir ./refdata_derivation_kinds_drop.sql
 \ir ./refdata_producer_kinds_notify_trigger_drop.sql
@@ -434,10 +452,13 @@
 \ir ./refdata_fx_vol_surface_pillars_drop.sql
 \ir ./refdata_fx_vol_surface_blueprints_notify_trigger_drop.sql
 \ir ./refdata_fx_vol_surface_blueprints_drop.sql
+\ir ./refdata_fx_forward_blueprints_notify_trigger_drop.sql
+\ir ./refdata_fx_forward_blueprints_drop.sql
 
 -- IR curve bootstrap recipe: pillars before config (which they FK to).
 \ir ./refdata_ir_curve_bootstrap_pillars_notify_trigger_drop.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_drop.sql
+\ir ./refdata_ir_curve_bootstrap_configs_retire_guard_drop.sql
 \ir ./refdata_ir_curve_bootstrap_configs_notify_trigger_drop.sql
 \ir ./refdata_ir_curve_bootstrap_configs_drop.sql
 \ir ./refdata_purpose_types_notify_trigger_drop.sql

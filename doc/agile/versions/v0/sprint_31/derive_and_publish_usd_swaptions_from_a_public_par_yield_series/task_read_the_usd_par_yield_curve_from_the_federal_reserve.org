@@ -1,0 +1,244 @@
+:PROPERTIES:
+:ID: 60B96F8A-3157-4687-82B6-A9D1C4FB8CB3
+:END:
+#+title: Task: Read the USD par yield curve from the Federal Reserve
+#+description: Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:official:ir:treasury:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-usd-par-yield-curve-from-the-federal-reserve
+#+pr: 5420
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The derived interest rate source needs a rate per tenor, and the only admissible source for USD is the government par yield curve. The Treasury's per-year CSV export answers 404 for every year, and its replacement archive keeps 2024 onward. The Federal Reserve publishes the same curve as daily constant-maturity series with history from 1962, and its values match the Treasury's archive on every overlapping day. Read that series under the item addresses the catalogue already states, under a provider that names the Fed, so the derivation's selection does not change and each series records who supplied it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- The store holds the USD par yield terms from 1990, the vendor instrument's id scheme names the
+  Fed as the supplier, and the series records the publisher, the Treasury.
+- The values agree with the Treasury's own archive on every day both sources state.
+- A window the Fed holds no day of reads as no fixing, and a series the Fed no longer states
+  fails by name rather than being skipped.
+- The licence of the Fed's series is recorded and an install refuses when no current acceptance
+  exists.
+
+* Plan
+
+The runbook's four phases, in its order.
+
+*Phase 1, the fetcher.* A new =fred_cmt_fetcher= beside =treasury_fetcher=, because the Fed's
+route is one series a request in a two-column CSV, not the Treasury's one file a year. Its
+address is a setting, =--fred-url=, defaulting to the Fed's service. It announces eleven series
+ids and reads a window as one request a series, =?id=<series>&cosd=<from>&coed=<to>=.
+
+*Phase 2, the catalogue.* The Fed is a *supplier* of the Treasury's curve, not a second
+publisher of it, so the publisher, the item addresses and the system party's subscription stay
+as they were. The session names supplier =fred= and adapter =fred_cmt=; the feed keeps its name
+and states the key =CMT=; the vendor instruments become the Fed's ids, =DGS10= and its
+neighbours, each mapped to the same =oresmd= item. The Fed states no two month and no four
+month rate, so the inventory carries eleven of the thirteen terms.
+
+*Phase 3, the durable fixing.* No change: a fixing skips the age gate, and the service's history
+write records the days before today. The source's backfill is 13515 days, about 37 years.
+
+*Phase 4, proof.* Recreate the database, start the fleet, and read the four facts: the source
+announces, the store holds the terms from 1990, a reader takes the latest fixing on or before a
+date, and the derived interest rate source derives its USD quotes.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The Treasury export the adapter builds | 404, text/html, the site's own Page Not Found | =evidence/public_source_probe.txt=, section 1 | =e10f9729b6= |
+| The legacy XML page | 404 | the same, section 2 | =e10f9729b6= |
+| The annual archive the site now builds | 200 for 2024, 2025 and 2026; 404 for 2023 and every earlier year probed | the same, section 4 | =e10f9729b6= |
+| The new API the page names | 404 at the host root, page-relative and with its query | the same, section 6 | =e10f9729b6= |
+| The Fed's coverage | =DGS5=, =DGS10=, =DGS20= from 1962-01-02; =DGS2= from 1976-06-01; =DGS30= from 1977-02-15, 12,992 to 16,937 rows | the same, section 7 | =e10f9729b6= |
+| The two sources on 2026-12-01 | 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46, 30Y 5.41, identical | the same, section 7 | =e10f9729b6= |
+| The Fed's lag | one business day: last row 2026-12-01 while the archive states 12/02/2026 | the same, section 7 | =e10f9729b6= |
+| The 30Y window the Fed fills | 2003-06-02 4.64, 2004-06-01 5.48, 2005-06-01 4.27, where the Treasury has none | the same, section 7 | =e10f9729b6= |
+| A day a series does not state | an empty value, not a dot: =DGS20= is empty from 1987 to 1993 | the same, section 7 | =e10f9729b6= |
+| The source announces | =Announced 'ustreasury-par-yield': 11 served, 0 unknown= | the official adapter log | =54342e16e1= |
+| The fixings the store holds | 97,907 over 11 series, 1989-12-04 to 2026-12-01 | the first query below | =54342e16e1= |
+| The terms that start later | 1M 6,335 from 2001-07-31; 20Y 8,295 from 1993-10-01 | the same | =54342e16e1= |
+| The last day's values | 2Y 0.0484, 10Y 0.0506, 30Y 0.0541 for 2026-12-01, as both sources state | the same | =54342e16e1= |
+| The as-of read | 2026-11-27 at 0.0494, the latest fixing on or before 2026-11-29 | the second query below | =54342e16e1= |
+| The 30Y window the Treasury lacks | 994 fixings, 2002-02-19 to 2006-02-08 | the third query below | =54342e16e1= |
+| The terms acceptance | super_admin, 2026-12-03 17:56:35, allows storage | the fourth query below | =54342e16e1= |
+| The refusal before acceptance | =terms_not_accepted=, =accepted 0 and rejected 0 of 0 id(s)= | the marketdata service log | =54342e16e1= |
+
+* Notes
+
+** The queries behind the live rows
+
+#+begin_example
+-- the fixings the store holds, by term
+select s.oresmd_uri, count(*), min(f.fixing_date), max(f.fixing_date)
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri like 'oresmd://security/US-TREASURY?type=fixing&index=cmb%'
+group by 1 order by 1;
+
+-- the latest fixing on or before a date
+select f.fixing_date, f.value
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri = 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y'
+  and f.fixing_date <= '2026-11-29' order by f.fixing_date desc limit 1;
+
+-- the 30Y window the Treasury did not publish
+select count(*), min(f.fixing_date), max(f.fixing_date)
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri = 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=30Y'
+  and f.fixing_date between '2002-02-16' and '2006-02-08';
+
+-- the acceptance the provider records
+select code, allows_storage, terms_accepted_by, terms_accepted_at,
+       (terms_accepted_digest <> '') as accepted
+from ores_marketdata_providers_tbl
+where code = 'ustreasury' and valid_to = ores_utility_infinity_timestamp_fn();
+#+end_example
+
+** What the store states that the Treasury's files did not
+
+The Fed states the 30Y through the years the Treasury did not issue it: 994 fixings from
+2002-02-19 to 2006-02-08, against a Treasury curve that has none there. The derivation reads a
+break as a pause longer than two weeks, so it no longer sees one and would measure the term's
+spread across that window. The story that derives the surface owns that decision. There are two
+shapes: the Fed's values are the term's history, since the Fed is the supplier now, or the term
+is read from after the window. This task records the fact and does not take the decision.
+
+** The terms gate is real and a fresh environment must pass it
+
+Before the administrator accepted the public sources' terms, the marketdata service refused the
+system party's demand with =terms_not_accepted= and demanded no ids, so the source announced and
+fetched nothing at all. The shell's provisioning accepts them (=provider_terms_operations
+accept-all=, which the tenant provisioning runs), and the acceptance is recorded on the provider:
+super_admin, 2026-12-03 17:56:35. A test database that skips the step reads as a broken source.
+
+** A crash outside this task looked like a blocker and was a stale build
+
+=ores.synthetic.service= crashed at start-up on this fresh database, in
+=feed_kind_registry::rows= called from =make_ir_curve_kind=, at a string comparison. This task
+does not touch that component and its tables are untouched, so the crash was reported rather than
+worked around. It stood in the way of the derived interest rate source, and with it the story's
+proof of the 180 quotes, until it was diagnosed: the executables predated the protocol library
+they read, so a full build and a restart cleared it. The capture in the product backlog records
+the diagnosis.
+
+The probe behind the Measurements table is =evidence/public_source_probe.txt=,
+beside the story rather than beside this task, because the investigation that
+commissioned it cites the same transcript.
+
+Two properties of the Fed's series need a decision when this task starts. It
+publishes a business day behind the Treasury, so a missing latest day is a lag
+and not a stopped series. And it states 30Y values from 2002-02-15 to 2006-02-08
+where the Treasury's curve has none, so the window must be settled before the
+derivation reads that history as continuous.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5420][#5420]] | [marketdata] Read the US Treasury curve from the Fed |
+
+* Review
+
+Two passes over =origin/main...HEAD= on the rebased tree: one on the C++ against the code review
+checklist and the comment rules, one on the catalogue, the SQL and the docs against this task's
+acceptance.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Three checks used =find() != npos= where the checklist asks for =contains= | domain_fred_tests.cpp | Fixed | Now =contains()= |
+| 2 | The 30 November lookup was dereferenced without a =REQUIRE= | domain_fred_tests.cpp | Fixed | A null would have crashed the suite instead of failing it |
+| 3 | The key refusal was built by string concatenation | fred.cpp | Fixed | =std::format=, as the messages above it |
+| 4 | =fred_series= wrapped one field, and the eager static vector inverted the names | fred.cpp, fred.hpp | Fixed | One =array<string_view, 11>= behind a span, so the ids are the list |
+| 5 | =fixings()= validated through =universe()= and then iterated a second list | fred.cpp | Fixed | Both read the same span, so they cannot disagree |
+| 6 | The claim that the Fed states values for 2002 to 2006 was uncited | derivation of interest rate volatility quotes page | Fixed | States the 994 fixings and their window, adds the Fed to Sources, bumps =#+updated= |
+| 7 | The Fed's terms were restated in the Treasury row | free public sources page | Fixed | Refers to the H.10 row that states them |
+| 8 | A seed comment narrated when the catalogue changed | catalogue populate | Fixed | States why the Fed supplies the curve, not when it started |
+| 9 | The Fed adapter's default backfill was 400 days | adapters artefact populate | Fixed | 13515, the reach the route states |
+| 10 | The Fed's licence was not recorded, so nothing keyed the acceptance to it | catalogue populate | Fixed | The provider records the Fed's terms and clears the acceptance, so the gate refuses until they are accepted |
+| 11 | The 2M and 4M instruments stayed open on a database that was not recreated | catalogue populate | Fixed | Retires the superseded scheme's scopes, mappings and instruments |
+| 12 | The Treasury supplier was still described as yearly CSV files | suppliers artefact populate | Fixed | States that the Fed's series carry it |
+| 13 | The CSV row loop repeats the Treasury fetcher's | fred.cpp | Not fixed | Every fetcher carries the shape, so extracting it refactors all of them; a separate task owns that |
+| 14 | No =BOOST_LOG_SEV= per test case | domain_fred_tests.cpp | Not fixed | No suite in the repo logs per case |
+| 15 | The crash was still presented as an open defect | this task, the backlog capture | Fixed | The capture is withdrawn and this task records the stale build |
+| 16 | Two sprint rows appeared re-ordered | sprint.org | No change | Their descriptions were misaligned on =main=; this branch puts each on its own row |
+
+* Result
+
+The curve reaches the store from the Fed. On a database recreated at =54342e16e1= the source
+announced its eleven ids with none unknown, and wrote 97,907 fixings over eleven terms from
+1989-12-04 to 2026-12-01. The ten year rate reads 0.0506 on the last day, as both publishers
+state it, and the latest fixing on or before 2026-11-29 is 2026-11-27 at 0.0494, which is the
+latest-earlier rule. The acceptance is recorded on the provider; before it, the service refused
+the demand with =terms_not_accepted= and the source fetched nothing.
+
+Three findings are recorded rather than fixed here. The Fed states the 30Y through 2002 to 2006,
+the years the Treasury did not issue it, so the derivation no longer sees the break and must
+decide whether that window is the term's history. A fresh database must pass the terms gate
+before any public fixing arrives. And =ores.synthetic.service= crashed at start-up on a fresh
+database, which stood in the way of the story's proof of the derived quotes until it was found
+to be a stale build rather than a defect.
+
+** The derived quotes, proved
+
+On the fleet rebuilt at 19:05 and restarted at 19:13, the source announced and the derivation ran:
+
+#+begin_example
+Announced 'derived-ir-vol': 180 served, 0 unknown
+The derived interest rate source reads USD from oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=... (ustreasury)
+The derived interest rate source 'derived-ir-vol': kept nothing in 3.7s, over 1 day(s) already held;
+  read 11 series, 97907 point(s) in 3.6s
+#+end_example
+
+The USD swaption series holds 495 observations, the whole ladder the blueprint names. The chain
+runs end to end: the Fed states the curve, the store keeps it as fixings, and the derived source
+derives its 180 quotes from it.
+
+The crash that stood in the way was a stale build, not a defect: the executables were from 00:13,
+the libraries from 16:27 and a protocol header from 07:24. A full build and a fleet restart
+cleared it, and the capture records why.

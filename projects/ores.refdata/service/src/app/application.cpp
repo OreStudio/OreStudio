@@ -30,12 +30,14 @@
 #include "ores.refdata.core/service/calendar_materialisation_service.hpp"
 #include "ores.refdata.service/config/options.hpp"
 #include "ores.refdata.service/messaging/book_proposal_registrar.hpp"
+#include "ores.refdata.service/messaging/curve_family_member_registrar.hpp"
 #include "ores.refdata.service/messaging/event_registrar.hpp"
 #include "ores.refdata.service/messaging/product_approval_registrar.hpp"
 #include "ores.refdata.service/messaging/provisioning_step_handler.hpp"
 #include "ores.refdata.service/messaging/provisioning_step_registrar.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
 #include "ores.service/service/heartbeat_publisher.hpp"
+#include "ores.service/service/systemd_notify.hpp"
 #include "ores.utility/version/version.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/co_spawn.hpp>
@@ -45,6 +47,7 @@
 #include <cstddef>
 #include <exception>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -86,10 +89,22 @@ void build_system_calendars(const ores::database::context& ctx) {
     const auto system = tenant_context::with_system_tenant(ctx);
     const auto acting = system.with_tenant(system.tenant_id(), system.service_account());
     const auto started = std::chrono::steady_clock::now();
+    // The build runs before the service tells systemd it is ready, so each
+    // calendar it finishes moves the start timeout on: a slow build that is
+    // still moving is not stopped, and one that stalls still is.
+    const auto report =
+        ores::service::service::make_systemd_progress_hook(std::chrono::seconds{60});
     try {
         ores::refdata::service::calendar_materialisation_service calendars(acting);
-        const auto rows = calendars.regenerate_in_use(std::chrono::year{
-            ores::refdata::messaging::provisioning_step_handler::last_generated_holiday_year});
+        const auto rows = calendars.regenerate_in_use(
+            std::chrono::year{
+                ores::refdata::messaging::provisioning_step_handler::last_generated_holiday_year},
+            [&report](std::size_t done, std::size_t total, const std::string& calendar) {
+                report({.task = "Building the system calendars",
+                        .done = done,
+                        .total = total,
+                        .item = calendar});
+            });
         const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - started);
         ORES_LOG_SEV(log, info) << "Built the system tenant's calendars: wrote " << rows
@@ -146,6 +161,9 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             auto approvals =
                 ores::refdata::messaging::product_approval_registrar::register_handlers(n, c, v);
             for (auto& sub : approvals)
+                subs.push_back(std::move(sub));
+            for (auto& sub :
+                 ores::refdata::messaging::curve_family_member_registrar::register_handlers(n, c))
                 subs.push_back(std::move(sub));
             // The proposal operations raise approval requests, so they are
             // registered here and not with the entity handlers.

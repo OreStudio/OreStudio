@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 19B25704-D94B-4950-BECB-BC6DE79FBB33
+:END:
+#+title: Accept a publisher terms only where a person read them
+#+description: How an agent handles a publisher whose terms nobody has accepted, and why provisioning names them.
+#+type: memory
+#+memory_subtype: project
+#+level: cross
+#+filetags: :memory:project:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+A cache install is refused until the terms of every licence its dataset carries are accepted for the provider. compass vault provision names every publisher whose terms nobody has accepted, with its page and the statement that records the acceptance. An agent accepts a publisher only where a person states that its terms were read, and records that person as terms_accepted_by, never itself.
+
+*Why:* The acceptance is a legal act about someone else text, and a fleet that invents it holds rows that say a person read terms nobody read.
+
+*How to apply:* Run compass vault provision after a database build. Where the accepts block names publishers, ask the person whether the terms were read, then record each acceptance with the statement the block prints, naming that person. Re-run provisioning to confirm the block reports every publisher accepted.

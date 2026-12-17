@@ -32,6 +32,7 @@ set(files
 
 # The headers are listed for the install and IDE targets.
 set(HEADERS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/calendar_names_seed.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/conventions_rows.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/database_helper.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/database_lifecycle_listener.hpp"
@@ -40,6 +41,8 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/handler_test_support.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/logging_listener.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/make_generation_context.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/mock_http_endpoint.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/mock_oidc_provider.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/nats_options_helper.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/ore_parameter_fixture.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/ores.testing.hpp"

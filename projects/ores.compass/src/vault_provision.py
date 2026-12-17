@@ -174,14 +174,18 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
     vault, the role and the IAM credential disagreeing if one of them failed, and
     the next run is what repairs any of them.
 
-    A unit that holds no database gets no password and no role, and still gets a
-    consumer: the adapter that reads the public publishers opens a key sealed to
-    the account it acts for, and the vault answers a consumer, never a name.
+    A unit that holds no database gets no role, and still gets a consumer: the
+    adapter that reads the public publishers opens a key sealed to the account it
+    acts for, and the vault answers a consumer, never a name. A unit that states
+    a password secret but holds no database also gets a password, because it
+    signs in to IAM: the password is stored under the name the unit states, and
+    only the hash IAM compares is set, since there is no role to rotate.
 
-    A secret is named by a short path: services/<psql_var>_password, one folder
-    and the key under it, because a screen walks a folder at a time and a
-    namespace three levels deep turns a list into a walk. The labels say what the
-    secret is, and never repeat the path.
+    A secret is named by a short path: services/<psql_var>_password for a unit
+    that holds a database, because a screen walks a folder at a time and a
+    namespace three levels deep turns a list into a walk. A unit that holds none
+    states the name its password lives under. The labels say what the secret is,
+    and never repeat the path.
 
     A unit that reads a public publisher declares the keys it needs, and each one
     is stored from the file a person placed under =publishers/<name>= in the
@@ -190,7 +194,9 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
     are the only secrets a run stores that it did not make.
 
     The second list is what the caller needs to set the same values on the
-    database roles, which is the half this module cannot do itself.
+    database roles, which is the half this module cannot do itself. An entry
+    whose unit holds no database leaves its psql_var empty, and then only the IAM
+    credential is set.
     """
     consumers: list[dict] = []
     secrets: list[dict] = []
@@ -223,6 +229,38 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
                 # deployment places credentials, by the name the runner looks
                 # for.
                 continue
+
+        # A unit that holds no database still signs in to IAM, and states the
+        # name its password lives under. Nothing is derived from a role here,
+        # because there is no role: the account stands on its own.
+        password_secret = service.get("password_secret", "")
+        if not holds_database and password_secret:
+            account_var = service.get("account_var", "")
+            if not account_var:
+                # The name the account signs in with is the one the deployment
+                # states, and without that name there is no account to set a
+                # credential on.
+                announce(f"  secret  {password_secret}: the unit states no account_var, so "
+                         f"no account owns it and no credential is set")
+            else:
+                password = invent_password()
+                # The environment states a unit's account in the variable named
+                # from its psql variable, so account_var is the psql name and the
+                # file spells the environment name out of it.
+                env_name = f"ORES_DB_{account_var.upper()}"
+                roles.append({
+                    "name": account,
+                    "psql_var": "",
+                    "user": f"{{{env_name}}}",
+                    "username": f"{{{env_name}}}",
+                    "value": password,
+                })
+                secrets.append({
+                    "name": password_secret,
+                    "owner": account,
+                    "value": password,
+                    "labels": {"kind": "service_password", "environment": environment},
+                })
 
         # The adapter that reads a public publisher holds no database and still
         # needs a key pair: the publisher's key is sealed to the account the
@@ -346,10 +384,14 @@ def apply_roles(env: dict, roles: list[dict]) -> None:
         if not user:
             continue
         value = role["value"].replace("'", "''")
-        statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
+        if role["psql_var"]:
+            statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
         if user in accounts:
             statements.append(
                 f"select ores_iam_service_account_credential_set_fn('{user}', '{value}');")
+        elif not role["psql_var"]:
+            print(f"  account {user}: the database holds no such account, so no credential is "
+                  f"set", file=sys.stderr)
     if statements:
         psql("-q", "-c", "\n".join(statements))
     print(f"  roles   {len(statements)} statement(s) applied")
@@ -437,6 +479,105 @@ def restart_pooler(env: dict) -> None:
     else:
         print("  pooler  not restarted; start it before the services that "
               "resolve at start", file=sys.stderr)
+
+
+def acceptance_advice(missing: list[str], awaiting_bootstrap: bool) -> tuple[list[str], bool]:
+    """The lines that report the publishers whose terms nobody has accepted.
+
+    Each entry of missing is a publisher code and its terms page, separated by
+    a tab. A database awaiting its bootstrap has no administrator yet, so no
+    acceptance can be recorded, and bootstrap setup records one for every public
+    source unless given --no-accept-terms: the advice says so instead of asking
+    for a manual step. A bootstrapped database still missing acceptances was set
+    up with --no-accept-terms, or a publisher was added later, so the advice
+    names the manual route. The flag returned says whether the lines warn.
+    """
+    if not missing:
+        return ["  accepts every publisher whose terms are stated has accepted them"], False
+
+    if awaiting_bootstrap:
+        return [
+            f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted yet;",
+            "          the database awaits its bootstrap, which accepts them:",
+            "          bootstrap setup accepts every public source's terms as the",
+            "          new administrator, unless run with --no-accept-terms.",
+            "          Nothing is left to do by hand.",
+        ], False
+
+    lines = [f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted:"]
+    for line in missing:
+        code, _, url = line.partition("\t")
+        lines.append(f"          {code:<20} {url}")
+    lines += [
+        "          The database was bootstrapped with --no-accept-terms, or these",
+        "          publishers were added later. A read of a cache dataset carrying",
+        "          one of these licences is refused until its terms are accepted.",
+        "          A person reads each page first, then records the acceptance in",
+        "          the shell, signed in as an administrator, with one of:",
+        "",
+        "            provider_terms_operations accept-provider-terms <publisher>",
+        "            provider_terms_operations accept-all",
+        "",
+        "          Accept the terms this way, not with an update of your own: the",
+        "          digest covers the terms page, the credit the terms require and",
+        "          whether they allow the values to be stored, so a digest written",
+        "          by hand matches nothing and the read goes on refusing.",
+        "          An agent accepts a publisher only where a person states that",
+        "          its terms were read, and records that person, never itself.",
+    ]
+    return lines, True
+
+
+def report_missing_acceptances(env: dict) -> None:
+    """Names the publishers whose terms nobody has accepted.
+
+    A read of a cache is refused for a dataset that carries a licence nobody accepted,
+    and each refusal names one licence, so a deployment that recorded no
+    acceptance learns about them one publisher at a time, at the moment a cache
+    is wanted. Naming them together, at provisioning, turns a run of refusals
+    into one instruction.
+
+    The acceptance is a person's act. This reports what is missing and how it is
+    recorded; it accepts nothing itself.
+    """
+    host = env.get("ORES_DB_HOST", "localhost")
+    database = env.get("ORES_TEST_DB_DATABASE", "")
+    child = os.environ.copy()
+    child.update(env)
+    if not database:
+        print("  accepts not checked: ORES_TEST_DB_DATABASE names no database",
+              file=sys.stderr)
+        return
+
+    def read(query: str):
+        return subprocess.run(
+            ["psql", "-h", host, "-U", "postgres", "-d", database,
+             "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", query],
+            text=True, capture_output=True, env=child)
+
+    done = read("select code || E'\\t' || terms_url "
+                "from ores_marketdata_providers_tbl "
+                "where tenant_id = ores_utility_system_tenant_id_fn() "
+                "and valid_to = ores_utility_infinity_timestamp_fn() "
+                "and terms_url <> '' and terms_accepted_digest = '' "
+                "order by code")
+    if done.returncode != 0:
+        print(f"  accepts the publishers could not be read: {done.stderr.strip()}",
+              file=sys.stderr)
+        return
+    missing = [line for line in done.stdout.splitlines() if line.strip()]
+
+    mode = read("select value from ores_variability_system_settings_tbl "
+                "where tenant_id = ores_utility_system_tenant_id_fn() "
+                "and name = 'system.bootstrap_mode' "
+                "and valid_to = ores_utility_infinity_timestamp_fn()")
+    if mode.returncode != 0:
+        print(f"  accepts the bootstrap flag could not be read: {mode.stderr.strip()}",
+              file=sys.stderr)
+    awaiting_bootstrap = mode.returncode == 0 and mode.stdout.strip().lower() == "true"
+
+    lines, warns = acceptance_advice(missing, awaiting_bootstrap)
+    print("\n".join(lines), file=sys.stderr if warns else sys.stdout)
 
 
 def run(argv, project_root: Path, env_file: Path | None = None) -> int:
@@ -562,4 +703,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         return run_vault.returncode
 
     restart_pooler(env)
+    # Last, because it is the one step a run cannot do for the deployment: the
+    # acceptances are a person's act, and a fleet that holds none refuses every
+    # read of a cache with a message that names one licence at a time.
+    report_missing_acceptances(env)
     return 0

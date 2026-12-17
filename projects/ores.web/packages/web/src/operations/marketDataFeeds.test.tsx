@@ -58,7 +58,7 @@ function adapter(overrides: Partial<AdapterStatus> = {}): AdapterStatus {
         provider_code: 'bloomberg',
         service: 'real_time',
         state: 'serving',
-        last_heartbeat_at: '2026-10-26 09:00:00Z',
+        last_heartbeat_at: '2026-10-26T09:00:00Z',
         heartbeat_counter: 42,
         served_count: 30,
         unknown_count: 1,

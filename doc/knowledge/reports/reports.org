@@ -148,20 +148,17 @@ platform does not yet run, are two different lists.
   - *No shift size is stated.* The store names the document a ladder binds and
     states no size, so nothing says what a 0.1 bump, a basis point or a per cent
     is. The document holds the shift, and no table holds the document.
-  - *No volatility market data and no spot.* The ACME seed's 420 curve quotes are
-    all =IR_SWAP/RATE/...=. There is no =FX_OPTION/RATE_LNVOL= quote and no
-    volatility surface configuration, so every volatility ladder shifts nothing.
-    [[id:3D2A2BD4-4126-4E54-9046-A9E00966D898][Support volatility surfaces]] is the
-    work that closes it.
-  - *The report inputs are not complete.* The run package carries the four Setup
-    documents and no analytic document of its own, so a document that no owner
-    exports never reaches the engine. That is the subject of
+  - *The analytic does not reach the engine.* The run package carries the four
+    Setup documents and no analytic document, and the export removes every
+    analytic that names a file it does not carry. The =sensitivity= analytic is
+    therefore removed from every run, and the run still completes, because the
+    verdict accepts the engine's calibration reports as output.
+    [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]] follows the path, and
     [[id:441E3343-F754-49B1-9763-960BBC2D4532][Complete the ACME report inputs and
-    prove they run]], and a ladder waits on it with the rest.
-- *No volatility market data.* Outside the ladder family this stops the option
-  maps and the triple vol ladder, which need a surface to bucket the book by. The
-  seed holds curves alone, so a run over an option book records the engine's
-  refusal against itself.
+    prove they run]] holds the work on the inputs.
+- *The desk maps lose their analytic too.* The option, strike and spike maps,
+  the spot ladder and the activity reports bind =portfolioDetails=, which the
+  export removes because its rule reads the analytic's output files as inputs.
 - *The matrix reports are not described here.* Rho/Vol, Spot/Vol and Spot/Rho
   state two bumped inputs in one grid, which is a stress configuration rather than
   a sensitivity one. No ACME risk report configuration switches a stress analytic
@@ -180,11 +177,10 @@ platform does not yet run, are two different lists.
   provisioned through it holds no intraday report; the ACME and Northwind
   datasets carry them.
 
-The intraday reports that *are* seeded price from the live cut. The dataset
-holds no volatility market data, so a body whose options need a surface has no
-volatility to shift. That is a fact about the data and not about the definition:
-the cut mints, the run records it, and the definition states a run whose phases
-execute.
+The intraday reports that *are* seeded price from the live cut. The tenant's
+market data holds FX, swaption and cap/floor volatility quotes, and its runs
+build those surfaces; what stops a sensitivity figure is the path to the engine,
+not the data.
 
 * Which entity runs which report
 
@@ -226,5 +222,7 @@ contract is on
 - [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]], the structure note for the
   cluster. An eod report in this folder runs against an authorised cut, and a cut
   is the fixed world each of them reads.
+- [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]], how
+  a Greek on any page of this folder is computed, and where a run loses it.
 - [[id:ACB0A386-18D6-4045-B387-AED43C1C8B06][Report families]], the structure
   note for the pages in this folder.

@@ -43,21 +43,33 @@ import {
     cx,
 } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
+import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
 import {
     LADDER_MEASURES,
     LADDER_STARTS,
-    asOfInstant,
     daysBetween,
     forwardForwardPoints,
     forwardForwardTenors,
     rowsFromStart,
-    todayIso,
     sortedPairs,
     type LadderMeasure,
     type LadderRow,
     type LadderStart,
 } from './fxForwardLadder.js';
+import {
+    BUILDING_TAB,
+    BuildingTab,
+    DASHBOARD_TAB,
+    DashboardTab,
+    MADE_FROM_TAB,
+    MadeFromTab,
+    SHAPE_TAB,
+    objectTabTitle,
+    useProducedObject,
+} from './objectTabs.js';
+import { asOfInstant, todayIso } from './readScreen.js';
+import { CellSign, marksAt, marksOf, type CellMarks } from './cellMarks.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
 
 /**
@@ -328,11 +340,14 @@ function Ladder({
     rows,
     measure,
     start,
+    marks,
 }: {
     readonly ladder: FxForwardLadder;
     readonly rows: readonly LadderRow[];
     readonly measure: LadderMeasure;
     readonly start: LadderStart;
+    /** The tenors the measures of the ladder doubt. */
+    readonly marks: CellMarks;
 }): ReactNode {
     const { t, language } = useTranslation();
     const mark = (which: LadderMeasure): string | undefined =>
@@ -376,7 +391,8 @@ function Ladder({
                         {rows.map((row) => (
                             <tr key={row.tenor} className="border-b border-line-subtle">
                                 <td className="whitespace-nowrap px-2 py-1 font-semibold">
-                                    {row.tenor}{' '}
+                                    {row.tenor}
+                                    <CellSign marks={marksAt(marks, row.tenor)} />{' '}
                                     {row.moved && (
                                         <Tag tone="accent" small>
                                             {t(`marketdata.fxForwards.from.${start}`)}
@@ -484,7 +500,7 @@ function ForwardForward({
 }
 
 export function FxForwardLadderPage(): ReactNode {
-    const { t } = useTranslation();
+    const { t, has } = useTranslation();
     const [search, setSearch] = useSearchParams();
     const set = (values: Readonly<Record<string, string>>): void => {
         const next = new URLSearchParams(search);
@@ -518,6 +534,19 @@ export function FxForwardLadderPage(): ReactNode {
         retry: false,
     });
     const rows = ladder.data === undefined ? [] : rowsFromStart(ladder.data, start);
+    // The pair, the as-of and the choices of the ladder are the screen's and not a
+    // tab's, so a tab change keeps them.
+    const { tab, bar } = useTabs({
+        label: t('marketdata.health.tabs'),
+        tabs: [DASHBOARD_TAB, SHAPE_TAB, BUILDING_TAB, MADE_FROM_TAB],
+        titleOf: (candidate) => objectTabTitle(t, has, candidate) ?? candidate,
+        keep: Object.fromEntries([...search].filter(([name]) => name !== 'tab')),
+    });
+    const object = useProducedObject(
+        'fx_forward',
+        pair,
+        (one) => one.publishId === ladder.data?.publish_id,
+    );
 
     return (
         <div className="space-y-4">
@@ -574,12 +603,22 @@ export function FxForwardLadderPage(): ReactNode {
             {pairs.isSuccess && options.length === 0 && (
                 <Notice tone="info">{t('marketdata.fxForwards.noPairs')}</Notice>
             )}
-            {ladder.data !== undefined && (
+            {ladder.data !== undefined && bar}
+            {ladder.data !== undefined && tab === DASHBOARD_TAB && <DashboardTab found={object} />}
+            {ladder.data !== undefined && tab === BUILDING_TAB && <BuildingTab found={object} />}
+            {ladder.data !== undefined && tab === MADE_FROM_TAB && <MadeFromTab found={object} />}
+            {ladder.data !== undefined && tab === SHAPE_TAB && (
                 <>
                     <Inputs ladder={ladder.data} />
                     <Approval ladder={ladder.data} />
                     <Chart ladder={ladder.data} rows={rows} measure={measure} />
-                    <Ladder ladder={ladder.data} rows={rows} measure={measure} start={start} />
+                    <Ladder
+                        ladder={ladder.data}
+                        rows={rows}
+                        measure={measure}
+                        start={start}
+                        marks={marksOf(object.object)}
+                    />
                     <ForwardForward
                         ladder={ladder.data}
                         rows={rows}

@@ -416,6 +416,516 @@ and the operations dashboard reads the samples.
  */
 #+end_src
 
+** service_grant
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One database prefix a service's role may reach, and why.
+ */
+#+end_src
+
+*** grant_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Which section named the prefix: dml, select or execute.
+ */
+#+end_src
+
+*** prefix
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The table or function prefix the role may reach.
+ */
+#+end_src
+
+*** comment
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The registry's reason for the grant, empty when it states none.
+ */
+#+end_src
+
+** service_db_access
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The database-facing half of a service that holds a database.
+ */
+#+end_src
+
+*** psql_var
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The psql variable that names the service's role.
+ */
+#+end_src
+
+*** env_key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The environment variable the process reads its password from.
+ */
+#+end_src
+
+*** iam_role
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The IAM role the service's account holds.
+ */
+#+end_src
+
+*** account_var
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The psql variable that names the account, empty when it states none.
+ */
+#+end_src
+
+** service_secret_ref
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One secret a service reads, named and never valued.
+ */
+#+end_src
+
+*** ref_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether it is a publisher key or a placed secret.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name the deployment resolves.
+ */
+#+end_src
+
+** service_details
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One catalogue entry, with the rows the registry states for it.
+ */
+#+end_src
+
+*** service_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The registry's name for the service, which the logs also carry.
+ */
+#+end_src
+
+*** display_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person reads.
+ */
+#+end_src
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The short label, such as IAM.
+ */
+#+end_src
+
+*** summary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The sentence that says what the service does.
+ */
+#+end_src
+
+*** email
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address the service's account signs in with, empty when none.
+ */
+#+end_src
+
+*** replicas
+:PROPERTIES:
+:cpp_type: int
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many instances the installation expects, and at least one.
+ */
+#+end_src
+
+*** enabled
+:PROPERTIES:
+:cpp_type: bool
+:default:  true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the installation runs the service; a disabled entry expects no
+ * instance.
+ */
+#+end_src
+
+*** runtime
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How the process starts, empty for a compiled service.
+ */
+#+end_src
+
+*** entry_point
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The path the runtime starts, empty for a compiled service.
+ */
+#+end_src
+
+*** service_account
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The IAM username the process signs in as, empty when it signs in as no
+ * account of its own.
+ */
+#+end_src
+
+*** vault_consumer
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The consumer the unit proves itself to be at the vault, empty when it
+ * asks nothing.
+ */
+#+end_src
+
+*** password_secret
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The secret holding the unit's own password, empty when it holds none.
+ */
+#+end_src
+
+*** dependencies
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The services this one starts after, in registry order.
+ */
+#+end_src
+
+*** grants
+:PROPERTIES:
+:cpp_type: std::vector<service_grant>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The prefixes the service's role may reach, ordered by kind and prefix.
+ */
+#+end_src
+
+*** db_access
+:PROPERTIES:
+:cpp_type: std::optional<service_db_access>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The database-facing half, empty for a service that holds no database.
+ */
+#+end_src
+
+*** secret_refs
+:PROPERTIES:
+:cpp_type: std::vector<service_secret_ref>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The secrets the service reads, ordered by kind and name.
+ */
+#+end_src
+
+** get_service_details_request
+:PROPERTIES:
+:subject: telemetry.v1.services.details
+:response: get_service_details_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for one catalogue entry.
+ */
+#+end_src
+
+*** service_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The service to read, as the registry names it.
+ */
+#+end_src
+
+** get_service_details_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The catalogue entry asked for, or why it was not read.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the entry was read.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it was not, when it was not.
+ */
+#+end_src
+
+*** service
+:PROPERTIES:
+:cpp_type: std::optional<service_details>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The entry, empty when no catalogue row carries the name.
+ */
+#+end_src
+
+** service_summary
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One catalogue entry named, before its details are asked for.
+ */
+#+end_src
+
+*** service_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The registry's name for the service.
+ */
+#+end_src
+
+*** display_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person reads.
+ */
+#+end_src
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The short label, such as IAM.
+ */
+#+end_src
+
+*** enabled
+:PROPERTIES:
+:cpp_type: bool
+:default:  true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the installation runs the service.
+ */
+#+end_src
+
+*** replicas
+:PROPERTIES:
+:cpp_type: int
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many instances the installation expects.
+ */
+#+end_src
+
+** get_service_catalogue_request
+:PROPERTIES:
+:subject: telemetry.v1.services.catalogue
+:response: get_service_catalogue_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for every catalogue entry, enabled or not.
+ *
+ * It carries no fields: the catalogue covers the whole installation.
+ */
+#+end_src
+
+** get_service_catalogue_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Every catalogue entry, ordered by the name a person reads.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the catalogue was read.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it was not, when it was not.
+ */
+#+end_src
+
+*** services
+:PROPERTIES:
+:cpp_type: std::vector<service_summary>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One entry per catalogue service, ordered by display name.
+ */
+#+end_src
+
 * See also
 
 - [[id:8A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D][ores.telemetry.core]] — the part this model generates into.

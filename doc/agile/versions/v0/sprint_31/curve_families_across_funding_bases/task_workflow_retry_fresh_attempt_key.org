@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: D19F1167-B4A2-4314-921B-495D435E6400
+:END:
+#+title: Task: Give a retried step a fresh attempt key
+#+description: A retry of a failed step re-publishes its command under the message id of the failed attempt. Inside the duplicate window of the stream, the stream drops it, and the step waits unclaimed past its deadline. The retry takes a new idempotency key, as a re-run of a completed step already does.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: fix/workflow-retry-fresh-attempt-key
+#+pr: 5605
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person who retries a failed step sees the step run again at once. Before
+this task, a retry inside the stream's duplicate window was dropped, and the
+step waited unclaimed past its deadline.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- A retry of a failed step publishes its command under a new message id, so
+  the stream does not drop it as a repeat of the failed attempt.
+- The step keeps its id, so the run and the serving service still name the
+  same step.
+- The engine test of the retry fails without the change and passes with it.
+
+* Plan
+
+Found while proving the retry of the curve family member add: a retry seven
+seconds after the failure left the series step =in_progress= and unclaimed for
+seven minutes. The engine log showed the command re-published; the market data
+log showed no claim. The engine publishes a step command with =Nats-Msg-Id= set
+to the step's idempotency key, or to the step id when the key is empty. The
+re-run of a completed step already mints a new key for that reason. The retry
+of a failed step did not, so the stream dropped it as a duplicate.
+
+The fix mirrors the re-run: the retry writes the step back with a new
+idempotency key and a new start time, then publishes that attempt.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Engine retry tests | 7 cases, 76 assertions pass | =ores.workflow.core.tests "a retry*"= | e9a483e944 + this change |
+| Retry test without the fix | 1 of 25 assertions fails (the message id) | same test, engine change stashed | e9a483e944 + test only |
+| Engine suite | 72 cases, 551 assertions pass | =ores.workflow.core.tests= | e9a483e944 + this change |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5605][#5605]] | [workflow] Give a retried step a fresh attempt key |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: a new key could let a service do the step twice | workflow_engine.cpp | No change | The service deduplicates on the step id, which is unchanged, and answers from its record only while the step is settled; a retried step is in progress. The re-run path relies on the same rule. |
+| 2 | Local review: the old test comment says a new identity would ask for the work twice | workflow_engine_tests.cpp | No change | That comment is about the step id header, which the test still checks and the fix keeps. |
+| 3 | PR review: the closing log line reads =target=, the re-run reads =attempt= | workflow_engine.cpp | Accept | It now reads =attempt=. |
+| 4 | PR review: the key write and the state write are two writes | workflow_engine.cpp | No change | A crash between them leaves the step failed with a new key, the instance still failed, and no command out; the person retries again and the next retry mints another key. The re-run path has the same shape. |
+
+* Result
+
+A retry of a failed step now publishes a new attempt: a fresh idempotency
+key, so a fresh =Nats-Msg-Id=, and a restamped start. The step id is
+unchanged. The retry test asserts the retried command's message id differs
+from the failed attempt's; it fails without the change. The live proof runs
+with the member add task, whose dialog offers the retry.

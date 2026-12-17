@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-03
+#+updated: 2026-12-09
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,7 +26,7 @@ The address says which family a curve belongs to and which member it is, so a re
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | ABANDONED                            |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Slices one, two and five are in: the seeded curve addresses and the projection state the family. |
 | Waiting on   | Nothing: the blueprint states its basis as of PR #5403. |
@@ -218,8 +218,14 @@ Both belong to
 which is why this page stays started rather than closed: the address states its
 family, and what it costs to state the rest is another task's decision.
 
-** The remaining slices
+** Reversed
 
-Three, four and six: the strict shapes, the conditional rule that a projection
-states an index and a funding states neither, and the reads that stop composing
-an address from a curve's name.
+The task was wrong at the level it worked at. A role, a funding basis and a
+projected index are facts of how a curve is used, and a name holds only what a
+value is: [[id:F6758079-B74F-4CEB-BDAA-567112A5DCEE][Identity, use and entitlement across the market data chain]] states the
+rule and why this task broke it. The fields are removed from the curve addresses,
+the identity table and the seeds by
+[[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+and the family is read from the blueprint, which already states it. The strict
+shapes, slices three, four and six, are dropped: an address that states no use
+has no use to require.

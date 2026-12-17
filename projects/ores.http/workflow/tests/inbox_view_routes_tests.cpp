@@ -45,7 +45,7 @@ const std::string inbox_page_refused = "A page names an offset and a limit of 1 
 const std::string an_inbox_body =
     R"({"items":[{"id":"66666666-6666-6666-6666-666666666666","version":1,)"
     R"("kindCode":"iam.role_grant","stateCode":"waiting","autoApprovalCode":"",)"
-    R"("requestedBy":"alice","requestedAt":"2026-11-18 09:00:00.000000Z","reason":"needs it",)"
+    R"("requestedBy":"alice","requestedAt":"2026-11-18T09:00:00.000000Z","reason":"needs it",)"
     R"("expiresAt":null,"roles":[],"decision":null,"parts":[],"subjects":[]}],)"
     R"("total":1,"answered":[]})";
 
@@ -130,6 +130,39 @@ TEST_CASE("the_subject_a_publish_request_authorises_is_written_as_the_screen_rea
     CHECK_FALSE(inbox_holds(written, R"("published_at":"")"));
 }
 
+TEST_CASE("the_fixing_a_request_is_about_is_written_as_the_screen_reads_it", "[workflow_inbox]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the fixing subject's members";
+
+    ores::marketdata::messaging::party_fixing_subject subject;
+    subject.request_id = "66666666-6666-6666-6666-666666666666";
+    subject.party_name = "ACME";
+    subject.fixing.request_id = "66666666-6666-6666-6666-666666666666";
+    subject.fixing.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ois&name=SOFR&tenor=1M";
+    subject.fixing.asset_class = "ir";
+    subject.fixing.fixing_date =
+        std::chrono::year{2031} / std::chrono::month{3} / std::chrono::day{5};
+    subject.fixing.value = "0.0431";
+    subject.fixing.state = "waiting";
+
+    const auto written = inbox_view_routes::fixing_subject_json(subject);
+    CHECK(inbox_holds(written, R"("party":"ACME")"));
+    CHECK(inbox_holds(written, R"("asset_class":"ir")"));
+    CHECK(inbox_holds(written, R"("fixing_date":"2031-03-05")"));
+    CHECK(inbox_holds(written, R"("value":"0.0431")"));
+    CHECK(inbox_holds(written, R"("state":"waiting")"));
+    // A day nobody holds and a statement with no withdrawal are null, not empty.
+    CHECK(inbox_holds(written, R"("platform_value":null)"));
+    CHECK(inbox_holds(written, R"("reads_source":null)"));
+    CHECK(inbox_holds(written, R"("withdrawal_reason_code":null)"));
+
+    subject.fixing.platform_value = "0.0425";
+    subject.withdrawal_reason_code = "fixing.stated_in_error";
+    const auto with_both = inbox_view_routes::fixing_subject_json(subject);
+    CHECK(inbox_holds(with_both, R"("platform_value":"0.0425")"));
+    CHECK(inbox_holds(with_both, R"("withdrawal_reason_code":"fixing.stated_in_error")"));
+}
+
 TEST_CASE("the_subject_a_cut_request_authorises_is_written_as_the_screen_reads_it",
           "[workflow_inbox]") {
     auto lg(make_logger(test_suite));
@@ -141,7 +174,7 @@ TEST_CASE("the_subject_a_cut_request_authorises_is_written_as_the_screen_reads_i
     subject.label = "EOD 2026-11-18";
     subject.kind_code = "eod";
     subject.kind_name = "End of day";
-    subject.timepoint = "2026-11-18 17:00:00.000000Z";
+    subject.timepoint = "2026-11-18T17:00:00.000000Z";
     subject.scope_code = "book";
     subject.state = "waiting";
     subject.deal_count = 42;

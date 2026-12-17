@@ -18,12 +18,14 @@
  *
  */
 #include "ores.synthetic.core/service/trade_population_planner.hpp"
+#include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.marketdata.api/datum/ore_index_codec.hpp"
 #include "ores.marketdata.api/datum/ore_key_codec.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/projection/ore_projection.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.core/service/scripted_twins.hpp"
 #include "ores.trading.api/builders/barrier_product_builders.hpp"
 #include "ores.trading.api/builders/basket_option_builders.hpp"
@@ -441,14 +443,19 @@ struct swap_choice final {
 struct swap_choices final {
     std::vector<swap_choice> domestic;
     std::vector<swap_choice> foreign;
+    /// The overnight swaps, one per index an OIS convention states, which only the rate family
+    /// draws.
+    std::vector<swap_choice> overnight_domestic;
+    std::vector<swap_choice> overnight_foreign;
 };
 
 swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
     namespace md = ores::marketdata::datum;
-    const auto legs_of = [](const ores::refdata::domain::swap_convention& c) {
+    const auto legs_of = [&](const ores::refdata::domain::swap_convention& c) {
         return std::format("{}|{}|{}|{}|{}|{}|{}|{}",
                            *c.oresmd_uri,
-                           c.fixed_calendar.value_or(""),
+                           ores::marketdata::conventions::member_calendar(
+                               c, scope.conventions.swap_fixed_calendars),
                            c.fixed_frequency,
                            c.fixed_convention.value_or(""),
                            c.fixed_day_count_fraction,
@@ -483,6 +490,26 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.domestic : out.foreign;
         pool.push_back(swap_choice{std::move(*index), swap->id, floats_on_an_ibor(swap->index)});
+    }
+    /*
+     * An overnight swap is named by its index alone, so conventions that state
+     * one index under several ids are one swap, drawn by the least id.
+     */
+    std::map<std::string, const ores::refdata::domain::ois_convention*> overnight;
+    for (const auto& ois : scope.conventions.ois_swaps) {
+        if (!ois.oresmd_uri || !scope.expected_market_data.contains(*ois.oresmd_uri))
+            continue;
+        auto [it, added] = overnight.emplace(*ois.oresmd_uri, &ois);
+        if (!added && ois.id < it->second->id)
+            it->second = &ois;
+    }
+    for (const auto& [uri, ois] : overnight) {
+        auto index = md::market_reference::parse(uri);
+        if (!index || index->index() == nullptr)
+            continue;
+        auto& pool = index->index()->subject() == scope.currency_code ? out.overnight_domestic :
+                                                                        out.overnight_foreign;
+        pool.push_back(swap_choice{std::move(*index), ois->id, false});
     }
     return out;
 }
@@ -1685,15 +1712,29 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         if (choice.ibor)
             ibor_swaps.push_back(&choice);
 
+    /*
+     * A swap, a cap and a swaption float on an overnight index, save for the
+     * share the scope states as Ibor; a currency with no overnight swap draws
+     * Ibor. The exotic types stay on the Ibor pool.
+     */
+    const bool on_ibor = draw(name, 3) < scope.ibor_share;
+    const auto modern = [&](const std::vector<swap_choice>& ibor,
+                            const std::vector<swap_choice>& overnight) -> const swap_choice& {
+        const auto& pool = on_ibor || overnight.empty() ? ibor : overnight;
+        return pool[slot % pool.size()];
+    };
+    const auto& vanilla = modern(domestic, swaps.overnight_domestic);
+
     const auto start = add_months(scope.as_of_date, -static_cast<int>(slot % 6));
     const auto swap = terms_with(
         domestic[slot % domestic.size()], start, add_years(start, static_cast<int>(years)));
+    const auto modern_swap = terms_with(vanilla, start, add_years(start, static_cast<int>(years)));
     const auto built = [&](auto result) {
         return swap_batch_of(std::move(result), type, "Generated interest rate trade.");
     };
 
     if (type == "Swap")
-        return built(tb::vanilla_swap_builder(conventions, swap).build());
+        return built(tb::vanilla_swap_builder(conventions, modern_swap).build());
     if (type == "CrossCurrencySwap") {
         const auto& foreign = swaps.foreign;
         if (foreign.empty())
@@ -1701,10 +1742,10 @@ build_rate_trade(const domain::trade_generation_scope& scope,
                 "No swap convention of the tenant names an index a curve serves "
                 "outside " +
                 scope.currency_code + ", so no cross currency swap can state its foreign leg.");
-        const auto& chosen = foreign[slot % foreign.size()];
+        const auto& chosen = modern(foreign, swaps.overnight_foreign);
         return built(
             tb::cross_currency_swap_builder(conventions,
-                                            {.domestic = swap,
+                                            {.domestic = modern_swap,
                                              .foreign_notional = money(entry.notional),
                                              .foreign_currency = chosen.index.index()->subject(),
                                              .foreign_index = chosen.index,
@@ -1730,7 +1771,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
     }
     if (type == "CapFloor")
         return built(tb::cap_floor_builder(conventions,
-                                           {.swap = swap,
+                                           {.swap = modern_swap,
                                             .kind = first_way(entry, 2) ? tb::cap_floor_kind::cap :
                                                                           tb::cap_floor_kind::floor,
                                             .position = position})
@@ -1743,9 +1784,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         const auto expiry = add_years(scope.as_of_date, 1);
         const auto swap_start = year_month_day{sys_days{expiry} + days{2}};
         const tb::swaption_terms terms{
-            .swap = terms_with(domestic[slot % domestic.size()],
-                               swap_start,
-                               add_years(swap_start, static_cast<int>(years))),
+            .swap = terms_with(vanilla, swap_start, add_years(swap_start, static_cast<int>(years))),
             .expiry = expiry,
             .position = position,
             .settles = tb::settlement::cash};
@@ -1893,6 +1932,10 @@ constexpr std::string_view fx_types[] = {"FxForward",
                                          "FxAsianOption"};
 constexpr std::size_t fx_type_count = sizeof(fx_types) / sizeof(fx_types[0]);
 
+/// The payoff limit of a pairwise variance swap, as a factor of its two notionals: the value
+/// of the ORE guide's example trade.
+constexpr double pairwise_payoff_limit = 5.0;
+
 /// The products on two pairs in one quote currency, which they pay in.
 bool needs_second_pair(std::string_view type) {
     return type == "FxBasketOption" || type == "FxRainbowOption" ||
@@ -1908,11 +1951,34 @@ bool is_basket_partner(const domain::currency_pair_reference& pair,
     return candidate.quote == pair.quote && candidate.base != pair.base;
 }
 
+/// Whether a product prices off a volatility surface for its pair: every FX type but the
+/// three that only exchange or average the rate.
+bool needs_volatility(std::string_view type) {
+    return type != "FxForward" && type != "FxSwap" && type != "FxAverageForward";
+}
+
+/// Whether the party's market builds a volatility surface for a pair. A party that states no
+/// surface constrains nothing. A surface config names its spot in the orientation the tenant
+/// quotes the pair, so the lookup takes the pair as it stands and never its inverse.
+bool has_volatility_surface(const domain::trade_generation_scope& scope,
+                            const domain::currency_pair_reference& pair) {
+    return scope.fx_volatility_pairs.empty() ||
+           scope.fx_volatility_pairs.contains({pair.base, pair.quote});
+}
+
+/// Whether a pair can stand beside another in a product on two pairs, which prices off the
+/// surfaces of both.
+bool is_priced_basket_partner(const domain::trade_generation_scope& scope,
+                              const domain::currency_pair_reference& pair,
+                              const domain::currency_pair_reference& candidate) {
+    return is_basket_partner(pair, candidate) && has_volatility_surface(scope, candidate);
+}
+
 /// Whether the tenant holds a second pair for a product on two pairs.
 bool has_basket_partner(const domain::trade_generation_scope& scope,
                         const domain::currency_pair_reference& pair) {
     return std::ranges::any_of(scope.currency_pairs, [&](const auto& candidate) {
-        return is_basket_partner(pair, candidate);
+        return is_priced_basket_partner(scope, pair, candidate);
     });
 }
 
@@ -1927,8 +1993,10 @@ bool has_basket_partner(const domain::trade_generation_scope& scope,
 const domain::currency_pair_reference&
 pair_for(const domain::trade_generation_scope& scope, std::uint32_t slot, std::string_view type) {
     const bool basket = needs_second_pair(type);
+    const bool volatile_type = needs_volatility(type);
     const auto fits = [&](const domain::currency_pair_reference& pair) {
-        return !basket || has_basket_partner(scope, pair);
+        return (!basket || has_basket_partner(scope, pair)) &&
+               (!volatile_type || has_volatility_surface(scope, pair));
     };
     const auto& own = scope.currency_code;
     std::vector<const domain::currency_pair_reference*> matching;
@@ -1944,6 +2012,11 @@ pair_for(const domain::trade_generation_scope& scope, std::uint32_t slot, std::s
         return *matching[slot % matching.size()];
     if (!fitting.empty())
         return *fitting[slot % fitting.size()];
+    if (volatile_type && !scope.fx_volatility_pairs.empty())
+        throw trade_population_error("A " + std::string(type) +
+                                     " prices off the party's volatility surface for its pair, "
+                                     "and the party builds one for none of the pairs it holds that "
+                                     "the product can draw.");
     return scope.currency_pairs[slot % scope.currency_pairs.size()];
 }
 
@@ -2118,7 +2191,7 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                                    " asks for a second pair but needs_second_pair "
                                    "does not list it.");
         for (const auto& candidate : scope.currency_pairs)
-            if (is_basket_partner(pair, candidate))
+            if (is_priced_basket_partner(scope, pair, candidate))
                 return candidate;
         throw trade_population_error("A " + type +
                                      " names two pairs in one quote currency, and the tenant "
@@ -2154,6 +2227,7 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                                                         .notional = money(notional / 200.0)},
                           .basket_notional = money(notional / 100.0),
                           .basket_strike = strike,
+                          .payoff_limit = level(pairwise_payoff_limit),
                           .pay_currency = pair.quote,
                           .start = start,
                           .end = end,
@@ -2179,11 +2253,13 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
          * Half-yearly periods over the trade's life, each paying two days after
          * it ends. The coupons depend on each pair's performance, a ratio, so the
          * swap pays in its floating index's currency: the quote currency's index
-         * when the tenant holds one, else the first index it holds.
+         * when the tenant holds one, else the first index it holds. The swap stores
+         * the index's address, as a swap leg does, so a run asks for its fixings.
          */
         if (scope.floating_index_codes.empty())
             throw trade_population_error(
-                "An FxWorstOfBasketSwap floats on an index, and the tenant holds none.");
+                "An FxWorstOfBasketSwap floats on an index, and the party receives fixings for "
+                "none of the indices the tenant holds.");
         std::string floating_index = scope.floating_index_codes.front();
         for (const auto& code : scope.floating_index_codes)
             if (code.starts_with(pair.quote + "-")) {
@@ -2209,7 +2285,9 @@ ores::trading::domain::instrument_batch build_fx_trade(const domain::trade_gener
                  .initial_fixed_rate = level(0.02),
                  .period_dates = periods,
                  .pay_dates = pays,
-                 .floating_index = floating_index,
+                 .floating_index =
+                     ores::marketdata::projection::ore_projection::address_of_index_or_stored(
+                         floating_index),
                  .floating_spread = level(0.0),
                  .floating_day_count = std::string("A360"),
                  .knock_out_levels = std::vector<decimal>(count, level(1.0)),
@@ -2633,7 +2711,7 @@ build_credit_trade(const domain::trade_generation_scope& scope,
             .start = scope.as_of_date,
             .end = add_years(scope.as_of_date, 15),
             .tenor = std::string("3M"),
-            .calendar = std::string("US")};
+            .calendar = std::string("UnitedStates.Settlement")};
         return batch_of(tb::cbo_builder({.tranche_name = std::string("JuniorNote"),
                                          .notional = money(entry.notional),
                                          .structure_id = std::string("Pegasus"),
@@ -2822,8 +2900,14 @@ build_scripted_trade(const domain::trade_generation_scope& scope,
             tb::scripted_trade_builder(
                 {.script_name = std::string("AsianBasketOption"),
                  .inputs = std::move(inputs),
-                 .variables = {{"Expiry", "Event", std::format("{:%Y-%m-%d}", end)},
-                               {"Settlement", "Event", std::format("{:%Y-%m-%d}", settlement)},
+                 .variables = {{"Expiry",
+                                "Event",
+                                ores::platform::time::datetime::to_iso8601_date(
+                                    std::chrono::year_month_day{end})},
+                               {"Settlement",
+                                "Event",
+                                ores::platform::time::datetime::to_iso8601_date(
+                                    std::chrono::year_month_day{settlement})},
                                {"ObservationDates",
                                 "Event",
                                 tb::scripted_schedule{scope.as_of_date, end, "1M"}},
@@ -3343,6 +3427,7 @@ build_equity_trade(const domain::trade_generation_scope& scope,
                                                .notional = money(notional / 200.0)},
                  .basket_notional = money(notional / 100.0),
                  .basket_strike = strike,
+                 .payoff_limit = money(pairwise_payoff_limit),
                  .pay_currency = pay,
                  .start = start,
                  .end = end,
@@ -3878,7 +3963,9 @@ bool expected_address(const domain::trade_generation_scope& scope, AddressOf add
     }
 }
 
-std::optional<std::string> inflation_address_of(const std::string& code) {
+/// The fixing address of an index ORE names, such as USD-SOFR or UKRPI, or nothing when the
+/// name is not one the index codec reads.
+std::optional<std::string> index_address_of(const std::string& code) {
     namespace md = ores::marketdata::datum;
     const auto index = md::ore_index_codec::read(code);
     if (!index)
@@ -3905,10 +3992,12 @@ domain::trade_generation_scope expected_candidates(domain::trade_generation_scop
     std::erase_if(scope.credit_reference_entities, [&](const std::string& lei) {
         return !expected_address(scope, [&] { return credit_curve_of(lei, scope.currency_code); });
     });
-    std::erase_if(scope.inflation_index_codes, [&](const std::string& code) {
-        const auto address = inflation_address_of(code);
+    const auto unexpected_index = [&](const std::string& code) {
+        const auto address = index_address_of(code);
         return !address || !expected.contains(*address);
-    });
+    };
+    std::erase_if(scope.inflation_index_codes, unexpected_index);
+    std::erase_if(scope.floating_index_codes, unexpected_index);
     return scope;
 }
 
@@ -4009,13 +4098,36 @@ void refuse_products_the_books_do_not_permit(const domain::trade_population_plan
     }
 }
 
+namespace {
+
+/// Why the planner refuses one type of a scope, or nothing when it plans it.
+std::optional<std::string> refusal(const trade_planner& planner,
+                                   domain::trade_generation_scope scope,
+                                   const std::string& code) {
+    scope.trade_type_codes = {code};
+    scope.trades_per_book = 1;
+    try {
+        static_cast<void>(planner.plan(scope));
+        return std::nullopt;
+    } catch (const trade_population_error& e) {
+        return std::string(e.what());
+    }
+}
+
+}
+
 /*
  * The population one book's scope states. The planner is asked once per book,
  * because a book states its own approval and the answer is therefore the book's.
+ * What the book draws follows from how it is valued: a Grid book only the
+ * candidates whose market data the party expects, a Manual book only the types
+ * that market data cannot value, and a book nobody values every candidate.
  */
-domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope) {
+domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope,
+                                             domain::book_draw draw) {
     const auto& planner = planner_for(scope.asset_class_code);
-    const auto candidates = expected_candidates(scope);
+    const auto expected = expected_candidates(scope);
+    const auto& candidates = draw == domain::book_draw::valued ? expected : scope;
 
     std::vector<std::string> booked;
     for (const auto& code : planner.codes())
@@ -4026,30 +4138,23 @@ domain::trade_population_plan plan_for_scope(const domain::trade_generation_scop
     std::vector<domain::trade_type_outcome> outcomes;
     std::vector<std::string> drawable_types;
     for (const auto& code : booked) {
-        auto probe = candidates;
-        probe.trade_type_codes = {code};
-        probe.trades_per_book = 1;
-        try {
-            static_cast<void>(planner.plan(probe));
-            drawable_types.push_back(code);
-            outcomes.push_back({.trade_type_code = code});
-        } catch (const trade_population_error& e) {
-            // A type the full scope plans is refused only because the party expects none of
-            // its candidates, which is what the reason must say, rather than that the tenant
-            // holds none.
-            auto unfiltered = scope;
-            unfiltered.trade_type_codes = {code};
-            unfiltered.trades_per_book = 1;
-            std::string reason = e.what();
-            try {
-                static_cast<void>(planner.plan(unfiltered));
+        const auto anywhere = refusal(planner, scope, code);
+        std::optional<std::string> reason = anywhere;
+        if (!anywhere && draw != domain::book_draw::every_candidate) {
+            const auto on_expected = refusal(planner, expected, code);
+            if (draw == domain::book_draw::valued && on_expected)
                 reason = "the party expects none of the market data that " + code +
                          " trades would name: no generator it is routed to publishes it";
-            } catch (const trade_population_error&) {
-                // The full scope refuses the type too, so the planner's own refusal stands.
-            }
-            outcomes.push_back({.trade_type_code = code, .planned = 0, .reason = reason});
+            else if (draw == domain::book_draw::unvaluable_remainder && !on_expected)
+                reason = "the party's market data values " + code +
+                         " trades, so they belong in a book the engine values";
         }
+        if (reason) {
+            outcomes.push_back({.trade_type_code = code, .planned = 0, .reason = *reason});
+            continue;
+        }
+        drawable_types.push_back(code);
+        outcomes.push_back({.trade_type_code = code});
     }
 
     domain::trade_population_plan plan;
@@ -4060,6 +4165,13 @@ domain::trade_population_plan plan_for_scope(const domain::trade_generation_scop
     } else {
         auto planned = candidates;
         planned.trade_type_codes = drawable_types;
+        /*
+         * A manual valuation book exists so that each type the engine cannot
+         * value is booked and can live its lifecycle, not to carry volume: one
+         * trade of each keeps the run near the total its knobs state.
+         */
+        if (draw == domain::book_draw::unvaluable_remainder)
+            planned.trades_per_book = static_cast<std::uint32_t>(drawable_types.size());
         plan = planner.plan(planned);
     }
     for (auto& outcome : outcomes)
@@ -4100,11 +4212,20 @@ plan_on_expected_market_data(const domain::trade_generation_scope& scope,
          */
         std::map<std::string, domain::trade_type_outcome> planned_by_type;
         if (!book_scope.trade_type_codes.empty()) {
-            auto book_plan = plan_for_scope(book_scope);
+            const auto& approval = *approval_of(approvals, book_id);
+            auto book_plan = plan_for_scope(book_scope, approval.draw);
             for (const auto& outcome : book_plan.type_outcomes)
                 planned_by_type.emplace(outcome.trade_type_code, outcome);
+            /*
+             * The planner adds a scripted twin beside some native trades, of a type
+             * the book was never asked about. The twin lands only where the book's
+             * matrix permits it, because a population must not widen a matrix.
+             */
             for (auto& slot : book_plan.slots)
-                plan.slots.push_back(std::move(slot));
+                if (permits(approval, slot.trade_type_code))
+                    plan.slots.push_back(std::move(slot));
+            for (auto& structure : book_plan.structures)
+                plan.structures.push_back(std::move(structure));
         }
 
         /*

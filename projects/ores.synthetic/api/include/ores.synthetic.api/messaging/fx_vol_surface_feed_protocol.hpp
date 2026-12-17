@@ -68,7 +68,6 @@ struct fx_vol_surface_feed_write {
     double skew_volatility{};
     double curvature_reversion{};
     double curvature_volatility{};
-    double spot_variance_correlation{};
     double spot_skew_correlation{};
     double segment_correlation{};
     double start_skew{};
@@ -431,8 +430,6 @@ inline constexpr std::string_view deleted = "synthetic.v1.events.fx_vol_surface_
                               &fx_vol_surface_feed_write::curvature_reversion},
         utility::codec::field{"curvature_volatility",
                               &fx_vol_surface_feed_write::curvature_volatility},
-        utility::codec::field{"spot_variance_correlation",
-                              &fx_vol_surface_feed_write::spot_variance_correlation},
         utility::codec::field{"spot_skew_correlation",
                               &fx_vol_surface_feed_write::spot_skew_correlation},
         utility::codec::field{"segment_correlation",

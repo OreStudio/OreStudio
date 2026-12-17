@@ -23,6 +23,7 @@
 #include "ores.marketdata.api/projection/ore_projection.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.ore.api/messaging/run_configuration_protocol.hpp"
+#include "ores.ore.core/domain/calendar_names.hpp"
 #include <functional>
 #include <map>
 #include <string>
@@ -67,6 +68,17 @@ void undo_import(ores::nats::service::nats_client& owners,
                  const std::string& report_definition_id,
                  bool run_document_saved,
                  const std::vector<ores::ore::messaging::saved_document>& saved);
+
+/**
+ * @brief The calendar name map, as refdata holds it now.
+ *
+ * Read once per import or export, so a change to a calendar's ORE name, or to
+ * the names ORE accepts, reaches the next document with no rebuild.
+ *
+ * @throws std::runtime_error when the store names no calendar for ORE, or holds
+ * no calendar names, naming which.
+ */
+ores::ore::domain::calendar_names calendar_names_of(ores::nats::service::nats_client& owners);
 
 /**
  * @brief Rebuilds a report definition's ORE input from its owners.

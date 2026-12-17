@@ -24,8 +24,10 @@
 #include "ores.compute.service/app/compute_grid_poller.hpp"
 #include "ores.compute.service/app/lease_reaper.hpp"
 #include "ores.compute.service/app/workunit_dispatcher.hpp"
+#include "ores.compute.service/messaging/app_default_event_registrar.hpp"
 #include "ores.compute.service/messaging/app_event_registrar.hpp"
 #include "ores.compute.service/messaging/app_version_event_registrar.hpp"
+#include "ores.compute.service/messaging/app_version_expected_change_event_registrar.hpp"
 #include "ores.compute.service/messaging/batch_event_registrar.hpp"
 #include "ores.compute.service/messaging/host_event_registrar.hpp"
 #include "ores.compute.service/messaging/platform_event_registrar.hpp"
@@ -103,6 +105,11 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         event_source, event_bus, nats);
     auto app_version_sub = ores::compute::service::messaging::register_app_version_event_mapping(
         event_source, event_bus, nats);
+    auto app_default_sub = ores::compute::service::messaging::register_app_default_event_mapping(
+        event_source, event_bus, nats);
+    auto app_version_expected_change_sub =
+        ores::compute::service::messaging::register_app_version_expected_change_event_mapping(
+            event_source, event_bus, nats);
     auto batch_sub = ores::compute::service::messaging::register_batch_event_mapping(
         event_source, event_bus, nats);
     auto workunit_sub = ores::compute::service::messaging::register_workunit_event_mapping(
@@ -129,6 +136,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         });
     (void)app_sub;
     (void)app_version_sub;
+    (void)app_default_sub;
+    (void)app_version_expected_change_sub;
     (void)batch_sub;
     (void)workunit_sub;
     (void)result_sub;

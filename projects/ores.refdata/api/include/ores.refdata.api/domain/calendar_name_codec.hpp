@@ -51,6 +51,7 @@ namespace ores::refdata::domain {
         utility::codec::field{"tenant_id", &calendar_name::tenant_id},
         utility::codec::field{"code", &calendar_name::code},
         utility::codec::field{"description", &calendar_name::description},
+        utility::codec::field{"calendar_expression", &calendar_name::calendar_expression},
         utility::codec::field{"modified_by", &calendar_name::modified_by},
         utility::codec::field{"performed_by", &calendar_name::performed_by},
         utility::codec::field{"change_reason_code", &calendar_name::change_reason_code},

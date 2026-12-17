@@ -152,6 +152,25 @@ TEST_CASE("ensure_image_answers_the_image_and_leaves_a_repeat_unchanged", "[serv
     CHECK(second.image_id == first.image_id);
 }
 
+TEST_CASE("ensure_image_copies_a_template_the_system_tenant_holds_as_an_image", "[service]") {
+    scoped_database_helper h;
+    image_operations_service svc(h.context());
+
+    // The staff photos are images of the system tenant, which the tenant can
+    // read but which an account of the tenant cannot name.
+    ores::assets::messaging::ensure_image_request request;
+    request.code = "acme_staff_photo:male_age20_european_01";
+
+    const auto response = svc.ensure_image(request);
+    REQUIRE(response.result.outcome == outcome::ok);
+
+    image_repository repo;
+    const auto stored = repo.read_latest(h.context(), response.image_id);
+    REQUIRE(stored.size() == 1);
+    CHECK(stored[0].tenant_id == h.tenant_id());
+    CHECK(stored[0].code == request.code);
+}
+
 TEST_CASE("ensure_image_refuses_a_code_with_no_template", "[service]") {
     scoped_database_helper h;
     image_operations_service svc(h.context());

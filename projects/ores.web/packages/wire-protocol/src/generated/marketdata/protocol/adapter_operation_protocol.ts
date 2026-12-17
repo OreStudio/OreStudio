@@ -45,6 +45,15 @@ export interface RejectedId {
 }
 
 /**
+ * @brief An id, and the last date the store holds a value of it for every party that
+ * demands it.
+ */
+export interface HeldId {
+    id: VendorId;
+    date: string;
+}
+
+/**
  * @brief An adapter announces itself, its provider and its universe.
  *
  * The universe is the set of ids the adapter can serve. The service checks it
@@ -79,6 +88,7 @@ export interface AdapterAnnounceResponse {
 export interface AdapterDemandRequest {
     ids: VendorId[];
     image: VendorId[];
+    held_through: HeldId[];
 }
 
 /**

@@ -1,0 +1,180 @@
+:PROPERTIES:
+:ID: DB26CCFE-6104-4710-8BCA-8D4C89E30487
+:END:
+#+title: Task: Start refdata within its start window
+#+description: On a fresh database the refdata service materialises 13,515 dates for each of about 60 calendars, about 5s each, before it reports ready, so its first start overruns systemd's 5-minute window and compass services start times out.
+#+type: task
+#+level: s1
+#+filetags: :provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: feature/start-refdata-within-its-start-window
+#+pr: 5716
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=compass services start= succeeds on a fresh database. On 2026-12-15 at 19:54 the
+refdata service's first start materialised 13,515 calendar dates for one calendar
+after another, about 5s each, and systemd stopped it at the 5-minute start limit;
+the restart finished the remaining calendars and came up, but the start command had
+already timed out.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- =compass services start= succeeds on a fresh database, and refdata reports ready
+  well inside its 300 s start limit.
+- The calendar build reports its progress to systemd, and each calendar it
+  finishes extends the start timeout.
+- The calendar date write function passes a pgTAP test of each step.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+The first start writes 824,415 rows through the insert trigger one calendar at a
+time. The measurements below show the trigger and its validators are most of the
+cost, so the build follows the set-based write pattern
+([[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]):
+
+1. Generate =ores_refdata_calendar_dates_write_fn= from the calendar date model.
+   A calendar date is a versioned junction, so the junction archetype gains the
+   write function, with the claims and versions a versioned row needs.
+2. Make =ores_iam_validate_account_username_fn= accept a held username on one
+   index lookup before it runs the bootstrap scan. Every insert trigger calls it.
+3. Add a progress hook to =ores.service=: a long task reports each step, and the
+   systemd hook sets the unit's status and extends its start timeout.
+4. Build every calendar in one pass: read the calendars, rules, exceptions and
+   the span of days each holds once; call the rule engine once for every chain
+   root; write the new days through the write function in sets of at most
+   100,000 rows; report each calendar through the hook.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What                                                       | Value                                   | Command                                                                                     | Commit     |
+|------------------------------------------------------------+-----------------------------------------+---------------------------------------------------------------------------------------------+------------|
+| System calendar dates a fresh start writes                 | 824,415 (61 calendars, 2024 to 2060)    | =compass sql= on =ores_refdata_calendar_dates_tbl=                                          | e3e2578c92 |
+| Fresh-start calendar build, three runs                     | 165.7 s, 161.2 s, 159.8 s of 300 s      | =journalctl --user -u ores.refdata.service-bright_faraday.service=                          | e3e2578c92 |
+| Gap between calendars, normal fresh start                  | 2.1 s rising to 3.6 s                   | the same, Materialising lines                                                               | 4a5ce8a145 |
+| Gap between calendars, 19:43 start that timed out          | 2.2 s, then 10 s to 37 s                | the same; clever_dijkstra's refdata built its calendars on the same server from 19:44      | 8ef7db5bf6 |
+| One calendar in the service (3 calendars rebuilt)          | 3.3 s each                              | delete three calendars' dates, restart refdata                                              | e3e2578c92 |
+| One calendar, INSERT ... SELECT with the trigger           | 2.84 s                                  | =explain analyze=, rolled back                                                              | e3e2578c92 |
+| The same, triggers off                                     | 1.14 s                                  | the same, =session_replication_role = replica=                                              | e3e2578c92 |
+| The same, triggers off, GiST exclusion dropped             | 0.08 s                                  | the same, constraint dropped in the transaction                                             | e3e2578c92 |
+| =ores_iam_validate_account_username_fn=, 13,515 calls      | 0.91 s                                  | =explain analyze= over one calendar's rows                                                  | e3e2578c92 |
+| =ores_dq_validate_change_reason_fn=, 13,515 calls          | 0.13 s                                  | the same                                                                                    | e3e2578c92 |
+| =ores_iam_validate_tenant_fn=, 13,515 calls                | 0.02 s                                  | the same                                                                                    | e3e2578c92 |
+| Warm start, nothing to write                               | 8.6 s                                   | the journal                                                                                 | e3e2578c92 |
+| =ores_iam_validate_account_username_fn=, held name first, 13,515 calls | 0.18 s (1.13 s before, same session) | =explain analyze=, the reordered function in =pg_temp= | 68531a2e41 |
+| Fresh start after the batch build, fleet starting together | 95 s of 300 s | =journalctl=, Starting to Service ready | 68531a2e41 |
+| One set of 94,605 rows through the write function | 11.5 s | =compass sql=, rolled back | 68531a2e41 |
+| The same, GiST exclusion dropped | 3.1 s | the same, constraint dropped in the transaction | 68531a2e41 |
+| Seven calendars rebuilt, fleet quiet | 10.1 s, start to ready | close seven calendars' days, restart refdata | 68531a2e41 |
+| Warm start after the batch build | 0.63 s | restart refdata, the journal | 68531a2e41 |
+
+* Notes
+
+** Why the first start is slow
+
+Provisioning never runs for the system tenant, so refdata builds the system
+tenant's calendars itself, in =build_system_calendars=, before it registers its
+handlers and sends READY=1. The unit is =Type=notify= with =TimeoutStartSec=300=.
+On a fresh database the build writes 61 calendars of 13,515 days, 2024 to 2060:
+824,415 rows in about 160 s, 54% of the limit.
+
+One calendar costs about 3.3 s in the service. Of that, the GiST exclusion
+constraint on (tenant, calendar, date, validity range) costs about 1.0 s, and
+grows as the table grows, which is why the gap rises from 2.1 s to 3.6 s over a
+run. The insert trigger costs about 1.7 s, and most of it is
+=ores_iam_validate_account_username_fn= (0.9 s): each call scans the accounts
+table twice, once through an index led by tenant_id to find the username and
+once sequentially for the bootstrap check. The rest is the trigger's version
+lookup and the client's pipelined statements.
+
+The start that timed out at 19:43 shared its Postgres server with
+clever_dijkstra's refdata, which built the same 824,415 rows from 19:44. The
+gaps grew to 10 s to 37 s, and the start ran past 300 s twice. The limit is
+crossed by load on the server, not by the work alone.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5716][#5716]] | [sql] Leave bootstrap mode in the calendar write suite |
+| [[https://github.com/OreStudio/OreStudio/pull/5685][#5685]] | [refdata] Build the system calendars in one pass |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | =regenerate_all= now stops on a failed write instead of logging it and going on to the next calendar | =calendar_materialisation_service.cpp= | Accept | A write set is one statement, so a failure refuses every calendar in it; a calendar that does not exist or whose base chain does not end is still logged and skipped. Reversed in the PR review, row 6. |
+| 2 | A batch write of a calendar date equal to the current row no longer makes a new version | =service_calendar_materialisation_service_tests.cpp= | Accept | The set-based write contract skips an unchanged row. The test now changes the live day, so it still proves the batch matches a live day by its date. |
+| 3 | The GiST exclusion is about three quarters of each write set | =refdata_calendar_date_create.sql= | Defer | 11.5 s per 94,605 rows with it, 3.1 s without. Dropping it needs a model knob and a decision on the history guarantee, so it is raised with the user rather than made here. |
+| 4 | =sscanf= is deprecated under MSVC | =calendar_date_span_repository.cpp= | Accept | Parsed with =std::from_chars=. |
+| 5 | The web catalogues still translate the words of the removed system curves step | =locales/*.ts= | Accept | Left by PR 5680; the codegen suite refused them. |
+| 6 | PR review: a refused write set loses every calendar in it under =regenerate_all= | =calendar_materialisation_service.cpp= | Accept | When =stop_on_error= is false, a refused set is written again one calendar at a time, and only the calendars the store refuses are logged and skipped. |
+| 7 | PR review: one calendar can exceed the bound of the write function | =calendar_materialisation_service.cpp= | Accept | A calendar's rows now span write sets, each at most =batch_rows=. |
+| 8 | PR review: progress comes once per 100,000-row write, which can outlast the 60 s extension | =calendar_materialisation_service.cpp= | Accept | A set now holds at most 20,000 rows, about one calendar, so a report comes about once per calendar. |
+| 9 | PR review: a calendar whose days have gaps takes the slow read with no trace | =calendar_materialisation_service.cpp= | Accept | Logged at debug. |
+| 10 | PR review: the count is parsed with =std::stoull=, the dates with =std::from_chars= | =calendar_date_span_repository.cpp= | Accept | The count is parsed with =std::from_chars= too, with the same error. |
+| 11 | PR review: =p_performed_by= and =p_closed_by= of the write function are unused | =junction_create= template | Accept | The function takes an array for each column the repository binds; the template comment now says it stamps these two itself, as the trigger does. |
+| 12 | PR review: no test covers the batching of =build= | =service_calendar_materialisation_service_tests.cpp= | Accept | A new test holds two days with a gap between them and proves the build writes only the rest and keeps the held days at version 1. |
+| 13 | PR 5716 review: =#+pr:= moved from 5685 to 5716 | this task | Decline | =compass pr create= sets =#+pr:= to the latest PR; the PRs table keeps both. |
+| 14 | PR 5716 review: no suite asserts that bootstrap mode accepts any author | =iam_account_username_bootstrap_test.sql= | Accept | A new suite provisions a tenant in its transaction and asserts both modes: an unknown and an empty author pass with no person, and are refused once one exists. |
+
+* Result
+
+=compass services start= succeeds on a fresh database. Refdata's first start
+builds the 824,415 system calendar dates in 95 s, down from about 160 s, against
+its 300 s limit, and the warm start takes 0.63 s, down from 8.6 s. The unit's
+status line names the calendar being built, and each finished calendar extends the
+start timeout by 60 s.
+
+Four changes deliver it. The junction archetype generates the write function of
+a versioned junction, which calendar dates use. The account validator accepts a
+held username on one lookup, which takes 13,515 calls from 1.13 s to 0.18 s.
+=ores.service= gains a progress hook that reports a long task to systemd. The
+calendar build reads everything once, calls the rule engine once and writes the
+new days through the write function in sets of at most 100,000 rows.
+
+On a fresh database the Acme provisioning completed all 17 steps with the
+terms of 16 of 16 providers accepted. The GiST exclusion remains the largest
+cost of the write and is deferred (Review 3).

@@ -1,0 +1,360 @@
+:PROPERTIES:
+:ID: 5E2B9C47-1A6D-4F83-B0E5-7C3D9A2F1B68
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.synthetic.derived_ir_projection
+#+description: Codegen operation model for the read of how a derived swaption surface was projected: each cell's chain from the history window to its quotes, the refusals and the co-terminal residuals, replayable at a day.
+#+type: ores.codegen.operation
+#+component: synthetic
+#+subcomponent: api
+#+entity_singular: derived_ir_projection
+#+namespace: ores::synthetic::messaging
+#+brief: The read of how a currency's derived swaption surface was made, step by step.
+#+filetags: :model:operation:synthetic:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+The read behind the projection view of a derived swaption quote. The derived
+source runs a currency's derivation again on the history up to a day and answers
+every step each cell was made by: the window and the physical level, the
+model's expiry factor, the premium and the risk-neutral at-the-money volatility,
+the normal SABR parameters, and the quote at each strike. It also answers the
+cells the derivation refused and the co-terminal residuals it measured. The run
+is the one the source publishes from, so the view cannot disagree with the
+quotes; nothing is stored, and a day before the newest replays the surface as
+it stood then.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** derived_ir_strike_quote
+#+begin_src cpp :name comment
+/**
+ * @brief One quote of a cell's smile: a strike level of the ladder and the volatility at it.
+ */
+#+end_src
+
+*** strike
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The strike level, such as =ATM= or =+1=, a standardised distance from the money. */
+#+end_src
+
+*** volatility
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The normal volatility at the strike, in the series' unit a year. */
+#+end_src
+
+** derived_ir_cell
+#+begin_src cpp :name comment
+/**
+ * @brief One swaption cell of a derived surface, with every step its quotes were made by, in the order the derivation takes them.
+ */
+#+end_src
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The option's expiry, such as =1Y=. */
+#+end_src
+
+*** term
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The underlying swap's term, such as =5Y=. */
+#+end_src
+
+*** window
+:PROPERTIES:
+:cpp_type: std::int32_t
+:default: 0
+:END:
+#+begin_src cpp :name comment
+/** @brief How many returns of the term's history the level was measured over. */
+#+end_src
+
+*** level
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The realised normal volatility of the term's rate over the window: the physical level. */
+#+end_src
+
+*** expiry_factor
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief What the short-rate model multiplied the level by to carry it to the expiry; zero when the level is zero. */
+#+end_src
+
+*** atm
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The physical at-the-money volatility the model carried the level to, before the premium. */
+#+end_src
+
+*** risk_premium
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The premium the at-the-money volatility was lifted by, as a fraction. */
+#+end_src
+
+*** implied_atm
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The risk-neutral at-the-money volatility the smile is placed on. */
+#+end_src
+
+*** alpha
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The normal SABR alpha, pinned to the risk-neutral at-the-money volatility. */
+#+end_src
+
+*** rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The normal SABR skew. */
+#+end_src
+
+*** nu
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The normal SABR volatility of volatility. */
+#+end_src
+
+*** quotes
+:PROPERTIES:
+:cpp_type: std::vector<derived_ir_strike_quote>
+:END:
+#+begin_src cpp :name comment
+/** @brief The quote at each strike level of the ladder, in the ladder's order. */
+#+end_src
+
+** derived_ir_co_terminal_residual
+#+begin_src cpp :name comment
+/**
+ * @brief How far one co-terminal triple of the surface breaks the triangle: a measured diagnostic, never a refusal.
+ */
+#+end_src
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The long swaption's expiry. */
+#+end_src
+
+*** term
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The long swaption's term. */
+#+end_src
+
+*** first_term
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The term of the first leg, at the same expiry. */
+#+end_src
+
+*** second_expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The expiry of the second leg: the end of the first term. */
+#+end_src
+
+*** second_term
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The term of the second leg: the rest of the long term. */
+#+end_src
+
+*** residual
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The at-the-money normal volatility outside the triangle, in the series' unit a year; zero inside it. */
+#+end_src
+
+** get_derived_ir_projection_request
+:PROPERTIES:
+:subject: synthetic.v1.ops.get_derived_ir_projection
+:response: get_derived_ir_projection_response
+:END:
+#+begin_src cpp :name comment
+/**
+ * @brief Request how a currency's derived swaption surface was projected from its history, as of a day.
+ */
+#+end_src
+
+*** ccy
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The currency of the surface, such as =USD=. */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The day to replay the surface at, as =YYYY-MM-DD=; empty for the newest day the history reaches. */
+#+end_src
+
+** get_derived_ir_projection_response
+#+begin_src cpp :name comment
+/**
+ * @brief How a currency's derived swaption surface was projected, and why there is none when the read was refused.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+#+begin_src cpp :name comment
+/** @brief Whether the read was answered. */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why the read was refused; empty otherwise. */
+#+end_src
+
+*** ccy
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The currency of the surface. */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The day the quotes are stated at, as =YYYY-MM-DD=: the newest day the history reaches up to the day asked for. */
+#+end_src
+
+*** method_version
+:PROPERTIES:
+:cpp_type: std::int32_t
+:default: 0
+:END:
+#+begin_src cpp :name comment
+/** @brief The version of the derivation that made the quotes, as the series stamps it. */
+#+end_src
+
+*** model
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The short-rate model that carried each level to its expiry. */
+#+end_src
+
+*** mean_reversion
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The model's mean reversion, in inverse years. */
+#+end_src
+
+*** expiries
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+#+begin_src cpp :name comment
+/** @brief The expiry ladder, shortest first. */
+#+end_src
+
+*** terms
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+#+begin_src cpp :name comment
+/** @brief The terms the history holds, shortest first. */
+#+end_src
+
+*** cells
+:PROPERTIES:
+:cpp_type: std::vector<derived_ir_cell>
+:END:
+#+begin_src cpp :name comment
+/** @brief Every cell the derivation stated, with its chain. */
+#+end_src
+
+*** refusals
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+#+begin_src cpp :name comment
+/** @brief Every term and cell the derivation refused, in the words it refused them with. */
+#+end_src
+
+*** co_terminals
+:PROPERTIES:
+:cpp_type: std::vector<derived_ir_co_terminal_residual>
+:END:
+#+begin_src cpp :name comment
+/** @brief Every co-terminal triple the quoted cells hold, with how far it breaks the triangle. */
+#+end_src

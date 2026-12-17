@@ -172,6 +172,23 @@ struct jwt_claims final {
     std::optional<std::string> acting_from_tenant_id;
 
     /**
+     * @brief Whether the session belongs to an account that waits for a decision.
+     *
+     * An account a provider registered holds no party and no role, and the
+     * person is admitted anyway: the identity is established and the
+     * authorisation is a decision somebody at the tenant has still to take
+     * (Account lifecycle). The session is honest about it rather than absent,
+     * so the client can state the person's own situation instead of guessing
+     * from a refusal, and every read that consults a permission is refused by
+     * the ordinary rule because the account holds none.
+     *
+     * It is a claim and not a field of the account the client reads, because it
+     * is what makes this token a session of a narrower kind: a reader that
+     * meets a token carrying it knows the party claims are empty on purpose.
+     */
+    bool awaiting_authorisation = false;
+
+    /**
      * @brief The service a run token acts for, when the token is not a person's.
      *
      * The actor claim of RFC 8693. A run token names the step service that

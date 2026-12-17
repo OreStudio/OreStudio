@@ -71,6 +71,7 @@ struct curve_publish_entity {
     std::optional<db_timestamp> superseded_at;
     std::optional<boost::uuids::uuid> superseded_by_request_id;
     std::optional<db_timestamp> superseded_as_of;
+    std::string health_pillars = "[]";
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -102,6 +103,7 @@ struct curve_publish_entity {
                query_builder::bind("superseded_at", &e::superseded_at) |
                query_builder::bind("superseded_by_request_id", &e::superseded_by_request_id) |
                query_builder::bind("superseded_as_of", &e::superseded_as_of) |
+               query_builder::bind_text("health_pillars", &e::health_pillars) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

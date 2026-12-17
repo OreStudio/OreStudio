@@ -284,3 +284,62 @@ def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
     # stored a made-up value would read the publisher with a key that is wrong.
     assert [s["name"] for s in document["secrets"]] == ["publishers/banxico_api_key"]
     assert any("riksbank_api_key" in line and "no file" in line for line in said)
+
+
+MISSING = ["boe\thttps://www.bankofengland.co.uk/legal", "ecb\thttps://www.ecb.europa.eu/"]
+
+
+def test_a_database_awaiting_its_bootstrap_asks_for_no_manual_acceptance():
+    lines, warns = vault_provision.acceptance_advice(MISSING, awaiting_bootstrap=True)
+
+    text = "\n".join(lines)
+    assert not warns
+    assert "2 publisher(s)" in text and "bootstrap setup" in text
+    assert "accept-provider-terms" not in text and "accept-all" not in text
+
+
+def test_a_bootstrapped_database_names_each_publisher_and_the_manual_route():
+    lines, warns = vault_provision.acceptance_advice(MISSING, awaiting_bootstrap=False)
+
+    text = "\n".join(lines)
+    assert warns
+    assert "boe" in text and "https://www.ecb.europa.eu/" in text
+    assert "accept-provider-terms <publisher>" in text and "accept-all" in text
+
+
+def test_nothing_missing_reports_every_publisher_accepted():
+    lines, warns = vault_provision.acceptance_advice([], awaiting_bootstrap=True)
+
+    assert not warns
+    assert lines == ["  accepts every publisher whose terms are stated has accepted them"]
+
+
+def answers(*replies):
+    """A stand-in for psql that gives each query, in turn, a reply of (code, out, err)."""
+    queue = list(replies)
+
+    def run(argv, **_):
+        code, out, err = queue.pop(0)
+        return vault_provision.subprocess.CompletedProcess(argv, code, out, err)
+    return run
+
+
+def test_the_reader_sends_the_bootstrap_note_to_stdout(monkeypatch, capsys):
+    monkeypatch.setattr(vault_provision.subprocess, "run",
+                        answers((0, "\n".join(MISSING) + "\n", ""), (0, "True\n", "")))
+
+    vault_provision.report_missing_acceptances({"ORES_TEST_DB_DATABASE": "db"})
+
+    said = capsys.readouterr()
+    assert "bootstrap setup" in said.out and said.err == ""
+
+
+def test_an_unreadable_flag_is_named_and_the_manual_route_given(monkeypatch, capsys):
+    monkeypatch.setattr(vault_provision.subprocess, "run",
+                        answers((0, "\n".join(MISSING) + "\n", ""), (1, "", "no such table")))
+
+    vault_provision.report_missing_acceptances({"ORES_TEST_DB_DATABASE": "db"})
+
+    said = capsys.readouterr()
+    assert "bootstrap flag could not be read: no such table" in said.err
+    assert "accept-all" in said.err and said.out == ""

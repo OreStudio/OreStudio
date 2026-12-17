@@ -5,7 +5,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "ad04ef07-42af-5ad4-b26c-019007e25972",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_uk",
@@ -13,7 +16,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "549683b7-b0d1-5587-8aa8-b04f8c30a047",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_uk",
@@ -21,7 +27,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "4865bd86-3486-5e53-bc06-273760809805",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_us",
@@ -29,7 +38,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "a3fab8a3-5b19-56c8-a973-4a5c88cb2628",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_us",
@@ -37,7 +49,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "fe83b5a8-094b-5177-8a22-7fd3554c0cae",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_hk",
@@ -45,7 +60,10 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "90729646-c246-59c0-af89-31293f020674",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   },
   {
     "company_code": "acme_hk",
@@ -53,6 +71,9 @@
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
     "engine_settings_id": "5e196c22-802e-5d15-90a7-6825dc32f058",
-    "imply_todays_fixings": false
+    "imply_todays_fixings": false,
+    "enrich_index_fixings": true,
+    "ignore_fixing_lag": 7,
+    "ignore_fixing_lead": 7
   }
 ]

@@ -36,7 +36,7 @@ namespace ores::analytics::quant::service {
  * enumerator here). Reference data reads its codes into these values in
  * ores.refdata.core's quant_codes mapping.
  */
-enum class bootstrap_curve_role_code { DEPOSIT, FRA, SWAP };
+enum class bootstrap_curve_role_code { DEPOSIT, FRA, SWAP, FX_FORWARD, XCCY_BASIS };
 
 /**
  * @brief The interpolation methods this engine implements -- a strongly
@@ -99,6 +99,32 @@ struct ORES_ANALYTICS_QUANT_EXPORT bootstrapped_point {
 };
 
 /**
+ * @brief What a curve placed against another currency reads.
+ *
+ * An FX_FORWARD pillar quotes forward points of the pair as the market
+ * quotes it, F = S + points / fx_points_scale, and covered interest parity
+ * places the curve against the foreign discount curve:
+ * P(T) = P(start) * S / F * Pf(T) / Pf(start) when the foreign currency is
+ * the base of the pair, so that S is in units of the currency per unit of
+ * the foreign currency, and P(T) = P(start) * F / S * Pf(T) / Pf(start) when
+ * the currency is the base.
+ *
+ * An XCCY_BASIS pillar quotes the spread over the currency's index on a
+ * constant-notional basis swap against the foreign overnight rate flat. The
+ * foreign leg is worth par on the foreign discount curve, so it reads no
+ * curve, and the currency's leg, with both notional exchanges, is worth
+ * zero: the forwards of the currency's index come from the domestic
+ * projection curve and the cash flows discount on the curve being solved.
+ */
+struct ORES_ANALYTICS_QUANT_EXPORT cross_currency_curves {
+    const std::vector<bootstrapped_point>* foreign_discount = nullptr;
+    const std::vector<bootstrapped_point>* domestic_projection = nullptr;
+    double fx_spot = 0.0;
+    double fx_points_scale = 10000.0;
+    bool domestic_is_base = false;
+};
+
+/**
  * @brief A PROJECTION config's pillar needed a point beyond what the
  * supplied external (FUNDING) discount curve covers, or no external curve
  * was supplied at all for a PROJECTION bootstrap.
@@ -119,23 +145,25 @@ public:
  * rate-out) functions: given observed pillar rates, solves tenor-by-tenor
  * for the discount factors that reprice every pillar.
  *
- * Single-curve, self-discounting: every pillar's own developing solution is
- * used both to solve for and to discount subsequent pillars, matching
- * exactly what ores.synthetic's ir_curve_template_resolver already
- * publishes on the generation side (one process, one discount_factor()
- * concept -- see that component's own "self_discounting" role default).
- * Genuine dual-curve discounting -- using a FUNDING curve's own discount
- * factors to discount a PROJECTION curve's cashflows while the PROJECTION
- * curve's own solved values represent forward-rate projections instead --
- * needs new pricer formulas beyond curve_instrument_pricer's current
- * signatures (which take one homogeneous discount-factor concept used
- * identically on both legs) and is explicitly out of scope here; it
- * mirrors the "Dual-curve (discount + projection) short-rate model" task
- * already tracked separately on the generation side. What this engine
- * *does* implement for a PROJECTION config is the run-time build-order
- * check: an optional external discount curve, required to already cover
- * every pillar's dates when bootstrapping anything other than a
- * self-contained (FUNDING) curve.
+ * Two discounting regimes, chosen by whether an external curve is supplied.
+ *
+ * *Self-discounting.* With no external curve, every pillar's own developing
+ * solution is used both to solve for and to discount subsequent pillars. The
+ * swap's floating leg then telescopes to P(start) - P(end), and each pillar has
+ * a closed-form solution.
+ *
+ * *Dual-curve.* With an external curve supplied -- the FUNDING curve a
+ * PROJECTION config discounts off -- the forwards project off the curve being
+ * solved while the cash flows discount on the external one. A deposit and a
+ * forward rate agreement are unchanged, because both state a rate over one
+ * accrual and imply a pure ratio of the projection curve's own factors. A swap
+ * changes: its floating leg no longer telescopes, its par-rate identity has no
+ * closed form, and the maturity factor is found by bisection, which is safe
+ * because the gap against the fixed leg is monotone in it.
+ *
+ * Either way the external curve must already cover every date the run needs.
+ * That build-order check is what makes a stale or missing funding curve fail
+ * cleanly as a deferral rather than be read past its known range.
  */
 class ORES_ANALYTICS_QUANT_EXPORT curve_bootstrap_engine {
 public:
@@ -158,13 +186,19 @@ public:
      *        (see class docs); its sole role today is the presence/
      *        coverage check, raising discount_curve_required_error when
      *        that check fails.
+     * @param cross_currency Required by FX_FORWARD and XCCY_BASIS pillars:
+     *        the foreign discount curve and the spot for FX_FORWARD, the
+     *        domestic projection curve for XCCY_BASIS, each covering the
+     *        pillar's dates. Raises discount_curve_required_error when a pillar needs
+     *        a curve the input does not hold or cover.
      */
     static std::vector<bootstrapped_point>
     bootstrap(std::chrono::year_month_day value_date,
               const std::vector<bootstrap_pillar>& pillars,
               day_count_convention_code day_count_convention,
               interpolation_method_code interpolation_method,
-              const std::vector<bootstrapped_point>* discount_curve = nullptr);
+              const std::vector<bootstrapped_point>* discount_curve = nullptr,
+              const cross_currency_curves* cross_currency = nullptr);
 
     /**
      * @brief Interpolates the discount factor at @p query_date from a

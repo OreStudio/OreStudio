@@ -1,0 +1,129 @@
+:PROPERTIES:
+:ID: 9DF37CEC-3427-4E34-BB07-A08FBB18D591
+:END:
+#+title: Story: Replay the public history through the official adapter
+#+description: DQ holds each publisher's answers as the API sent them, and the official adapter replays them through the same parser and ingest as a live read, so one path writes every fixing.
+#+type: story
+#+category: enabler
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every fixing the store holds reaches it by one path, whether the publisher sent it
+today or years ago. DQ holds each publisher's answers exactly as its API sent them.
+The official adapter reads those answers for the days up to the cache's horizon,
+parses them with the fetcher that parses a live answer, and sends them as ordinary
+ticks; it asks the publisher only for the days after the horizon. The ingest is the
+one writer of a fixing and the one place a rate is turned to its item's direction
+and rounded.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- DQ holds each answer of a cached publisher byte for byte, with the request that
+  produced it, when it was fetched and its sha256. It holds no parsed, rebased,
+  inverted or rounded value.
+- No path writes a cached fixing into the store except the ingest. The SQL copy of a
+  cached dataset into =ores_marketdata_market_fixings_tbl= is gone.
+- A fixing stored from the cache and the same fixing stored from the network are the
+  same value. A live run proves it for each cached publisher on the first day after
+  the horizon, the Bank of Canada included.
+- Each source starts its window the day after the store's last fixing of each item,
+  so a restart replays nothing the store already holds, and a store that holds
+  nothing replays the whole cache.
+- A read of a cache whose terms were not accepted is refused, the refusal names the
+  licence and its terms page, and the source sends nothing past it.
+- The cache is refreshed by one recipe: a download into a directory per provider, a
+  report of what was downloaded, and a snapshot written from it.
+- The cache is described on a knowledge page, with a component diagram of the paths
+  and a sequence diagram of one source's start.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:9D6D0507-5FF8-412C-AEDC-71D0A529EDBE][Document the public history cache]] | DONE | | 2026-12-06 | A knowledge page states the two paths, the single writer and the window rule, with a component and a sequence diagram. |
+| [[id:AE3F94F7-A76D-421A-A46D-F2EDD399C66B][Hold each publisher's answers in DQ as it sent them]] | DONE | | 2026-12-06 | A raw answer artefact type with no target holds each response body, its request, fetch time and sha256, packed from the download. |
+| [[id:FF11F6A1-E04A-47A6-8AE2-1A5A67112A41][Read a cache's answers under accepted terms]] | DONE | | 2026-12-06 | A DQ read verb answers a cache dataset's raw answers for a date range, and refuses where the licence's terms were not accepted. |
+| [[id:EA3A0D86-8D45-4420-BF69-575A5490A698][Read the store's last fixing of each item]] | DONE | | 2026-12-06 | The demand states, for each id, the last fixing date every party that needs it holds, so a window starts where the store stops. |
+| [[id:6DB9AC80-8040-461F-A550-66C89BAA593B][Replay the cache through the fetcher's own parser]] | DONE | | 2026-12-06 | The adapter reads cached answers for days up to the horizon, parses them with the live fetcher, and asks the publisher only after it. |
+| [[id:861B9266-708B-4932-AB7E-C8533C2F35C0][Cache the Bank of Canada from its Valet answers]] | DONE | | 2026-12-06 | The download reads the Bank of Canada's Valet API, as the live feed does, so the ingest inverts cached and live rates alike. |
+| [[id:1008516D-A97C-4A71-86E6-F138EDAFD43E][Retire the copy of a cache into the store]] | DONE | | 2026-12-06 | Remove the SQL copy of a cached dataset into the fixings table, the install call, the publications wait and the staged fixings. |
+| [[id:D0600EBC-B139-4B54-9E03-4B791D97E8CE][Prove the replay on a rebuilt database]] | DONE | | 2026-12-06 | A fresh database replays every cache once, stores the same value as the network on the first day after the horizon, and replays nothing on restart. |
+
+* Decisions
+
+- 2026-12-06: The replay no longer waits on general entity batch writing. The fixing ingest already stores each batch through the generated market_fixing write function ([[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]), which [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] delivered: 44,000 replacements in 1.75 s against about 16 s through the row triggers. That path is faster than the per-row ingest the replay was measured on, and it needs no general archetype, so the general work moves to [[id:212185CD-EA22-422A-97BD-4CBD355AAF12][Generate the set-based write function for every temporal entity]], which nothing here waits on.
+
+- This story reverses three decisions of [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]]:
+  that the cache is "a regular DQ install" into the owning service, that the history
+  lives as staged fixings in =ores_marketdata_market_fixings_tbl= form, and that the
+  install upserts into the store. The reason is the one its own corrections kept
+  meeting. A copy into the store is a second writer of fixings beside the ingest,
+  and it has to repeat every rule the ingest applies: the series a fixing joins, the
+  provider it names, and the direction and rounding of a rate. Each repeat was found
+  missing in a live run, and the next one, the inversion of a Bank of Canada rate,
+  would have been copied into a Python transform as a third implementation. One
+  writer cannot disagree with itself.
+- What DQ holds is the publisher's answer, not a row derived from it. A transform
+  that parses, rebases or rounds turns a publisher's figure into ORE Studio's, and
+  a mistake in it is invisible, as the snapshot that took the ECB's rates rebased by
+  Frankfurter's =/v1= endpoint for the IMF, the Bank of Canada and the TCMB showed.
+  An answer kept whole can be checked against its sha256 and parsed again when the
+  parser changes.
+- The adapter replays; DQ does not publish. A cache dataset has no target table and
+  no target subject: nothing pushes it into a service. The adapter reads it, one
+  answer at a time because a year of the IMF is 740 KB against NATS's 1 MB message,
+  and the licence check moves to that read.
+- The horizon is read from the answers when the database loads, so the function that
+  moved it by hand, =ores_dq_move_horizon_fn=, is retired with the copy: a horizon
+  past the last answer would leave its days to neither source.
+- The window comes from the store, and the source of a day from the horizon. The
+  demand the service already sends states, for each id, the last fixing every party
+  that needs it holds, and the adapter starts the day after it. The date rides on the
+  demand rather than a verb of its own, so the port stays four messages.
+  A day on or before the horizon is read from the cache, a later one from the
+  publisher. The horizon is therefore only a boundary between two sources, and never
+  a claim about what the store holds, which removes the race in which a horizon read
+  before an asynchronous copy landed started the window years too late.
+- The cache is parsed by the fetcher that parses the live answer. A fetcher states,
+  for one answer body, the fixings it holds; the live read and the replay both call
+  it, so a change to a publisher's format is made once.
+- The Bank of Canada's cache is its Valet answers. The live feed reads Valet, and the
+  architecture chose Valet because Frankfurter's five significant figures leave an
+  inversion little to work with; the cache follows the live feed, and the ingest
+  inverts both.
+- A replay is ordinary ticks, so it pays the ingest's cost. A store that holds
+  nothing replays about a million fixings once; the ingest skips a fixing it already
+  holds with that value, so an interrupted replay resumes without a duplicate. The
+  first live run measures the time and decides whether the ingest's batch path needs
+  work.
+- The work continues on PR #5453's branch. The PR carries the fetcher, its report and
+  the regenerated snapshot that this story keeps, and it does not merge until this
+  story's acceptance holds.
+
+* Out of scope
+
+- The fourteen public sessions read directly from a central bank other than the Bank
+  of Canada. They hold no cache today, and each joins by the same route once a
+  download exists for it.
+- The US Treasury's par yield history. It is read from the Federal Reserve, outside
+  Frankfurter, and joins by the same route.
+- Reading the history in a calibration.

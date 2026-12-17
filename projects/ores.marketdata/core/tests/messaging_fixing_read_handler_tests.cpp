@@ -79,6 +79,7 @@ struct fixing_handler_fixture {
         // The item is a fixing, so the row states the subclass every fixing holds
         // rather than the one the generator drew.
         s.series_subclass = "index_fixing";
+        s.probability_measure = "physical";
         ores::marketdata::repository::market_series_repository{}.write(db.context(), s);
         auto f = ores::marketdata::generators::generate_synthetic_market_fixing(generation);
         f.party_id = party;

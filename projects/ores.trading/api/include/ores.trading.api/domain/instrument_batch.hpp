@@ -160,9 +160,11 @@
 #include "ores.trading.api/domain/swap_leg_rate_codec.hpp"
 #include "ores.trading.api/domain/swaption_instrument_codec.hpp"
 #include "ores.trading.api/domain/synthetic_cdo_instrument_codec.hpp"
+#include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "ores.trading.api/domain/vanilla_swap_instrument_codec.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -674,6 +676,15 @@ struct instrument_batch {
 };
 
 /**
+ * @brief Whether a batch member is keyed by a trade id. A security's own rows,
+ * such as a bond issue and its legs, are keyed by the security instead.
+ */
+template <typename T>
+concept keyed_by_trade = requires(const T& v) { v.identity.trade_id; } || requires(const T& v) {
+    v.instrument.identity.trade_id;
+} || requires(const T& v) { v.trade_id; };
+
+/**
  * @brief The trade id a batch member is keyed by.
  *
  * A generated entity nests its key in an identity group, a document container
@@ -681,7 +692,7 @@ struct instrument_batch {
  * picks the shape the member has, so no member needs its own accessor and a
  * model that gains or loses the group needs no change here.
  */
-template <typename T>
+template <keyed_by_trade T>
 [[nodiscard]] boost::uuids::uuid trade_id_of(const T& v) {
     if constexpr (requires { v.identity.trade_id; })
         return v.identity.trade_id;
@@ -1503,6 +1514,104 @@ template <typename T>
         if (trade_id_of(member) == trade_id)
             found.push_back(member);
     return found;
+}
+
+/**
+ * @brief The array that holds the rows of an instrument table, named as the
+ * wire names it.
+ */
+[[nodiscard]] constexpr std::string_view batch_member_of(instrument_table table) {
+    switch (table) {
+        case instrument_table::autocallable_instrument:
+            return "autocallable_instruments";
+        case instrument_table::bond_instrument:
+            return "bond_instruments";
+        case instrument_table::cash_position_instrument:
+            return "cash_position_instruments";
+        case instrument_table::commodity_instrument:
+            return "commodity_instruments";
+        case instrument_table::composite_instrument:
+            return "composite_instruments";
+        case instrument_table::credit_instrument:
+            return "credit_instruments";
+        case instrument_table::double_digital_option_instrument:
+            return "double_digital_option_instruments";
+        case instrument_table::equity_accumulator_instrument:
+            return "equity_accumulator_instruments";
+        case instrument_table::equity_asian_option_instrument:
+            return "equity_asian_option_instruments";
+        case instrument_table::equity_barrier_option_instrument:
+            return "equity_barrier_option_instruments";
+        case instrument_table::equity_basket_option_instrument:
+            return "equity_basket_option_instruments";
+        case instrument_table::equity_basket_variance_swap_instrument:
+            return "equity_basket_variance_swap_instruments";
+        case instrument_table::equity_best_entry_option_instrument:
+            return "equity_best_entry_option_instruments";
+        case instrument_table::equity_digital_option_instrument:
+            return "equity_digital_option_instruments";
+        case instrument_table::equity_forward_instrument:
+            return "equity_forward_instruments";
+        case instrument_table::equity_forward_volatility_agreement_instrument:
+            return "equity_forward_volatility_agreement_instruments";
+        case instrument_table::equity_generic_barrier_option_instrument:
+            return "equity_generic_barrier_option_instruments";
+        case instrument_table::equity_option_instrument:
+            return "equity_option_instruments";
+        case instrument_table::equity_pairwise_variance_swap_instrument:
+            return "equity_pairwise_variance_swap_instruments";
+        case instrument_table::equity_position_instrument:
+            return "equity_position_instruments";
+        case instrument_table::equity_strike_resettable_option_instrument:
+            return "equity_strike_resettable_option_instruments";
+        case instrument_table::equity_swap_instrument:
+            return "equity_swap_instruments";
+        case instrument_table::equity_variance_swap_instrument:
+            return "equity_variance_swap_instruments";
+        case instrument_table::equity_window_barrier_option_instrument:
+            return "equity_window_barrier_option_instruments";
+        case instrument_table::european_option_barrier_instrument:
+            return "european_option_barrier_instruments";
+        case instrument_table::fx_accumulator_instrument:
+            return "fx_accumulator_instruments";
+        case instrument_table::fx_asian_forward_instrument:
+            return "fx_asian_forward_instruments";
+        case instrument_table::fx_asian_option_instrument:
+            return "fx_asian_option_instruments";
+        case instrument_table::fx_barrier_option_instrument:
+            return "fx_barrier_option_instruments";
+        case instrument_table::fx_basket_option_instrument:
+            return "fx_basket_option_instruments";
+        case instrument_table::fx_basket_variance_swap_instrument:
+            return "fx_basket_variance_swap_instruments";
+        case instrument_table::fx_best_entry_option_instrument:
+            return "fx_best_entry_option_instruments";
+        case instrument_table::fx_digital_option_instrument:
+            return "fx_digital_option_instruments";
+        case instrument_table::fx_forward_instrument:
+            return "fx_forward_instruments";
+        case instrument_table::fx_forward_volatility_agreement_instrument:
+            return "fx_forward_volatility_agreement_instruments";
+        case instrument_table::fx_pairwise_variance_swap_instrument:
+            return "fx_pairwise_variance_swap_instruments";
+        case instrument_table::fx_strike_resettable_option_instrument:
+            return "fx_strike_resettable_option_instruments";
+        case instrument_table::fx_vanilla_option_instrument:
+            return "fx_vanilla_option_instruments";
+        case instrument_table::fx_variance_swap_instrument:
+            return "fx_variance_swap_instruments";
+        case instrument_table::fx_window_barrier_option_instrument:
+            return "fx_window_barrier_option_instruments";
+        case instrument_table::fx_worst_of_basket_swap_instrument:
+            return "fx_worst_of_basket_swap_instruments";
+        case instrument_table::performance_option_instrument:
+            return "performance_option_instruments";
+        case instrument_table::rate_instrument:
+            return "rate_instruments";
+        case instrument_table::scripted_instrument:
+            return "scripted_instruments";
+    }
+    return {};
 }
 
 /**

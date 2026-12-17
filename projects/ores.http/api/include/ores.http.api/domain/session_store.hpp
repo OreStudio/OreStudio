@@ -62,6 +62,12 @@ struct ORES_HTTP_API_EXPORT session_record final {
      * reads it, so the gateway's session holds no product's vocabulary.
      */
     std::string view;
+
+    /**
+     * @brief The address of the picture the provider stated at sign-in, kept
+     * while the session cannot yet write it to the account, and empty otherwise.
+     */
+    std::string provider_picture;
 };
 
 /**

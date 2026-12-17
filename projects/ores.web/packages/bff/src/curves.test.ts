@@ -142,11 +142,11 @@ const IDENTITY = {
 const SNAPSHOT = {
     success: true,
     message: '',
-    as_of: '2026-10-10 12:00:00Z',
+    as_of: '2026-10-10T12:00:00Z',
     coordinate_fields: ['expiry', 'strike_label'],
     nodes: [{ coordinates: ['1Y', 'ATM'], status: '' }],
     values: ['0.080'],
-    recorded_at: ['2026-10-10 09:00:00Z'],
+    recorded_at: ['2026-10-10T09:00:00Z'],
     provenance: [],
     oldest_age_seconds: 10,
     spread_seconds: 0,
@@ -158,7 +158,7 @@ const EVOLUTION = {
     message: '',
     coordinate_fields: ['expiry', 'strike_label'],
     nodes: [{ coordinates: ['1Y', 'ATM'], status: 'persistent' }],
-    instants: [{ as_of: '2026-10-09 00:00:00Z', values: ['0.080'] }],
+    instants: [{ as_of: '2026-10-09T00:00:00Z', values: ['0.080'] }],
 };
 
 describe('the curve read routes', () => {
@@ -305,7 +305,7 @@ describe('the curve read routes', () => {
             message: '',
             coordinate_field: 'expiry',
             coordinates: ['1Y'],
-            instants: [{ as_of: '2026-10-09 00:00:00Z', values: ['0.080'] }],
+            instants: [{ as_of: '2026-10-09T00:00:00Z', values: ['0.080'] }],
         };
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.get_series_slice': slice,
@@ -314,8 +314,8 @@ describe('the curve read routes', () => {
             series_identity: IDENTITY,
             component_field: 'strike_label',
             component_value: 'ATM',
-            from_instant: '2026-10-01 00:00:00Z',
-            to_instant: '2026-10-09 00:00:00Z',
+            from_instant: '2026-10-01T00:00:00Z',
+            to_instant: '2026-10-09T00:00:00Z',
         };
         const response = await send(server, sessionId, 'POST', '/api/curves/slice', request);
         expect(response.json().coordinates).toEqual(['1Y']);
@@ -328,14 +328,14 @@ describe('the curve read routes', () => {
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
             series_identity: IDENTITY,
-            from_instant: '2026-10-01 00:00:00Z',
-            to_instant: '2026-10-09 00:00:00Z',
+            from_instant: '2026-10-01T00:00:00Z',
+            to_instant: '2026-10-09T00:00:00Z',
         });
         expect(response.json().nodes[0].status).toBe('persistent');
         expect(calls[0]?.body).toEqual({
             series_identity: IDENTITY,
-            from_instant: '2026-10-01 00:00:00Z',
-            to_instant: '2026-10-09 00:00:00Z',
+            from_instant: '2026-10-01T00:00:00Z',
+            to_instant: '2026-10-09T00:00:00Z',
             instants: [],
         });
     });
@@ -346,13 +346,13 @@ describe('the curve read routes', () => {
         });
         await send(server, sessionId, 'POST', '/api/curves/evolution', {
             series_identity: IDENTITY,
-            instants: ['2026-09-30 00:00:00Z'],
+            instants: ['2026-09-30T00:00:00Z'],
         });
         expect(calls[0]?.body).toEqual({
             series_identity: IDENTITY,
-            from_instant: '1970-01-01 00:00:00Z',
-            to_instant: '1970-01-01 00:00:00Z',
-            instants: ['2026-09-30 00:00:00Z'],
+            from_instant: '1970-01-01T00:00:00.000000Z',
+            to_instant: '1970-01-01T00:00:00.000000Z',
+            instants: ['2026-09-30T00:00:00Z'],
         });
     });
 
@@ -379,7 +379,7 @@ describe('the curve read routes', () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/curves/snapshot', {
             series_identity: IDENTITY,
-            as_of: '2026-10-01 00:00:00Z',
+            as_of: '2026-10-01T00:00:00Z',
         });
         expect(response.statusCode).toBe(400);
         expect(calls).toHaveLength(0);
@@ -394,7 +394,7 @@ describe('the curve read routes', () => {
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
             series_identity: IDENTITY,
-            instants: ['2026-09-30 00:00:00Z'],
+            instants: ['2026-09-30T00:00:00Z'],
         });
         expect(response.statusCode).toBe(422);
         expect(response.json().message).toBe(
@@ -408,15 +408,15 @@ describe('the curve read routes', () => {
         });
         await send(server, sessionId, 'POST', '/api/curves/evolution', {
             series_identity: IDENTITY,
-            from_instant: '2026-10-01 00:00:00Z',
-            to_instant: '2026-10-09 00:00:00Z',
-            instants: ['2026-09-30 00:00:00Z'],
+            from_instant: '2026-10-01T00:00:00Z',
+            to_instant: '2026-10-09T00:00:00Z',
+            instants: ['2026-09-30T00:00:00Z'],
         });
         expect(calls[0]?.body).toEqual({
             series_identity: IDENTITY,
-            from_instant: '1970-01-01 00:00:00Z',
-            to_instant: '1970-01-01 00:00:00Z',
-            instants: ['2026-09-30 00:00:00Z'],
+            from_instant: '1970-01-01T00:00:00.000000Z',
+            to_instant: '1970-01-01T00:00:00.000000Z',
+            instants: ['2026-09-30T00:00:00Z'],
         });
     });
 
@@ -424,15 +424,15 @@ describe('the curve read routes', () => {
         const { server, sessionId, calls } = buildTestServer({});
         const evolution = await send(server, sessionId, 'POST', '/api/curves/evolution', {
             series_identity: IDENTITY,
-            from_instant: '2026-10-09 00:00:00Z',
-            to_instant: '2026-10-01 00:00:00Z',
+            from_instant: '2026-10-09T00:00:00Z',
+            to_instant: '2026-10-01T00:00:00Z',
         });
         const slice = await send(server, sessionId, 'POST', '/api/curves/slice', {
             series_identity: IDENTITY,
             component_field: 'strike_label',
             component_value: 'ATM',
-            from_instant: '2026-10-09 00:00:00Z',
-            to_instant: '2026-10-01 00:00:00Z',
+            from_instant: '2026-10-09T00:00:00Z',
+            to_instant: '2026-10-01T00:00:00Z',
         });
         expect(evolution.statusCode).toBe(400);
         expect(slice.statusCode).toBe(400);
@@ -566,9 +566,9 @@ const PUBLISHED_SET = {
     bootstrap_config_id: 'd0e1f2a3-b4c5-4d6e-7f80-91a2b3c4d5e6',
     party: 'ACCOUS',
     party_id: '44444444-4444-4444-8444-444444444444',
-    as_of: '2026-10-27 12:00:00Z',
+    as_of: '2026-10-27T12:00:00Z',
     published_by: 'henry.jones',
-    published_at: '2026-10-27 16:07:08Z',
+    published_at: '2026-10-27T16:07:08Z',
     state_code: 'published',
     point_count: 2,
     withdrawn_by: '',
@@ -596,6 +596,9 @@ describe('the published curve routes', () => {
             search: 'USD-SOFR',
             include_candidates: true,
             include_ended: false,
+            published_from: null,
+            published_to: null,
+            publication_id: '',
             limit: 25,
         });
         expect(response.statusCode).toBe(200);
@@ -606,9 +609,72 @@ describe('the published curve routes', () => {
             include_candidates: true,
             include_ended: false,
             request_id_one_of: [],
+            publish_id_one_of: [],
+            published_from: null,
+            published_to: null,
+            publication_id: '',
             offset: 0,
             limit: 25,
         });
+    });
+
+    it('reads the produced objects with their health and the counts of the set', async () => {
+        const object = {
+            kind: 'curve',
+            asset_class: 'rates',
+            name: 'USD-SOFR',
+            health: 'amber',
+            own_health: 'amber',
+        };
+        const counts = [{ asset_class: 'rates', kind: 'curve', health: 'amber', count: 1 }];
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.list_produced_objects': {
+                success: true,
+                message: '',
+                objects: [object],
+                total: 1,
+                health_counts: counts,
+                measure_counts: [],
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            kind: 'curve',
+            health: 'amber',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            objects: [object],
+            total: 1,
+            health_counts: counts,
+            measure_counts: [],
+        });
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            asset_class: '',
+            kind: 'curve',
+            health: 'amber',
+            search: '',
+            offset: 0,
+            limit: 50,
+        });
+    });
+
+    it('refuses a filter the produced objects do not have', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            desk: 'rates',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it('refuses a health the produced objects do not have', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            health: 'blue',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
     });
 
     it('reads one curve’s last sets with the points each holds', async () => {
@@ -633,6 +699,193 @@ describe('the published curve routes', () => {
         });
     });
 
+    it('reads a currency’s curve families for the session party', async () => {
+        const reply = {
+            currency_code: 'USD',
+            currencies: ['EUR', 'USD'],
+            families: [],
+            members: [],
+            edges: [],
+        };
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.get_currency_curve_families': {
+                success: true,
+                message: '',
+                ...reply,
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families', {
+            currency_code: 'USD',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual(reply);
+        expect(calls[0]?.body).toEqual({ currency_code: 'USD', party_id: '' });
+    });
+
+    it('refuses a currency that is not three capitals', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families', {
+            currency_code: 'usd',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it('builds a currency and returns how each member ended', async () => {
+        const outcomes = [
+            { config_id: 'a', name: 'USD-SOFR', state: 'solved', reason: '' },
+            {
+                config_id: 'b',
+                name: 'USD-LIBOR-3M',
+                state: 'failed',
+                reason: "no quote for pillar '2Y'",
+            },
+        ];
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.build_curve_family': { success: true, message: '', outcomes },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/build', {
+            currency_code: 'USD',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ outcomes });
+        expect(calls[0]?.body).toEqual({ currency_code: 'USD', party_id: '' });
+    });
+
+    it('refuses a build that names no currency', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/build', {});
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it('checks a member without writing it', async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const source = '11111111-2222-4333-8444-666666666666';
+        const outcome = { config_id: source, name: 'USD-LIBOR-3M', state: 'solved', reason: '' };
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.check_curve_family_member': { success: true, message: '', outcome },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/check-member',
+            {
+                anchor_config_id: anchor,
+                source_config_id: source,
+            },
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ outcome });
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            anchor_config_id: anchor,
+            source_config_id: source,
+        });
+    });
+
+    it("starts the add with the person's reason as the change reason", async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const source = '11111111-2222-4333-8444-666666666666';
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.add_curve_family_member': {
+                success: true,
+                message: '',
+                config_id: 'new',
+                workflow_instance_id: 'run',
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/add-member', {
+            anchor_config_id: anchor,
+            source_config_id: source,
+            name: 'USD-LIBOR-3M-UNSECURED',
+            intent: { reason_code: 'common.new_record', commentary: 'new desk' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ config_id: 'new', workflow_instance_id: 'run' });
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            anchor_config_id: anchor,
+            source_config_id: source,
+            name: 'USD-LIBOR-3M-UNSECURED',
+            change_reason_code: 'common.new_record',
+            change_commentary: 'new desk',
+        });
+    });
+
+    it('refuses an add that names no blueprint', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/add-member', {
+            name: 'X',
+            intent: { reason_code: 'common.new_record' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("retires a member's blueprint with the person's reason", async () => {
+        const id = '11111111-2222-4333-8444-555555555555';
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.ir_curve_bootstrap_configs.list': {
+                result: { outcome: 'ok', message: '' },
+                bootstrap_configs: [
+                    { id, name: 'USD-LIBOR-3M', discount_curve_config_id: 'anchor' },
+                ],
+            },
+            'refdata.v1.ir_curve_bootstrap_configs.delete': {
+                result: { outcome: 'ok', message: '' },
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/remove-member',
+            {
+                config_id: id,
+                intent: { reason_code: 'common.other', commentary: 'no longer traded' },
+            },
+        );
+        expect(response.statusCode).toBe(200);
+        expect(calls.at(-1)?.body).toEqual({
+            removal: { key: { id }, precondition: { kind: 'any', version: null } },
+            intent: { reason_code: 'common.other', commentary: 'no longer traded' },
+        });
+    });
+
+    it('refuses to retire a blueprint a member discounts off, naming the member', async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.ir_curve_bootstrap_configs.list': {
+                result: { outcome: 'ok', message: '' },
+                bootstrap_configs: [
+                    { id: anchor, name: 'USD-SOFR', discount_curve_config_id: null },
+                    { id: 'm2', name: 'USD-LIBOR-6M', discount_curve_config_id: anchor },
+                    { id: 'm1', name: 'USD-LIBOR-3M', discount_curve_config_id: anchor },
+                ],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/remove-member',
+            {
+                config_id: anchor,
+                intent: { reason_code: 'common.other', commentary: '' },
+            },
+        );
+        expect(response.statusCode).toBe(409);
+        expect(response.json().message).toBe(
+            'Cannot remove the curve blueprint USD-SOFR: USD-LIBOR-3M discounts off it. Remove the members that read it first.',
+        );
+        expect(
+            calls.some((call) => call.subject === 'refdata.v1.ir_curve_bootstrap_configs.delete'),
+        ).toBe(false);
+    });
+
     it("reads the party's published forward set and returns it without the outcome fields", async () => {
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.get_published_fx_forward': {
@@ -645,13 +898,13 @@ describe('the published curve routes', () => {
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/fx-forward-ladder', {
             pair_code: 'EUR/USD',
-            as_of: '2026-11-09 23:59:59Z',
+            as_of: '2026-11-09T23:59:59Z',
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ pair_code: 'EUR/USD', spot: 1.085, rows: [] });
         expect(calls[0]?.body).toEqual({
             pair_code: 'EUR/USD',
-            as_of: '2026-11-09 23:59:59Z',
+            as_of: '2026-11-09T23:59:59Z',
         });
     });
 
@@ -664,7 +917,7 @@ describe('the published curve routes', () => {
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/fx-forward-ladder', {
             pair_code: 'EUR/USD',
-            as_of: '2026-11-09 23:59:59Z',
+            as_of: '2026-11-09T23:59:59Z',
         });
         expect(response.statusCode).toBeGreaterThanOrEqual(400);
         expect(response.body).toContain('No spot of EUR/USD');
@@ -674,7 +927,7 @@ describe('the published curve routes', () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/curves/fx-forward-ladder', {
             pair_code: 'EUR/USD',
-            as_of: '2026-11-09 23:59:59Z',
+            as_of: '2026-11-09T23:59:59Z',
             party_id: '44444444-4444-4444-8444-444444444444',
         });
         expect(response.statusCode).toBe(400);
@@ -696,7 +949,7 @@ describe('the published curve routes', () => {
             'marketdata.v1.ops.withdraw_curve': {
                 success: true,
                 message: '',
-                withdrawn_at: '2026-10-27 17:05:00Z',
+                withdrawn_at: '2026-10-27T17:05:00Z',
                 withdrawn_by: 'm.oduya',
             },
         });
@@ -707,7 +960,7 @@ describe('the published curve routes', () => {
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({
-            withdrawn_at: '2026-10-27 17:05:00Z',
+            withdrawn_at: '2026-10-27T17:05:00Z',
             withdrawn_by: 'm.oduya',
         });
         expect(calls[0]?.body).toEqual({
@@ -723,7 +976,7 @@ describe('the published curve routes', () => {
             'marketdata.v1.ops.withdraw_curve': {
                 success: false,
                 message: 'That set was withdrawn at 2026-10-27T17:05:00Z by m.oduya.',
-                withdrawn_at: '2026-10-27 17:05:00Z',
+                withdrawn_at: '2026-10-27T17:05:00Z',
                 withdrawn_by: 'm.oduya',
             },
         });
@@ -753,7 +1006,7 @@ describe('the published curve routes', () => {
 describe('the curve blueprint read routes', () => {
     const CONFIG = '99999999-9999-4999-8999-999999999998';
     const SERIES = '77777777-7777-4777-8777-777777777777';
-    const INSTANT = '2026-10-07 17:00:00Z';
+    const INSTANT = '2026-10-07T17:00:00Z';
 
     it('names the series a set of ids holds, so a blueprint can show what it builds into', async () => {
         const { server, sessionId, calls } = buildTestServer({

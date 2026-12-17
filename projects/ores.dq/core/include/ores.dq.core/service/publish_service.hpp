@@ -31,6 +31,7 @@
 #include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_row_protocol.hpp"
 #include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
@@ -206,18 +207,29 @@ public:
         bool has_dataset = false;
         /** The most restrictive level a carrying bundle states, or empty. */
         std::string level;
+        /** A bundle that states that level, or empty when none carries it. */
+        std::string bundle_code;
         /** Whether the dataset row lives in the system tenant. */
         bool in_system_tenant = false;
         /** Whether only the system tenant may publish it. */
         bool shared = false;
+        /** Whether the caller asking is the system tenant. */
+        bool caller_is_system_tenant = false;
+        /** Whether the caller may publish it, which is what a publish decides. */
+        bool caller_may_publish = false;
     };
 
     /**
-     * @brief Reads the level of one dataset, and whether its rows are shared.
+     * @brief Reads the level of one dataset, the bundle that states it, and
+     * whether the caller may publish it.
+     *
+     * The last answer is the one the publish verb reaches, read here so that a
+     * preview cannot promise a publish that the verb refuses, nor refuse one it
+     * would run.
      *
      * @param dataset_code The dataset whose level to read.
-     * @return The level and the shared flag; =has_dataset= false when nothing
-     *         names the code.
+     * @return The level, the bundle stating it and the admission; =has_dataset=
+     *         false when nothing names the code.
      */
     dataset_publish_level dataset_level(const std::string& dataset_code);
 
@@ -344,6 +356,46 @@ public:
                                                                int offset);
 
     /**
+     * @brief Reads one staged row, by the identity a page read hands out.
+     *
+     * The row is answered whole: its values, its version and the provenance its
+     * last correction stamped. A page read drops the last two because a page
+     * answers values, and a record page exists to state them.
+     *
+     * @param dataset_code The dataset whose row to read.
+     * @param table_name The table the row is staged in.
+     * @param row_id The row's identity, as the contents read answered it.
+     * @return The table's columns and the row as JSON. =success= is false with
+     *         the reason when the dataset, the table or the row is not there.
+     */
+    messaging::dataset_row_response read_dataset_row(const std::string& dataset_code,
+                                                     const std::string& table_name,
+                                                     const std::string& row_id);
+
+    /**
+     * @brief Corrects one staged row, stamping who changed it, when and why.
+     *
+     * The store decides what a correction may not touch and what it must state;
+     * this passes the body through and answers whatever the store wrote, so a
+     * caller reads the row as it now stands and not as it was asked for.
+     *
+     * @param dataset_code The dataset whose row to correct.
+     * @param table_name The table the row is staged in.
+     * @param row_id The row's identity.
+     * @param changes The columns to change, as a JSON object.
+     * @param change_reason_code The store's reason for the change.
+     * @param change_commentary The commentary the reason may require.
+     * @return The corrected row as JSON. =success= is false with the store's
+     *         refusal when it refuses the body.
+     */
+    messaging::dataset_row_response update_dataset_row(const std::string& dataset_code,
+                                                       const std::string& table_name,
+                                                       const std::string& row_id,
+                                                       const std::string& changes,
+                                                       const std::string& change_reason_code,
+                                                       const std::string& change_commentary);
+
+    /**
      * @brief Reads one dataset's own row and the methodology its values are
      * derived under.
      *
@@ -389,6 +441,18 @@ public:
     std::vector<bundle_publishable_dataset>
     list_publishable_datasets(const std::vector<boost::uuids::uuid>& dataset_ids,
                               bool resolve_dependencies);
+
+    /**
+     * @brief Refuses @p dataset_code where a licence it names has not been accepted.
+     *
+     * The store holds no acceptance of its own: the rule reads the record provisioning
+     * leaves and raises with the licence, its terms page and the code to accept, so a
+     * caller learns why rather than watching a run fail later. A dataset under no licence
+     * passes, because there is nothing to accept.
+     *
+     * @return The refusal's reason, or nothing where every licence is accepted.
+     */
+    std::expected<void, std::string> refuse_unaccepted_licences(const std::string& dataset_code);
 
     /**
      * @brief Resolves the publication order for datasets.

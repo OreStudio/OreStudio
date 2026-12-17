@@ -1,0 +1,65 @@
+:PROPERTIES:
+:ID: 2F51B809-B611-44A7-BFCD-ED94F00D276C
+:END:
+#+title: Bound the wait a sign-up leaves behind
+#+description: The sign-up approval kind expires after fourteen days and the account it asks about does not, so the ask lapses unanswered and the account waits with nothing left to decide. Bound the wait on the account instead: a scheduled refusal of pending accounts past a deadline, which closes the request that asks about them in the same act.
+#+type: capture
+#+level: cross
+#+filetags: :iam:inbox:identity:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A sign-up approval request expires after fourteen days, and the account it asks
+about does not. The =iam.account_signup= kind is seeded with
+=expires_after_days= 14, as most kinds carry, while a pending account carries
+no deadline at all. The inbox's expiry job closes the request when the
+fourteen days pass, and the account waits on with a request that no longer asks
+anything.
+
+IAM answers this today by letting the decision stand without the ask: the close
+is not attempted, the account is written, and a log line states that the newest
+ask had lapsed
+(=projects/ores.iam/core/src/service/signup_approval.cpp=). The record then
+holds two facts that a reader has to reconcile: one says the ask expired, the
+other says the account was admitted.
+
+* Why
+
+The wait belongs to the account and not to the ask. A request has a deadline so
+that a queue does not fill with questions nobody will answer. For a sign-up the
+queue entry that persists is the waiting account, which is listed until somebody
+decides it, so giving the request a clock and the account none retires the
+question while the thing the question is about remains. A decider who acts late
+then acts without an ask, and a person who waits sees nothing change.
+
+The bound belongs where the wait is. A scheduled job that refuses pending
+accounts past a deadline would close the request that asks about each one in the
+same act, so the two records move together and neither outlives the other. That
+is the same shape as the inbox's own expiry job, which is why it is worth
+following rather than inventing a second clock.
+
+What the deadline is, whether a tenant states it or the installation does, and
+whether a lapsed wait is refused or deleted, are the questions this capture
+leaves open. Until they are answered the expiry on the kind stays as it is,
+because removing it only reaches a database that is created after the change:
+the kind seed is =on conflict (tenant_id, code) do nothing=.
+
+* References
+
+- =projects/ores.sql/populate/inbox/inbox_approval_kinds_populate.sql= — the
+  kind's =expires_after_days= and the seed's conflict clause.
+- =projects/ores.inbox/service/src/app/application.cpp= — where the expiry job
+  is registered, and
+  =projects/ores.sql/populate/variability/variability_system_settings_populate.sql=,
+  which seeds its =inbox.approval_expiry.schedule=.
+- =projects/ores.iam/core/src/service/signup_approval.cpp= — where the lapsed
+  ask is recorded beside the account decision.
+
+* See also
+
+- [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an
+  approval]] — the task that found this, and that pays the cost while it stands.

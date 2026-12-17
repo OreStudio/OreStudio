@@ -1,0 +1,310 @@
+:PROPERTIES:
+:ID: 5D012E5D-E2CA-4B14-8922-A6968AC8BF54
+:END:
+#+title: See the latent market prototype
+#+description: The produced side of the market as a health view across the asset classes, a list for each asset class with one line for each surface and curve, and a page for one object with its dashboard, its shape and settings, the faults of building it, and what it is made from.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:market_data:synthetic:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+| Item          | Where                                            |
+|---------------+--------------------------------------------------|
+| Prototype     | [[file:see-the-latent-market/][the prototype]] |
+| Journey       | [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] |
+| Gemini review | none                                             |
+| Group         | [[file:index.org][Market data prototypes]]            |
+
+* Summary
+
+The prototype argues that the produced side of the market is a set of records
+and reads best as the product already reads records: a list and a record page,
+as the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] defines them. The first tab is the health of
+every asset class. Each asset class is a further tab and a list. Each surface
+and each curve is one line, with a small plot of its shape, its health and its
+state. A line opens the page of the object, whose tabs hold its dashboard, its
+shape with the settings of its derivation, the faults of building it, and what
+it is made from.
+
+Health is one word for one question, whether a person can trust the object. It
+is red, amber or green on every page, so the answer reads the same on a ring,
+on a line and on a tile.
+
+The market board shows when the market ticks, and the pages of this prototype
+show what the market is made of. The two questions do not share a screen,
+because one is a clock and the other is a list of things.
+
+The prototype draws its pages as one screen. The product does not build that
+screen, because the market data area already has a list and a page for each
+object the prototype shows. Each function of the prototype is built on the
+screen that already owns the object, and /Where each function lives/ states
+the place of each one.
+
+* Detail
+
+** Health: red, amber or green
+
+Each build measures itself: the error of the fit, the arbitrage it found, the
+pillars it left out, the age of its newest input, and more, by kind. Each
+measure has a value, a threshold and a grade. An object takes the worst grade
+of its measures, and an object that was not built is red. The state of the
+build stays beside the health, because the two differ: a state says what the
+build did, and the health says how far to trust what it made.
+
+The colours carry the grade and a word repeats it, so the grade does not
+depend on telling red from green.
+
+** The health view: every asset class on one page
+
+The first tab answers three questions in order. How much is healthy: one ring
+for all asset classes and one for each class, each with the count of green,
+amber and red objects. Which measure fails, and where: a table with one row for
+each measure that is not green, one column for each asset class, and the
+objects at fault as links. Which objects to open: the red and amber objects,
+each with the measures it fails.
+
+A single pie divided by asset class was considered and not drawn. Its slices
+would state how many objects each class has, which is not the question. A ring
+for each class states the health of that class, and the rings compare side by
+side. The measures that are green in every class are counted and not listed,
+so the table is as long as the work and no longer.
+
+A dashboard for each asset class, as a second row of tabs, was also considered.
+The health view already names the class a fault is in, so the second dashboard
+would repeat it at the cost of a second level of navigation.
+
+** The list: an asset class is a tab, an object is a line
+
+An earlier draft drew every object as a card on one wall, with the detail of
+the selected object below it. The wall showed every shape at once, and it had
+three faults. The detail was below the fold. Nothing on the screen had an
+address, so a link could not reopen an object. The layout was one the product
+uses nowhere else. The list keeps what the wall did well, the plot of each
+object, as a cell of the line.
+
+A line states the name, the kind, the plot, the health, the state and the
+instant of the build. It does not state what went wrong: the message is long,
+it is cut in a cell, and the object's page holds it in full. The red objects
+come first, then the amber, then the names in order, so the top of the first
+page is the work to do.
+
+A strip above the table states the health of the class in one line: its worst
+colour, a bar of the three colours, and the three counts. A count filters the
+list to its colour. The search, the kind, the state, the health and the toggle
+for faults are held in the address, and the list pages at 15 lines.
+
+** The plot in the line
+
+A volatility surface is drawn as the smile of each expiry, an interest rate
+surface as its grid of expiries against terms, a curve as its rates by pillar,
+and a spot as its forward ladder. The plot is small and has no axis. It answers
+one question, whether the object looks like what it is, and it lets a person
+see an odd one among its neighbours. An object that is not built draws a dashed
+line and no shape: an earlier build in its place would state a market that is
+not there.
+
+** A surface drawn as a surface
+
+A volatility surface is a surface, and the smile of each expiry on one pair of
+axes hides its term structure. The Shape tab of an FX volatility surface
+therefore draws the surface in a frame: expiry along one edge, delta along the
+other, the volatility upwards, turned by a drag or the arrow keys. A switch
+gives the smiles, which read a single expiry better. A doubtful region is drawn
+on the surface in the colour of the marked cells.
+
+** The swaption cube
+
+A swaption quote has an expiry, a swap term and a strike level, so the object
+is a cube and no grid holds it. The Shape tab of an interest rate volatility
+surface therefore draws the cube of
+[[file:read-an-interest-rate-surface.org][Read an interest rate surface]]: the five strike levels as five stacked
+sheets, turned by a drag or the arrow keys, with the angles held in the
+address. A level picker lights one sheet, and the table beside the plot shows
+the values of that level. The Grid view draws the same level flat. A doubtful
+region is drawn on the cube in the colour of the marked cells, so the 30Y edge
+that is built from a short history reads the same in both.
+
+** The page of one object
+
+| Tab | Holds | Drawn when |
+|-----+-------+------------|
+| /Dashboard/ | the health of the object, the count of its measures by colour, and one tile for each measure: the value, the grade, a bar for the value with a tick at the threshold, and the cells the measure names | always, first |
+| /Shape/ | the plot at full size, beside it the table of the raw values with the doubtful cells marked, a line that states the first fault, four facts of the build, and the settings of the derivation | always |
+| /Building it/ | every error and warning of the last build: severity, instant, step, message and code | always |
+| /Made from/ | four columns of nodes: publishers, inputs, the object, and what reads it | always |
+
+The dashboard is first because the first question about an object is whether
+to trust it, and the shape is the evidence for the answer. An object that was
+not built has no measure; its dashboard is red, states the first message and
+links to /Building it/.
+
+A fault that a setting can repair links to the settings. A fault that no
+setting can repair says so. A starved object links to the object that starved
+it, and an input the platform produces is a link in /Made from/, so a person
+walks from a surface to the curve under it.
+
+** The values beside the plot
+
+A plot shows that something is odd and a number shows what. The Shape tab
+therefore sets the raw values beside the plot: the pillar quotes of a surface,
+the cells of an interest rate surface, the rates of a curve. A cell a person
+should doubt is tinted and states its reason on hover: a quote built from
+clipped returns, a pillar left out of the fit, a cell built from a short
+history, a pillar with no quote. A line under the table counts the marked
+cells by reason, so the count is read without a pointer.
+
+** Links to the stored data
+
+Every reference to data the platform stores is a link to the screen that shows
+that data. A value of the table opens its observation in the series. The
+Series field of the Shape tab opens the object's own series. A publisher in
+/Made from/ opens the publisher's page, a fixing history opens the fixing
+series, the input quotes open their series, and a party that reads the object
+opens the party's published surface or curve. A message in /Building it/ links
+the data it is about: the fixing history that was clipped, the term history
+that stops short, the quotes of the curve that lacks one. The prototype has no
+such screens, so a link states the address it opens in the product.
+
+** What the screen does not do: key a missing value
+
+A person could key the value of a pillar that has no quote and so unblock the
+curve and what reads it. The prototype does not draw this. The server keys a
+manual point today and the curve build would read it, but the operation
+refuses a series that declares no shape, which the quotes of a feed do not,
+and nothing rebuilds a deferred curve when a point is keyed. The work is the
+capture [[file:../../agile/product_backlog/inbox/key_a_missing_input_by_hand_to_unblock_a_produced_object.org][Key a missing input by hand to unblock a produced object]].
+
+** The settings under the plot
+
+The settings of a derivation stand on the Shape tab, under the plot and the
+values, and not on a tab of their own or in a dialog, which the standard would
+have them be. The reason is the preview: the person moves a setting and reads
+its effect on the plot above it, with the surface in force drawn solid and the
+surface with the change drawn dashed. A count states how many surfaces have a
+warning the settings name, before and after. Nothing is written until the
+person saves with a change reason. The settings are drawn only for a built
+object of a derived source.
+
+** The states
+
+| State | Where | What the screen shows |
+|-------+-------+-----------------------|
+| =built= | an object | the plot and no message |
+| =warnings= | an object | the plot in the warning colour, and the messages |
+| =failed= | an object | no plot, the error, and whether a setting can repair it |
+| =starved= | an object | no plot, and a link to the input that starved it |
+| =none= | the list of a class | "There are no produced objects yet." and what produces them |
+| =error= | the list of a class | the server's words and Retry in place |
+
+The bar at the foot of the prototype opens each of them.
+
+** What is fake
+
+Every object, state, message, instant, measure, threshold and number is mock. The names are those
+of a provisioned Acme tenant, and five of the messages are the words of real
+faults: the pair no one base cancels, the curve with no quote for a pillar, the
+missing convention, the publisher that fails its reads, and the term history
+that stops a day short. The plots are drawn from a formula seeded by the name
+and are no market. The measures are the ones a build could state, and their values and thresholds
+are invented. The effect of a setting on the plot and on the count of
+warnings is invented; the ranges and the defaults of the three settings are
+those the analysis of the decay states. No read the platform has today answers
+this list; the journey names what is missing.
+
+Two limits are faults of the drawing and no part of the design. One quad of
+the FX surface is painted out of order at the default angle. The drag that
+turns a surface was not tested; the arrow keys and the address were.
+
+** Where each function lives
+
+The market data area holds twenty screens on one flat page. Two faults follow.
+A person cannot tell a screen that watches the market from a screen that shows
+what was built. And one object is shown on several screens: a curve has a line
+on Published curves and on Find an instrument, its pillars on its own page and
+on Curve analytics, and its history on its own page and on Curve evolution.
+
+The area is therefore drawn in five groups, each for one question, and each
+screen stands in one group.
+
+| Group | The question | Screens |
+|-------+--------------+---------|
+| Overview | Is my market healthy? | Market health (new), Market readiness |
+| What we build | What did we produce, and can I trust it? | Published curves, FX forwards, Published FX surfaces, Published interest rate surfaces, Publications, Curve evolution |
+| What arrives | What does the market quote now? | Quotes, FX montage, Rate ladder, Fixing observations, Public rates, Find an instrument |
+| How we build | What are the rules of a build? | Curve blueprints, Calibration, Identity shapes |
+| Where it comes from | Who sends data, and how does the generator behave? | Synthetic with its market board, Subscriptions, Connectivity |
+
+Each function of the prototype has one place.
+
+| Function of the prototype | Its place in the product |
+|---------------------------+--------------------------|
+| The health view: a ring for all asset classes, a ring for each class, the measures that are not green, the objects to open | /Market health/, a new screen of the Overview group. A count opens the list of its kind with the health filter set. |
+| The list of an asset class: one line for each object, with its small plot, its health and its state | The four lists of What we build. Each gains the small plot and the Health column, and keeps its own columns. |
+| The health strip above a list, whose counts filter the list | Above each of the four lists. |
+| The Dashboard tab of an object: its health and one tile for each measure | The first tab of the page of a curve, of a forward ladder, of an FX surface and of an interest rate surface. |
+| The Shape tab: the plot beside the raw values, with the doubtful cells marked | A tab of each of the four pages. A page that already draws its object keeps its drawing as the Shape tab: the four readings of an interest rate surface, the grid of an FX surface, the ladder of a pair. |
+| The settings of a derivation, under the plot | Under the plot of the Shape tab, for an object of a derived source. |
+| The Building it tab: the messages of the last build | A tab of each of the four pages. |
+| The Made from tab: the object between its inputs and its readers | A tab of each of the four pages. An input that is a produced object opens that object's page. |
+| The links to the stored data | On every value, as the prototype draws them. |
+
+No function is stated on two screens, so three screens change.
+
+- *Curve analytics goes, and its function stays.* The market pillars, the
+  bootstrapped points, the conventions and the comparison with an earlier
+  instant become the Shape tab of the page of a curve. An old address opens
+  that tab.
+- *Market readiness stays beside Market health.* Readiness asks whether a
+  party can value its trades, and health asks whether the objects are sound.
+  Each links to the other.
+- *The market board keeps to the generator.* It shows the feeds, the
+  processes, the decisions and the settings of the generator, and no produced
+  object.
+
+Two overlaps are left as they are, and are named so that they are not read as
+oversights.
+
+- *Find an instrument* lists every series a party holds, received or
+  produced. It is the search of the area and not a second list of the
+  produced objects: its line opens the page of the object where one exists.
+- *Curve evolution* draws an object over a range of days, by its typed
+  identity. The page of a curve overlays its last published sets. The first
+  reads the series and the second reads the sets, so both stay, and the page
+  of an object links to its evolution.
+
+The tabs a page has today stay, with one fold. The page of a curve has
+Details, Points, Compare and History. Points shows the pillars of the curve,
+which is what the Shape tab shows, so Points folds into Shape: the tab holds
+the plot, the pillars of the published set, and the market pillars and
+bootstrapped points of the analytics. The page of a curve then reads
+Dashboard, Shape, Compare, Building it, Made from, Details and History.
+
+** Where the code lives
+
+=doc/prototypes/market_data/see-the-latent-market/index.html=, one file of
+HTML, CSS and JavaScript with no dependency. The colours are the dark tokens of
+=projects/ores.web/packages/web/src/styles.css=. The address selects the page:
+no parameter for the health view; =?tab=fx= or =?tab=rates= for a list, with
+=q=, =f.kind=, =f.state=, =f.health=, =faults= and =page=;
+=?object=<name>&tab=<tab>= for an object, with =view=, =yaw= and =pitch= for
+a surface and =level= for a swaption surface; =?state=none= and =?state=error=
+for the two states of a list.
+
+** The verdict
+
+Signed off on 2026-12-07 by the product owner, with the journey. On the same
+day the product owner decided that the functions are built on the screens that
+exist and not as one new screen, that no function is stated twice, that Market
+readiness stays beside the health view, and that the area is drawn in groups.
+The story [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] builds them. The
+product owner signed off the places in /Where each function lives/ on
+2026-12-07, and folded the Points tab of a curve into its Shape tab.
+
+* See also
+
+- [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] — the journey this prototype answers.
+- [[file:read-an-interest-rate-surface.org][Read an interest rate surface prototype]] — the published interest rate
+  surface in full, which the Shape tab draws in small.
+- [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]] — the analysis the settings
+  follow.

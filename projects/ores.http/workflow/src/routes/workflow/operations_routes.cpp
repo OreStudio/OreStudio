@@ -23,6 +23,7 @@
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.api/net/view_answer.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.telemetry.core/messaging/logs_protocol.hpp"
 #include "ores.telemetry.core/messaging/nats_samples_protocol.hpp"
 #include "ores.telemetry.core/messaging/service_samples_protocol.hpp"
@@ -88,6 +89,7 @@ struct logs_query final {
     std::chrono::system_clock::time_point end;
     std::optional<std::string> level;
     std::optional<std::string> source;
+    std::vector<std::string> services;
     std::optional<std::string> component;
     std::optional<std::string> tag;
     std::optional<std::string> message;
@@ -133,25 +135,51 @@ std::optional<std::string> logs_filter_of(const http_request& req, const std::st
     return req.get_query_param(name);
 }
 
-/**
- * The window and the filters one logs read states.
- *
- * The window comes from the deployment's own clock, which is the clock the
- * samples were stamped against; a browser that computed it would state a window
- * the deployment never measured.
- */
-logs_query logs_of(const http_request& req) {
-    rr::refuse_unknown_params(
-        req, {"range", "level", "source", "component", "tag", "message", "offset", "limit"});
-    const auto range = span_of(logs_ranges, req.get_query_param("range"));
-    if (!range)
+/// The service names a read states, from one comma-separated parameter.
+std::vector<std::string> logs_services_of(const http_request& req) {
+    const auto found = req.query_params.find("service");
+    if (found == req.query_params.end())
+        return {};
+
+    const auto trim = [](std::string value) {
+        const auto first = value.find_first_not_of(" \t");
+        if (first == std::string::npos)
+            return std::string{};
+        const auto last = value.find_last_not_of(" \t");
+        return value.substr(first, last - first + 1);
+    };
+
+    std::vector<std::string> names;
+    std::size_t from = 0;
+    while (from <= found->second.size()) {
+        const auto comma = found->second.find(',', from);
+        const auto piece = trim(found->second.substr(from, comma - from));
+        if (!piece.empty() && std::find(names.begin(), names.end(), piece) == names.end())
+            names.push_back(piece);
+        if (comma == std::string::npos)
+            break;
+        from = comma + 1;
+    }
+    if (names.size() > 50)
         rr::invalid(std::string(logs_refused));
+    for (const auto& name : names)
+        if (name.size() > 255)
+            rr::invalid(std::string(logs_refused));
+    return names;
+}
 
-    logs_query out;
-    const auto now = std::chrono::system_clock::now();
-    out.end = now;
-    out.start = now - std::chrono::seconds(*range);
+/// The instant a parameter states, refused when it is not one the wire carries.
+std::chrono::system_clock::time_point logs_instant_of(const http_request& req,
+                                                      const std::string& name) {
+    try {
+        return ores::platform::time::datetime::from_iso8601_utc(req.get_query_param(name));
+    } catch (const std::invalid_argument&) {
+        rr::invalid(std::string(logs_refused));
+    }
+}
 
+/// The filters one logs read states, into the query it builds.
+void logs_filters_into(const http_request& req, logs_query& out) {
     if (const auto level = logs_filter_of(req, "level")) {
         if (!logs_is_level(*level))
             rr::invalid(std::string(logs_refused));
@@ -162,12 +190,60 @@ logs_query logs_of(const http_request& req) {
             rr::invalid(std::string(logs_refused));
         out.source = source;
     }
+    out.services = logs_services_of(req);
     if (const auto component = logs_filter_of(req, "component"))
         out.component = *component;
     if (const auto tag = logs_filter_of(req, "tag"))
         out.tag = *tag;
     if (const auto message = logs_filter_of(req, "message"))
         out.message = *message;
+}
+
+/**
+ * The window and the filters one logs read states.
+ *
+ * The window comes from the deployment's own clock, which is the clock the
+ * samples were stamped against; a browser that computed it would state a window
+ * the deployment never measured. A drilled window replaces the preset with the
+ * two instants the person picked on the chart, and is bounded by the widest
+ * preset so a click narrows the read and never widens it.
+ */
+logs_query logs_of(const http_request& req) {
+    rr::refuse_unknown_params(req,
+                              {"range",
+                               "level",
+                               "source",
+                               "service",
+                               "component",
+                               "tag",
+                               "message",
+                               "start",
+                               "end",
+                               "offset",
+                               "limit"});
+    const auto range = span_of(logs_ranges, req.get_query_param("range"));
+    if (!range)
+        rr::invalid(std::string(logs_refused));
+
+    logs_query out;
+    const auto start_stated = req.query_params.find("start") != req.query_params.end();
+    const auto end_stated = req.query_params.find("end") != req.query_params.end();
+    if (start_stated != end_stated)
+        rr::invalid(std::string(logs_refused));
+    if (start_stated) {
+        out.start = logs_instant_of(req, "start");
+        out.end = logs_instant_of(req, "end");
+        const auto span =
+            std::chrono::duration_cast<std::chrono::seconds>(out.end - out.start).count();
+        if (span <= 0 || span > 24 * 60 * 60)
+            rr::invalid(std::string(logs_refused));
+    } else {
+        const auto now = std::chrono::system_clock::now();
+        out.end = now;
+        out.start = now - std::chrono::seconds(*range);
+    }
+
+    logs_filters_into(req, out);
 
     if (const auto stated = logs_whole_of(req.get_query_param("offset")))
         out.offset = *stated;
@@ -176,6 +252,54 @@ logs_query logs_of(const http_request& req) {
             rr::invalid(std::string(logs_refused));
         out.limit = *stated;
     }
+    return out;
+}
+
+/**
+ * The window and the filters one histogram read states: the list's, without
+ * the page and without a drilled window. A chart keeps the range while the
+ * table drills into a bucket of it, so the window is always the preset's.
+ */
+logs_query histogram_of(const http_request& req) {
+    rr::refuse_unknown_params(
+        req, {"range", "level", "source", "service", "component", "tag", "message"});
+    const auto range = span_of(logs_ranges, req.get_query_param("range"));
+    if (!range)
+        rr::invalid(std::string(logs_refused));
+
+    logs_query out;
+    const auto now = std::chrono::system_clock::now();
+    out.end = now;
+    out.start = now - std::chrono::seconds(*range);
+    logs_filters_into(req, out);
+    return out;
+}
+
+/**
+ * The width each range is charted at, so a chart reads a few dozen bars rather
+ * than one per entry. Every width divides its range into twelve to
+ * twenty-four buckets.
+ */
+constexpr range_preset logs_buckets[] = {
+    {"15m", 60}, {"1h", 5 * 60}, {"6h", 15 * 60}, {"24h", 60 * 60}};
+
+/// The bucket width one range is charted at.
+std::uint32_t logs_bucket_of(const std::string& range) {
+    for (const auto& offered : logs_buckets)
+        if (offered.name == range)
+            return offered.seconds;
+    rr::invalid(std::string(logs_refused));
+}
+
+/// A column of whole numbers, as the chart reads it.
+std::string logs_column_json(const std::vector<int>& values) {
+    std::string out("[");
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        if (index != 0)
+            out += ',';
+        out += std::to_string(values[index]);
+    }
+    out += ']';
     return out;
 }
 
@@ -282,6 +406,67 @@ std::string roster_row_json(const telemetry_messaging::service_roster_slot& slot
 }
 
 /// One telemetry log entry, in the shape the logs screen reads.
+std::string service_summary_json(const telemetry_messaging::service_summary& service) {
+    return "{\"service_name\":" + json::write(service.service_name) +
+           ",\"display_name\":" + json::write(service.display_name) +
+           ",\"description\":" + json::write(service.description) +
+           ",\"enabled\":" + (service.enabled ? "true" : "false") +
+           ",\"replicas\":" + std::to_string(service.replicas) + "}";
+}
+
+std::string service_grant_json(const telemetry_messaging::service_grant& grant) {
+    return "{\"grant_kind\":" + json::write(grant.grant_kind) +
+           ",\"prefix\":" + json::write(grant.prefix) +
+           ",\"comment\":" + json::write(grant.comment) + "}";
+}
+
+std::string service_secret_ref_json(const telemetry_messaging::service_secret_ref& ref) {
+    return "{\"ref_kind\":" + json::write(ref.ref_kind) + ",\"name\":" + json::write(ref.name) +
+           "}";
+}
+
+std::string service_db_access_json(const telemetry_messaging::service_db_access& access) {
+    return "{\"psql_var\":" + json::write(access.psql_var) +
+           ",\"env_key\":" + json::write(access.env_key) +
+           ",\"iam_role\":" + json::write(access.iam_role) +
+           ",\"account_var\":" + json::write(access.account_var) + "}";
+}
+
+std::string
+service_details_json(const std::optional<telemetry_messaging::service_details>& service) {
+    if (!service)
+        return "null";
+    std::vector<std::string> dependencies;
+    dependencies.reserve(service->dependencies.size());
+    for (const auto& dependency : service->dependencies)
+        dependencies.push_back(json::write(dependency));
+    std::vector<std::string> grants;
+    grants.reserve(service->grants.size());
+    for (const auto& grant : service->grants)
+        grants.push_back(service_grant_json(grant));
+    std::vector<std::string> secret_refs;
+    secret_refs.reserve(service->secret_refs.size());
+    for (const auto& ref : service->secret_refs)
+        secret_refs.push_back(service_secret_ref_json(ref));
+
+    return "{\"service_name\":" + json::write(service->service_name) +
+           ",\"display_name\":" + json::write(service->display_name) +
+           ",\"description\":" + json::write(service->description) +
+           ",\"summary\":" + json::write(service->summary) +
+           ",\"email\":" + json::write(service->email) +
+           ",\"replicas\":" + std::to_string(service->replicas) +
+           ",\"enabled\":" + (service->enabled ? "true" : "false") +
+           ",\"runtime\":" + json::write(service->runtime) +
+           ",\"entry_point\":" + json::write(service->entry_point) +
+           ",\"service_account\":" + json::write(service->service_account) +
+           ",\"vault_consumer\":" + json::write(service->vault_consumer) +
+           ",\"password_secret\":" + json::write(service->password_secret) +
+           ",\"dependencies\":" + rr::array_of(dependencies) +
+           ",\"grants\":" + rr::array_of(grants) + ",\"db_access\":" +
+           (service->db_access ? service_db_access_json(*service->db_access) : "null") +
+           ",\"secret_refs\":" + rr::array_of(secret_refs) + "}";
+}
+
 std::string log_entry_json(const telemetry_messaging::telemetry_log_entry& entry) {
     return "{\"id\":" + json::write(entry.id) + ",\"timestamp\":" + json::write(entry.timestamp) +
            ",\"source\":" + json::write(std::string(telemetry_domain::to_string(entry.source))) +
@@ -366,21 +551,84 @@ void operations_routes::register_routes(
                 });
             }));
 
+    add(router->get("/api/operations/services/details")
+            .catalogue("web_get_operations_services_details", "operations", "services", false)
+            .summary("One catalogue entry, with the rows the registry states for it")
+            .description("The catalogue is installation data, so the read names a service rather "
+                         "than a tenant. The reply carries the entry's own details and the rows "
+                         "the registry states for it: its dependencies, the prefixes its role may "
+                         "reach, its database access and the secret references it reads. A name "
+                         "with no catalogue row answers with no service, which the screen reads as "
+                         "an unknown service rather than a failed read. The reach of the read is "
+                         "the telemetry service's judgement, so the route does not guess at who "
+                         "may read the catalogue.")
+            .query_param("service", "string", "", true, "The service name the registry states")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<telemetry_messaging::get_service_details_request>([&] {
+                    rr::refuse_unknown_params(req, {"service"});
+                    const auto name = req.get_query_param("service");
+                    if (name.empty())
+                        rr::invalid("The catalogue read names the service it reads.");
+                    telemetry_messaging::get_service_details_request msg;
+                    msg.service_name = name;
+                    const auto reply = forwarding::forward(req, session, msg);
+                    require_answered(reply.success,
+                                     reply.message,
+                                     "The telemetry service refused the catalogue read.");
+                    return http_response::json(
+                        "{\"read_at\":" + json::write(std::chrono::system_clock::now()) +
+                        ",\"service\":" + service_details_json(reply.service) + "}");
+                });
+            }));
+
+    add(router->get("/api/operations/services/catalogue")
+            .catalogue("web_get_operations_services_catalogue", "operations", "services", false)
+            .summary("Every catalogue entry, enabled or not")
+            .description("The list the catalogue screen opens on: one row per service the registry "
+                         "describes, ordered by the name a person reads, with the short label, "
+                         "whether the installation runs it and how many instances it expects. A "
+                         "disabled entry keeps its row, because the catalogue describes a process "
+                         "the installation chose not to run rather than one it does not have. The "
+                         "read takes no fields, and the reach is the telemetry service's "
+                         "judgement.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<telemetry_messaging::get_service_catalogue_request>([&] {
+                    rr::refuse_unknown_params(req, {});
+                    const auto reply = forwarding::forward(
+                        req, session, telemetry_messaging::get_service_catalogue_request{});
+                    require_answered(reply.success,
+                                     reply.message,
+                                     "The telemetry service refused the catalogue read.");
+                    std::vector<std::string> services;
+                    services.reserve(reply.services.size());
+                    for (const auto& summary : reply.services)
+                        services.push_back(service_summary_json(summary));
+                    return http_response::json("{\"services\":" + rr::array_of(services) + "}");
+                });
+            }));
+
     add(router->get("/api/operations/logs")
             .catalogue("web_get_operations_logs", "operations", "logs", false)
             .summary("One page of the telemetry logs a filter selects")
             .description("The filters combine with and, which is the query's own rule, so one "
                          "call carries all of them and the read does the narrowing. The window "
                          "comes from the deployment's clock and is start-inclusive and "
-                         "end-exclusive, so adjacent windows tile. A source of client is refused "
-                         "rather than forwarded, because the store holds no client entry today "
-                         "and a filter that can never match must not be offered.")
+                         "end-exclusive, so adjacent windows tile; a drilled window replaces the "
+                         "preset with the two instants a click on the chart picked. A source of "
+                         "client is refused rather than forwarded, because the store holds no "
+                         "client entry today and a filter that can never match must not be "
+                         "offered.")
             .query_param("range", "string", "", true, "The window: 15m, 1h, 6h or 24h")
             .query_param("level", "string", "", false, "The severity: error, warn, info or debug")
             .query_param("source", "string", "", false, "The source, which is server")
+            .query_param(
+                "service", "string", "", false, "One or more service names, comma-separated")
             .query_param("component", "string", "", false, "The component that emitted the line")
             .query_param("tag", "string", "", false, "The tag the line carries")
             .query_param("message", "string", "", false, "Text the message holds")
+            .query_param(
+                "start", "string", "", false, "The drilled window's start, a wire timestamp")
+            .query_param("end", "string", "", false, "The drilled window's end, a wire timestamp")
             .query_param("offset", "integer", "int32", false, "How many entries to skip")
             .query_param("limit", "integer", "int32", false, "How many entries to return")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
@@ -392,6 +640,7 @@ void operations_routes::register_routes(
                     msg.query.level = asked.level;
                     if (asked.source)
                         msg.query.source = telemetry_domain::telemetry_source::server;
+                    msg.query.source_names = asked.services;
                     msg.query.component = asked.component;
                     msg.query.tag = asked.tag;
                     msg.query.message_contains = asked.message;
@@ -412,6 +661,56 @@ void operations_routes::register_routes(
                         ",\"total\":" + std::to_string(reply.total_count) +
                         ",\"limit\":" + std::to_string(asked.limit) +
                         ",\"offset\":" + std::to_string(asked.offset) + "}");
+                });
+            }));
+
+    add(router->get("/api/operations/logs/histogram")
+            .catalogue("web_get_operations_logs_histogram", "operations", "logs-histogram", false)
+            .summary("The entries a filter selects, counted per time bucket and level")
+            .description("The same filter as the log list, counted rather than paged. The count "
+                         "happens in the telemetry service over the indexed range, so a chart "
+                         "reads the whole range without pulling a row and without reading the "
+                         "pages the person has not opened. The window is the range preset's, "
+                         "because a chart keeps the range while the table drills into a bucket "
+                         "of it. The reply carries a regular axis and one column per level, and "
+                         "a bucket with no entry is a zero rather than a gap.")
+            .query_param("range", "string", "", true, "The window: 15m, 1h, 6h or 24h")
+            .query_param("level", "string", "", false, "The severity: error, warn, info or debug")
+            .query_param("source", "string", "", false, "The source, which is server")
+            .query_param(
+                "service", "string", "", false, "One or more service names, comma-separated")
+            .query_param("component", "string", "", false, "The component that emitted the line")
+            .query_param("tag", "string", "", false, "The tag the line carries")
+            .query_param("message", "string", "", false, "Text the message holds")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<telemetry_messaging::get_telemetry_logs_histogram_request>([&] {
+                    const auto asked = histogram_of(req);
+                    telemetry_messaging::get_telemetry_logs_histogram_request msg;
+                    msg.query.start_time = asked.start;
+                    msg.query.end_time = asked.end;
+                    msg.query.level = asked.level;
+                    if (asked.source)
+                        msg.query.source = telemetry_domain::telemetry_source::server;
+                    msg.query.source_names = asked.services;
+                    msg.query.component = asked.component;
+                    msg.query.tag = asked.tag;
+                    msg.query.message_contains = asked.message;
+                    msg.bucket_seconds =
+                        static_cast<int>(logs_bucket_of(req.get_query_param("range")));
+                    const auto reply = forwarding::forward(req, session, msg);
+                    require_answered(reply.success,
+                                     reply.message,
+                                     "The telemetry service refused the histogram read.");
+                    return http_response::json(
+                        "{\"read_at\":" + json::write(std::chrono::system_clock::now()) +
+                        ",\"start_time\":" + json::write(reply.start_time) +
+                        ",\"bucket_seconds\":" + std::to_string(reply.bucket_seconds) +
+                        ",\"bucket_count\":" + std::to_string(reply.bucket_count) +
+                        ",\"error_count\":" + logs_column_json(reply.error_count) +
+                        ",\"warn_count\":" + logs_column_json(reply.warn_count) +
+                        ",\"info_count\":" + logs_column_json(reply.info_count) +
+                        ",\"debug_count\":" + logs_column_json(reply.debug_count) +
+                        ",\"other_count\":" + logs_column_json(reply.other_count) + "}");
                 });
             }));
 

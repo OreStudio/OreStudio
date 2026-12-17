@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: dq_staging
-Tables: 192
+Tables: 201
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -42,6 +42,7 @@ end note
 '
 package "dq_staging" #F3E5F5 {
     entity ores_dq_account_contact_informations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -64,6 +65,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_accounts_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -86,6 +88,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_adapters_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -106,6 +109,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_asset_classes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -121,6 +125,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_asset_measures_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -136,6 +141,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_average_ois_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -160,6 +166,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_badge_definitions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -179,6 +186,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_badge_mappings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -193,6 +201,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_badge_severities_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -208,6 +217,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_base_correlation_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -238,6 +248,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_benchmark_rates_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -253,6 +264,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_bma_basis_swap_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -278,6 +290,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_bond_future_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -301,6 +314,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_bond_yield_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -321,6 +335,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_book_product_types_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -334,6 +349,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_books_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -348,6 +364,7 @@ package "dq_staging" #F3E5F5 {
         * regulatory_book_type : text
         * book_purpose_type : text
         * ledger_feed_type : text
+        * valuation_route : text
         * is_sweepable : boolean
           rates_centre_code : text
     }
@@ -357,6 +374,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_business_centres_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -373,6 +391,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_business_processes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -388,6 +407,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_business_units_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -404,7 +424,33 @@ package "dq_staging" #F3E5F5 {
     Represents internal organizational units (e.g., desks, departments, branches). Supports hierarchical structure via self-referencing parent_business_unit_id. Each unit belongs to a top-level legal entity (party). - Artefact Table
     end note
 
+    entity ores_dq_cached_answers_artefact_tbl  #F7E5FF {
+        * tenant_id : uuid <<PK, FK>>
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * request : text
+        * first_date : date
+        * last_date : date
+        * body : text
+        * sha256 : text
+        * fetched_at : timestamptz
+    }
+
+    note right of ores_dq_cached_answers_artefact_tbl
+    Cached answers: a publisher's answers, kept exactly as its API sent them.
+    A cache dataset holds one row per answer: the request that produced it, the
+    first and last day it holds a value of, the body byte for byte, and the
+    body's sha256. No row holds a parsed, rebased, inverted or rounded value,
+    because the official adapter replays each body through the parser and the
+    ingest a live read uses, and the ingest is the one writer of a fixing.
+    The check on the digest refuses a body that is not the one the download
+    recorded, so a snapshot that was edited, truncated or re-encoded fails when
+    it loads rather than when a value is read.
+    end note
+
     entity ores_dq_calendar_events_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -423,6 +469,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_calendar_exceptions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -440,6 +487,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_calendar_types_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -455,6 +503,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -467,13 +516,59 @@ package "dq_staging" #F3E5F5 {
         * source : text
         * is_editable : boolean
           base_calendar_code : text
+          ore_name : text
     }
 
     note right of ores_dq_calendars_artefact_tbl
     Validated enumeration of named date collections consumed by ORE and QuantLib: business-day/holiday calendars (TARGET, UnitedStates, UnitedStates.GovernmentBond, ...), central-bank meeting calendars, and other calendar-shaped reference data. Each row is one concrete QuantLib/ORE calendar token — sub-market variants (e.g. UnitedStates.NYSE vs UnitedStates.GovernmentBond) are separate rows, not a joined variant field, so the code column always matches ORE's XML <Calendar> vocabulary verbatim. Classified by [[id:1A454661-81B5-4F8F-93A6-06547412DD84][calendar_type]] and associated with the [[id:88E8E1FB-6F2F-495F-BEC4-8C7ABEF68563][country]] whose calendar it is — supranational calendars (TARGET) use the ZZ sentinel (ISO 3166-1's own reserved user-assigned code) rather than a nullable country reference, since no single country owns them. - Artefact Table
     end note
 
+    entity ores_dq_cap_floor_vol_surface_feeds_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * index_name : text
+        * currency_code : text <<FK>>
+          provider_code : text
+        * ticks_per_hour : integer
+        * enabled : boolean
+        * auto_start : boolean
+        * arrival_mode : text
+        * branching_ratio : double
+        * decay : double
+        * sensitivity : double
+        * index_tenor : text
+        * rate_computation_period : text
+        * maturities : text
+        * strikes : text
+        * curve_name : text
+        * index_curve_name : text
+    }
+
+    note right of ores_dq_cap_floor_vol_surface_feeds_artefact_tbl
+    A synthetic cap and floor volatility surface of one index, such as USD-LIBOR-1M. It has no state of its own: it shares the state of the swaption surface that follows the curve curve_name names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the curve's law at the caplet's period. Each cap of maturities is a strip of caplets of rate_computation_period on the index, projected and discounted on the curve index_curve_name names, and is quoted at each strike of strikes as one flat normal volatility. The surface is quoted by the vendors whose cap_floor_vol_view rows name it. - Artefact Table
+    end note
+
+    entity ores_dq_cap_floor_vol_views_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * feed_id : uuid <<FK>>
+        * contributor_id : uuid <<FK>>
+    }
+
+    note right of ores_dq_cap_floor_vol_views_artefact_tbl
+    A view is one vendor's quotes of a latent cap and floor volatility surface: the surface, which no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.cap_floor.usd.libor.1m, and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the vendor's cap and floor noise profile, the vol_contributor row of kind cap_floor, stated in normal volatility. The vendor's simulated source runs it, holding the shared surface and publishing the view's points under the vendor's ids. A view of the clean demo contributor applies no noise: it records the latent surface itself, for the tests to compare against. - Artefact Table
+    end note
+
     entity ores_dq_cap_floor_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -516,6 +611,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cashflow_types_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -531,6 +627,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cds_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -555,6 +652,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cds_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -575,6 +673,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cds_volatility_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -593,6 +692,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cms_spread_option_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -614,6 +714,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_code_domains_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -629,6 +730,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_coding_schemes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -647,6 +749,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodities_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -664,6 +767,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_forward_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -685,6 +789,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_future_averaging_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -705,6 +810,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_future_contract_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -735,6 +841,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_future_expiry_anchors_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -754,6 +861,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_future_off_peak_indexes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -770,6 +878,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_future_option_expiries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -795,6 +904,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_commodity_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -822,6 +932,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_configuration_analytic_parameters_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -839,6 +950,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_configuration_analytics_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -856,6 +968,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_configuration_market_bindings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -873,6 +986,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -886,6 +1000,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_counterparty_identifiers_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -901,6 +1016,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_countries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -918,6 +1034,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_crm_topology_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -932,7 +1049,22 @@ package "dq_staging" #F3E5F5 {
     A top-level container that owns the [[id:1907531F-E2AF-4BF7-84A4-6D69CB9EDFD7][spanning-tree topology]]'s pivot currency and the set of [[id:B38B3869-02FD-4CC7-99BD-9A77904ACA19][CRM]] driver pairs (crm_driver_pair, a separate, config_id-referencing entity) that hang off it. ores.marketdata.service reads the enabled config per (tenant, party) and its enabled driver pairs, feeds them through ores.analytics.quant::topology_builder::build, and keeps one service::rate_engine per (tenant, party) up to date -- see [[file:../../../doc/agile/versions/v0/sprint_23/crm_implementation/task_wire_crm_into_marketdata_ingest.org][the wiring task]]. UI metadata is deferred to a later task, as it is for market_series. Scoped to a tenant and a party so each party runs its own, independent CRM -- two parties in the same tenant may have entirely different topologies and never share an engine. - Artefact Table
     end note
 
+    entity ores_dq_cross_currency_basis_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * convention_name : text
+        * kind_code : text
+        * calendar_code : text
+    }
+
+    note right of ores_dq_cross_currency_basis_calendars_artefact_tbl
+    One platform calendar of the calendar a cross currency basis convention states in ORE's <SettlementCalendar>. ORE writes a calendar there as one name or as several joined, and a joint calendar's business days are those of every member. The platform holds each member as a row of its own, so each is checked against ores_refdata_calendars_tbl, as the fixed calendar of a swap convention is held. A convention with one calendar has one row, and a convention that states no settlement calendar has none. The settlement calendar is the only calendar the convention states, so the entity takes the convention's name and not the element's, which keeps the names of its tables within the length PostgreSQL allows. The rows belong to the convention's central row, as the swap terms do, so the part names the convention by its id rather than by its ORE name. - Artefact Table
+    end note
+
     entity ores_dq_cross_currency_basis_flat_legs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -955,6 +1087,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cross_currency_basis_spread_legs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -976,23 +1109,38 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cross_currency_basis_swap_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
         * convention_name : text
         * kind_code : text
         * settlement_days : integer
-          settlement_calendar : text
         * roll_convention : text
           eom : boolean
           is_resettable : boolean
     }
 
     note right of ores_dq_cross_currency_basis_swap_terms_artefact_tbl
-    The terms a cross-currency basis swap states once for both legs, as ORE's SettlementDays, SettlementCalendar, RollConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the roll convention and the end of month rule roll the schedules of both legs, and the resettable flag resets the notional of the swap. The flat and spread legs beside it hold none of them. - Artefact Table
+    The terms a cross-currency basis swap states once for both legs, as ORE's SettlementDays, RollConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the roll convention and the end of month rule roll the schedules of both legs, and the resettable flag resets the notional of the swap. The flat and spread legs beside it hold none of them. - Artefact Table
+    end note
+
+    entity ores_dq_cross_currency_fix_float_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * convention_name : text
+        * kind_code : text
+        * calendar_code : text
+    }
+
+    note right of ores_dq_cross_currency_fix_float_calendars_artefact_tbl
+    One platform calendar of the calendar a cross currency fix float convention states in ORE's <SettlementCalendar>. ORE writes a calendar there as one name or as several joined, and a joint calendar's business days are those of every member. The platform holds each member as a row of its own, so each is checked against ores_refdata_calendars_tbl, as the fixed calendar of a swap convention is held. A convention with one calendar has one row, and a convention that states no settlement calendar has none. The settlement calendar is the only calendar the convention states, so the entity takes the convention's name and not the element's, which keeps the names of its tables within the length PostgreSQL allows. The rows belong to the convention's central row, as the swap terms do, so the part names the convention by its id rather than by its ORE name. - Artefact Table
     end note
 
     entity ores_dq_cross_currency_fix_float_fixed_legs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1009,6 +1157,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cross_currency_fix_float_float_legs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1029,23 +1178,24 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
         * convention_name : text
         * kind_code : text
         * settlement_days : integer
-        * settlement_calendar : text
         * settlement_convention : text
           eom : boolean
           is_resettable : boolean
     }
 
     note right of ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl
-    The terms a cross-currency fix-float swap states once for both legs, as ORE's SettlementDays, SettlementCalendar, SettlementConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the end of month rule rolls the coupons of both legs, and the resettable flag resets the notional of the swap. The fixed and floating legs beside it hold none of them. - Artefact Table
+    The terms a cross-currency fix-float swap states once for both legs, as ORE's SettlementDays, SettlementConvention, EOM and IsResettable. It is a part because its fields hold one invariant: each applies to the whole swap at once, so neither leg can hold it alone. The settlement fields fix the settlement date, the end of month rule rolls the coupons of both legs, and the resettable flag resets the notional of the swap. The fixed and floating legs beside it hold none of them. - Artefact Table
     end note
 
     entity ores_dq_csas_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1079,6 +1229,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currencies_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1107,6 +1258,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1120,6 +1272,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_countries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1133,6 +1286,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_currency_groups_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1146,6 +1300,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_groups_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1161,6 +1316,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_pair_convention_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1174,6 +1330,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_pair_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1193,6 +1350,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_currency_pairs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1209,6 +1367,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_bootstrap_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1233,6 +1392,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_configuration_sections_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1248,6 +1408,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_configurations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1264,6 +1425,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_correlation_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1292,6 +1454,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_definitions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1310,6 +1473,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_global_reports_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1339,6 +1503,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_parametric_smile_parameters_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1357,6 +1522,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_parametric_smiles_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1375,6 +1541,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_quotes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1398,6 +1565,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_report_configurations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1424,6 +1592,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_security_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1443,6 +1612,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1458,6 +1628,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_cross_currency_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1476,6 +1647,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_curves_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1495,6 +1667,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_discount_ratios_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1515,6 +1688,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_extrapolations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1530,6 +1704,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_ibor_fallbacks_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1548,6 +1723,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_pillar_rules_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1565,6 +1741,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_projections_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1580,6 +1757,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_references_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1595,6 +1773,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_tenor_basis_curves_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1613,6 +1792,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segment_weighted_averages_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1631,6 +1811,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_segments_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1647,6 +1828,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_curve_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1662,6 +1844,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_benchmarks_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1681,6 +1864,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_cds_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1700,6 +1884,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1715,6 +1900,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_configurations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1737,6 +1923,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_market_terms_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1754,6 +1941,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_transition_matrices_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1770,6 +1958,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_default_curve_yield_reinterpretations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1785,6 +1974,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_deposit_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1806,6 +1996,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_engine_settings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1822,6 +2013,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_engine_settings_building_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1842,6 +2034,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_engine_settings_execution_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1859,6 +2052,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_engine_settings_fixings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1879,6 +2073,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_entity_classifications_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1894,6 +2089,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_equity_curve_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1921,6 +2117,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_equity_underlyings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1939,6 +2136,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_equity_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1964,6 +2162,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fra_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1979,6 +2178,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_future_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -1997,7 +2197,26 @@ package "dq_staging" #F3E5F5 {
     Describes how ORE builds the dates and settles the fixings of a future. Corresponds to the <Future> element in ORE conventions.xml. The id field is the natural key (ORE <Id> element). - Artefact Table
     end note
 
+    entity ores_dq_fx_forward_blueprints_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * party_id : uuid <<FK>>
+        * base_currency_code : text
+        * quote_currency_code : text
+        * name : text
+        * method : text
+    }
+
+    note right of ores_dq_fx_forward_blueprints_artefact_tbl
+    Records that a party holds the FX forward set of one currency pair, and *how* the set is built, as a named, inspectable recipe: the forward set's counterpart of the FX volatility surface blueprint and of the IR curve bootstrap config. See [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] for the construction the blueprint records. A currency pair and its convention are reference data every party shares, so the pair alone does not say which forward sets a party wants. The blueprint is that statement. A party's forward sets are the pairs its blueprints name: a pair with no blueprint is not a subject of the party, is never built for it, and is in no report of it. A pair with a blueprint and no set in use is a failure the party is told of. The blueprint names no quote source. The build reads the party's delivered spot of the pair and the party's published funding curve of each currency, and each of those is found by the pair and not by a reference the blueprint holds. method is a small, fixed vocabulary intrinsic to the record, held by a check constraint, as the surface blueprint's smile_model is. - Artefact Table
+    end note
+
     entity ores_dq_fx_option_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2020,6 +2239,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_spot_fixing_items_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2037,6 +2257,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_spot_generation_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2061,6 +2282,8 @@ package "dq_staging" #F3E5F5 {
         * garch_alpha : double
         * garch_gamma : double
         * garch_beta : double
+          garch_long_run_persistence : double
+          garch_long_run_reaction : double
         * garch_window_days : integer
     }
 
@@ -2068,29 +2291,8 @@ package "dq_staging" #F3E5F5 {
     A typed sub-configuration owned by a market_data_generation_config. Describes how to synthesise the tick stream for a single FX spot rate: which ORE market key it produces, the starting price, the tick cadence, and the price process. The price process is a Gaussian Mixture Model whose components are held separately as gmm_component rows. Scoped to a tenant and a party. - Artefact Table
     end note
 
-    entity ores_dq_fx_vol_contributors_artefact_tbl  #F7E5FF {
-        --
-        * dataset_id : uuid <<FK>>
-        * tenant_id : uuid <<FK>>
-        * id : uuid
-        * version : integer
-        * provider_code : text
-        * noise : double
-        * wing_widening : double
-        * expiry_widening : double
-        * quote_step : double
-        * missing_probability : double
-        * stale_probability : double
-        * outlier_probability : double
-        * outlier_size : double
-        * bias : double
-    }
-
-    note right of ores_dq_fx_vol_contributors_artefact_tbl
-    A synthetic contributor, a provider of the simulator that quotes FX volatility as a broker does. Its noise profile is its own, whatever pair it quotes, so it is held once here and each fx_vol_view of the vendor says which pairs it quotes. A profile of zeros is the clean contributor, whose quotes are the truth. The noise of a point is noise, widened on the wings by 1 + wing_widening * (0.5 - delta) and for long expiries by 1 + expiry_widening * (years - 1) past one year. - Artefact Table
-    end note
-
     entity ores_dq_fx_vol_surface_blueprints_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2113,6 +2315,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_vol_surface_feed_expiries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2130,6 +2333,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_vol_surface_feeds_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2149,7 +2353,6 @@ package "dq_staging" #F3E5F5 {
         * skew_volatility : double
         * curvature_reversion : double
         * curvature_volatility : double
-        * spot_variance_correlation : double
         * spot_skew_correlation : double
         * segment_correlation : double
         * start_skew : double
@@ -2165,6 +2368,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_vol_surface_pillar_sources_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2182,6 +2386,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_vol_surface_pillars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2198,6 +2403,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_vol_views_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2212,6 +2418,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2238,6 +2445,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_fx_volatility_smiles_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2259,6 +2467,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_gmm_components_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2275,13 +2484,28 @@ package "dq_staging" #F3E5F5 {
     A single weighted Gaussian component (mean, standard deviation, weight) of the Gaussian Mixture Model that drives an fx_spot_generation_config's price process. Components belong to a parent FX spot config via fx_spot_config_id; their weights are normalised at generation time. Party- and tenant-scoped. - Artefact Table
     end note
 
-    entity ores_dq_ibor_index_conventions_artefact_tbl  #F7E5FF {
+    entity ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
         * id : text
         * version : integer
-        * fixing_calendar : text
+        * convention_id : text <<FK>>
+        * calendar_code : text
+    }
+
+    note right of ores_dq_ibor_index_convention_fixing_calendars_artefact_tbl
+    One platform calendar of the calendar a ibor index convention states in ORE's <FixingCalendar>. ORE writes a calendar there as one name or as several joined, and a joint calendar's business days are those of every member. The platform holds each member as a row of its own, so each is checked against ores_refdata_calendars_tbl, as the advance calendars of a currency pair convention are held. A convention with one calendar has one row. An index convention belongs to the tenant, not to a party, so its members do too. The conventions document adds a member the tenant does not hold and leaves the rest, as it writes the index conventions themselves. - Artefact Table
+    end note
+
+    entity ores_dq_ibor_index_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : text
+        * version : integer
         * day_count_fraction : text
         * settlement_days : integer
         * business_day_convention : text
@@ -2290,10 +2514,11 @@ package "dq_staging" #F3E5F5 {
     }
 
     note right of ores_dq_ibor_index_conventions_artefact_tbl
-    Defines the fixing calendar, day count, settlement lag, and business day convention for a term IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element in ORE conventions.xml. - Artefact Table
+    Defines the day count, settlement lag, and business day convention for a term IBOR index such as EURIBOR or USD LIBOR. Corresponds to the <IborIndex> element in ORE conventions.xml. Its fixing calendar, which may join several calendars, is held as one row per member in [[id:23367F4D-72A6-409E-A686-1946A84BCC9A][ores.refdata.ibor_index_convention_fixing_calendar]]. - Artefact Table
     end note
 
     entity ores_dq_image_tags_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2306,6 +2531,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_images_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2322,6 +2548,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_inflation_cap_floor_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2352,6 +2579,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_inflation_curve_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2380,6 +2608,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_inflation_seasonalities_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2396,6 +2625,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_inflation_seasonality_factors_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2412,6 +2642,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_inflation_swap_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2442,6 +2673,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_intraday_power_curve_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2460,6 +2692,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_intraday_power_load_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2476,6 +2709,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ip2country_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2489,6 +2723,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ir_curve_generation_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2507,12 +2742,17 @@ package "dq_staging" #F3E5F5 {
         * sigma : double
         * initial_rate : double
         * shift : double
+        * variance_reversion : double
+        * volatility_of_variance : double
+        * variance_correlation : double
         * ticks_per_hour : integer
         * fixed_leg_payment_frequency_code : text
         * price_source : text
         * rate_source : text
         * derived_spread_basis_points : double
           derived_spread_source : text
+        * xccy_basis_basis_points : double
+          xccy_basis_source : text
           provider_code : text
         * arrival_mode : text
         * branching_ratio : double
@@ -2525,6 +2765,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ir_curve_template_entries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2542,6 +2783,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_job_definitions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2559,6 +2801,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_legal_entities_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2576,6 +2819,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_lei_bic_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2589,6 +2833,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_lei_entities_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2625,6 +2870,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_lei_relationships_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2648,6 +2894,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_local_jurisdictions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2663,6 +2910,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_market_data_providers_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2678,21 +2926,8 @@ package "dq_staging" #F3E5F5 {
     A catalogue of the providers whose market data the synthetic feeds simulate. A system-scope collection names the provider it stands for, so the installation can run a simulated Bloomberg, LSEG or CME once and every tenant reads it as that provider's data. Every collection names its provider, so every feed has one. A reference set such as the ORE examples is a provider of its own. Every provider here is simulated, and the synthetic screens show it without a mark, because everything on them is synthetic. Every source name a provider's feed publishes on starts synthetic.<provider code>., so a simulated feed is never read as the real one. A real provider integration, when one comes, belongs in market data and not in this catalogue. Scoped to ores.synthetic (not ores.refdata) because only synthetic generation uses it today, following the yield_curve_process_type precedent. Managed by the system tenant. - Artefact Table
     end note
 
-    entity ores_dq_market_fixings_artefact_tbl  #F7E5FF {
-        --
-        * dataset_id : uuid <<FK>>
-        * tenant_id : uuid <<FK>>
-        * oresmd_uri : text
-        * fixing_date : date
-        * value : numeric
-          source : text
-    }
-
-    note right of ores_dq_market_fixings_artefact_tbl
-    A historical index fixing: the official value of a fixing index (identified via series_id) on a given fixing_date. Separate from observations: fixings are historical facts (e.g. EUR-EURIBOR-3M fixed at X on date Y) rather than forward-looking curve points. TimescaleDB hypertable partitioned by fixing_date with 30-day chunks. Corrections use the soft-update/soft-delete pattern (no GIST, no DELETE RULEs). No audit trail columns — volume makes them impractical. - Artefact Table
-    end note
-
     entity ores_dq_market_observations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2712,6 +2947,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_netting_agreements_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2728,6 +2964,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_netting_set_identifiers_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2743,6 +2980,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_netting_sets_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2761,6 +2999,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ois_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2787,6 +3026,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ore_parameter_value_domains_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2802,6 +3042,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_ore_parameters_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2829,6 +3070,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_overnight_index_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2845,6 +3087,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_contact_informations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2867,6 +3110,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_counterparties_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2879,6 +3123,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_countries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2891,6 +3136,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_currencies_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2903,6 +3149,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_relationships_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2918,6 +3165,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_party_roles_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2933,6 +3181,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_payment_frequencies_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2950,6 +3199,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_person_roles_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2965,6 +3215,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_portfolios_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -2983,6 +3234,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_pricing_model_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3000,6 +3252,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_pricing_model_product_parameters_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3019,6 +3272,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_pricing_model_products_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3037,6 +3291,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_regulatory_corporate_sectors_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3052,6 +3307,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_report_configurations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3066,6 +3322,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_report_definitions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3081,6 +3338,8 @@ package "dq_staging" #F3E5F5 {
           applicable_jurisdiction : text
           regulatory_book_type : text
           cut_kind_code : text
+          engine_version : text
+          members : text
     }
 
     note right of ores_dq_report_definitions_artefact_tbl
@@ -3088,6 +3347,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_reporting_regimes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3103,6 +3363,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_retained_stores_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3128,6 +3389,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_retention_policies_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3148,6 +3410,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_risk_report_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3174,6 +3437,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_calibration_strikes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3190,6 +3454,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_calibrations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3205,6 +3470,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_coarsenings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3220,6 +3486,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_input_codes_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3236,6 +3503,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_inputs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3254,6 +3522,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_results_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3270,6 +3539,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_script_variants_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3285,6 +3555,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_scripts_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3299,6 +3570,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_supervisory_bodies_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3314,6 +3586,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_suppliers_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3331,14 +3604,30 @@ package "dq_staging" #F3E5F5 {
     The catalogue of delivery parties. A publisher owns the data; a supplier is who we connect to for it. The release holds two: Frankfurter, an aggregator that delivers many publishers' rates over one endpoint, and the synthetic simulator the platform runs itself. A supplier has sessions, and a session is one configured adapter at that supplier. The system tenant owns the rows. Every tenant reads them and only the system tenant writes them. - Artefact Table
     end note
 
-    entity ores_dq_swap_conventions_artefact_tbl  #F7E5FF {
+    entity ores_dq_swap_convention_fixed_calendars_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
         * id : text
         * version : integer
         * party_id : uuid <<FK>>
-          fixed_calendar : text
+        * convention_id : text <<FK>>
+        * calendar_code : text
+    }
+
+    note right of ores_dq_swap_convention_fixed_calendars_artefact_tbl
+    One platform calendar of the calendar a swap convention states in ORE's <FixedCalendar>. ORE writes a calendar there as one name or as several joined, and a joint calendar's business days are those of every member. The platform holds each member as a row of its own, so each is checked against ores_refdata_calendars_tbl, as the advance calendars of a currency pair convention are held. A convention with one calendar has one row. The rows of a convention are written whole: the conventions document states every member, and the platform translates each to and from ORE's names at the ORE boundary. A member a later document no longer states is not removed by that document's import, as no family's import removes a row the document does not name. - Artefact Table
+    end note
+
+    entity ores_dq_swap_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : text
+        * version : integer
+        * party_id : uuid <<FK>>
         * fixed_frequency : text
           fixed_convention : text
         * fixed_day_count_fraction : text
@@ -3349,10 +3638,11 @@ package "dq_staging" #F3E5F5 {
     }
 
     note right of ores_dq_swap_conventions_artefact_tbl
-    Defines the fixed-leg schedule and the floating-leg index for a standard interest rate swap. Used by ORE to bootstrap par swap rates off a yield curve. Corresponds to the <Swap> element in ORE conventions.xml. - Artefact Table
+    Defines the fixed-leg schedule and the floating-leg index for a standard interest rate swap. Used by ORE to bootstrap par swap rates off a yield curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed calendar, which may join several calendars, is held as one row per member in [[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]]. - Artefact Table
     end note
 
     entity ores_dq_swap_index_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3368,7 +3658,56 @@ package "dq_staging" #F3E5F5 {
     A named swap index, which ORE describes by pointing at the swap convention it follows rather than by restating that convention's fields. Corresponds to the <SwapIndex> element in ORE conventions.xml. The id field is the natural key (ORE <Id> element). - Artefact Table
     end note
 
+    entity ores_dq_swaption_vol_surface_feeds_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * currency_code : text <<FK>>
+          provider_code : text
+        * ticks_per_hour : integer
+        * enabled : boolean
+        * auto_start : boolean
+        * arrival_mode : text
+        * branching_ratio : double
+        * decay : double
+        * sensitivity : double
+        * skew_reversion : double
+        * skew_volatility : double
+        * curvature_reversion : double
+        * curvature_volatility : double
+        * rate_skew_correlation : double
+        * segment_correlation : double
+        * variance_reversion : double
+        * variance_volatility : double
+        * expiries : text
+        * terms : text
+        * curve_name : text
+    }
+
+    note right of ores_dq_swaption_vol_surface_feeds_artefact_tbl
+    A synthetic swaption volatility surface of one currency, struck against the curve curve_name names and following its short rate's law. Each swap tenor of terms is a latent eSSVI surface along expiries, on normal total variance, its expiries each an option on a forward swap of its own. Each tenor's state is the variance of each expiry, a skew driver and a curvature driver, each reverting to where the curve's law puts it. The surface is quoted by the vendors whose swaption_vol_view rows name it. - Artefact Table
+    end note
+
+    entity ores_dq_swaption_vol_views_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * feed_id : uuid <<FK>>
+        * contributor_id : uuid <<FK>>
+    }
+
+    note right of ores_dq_swaption_vol_views_artefact_tbl
+    A view is one vendor's quotes of a latent swaption volatility surface: the surface, which no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the vendor's swaption noise profile, the vol_contributor row of kind swaption, stated in normal volatility. The vendor's simulated source runs it, holding the shared surface and publishing the view's points under the vendor's ids. A view of the clean demo contributor applies no noise: it records the latent surface itself, for the tests to compare against. - Artefact Table
+    end note
+
     entity ores_dq_swaption_volatility_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3398,6 +3737,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_swaption_volatility_smiles_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3415,6 +3755,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_tags_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3429,6 +3770,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_tenor_basis_swap_long_shorts_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3448,6 +3790,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_tenor_basis_swap_pay_receives_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3469,6 +3812,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_tenor_basis_two_swap_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3493,6 +3837,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_tenor_schedules_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3511,6 +3856,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_todays_market_collections_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3528,6 +3874,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_todays_market_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3545,6 +3892,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_todays_market_configuration_bindings_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3562,6 +3910,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_todays_market_configurations_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3578,6 +3927,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_todays_market_entries_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3598,6 +3948,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_trading_account_types_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3612,7 +3963,32 @@ package "dq_staging" #F3E5F5 {
     Classifies a trading account by whose activity it carries: a client's, the firm's own, or pooled client positions. The rows arrive from the FpML account type codelist through DQ. Named for the trading account because the IAM component owns the type of a login account. Each row is one value of an FpML coding scheme: a code, unique within its coding scheme, with the source that defines it and a description. The rows arrive through DQ from the FpML codelists. - Artefact Table
     end note
 
+    entity ores_dq_vol_contributors_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * provider_code : text
+        * surface_kind : text
+        * noise : double
+        * wing_widening : double
+        * expiry_widening : double
+        * quote_step : double
+        * missing_probability : double
+        * stale_probability : double
+        * outlier_probability : double
+        * outlier_size : double
+        * bias : double
+    }
+
+    note right of ores_dq_vol_contributors_artefact_tbl
+    A synthetic contributor, a provider of the simulator that quotes volatility as a broker does, holds one noise profile per kind of surface it quotes. A profile is stated in the volatility its surface kind quotes: lognormal volatility for an FX pair, normal volatility for a swaption. A vendor's profile is its own whatever pair or currency it quotes, so it is held once per kind here, and each fx_vol_view or swaption_vol_view of the vendor says which surfaces it quotes and reads the row of its kind. A profile of zeros is the clean contributor, whose quotes are the truth. The noise of a point is noise, widened on the wings by 1 + wing_widening * (0.5 - delta) and for long expiries by 1 + expiry_widening * (years - 1) past one year. - Artefact Table
+    end note
+
     entity ores_dq_yield_curve_configs_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3639,6 +4015,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_zero_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>
@@ -3662,6 +4039,7 @@ package "dq_staging" #F3E5F5 {
     end note
 
     entity ores_dq_zero_inflation_index_conventions_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
         --
         * dataset_id : uuid <<FK>>
         * tenant_id : uuid <<FK>>

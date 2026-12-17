@@ -19,6 +19,7 @@
 #include "ores.marketdata.core/repository/observation_read_repository.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.marketdata.core/repository/stored_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <optional>
 #include <stdexcept>
@@ -50,8 +51,8 @@ observation_read_repository::between(const context& ctx,
         "AND o.valid_to = ores_utility_infinity_timestamp_fn() "
         "ORDER BY o.observation_datetime, o.oresmd_uri LIMIT $4::int",
         {boost::uuids::to_string(series_id),
-         date_text(from),
-         date_text(after),
+         ores::platform::time::datetime::to_iso8601_date(from),
+         ores::platform::time::datetime::to_iso8601_date(after),
          std::to_string(limit)},
         lg(),
         "reading the observations of a series in a window");

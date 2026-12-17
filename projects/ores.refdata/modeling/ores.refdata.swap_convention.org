@@ -19,7 +19,9 @@
 
 Defines the fixed-leg schedule and the floating-leg index for a standard
 interest rate swap. Used by ORE to bootstrap par swap rates off a yield
-curve. Corresponds to the <Swap> element in ORE conventions.xml.
+curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed
+calendar, which may join several calendars, is held as one row per member in
+[[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]].
 
 * Flags
 :PROPERTIES:
@@ -60,19 +62,6 @@ sees only its own configuration.
 
 #+begin_src cpp :name generator
 ctx.generate_uuid()
-#+end_src
-
-** fixed_calendar
-:PROPERTIES:
-:type:     text
-:cpp_type: std::optional<std::string>
-:nullable: true
-:END:
-
-Fixed-leg payment calendar (e.g. 'TARGET').
-
-#+begin_src cpp :name generator
-std::string("TARGET")
 #+end_src
 
 ** fixed_frequency
@@ -183,6 +172,13 @@ std::nullopt
 :rls_party_isolation: true
 :END:
 
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 * C++
 
 ** Flags
@@ -244,7 +240,6 @@ std::nullopt
 | fixed_frequency          | Fixed Frequency          | fixedFrequencyEdit        | line_edit |        | true        | e.g. Annual            |
 | fixed_day_count_fraction | Fixed Day Count Fraction | fixedDayCountFractionEdit | line_edit |        | true        | e.g. 30/360            |
 | index                    | Index                    | indexEdit                 | line_edit |        | true        | e.g. EUR-EURIBOR-6M    |
-| fixed_calendar           | Fixed Calendar           | fixedCalendarEdit         | line_edit |        |             | e.g. TARGET            |
 | fixed_convention         | Fixed Convention         | fixedConventionEdit       | line_edit |        |             | e.g. ModifiedFollowing |
 | float_frequency          | Float Frequency          | floatFrequencyEdit        | line_edit |        |             | e.g. Semiannual        |
 | sub_periods_coupon_type  | Sub-Periods Coupon Type  | subPeriodsCouponTypeEdit  | line_edit |        |             | e.g. Compounding       |

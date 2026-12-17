@@ -220,6 +220,38 @@ struct readiness_summary final {
 [[nodiscard]] ORES_REPORTING_CORE_EXPORT readiness_summary
 summarise_market_readiness(const market_readiness& readiness);
 
+
+/**
+ * @brief One book of a run's scope, with the route by which it is valued.
+ */
+struct book_route final {
+    std::string book_id;
+    /// Grid, Manual or None; empty when the book's route could not be read.
+    std::string valuation_route;
+};
+
+/**
+ * @brief A run's scope split by how each book is valued.
+ *
+ * Only the engine values a Grid book, so only a Grid book's trades go through
+ * readiness to the engine. A Manual book is real but valued from an external
+ * mark, so the run neither sends its trades nor counts their missing addresses
+ * as gaps; it states them. A book routed None is not valued and is left out.
+ */
+struct valuation_scope final {
+    std::vector<std::string> engine_books;
+    std::vector<std::string> manual_books;
+};
+
+/**
+ * @brief Splits a scope's books by their valuation route, in the order named.
+ *
+ * A book whose route could not be read is valued by the engine, which is what
+ * a book with no stated route means.
+ */
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT valuation_scope
+split_by_valuation_route(const std::vector<book_route>& books);
+
 }
 
 #endif

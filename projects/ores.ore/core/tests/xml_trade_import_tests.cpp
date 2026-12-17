@@ -19,6 +19,7 @@
  */
 #include "ores.logging/logger.hpp"
 #include "ores.ore.core/xml/importer.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "test_helpers.hpp"
 #include "test_suite.hpp"
@@ -49,7 +50,8 @@ TEST_CASE("import_portfolio_from_minimal_swap", "[ore][xml][trade_import]") {
     const auto f = ores::testing::ore_path("examples/MinimalSetup/Input/portfolio_swap.xml");
     ORES_LOG_SEV(lg, debug) << "Importing from: " << f;
 
-    const auto items = importer::import_portfolio_with_context(f);
+    const auto items =
+        importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Imported " << items.size() << " trades";
 
     REQUIRE(items.size() == 1);
@@ -66,7 +68,8 @@ TEST_CASE("import_portfolio_leaves_the_ids_to_the_planner", "[ore][xml][trade_im
     auto lg(make_logger(test_suite));
 
     const auto items = importer::import_portfolio_with_context(
-        ores::testing::ore_path("examples/MinimalSetup/Input/portfolio_swap.xml"));
+        ores::testing::ore_path("examples/MinimalSetup/Input/portfolio_swap.xml"),
+        ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
 
     const auto nil = boost::uuids::nil_uuid();
@@ -84,7 +87,8 @@ TEST_CASE("import_portfolio_from_example_1", "[ore][xml][trade_import]") {
     const auto f = ores::testing::ore_path("examples/Legacy/Example_1/Input/portfolio.xml");
     ORES_LOG_SEV(lg, debug) << "Importing from: " << f;
 
-    const auto items = importer::import_portfolio_with_context(f);
+    const auto items =
+        importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Imported " << items.size() << " trades";
 
     REQUIRE(items.size() == 12);
@@ -107,7 +111,8 @@ TEST_CASE("import_portfolio_from_minimal_swaptions", "[ore][xml][trade_import]")
     const auto f = ores::testing::ore_path("examples/MinimalSetup/Input/portfolio_swaptions.xml");
     ORES_LOG_SEV(lg, debug) << "Importing from: " << f;
 
-    const auto items = importer::import_portfolio_with_context(f);
+    const auto items =
+        importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     ORES_LOG_SEV(lg, debug) << "Imported " << items.size() << " trades";
 
     REQUIRE(!items.empty());
@@ -122,7 +127,8 @@ TEST_CASE("import_portfolio_gives_every_trade_an_ore_id_and_type", "[ore][xml][t
     auto lg(make_logger(test_suite));
 
     const auto f = ores::testing::ore_path("examples/Legacy/Example_1/Input/portfolio.xml");
-    const auto items = importer::import_portfolio_with_context(f);
+    const auto items =
+        importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!items.empty());
 
     for (const auto& item : items) {
@@ -168,7 +174,8 @@ TEST_CASE("import_portfolio_all_ore_example_files_can_be_parsed", "[ore][xml][tr
 
         std::vector<trade_import_item> items;
         try {
-            items = importer::import_portfolio_with_context(file);
+            items = importer::import_portfolio_with_context(file,
+                                                            ores::testing::seeded_calendar_names());
         } catch (const std::exception& e) {
             FAIL_CHECK("Exception importing " << file.filename() << ": " << e.what());
             continue;
@@ -201,7 +208,7 @@ TEST_CASE("import_portfolio_with_context_swap_has_instrument", "[ore][xml][trade
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("IR_Swap_Vanilla.xml");
-    auto items = importer::import_portfolio_with_context(f);
+    auto items = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
 
     auto& item = items.front();
@@ -228,7 +235,7 @@ TEST_CASE("import_portfolio_with_context_fx_forward_has_instrument", "[ore][xml]
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("FX_Forward.xml");
-    auto items = importer::import_portfolio_with_context(f);
+    auto items = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(items.size() == 1);
 
     auto& item = items.front();
@@ -256,7 +263,7 @@ TEST_CASE("import_portfolio_with_context_bond_has_instrument", "[ore][xml][trade
     auto lg(make_logger(test_suite));
 
     const auto f = example_path("Cash_Bonds.xml");
-    auto items = importer::import_portfolio_with_context(f);
+    auto items = importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
     REQUIRE(!items.empty());
 
     // First trade in the portfolio must be a bond.

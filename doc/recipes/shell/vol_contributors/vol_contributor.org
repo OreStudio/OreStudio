@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: FD034C37-8A46-5286-8A7B-30A5B40CBE6C
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the vol_contributors commands from the shell?
+#+description: Every command the vol_contributors submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:vol_contributors:
+
+This file documents the vol_contributors resource at the shell, one section per command. Every command is a subcommand of =vol_contributors=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: BB4FDB66-6B32-5CE3-84E9-9BD53745E121
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.list=.
+
+#+name: vol_contributors-list
+#+begin_src ores-shell :tangle vol_contributors-list.ores :exports none
+vol_contributors list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 56AF0FDF-0ABB-5690-8756-856495220277
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors get <id>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.get=.
+
+#+name: vol_contributors-get
+#+begin_src ores-shell :tangle vol_contributors-get.ores :exports none
+vol_contributors get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 92E1313E-AAE7-549B-A61A-54CDEAB651A7
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors get-many <id>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.get_many=.
+
+#+name: vol_contributors-get-many
+#+begin_src ores-shell :tangle vol_contributors-get-many.ores :exports none
+vol_contributors get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 89464BEE-BE25-5AB0-8586-8A229CB4E427
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors add <provider_code> <surface_kind> <noise> <wing_widening> <expiry_widening> <quote_step> <missing_probability> <stale_probability> <outlier_probability> <outlier_size> <bias> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.put=.
+
+#+name: vol_contributors-add
+#+begin_src ores-shell :tangle vol_contributors-add.ores :exports none
+vol_contributors add __none__ __none__ 0 0 0 0 0 0 0 0 0 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: E2FC4D3D-1385-5634-A881-7DD0B57B495D
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors set <id> <provider_code> <surface_kind> <noise> <wing_widening> <expiry_widening> <quote_step> <missing_probability> <stale_probability> <outlier_probability> <outlier_size> <bias> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.put=.
+
+#+name: vol_contributors-set
+#+begin_src ores-shell :tangle vol_contributors-set.ores :exports none
+vol_contributors set 00000000-0000-0000-0000-000000000000 __none__ __none__ 0 0 0 0 0 0 0 0 0 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: FBDBB37A-A3F6-54D7-AAF1-85EBC0FE3CC2
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors put-many --count <n> <id> <provider_code> <surface_kind> <noise> <wing_widening> <expiry_widening> <quote_step> <missing_probability> <stale_probability> <outlier_probability> <outlier_size> <bias> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.put_many=.
+
+#+name: vol_contributors-put-many
+#+begin_src ores-shell :tangle vol_contributors-put-many.ores :exports none
+vol_contributors put-many --count 1 00000000-0000-0000-0000-000000000000 __none__ __none__ 0 0 0 0 0 0 0 0 0 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: D82E7B65-5B77-54AF-B0B0-CAD7D5F8DB95
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.delete=.
+
+#+name: vol_contributors-delete
+#+begin_src ores-shell :tangle vol_contributors-delete.ores :exports none
+vol_contributors delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 127CE529-C2CF-5B4E-A0F1-DA0813E4A8E1
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors.delete_many=.
+
+#+name: vol_contributors-delete-many
+#+begin_src ores-shell :tangle vol_contributors-delete-many.ores :exports none
+vol_contributors delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: D60CAEA0-ED69-5762-A98A-784A5A49A374
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors_versions.list=.
+
+#+name: vol_contributors-versions
+#+begin_src ores-shell :tangle vol_contributors-versions.ores :exports none
+vol_contributors versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 66EFD48E-8246-508D-870C-40B462DBA877
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+vol_contributors version <id> --version <n>
+#+end_example
+
+It is addressed at =synthetic.v1.vol_contributors_versions.get=.
+
+#+name: vol_contributors-version
+#+begin_src ores-shell :tangle vol_contributors-version.ores :exports none
+vol_contributors version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

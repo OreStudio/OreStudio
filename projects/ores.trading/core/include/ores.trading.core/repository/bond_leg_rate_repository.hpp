@@ -135,6 +135,7 @@ public:
                                                          const std::string& leg_number,
                                                          std::uint32_t version);
 
+
     /**
      * @brief Reads latest bond leg rates filtered by trade_id, with pagination.
      * @param ctx Repository context with database connection

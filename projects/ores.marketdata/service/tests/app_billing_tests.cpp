@@ -332,6 +332,25 @@ TEST_CASE("a_licence_is_borne_by_the_party_that_holds_the_right", "[app][billing
     CHECK(charge_of(split, w.bob, "per_licence") == 0);
 }
 
+TEST_CASE("history_is_a_line_of_the_bill_and_each_subscriber_bears_it", "[app][billing]") {
+    world w;
+    w.component(w.live, "history", 250);
+    w.subscribes(w.alice, w.live);
+    w.subscribes(w.bob, w.live);
+    const auto bill = rate_source(w.live, w.card, w.events, w.period());
+
+    REQUIRE(bill.lines.size() == 1);
+    CHECK(bill.lines.front().driver == "history");
+    CHECK(bill.lines.front().quantity == 2);
+    CHECK(bill.total_micros == 500);
+
+    const auto split = allocate(bill, w.events);
+
+    CHECK(charge_of(split, w.alice, "history") == 250);
+    CHECK(charge_of(split, w.bob, "history") == 250);
+    CHECK(split.unallocated_micros == 0);
+}
+
 TEST_CASE("ticks_are_split_by_the_deliveries_counted_for_each_party", "[app][billing]") {
     world w;
     w.component(w.live, "per_thousand_ticks", 1000000);

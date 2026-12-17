@@ -25,7 +25,7 @@
  * Cross Currency Fix Float Swap Terms Table
  *
  * The terms a cross-currency fix-float swap states once for both legs, as ORE's
- * SettlementDays, SettlementCalendar, SettlementConvention, EOM and
+ * SettlementDays, SettlementConvention, EOM and
  * IsResettable. It is a part because its fields hold one invariant: each
  * applies to the whole swap at once, so neither leg can hold it alone. The
  * settlement fields fix the settlement date, the end of month rule rolls the
@@ -40,7 +40,6 @@ create table if not exists "ores_refdata_cross_currency_fix_float_swap_terms_tbl
     "convention_id" uuid not null,
     "party_id" uuid not null,
     "settlement_days" integer not null,
-    "settlement_calendar" text not null,
     "settlement_convention" text not null,
     "eom" boolean null,
     "is_resettable" boolean null,

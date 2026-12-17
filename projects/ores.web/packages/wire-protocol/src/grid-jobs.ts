@@ -46,7 +46,7 @@ import {
     type ListByBatchIdWorkunitsResponse,
 } from './generated/compute/protocol/workunit_protocol.js';
 import { decidedResultSchema, orderSchema } from './operations.js';
-import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
+import { nullableWireTimestampSchema, toWireTimestamp, wireTimestampSchema } from './time.js';
 
 /**
  * The batches, workunits and results of the compute grid, as the Jobs tab and
@@ -64,7 +64,7 @@ import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
 
 const text = z.string().default('');
 const NIL_UUID = '00000000-0000-0000-0000-000000000000';
-const EPOCH = '1970-01-01 00:00:00.000000Z';
+const EPOCH = toWireTimestamp(new Date(0));
 
 const batchSchema = z.object({
     version: z.int().nonnegative().default(0),

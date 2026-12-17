@@ -27,7 +27,8 @@ std::ostream& operator<<(std::ostream& s, const options& v) {
       << " server: " << v.server << " nats.url: " << v.nats.url
       << " http_base_url: " << (v.http_base_url.empty() ? "(derived)" : v.http_base_url)
       << " storage_dir: " << v.storage_dir << " web_dir: " << v.web_dir
-      << " site_config: " << v.site_config << " site_env: " << v.site_env << " }";
+      << " site_config: " << v.site_config << " site_env: " << v.site_env
+      << " assistant: " << v.assistant_host << ":" << v.assistant_port << " }";
     return s;
 }
 

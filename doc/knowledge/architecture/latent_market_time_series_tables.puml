@@ -1,0 +1,77 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The four latent time series and the coordinates that name a value's label
+
+hide circle
+skinparam linetype ortho
+
+entity "latent coordinates\n(reference, not a time series)" as coords {
+    * object_id : uuid
+    * coord : smallint
+    --
+    * label : text
+}
+
+entity "latent values\n(time series on ts)" as values {
+    * object_id : uuid
+    * coord : smallint
+    * ts : timestamptz
+    --
+    * value : double precision
+}
+
+entity "latent grades\n(time series on ts)" as grades {
+    * object_id : uuid
+    * check_code : text
+    * ts : timestamptz
+    --
+    * grade : smallint
+    * reason : text
+}
+
+entity "latent faults\n(time series on ts)" as faults {
+    * object_id : uuid
+    * check_code : text
+    * ts : timestamptz
+    * cell : text
+}
+
+entity "latent views\n(time series on ts)" as views {
+    * object_id : uuid
+    * view_name : text
+    * ts : timestamptz
+    --
+    * expected : integer
+    * delivered : integer
+    * repeated : integer
+    * distance : double precision
+    * allowed : double precision
+}
+
+coords ||--o{ values : "names the label of"
+grades ||--o{ faults : "same object, check\nand instant"
+
+note bottom of values
+  object_id is derived from the object's name,
+  as a tick stream's id is; no row holds a list
+  or a JSON value
+end note
+
+@enduml

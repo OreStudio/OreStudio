@@ -32,4 +32,5 @@ drop function if exists ores_iam_permissions_upsert_fn(text, text);
 
 -- Roles
 drop function if exists ores_iam_roles_upsert_fn(text, text, text);
+drop function if exists ores_iam_roles_nominate_default_fn(uuid, text);
 drop function if exists ores_iam_role_permissions_assign_fn(text, text, text);

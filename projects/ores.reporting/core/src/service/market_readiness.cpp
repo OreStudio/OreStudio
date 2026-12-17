@@ -168,4 +168,15 @@ readiness_summary summarise_market_readiness(const market_readiness& readiness) 
     return out;
 }
 
+valuation_scope split_by_valuation_route(const std::vector<book_route>& books) {
+    valuation_scope out;
+    for (const auto& book : books) {
+        if (book.valuation_route == "Manual")
+            out.manual_books.push_back(book.book_id);
+        else if (book.valuation_route != "None")
+            out.engine_books.push_back(book.book_id);
+    }
+    return out;
+}
+
 }

@@ -49,9 +49,7 @@ render_fx_vol_surface_calibration_fields(const domain::fx_vol_surface_calibratio
     fields.push_back(
         {.name = "Forward Publish ID", .value = boost::uuids::to_string(v.forward_publish_id)});
     fields.push_back({.name = "Smile Model", .value = v.smile_model});
-    fields.push_back({.name = "Rho", .value = std::to_string(v.rho)});
-    fields.push_back({.name = "Eta", .value = std::to_string(v.eta)});
-    fields.push_back({.name = "Gamma", .value = std::to_string(v.gamma)});
+    fields.push_back({.name = "Expiry Fits", .value = v.expiry_fits});
     fields.push_back({.name = "Converged", .value = v.converged ? "true" : "false"});
     fields.push_back({.name = "Max Abs Error", .value = std::to_string(v.max_abs_error)});
     fields.push_back(

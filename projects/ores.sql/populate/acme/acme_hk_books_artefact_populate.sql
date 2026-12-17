@@ -58,17 +58,19 @@ begin
         dataset_id, tenant_id, id, version, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, is_sweepable, rates_centre_code,
-        book_purpose_type, ledger_feed_type
+        book_purpose_type, ledger_feed_type, valuation_route
     )
     values
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'd9bf9a94-d668-52de-8a3c-237a979c3d3e', 0, 'JPY Vanilla Swaps', '9baf7c4a-7745-5271-8893-86db933a393c', 'JPY', 'GL-RATES-001', 'CC-HK-RATES', 'Active', 'Trading', false, 'JPTO', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'b3afdc79-1a75-5463-841e-60efeba4ed10', 0, 'HKD Vanilla Swaps', 'd594877a-aeff-5414-84a0-2618ada10853', 'HKD', 'GL-RATES-002', 'CC-HK-RATES', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'e9588269-eba8-50ef-9a7c-307e8c4c49b1', 0, 'IG CDS APAC', '23a0b5ee-ee06-59aa-9bc6-e081187248aa', 'USD', 'GL-CREDIT-001', 'CC-HK-CREDIT', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '4282b503-fcef-5a45-b1b7-bbd62416804f', 0, 'G10 APAC Spot Forward', '372d2f70-0b8f-5dee-9811-49ae9c0986e5', 'USD', 'GL-FX-001', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1762a42e-5813-534e-b202-68fbd5f9a462', 0, 'Asia EM Spot Forward', '9d267f9c-60fd-5efa-b0b6-629364eaf8c2', 'USD', 'GL-FX-002', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '4be94f90-623f-5e30-925b-f7ab9b9e41a6', 0, 'Asia EM NDF', '9d267f9c-60fd-5efa-b0b6-629364eaf8c2', 'USD', 'GL-FX-003', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1e188b7d-1381-509f-94fc-21a23fabe5db', 0, 'Liquidity Buffer Bonds', 'ab31236b-458a-579b-a1e4-c40a43331492', 'HKD', 'GL-TREAS-001', 'CC-HK-TREAS', 'Active', 'Banking', false, 'HKHK', 'Funding', 'Automatic'),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'db77f54f-896a-561e-bc0a-26f2b51da918', 0, 'HKD Cash Management Sweep', 'ed2324e4-cf78-5533-904a-5791977f86b7', 'HKD', 'GL-TREAS-002', 'CC-HK-TREAS', 'Active', 'Banking', true, 'HKHK', 'SweepTarget', 'Automatic');
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'd9bf9a94-d668-52de-8a3c-237a979c3d3e', 0, 'JPY Vanilla Swaps', '9baf7c4a-7745-5271-8893-86db933a393c', 'JPY', 'GL-RATES-001', 'CC-HK-RATES', 'Active', 'Trading', false, 'JPTO', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'b3afdc79-1a75-5463-841e-60efeba4ed10', 0, 'HKD Vanilla Swaps', 'd594877a-aeff-5414-84a0-2618ada10853', 'HKD', 'GL-RATES-002', 'CC-HK-RATES', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'e9588269-eba8-50ef-9a7c-307e8c4c49b1', 0, 'IG CDS APAC', '23a0b5ee-ee06-59aa-9bc6-e081187248aa', 'USD', 'GL-CREDIT-001', 'CC-HK-CREDIT', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '4282b503-fcef-5a45-b1b7-bbd62416804f', 0, 'G10 APAC Spot Forward', '372d2f70-0b8f-5dee-9811-49ae9c0986e5', 'USD', 'GL-FX-001', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 0, 'G10 APAC Options', '372d2f70-0b8f-5dee-9811-49ae9c0986e5', 'USD', 'GL-FX-004', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1762a42e-5813-534e-b202-68fbd5f9a462', 0, 'Asia EM Spot Forward', '9d267f9c-60fd-5efa-b0b6-629364eaf8c2', 'USD', 'GL-FX-002', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '4be94f90-623f-5e30-925b-f7ab9b9e41a6', 0, 'Asia EM NDF', '9d267f9c-60fd-5efa-b0b6-629364eaf8c2', 'USD', 'GL-FX-003', 'CC-HK-FX', 'Active', 'Trading', false, 'HKHK', 'Trading', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1e188b7d-1381-509f-94fc-21a23fabe5db', 0, 'Liquidity Buffer Bonds', 'ab31236b-458a-579b-a1e4-c40a43331492', 'HKD', 'GL-TREAS-001', 'CC-HK-TREAS', 'Active', 'Banking', false, 'HKHK', 'Funding', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'db77f54f-896a-561e-bc0a-26f2b51da918', 0, 'HKD Cash Management Sweep', 'ed2324e4-cf78-5533-904a-5791977f86b7', 'HKD', 'GL-TREAS-002', 'CC-HK-TREAS', 'Active', 'Banking', true, 'HKHK', 'SweepTarget', 'Automatic', 'Grid'),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 0, 'Liquidity Buffer Bonds Manual Valuation', 'ab31236b-458a-579b-a1e4-c40a43331492', 'HKD', 'GL-TREAS-001', 'CC-HK-TREAS', 'Active', 'Banking', false, 'HKHK', 'Funding', 'Automatic', 'Manual');
 
     delete from ores_dq_book_product_types_artefact_tbl
     where dataset_id = v_dataset_id;
@@ -96,6 +98,29 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '4282b503-fcef-5a45-b1b7-bbd62416804f', 'FxAverageForward', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '4282b503-fcef-5a45-b1b7-bbd62416804f', 'FxForward', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '4282b503-fcef-5a45-b1b7-bbd62416804f', 'FxSwap', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxAccumulator', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxAsianOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxBasketOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxBasketVarianceSwap', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxBestEntryOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxDigitalBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxDigitalOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxDoubleBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxDoubleTouchOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxEuropeanBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxForwardVolatilityAgreement', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxGenericBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxKIKOBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxPairwiseVarianceSwap', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxRainbowOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxStrikeResettableOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxTaRF', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxTouchOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxVarianceSwap', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxWindowBarrierOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '55f86d75-0a11-5e28-91ab-cfbb9f470710', 'FxWorstOfBasketSwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1762a42e-5813-534e-b202-68fbd5f9a462', 'FxAverageForward', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1762a42e-5813-534e-b202-68fbd5f9a462', 'FxForward', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1762a42e-5813-534e-b202-68fbd5f9a462', 'FxSwap', 0),
@@ -113,5 +138,16 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1e188b7d-1381-509f-94fc-21a23fabe5db', 'CashPosition', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1e188b7d-1381-509f-94fc-21a23fabe5db', 'ConvertibleBond', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1e188b7d-1381-509f-94fc-21a23fabe5db', 'ForwardBond', 0),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'db77f54f-896a-561e-bc0a-26f2b51da918', 'CashPosition', 0);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'db77f54f-896a-561e-bc0a-26f2b51da918', 'CashPosition', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'Bond', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondFuture', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondFutureOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondOption', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondPosition', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondRepo', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'BondTRS', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'CallableBond', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'CashPosition', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'ConvertibleBond', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'a81b1a76-9dea-5d7b-946e-0ea3bb52c4a1', 'ForwardBond', 0);
 end $$;

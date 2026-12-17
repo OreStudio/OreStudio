@@ -1,0 +1,61 @@
+### BEGIN stop 08:12:03 load 29.36 28.27 25.13
+### END stop rc=0 seconds=7 load 28.29 28.07 25.08
+### BEGIN recreate 08:12:10 load 28.29 28.07 25.08
+### END recreate rc=0 seconds=205 load 41.96 32.40 27.12
+### BEGIN vault 08:15:35 load 41.96 32.40 27.12
+### END vault rc=0 seconds=3 load 41.00 32.36 27.13
+### BEGIN start 08:15:38 load 41.00 32.36 27.13
+### END start rc=1 seconds=300 load 53.27 46.51 34.78
+### BEGIN smoke 08:20:38 load 53.27 46.51 34.78
+  [1/3] system_provision: completed
+  [3/3] start_tenant_setup: completed
+  [2/3] publish_system_curves: completed_with_warnings
+      warn: HKD-HIBOR-1M: Deferred. curve 'HKD-HIBOR-1M' has no quote for pillar '2Y'
+      warn: HKD-HIBOR-3M: Deferred. curve 'HKD-HIBOR-3M' has no quote for pillar '5Y'
+      warn: EUR-EURIBOR-12M: Deferred. curve 'EUR-EURIBOR-12M' has no quote for pillar '5Y'
+      warn: EUR-EURIBOR-1M: Deferred. curve 'EUR-EURIBOR-1M' has no quote for pillar '10Y'
+      warn: EUR-EURIBOR-6M: Deferred. curve 'EUR-EURIBOR-6M' has no quote for pillar '3M'
+      warn: HKD-HIBOR-2W: Deferred. curve 'HKD-HIBOR-2W' has no quote for pillar '6M'
+      warn: EUR-EURIBOR-1W: Deferred. curve 'EUR-EURIBOR-1W' has no quote for pillar '5Y'
+      warn: GBP-LIBOR-1M: Deferred. curve 'GBP-LIBOR-1M' has no quote for pillar '10Y'
+      warn: CHF-LIBOR-6M: Deferred. curve 'CHF-LIBOR-6M' has no quote for pillar '2Y'
+      warn: JPY-LIBOR-1M: Deferred. curve 'JPY-LIBOR-1M' has no quote for pillar '1M'
+✓ All 3 step(s) completed; 1 ended with warnings, read their logs above: publish_system_curves.
+  [1/10] start_auto_approval: completed
+  [2/10] publish_bundle: completed
+  [3/10] build_calendars: completed
+  [4/10] import_lei_hierarchy: completed_with_warnings
+      warn: The starting point names no legal entity, so there was nothing to import. [d5283744-4516-4e3b-89ea-c3e1f92abe5d]
+  [5/10] provision_party: completed
+  [6/10] subscribe_market_data: completed
+  [7/10] give_party_surface_blueprints: completed_with_warnings
+      warn: 1 surface blueprint(s) were not given. A rerun is safe: System Party: NZDUSD_SSVI: its source refuses orestudio oresmd://fx/NZD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD (underivable: the levels of NZD/USD: fixing_sources_invalid: Every fixing publisher of this party quotes against more than one base, so no one base cancels: wmr.);
+  [8/10] publish_party_surfaces: completed_with_warnings
+      warn: System Party: the party holds no surface blueprint
+      warn: System Party: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+      warn: 1 surface(s) were not published. A rerun is safe: it publishes only the missing surfaces: System Party: the party holds no surface blueprint;
+  [9/10] end_auto_approval: completed
+  [10/10] complete_provisioning: completed
+✓ All 10 step(s) completed; 3 ended with warnings, read their logs above: import_lei_hierarchy give_party_surface_blueprints publish_party_surfaces.
+  [1/3] system_provision: completed
+  [3/3] start_tenant_setup: completed
+  [2/3] publish_system_curves: completed
+✓ All 3 step(s) completed.
+  [1/10] start_auto_approval: completed
+  [2/10] publish_bundle: completed
+  [3/10] build_calendars: completed
+  [4/10] import_lei_hierarchy: completed_with_warnings
+      warn: The starting point names no legal entity, so there was nothing to import. [aba8c171-4798-4fb5-9fbd-cebd1bbd63a6]
+  [5/10] provision_party: completed
+  [6/10] subscribe_market_data: completed
+  [7/10] give_party_surface_blueprints: completed_with_warnings
+      warn: 1 surface blueprint(s) were not given. A rerun is safe: System Party: NZDUSD_SSVI: its source refuses orestudio oresmd://fx/NZD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD (underivable: the levels of NZD/USD: fixing_sources_invalid: Every fixing publisher of this party quotes against more than one base, so no one base cancels: wmr.);
+  [8/10] publish_party_surfaces: completed_with_warnings
+      warn: System Party: the party holds no surface blueprint
+      warn: System Party: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+      warn: 1 surface(s) were not published. A rerun is safe: it publishes only the missing surfaces: System Party: the party holds no surface blueprint;
+  [9/10] end_auto_approval: completed
+  [10/10] complete_provisioning: completed
+✓ All 10 step(s) completed; 3 ended with warnings, read their logs above: import_lei_hierarchy give_party_surface_blueprints publish_party_surfaces.
+Script complete: 9 commands executed.
+### END smoke rc=0 seconds=629 load 5.24 14.93 25.15

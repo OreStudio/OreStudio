@@ -26,7 +26,9 @@
 #include "ores.http.api/mcp/catalogue_tools.hpp"
 #include "ores.http.api/mcp/endpoint.hpp"
 #include "ores.http.api/net/http_server.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.client/net/transport.hpp"
+#include "ores.http.core/routes/assistant_routes.hpp"
 #include "ores.http.core/routes/change_reason_routes.hpp"
 #include "ores.http.core/routes/change_routes.hpp"
 #include "ores.http.core/routes/history_routes.hpp"
@@ -48,6 +50,9 @@
 #include "ores.http/routes/iam/browser_session_routes.hpp"
 #include "ores.http/routes/iam/external_sign_in_routes.hpp"
 #include "ores.http/routes/iam/iam_routes.hpp"
+#include "ores.http/routes/iam/oauth_authorization_routes.hpp"
+#include "ores.http/routes/iam/oauth_client_registry.hpp"
+#include "ores.http/routes/iam/oauth_token_routes.hpp"
 #include "ores.http/routes/iam/session_renewal.hpp"
 #include "ores.http/routes/marketdata/marketdata_routes.hpp"
 #include "ores.http/routes/refdata/refdata_routes.hpp"
@@ -60,6 +65,7 @@
 #include "ores.iam.api/service/auth_session_service.hpp"
 #include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.iam.core/repository/agent_call_log.hpp"
+#include "ores.iam.core/repository/assistant_conversation_store.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.nats/service/client.hpp"
@@ -300,11 +306,6 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
         service_nats, server.sessions(), [&server] { return server.verifier(); }, session_cookie);
     auth_sessions.register_routes(router, registry);
 
-    // The browser's own session routes, at the BFF's addresses, beside the door.
-    http::routes::iam::browser_session_routes browser_sessions(
-        service_nats, server.sessions(), [&server] { return server.verifier(); }, session_cookie);
-    browser_sessions.register_routes(router, registry);
-
     /*
      * The door to an account held elsewhere, at the BFF's addresses beside the
      * password one. It answers before there is a session, which is the point.
@@ -317,6 +318,15 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
      * asks for nothing.
      */
     ores::http::client::net::beast_transport provider_transport;
+
+    // The browser's own session routes, at the BFF's addresses, beside the door.
+    http::routes::iam::browser_session_routes browser_sessions(
+        service_nats,
+        server.sessions(),
+        [&server] { return server.verifier(); },
+        session_cookie,
+        &provider_transport);
+    browser_sessions.register_routes(router, registry);
     std::optional<ores::vault::client::bootstrap_credentials> vault_credentials;
     if (const auto consumer = ores::vault::client::consumer_from_environment()) {
         try {
@@ -389,10 +399,11 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     }
 
     // An LLM agent reaches ORE's operations through MCP, with its own key.
+    const auto operations = std::make_shared<const mcp::operation_catalogue>(router->routes());
     mcp::register_routes(
         std::make_shared<const mcp::endpoint>(
             std::make_shared<const mcp::catalogue_tools>(
-                std::make_shared<const mcp::operation_catalogue>(router->routes()),
+                operations,
                 mcp::catalogue_tools_options{.hold = hold_agent_write,
                                              .record = record_agent_call}),
             mcp::endpoint_options{.server_version = std::string(service_version),
@@ -401,6 +412,65 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
                                       "list_areas, then call it with call_operation."}),
         router,
         registry);
+
+    /*
+     * The assistant answers from the same catalogue the agents walk, so it and
+     * they name one set of operations. Its own routes are registered after the
+     * catalogue is built: the assistant does not name itself.
+     */
+    const auto assistant_conversations =
+        std::make_shared<const iam::repository::assistant_conversation_store>(ctx);
+    /*
+     * A stream settles its exchange on the io thread, where a database call
+     * would stall every connection; the writer's own thread makes the call.
+     */
+    const std::shared_ptr<http::assistant::turn_sink> assistant_turns =
+        std::make_shared<http::assistant::turn_writer>(
+            [assistant_conversations](const http::assistant::turn_write& w) {
+                if (!w.end) {
+                    assistant_conversations->save_partial(w.tenant_id, w.turn, w.answer, w.thought);
+                    return;
+                }
+                const bool failed = *w.end == http::assistant::turn_end::failed;
+                assistant_conversations->finish(
+                    w.tenant_id,
+                    w.turn,
+                    http::assistant::to_string(*w.end),
+                    w.answer,
+                    w.thought,
+                    *w.end == http::assistant::turn_end::done ? w.event : std::string{},
+                    failed ? w.event : std::string{});
+            },
+            [](const std::string& turn, const std::string& why) {
+                ORES_LOG_SEV(lg(), warn)
+                    << "An exchange of the assistant was not stored: " << turn << ": " << why;
+            });
+    routes::assistant_routes assistant_answers(
+        http::assistant::settings{.host = cfg.assistant_host,
+                                  .port = cfg.assistant_port,
+                                  .model = cfg.assistant_model,
+                                  .context_tokens = cfg.assistant_context_tokens},
+        operations,
+        assistant_conversations,
+        assistant_turns);
+    assistant_answers.register_routes(router, registry);
+
+    // A client that MCP refuses finds ORE's own sign-in from what these publish.
+    oauth::register_routes(router, registry);
+
+    http::routes::iam::oauth_client_registry oauth_clients(provider_transport);
+    const auto oauth_kept = std::make_shared<http::routes::iam::oauth_authorizations>();
+    http::routes::iam::oauth_authorization_routes oauth_authorization(
+        [&oauth_clients](const std::string& id) { return oauth_clients.find(id); },
+        http::routes::iam::oauth_authorization_routes::granting_through(service_nats),
+        oauth_kept);
+    oauth_authorization.register_routes(router, registry);
+
+    http::routes::iam::oauth_token_routes oauth_token(
+        oauth_kept,
+        http::routes::iam::oauth_token_routes::exchanging_through(service_nats),
+        http::routes::iam::oauth_token_routes::rotating_through(service_nats));
+    oauth_token.register_routes(router, registry);
 
     // Every route states its place in the catalogue an LLM agent walks, so the
     // catalogue is complete by construction: a server with one that does not

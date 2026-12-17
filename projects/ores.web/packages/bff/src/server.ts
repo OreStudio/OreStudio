@@ -564,10 +564,11 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
             mode: session.mode,
             version: session.version,
             database: session.database,
-            party: session.party,
+            party: session.party ?? null,
             availableParties: session.availableParties,
             accessLifetimeSeconds: session.accessLifetimeSeconds,
             passwordResetRequired: session.passwordResetRequired,
+            awaitingAuthorisation: session.awaitingAuthorisation,
         });
     }
 
@@ -588,6 +589,27 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
                 accessLifetimeSeconds: outcome.accessLifetimeSeconds,
             });
         }
+        if (outcome.kind === 'awaiting') {
+            return loginResultSchema.parse({
+                outcome: 'awaiting',
+                session: {
+                    username: outcome.username,
+                    email: outcome.email,
+                    accountId: outcome.accountId,
+                    tenantId: outcome.tenantId,
+                    tenantName: outcome.tenantName,
+                    tenantBootstrapping: outcome.tenantBootstrapping,
+                    mode: sessionModeFor(outcome.tenantId),
+                    version: outcome.version,
+                    database: outcome.database,
+                    party: null,
+                    availableParties: [],
+                    accessLifetimeSeconds: outcome.accessLifetimeSeconds,
+                    passwordResetRequired: outcome.passwordResetRequired,
+                    awaitingAuthorisation: true,
+                },
+            });
+        }
         if (outcome.kind === 'active') {
             return loginResultSchema.parse({
                 outcome: 'active',
@@ -605,6 +627,7 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
                     availableParties: outcome.availableParties,
                     accessLifetimeSeconds: outcome.accessLifetimeSeconds,
                     passwordResetRequired: outcome.passwordResetRequired,
+                    awaitingAuthorisation: false,
                 },
             });
         }
@@ -1013,9 +1036,10 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
                 mode: sessionModeFor(outcome.tenantId),
                 version: outcome.version,
                 database: outcome.database,
-                availableParties: outcome.availableParties,
+                availableParties: outcome.kind === 'awaiting' ? [] : outcome.availableParties,
                 accessLifetimeSeconds: outcome.accessLifetimeSeconds,
                 passwordResetRequired: outcome.passwordResetRequired,
+                awaitingAuthorisation: outcome.kind === 'awaiting',
                 sessionId: client.currentSessionId,
             });
             setSessionCookie(reply, session.id);
@@ -1027,14 +1051,14 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
     });
 
     /*
-     * A login that still waits on a party has no session to show yet. The
-     * browser that reloads in that state signs in again and is asked again.
+     * A login that still waits on a party is stated as one: the view names no
+     * party and the parties to choose from, so a browser that arrives or
+     * reloads in that state is asked rather than sent to sign in again. An
+     * account that waits for a decision is stated the same way, with its own
+     * mark.
      */
     server.get('/api/session', async (request) => {
         const session = requireSession(request);
-        if (session.party === undefined) {
-            throw notAuthenticated();
-        }
         return sessionResponse(await refreshTenantBootstrapping(session));
     });
 
@@ -2994,7 +3018,7 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
             reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         };
 
-        send('connected', { at: new Date().toISOString() });
+        send('connected', { at: toWireTimestamp(new Date()) });
         events.attach(session.id, (change) => send('entity-changed', change));
 
         // A person who navigates away, closes the tab or loses the network is a

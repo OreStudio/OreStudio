@@ -36,8 +36,8 @@ export interface SubscriptionIntervalWrite {
     id: string;
     party_id: string;
     provider_code: string;
-    interval_from: string;
     feed_id: string;
+    interval_from: string;
     display: boolean;
     non_display: boolean;
     derived: boolean;

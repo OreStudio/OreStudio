@@ -23,9 +23,11 @@
 #include "ores.http.api/net/view_answer.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
+#include "ores.synthetic.api/messaging/derived_ir_projection_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_overview_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_selection_protocol.hpp"
+#include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <algorithm>
@@ -68,6 +70,7 @@ struct selection_body final {
     std::optional<std::string> folder;
     std::optional<std::string> provider;
     std::optional<std::string> assetClass;
+    std::optional<std::string> kind;
     std::optional<std::string> state;
     std::optional<bool> shouldRun;
     std::optional<std::string> search;
@@ -80,6 +83,7 @@ struct selection_body final {
     return ::ores::utility::codec::field_list{field{"folder", &selection_body::folder},
                                               field{"provider", &selection_body::provider},
                                               field{"assetClass", &selection_body::assetClass},
+                                              field{"kind", &selection_body::kind},
                                               field{"state", &selection_body::state},
                                               field{"shouldRun", &selection_body::shouldRun},
                                               field{"search", &selection_body::search},
@@ -106,14 +110,15 @@ struct feed_filter final {
     std::string folder;
     std::string provider;
     std::string asset_class;
+    std::string kind;
     std::string state;
     bool should_run = false;
     std::string search;
 };
 
 const std::string filter_sentence =
-    "A feed filter names a folder of up to 100 characters, a provider and an asset class of up "
-    "to 64, a state of all, started or stopped, and words of up to 200.";
+    "A feed filter names a folder of up to 100 characters, a provider, an asset class and a kind "
+    "of up to 64, a state of all, started or stopped, and words of up to 200.";
 
 /// A filter member trimmed, or a refusal when it is longer than allowed.
 std::string bounded_text(const std::string& raw, std::size_t most) {
@@ -127,6 +132,7 @@ std::string bounded_text(const std::string& raw, std::size_t most) {
 feed_filter filter_of(const std::string& folder,
                       const std::string& provider,
                       const std::string& asset_class,
+                      const std::string& kind,
                       const std::string& state,
                       bool should_run,
                       const std::string& search) {
@@ -136,6 +142,7 @@ feed_filter filter_of(const std::string& folder,
     return {bounded_text(folder, 100),
             bounded_text(provider, 64),
             bounded_text(asset_class, 64),
+            bounded_text(kind, 64),
             state,
             should_run,
             bounded_text(search, 200)};
@@ -212,6 +219,7 @@ Request selection_of(const http_request& req) {
     const auto filter = filter_of(body->folder.value_or(""),
                                   body->provider.value_or(""),
                                   body->assetClass.value_or(""),
+                                  body->kind.value_or(""),
                                   body->state.value_or(""),
                                   body->shouldRun.value_or(false),
                                   body->search.value_or(""));
@@ -219,6 +227,7 @@ Request selection_of(const http_request& req) {
     msg.folder_id = filter.folder;
     msg.provider_code = filter.provider;
     msg.asset_class = filter.asset_class;
+    msg.kind = filter.kind;
     msg.state = filter.state;
     msg.should_run = filter.should_run;
     msg.search = filter.search;
@@ -295,20 +304,28 @@ void feed_operation_routes::register_routes(
     add(router->get("/api/synthetic/feed-graph")
             .catalogue("web_get_synthetic_feed_graph", "simulation", "feed_graph", false)
             .summary("Read the synthetic feed graph, or the part around one node, with its states; "
-                     "an unknown node answers an empty graph")
+                     "a series and its provider centre the read on the node that makes the "
+                     "series; an unknown node answers an empty graph")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<synthetic_messaging::get_feed_graph_request>([&] {
                     synthetic_messaging::get_feed_graph_request msg;
                     msg.node_name = rr::trimmed(req.get_query_param("node"));
-                    if (rr::characters_of(msg.node_name) > 100)
-                        rr::invalid("A feed node is named by a code of up to 100 characters.");
+                    msg.series_uri = rr::trimmed(req.get_query_param("series"));
+                    msg.provider_code = rr::trimmed(req.get_query_param("provider"));
+                    if (rr::characters_of(msg.node_name) > 500)
+                        rr::invalid("A feed node is named by a code of up to 500 characters.");
+                    if (rr::characters_of(msg.series_uri) > 500 ||
+                        rr::characters_of(msg.provider_code) > 100)
+                        rr::invalid("A series is named by an address of up to 500 characters "
+                                    "and a provider code of up to 100.");
                     const auto reply = forwarding::forward(req, session, msg);
                     if (!reply.success)
                         rr::refuse(http_status::bad_gateway,
                                    "upstream-unavailable",
                                    std::string(rr::unanswered));
                     return http_response::json("{\"nodes\":" + json::write(reply.nodes) +
-                                               ",\"edges\":" + json::write(reply.edges) + "}");
+                                               ",\"edges\":" + json::write(reply.edges) +
+                                               ",\"node\":" + json::write(reply.node_name) + "}");
                 });
             }));
 
@@ -416,6 +433,102 @@ void feed_operation_routes::register_routes(
                 });
             }));
 
+    add(router->get("/api/synthetic/latent-market")
+            .catalogue("web_get_synthetic_latent_market", "simulation", "latent_market", false)
+            .summary("The latent objects of the generator, each with its checks")
+            .description("A composed view owned by the synthetic service: every latent object "
+                         "the generator runs, or those of one kind, each with its state, its "
+                         "values now, a grade for each check and the changes of the checks over "
+                         "the last hour. The service grades, and the answer depends on no party. "
+                         "Only the system tenant reads it.")
+            .response<latent_market_view>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_latent_market_request>([&] {
+                    static const std::set<std::string, std::less<>> kinds{"fx_spot",
+                                                                          "ir_curve",
+                                                                          "fx_vol_surface",
+                                                                          "derived_fx_vol",
+                                                                          "derived_ir_vol"};
+                    rr::refuse_unknown_params(req, {"kind"});
+                    synthetic_messaging::get_latent_market_request msg;
+                    msg.kind = req.get_query_param("kind");
+                    if (!msg.kind.empty() && !kinds.contains(msg.kind))
+                        rr::invalid("A latent market read names a kind of latent object.");
+                    auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   reply.message.empty() ?
+                                       "The synthetic service refused the latent market read." :
+                                       reply.message);
+                    return http_response::json(
+                        json::write(latent_market_view{reply.as_of, std::move(reply.objects)}));
+                });
+            }));
+
+    add(router->get("/api/synthetic/latent-trace")
+            .catalogue("web_get_synthetic_latent_trace", "simulation", "latent_trace", false)
+            .summary("One latent object over its last hour, and its last turn from green")
+            .description("A composed view owned by the synthetic service: how each point of one "
+                         "latent object moved over the last hour, and the last grading where every "
+                         "check was green against the first after it where one was not, with the "
+                         "values at both and the checks that failed. The turn is sought over the "
+                         "day the record keeps. Only the system tenant reads it.")
+            .response<latent_trace_view>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_latent_trace_request>([&] {
+                    rr::refuse_unknown_params(req, {"name"});
+                    synthetic_messaging::get_latent_trace_request msg;
+                    msg.name = req.get_query_param("name");
+                    if (msg.name.empty() || msg.name.size() > 256)
+                        rr::invalid("A latent trace names one latent object.");
+                    auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   reply.message.empty() ?
+                                       "The synthetic service refused the latent trace read." :
+                                       reply.message);
+                    return http_response::json(json::write(latent_trace_view{
+                        reply.as_of, std::move(reply.paths), std::move(reply.turn)}));
+                });
+            }));
+
+    add(router->get("/api/synthetic/derived-ir-projection")
+            .catalogue("web_get_synthetic_derived_ir_projection",
+                       "simulation",
+                       "derived_ir_projection",
+                       false)
+            .summary("How a currency's derived swaption surface was projected from its history")
+            .description("A composed view owned by the synthetic service: the derived source runs "
+                         "a currency's derivation again on the history up to a day and answers "
+                         "each cell's chain, from the window and the physical level to the "
+                         "premium, the normal SABR parameters and the quote at each strike, with "
+                         "the refused cells and the co-terminal residuals. A refused read answers "
+                         "its reason and no cells. Any session reads it.")
+            .response<synthetic_messaging::get_derived_ir_projection_response>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_derived_ir_projection_request>([&] {
+                    rr::refuse_unknown_params(req, {"ccy", "asOf"});
+                    synthetic_messaging::get_derived_ir_projection_request msg;
+                    msg.ccy = req.get_query_param("ccy");
+                    msg.as_of = req.get_query_param("asOf");
+                    if (msg.ccy.size() != 3)
+                        rr::invalid("A projection names one currency by its three-letter code.");
+                    const auto is_day = [](std::string_view day) {
+                        if (day.size() != 10 || day[4] != '-' || day[7] != '-')
+                            return false;
+                        for (std::size_t i = 0; i < day.size(); ++i)
+                            if (i != 4 && i != 7 && (day[i] < '0' || day[i] > '9'))
+                                return false;
+                        return true;
+                    };
+                    if (!msg.as_of.empty() && !is_day(msg.as_of))
+                        rr::invalid("A projection replays a day written as YYYY-MM-DD.");
+                    return http_response::json(json::write(forwarding::forward(req, session, msg)));
+                });
+            }));
+
     add(router->get("/api/synthetic/folder-feeds")
             .catalogue("web_get_synthetic_folder_feeds", "simulation", "folder_feeds", false)
             .summary("Read a page of the feeds a filter matches, with whether each runs")
@@ -424,6 +537,7 @@ void feed_operation_routes::register_routes(
                     static const std::set<std::string, std::less<>> known{"folder",
                                                                           "provider",
                                                                           "assetClass",
+                                                                          "kind",
                                                                           "state",
                                                                           "shouldRun",
                                                                           "search",
@@ -437,6 +551,7 @@ void feed_operation_routes::register_routes(
                     const auto filter = filter_of(req.get_query_param("folder"),
                                                   req.get_query_param("provider"),
                                                   req.get_query_param("assetClass"),
+                                                  req.get_query_param("kind"),
                                                   req.get_query_param("state"),
                                                   should_run,
                                                   req.get_query_param("search"));
@@ -444,6 +559,7 @@ void feed_operation_routes::register_routes(
                     msg.folder_id = filter.folder;
                     msg.provider_code = filter.provider;
                     msg.asset_class = filter.asset_class;
+                    msg.kind = filter.kind;
                     msg.state = filter.state;
                     msg.should_run = filter.should_run;
                     msg.search = filter.search;

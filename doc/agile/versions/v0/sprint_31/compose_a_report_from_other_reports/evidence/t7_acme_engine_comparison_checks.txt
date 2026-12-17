@@ -1,0 +1,42 @@
+T7: seed an ACME engine comparison of the headline position
+Measured on branch feature/seed-an-acme-engine-comparison, after db recreate and a fresh Acme provisioning.
+
+== Definitions on the fresh tenant (party, name, type, pinned engine) ==
+ party  |                name                 | report_type |  engine   
+--------+-------------------------------------+-------------+-----------
+ ACCOUK | Headline Position                   | risk        | (default)
+ ACCOUK | Headline Position engine comparison | diff        | (default)
+ ACCOUK | Headline Position on ORE 1.8.17.0   | risk        | 1.8.17.0
+(3 rows)
+
+              composite              |              member               | member_role |  mode  
+-------------------------------------+-----------------------------------+-------------+--------
+ Headline Position engine comparison | Headline Position on ORE 1.8.17.0 | baseline    | launch
+ Headline Position engine comparison | Headline Position                 | candidate   | launch
+(2 rows)
+
+== Composite run started through ores.http POST /api/reporting/reports/{id}/run ==
+    id    |                   name                   |  parent  |   role    |  engine  |   state   |             msg             | cut 
+----------+------------------------------------------+----------+-----------+----------+-----------+-----------------------------+-----
+ 61eee28a | Headline Position engine comparison 2026 |          |           | 1.8.18.0 | completed | Report execution completed. | 
+ 7a06a7c1 | Headline Position on ORE 1.8.17.0 2026-1 | 61eee28a | baseline  | 1.8.17.0 | completed | Report execution completed. | 
+ b1c2f071 | Headline Position 2026-12-17T00:26:37.05 | 61eee28a | candidate | 1.8.18.0 | completed | Report execution completed. | 
+(3 rows)
+
+== GET /api/reporting/runs/{id}/comparison?by=trade&tolerance=0.01&classify=true ==
+outcome ok | input differences 0
+classes {'expected_missing': 4, 'unexpected': 4370}
+unexpected by family {'npv_report': 278, 'todays_market_calibration_cashflows': 4092}
+  expected_missing moved npv_report  Swaption
+  expected_missing new cashflow_report  Swaption
+  expected_missing new xva_report AllocatedFBA 
+  expected_missing new xva_report AllocatedFCA 
+
+== pgTAP ==
+projects/ores.sql/test/reporting_publish_engine_comparison_test.sql .. ok
+projects/ores.sql/test/reporting_publish_report_bindings_test.sql .... ok
+projects/ores.sql/test/reporting_publish_cut_selection_test.sql ...... ok
+projects/ores.sql/test/reporting_report_members_test.sql ............. ok
+All tests successful.
+Files=4, Tests=43,  1 wallclock secs ( 0.02 usr  0.01 sys +  0.10 cusr  0.02 csys =  0.15 CPU)
+Result: PASS

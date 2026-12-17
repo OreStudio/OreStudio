@@ -1,0 +1,156 @@
+:PROPERTIES:
+:ID: F100FE25-B7ED-4936-967E-A93319761A6C
+:END:
+#+title: Task: Cache the Fed's par yield history in DQ
+#+description: The Fed's 37 years of par yields are read from the publisher by every fresh environment. Give them a cache dataset as the four FX publishers have, replay it, and ask the Fed only for the days after its horizon.
+#+type: task
+#+level: s1
+#+filetags: :derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+owner: marco
+#+branch: feature/prove-the-usd-swaption-path-on-a-fresh-tenant
+#+pr: 5460
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A fresh environment replays the US Treasury's par yield history from a DQ cache dataset and asks the Federal Reserve only for the days after the cache's horizon, by the same request and the same parser.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A download tool asks the Fed the request the live feed asks, keeps the answer under build/public_history, and the pack tool writes its snapshot SQL.
+- The dataset marketdata.public_history_ustreasury names the licence whose terms the provider ustreasury records, and its read is refused until they are accepted.
+- On a rebuilt database the official adapter replays the history from the cache, and reads the days after the horizon from the Fed with values.
+- The store holds the same USD par yields as the Fed states, and every party's USD swaption surface publishes.
+
+* Plan
+
+The four FX publishers already have a cache: a download tool keeps each publisher's
+answers as they arrived, a pack tool writes them into a cache dataset, and the official
+adapter replays them through the parser of a live read and then asks the publisher for the
+days after the dataset's horizon. The Fed joins that, with nothing new in the machinery.
+
+1. Make the Fed's answer cacheable. The cache holds one answer for each range of days, and
+   the feed asked for one series a request. Ask for the eleven series in one document.
+2. Give the fetcher the statement of one answer's fixings, which the live read and the
+   replay both call, and name the source in the adapter's table of cached sources.
+3. Write the download tool on the pattern of the Valet one, and let the pack tool read it.
+4. Register the dataset, its licence and its bundle membership, and read its horizon from
+   its answers.
+5. Prove both halves on a rebuilt database: a replay from the cache, and a live read of
+   later days with values, through the same request and parser.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| A request that states one pair of days for the eleven series | 975,317 bytes from 1962-01-02: the whole history | =evidence/fed_history_cache_proof.txt=, section 3 | b2a52eff3a |
+| A request that states a pair of days for each series | 411 bytes, the five stated days of the window | =evidence/fed_history_cache_proof.txt=, section 3 | b2a52eff3a |
+| The download | 1 answer, 603,039 bytes, 97,758 values of 11 series, 1990-01-02 to 2026-12-03; no gap over 4 days | =./tools/fetch_fred_history.py=, then =build/public_history/fred/report.md= | b2a52eff3a |
+| A replay from a snapshot that stops on 2026-11-27 | 97,714 fixings replayed from 1 answer in 0.41s, then 44 read from the Fed for 2026-11-28 to 2026-12-06 in 1.66s | =grep ustreasury= in =publish/log/ores.marketdata.official.0.log=; =evidence/fed_history_cache_proof.txt=, section 1 | b2a52eff3a, with the short snapshot in the tree |
+| The store after that run against the Fed | 97,758 of 97,758, 0 missing, 0 extra, 0 different | =evidence/compare_usd_history.py= | b2a52eff3a |
+| A replay from the committed snapshot | 97,758 fixings replayed in 0.42s; the Fed asked for 2026-12-04 to 2026-12-06 only, 0 fixings in 1.73s | =grep ustreasury= in =publish/log/ores.marketdata.official.0.log= | c7fce5702e |
+| The store after that run against the Fed | 97,758 of 97,758, 0 missing, 0 extra, 0 different, 0 weekend days | =evidence/compare_usd_history.py= | c7fce5702e |
+| The time a fresh environment takes to hold the history | 0.42s from the cache, where the read from the Fed took about 35s | the Replayed line above; the earlier figure was measured at 3ebd9c2bb8 | c7fce5702e |
+| The provisioning of Acme | 3 of 3 and 17 of 17 steps; 30 of 36 surfaces for each of 4 parties; 24 warnings, every one an FX surface | the library provisioning script | c7fce5702e |
+| The derived feed and the parties' surfaces | 180 ticks; 495 quotes kept; 4 of 4 parties publish USD-SWAPTION with 0 cells beyond the tolerance | =evidence/fresh_tenant_proof.sql= | c7fce5702e |
+| The suites | =ores.marketdata.official.tests= 194 cases passed; =pytest tools/tests= 11 passed | the binary from =publish/bin=; =python3 -m pytest tools/tests -q= | c7fce5702e |
+
+* Notes
+
+*Why one request.* The table of cached answers holds one answer for each first day of a
+dataset, and the replay moves a cursor past each answer's last day. Eleven answers over the
+same days fit neither. The Fed answers a list of series in one document, so the feed asks
+for that document, and it is the document the cache keeps. A live read went from eleven
+requests to one.
+
+*Why one answer.* The other publishers keep one answer a calendar year. The Fed answers a
+series that holds no day of a window with that series' whole history, and the one month
+rate starts on 2001-07-31, so the answer for 1990 alone carries 25 years of the one month
+rate. One window from 1990 to the last day holds a day of every series. The download tool
+refuses an answer that holds a day outside its window, so this cannot go wrong in silence.
+
+*The same request on both sides.* The download tool and the fetcher build the address the
+same way, and a test of the tool reads the fetcher's own test for the address it states.
+The proof of the live half is the first run: a snapshot that stops early, and 44 fixings
+read from the Fed after it.
+
+*The terms.* Nothing new is accepted. The provider =ustreasury= records the Fed's terms and
+allows storage, and the provisioning script accepts them as the administrator, as it did
+before this task. The licence =ustreasury= of the dataset points at that acceptance, so the
+read of the cache is refused until it exists.
+
+*What is left.* A window the Fed states nothing in is answered with the whole history, so a
+read on a weekend downloads 975,317 bytes to keep none of them:
+[[id:943D3E17-C55C-4B24-A5FE-15B462977A5A][An empty window of the Fed is answered with the whole history]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5460][#5460]] | [marketdata] Prove the USD swaption path and cache the Fed's history in DQ |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A value dated after today would settle days that are still open. | =projects/ores.marketdata/official/src/domain/source_feed.cpp= | Accept | The last stated day is read as today at most, with a test, in 7fa0075e16. |
+| 2 | The request in flight still runs to its own limit when the process stops. | =stoppable_transport.hpp= | Decline | The header states it. A stop measured 2.5s. A limit a source is to end early is a change to the transport's contract. |
+| 3 | A unit that ends =failed= counts as stopped, and the stop returns 0. | =projects/ores.compass/src/compass_services.py= | Decline | Confirmed: the stop returns 0 and prints the unit and its journal. The command answers whether anything still runs, which is what a rebuild of the database needs. |
+| 4 | A unit that stopped for another reason in the same window is listed as stopped with the service. | =projects/ores.compass/src/compass_services.py= | Decline | The list is advice on what to start again, and such a unit needs a start too. |
+| 5 | =ores.inbox.core.tests= failed once. | not in this branch | Decline | It passed in the next full run and three times alone. It is left for a backlog item if it recurs. |
+| 6 | Check the evidence file for credentials. | =evidence/fresh_tenant_proof.txt= | Accept | Read in full: it holds counts, dates, party codes and one database role name, and no credential or token. |
+| 7 | Second review. One request holds the whole history, so a failed request loses all of it and not one year. | =tools/fetch_fred_history.py= | Accept | The recipe now says so. The tool writes the answer only after it is read whole and checked, so a failure leaves the earlier answer on disk. |
+| 8 | Second review. Does the replay match a cached answer by its request address? | =projects/ores.sql/create/dq/dq_cached_answers_artefact_create.sql= | Decline | It does not. =ores_dq_read_cached_answer_fn= selects by the dataset and the first and last day of the answer, and the address is kept as a record only. |
+| 9 | Second review. The snapshot is 9,685 lines and is rewritten whole on each refresh. | =public_history_ustreasury_answers_populate.sql= | Decline | 603,039 bytes, less than one year of the ECB's answers. A refresh is made on a release. |
+| 10 | Second review. One line of a header comment is too long. | =marketdata_public_history_cache_populate.sql= | Accept | Wrapped. |
+| 11 | Second review. The dataset is registered as of 2026-12-02 and the snapshot ends on 2026-12-03. | =marketdata_public_history_cache_populate.sql= | Decline | The date is the placeholder the four other datasets carry, as the comment above the registration says. The horizon script reads the date from the answers, and the pgTAP test proves the two agree. |
+| 12 | Second review. Run the full gate again before the merge. | all | Accept | Run after these fixes; the result is in the PR. |
+
+* Result
+
+A fresh environment now holds the US Treasury's par yield history 0.42s after the Fed
+source is first demanded, replayed from a DQ cache dataset, where it read 37 years from
+the Fed in about 35s. It then asks the Fed only for the days after the cache's horizon.
+The cached answer and a live answer are the same request and are read by the same parser,
+and both halves ran on a rebuilt database: 97,714 fixings from a short cache and 44 from
+the Fed gave the Fed's own history with no value missing, extra or different.
+
+All four acceptance lines are met. The story's path is unchanged by it: the derived feed
+sends 180 quotes and each of the four parties publishes its USD swaption surface.

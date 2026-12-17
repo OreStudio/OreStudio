@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 2C48A25A-8D23-42B0-A211-29A6E5CFBDC0
+:END:
+#+title: Task: Keep manual valuation books out of the engine
+#+description: A report run sends a Manual book's trades to the engine and counts each missing address as a market data gap. Route them past the engine, and report them as manual with no mark, so readiness gaps mean only data that should be there and is not.
+#+type: task
+#+level: s1
+#+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
+#+owner: marco
+#+branch: feature/keep-manual-valuation-books-out-of-the-engine
+#+pr: 5670
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A report run values only Grid books. The trades of a Manual book reach neither readiness nor the engine. The run states how many there are, and they do not show as market data gaps.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A report run sends no trade of a Manual or None book to the engine.
+- It writes no readiness row or market data gap for such a trade. Its result states how many trades the Manual books hold and that none carries a mark.
+- A scope with no Grid book fails, and the reason names the manual books.
+- After provisioning Acme, every held type is present across each party's books, and every readiness gap names a Grid book.
+- The live answers are kept as evidence beside the task.
+
+* Plan
+
+The run keeps resolving its scope as before. It then reads each book's route through a security definer function, =ores_reporting_book_valuation_route_fn=, and splits the books with =split_by_valuation_route=. Grid books, and books whose route cannot be read, go through readiness, the recorder and the engine. The run reads the Manual books only to count their trades, and adds the count to the result message.
+
+A row per manual trade, marked "manual, no mark", would need new readiness columns. The capture "Value a manual valuation book from external marks" owns the marks, so the record of each trade belongs there.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Reporting core tests | 307 test cases, 1829 assertions pass | =ores.reporting.core.tests= | 5246aede2c |
+| Route pgTAP test | 5 of 5 pass | =projects/ores.sql/test/run_tests.sh reporting_book_valuation_route_test.sql= | 5246aede2c |
+| Report runs that state manual trades | 34 of 39 | =evidence/report_runs_readiness.txt= | 7c2ef72849 |
+| Manual trades a UK run states | 69 in 6 books, equal to the 69 provisioned | =evidence/report_runs_readiness.txt=; =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
+| Readiness rows and gaps naming a Manual book | 0 of 8290 rows, 0 of 408 gaps | =evidence/readiness_by_route.sql=; =evidence/live_answers.txt= | 7c2ef72849 |
+| Readiness rows and gaps naming a Manual book, on main after the review fixes | 0 of 10393 rows, 0 of 1134 gaps, over 48 runs | =evidence/readiness_by_route.sql=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5670][#5670]] | [agile] Keep the live answers after the manual valuation review fixes |
+| [[https://github.com/OreStudio/OreStudio/pull/5669][#5669]] | [reporting,sql] Keep manual valuation books out of the engine |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | =valuation_routes_of= asks once per book. | =projects/ores.reporting/modeling/ores.reporting.risk_report_config.org= | Declined | A run's scope holds tens of books and the readiness read already works per book; one array query is the change if scopes grow. |
+| 2 | The manual count goes through the full readiness read, which also asks the market. | =projects/ores.reporting/core/src/messaging/report_execution_handler.cpp= | Declined | One extra read per run, only when the scope holds a manual book; a count read of its own would add a path the readiness read already covers. |
+| 3 | The gate fails =pgtap=, =subject-coverage= and =answer-shapes= outside this change. | marketdata and synthetic SQL; =marketdata.v1.ops.store_market_state=; six routes the change does not touch | Declined | None names a file of this stack. |
+| 4 | PR review: a scope of only None books fails with "0 manual valuation book(s) hold 0 trade(s)". | =projects/ores.reporting/core/src/messaging/report_execution_handler.cpp= | Accepted | That scope now fails with its own reason, and a mixed scope names its None books too. |
+| 5 | PR review: one route query per book. | =risk_report_config_repository= | Declined | As row 1. |
+| 6 | PR review: the count goes through the full readiness read; it might record gaps. | =report_execution_handler.cpp= | Declined | The read service only reads; the recorder is a separate step that receives the Grid readiness alone, and no readiness row names a Manual book live. |
+| 7 | PR review: the result's wording assumes no marks exist. | =report_execution_handler.cpp= | Declined | True until the external marks capture lands, which owns the change. |
+| 8 | PR review: no handler-level test of the new branches. | =report_execution_handler.cpp= | Declined | The handler needs the bus and a run token; the split has a unit test and the live runs cover the branches. |
+
+* Result
+
+A report run reads each book's route and splits its scope. Grid books go
+through readiness to the engine as before. The trades of Manual books reach
+neither: the run counts them and states the count in its result, for example
+"223 of 234 trade(s) complete; 11 left out; 69 trade(s) in 6 manual valuation
+book(s) carry no mark and were not valued". A scope with no Grid book fails
+with a reason that names the manual books.
+
+On the provisioned Acme tenant, every readiness row and every gap of the 39
+scheduled runs names a Grid book. The 11 trades the UK run still leaves out sit
+in the Grid Liquidity Buffer Bonds book, on market data the party expects and
+the market does not yet hold; the curve and surface publication warnings of the
+same provisioning name that gap, which predates this story.
+
+A record per manual trade, marked "manual, no mark", would need new readiness
+columns. The capture "Value a manual valuation book from external marks" owns
+the marks, and so that record.
+

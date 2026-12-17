@@ -436,6 +436,33 @@ column is a date.
 
 * Foreign keys
 
+** notice_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid notice_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
+** exercise_fee_settlement_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid exercise_fee_settlement_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
+** payment_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid payment_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
 ** trade_id
 :PROPERTIES:
 :table:         ores_trading_trades_tbl

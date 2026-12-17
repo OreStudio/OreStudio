@@ -264,10 +264,12 @@ rows yet, so the steps name the files and the comparisons and quote no figure.
 - No ACME risk report configuration switches the stress analytic on. The seeded
   definition therefore produces the sensitivity columns and not a per shift level
   P&L grid.
-- The dataset holds no volatility market data. Its 420 seeded quotes are all
-  =IR_SWAP/RATE/...=, with no =FX_OPTION/RATE_LNVOL= quote and no volatility
-  surface configuration. so a volatility factor has nothing to shift, and no volatility
-  sensitivity can be computed until the store holds that data.
+- The export removes the =sensitivity= analytic before the engine sees it,
+  because no configuration supplies the =sensitivity.xml= and =simulation.xml=
+  the analytic names, and the run still completes. The volatility market data is
+  not the cause: the tenant's runs build the FX, swaption and cap/floor surfaces.
+  The path and the two rules that lose the analytic are on
+  [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]].
 - The result store is not built, so a reader opens the CSV files in the archive.
 - No mapper reads or writes a =SensitivityAnalysis= document. The document is a
   name in a lookup and a row in the file library, not a modelled entity.
@@ -279,10 +281,10 @@ the store. The cut resolution this report depends on is exercised by
 [[id:EA59C7E0-CFDF-4BBE-815C-8AF53BFC16E1][Light the intraday reports on the
 LIVE cut]].
 
-The pricing phase cannot produce a volatility figure in the seeded
-environment, because the store holds no volatility market data. A test run
-proves the gather, the cut and the generated run document, and it proves no
-volatility row. A reader who needs one supplies volatility market data first.
+The pricing phase produces no sensitivity figure, because the export removes
+the =sensitivity= analytic before the engine sees it, as
+[[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]] states. A test run proves the gather, the cut and the generated run
+document, and the =npv= figures; it proves no sensitivity row.
 
 * Related
 

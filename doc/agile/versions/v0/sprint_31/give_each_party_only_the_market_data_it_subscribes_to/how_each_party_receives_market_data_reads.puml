@@ -1,0 +1,58 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title How each party receives market data: the reads and their checks (2026-12-09)
+
+left to right direction
+skinparam componentStyle rectangle
+
+actor "Party" as party
+
+rectangle "Reads" {
+  component "Live watch" as watch
+  component "History read\nof a series" as history
+  component "Export of a\nvaluation run" as export
+  component "Fixings manager:\ndays and the platform's value" as fm
+  component "Fixing days and\nrequirement coverage" as days
+}
+
+database "Ticks" as ticks
+database "Fixings of the\nsystem party" as sysfix
+database "Fixings of\nthe party" as partyfix
+
+party --> watch
+party --> history
+party --> export
+party --> fm
+party --> days
+
+watch --> ticks : route and subscription\nchecked; delivery counted
+history --> ticks : subscription checked;\nnot counted
+export --> ticks : subscription checked\n(derived right); not counted
+export --> partyfix : own series first
+export --> sysfix : no check; not counted
+fm --> sysfix : no check; not counted
+days --> sysfix : no check; not counted
+
+note bottom of sysfix
+  Shared read policy: every tenant
+  reads the system tenant's rows.
+end note
+
+@enduml

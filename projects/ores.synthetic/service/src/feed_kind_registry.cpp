@@ -21,7 +21,7 @@
 #include "client_message.hpp"
 #include "feed_adapter_targets.hpp"
 #include "ir_curve_preview_process.hpp"
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/process_factory.hpp"
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.logging/logger.hpp"
@@ -34,20 +34,24 @@
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include "ores.synthetic.api/domain/yield_curve_process_parameter_mapping.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/derived_fx_vol.hpp"
+#include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/generator_outputs.hpp"
 #include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
+#include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include "ores.synthetic.api/messaging/ir_curve_operations_protocol.hpp"
 #include "ores.synthetic.api/messaging/simulate_fx_spot_paths_protocol.hpp"
 #include "ores.synthetic.api/messaging/simulate_paths_common.hpp"
 #include "ores.synthetic.core/repository/calibration_policy_repository.hpp"
 #include "ores.synthetic.core/repository/calibration_provider_order_repository.hpp"
+#include "ores.synthetic.core/repository/cap_floor_vol_surface_feed_repository.hpp"
+#include "ores.synthetic.core/repository/cap_floor_vol_view_repository.hpp"
 #include "ores.synthetic.core/repository/folder_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_fixing_item_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_generation_config_repository.hpp"
-#include "ores.synthetic.core/repository/fx_vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_expiry_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_view_repository.hpp"
@@ -56,18 +60,25 @@
 #include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/ir_curve_template_entry_repository.hpp"
 #include "ores.synthetic.core/repository/market_data_generation_config_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_surface_feed_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_view_repository.hpp"
 #include "ores.synthetic.core/repository/variance_calibration_repository.hpp"
+#include "ores.synthetic.core/repository/vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <expected>
+#include <format>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <ranges>
+#include <set>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ores::synthetic::service {
 
@@ -110,6 +121,67 @@ auto& registry_lg() {
 }
 
 /**
+ * The rows every surface of one candidates() call is listed and built from, read once. A surface
+ * reads whole tables and keeps its own rows, so without this each surface read each table again:
+ * six reads to list one surface and three more to build it. A candidate keeps the rows for its
+ * own life, so a build states the tables as its listing read them; the next listing reads again.
+ */
+struct surface_rows final {
+    std::map<boost::uuids::uuid, std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry>>
+        expiries;
+    std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
+    /// In contributor id order: a contributor's noise stream is seeded by its place in the list.
+    std::vector<ores::synthetic::domain::fx_vol_view> views;
+    std::map<boost::uuids::uuid, std::string> provider_of_collection;
+    std::vector<ores::synthetic::domain::fx_spot_generation_config> spots;
+    std::set<std::string> curve_currencies;
+};
+
+/**
+ * @brief The noise profile a view of a surface of @p kind applies, or why the row gives none.
+ *
+ * A profile is stated in the volatility its kind quotes, lognormal for FX and normal for a
+ * swaption, so a row of another kind would put noise of the wrong size on every point.
+ */
+std::expected<ores::analytics::quant::service::contributor_noise_profile, std::string>
+profile_of(const ores::synthetic::domain::vol_contributor& row, std::string_view kind) {
+    if (row.surface_kind != kind)
+        return std::unexpected(
+            std::format("The view's contributor {} is the {} profile of {}, and the surface is {}.",
+                        boost::uuids::to_string(row.id),
+                        row.surface_kind,
+                        row.provider_code,
+                        kind));
+    return ores::analytics::quant::service::contributor_noise_profile{
+        .noise = row.noise,
+        .wing_widening = row.wing_widening,
+        .expiry_widening = row.expiry_widening,
+        .quote_step = row.quote_step,
+        .missing_probability = row.missing_probability,
+        .stale_probability = row.stale_probability,
+        .outlier_probability = row.outlier_probability,
+        .outlier_size = row.outlier_size,
+        .bias = row.bias};
+}
+
+std::shared_ptr<const surface_rows> read_surface_rows(const ores::database::context& ctx) {
+    namespace repo = ores::synthetic::repository;
+    auto rows = std::make_shared<surface_rows>();
+    for (auto& e : repo::fx_vol_surface_feed_expiry_repository().read_latest(ctx))
+        rows->expiries[e.feed_id].push_back(std::move(e));
+    for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
+        rows->contributors.emplace(who.id, std::move(who));
+    rows->views = repo::fx_vol_view_repository().read_latest(ctx);
+    std::ranges::sort(rows->views, {}, [](const auto& view) { return view.contributor_id; });
+    for (const auto& collection : repo::market_data_generation_config_repository().read_latest(ctx))
+        rows->provider_of_collection.emplace(collection.id, collection.provider_code);
+    rows->spots = repo::fx_spot_generation_config_repository().read_latest(ctx);
+    for (const auto& curve : repo::ir_curve_generation_config_repository().read_latest(ctx))
+        rows->curve_currencies.insert(curve.currency_code);
+    return rows;
+}
+
+/**
  * @brief The source name of the spot feed a surface names, or why it names none.
  *
  * A URI names what is observed and not who observes it, so two collections may quote one spot
@@ -117,12 +189,8 @@ auto& registry_lg() {
  * collection's.
  */
 std::expected<std::string, std::string>
-spot_feed_named(const ores::database::context& ctx,
-                const ores::synthetic::domain::fx_vol_surface_feed& cfg) {
-    namespace repo = ores::synthetic::repository;
-    std::map<boost::uuids::uuid, std::string> provider_of_collection;
-    for (const auto& collection : repo::market_data_generation_config_repository().read_latest(ctx))
-        provider_of_collection.emplace(collection.id, collection.provider_code);
+spot_feed_named(const surface_rows& rows, const ores::synthetic::domain::fx_vol_surface_feed& cfg) {
+    const auto& provider_of_collection = rows.provider_of_collection;
     // A tenant reads its own rows and the system tenant's, so one URI and provider can name a
     // spot in each. The nearest wins: the surface's own collection, then its own tenant.
     const auto nearness = [&cfg](const ores::synthetic::domain::fx_spot_generation_config& spot) {
@@ -131,7 +199,7 @@ spot_feed_named(const ores::database::context& ctx,
         return spot.tenant_id == cfg.tenant_id ? 1 : 2;
     };
     std::optional<ores::synthetic::domain::fx_spot_generation_config> nearest;
-    for (const auto& spot : repo::fx_spot_generation_config_repository().read_latest(ctx)) {
+    for (const auto& spot : rows.spots) {
         if (spot.oresmd_uri != cfg.spot_oresmd_uri)
             continue;
         const auto provider = provider_of_collection.find(spot.config_id);
@@ -612,6 +680,7 @@ feed_kind make_ir_curve_kind() {
                         targets.push_back(
                             feed::ir_pillar_quote_target{.start_tenor_code = e.start_tenor_code,
                                                          .end_tenor_code = e.end_tenor_code,
+                                                         .instrument_code = e.instrument_code,
                                                          .target = std::move(*target)});
                     }
                 }
@@ -894,6 +963,9 @@ feed_kind make_fx_vol_surface_kind() {
 
         std::vector<feed_kind_candidate> out;
         out.reserve(rows.size());
+        if (rows.empty())
+            return out;
+        const auto shared = read_surface_rows(ctx);
         for (const auto& cfg : rows) {
             feed_kind_candidate c;
             c.feed_config_id = boost::uuids::to_string(cfg.id);
@@ -905,62 +977,51 @@ feed_kind make_fx_vol_surface_kind() {
             c.folder_id = cfg.folder_id;
             c.asset_class_code = cfg.asset_class_code;
             c.fx_pair = std::pair{cfg.base_currency_code, cfg.quote_currency_code};
-            const auto spot = spot_feed_named(ctx, cfg);
+            const auto spot = spot_feed_named(*shared, cfg);
             if (spot)
                 c.inputs.spot = *spot;
             c.inputs.base_curve = cfg.base_curve_name;
             c.inputs.quote_curve = cfg.quote_curve_name;
             // The block the run's market is built from, so it can be made before any feed
             // starts: the segments are the expiry rows and the numbers are the row's own.
-            {
-                repo::fx_vol_surface_feed_expiry_repository count_repo;
-                std::size_t segments = 0;
-                for (const auto& e : count_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        ++segments;
-                if (segments > 0)
-                    c.block = feed_latent_block{.segments = segments,
-                                                .spot_variance = cfg.spot_variance_correlation,
-                                                .spot_skew = cfg.spot_skew_correlation,
-                                                .neighbour = cfg.segment_correlation};
-            }
+            const auto own = shared->expiries.find(cfg.id);
+            const std::size_t segments = own == shared->expiries.end() ? 0 : own->second.size();
+            if (segments > 0)
+                c.blocks.push_back(
+                    feed_latent_block{.name = {},
+                                      .anchor = c.inputs.spot,
+                                      .segments = segments,
+                                      .correlation = {.underlying_skew = cfg.spot_skew_correlation,
+                                                      .neighbour = cfg.segment_correlation}});
             // The points the surface quotes, and who quotes them: each expiry at the labels the
             // feed quotes, and each contributor's provider, whose adapter is offered its points.
-            {
-                repo::fx_vol_surface_feed_expiry_repository point_repo;
-                for (const auto& e : point_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        for (const auto label : {"ATM", "25RR", "25BF", "10RR", "10BF"})
-                            c.option_points.push_back(ores::marketdata::vendor::fx_option_quote{
-                                cfg.base_currency_code, cfg.quote_currency_code, e.tenor, label});
-                std::map<std::string, std::string> providers;
-                repo::fx_vol_contributor_repository who_repo;
-                for (const auto& who : who_repo.read_latest(ctx))
-                    providers.emplace(boost::uuids::to_string(who.id), who.provider_code);
-                repo::fx_vol_view_repository view_repo;
-                for (const auto& view : view_repo.read_latest(ctx))
-                    if (view.feed_id == cfg.id)
-                        if (const auto found =
-                                providers.find(boost::uuids::to_string(view.contributor_id));
-                            found != providers.end())
-                            c.views.emplace(
-                                found->first,
-                                surface_view{.provider_code = found->second,
+            if (own != shared->expiries.end())
+                for (const auto& e : own->second)
+                    for (const auto label : {"ATM", "25RR", "25BF", "10RR", "10BF"})
+                        c.option_points.push_back(ores::marketdata::vendor::fx_option_quote{
+                            cfg.base_currency_code, cfg.quote_currency_code, e.tenor, label});
+            for (const auto& view : shared->views) {
+                if (view.feed_id != cfg.id)
+                    continue;
+                const auto who = shared->contributors.find(view.contributor_id);
+                if (who == shared->contributors.end())
+                    continue;
+                c.views.emplace(boost::uuids::to_string(who->first),
+                                surface_view{.provider_code = who->second.provider_code,
                                              .view_id = boost::uuids::to_string(view.id),
                                              .source_name = view.source_name,
                                              .enabled = view.enabled});
             }
             c.build_input =
-                [ctx, cfg, spot](const feed::feed_adapter& adapter) -> feed_build_outcome {
+                [ctx, cfg, spot, shared](const feed::feed_adapter& adapter) -> feed_build_outcome {
                 static_cast<void>(adapter);
                 if (!spot)
                     return {.input = std::nullopt, .skip_reason = spot.error()};
 
-                repo::fx_vol_surface_feed_expiry_repository expiry_repo;
                 std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry> expiries;
-                for (auto& e : expiry_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        expiries.push_back(std::move(e));
+                if (const auto found = shared->expiries.find(cfg.id);
+                    found != shared->expiries.end())
+                    expiries = found->second;
                 if (expiries.empty())
                     return {.input = std::nullopt,
                             .skip_reason = "Feed config has no Expiry rows: " +
@@ -971,18 +1032,12 @@ feed_kind make_fx_vol_surface_kind() {
                  * profile goes with its name. Without the profiles every contributor is the
                  * clean one, and the vendors would quote the same number.
                  */
-                std::map<boost::uuids::uuid, ores::synthetic::domain::fx_vol_contributor>
-                    contributor_rows;
-                for (auto& row : repo::fx_vol_contributor_repository().read_latest(ctx))
-                    contributor_rows.emplace(row.id, std::move(row));
-                repo::fx_vol_view_repository contributor_repo;
+                const auto& contributor_rows = shared->contributors;
                 std::vector<std::string> contributors;
-                std::vector<ores::analytics::quant::service::fx_vol_noise_profile> profiles;
+                std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
                 // Each contributor's noise stream is seeded by its place in the list, so the
                 // list is in contributor id order and a restart keeps each vendor's stream.
-                auto links = contributor_repo.read_latest(ctx);
-                std::ranges::sort(links, {}, [](const auto& l) { return l.contributor_id; });
-                for (auto& link : links) {
+                for (const auto& link : shared->views) {
                     if (link.feed_id != cfg.id)
                         continue;
                     const auto found = contributor_rows.find(link.contributor_id);
@@ -990,17 +1045,11 @@ feed_kind make_fx_vol_surface_kind() {
                         return {.input = std::nullopt,
                                 .skip_reason = "Feed config names a contributor with no row: " +
                                                boost::uuids::to_string(link.contributor_id)};
-                    const auto& c = found->second;
+                    auto profile = profile_of(found->second, "fx");
+                    if (!profile)
+                        return {.input = std::nullopt, .skip_reason = profile.error()};
                     contributors.push_back(boost::uuids::to_string(link.contributor_id));
-                    profiles.push_back({.noise = c.noise,
-                                        .wing_widening = c.wing_widening,
-                                        .expiry_widening = c.expiry_widening,
-                                        .quote_step = c.quote_step,
-                                        .missing_probability = c.missing_probability,
-                                        .stale_probability = c.stale_probability,
-                                        .outlier_probability = c.outlier_probability,
-                                        .outlier_size = c.outlier_size,
-                                        .bias = c.bias});
+                    profiles.push_back(*profile);
                 }
                 if (contributors.empty())
                     return {.input = std::nullopt,
@@ -1013,19 +1062,13 @@ feed_kind make_fx_vol_surface_kind() {
                  * configuration error and it is refused here, naming the currency, rather than
                  * discovered a tick at a time as a surface that publishes nothing.
                  */
-                {
-                    std::set<std::string> quoted;
-                    repo::ir_curve_generation_config_repository curve_repo;
-                    for (const auto& curve : curve_repo.read_latest(ctx))
-                        quoted.insert(curve.currency_code);
-                    for (const auto& ccy : {cfg.base_currency_code, cfg.quote_currency_code})
-                        if (!quoted.contains(ccy))
-                            return {.input = std::nullopt,
-                                    .skip_reason = "No curve feed quotes " + ccy +
-                                                   ", so the surface " + cfg.base_currency_code +
-                                                   "/" + cfg.quote_currency_code +
-                                                   " has no forward to be struck against"};
-                }
+                for (const auto& ccy : {cfg.base_currency_code, cfg.quote_currency_code})
+                    if (!shared->curve_currencies.contains(ccy))
+                        return {.input = std::nullopt,
+                                .skip_reason = "No curve feed quotes " + ccy + ", so the surface " +
+                                               cfg.base_currency_code + "/" +
+                                               cfg.quote_currency_code +
+                                               " has no forward to be struck against"};
 
                 /*
                  * The date each expiry is struck at is the pair's, read the way the forward
@@ -1037,8 +1080,10 @@ feed_kind make_fx_vol_surface_kind() {
                     ores::refdata::service::read_pair_expiry_date_rule(ctx, pair_code);
                 if (!expiry_rule)
                     return {.input = std::nullopt,
-                            .skip_reason = "The surface " + pair_code +
-                                           " cannot date its expiries: " + expiry_rule.error()};
+                            .skip_reason =
+                                "The surface " + pair_code +
+                                " cannot date its expiries: " + expiry_rule.error().message,
+                            .waiting = expiry_rule.error().calendar_not_materialised};
 
                 /*
                  * A quote means what the pair's market means by it, so each expiry is quoted in
@@ -1088,12 +1133,301 @@ feed_kind make_fx_vol_surface_kind() {
     return k;
 }
 
+/**
+ * @brief The synthetic swaption volatility surface kind.
+ *
+ * One row is a currency's surface, every swap tenor of it a block of the run's market anchored on
+ * the curve the row follows. Like the FX surface it has no path to simulate, and its vendors hold
+ * it through their views.
+ */
+feed_kind make_swaption_vol_surface_kind() {
+    using ores::synthetic::feed::swaption_vol_surface_feed_build_input;
+    using ores::synthetic::feed::swaption_view_name;
+    using ores::synthetic::feed::swaption_vol_surface_feed_kind;
+    namespace repo = ores::synthetic::repository;
+
+    feed_kind k;
+    k.kind = std::string(swaption_vol_surface_feed_kind);
+    k.config_permission = "synthetic::swaption_vol_surface_feeds:read";
+    k.held_by_adapters = true;
+
+    k.candidates = [](const ores::database::context& ctx, const std::string& id) {
+        repo::swaption_vol_surface_feed_repository feed_repo;
+        const auto rows = id.empty() ? feed_repo.read_latest(ctx) : feed_repo.read_latest(ctx, id);
+
+        std::vector<feed_kind_candidate> out;
+        out.reserve(rows.size());
+        if (rows.empty())
+            return out;
+        std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
+        for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
+            contributors.emplace(who.id, std::move(who));
+        // In contributor id order: a contributor's noise stream is seeded by its place in the list.
+        auto views = repo::swaption_vol_view_repository().read_latest(ctx);
+        std::ranges::sort(views, {}, [](const auto& view) { return view.contributor_id; });
+        std::set<std::string> curves;
+        for (const auto& curve : repo::ir_curve_generation_config_repository().read_latest(ctx))
+            curves.insert(curve.source_name);
+
+        for (const auto& cfg : rows) {
+            feed_kind_candidate c;
+            c.feed_config_id = boost::uuids::to_string(cfg.id);
+            c.container_id = cfg.config_id;
+            c.source_name = cfg.source_name;
+            c.display_name = cfg.currency_code + " swaptions";
+            c.enabled = cfg.enabled;
+            c.auto_start = cfg.auto_start;
+            c.folder_id = cfg.folder_id;
+            c.asset_class_code = cfg.asset_class_code;
+            c.inputs.base_curve = cfg.curve_name;
+
+            const auto grid = ores::synthetic::feed::swaption_vol_grid_of(cfg);
+            // Each tenor is a block anchored on the curve, named for the tenor, in the order the
+            // feed reads their drivers: the grid's.
+            if (grid)
+                for (const auto& term : grid->terms) {
+                    c.blocks.push_back(feed_latent_block{
+                        .name = cfg.source_name + "/" + term.term_id,
+                        .anchor = cfg.curve_name,
+                        .segments = grid->expiries.size(),
+                        .correlation = {.underlying_skew = cfg.rate_skew_correlation,
+                                        .neighbour = cfg.segment_correlation}});
+                    for (const auto& expiry : grid->expiries)
+                        for (const auto level : ores::synthetic::feed::derived_ir_strike_levels)
+                            c.swaption_points.push_back(
+                                ores::marketdata::vendor::swaption_quote{cfg.currency_code,
+                                                                         expiry.expiry_id,
+                                                                         term.term_id,
+                                                                         std::string(level)});
+                }
+
+            std::vector<std::string> names;
+            std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
+            std::string missing;
+            std::string wrong_kind;
+            for (const auto& view : views) {
+                if (view.feed_id != cfg.id)
+                    continue;
+                const auto who = contributors.find(view.contributor_id);
+                if (who == contributors.end()) {
+                    missing = boost::uuids::to_string(view.contributor_id);
+                    continue;
+                }
+                const auto contributor = boost::uuids::to_string(who->first);
+                // A view staged before it had a name takes the scheme's.
+                c.views.emplace(
+                    contributor,
+                    surface_view{.provider_code = who->second.provider_code,
+                                 .view_id = boost::uuids::to_string(view.id),
+                                 .source_name = view.source_name.empty() ?
+                                                    swaption_view_name(who->second.provider_code,
+                                                                       cfg.currency_code) :
+                                                    view.source_name,
+                                 .enabled = view.enabled});
+                auto profile = profile_of(who->second, "swaption");
+                if (!profile) {
+                    wrong_kind += (wrong_kind.empty() ? "" : " ") + profile.error();
+                    continue;
+                }
+                names.push_back(contributor);
+                profiles.push_back(*profile);
+            }
+
+            const bool curve_runs = curves.contains(cfg.curve_name);
+            c.build_input = [cfg, grid, names, profiles, missing, wrong_kind, curve_runs](
+                                const feed::feed_adapter&) -> feed_build_outcome {
+                if (!grid)
+                    return {.input = std::nullopt, .skip_reason = grid.error()};
+                if (!missing.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config names a contributor with no row: " + missing};
+                if (!wrong_kind.empty())
+                    return {.input = std::nullopt, .skip_reason = wrong_kind};
+                if (names.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config has no view: " + boost::uuids::to_string(cfg.id)};
+                // The surface follows its curve's law and is struck at its forwards, so a curve
+                // no feed runs is a configuration error, refused here rather than a tick at a
+                // time.
+                if (!curve_runs)
+                    return {.input = std::nullopt,
+                            .skip_reason = "No curve feed is named " + cfg.curve_name +
+                                           ", so the swaption surface has no curve to follow"};
+                swaption_vol_surface_feed_build_input in{
+                    .config = cfg, .contributors = names, .contributor_profiles = profiles};
+                return {.input = feed::feed_build_input{std::move(in)}, .skip_reason = {}};
+            };
+            out.push_back(std::move(c));
+        }
+        return out;
+    };
+
+    k.simulate_subject.clear();
+    k.decode_simulate = [](const ores::nats::message&) -> std::optional<feed_simulate_envelope> {
+        return std::nullopt;
+    };
+    k.reply_simulate = [](ores::nats::service::client&,
+                          const ores::nats::message&,
+                          const feed_simulation_result&) {
+    };
+    return k;
+}
+
+/**
+ * @brief The synthetic cap and floor volatility surface kind.
+ *
+ * One row is an index's surface. It draws no normals, so it is no block of the run's market: it
+ * shares the state of the swaption surface that follows its curve, and reads the index's curve.
+ * Like the swaption surface it has no path to simulate, and its vendors hold it through their
+ * views.
+ */
+feed_kind make_cap_floor_vol_surface_kind() {
+    using ores::synthetic::feed::cap_floor_view_name;
+    using ores::synthetic::feed::cap_floor_vol_surface_feed_build_input;
+    using ores::synthetic::feed::cap_floor_vol_surface_feed_kind;
+    namespace repo = ores::synthetic::repository;
+
+    feed_kind k;
+    k.kind = std::string(cap_floor_vol_surface_feed_kind);
+    k.config_permission = "synthetic::cap_floor_vol_surface_feeds:read";
+    k.held_by_adapters = true;
+
+    k.candidates = [](const ores::database::context& ctx, const std::string& id) {
+        repo::cap_floor_vol_surface_feed_repository feed_repo;
+        const auto rows = id.empty() ? feed_repo.read_latest(ctx) : feed_repo.read_latest(ctx, id);
+
+        std::vector<feed_kind_candidate> out;
+        out.reserve(rows.size());
+        if (rows.empty())
+            return out;
+        std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
+        for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
+            contributors.emplace(who.id, std::move(who));
+        // In contributor id order: a contributor's noise stream is seeded by its place in the list.
+        auto views = repo::cap_floor_vol_view_repository().read_latest(ctx);
+        std::ranges::sort(views, {}, [](const auto& view) { return view.contributor_id; });
+        std::set<std::string> curves;
+        for (const auto& curve : repo::ir_curve_generation_config_repository().read_latest(ctx))
+            curves.insert(curve.source_name);
+        // The swaption surface that follows each curve, whose shortest tenor the caps share.
+        std::map<std::string, std::string> swaption_of;
+        for (const auto& s : repo::swaption_vol_surface_feed_repository().read_latest(ctx))
+            swaption_of.emplace(s.curve_name, s.source_name);
+
+        for (const auto& cfg : rows) {
+            feed_kind_candidate c;
+            c.feed_config_id = boost::uuids::to_string(cfg.id);
+            c.container_id = cfg.config_id;
+            c.source_name = cfg.source_name;
+            c.display_name = cfg.index_name + " caps and floors";
+            c.enabled = cfg.enabled;
+            c.auto_start = cfg.auto_start;
+            c.folder_id = cfg.folder_id;
+            c.asset_class_code = cfg.asset_class_code;
+            c.inputs.base_curve = cfg.curve_name;
+            c.inputs.quote_curve = cfg.index_curve_name;
+            const auto swaption = swaption_of.find(cfg.curve_name);
+            if (swaption != swaption_of.end())
+                c.inputs.shared_surface = swaption->second;
+
+            const auto grid = ores::synthetic::feed::cap_floor_vol_grid_of(cfg);
+            if (grid)
+                for (const auto& maturity : grid->maturities)
+                    for (const auto& strike : grid->strikes)
+                        c.cap_floor_points.push_back(ores::marketdata::vendor::cap_floor_quote{
+                            cfg.index_name, maturity.maturity_id, strike.strike_id});
+
+            std::vector<std::string> names;
+            std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
+            std::string missing;
+            std::string wrong_kind;
+            for (const auto& view : views) {
+                if (view.feed_id != cfg.id)
+                    continue;
+                const auto who = contributors.find(view.contributor_id);
+                if (who == contributors.end()) {
+                    missing = boost::uuids::to_string(view.contributor_id);
+                    continue;
+                }
+                const auto contributor = boost::uuids::to_string(who->first);
+                c.views.emplace(
+                    contributor,
+                    surface_view{.provider_code = who->second.provider_code,
+                                 .view_id = boost::uuids::to_string(view.id),
+                                 .source_name = view.source_name.empty() ?
+                                                    cap_floor_view_name(who->second.provider_code,
+                                                                        cfg.index_name) :
+                                                    view.source_name,
+                                 .enabled = view.enabled});
+                auto profile = profile_of(who->second, "cap_floor");
+                if (!profile) {
+                    wrong_kind += (wrong_kind.empty() ? "" : " ") + profile.error();
+                    continue;
+                }
+                names.push_back(contributor);
+                profiles.push_back(*profile);
+            }
+
+            const bool curves_run =
+                curves.contains(cfg.curve_name) && curves.contains(cfg.index_curve_name);
+            const bool swaption_runs = swaption != swaption_of.end();
+            c.build_input =
+                [cfg, grid, names, profiles, missing, wrong_kind, curves_run, swaption_runs](
+                    const feed::feed_adapter&) -> feed_build_outcome {
+                if (!grid)
+                    return {.input = std::nullopt, .skip_reason = grid.error()};
+                if (!missing.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config names a contributor with no row: " + missing};
+                if (!wrong_kind.empty())
+                    return {.input = std::nullopt, .skip_reason = wrong_kind};
+                if (names.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config has no view: " + boost::uuids::to_string(cfg.id)};
+                // The surface reads the swaption state of its curve and prices on its index's
+                // curve, so a curve or a swaption surface no feed runs is a configuration error,
+                // refused here rather than a tick at a time.
+                if (!curves_run)
+                    return {.input = std::nullopt,
+                            .skip_reason = "No curve feed is named " + cfg.curve_name + " or " +
+                                           cfg.index_curve_name +
+                                           ", so the cap and floor surface has no curve to read"};
+                if (!swaption_runs)
+                    return {.input = std::nullopt,
+                            .skip_reason = "No swaption surface follows " + cfg.curve_name +
+                                           ", so the cap and floor surface has no state to share"};
+                cap_floor_vol_surface_feed_build_input in{
+                    .config = cfg, .contributors = names, .contributor_profiles = profiles};
+                return {.input = feed::feed_build_input{std::move(in)}, .skip_reason = {}};
+            };
+            out.push_back(std::move(c));
+        }
+        return out;
+    };
+
+    k.simulate_subject.clear();
+    k.decode_simulate = [](const ores::nats::message&) -> std::optional<feed_simulate_envelope> {
+        return std::nullopt;
+    };
+    k.reply_simulate = [](ores::nats::service::client&,
+                          const ores::nats::message&,
+                          const feed_simulation_result&) {
+    };
+    return k;
+}
+
 feed_kind_registry
 make_default_feed_kind_registry(feed_kind_registry::adapter_lookup_fn adapter_of_provider) {
     feed_kind_registry registry(std::move(adapter_of_provider));
     registry.register_kind(make_fx_spot_kind());
     registry.register_kind(make_ir_curve_kind());
     registry.register_kind(make_fx_vol_surface_kind());
+    registry.register_kind(make_swaption_vol_surface_kind());
+    registry.register_kind(make_cap_floor_vol_surface_kind());
     return registry;
 }
 

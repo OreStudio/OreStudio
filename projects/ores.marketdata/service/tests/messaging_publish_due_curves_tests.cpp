@@ -31,6 +31,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <stdexcept>
+#include <string>
 
 constexpr const char* curve_republish_tags = "[curve_republish]";
 
@@ -95,6 +96,10 @@ TEST_CASE("one_firing_builds_the_funding_curve_and_the_projection_that_reads_it"
         f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
     const auto resp = publish_due_curves_handler::publish_all(ctx);
 
+    std::string detail = "firing message: " + resp.message;
+    for (const auto& curve : resp.curves)
+        detail += " | " + curve.bootstrap_config_id + ": " + curve.status + ", " + curve.message;
+    INFO(detail);
     REQUIRE(resp.success);
     REQUIRE(resp.curves.size() == 2);
     CHECK(resp.message.contains("published 2 of 2"));
@@ -114,6 +119,10 @@ TEST_CASE("one_firing_publishes_every_set_it_moves_under_one_act", curve_republi
     const auto ctx =
         f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
     const auto resp = publish_due_curves_handler::publish_all(ctx);
+    std::string detail = "firing message: " + resp.message;
+    for (const auto& curve : resp.curves)
+        detail += " | " + curve.bootstrap_config_id + ": " + curve.status + ", " + curve.message;
+    INFO(detail);
     REQUIRE(resp.success);
     REQUIRE(resp.curves.size() == 2);
 
@@ -140,8 +149,14 @@ TEST_CASE("one_firing_publishes_every_set_it_moves_under_one_act", curve_republi
     CHECK(act.front().party_id == f.party_id);
     CHECK(act.front().origin_code == "scheduled");
     CHECK(act.front().published_by == maker.account.username);
-    // The act states one instant and one as-of for every set it moved.
-    CHECK(act.front().published_at == live[0].published_at);
+    // The act states one instant and one as-of for every set it moved. The set
+    // states its instant as an optional, so the value is asserted present first:
+    // comparing against the optional prints the expectation as {?} and leaves a
+    // failure unreadable.
+    REQUIRE(live[0].published_at.has_value());
+    REQUIRE(live[1].published_at.has_value());
+    CHECK(act.front().published_at == *live[0].published_at);
+    CHECK(*live[1].published_at == *live[0].published_at);
     CHECK(act.front().as_of == live[0].as_of);
 }
 
@@ -197,7 +212,13 @@ TEST_CASE("a_projection_whose_funding_curve_cannot_build_is_deferred_not_failed"
     });
     REQUIRE(projection != resp.curves.end());
     CHECK(projection->status == "deferred");
-    CHECK(projection->message.contains("published nothing yet"));
+    // The deferral names the member that kept the projection out, so a reader of
+    // the firing knows which curve to look at and not only that one is missing.
+    CHECK(projection->message.contains("which this firing did not build"));
+
+    // A curve that waits writes nothing, so it cannot cost the firing the curves
+    // that did build: the set this one published stands.
+    CHECK(f.output_point_count() > 0);
 
     const auto broken = std::ranges::find_if(resp.curves, [&](const auto& one) {
         return one.bootstrap_config_id == boost::uuids::to_string(broken_id);

@@ -107,3 +107,39 @@ TEST_CASE("a shift is refused on a process that does not read one",
                            {"shift", 0.01}}),
                     std::invalid_argument);
 }
+
+TEST_CASE("a curve that states its variance factor carries it, and publishes the same curve",
+          "[yield_curve_process_parameter_mapping]") {
+    const std::map<std::string, double> rate{
+        {"kappa", 0.2}, {"theta", 0.04}, {"sigma", 0.01}, {"initial_rate", 0.03}};
+    auto with_factor = rate;
+    with_factor.insert({{"variance_reversion", 1.0},
+                        {"volatility_of_variance", 0.6},
+                        {"variance_correlation", -0.3}});
+    for (const std::string type : {"HULL_WHITE", "VASICEK", "COX_INGERSOLL_ROSS"}) {
+        INFO(type);
+        const auto plain = build(type, rate);
+        const auto factored = build(type, with_factor);
+        CHECK(plain->physical_volatility()->factor_count == 1);
+        const auto state = factored->physical_volatility().value();
+        CHECK(state.factor_count == 2);
+        CHECK(state.factors[1].reversion == 1.0);
+        CHECK(state.factors[1].volatility_of_variance == 0.6);
+        CHECK(state.factors[1].correlation == -0.3);
+        for (int i = 0; i < 252; ++i)
+            REQUIRE(factored->next() == plain->next());
+        CHECK(factored->discount_factor(2520) == plain->discount_factor(2520));
+    }
+}
+
+TEST_CASE("a curve that states part of its variance factor is refused",
+          "[yield_curve_process_parameter_mapping]") {
+    CHECK_THROWS_AS(build("HULL_WHITE",
+                          {{"kappa", 0.2},
+                           {"theta", 0.04},
+                           {"sigma", 0.01},
+                           {"initial_rate", 0.03},
+                           {"variance_reversion", 1.0},
+                           {"volatility_of_variance", 0.6}}),
+                    std::invalid_argument);
+}

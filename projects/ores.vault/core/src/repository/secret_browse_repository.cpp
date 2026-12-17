@@ -102,7 +102,7 @@ std::vector<browsed_secret> secret_browse_repository::read_secrets_at(const cont
                key_version::text,
                modified_by,
                to_char(valid_from at time zone 'UTC',
-                       'YYYY-MM-DD HH24:MI:SS.US"Z"'),
+                       'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
                labels::text
         from ores_vault_secrets_tbl
         where)" + std::string(at_or_below) +

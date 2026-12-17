@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 
 namespace ores::ore::domain {
@@ -35,14 +36,14 @@ refdata::domain::ois_convention conventions_mapper::map_ois(const record_reader&
     r.spot_lag = integer_of(v, "SpotLag");
     r.index = text_of(v, "Index");
     r.fixed_day_count_fraction = day_counter_of(v, "FixedDayCounter");
-    assign(r.fixed_calendar, opt_text(v, "FixedCalendar"));
+    assign(r.fixed_calendar, opt_calendar(v, "FixedCalendar"));
     assign(r.payment_lag, opt_integer(v, "PaymentLag"));
     assign(r.end_of_month, opt_flag(v, "EOM"));
     assign(r.fixed_frequency, opt_frequency(v, "FixedFrequency"));
     assign(r.fixed_convention, opt_bdc(v, "FixedConvention"));
     assign(r.fixed_payment_convention, opt_bdc(v, "FixedPaymentConvention"));
     assign(r.rule, opt_date_rule(v, "Rule"));
-    assign(r.payment_calendar, opt_text(v, "PaymentCalendar"));
+    assign(r.payment_calendar, opt_calendar(v, "PaymentCalendar"));
     assign(r.rate_cutoff, opt_integer(v, "RateCutoff"));
     set_audit(r);
     return r;
@@ -53,14 +54,16 @@ void conventions_mapper::reverse_ois(const refdata::domain::ois_convention& v, r
     w.set_integer("SpotLag", v.spot_lag);
     w.set_text("Index", v.index);
     put_day_counter(w, "FixedDayCounter", v.fixed_day_count_fraction);
-    w.set_optional_text("FixedCalendar", v.fixed_calendar);
+    w.set_optional_text("FixedCalendar",
+                        ore_calendar(w.calendars(), v.fixed_calendar, "FixedCalendar"));
     w.set_optional_integer("PaymentLag", as_integer(v.payment_lag));
     w.set_optional_flag("EOM", v.end_of_month);
     put_enum(w, "FixedFrequency", v.fixed_frequency, "frequency type");
     put_bdc(w, "FixedConvention", v.fixed_convention);
     put_bdc(w, "FixedPaymentConvention", v.fixed_payment_convention);
     put_enum(w, "Rule", v.rule, "date rule");
-    w.set_optional_text("PaymentCalendar", v.payment_calendar);
+    w.set_optional_text("PaymentCalendar",
+                        ore_calendar(w.calendars(), v.payment_calendar, "PaymentCalendar"));
     w.set_optional_integer("RateCutoff", as_integer(v.rate_cutoff));
 }
 

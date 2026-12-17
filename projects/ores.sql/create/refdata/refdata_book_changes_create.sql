@@ -50,6 +50,7 @@ create table if not exists "ores_refdata_book_changes_tbl" (
     "regulatory_book_type" text not null,
     "book_purpose_type" text not null,
     "ledger_feed_type" text not null,
+    "valuation_route" text not null default 'Grid',
     "is_sweepable" boolean not null,
     "restricts_product_types" boolean not null default false,
     "rates_centre_code" text not null,
@@ -119,17 +120,6 @@ begin
             using errcode = '23503';
     end if;
 
-    -- Validate parent_portfolio_id (soft FK to ores_refdata_portfolios_tbl)
-    if not exists (
-        select 1 from ores_refdata_portfolios_tbl
-        where tenant_id = NEW.tenant_id
-          and id = NEW.parent_portfolio_id
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        raise exception 'Invalid parent_portfolio_id: %. No active portfolio found with this id.', NEW.parent_portfolio_id
-            using errcode = '23503';
-    end if;
-
     -- Validate owner_unit_id (optional soft FK to ores_refdata_business_units_tbl)
     if NEW.owner_unit_id is not null then
         if not exists (
@@ -170,6 +160,9 @@ begin
 
     -- Validate ledger_feed_type
     NEW.ledger_feed_type := ores_refdata_validate_ledger_feed_type_fn(NEW.tenant_id, NEW.ledger_feed_type);
+
+    -- Validate valuation_route
+    NEW.valuation_route := ores_refdata_validate_valuation_route_fn(NEW.tenant_id, NEW.valuation_route);
 
     -- Validate rates_centre_code
     NEW.rates_centre_code := ores_refdata_validate_business_centre_fn(NEW.tenant_id, NEW.rates_centre_code);

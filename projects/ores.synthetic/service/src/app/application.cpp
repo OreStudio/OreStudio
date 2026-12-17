@@ -19,12 +19,16 @@
  */
 #include "ores.synthetic.service/app/application.hpp"
 #include "../derived_fx_vol_adapter.hpp"
+#include "../derived_ir_projection_handler.hpp"
 #include "../derived_ir_vol_adapter.hpp"
 #include "../feed_kind_registry.hpp"
 #include "../feed_node_journal.hpp"
 #include "../fixing_inputs.hpp"
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
+#include "../inputs_awaited.hpp"
+#include "../latent_market_handler.hpp"
+#include "../latent_series_writer.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -42,6 +46,7 @@
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.nats/service/retry.hpp"
 #include "ores.platform/concurrency/stoppable_thread.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
 #include "ores.service/service/heartbeat_publisher.hpp"
@@ -49,17 +54,22 @@
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/fx_spot_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
 #include "ores.synthetic.core/messaging/registrar.hpp"
+#include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/stopped_feed_node_repository.hpp"
 #include "ores.synthetic.service/app/application_exception.hpp"
 #include "ores.synthetic.service/messaging/event_registrar.hpp"
 #include "ores.telemetry.core/messaging/logs_protocol.hpp"
 #include "ores.utility/version/version.hpp"
+#include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/awaitable.hpp>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <format>
 #include <functional>
@@ -91,15 +101,92 @@ constexpr std::string_view derived_session_code = "derived-local";
 // is what gcc refuses under -Wsubobject-linkage.
 namespace detail {
 
+/**
+ * @brief Asks a runner's last demand again, with backoff, while one of its generators waits for
+ * reference data that a later provisioning step writes, such as the dates of a calendar.
+ *
+ * The runner says when a generator begins to wait, and the retry runs on the service's executor.
+ * A retry that finds nothing waiting ends, so a source an operator stops is not started again.
+ */
+class input_wait final : public std::enable_shared_from_this<input_wait> {
+public:
+    input_wait(boost::asio::any_io_executor executor, generator_runner& runner, std::string source)
+        : executor_(std::move(executor))
+        , runner_(&runner)
+        , operation_("The start of the generators of " + source +
+                     " that wait for their reference data") {}
+
+    /** Starts the retry, unless one runs already. Safe from any thread. */
+    void begin() {
+        if (retrying_.exchange(true))
+            return;
+        boost::asio::co_spawn(
+            executor_,
+            [self = shared_from_this()] { return self->retry(); },
+            boost::asio::detached);
+    }
+
+    /** Called before the runner goes, so a pending retry finds nothing to ask. */
+    void end() {
+        const std::lock_guard lock(mu_);
+        runner_ = nullptr;
+    }
+
+private:
+    boost::asio::awaitable<void> retry() {
+        using namespace std::chrono_literals;
+        co_await ores::nats::service::retry_with_backoff(
+            [this]() -> boost::asio::awaitable<void> {
+                attempt();
+                co_return;
+            },
+            operation_,
+            2s,
+            60s,
+            -1,
+            ores::logging::info);
+        retrying_.store(false);
+        // A wait that began while the last attempt ended would otherwise go unseen.
+        if (waiting())
+            begin();
+    }
+
+    void attempt() {
+        const std::lock_guard lock(mu_);
+        if (runner_ == nullptr || !runner_->awaits_inputs())
+            return;
+        runner_->reapply();
+        if (runner_->awaits_inputs())
+            throw inputs_awaited("a generator still waits for its reference data");
+    }
+
+    bool waiting() {
+        const std::lock_guard lock(mu_);
+        return runner_ != nullptr && runner_->awaits_inputs();
+    }
+
+    boost::asio::any_io_executor executor_;
+    std::mutex mu_;
+    generator_runner* runner_;
+    std::string operation_;
+    std::atomic<bool> retrying_{false};
+};
+
 // An adapter serves one source of the catalogue. Its id is the name of the source, and the provider
 // of the source is the one whose notation its ticks use.
 struct simulated_adapter final {
     std::string name;
     std::string provider_code;
     std::unique_ptr<generator_runner> runner;
+    /// The runner's place in the generator fleet. Declared after the runner, so it ends first.
+    generator_fleet::attachment held;
     std::unique_ptr<simulator_adapter> adapter;
+    std::shared_ptr<input_wait> wait;
     /// An operator stopped it, so it is built but not running.
     bool stopped = false;
+    /// Held while the adapter re-applies its demand and while an operator stops or starts it,
+    /// so the two never run beside each other. Taken before the lock of the fleet.
+    std::shared_ptr<std::mutex> busy = std::make_shared<std::mutex>();
 };
 
 // The simulator serves each source of the catalogue whose kind is simulated, one adapter for each.
@@ -128,12 +215,23 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
              ctx = db_ctx,
              faults,
              surfaces = &generators.surfaces(),
+             swaption_surfaces = &generators.swaption_surfaces(),
+             cap_floor_surfaces = &generators.cap_floor_surfaces(),
              name = source.name,
              provider = source.publisher_code,
              node_halted,
              fixings] {
-                return system_generator_offers(
-                    registry, ctx, build, name, provider, faults, surfaces, node_halted, fixings);
+                return system_generator_offers(registry,
+                                               ctx,
+                                               build,
+                                               name,
+                                               provider,
+                                               faults,
+                                               surfaces,
+                                               node_halted,
+                                               fixings,
+                                               swaption_surfaces,
+                                               cap_floor_surfaces);
             },
             &generators.running_names());
         one.runner->set_journal(build.journal, source.name);
@@ -155,6 +253,8 @@ struct derived_fleet final {
     std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> ir;
     /// The derived feeds this run has read, so a catalogue read again serves only what is new.
     std::set<boost::uuids::uuid> attempted;
+    /// Guards the two lists, which the worker fills and the graph's read walks.
+    mutable std::mutex mu;
 };
 
 /// What the simulator knows of the nodes an operator stopped, and of those their stops starve.
@@ -184,7 +284,8 @@ public:
                   const feed_kind_registry& registry,
                   const ores::synthetic::feed::feed_build_context& build,
                   std::shared_ptr<ores::synthetic::feed::fault_state> faults,
-                  std::shared_ptr<feed_node_journal> journal)
+                  std::shared_ptr<feed_node_journal> journal,
+                  boost::asio::any_io_executor executor)
         : nats_(nats)
         , svc_nats_(svc_nats)
         , db_ctx_(db_ctx)
@@ -193,6 +294,7 @@ public:
         , build_(build)
         , faults_(std::move(faults))
         , journal_(std::move(journal))
+        , executor_(std::move(executor))
         , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
 
     ~adapter_fleet() override {
@@ -203,11 +305,7 @@ public:
             worker_.join();
         for (auto& one : derived_.fx)
             one->stop();
-        for (auto& one : adapters_) {
-            generators_.detach(*one.runner);
-            one.adapter->stop();
-            one.runner->stop_all();
-        }
+        release_adapters();
     }
 
     adapter_fleet(const adapter_fleet&) = delete;
@@ -220,8 +318,16 @@ public:
         out.reserve(adapters_.size());
         for (const auto& one : adapters_) {
             const auto holds =
-                one.runner->running_count_of(ores::synthetic::feed::fx_vol_surface_feed_kind);
-            const auto effect = generators_.surfaces().effect_of_releasing(one.name);
+                one.runner->running_count_of(ores::synthetic::feed::fx_vol_surface_feed_kind) +
+                one.runner->running_count_of(
+                    ores::synthetic::feed::swaption_vol_surface_feed_kind) +
+                one.runner->running_count_of(
+                    ores::synthetic::feed::cap_floor_vol_surface_feed_kind);
+            auto effect = generators_.surfaces().effect_of_releasing(one.name);
+            const auto swaptions = generators_.swaption_surfaces().effect_of_releasing(one.name);
+            const auto caps = generators_.cap_floor_surfaces().effect_of_releasing(one.name);
+            effect.held += swaptions.held + caps.held;
+            effect.only_here += swaptions.only_here + caps.only_here;
             out.push_back({.source_name = one.name,
                            .provider_code = one.provider_code,
                            .stopped = one.stopped,
@@ -234,24 +340,30 @@ public:
     }
 
     bool stop(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = stop_source(source_name);
         if (done)
-            halt_what_the_stops_starve();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
     bool start(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = start_source(source_name);
         if (done)
-            halt_what_the_stops_starve();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
     bool stop_source(const std::string& source_name) {
+        const auto busy = busy_of(source_name);
+        if (!busy)
+            return false;
+        const std::lock_guard working(*busy);
         const std::lock_guard lock(mu_);
         auto* one = find(source_name);
         if (one == nullptr)
@@ -266,6 +378,10 @@ public:
     }
 
     bool start_source(const std::string& source_name) {
+        const auto busy = busy_of(source_name);
+        if (!busy)
+            return false;
+        const std::lock_guard working(*busy);
         const std::lock_guard lock(mu_);
         auto* one = find(source_name);
         if (one == nullptr)
@@ -279,7 +395,7 @@ public:
     }
 
     [[nodiscard]] std::optional<feed_node> node(const std::string& name) const override {
-        const auto found = graph_node(name);
+        const auto found = graph_node(build_graph(), name);
         if (!found)
             return std::nullopt;
         return feed_node{.name = found->name,
@@ -289,21 +405,70 @@ public:
     }
 
     bool stop_node(const std::string& name) override {
-        const auto before = graph({});
-        const auto done = set_node(name, true);
-        journal_->say_changes(before, graph({}));
-        return done;
+        return change_node(name, true);
     }
 
     bool start_node(const std::string& name) override {
-        const auto before = graph({});
-        const auto done = set_node(name, false);
-        journal_->say_changes(before, graph({}));
-        return done;
+        return change_node(name, false);
     }
 
     [[nodiscard]] feed_graph graph(const std::string& around_node) const override {
-        auto whole = build_graph();
+        auto whole = with_states(build_graph());
+        return around_node.empty() ? whole : around(whole, around_node);
+    }
+
+    [[nodiscard]] std::vector<latent_node> latent_nodes() const override {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        const auto targets = registry_.targets(sys_ctx);
+        return latent_nodes_of(targets, with_states(build_graph(targets, derived_sources())));
+    }
+
+    [[nodiscard]] std::string node_of_series(const std::string& uri,
+                                             const std::string& provider_code) const override {
+        const auto derived = derived_sources();
+        return ores::synthetic::service::node_of_series(
+            build_graph(derived), derived, uri, provider_code);
+    }
+
+    // How a currency's derived swaption surface was projected, from the source that quotes it.
+    // The lock is held to list the sources and not while one reads its history; a source is never
+    // dropped, so the list outlives the lock.
+    [[nodiscard]] std::expected<ores::synthetic::feed::derived_ir_explanation, std::string>
+    explain_derived_ir(const std::string& ccy,
+                       std::optional<std::chrono::year_month_day> as_of) const {
+        std::vector<ores::synthetic::service::derived_ir_vol_adapter*> sources;
+        {
+            const std::lock_guard lock(derived_.mu);
+            for (const auto& one : derived_.ir)
+                sources.push_back(one.get());
+        }
+        std::optional<std::string> why;
+        for (auto* source : sources) {
+            if (!source->quotes(ccy))
+                continue;
+            auto found = source->explain(ccy, as_of);
+            if (found)
+                return found;
+            if (!why)
+                why = found.error();
+        }
+        return std::unexpected(
+            why.value_or(std::format("no derived interest rate source quotes {}", ccy)));
+    }
+
+private:
+    // A stop or a start of one node. The graph is read once: its nodes and edges do not change
+    // with a stop, only their states, and a read costs seconds on a loaded machine.
+    bool change_node(const std::string& name, bool stopped) {
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
+        const auto done = set_node(whole, name, stopped);
+        journal_->say_changes(before, with_states(whole));
+        return done;
+    }
+
+    // The graph with the state of each node, as the stops and the diagnostics stand now.
+    [[nodiscard]] feed_graph with_states(feed_graph whole) const {
         std::set<std::string> stopped;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -315,27 +480,80 @@ public:
                 if (one.stopped)
                     stopped.insert(one.name);
         }
-        derive_states(whole, stopped, journal_->diagnostics(), stop_reasons());
-        return around_node.empty() ? whole : around(whole, around_node);
+        auto diagnostics = journal_->diagnostics();
+        diagnostics.merge(derived_diagnostics());
+        derive_states(whole, stopped, diagnostics, stop_reasons());
+        return whole;
     }
 
-private:
     // The graph of the system collections' feeds and the sources the service serves, without
     // states.
     [[nodiscard]] feed_graph build_graph() const {
+        return build_graph(derived_sources());
+    }
+
+    // The same graph, over derived sources the caller has read, so that one read of them
+    // serves the graph and what the caller does with them.
+    [[nodiscard]] feed_graph build_graph(const std::vector<derived_graph_source>& derived) const {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        return build_graph(registry_.targets(sys_ctx), derived);
+    }
+
+    // The same graph, over feeds the caller has read.
+    [[nodiscard]] feed_graph build_graph(const std::vector<feed_start_target>& targets,
+                                         const std::vector<derived_graph_source>& derived) const {
         std::vector<graph_source> served;
         {
             const std::lock_guard lock(mu_);
             for (const auto& one : adapters_)
                 served.push_back({.name = one.name, .provider_code = one.provider_code});
         }
-        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
-        return build_feed_graph(registry_.targets(sys_ctx), served);
+        return build_feed_graph(targets, served, derived);
     }
 
-    [[nodiscard]] std::optional<ores::synthetic::messaging::feed_graph_node>
-    graph_node(const std::string& name) const {
-        const auto whole = build_graph();
+    // The derived sources as the graph reads them. The lock is held to copy what each source
+    // last read, and not while the curves are read from the database.
+    [[nodiscard]] std::vector<derived_graph_source> derived_sources() const {
+        namespace repo = ores::synthetic::repository;
+        std::vector<derived_graph_source> out;
+        std::vector<derived_ir_reading> readings;
+        {
+            const std::lock_guard lock(derived_.mu);
+            for (const auto& one : derived_.fx)
+                out.push_back(derived_fx_graph_source(one->source_name(), one->provider_code()));
+            for (const auto& one : derived_.ir) {
+                auto inputs = one->inputs();
+                readings.push_back({.name = one->source_name(),
+                                    .provider_code = one->provider_code(),
+                                    .terms = std::move(inputs.terms),
+                                    .waiting = std::move(inputs.waiting)});
+            }
+        }
+        if (readings.empty())
+            return out;
+        const auto curves = repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_);
+        for (const auto& reading : readings)
+            out.push_back(derived_ir_graph_source(reading, curves));
+        return out;
+    }
+
+    // What stops each derived source from serving, by its name.
+    [[nodiscard]] std::map<std::string, std::string> derived_diagnostics() const {
+        std::map<std::string, std::string> out;
+        const std::lock_guard lock(derived_.mu);
+        const auto say = [&out](const auto& one) {
+            if (auto why = one->diagnostic(); !why.empty())
+                out.emplace(one->source_name(), std::move(why));
+        };
+        for (const auto& one : derived_.fx)
+            say(one);
+        for (const auto& one : derived_.ir)
+            say(one);
+        return out;
+    }
+
+    [[nodiscard]] static std::optional<ores::synthetic::messaging::feed_graph_node>
+    graph_node(const feed_graph& whole, const std::string& name) {
         const auto found = std::ranges::find(
             whole.nodes, name, &ores::synthetic::messaging::feed_graph_node::name);
         if (found == whole.nodes.end() || found->kind == node_kind::source)
@@ -343,9 +561,11 @@ private:
         return *found;
     }
 
-    bool set_node(const std::string& name, bool stopped) {
-        const auto found = graph_node(name);
-        if (!found)
+    bool set_node(const feed_graph& whole, const std::string& name, bool stopped) {
+        const auto found = graph_node(whole, name);
+        // A derived source and a stored series are no feed of the simulator, so a stop of one
+        // would be recorded and would stop nothing.
+        if (!found || found->kind == node_kind::derived || found->kind == node_kind::stored)
             return false;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -354,7 +574,10 @@ private:
             else
                 nodes_.stopped.erase(name);
         }
-        halt_what_the_stops_starve();
+        // The halts land now, so the node states nothing from its next tick. The adapters
+        // re-apply their demand on the worker: it takes them minutes on a loaded machine, and
+        // the operator's request must answer before the web server gives up on it.
+        seal_and_ask_for_a_reapply(whole);
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
                                  << (stopped ? " stopped" : " started");
         return true;
@@ -366,7 +589,15 @@ private:
     // never run again to clear it. Every running adapter then re-applies its demand, so the halts
     // land at once and lift at once.
     void halt_what_the_stops_starve() {
-        auto whole = build_graph();
+        seal_the_halts(build_graph());
+        reapply_adapters();
+    }
+
+    // Works out the halted nodes and gives them to the generators.
+    // One caller at a time: a request thread and the worker both seal, and the set a later
+    // caller derives must be the one that stays.
+    void seal_the_halts(feed_graph whole) {
+        const std::lock_guard sealing(halts_mu_);
         std::set<std::string> stopped;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -390,10 +621,47 @@ private:
         // A feed reads the set on every tick, so a node a stop starves states nothing from
         // that moment rather than publishing the last value its input left on the board.
         generators_.set_halted(std::move(halted));
+    }
+
+    // The halts land at once; the worker re-applies the demand of the adapters within a second.
+    void seal_and_ask_for_a_reapply(const feed_graph& whole) {
+        seal_the_halts(whole);
+        reapply_due_.store(true);
+    }
+
+    [[nodiscard]] std::shared_ptr<std::mutex> busy_of(const std::string& name) const {
         const std::lock_guard lock(mu_);
-        for (auto& one : adapters_)
-            if (!one.stopped)
-                one.runner->reapply();
+        const auto found = std::ranges::find(adapters_, name, &simulated_adapter::name);
+        return found == adapters_.end() ? nullptr : found->busy;
+    }
+
+    // Each running adapter applies its last demand against the offers as they are now. Only the
+    // worker calls this, and only the worker adds or removes an adapter, so a runner found here
+    // lives until the call returns. A re-apply takes many seconds on a loaded machine: it holds
+    // the adapter's own lock, and the lock of the fleet only to find the adapter, so a read of
+    // the graph never waits for it.
+    void reapply_adapters() {
+        std::vector<std::string> names;
+        {
+            const std::lock_guard lock(mu_);
+            for (const auto& one : adapters_)
+                names.push_back(one.name);
+        }
+        for (const auto& name : names) {
+            const auto busy = busy_of(name);
+            if (!busy)
+                continue;
+            const std::lock_guard working(*busy);
+            generator_runner* runner = nullptr;
+            {
+                const std::lock_guard lock(mu_);
+                const auto* one = find(name);
+                if (one != nullptr && !one->stopped)
+                    runner = one->runner.get();
+            }
+            if (runner != nullptr)
+                runner->reapply();
+        }
     }
 
     // Stopped is what an operator stopped; halted is that and every node it starves, which the
@@ -438,9 +706,39 @@ private:
         return out;
     }
 
+    /**
+     * @brief Stops every adapter the fleet keeps and gives its runner back.
+     *
+     * A start that threw after it kept its adapters leaves them served, so the start that
+     * follows releases them before it builds its own.
+     */
+    void release_adapters() {
+        std::vector<simulated_adapter> kept;
+        {
+            const std::lock_guard lock(mu_);
+            kept = std::exchange(adapters_, {});
+        }
+        for (auto& one : kept) {
+            one.wait->end();
+            one.held.release();
+            try {
+                one.adapter->stop();
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn) << "An adapter did not stop cleanly: " << e.what();
+            }
+            // The runner stops whatever the adapter's stop did, so no generator outlives it.
+            try {
+                one.runner->stop_all();
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn) << "A runner did not stop cleanly: " << e.what();
+            }
+        }
+    }
+
     // Builds and starts every adapter before any is kept, so a failed start leaves none running.
     // A source an operator stopped is built and kept, but not started.
     void start_all(const std::vector<ores::marketdata::domain::feed>& sources) {
+        release_adapters();
         // The simulated fixing publisher reads each pair's cut and the days the market holds.
         fixing_inputs_ = read_fixing_offer_inputs(db_ctx_, svc_nats_);
         {
@@ -460,6 +758,8 @@ private:
             faults_,
             [this](const std::string& name) { return node_halted(name); },
             &fixing_inputs_);
+        for (auto& one : built)
+            watch_inputs(one);
         const auto stopped = stopped_rows(true);
         std::size_t attempted = 0;
         try {
@@ -483,6 +783,8 @@ private:
                     ORES_LOG_SEV(lg(), warn) << "An adapter did not stop cleanly: " << e.what();
                 }
             }
+            for (auto& one : built)
+                one.wait->end();
             throw;
         }
         {
@@ -490,7 +792,7 @@ private:
             adapters_ = std::move(built);
         }
         for (auto& one : adapters_)
-            generators_.attach(*one.runner);
+            one.held = generators_.attach(*one.runner);
         // The stops an operator left read back from the table halt what they starve.
         halt_what_the_stops_starve();
         // A derived source serves what the store already holds, so it runs beside the
@@ -519,7 +821,16 @@ private:
         // once rather than on every re-read of the catalogue.
         if (!derived_.attempted.insert(source.id).second)
             return;
+        try {
+            serve_derived(source);
+        } catch (...) {
+            // A start that threw served nothing, so the next start attempts the feed again.
+            derived_.attempted.erase(source.id);
+            throw;
+        }
+    }
 
+    void serve_derived(const ores::marketdata::domain::feed& source) {
         ores::marketdata::client::market_data_client catalogue(svc_nats_);
         const auto scopes = catalogue.list_feed_scopes(source.id);
         if (!scopes) {
@@ -559,12 +870,16 @@ private:
         if (notation == ores::synthetic::feed::derived_fx_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->set_watch(generators_.latent());
             one->start();
+            const std::lock_guard lock(derived_.mu);
             derived_.fx.push_back(std::move(one));
         } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->set_watch(generators_.latent());
             one->start();
+            const std::lock_guard lock(derived_.mu);
             derived_.ir.push_back(std::move(one));
         } else {
             ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name << "' carries items "
@@ -602,6 +917,7 @@ private:
             for (auto& one : built) {
                 if (find(one.name) != nullptr)
                     continue;
+                watch_inputs(one);
                 one.stopped = stopped.contains(one.name);
                 try {
                     if (!one.stopped)
@@ -609,6 +925,7 @@ private:
                 } catch (const std::exception& e) {
                     ORES_LOG_SEV(lg(), warn)
                         << "A simulated source that appeared did not start: " << e.what();
+                    one.wait->end();
                     continue;
                 }
                 ORES_LOG_SEV(lg(), info) << "Simulated source " << one.name
@@ -620,10 +937,28 @@ private:
         for (auto& one : adapters_) {
             if (std::ranges::find(added, one.name) == added.end())
                 continue;
-            generators_.attach(*one.runner);
+            one.held = generators_.attach(*one.runner);
         }
         if (!added.empty())
             halt_what_the_stops_starve();
+    }
+
+    void watch_inputs(simulated_adapter& one) {
+        one.wait = std::make_shared<input_wait>(executor_, *one.runner, one.name);
+        one.runner->set_awaiting_hook([wait = std::weak_ptr(one.wait)] {
+            if (const auto w = wait.lock())
+                w->begin();
+        });
+    }
+
+    // The re-apply a node stop or start asked for. It must not end the worker.
+    void reapply_wanted() {
+        try {
+            reapply_adapters();
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The adapters did not re-apply their demand after a node change: " << e.what();
+        }
     }
 
     void run(ores::platform::concurrency::stop_token stop) {
@@ -654,10 +989,15 @@ private:
 
         // The catalogue changes while the service runs, so it is read again: a source that
         // appears later is served then.
-        constexpr auto reread = std::chrono::seconds{10};
+        constexpr int reread_seconds = 10;
         while (!stop.stop_requested()) {
-            ores::platform::concurrency::wait_for(
-                stop, std::chrono::duration_cast<std::chrono::milliseconds>(reread));
+            // A stop or a start of a node asks for the adapters to re-apply their demand. The
+            // wait is cut in seconds so the request is served within one.
+            for (int waited = 0; waited < reread_seconds && !stop.stop_requested(); ++waited) {
+                ores::platform::concurrency::wait_for(stop, std::chrono::milliseconds{1000});
+                if (reapply_due_.exchange(false))
+                    reapply_wanted();
+            }
             if (stop.stop_requested())
                 return;
             try {
@@ -682,10 +1022,16 @@ private:
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;
     std::shared_ptr<feed_node_journal> journal_;
+    /// Where a generator that waits for its reference data is asked for again.
+    boost::asio::any_io_executor executor_;
     /// What the simulated fixing publisher's offers read: each pair's cut and the held days.
     fixing_offer_inputs fixing_inputs_;
     // Guards the adapters against an operator's stop or start while the worker builds them.
     mutable std::mutex mu_;
+    /// Orders the callers that work out the halted nodes. Taken before nodes_.mu and mu_.
+    std::mutex halts_mu_;
+    /// Set by a stop or a start of a node; the worker re-applies the adapters' demand.
+    std::atomic<bool> reapply_due_{false};
     std::vector<simulated_adapter> adapters_;
     /// What an operator left stopped, and what those stops starve.
     node_stops nodes_;
@@ -811,10 +1157,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // The run's one market: its loop decides when every feed ticks, its noise is the
     // correlation between them, and its values are what they publish for each other. The
     // aggregate owns all three, so the driver hook it installs points at what it outlives.
-    // The board holds a curve for each currency, a spot for each pair and the rate of each
-    // index a curve fixes, so it is sized past the default.
+    // The board holds a curve for each currency, a spot for each pair, the rate of each index
+    // a curve fixes and the volatility state of each process that states one. A feed takes at
+    // most three of those, so the board is sized from the feeds the run knows when it starts,
+    // with room for those started after.
+    const auto feed_rows = registry.rows(db_ctx);
+    constexpr std::size_t members_per_feed = 3;
+    constexpr std::size_t board_headroom = 512;
     ores::analytics::quant::service::run_market run_market_of_the_run(
-        run_clock, market, cfg.run_seed, 512);
+        run_clock, market, cfg.run_seed, board_headroom + members_per_feed * feed_rows.size());
     auto& scheduler = run_market_of_the_run.loop();
     scheduler.set_hooks([](std::uint64_t, const std::string&) {},
                         [](const std::exception& ex) {
@@ -826,41 +1177,44 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * loop reads its driver source without a lock, so the source must be in place before the
      * loop runs.
      *
-     * A surface hangs off the spot feed its config names: the block's anchor is that feed's
-     * series, so the surface's forward variances, skew and curvature load on the very series
-     * the spot publishes, the same feed whose level the surface reads. A surface that names no
-     * spot feed has no anchor, and it is left out with a warning rather than started to move on
-     * its own.
+     * A surface hangs off the feed it is struck against, the anchor of its latent surface
+     * contract: the block's anchor is that feed's series, so the surface's forward variances,
+     * skew and curvature load on the very series its underlying publishes, the same feed whose
+     * level the surface reads. A surface whose anchor is no feed of the run, or is the surface
+     * itself, is left out with a warning rather than started to move on its own.
      */
     {
-        const auto rows = registry.rows(db_ctx);
-        std::map<std::string, std::uint64_t> spot_series;
-        for (const auto& row : rows)
-            if (row.kind->kind == feed::fx_spot_feed_kind)
-                spot_series[row.candidate.source_name] =
-                    ores::analytics::quant::math::series_key(row.candidate.source_name);
+        std::map<std::string, std::uint64_t> feed_series;
+        for (const auto& row : feed_rows)
+            feed_series[row.candidate.source_name] =
+                ores::analytics::quant::math::series_key(row.candidate.source_name);
 
-        for (const auto& row : rows) {
-            if (!row.candidate.block)
-                continue;
-            const auto anchor = spot_series.find(row.candidate.inputs.spot);
-            if (anchor == spot_series.end()) {
-                ORES_LOG_SEV(lg(), warn)
-                    << "Synthetic surface '" << row.candidate.source_name
-                    << "' names no spot feed by its URI and provider, so it is not in the run's "
-                    << "market";
-                continue;
-            }
-            try {
-                run_market_of_the_run.add_block(anchor->second,
-                                                row.candidate.source_name,
-                                                row.candidate.block->segments,
-                                                row.candidate.block->spot_variance,
-                                                row.candidate.block->spot_skew,
-                                                row.candidate.block->neighbour);
-            } catch (const std::exception& e) {
-                ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << row.candidate.source_name
-                                         << "' has no block: " << e.what();
+        for (const auto& row : feed_rows) {
+            const auto& source = row.candidate.source_name;
+            // Every block of a feed is struck against one anchor, so a feed whose anchor is not
+            // in the run has none of its blocks, rather than some of them read out of order.
+            for (const auto& block : row.candidate.blocks) {
+                const auto anchor = feed_series.find(block.anchor);
+                if (block.anchor.empty() || block.anchor == source || anchor == feed_series.end()) {
+                    ORES_LOG_SEV(lg(), warn)
+                        << "Synthetic surface '" << source
+                        << "' is struck against no feed of the run, so it is not in the run's "
+                           "market";
+                    break;
+                }
+                // A feed of several blocks reads all their drivers, so each names the feed.
+                const auto& name = block.name.empty() ? source : block.name;
+                try {
+                    run_market_of_the_run.add_block(anchor->second,
+                                                    name,
+                                                    block.segments,
+                                                    block.correlation.underlying_skew,
+                                                    block.correlation.neighbour,
+                                                    source);
+                } catch (const std::exception& e) {
+                    ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << source << "' has no block "
+                                             << name << ": " << e.what();
+                }
             }
         }
         // A second is the finest gap this run can produce until the arrival laws are read
@@ -903,14 +1257,24 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             nats.publish(ores::telemetry::messaging::publish_log_entries_request::nats_subject,
                          ores::nats::default_wire_codec().encode(req));
         });
-    const ores::synthetic::feed::feed_build_context adapter_build{
-        .nats = nats, .auth_nats = svc_nats, .market = run_market_of_the_run, .journal = journal};
-    const auto faults = std::make_shared<ores::synthetic::feed::fault_state>();
     // Every runner of the service claims its feeds here, so one set answers what runs now and
     // one stop reaches a feed whichever run holds it. It outlives the fleet that owns the runners.
     generator_fleet generators;
-    detail::adapter_fleet fleet(
-        nats, svc_nats, db_ctx, generators, registry, adapter_build, faults, journal);
+    const ores::synthetic::feed::feed_build_context adapter_build{.nats = nats,
+                                                                  .auth_nats = svc_nats,
+                                                                  .market = run_market_of_the_run,
+                                                                  .journal = journal,
+                                                                  .watch = generators.latent()};
+    const auto faults = std::make_shared<ores::synthetic::feed::fault_state>();
+    detail::adapter_fleet fleet(nats,
+                                svc_nats,
+                                db_ctx,
+                                generators,
+                                registry,
+                                adapter_build,
+                                faults,
+                                journal,
+                                io_ctx.get_executor());
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().
     auto service_run = ores::service::service::run(
@@ -945,6 +1309,39 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   [&n, c, v, &fleet](ores::nats::message msg) {
                                       simulated_source_handler(n, c, v, fleet).list(std::move(msg));
                                   }));
+            // Every latent object with its state, its values now and its checks, and each node
+            // of the graph that holds no sample. The read of any kind's feed configs opens it,
+            // for the system tenant only.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_market_request::nats_subject),
+                queue,
+                [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::latent_market_handler h(
+                        n, generators, c, v, registry, fleet);
+                    h.get(std::move(msg));
+                }));
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_trace_request::nats_subject),
+                queue,
+                [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::latent_market_handler h(
+                        n, generators, c, v, registry, fleet);
+                    h.trace(std::move(msg));
+                }));
+            // How a derived swaption surface was projected, from the source that quotes it.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_derived_ir_projection_request::nats_subject),
+                queue,
+                [&n, c, v, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::derived_ir_projection_handler(
+                        n,
+                        c,
+                        v,
+                        [&fleet](const std::string& ccy, auto as_of) {
+                            return fleet.explain_derived_ir(ccy, as_of);
+                        })
+                        .get(std::move(msg));
+                }));
             subs.push_back(n.queue_subscribe(
                 std::string(msgs::get_feed_graph_request::nats_subject),
                 queue,
@@ -965,10 +1362,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 }));
             return subs;
         },
-        [&nats](boost::asio::io_context& ioc) {
+        [&nats, &generators, db_ctx](boost::asio::io_context& ioc) {
             auto hb = std::make_shared<ores::service::service::heartbeat_publisher>(
                 std::string(service_name), std::string(service_version), nats);
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
+            auto series = std::make_shared<latent_series_writer>(db_ctx, generators);
+            boost::asio::co_spawn(ioc, [series]() { return series->run(); }, boost::asio::detached);
         });
     co_await std::move(service_run);
 

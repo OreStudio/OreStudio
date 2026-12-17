@@ -118,3 +118,10 @@ state is not invented here; the list grows when a read can state more.
 :END:
 
 A run is its party's own, so a tenant reads only its own rows and a party only the addresses it read.
+
+* Insert trigger
+** Validations
+
+| column     | validation_function                     |
+|------------+-----------------------------------------|
+| oresmd_uri | ores_marketdata_validate_oresmd_uri_fn |

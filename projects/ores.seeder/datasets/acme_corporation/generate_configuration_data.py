@@ -24,6 +24,7 @@ Usage:
 import importlib.util
 import json
 import os
+import re
 import uuid
 
 import generate_party_data as parties
@@ -67,6 +68,11 @@ PRODUCTS = {
     "CreditDefaultSwap": ("DiscountedCashflows", {}, "MidPointCdsEngine", {}),
     "Bond": ("DiscountedCashflows", {}, "DiscountingRiskyBondEngine", {"TimestepPeriod": "6M"}),
     "FxOption": ("GarmanKohlhagen", {}, "AnalyticEuropeanEngine", {}),
+    # The Monte Carlo engine ORE lists first evolves the rate on the local volatility it
+    # derives from the surface, which fails where the surface is not smooth enough, and the
+    # Turnbull-Wakeman engine refuses an option whose averaging has begun. The script prices
+    # both, as the ORE MarketRisk example configuration prices this product.
+    "FxAsianOptionArithmeticPrice": ("ScriptedTrade", {}, "ScriptedTrade", {}),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),
 }
@@ -319,6 +325,72 @@ OVERNIGHT = {
     "INR": ("INR-MIBOROIS", "INR-OIS"),
 }
 
+def load_ibor_projection_curves():
+    """The IBOR projection curves of the overnight family, as (name, currency) in the order the
+    system refdata states them. Each party bootstraps and publishes every one of them, discounted
+    on its currency's overnight curve, and the curve is named after the index it projects."""
+    path = os.path.join(SCRIPT_DIR, "..", "..", "..", "ores.sql", "populate", "refdata",
+                        "refdata_ir_curve_bootstrap_ibor_configs_populate.sql")
+    with open(path) as handle:
+        text = handle.read()
+    found = re.findall(r"'([A-Z]{3}-[A-Z]+-\d+[DWMY])', '([A-Z]{3})', '\d+[DWMY]',\s*"
+                       r"'PROJECTION',\s*'OIS'", text)
+    stated = text.count("'PROJECTION',")
+    if not found or len(found) != stated:
+        raise ValueError(f"{path} states {stated} IBOR projection curves and the pattern "
+                         f"matched {len(found)}")
+    return found
+
+
+IBOR_PROJECTION_CURVES = load_ibor_projection_curves()
+
+
+def refdata_text(name):
+    path = os.path.join(SCRIPT_DIR, "..", "..", "..", "ores.sql", "populate", "refdata", name)
+    with open(path) as handle:
+        return path, handle.read()
+
+
+def load_overnight_funding_curves():
+    """The overnight funding curves the system refdata names, as (name, currency). Each party
+    bootstraps and publishes every one of them, named after the overnight index it projects."""
+    path, text = refdata_text("refdata_ir_curve_overnight_configs_populate.sql")
+    found = re.findall(r"'([A-Z]{3}-[A-Z]+)', '([A-Z]{3})', '1D',\s*'FUNDING', 'OIS'", text)
+    stated = text.count("'FUNDING',")
+    if not found or len(found) != stated:
+        raise ValueError(f"{path} states {stated} overnight funding curves and the pattern "
+                         f"matched {len(found)}")
+    return found
+
+
+OVERNIGHT_FUNDING_CURVES = load_overnight_funding_curves()
+
+
+def load_reference_curves():
+    """The curves each party publishes that are not an index, as (name, currency): the
+    unsecured family of each IBOR projection curve whose currency has an anchor, and the
+    USD-collateral family of each overnight funding curve the system refdata names. A bond
+    names such a curve as its reference, and ORE reads a reference that is no index name as a
+    YieldCurves key."""
+    path, text = refdata_text("refdata_ir_curve_unsecured_families_populate.sql")
+    anchored = set(re.findall(r"\('([A-Z]{3})', '[A-Z]{3}-[A-Z]+-\d+[DWMY]'\)", text))
+    if not anchored:
+        raise ValueError(f"No unsecured anchor found in {path}")
+    unsecured = [(f"{name}-UNSECURED", c) for name, c in IBOR_PROJECTION_CURVES if c in anchored]
+
+    path, text = refdata_text("refdata_ir_curve_usd_collateral_families_populate.sql")
+    listed = re.search(r"currency_code in \(([^)]*)\)", text)
+    if not listed:
+        raise ValueError(f"No USD-collateral currency list found in {path}")
+    collateralised = set(re.findall(r"'([A-Z]{3})'", listed.group(1)))
+    usd = [(f"{name}-USD", c) for name, c in OVERNIGHT_FUNDING_CURVES if c in collateralised]
+    if len(usd) != len(collateralised):
+        raise ValueError(f"Expected one overnight funding curve per currency of {sorted(collateralised)}")
+    return unsecured + usd
+
+
+REFERENCE_CURVES = load_reference_curves()
+
 # The holding company holds Group Treasury, whose intercompany loans and hedges
 # are in the currencies of its subsidiaries. A trading entity builds a curve for
 # each of its currencies that has an overnight convention.
@@ -328,6 +400,97 @@ ENTITY_CURRENCIES = {
     "acme_us": [c for c in parties.CURRENCIES["acme_us"] if c in OVERNIGHT],
     "acme_hk": [c for c in parties.CURRENCIES["acme_hk"] if c in OVERNIGHT],
 }
+
+# The currencies an entity's market builds an overnight curve and a dollar spot for. A
+# subsidiary's cross currency swap may float on the overnight index of any currency the group
+# trades, because the trade generator draws a foreign leg from every index the market data
+# serves, so each subsidiary builds a curve for each of them. The surfaces stay on the entity's
+# own currencies, the ones it calibrates and publishes.
+GROUP_OVERNIGHT_CURRENCIES = list(dict.fromkeys(
+    c for company, currencies in ENTITY_CURRENCIES.items() if company != "acme_group"
+    for c in currencies))
+MARKET_CURRENCIES = {
+    company: (currencies if company == "acme_group" else
+              currencies + [c for c in GROUP_OVERNIGHT_CURRENCIES if c not in currencies])
+    for company, currencies in ENTITY_CURRENCIES.items()
+}
+
+# The swaption volatility each currency is priced on, read from the surface its blueprint
+# publishes. The grid is the blueprint's, in refdata_ir_vol_surface_blueprints_populate.sql,
+# and the quote tag is the one its output series carries. Only the money is written to the
+# run, so the curve is ATM. The swap index bases float on the overnight index, which every
+# entity builds a curve for. A swaption names its floating index, so the surface is mapped
+# under the currency and under each index of it a swaption may float on.
+SWAPTION_SURFACES = {
+    "USD": {
+        "curve_id": "USD_SW_N",
+        "quote_tag": "SURFACE-USD",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "US",
+        "short_swap_index_base": "USD-CMS-SOFR-1Y",
+        "swap_index_base": "USD-CMS-SOFR-30Y",
+        "keys": ["USD", "USD-SOFR", "USD-LIBOR-1M", "USD-LIBOR-3M", "USD-LIBOR-6M"],
+    },
+    "GBP": {
+        "curve_id": "GBP_SW_N",
+        "quote_tag": "SURFACE-GBP",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "UK",
+        "short_swap_index_base": "GBP-CMS-SONIA-1Y",
+        "swap_index_base": "GBP-CMS-SONIA-30Y",
+        "keys": ["GBP", "GBP-SONIA"],
+    },
+    # No vendor curve projects HIBOR, so an HKD-HIBOR swaption takes the HONIA surface and is
+    # priced without the basis between the two. The convention catalogue holds no HONIA swap
+    # index, so the bases are its HIBOR ones.
+    "HKD": {
+        "curve_id": "HKD_SW_N",
+        "quote_tag": "SURFACE-HKD",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "HK",
+        "short_swap_index_base": "HKD-CMS-1Y",
+        "swap_index_base": "HKD-CMS-30Y",
+        "keys": ["HKD", "HKD-HONIA", "HKD-HIBOR-1M", "HKD-HIBOR-2W", "HKD-HIBOR-3M"],
+    },
+}
+
+# The cap and floor volatility each index a cap may reference is priced on, read from the surface
+# its blueprint publishes (refdata_ir_vol_surface_blueprints_populate.sql). The surface quotes
+# absolute strikes on the blueprint's grid and leaves the money out, so the curve does too. A deep
+# cap the latent surface cannot price is left unquoted, so a quote may be missing. ORE looks a
+# cap's volatility up by the index the trade names, and reads a quote that names its index.
+CAP_FLOOR_SURFACES = {
+    "USD": {
+        "calendar": "US",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"USD-LIBOR-1M": "USD_LIBOR_1M_CF_N", "USD-LIBOR-6M": "USD_LIBOR_6M_CF_N",
+                    "USD-SOFR": "USD_SOFR_CF_N"},
+    },
+    "GBP": {
+        "calendar": "UK",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"GBP-SONIA": "GBP_SONIA_CF_N", "GBP-LIBOR-3M": "GBP_LIBOR_3M_CF_N"},
+    },
+    # No vendor curve projects HIBOR, so an HKD-HIBOR cap takes the HONIA surface and is priced
+    # without the basis between the two.
+    "HKD": {
+        "calendar": "HK",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"HKD-HONIA": "HKD_HONIA_CF_N"},
+        "aliases": {"HKD-HIBOR-2W": "HKD-HONIA", "HKD-HIBOR-1M": "HKD-HONIA",
+                    "HKD-HIBOR-3M": "HKD-HONIA"},
+    },
+}
+
+# The period an overnight cap's caplets compound over. Its quotes name the index's own tenor, 1D,
+# as ORE keys them. A LIBOR cap's period is its index's tenor and states none.
+CAP_FLOOR_RATE_COMPUTATION_PERIOD = {"USD-SOFR": "3M", "GBP-SONIA": "3M", "HKD-HONIA": "3M"}
 
 # The inflation index each currency's curve is written on, named as the refdata
 # zero inflation index conventions name it. A currency the catalogue carries no
@@ -451,9 +614,10 @@ def row(company, **values):
 
 
 def fx_pairs(company):
-    """The pairs against the dollar of the entity's currencies, in market convention."""
+    """The pairs against the dollar of the currencies the entity's market builds, in market
+    convention."""
     pairs = []
-    for currency in ENTITY_CURRENCIES[company]:
+    for currency in MARKET_CURRENCIES[company]:
         if currency == "USD":
             continue
         pairs.append((currency, "USD") if currency in DOLLAR_QUOTED else ("USD", currency))
@@ -469,9 +633,20 @@ def fx_volatility_pairs(company):
             if base in currencies and quote in currencies]
 
 
+def swaption_currencies(company):
+    """The currencies of the entity that have a published swaption surface."""
+    return [c for c in ENTITY_CURRENCIES[company] if c in SWAPTION_SURFACES]
+
+
+def cap_floor_currencies(company):
+    """The currencies of the entity that have a published cap and floor surface."""
+    return [c for c in ENTITY_CURRENCIES[company] if c in CAP_FLOOR_SURFACES]
+
+
 def todays_market():
     """One configuration, default, that discounts every trade on its own overnight curve and
-    reads each FX volatility surface the entity calibrates."""
+    reads each FX volatility surface the entity calibrates and each swaption and cap and floor
+    surface of its currencies."""
     headers, collections, entries, configurations, bindings = [], [], [], [], []
     for company in ENTITY_CURRENCIES:
         header_id = new_uuid(f"todays_market:{company}")
@@ -487,31 +662,65 @@ def todays_market():
             collections.append(row(company, id=cid, todays_market_config_id=header_id,
                                    collection=kind, collection_id=collection_id,
                                    position=position))
-            for index, (key, target) in enumerate(rows):
+            for index, (key, target, *discounting) in enumerate(rows):
                 entries.append(row(
                     company, id=new_uuid(f"todays_market:{company}:{kind}:{key}"),
                     todays_market_config_id=header_id, todays_market_collection_id=cid,
-                    key_value=key, key_value_2=None, target=target, discounting=None,
+                    key_value=key, key_value_2=None, target=target,
+                    discounting=discounting[0] if discounting else None,
                     position=index))
 
-        currencies = ENTITY_CURRENCIES[company]
+        currencies = MARKET_CURRENCIES[company]
         collection(0, "DiscountingCurves", "ois",
                    [(c, f"Yield/{c}/{c}1D") for c in currencies])
+        # An IBOR index projects on the curve the party publishes for it, so a cap surface
+        # quoted on the index finds it whichever trades a run holds. The overnight index of a
+        # currency the market builds no curve for projects on its published curve, because a
+        # trade may still float on it.
         collection(1, "IndexForwardingCurves", "default",
-                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies])
+                   [(OVERNIGHT[c][0], f"Yield/{c}/{c}1D") for c in currencies]
+                   + [(name, f"Yield/{c}/{name}") for name, c in IBOR_PROJECTION_CURVES
+                      if c in currencies]
+                   + [(name, f"Yield/{c}/{name}") for name, c in OVERNIGHT_FUNDING_CURVES
+                      if c not in OVERNIGHT])
         collection(2, "FxSpots", "default",
                    [(f"{b}{q}", f"FX/{b}/{q}") for b, q in fx_pairs(company)])
         collection(3, "FxVolatilities", "default",
                    [(f"{b}{q}", f"FXVolatility/{b}/{q}/{b}{q}")
                     for b, q in fx_volatility_pairs(company)])
+        kinds = [("DiscountingCurves", "ois"), ("IndexForwardingCurves", "default"),
+                 ("FxSpots", "default"), ("FxVolatilities", "default")]
+        references = [(name, f"Yield/{c}/{name}") for name, c in REFERENCE_CURVES
+                      if c in currencies]
+        if references:
+            collection(7, "YieldCurves", "default", references)
+            kinds += [("YieldCurves", "default")]
+        surfaces_of = [SWAPTION_SURFACES[c] | {"ccy": c} for c in swaption_currencies(company)]
+        if surfaces_of:
+            collection(4, "SwaptionVolatilities", "default",
+                       [(key, f"SwaptionVolatility/{v['ccy']}/{v['curve_id']}")
+                        for v in surfaces_of for key in v["keys"]])
+            collection(5, "SwapIndexCurves", "default",
+                       [(base, "", OVERNIGHT[v["ccy"]][0])
+                        for v in surfaces_of
+                        for base in (v["short_swap_index_base"], v["swap_index_base"])])
+            kinds += [("SwaptionVolatilities", "default"), ("SwapIndexCurves", "default")]
+        caps_of = [(c, index, curve_id) for c in cap_floor_currencies(company)
+                   for index, curve_id in CAP_FLOOR_SURFACES[c]["indices"].items()]
+        caps_of += [(c, alias, CAP_FLOOR_SURFACES[c]["indices"][target])
+                    for c in cap_floor_currencies(company)
+                    for alias, target in CAP_FLOOR_SURFACES[c].get("aliases", {}).items()]
+        if caps_of:
+            collection(6, "CapFloorVolatilities", "default",
+                       [(index, f"CapFloorVolatility/{c}/{curve_id}")
+                        for c, index, curve_id in caps_of])
+            kinds += [("CapFloorVolatilities", "default")]
 
         configuration_id = new_uuid(f"todays_market:{company}:configuration:default")
         configurations.append(row(
             company, id=configuration_id, todays_market_config_id=header_id,
             configuration_id="default", position=0))
-        for index, (kind, reference) in enumerate(
-                [("DiscountingCurves", "ois"), ("IndexForwardingCurves", "default"),
-                 ("FxSpots", "default"), ("FxVolatilities", "default")]):
+        for index, (kind, reference) in enumerate(kinds):
             bindings.append(row(
                 company, id=new_uuid(f"todays_market:{company}:binding:{kind}"),
                 todays_market_configuration_id=configuration_id, collection=kind,
@@ -523,7 +732,7 @@ def curve_configuration():
     """An overnight discount curve for each currency of the entity, built from the
     overnight swap ladder the synthetic feeds publish."""
     headers, definitions, yields, segments, conventions, quotes = [], [], [], [], [], []
-    for company, currencies in ENTITY_CURRENCIES.items():
+    for company, currencies in MARKET_CURRENCIES.items():
         header_id = new_uuid(f"curve_configuration:{company}")
         headers.append(row(
             company, id=header_id, name=document_name(company, "curve_configuration"),
@@ -639,6 +848,73 @@ def fx_volatility_configuration():
     return definitions, configs, smiles
 
 
+def swaption_volatility_configuration():
+    """An ATM normal swaption volatility curve for each currency of the entity with a published
+    swaption surface. It reads the surface's money quotes, under the surface's quote tag."""
+    definitions, configs = [], []
+    for company in ENTITY_CURRENCIES:
+        for position, ccy in enumerate(swaption_currencies(company)):
+            v = SWAPTION_SURFACES[ccy]
+            curve_id = v["curve_id"]
+            definition_id = new_uuid(f"swaption_volatility_configuration:{company}:{curve_id}")
+            definitions.append(row(
+                company, id=definition_id,
+                curve_configuration_id=new_uuid(f"curve_configuration:{company}"),
+                section_code="SwaptionVolatilities", curve_id=curve_id,
+                description=f"{ccy} normal swaption volatilities at the money, read from the "
+                            f"published {v['quote_tag']} surface",
+                position=position))
+            configs.append(row(
+                company, id=new_uuid(f"swaption_volatility_configuration:{company}:{curve_id}:config"),
+                curve_definition_id=definition_id,
+                dimension="ATM", volatility_type="Normal", interpolation=None,
+                extrapolation="Flat", output_volatility_type=None, model_shift=None,
+                output_shift=None, day_counter="A365", calendar=v["calendar"],
+                business_day_convention="ModifiedFollowing",
+                option_tenors=v["option_tenors"], swap_tenors=v["swap_tenors"],
+                short_swap_index_base=v["short_swap_index_base"],
+                swap_index_base=v["swap_index_base"], quote_tag=v["quote_tag"]))
+    return definitions, configs
+
+
+def cap_floor_volatility_configuration():
+    """A normal cap and floor volatility curve for each index of each currency of the entity with
+    a published cap and floor surface. It reads the surface's quotes at absolute strikes, each
+    naming its index, and discounts on the currency's overnight curve."""
+    definitions, configs = [], []
+    for company in ENTITY_CURRENCIES:
+        position = 0
+        for ccy in cap_floor_currencies(company):
+            v = CAP_FLOOR_SURFACES[ccy]
+            for index, curve_id in v["indices"].items():
+                definition_id = new_uuid(f"cap_floor_volatility_configuration:{company}:{curve_id}")
+                definitions.append(row(
+                    company, id=definition_id,
+                    curve_configuration_id=new_uuid(f"curve_configuration:{company}"),
+                    section_code="CapFloorVolatilities", curve_id=curve_id,
+                    description=f"{index} normal cap and floor volatilities, read from the "
+                                f"published {index} cap surface",
+                    position=position))
+                position += 1
+                configs.append(row(
+                    company,
+                    id=new_uuid(f"cap_floor_volatility_configuration:{company}:{curve_id}:config"),
+                    curve_definition_id=definition_id,
+                    volatility_type="Normal", output_volatility_type=None, model_shift=None,
+                    output_shift=None, extrapolation="Flat", interpolation_method="Bilinear",
+                    include_atm="false", day_counter="A365", calendar=v["calendar"],
+                    business_day_convention="ModifiedFollowing", tenors=v["tenors"],
+                    strikes=v["strikes"], optional_quotes="true", ibor_index=None, index=index,
+                    rate_computation_period=CAP_FLOOR_RATE_COMPUTATION_PERIOD.get(index),
+                    on_cap_settlement_days=None,
+                    discount_curve=f"Yield/{ccy}/{ccy}1D", atm_tenors=None,
+                    settlement_days=None, interpolate_on=None, time_interpolation=None,
+                    strike_interpolation=None, input_type=None,
+                    quote_includes_index_name="true", flat_first_period=None,
+                    use_effecive_volatility=None, use_effective_volatility=None))
+    return definitions, configs
+
+
 def main():
     headers, products, parameters = pricing_engines()
     write("pricing_model_configs", headers)
@@ -657,12 +933,17 @@ def main():
     records = list(curve_configuration())
     inflation_definitions, inflation_configs = inflation_curve_configuration()
     volatility_definitions, volatility_configs, volatility_smiles = fx_volatility_configuration()
-    records[1] = records[1] + inflation_definitions + volatility_definitions
+    swaption_definitions, swaption_configs = swaption_volatility_configuration()
+    cap_floor_definitions, cap_floor_configs = cap_floor_volatility_configuration()
+    records[1] = (records[1] + inflation_definitions + volatility_definitions
+                  + swaption_definitions + cap_floor_definitions)
     for name, rows in zip(names, records):
         write(name, rows)
     write("inflation_curve_configs", inflation_configs)
     write("fx_volatility_configs", volatility_configs)
     write("fx_volatility_smiles", volatility_smiles)
+    write("swaption_volatility_configs", swaption_configs)
+    write("cap_floor_volatility_configs", cap_floor_configs)
 
 
 if __name__ == "__main__":

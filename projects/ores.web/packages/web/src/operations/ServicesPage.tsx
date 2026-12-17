@@ -60,6 +60,8 @@ import { RelatedJourneys, type JourneyId } from './RelatedJourneys.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { RefreshNow } from '../ui/RefreshButton.js';
+import { Link } from 'react-router';
+import { PATHS } from '../shell/paths.js';
 
 /** The ranges the error and warning counts can be read over, as the logs screen offers them. */
 const HEALTH_RANGES: readonly LogsRange[] = ['15m', '1h', '6h', '24h'];
@@ -333,7 +335,15 @@ export function ServicesPage(): ReactNode {
                                 <tr key={`${group.serviceName}-${String(row.slot)}`}>
                                     {index === 0 && (
                                         <td className="py-2" rowSpan={group.rows.length}>
-                                            <span className="font-mono">{group.serviceName}</span>
+                                            <Link
+                                                to={`${PATHS.serviceCatalogue}/${encodeURIComponent(group.serviceName)}`}
+                                                className="font-mono text-accent underline"
+                                            >
+                                                {group.rows[0]?.display_name ?? group.serviceName}
+                                            </Link>
+                                            <span className="block font-mono text-[0.7rem] text-ink-faint">
+                                                {group.serviceName}
+                                            </span>
                                         </td>
                                     )}
                                     {index === 0 && (

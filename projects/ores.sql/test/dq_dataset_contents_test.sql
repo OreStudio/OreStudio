@@ -107,13 +107,13 @@ select is(
     0::bigint,
     'a served row carries no version');
 
--- The page's first row is the table's first row: ctid is the order, and without
+-- The page's first row is the table's first row: row_id is the order, and without
 -- one LIMIT and OFFSET could repeat a row on one page and skip it on the next.
 select is(
     (ores_dq_dataset_rows_fn(
          'refdata.conventions',
          'ores_dq_conventions_artefact_tbl', 1, 0) -> 'rows' -> 0 ->> 'kind_code'),
-    (select kind_code from ores_dq_conventions_artefact_tbl order by ctid limit 1),
+    (select kind_code from ores_dq_conventions_artefact_tbl order by row_id limit 1),
     'the first row of the page is the first row of the table');
 
 select is(

@@ -67,6 +67,9 @@ struct report_instance_write {
     std::optional<std::string> cut_label;
     std::optional<std::string> cut_kind_code;
     std::optional<std::chrono::system_clock::time_point> cut_timepoint;
+    std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<boost::uuids::uuid> parent_instance_id;
+    std::optional<std::string> member_role;
 
     friend bool operator==(const report_instance_write&, const report_instance_write&) = default;
 };
@@ -97,10 +100,14 @@ struct report_instances_filter {
     std::optional<boost::uuids::uuid> definition_id;
     std::optional<std::string> kind;
     std::optional<std::optional<boost::uuids::uuid>> cut_id;
+    std::optional<std::optional<boost::uuids::uuid>> app_version_id;
+    std::optional<std::optional<boost::uuids::uuid>> parent_instance_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> definition_id_one_of;
     std::optional<std::vector<std::string>> kind_one_of;
     std::optional<std::vector<boost::uuids::uuid>> cut_id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> app_version_id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> parent_instance_id_one_of;
 
     friend bool operator==(const report_instances_filter&,
                            const report_instances_filter&) = default;
@@ -570,6 +577,9 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_instance
         utility::codec::field{"cut_label", &report_instance_write::cut_label},
         utility::codec::field{"cut_kind_code", &report_instance_write::cut_kind_code},
         utility::codec::field{"cut_timepoint", &report_instance_write::cut_timepoint},
+        utility::codec::field{"app_version_id", &report_instance_write::app_version_id},
+        utility::codec::field{"parent_instance_id", &report_instance_write::parent_instance_id},
+        utility::codec::field{"member_role", &report_instance_write::member_role},
     };
 }
 
@@ -631,11 +641,17 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_instance
         utility::codec::field{"definition_id", &report_instances_filter::definition_id},
         utility::codec::field{"kind", &report_instances_filter::kind},
         utility::codec::field{"cut_id", &report_instances_filter::cut_id},
+        utility::codec::field{"app_version_id", &report_instances_filter::app_version_id},
+        utility::codec::field{"parent_instance_id", &report_instances_filter::parent_instance_id},
         utility::codec::field{"id_one_of", &report_instances_filter::id_one_of},
         utility::codec::field{"definition_id_one_of",
                               &report_instances_filter::definition_id_one_of},
         utility::codec::field{"kind_one_of", &report_instances_filter::kind_one_of},
         utility::codec::field{"cut_id_one_of", &report_instances_filter::cut_id_one_of},
+        utility::codec::field{"app_version_id_one_of",
+                              &report_instances_filter::app_version_id_one_of},
+        utility::codec::field{"parent_instance_id_one_of",
+                              &report_instances_filter::parent_instance_id_one_of},
     };
 }
 

@@ -321,7 +321,8 @@ calendar_rule_routes::handle_by_calendar_code(const http_request& req, nats_clie
     using request_type = messaging::list_by_calendar_code_calendar_rules_request;
     try {
         request_type msg;
-        msg.calendar_code = calendar_rule_read_param<std::string>(
+        msg.calendar_code = calendar_rule_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.calendar_code})>>(
             req.get_path_param("calendar_code"), "calendar_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

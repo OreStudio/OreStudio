@@ -1,0 +1,9 @@
+# =GET /api/v1/reference-data/party_product_types=
+#
+# GENERATED from doc/recipes/http/party_product_types/party_product_type.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_http_recipes
+#
+GET {{base_url}}/api/v1/reference-data/party_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200

@@ -183,6 +183,14 @@ struct book_change final {
     std::string ledger_feed_type = "None";
 
     /**
+     * @brief How this book's trades are valued.
+     *
+     * References valuation_routes lookup (Grid, Manual, None). Defaults to Grid, the route of a
+     * book a report run sends to the engine.
+     */
+    std::string valuation_route = "Grid";
+
+    /**
      * @brief Whether this book is eligible for spot-sweep transfers to the designated Sweep target
      * book -- independent of ledger_feed_type and book_purpose_type; see
      * [[id:74AA46EB-64ED-4FD7-B212-AEC164648B84][Book classification]].

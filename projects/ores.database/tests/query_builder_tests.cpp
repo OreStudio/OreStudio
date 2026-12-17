@@ -17,6 +17,7 @@
  *
  */
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.database/repository/valid_at.hpp"
 #include "test_suite.hpp"
 #include <catch2/catch_test_macros.hpp>
 
@@ -117,4 +118,13 @@ TEST_CASE("a page reads the current row, or the row valid at an instant", "[q]")
     const auto at = query_builder::valid_at(std::string("2026-10-27T12:00:00Z"));
     CHECK(at.sql == "valid_from <= ? and valid_to > ?");
     CHECK(at.params.size() == 2);
+}
+
+TEST_CASE("an as-of instant outside the wire shape is refused", "[query_builder]") {
+    using ores::database::repository::parse_as_of;
+    CHECK(parse_as_of("2026-10-27T12:00:00.5Z") == "2026-10-27T12:00:00.5Z");
+    CHECK_FALSE(parse_as_of("2026-10-27T12:00:00xyZ"));
+    CHECK_FALSE(parse_as_of("2026-10-27 12:00:00Z"));
+    CHECK_FALSE(parse_as_of("2026-1-2T1:2:3Z"));
+    CHECK_FALSE(parse_as_of("2026-10-27T12:00:00.1234567Z"));
 }

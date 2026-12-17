@@ -48,7 +48,7 @@ export function AskForRoleDialog({
     readonly initialRoleId?: string;
     readonly initialReason?: string;
 }): ReactNode {
-    const { t } = useTranslation();
+    const { t, plural } = useTranslation();
     const queries = useQueryClient();
     const [roleId, setRoleId] = useState(initialRoleId);
     const [reason, setReason] = useState(initialReason);
@@ -121,9 +121,7 @@ export function AskForRoleDialog({
                                     {role.description}
                                 </span>
                                 <span className="block text-xs text-ink-faint">
-                                    {t('access.lets.count', {
-                                        count: String(role.permissionCodes.length),
-                                    })}
+                                    {plural('access.lets.count', role.permissionCodes.length)}
                                 </span>
                             </span>
                         </label>

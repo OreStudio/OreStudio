@@ -87,16 +87,16 @@ const wireRun = {
     trigger_id: '66666666-6666-4666-8666-666666666666',
     output_message: 'All trades priced',
     output_storage_key: '',
-    started_at: '2026-10-23 07:00:00.000000Z',
+    started_at: '2026-10-23T07:00:00.000000Z',
     completed_at: null,
-    priced_at: '2026-05-05 00:00:00.000000Z',
+    priced_at: '2026-05-05T00:00:00.000000Z',
     price_note:
         "The run asked for 2026-05-06 and the gathered market data ends at 2026-05-05, so the run priced at the data's date.",
     modified_by: 'scheduler',
     performed_by: 'scheduler',
     change_reason_code: 'system.new_record',
     change_commentary: '',
-    recorded_at: '2026-10-23 07:00:00.000000Z',
+    recorded_at: '2026-10-23T07:00:00.000000Z',
 };
 
 const wireBatch = (externalRef: string) => ({
@@ -110,7 +110,7 @@ const wireBatch = (externalRef: string) => ({
     performed_by: 'scheduler',
     change_reason_code: 'system.new_record',
     change_commentary: '',
-    recorded_at: '2026-10-23 07:00:01.000000Z',
+    recorded_at: '2026-10-23T07:00:01.000000Z',
 });
 
 type Answers = Readonly<Record<string, unknown>>;
@@ -203,7 +203,7 @@ describe('GET /api/reporting/runs/:id', () => {
             state_name: 'Running',
             batch_id: BATCH,
             completed_at: null,
-            priced_at: '2026-05-05 00:00:00.000000Z',
+            priced_at: '2026-05-05T00:00:00.000000Z',
             price_note:
                 "The run asked for 2026-05-06 and the gathered market data ends at 2026-05-05, so the run priced at the data's date.",
             definition_name: 'NPV',
@@ -280,8 +280,8 @@ describe('GET /api/reporting/runs/:id/errors', () => {
                         subject: 'trade',
                         subject_id: '28e6d1c3-b0aa-55fa-9c14-142e3e34092e',
                         subject_version: 3,
-                        subject_as_of: '2026-05-05 00:00:00.000000Z',
-                        event_time: '2026-10-25 09:51:53.527119Z',
+                        subject_as_of: '2026-05-05T00:00:00.000000Z',
+                        event_time: '2026-10-25T09:51:53.527119Z',
                         location: 'OREData/ored/portfolio/portfolio.cpp:103',
                     },
                 ],
@@ -325,7 +325,7 @@ describe('GET /api/reporting/runs/:id/errors', () => {
                         message: 'The run failed.',
                         subject: null,
                         subject_id: null,
-                        event_time: '2026-10-25 09:51:53.527119Z',
+                        event_time: '2026-10-25T09:51:53.527119Z',
                     },
                 ],
             },
@@ -345,7 +345,7 @@ describe('GET /api/reporting/runs/:id/errors', () => {
             subject: null,
             subject_id: null,
             cause: 'Yield/USD/USD1D',
-            event_time: '2026-10-25 09:51:53.527119Z',
+            event_time: '2026-10-25T09:51:53.527119Z',
         });
         const { response } = await get('application', URL_OF_ERRORS, {
             ...ANSWERS,

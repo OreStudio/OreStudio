@@ -97,6 +97,15 @@ public:
     std::vector<messaging::book_trade_ids>
     book_trade_ids_of_books(const std::vector<std::string>& book_ids) const;
 
+    /**
+     * @brief The instruments of a set of trades, read as the export reads them.
+     *
+     * A composite trade brings the instruments of its components, because the
+     * export writes a composite with its components inside it.
+     */
+    [[nodiscard]] domain::instrument_batch
+    instruments_of(const std::vector<std::string>& trade_ids) const;
+
 private:
     /**
      * @brief The trades booked in a set of books, as identifiers.

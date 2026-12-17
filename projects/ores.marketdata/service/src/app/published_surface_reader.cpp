@@ -20,6 +20,8 @@
 #include "ores.marketdata.service/app/published_surface_reader.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.service/app/published_curve_reader.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
@@ -231,9 +233,15 @@ list_published_fx_vol_surfaces(const ores::database::context& ctx,
                         "   and ($2::uuid is null or sp.party_id = $2::uuid)"
                         "   and ($3 = '' or coalesce(b.name, '') ilike '%' || $3 || '%')"
                         "   and ($4::boolean or sp.superseded_at is null)"
-                        "   and ($5::uuid is null or sp.publication_id = $5::uuid)";
+                        "   and ($5::uuid is null or sp.publication_id = $5::uuid)"
+                        "   and (cardinality($6::uuid[]) = 0 or sp.id = any($6::uuid[]))";
     const std::vector<std::optional<std::string>> filter_params{
-        tenant, party, request.search, request.include_ended ? "true" : "false", publication};
+        tenant,
+        party,
+        request.search,
+        request.include_ended ? "true" : "false",
+        publication,
+        id_array_of(request.publish_id_one_of)};
 
     // The set in use comes first and the superseded sets follow it, each newest
     // first, so a set nobody can price from never stands above the live one.
@@ -242,7 +250,7 @@ list_published_fx_vol_surfaces(const ores::database::context& ctx,
         published_surfaces::surface_from + filter +
         " order by (sp.superseded_at is not null), sp.published_at desc nulls last,"
         " sp.as_of desc, coalesce(b.name, '')"
-        " offset $6::bigint limit $7::bigint";
+        " offset $7::bigint limit $8::bigint";
     auto page_params = filter_params;
     page_params.push_back(std::to_string(request.offset));
     page_params.push_back(std::to_string(std::max(1U, request.limit)));
@@ -259,6 +267,16 @@ list_published_fx_vol_surfaces(const ores::database::context& ctx,
     for (const auto& r : rows)
         surfaces.push_back(published_surfaces::surface_of(r));
     published_surfaces::name_parties(ctx, surfaces);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(surfaces.size());
+    for (const auto& one : surfaces)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] :
+         read_surface_shapes(ctx,
+                             "ores_marketdata_fx_vol_surface_publishes_tbl",
+                             shape_axis::expiry_at_the_money,
+                             publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.surfaces = std::move(surfaces);
 
     // The total is the whole filtered set and not the page, so a screen pages

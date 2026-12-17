@@ -51,7 +51,6 @@ struct ibor_index_convention_key {
 
 struct ibor_index_convention_write {
     std::string id;
-    std::string fixing_calendar;
     std::string day_count_fraction;
     int settlement_days{};
     std::string business_day_convention;
@@ -391,7 +390,6 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ibor_index_conven
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<ibor_index_convention_write>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"id", &ibor_index_convention_write::id},
-        utility::codec::field{"fixing_calendar", &ibor_index_convention_write::fixing_calendar},
         utility::codec::field{"day_count_fraction",
                               &ibor_index_convention_write::day_count_fraction},
         utility::codec::field{"settlement_days", &ibor_index_convention_write::settlement_days},

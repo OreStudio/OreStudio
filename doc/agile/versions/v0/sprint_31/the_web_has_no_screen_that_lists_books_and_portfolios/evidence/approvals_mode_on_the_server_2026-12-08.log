@@ -1,0 +1,17 @@
+NOTE | the approvals mode the server states: {"autoApproved":true,"scope":"tenant","setBy":"tenant_admin","setAt":"2026-12-08T23:58:56.417997Z","reason":"Evidence: the test bed asks nobody"}
+PASS | a raise of a portfolio change answers a request | status 200 request 01a25818-a80f-758c-a30e-be3144271995 
+PASS | the request is approved by the tenant's mode on the raise | state approved, rule "tenant"
+PASS | the portfolio is there with no second person | version 1
+PASS | a removal raises a request | status 200 
+PASS | the portfolio is gone with no second person | Approvals mode evidence auto 1796774340595
+PASS | a direct write is still refused, so every change leaves a request | status 200: {"result":{"outcome":"denied","code":"approval_required","message":"A change to this portfolio needs the approval of a r
+PASS | a status change of a book raises a request | status 200 
+PASS | the book is Frozen with no second person | Cable Options, version 4
+PASS | the book is Active again | Cable Options
+failures: 0
+NOTE | the approvals mode the server states: {"autoApproved":false,"scope":"tenant","setBy":"tenant_admin","setAt":"2026-12-08T23:58:15.235502Z","reason":"Evidence: people decide again"}
+PASS | a raise of a portfolio change answers a request | status 200 request 01a25818-64f3-7f76-86c2-a636e733bc94 
+PASS | the request waits for a person | state waiting, rule ""
+PASS | the portfolio is not there while the request waits | Approvals mode evidence enforced 1796774323160
+PASS | the maker withdraws the request | status 204 
+failures: 0

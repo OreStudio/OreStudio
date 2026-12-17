@@ -25,6 +25,7 @@
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.marketdata.api/domain/curve_publish.hpp"
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
@@ -118,8 +119,21 @@ inline ores::inbox::domain::approval_request read_request(const ores::database::
 }
 
 /// One raise of one curve, through the one lifecycle.
+/**
+ * @brief Computes and stores the candidate of a subject, as a person does before
+ * raising its publish.
+ *
+ * A curve whose inputs have not arrived stores none, so a raise of it is refused
+ * for want of a candidate, as it would be for the person.
+ */
+inline void compute_candidate(const ores::database::context& ctx, const publish_subject& subject) {
+    ores::marketdata::service::app::curve_candidate_service::compute(
+        ctx, subject.bootstrap_config_id, subject.as_of);
+}
+
 inline ores::inbox::domain::approval_request raise_publish_request(
     const ores::database::context& ctx, const publish_subject& subject, const std::string& reason) {
+    compute_candidate(ctx, subject);
     const auto raised = ores::marketdata::service::app::raise_publication(
         ctx,
         ores::marketdata::service::app::derived_kind::curve,
@@ -138,6 +152,8 @@ raise_publish_request_set(const ores::database::context& ctx,
                           const std::string& reason) {
     std::vector<ores::marketdata::service::app::publication_request> requests;
     requests.reserve(subjects.size());
+    for (const auto& subject : subjects)
+        compute_candidate(ctx, subject);
     for (const auto& subject : subjects)
         requests.push_back({.subject_key = boost::uuids::to_string(subject.bootstrap_config_id),
                             .as_of = subject.as_of});

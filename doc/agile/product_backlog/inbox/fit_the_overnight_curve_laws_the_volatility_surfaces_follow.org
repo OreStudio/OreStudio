@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 3B0C6E2A-5D71-4F0B-9E43-8A2C1F7D6B95
+:END:
+#+title: Fit the overnight curve laws the volatility surfaces follow
+#+description: A latent swaption or cap surface follows the law of its currency's Bloomberg overnight curve, and only USD's law is fitted. The authored laws of the other currencies mean-revert hard with a small sigma, so their surfaces quote normal volatilities far below a market's. On 2026-12-15, before GBP and HKD were rescaled, the 1Y at-the-money normal volatility was about 10bp for GBP and 0.2bp for HKD, against about 97bp for USD.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A latent swaption surface, and every cap surface that shares its state, follows
+the law of its currency's Bloomberg overnight curve: the Cox-Ingersoll-Ross
+kappa and sigma in =synthetic_feeds_bloomberg_populate.sql=. Only USD's law is
+fitted, by =fit_curve_process.py= to the US Treasury par yields. Every other
+row is authored, with a kappa from 0.20 to 0.50 and a sigma near 0.01, so its
+rates mean-revert hard and its swaption volatilities collapse.
+
+Measured on 2026-12-15 with the GBP and HKD surfaces of the task Price the caps
+and the other currencies' swaptions: the 1Y at-the-money normal volatility was
+about 10bp for GBP and 0.2bp for HKD, against about 97bp for USD. At 10bp a
+three month caplet's deviation is about 5bp, so a GBP-SONIA cap's caplets sat
+many deviations from the cap's strike and the surface refused to quote.
+
+That task rescaled GBP and HKD only: USD's kappa, and a sigma scaled so the
+short rate's normal volatility at theta is USD's. The other currencies keep
+their authored laws, and so would quote the same collapsed surfaces the day a
+blueprint names them.
+
+* Why
+
+Fit each law to a public term structure where one exists (the Bank of
+England's and the ECB's yield curves, for instance), and otherwise state one
+rule for the authored ones, so a surface added for a currency quotes a
+volatility a desk would recognise.
+
+* References
+
+- =projects/ores.sql/populate/synthetic/synthetic_feeds_bloomberg_populate.sql=
+- =projects/ores.synthetic/tools/fit_curve_process.py=
+
+* See also
+
+- [[id:FCF292D2-37B9-4C0F-A284-B75A9DF22EDB][Price the caps and the other currencies' swaptions]]

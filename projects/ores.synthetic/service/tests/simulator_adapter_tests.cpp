@@ -226,6 +226,9 @@ ores::synthetic::feed::ir_curve_resolved_entry resolved_pillar(const std::string
     e.start_tenor_code = start_tenor;
     e.point_id = end_tenor;
     e.curve_role = curve_role;
+    e.instrument_code = curve_role == "DEPOSIT" ? "DEPO" :
+                        curve_role == "SWAP"    ? "IRS" :
+                                                  curve_role;
     e.ticks_ahead_start = ticks_ahead_start;
     e.ticks_ahead_end = ticks_ahead_end;
     e.year_fraction = static_cast<double>(ticks_ahead_end - ticks_ahead_start) / 365.0;
@@ -561,6 +564,52 @@ TEST_CASE("the runner rejects an id whose generator cannot be built",
     CHECK(out.rejected.front().reason == "generator_failed");
     CHECK(out.accepted.size() == 1);
     CHECK(runner.running_count() == 1);
+}
+
+TEST_CASE("a generator that waits for its reference data is started once the data is there",
+          "[simulator_adapter][runner]") {
+    auto counters = std::make_shared<generator_counters>();
+    auto calendar_built = std::make_shared<std::atomic<bool>>(false);
+    int told = 0;
+    generator_runner runner([&] {
+        auto ready = idle_offer("EUR/USD", counters);
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = [calendar_built, make = ready.make] {
+                if (!calendar_built->load())
+                    throw ores::synthetic::service::inputs_awaited("the calendar has no dates");
+                return make();
+            }}};
+    });
+    runner.set_awaiting_hook([&] { ++told; });
+
+    const auto waiting = runner.apply({bbg_id("EUR/USD")});
+
+    REQUIRE(waiting.rejected.size() == 1);
+    CHECK(runner.awaits_inputs());
+    CHECK(told == 1);
+
+    calendar_built->store(true);
+    const auto started = runner.reapply();
+
+    CHECK(started.accepted.size() == 1);
+    CHECK_FALSE(runner.awaits_inputs());
+    CHECK(runner.running_count() == 1);
+    CHECK(told == 1);
+}
+
+TEST_CASE("a source that stops no longer waits for reference data", "[simulator_adapter][runner]") {
+    generator_runner runner([] {
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = []() -> std::shared_ptr<domain::i_feed> {
+                throw ores::synthetic::service::inputs_awaited("the calendar has no dates");
+            }}};
+    });
+    runner.apply({bbg_id("EUR/USD")});
+    REQUIRE(runner.awaits_inputs());
+
+    runner.stop_all();
+
+    CHECK_FALSE(runner.awaits_inputs());
 }
 
 TEST_CASE("the runner survives a generator whose start throws", "[simulator_adapter][runner]") {
@@ -934,11 +983,13 @@ TEST_CASE("a curve that serves an adapter publishes a tick under each pillar's o
     std::vector<ores::synthetic::feed::ir_pillar_quote_target> targets{
         {.start_tenor_code = "SPOT",
          .end_tenor_code = "3M",
+         .instrument_code = "DEPO",
          .target = {.id = deposit_id,
                     .subject =
                         domain::adapter_ingress_subject(adapter_id, deposit_id.external_id)}},
         {.start_tenor_code = "3M",
          .end_tenor_code = "6M",
+         .instrument_code = "FRA",
          .target = {.id = fra_id,
                     .subject = domain::adapter_ingress_subject(adapter_id, fra_id.external_id)}}};
 
@@ -1006,6 +1057,7 @@ TEST_CASE("a curve whose process takes no variable step advances one tick howeve
         1.0,
         {{.start_tenor_code = "SPOT",
           .end_tenor_code = "3M",
+          .instrument_code = "DEPO",
           .target = {.id = id,
                      .subject = domain::adapter_ingress_subject(adapter_id, id.external_id)}}});
 
@@ -1016,6 +1068,49 @@ TEST_CASE("a curve whose process takes no variable step advances one tick howeve
         feed.tick({.elapsed_seconds = 120.0, .observed_at = std::chrono::system_clock::now()}));
     REQUIRE(ticks.wait_for_count(1));
     CHECK(ticks.first().external_id == "USD/sofr/DEPO/SPOT/3M");
+}
+
+TEST_CASE("a curve feed states its latent sample under its source name",
+          "[simulator_adapter][curve][latent]") {
+    struct kept_samples final : ores::synthetic::feed::latent_watch {
+        bool due(const std::string&, std::chrono::system_clock::time_point) override {
+            return true;
+        }
+        void observe(ores::synthetic::feed::latent_sample sample) override {
+            samples.push_back(std::move(sample));
+        }
+        std::vector<ores::synthetic::feed::latent_sample> samples;
+    };
+
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    nats.connect();
+    ores::analytics::quant::service::manual_run_clock clock(std::chrono::system_clock::now());
+    ores::analytics::quant::service::run_market idle(clock, {}, 42);
+    ores::synthetic::feed::ir_curve_feed feed(
+        nats,
+        "test.usd.sofr",
+        "test.usd.sofr.market",
+        "USD",
+        "1D",
+        "discount",
+        std::nullopt,
+        std::make_unique<flat_curve_process>(),
+        ores::analytics::quant::domain::arrival_spec{.mode = "periodic", .ticks_per_hour = 3600},
+        {resolved_pillar("SPOT", "3M", "DEPOSIT", 0, 90)},
+        idle,
+        1.0,
+        1.0,
+        {});
+    const auto watch = std::make_shared<kept_samples>();
+    feed.set_watch(watch);
+
+    feed.tick({.elapsed_seconds = 1.0, .observed_at = std::chrono::system_clock::now()});
+
+    // The coverage of Calibration joins a latent curve to the feed of a currency by this name.
+    REQUIRE_FALSE(watch->samples.empty());
+    CHECK(watch->samples.front().object == feed.source_name());
+    CHECK(watch->samples.front().object == "test.usd.sofr");
+    CHECK(watch->samples.front().kind == "ir_curve");
 }
 
 TEST_CASE("a curve is offered once for each of its pillars, all under the curve's own group",
@@ -1090,11 +1185,14 @@ TEST_CASE("a curve is offered once for each of its pillars, all under the curve'
     REQUIRE(targets.size() == 3);
     CHECK(targets[0].start_tenor_code == "SPOT");
     CHECK(targets[0].end_tenor_code == "3M");
+    CHECK(targets[0].instrument_code == "DEPO");
     CHECK(targets[0].target.id.external_id == "USD/sofr/DEPO/SPOT/3M");
     CHECK(targets[0].target.subject ==
           domain::adapter_ingress_subject("demo-a", "USD/sofr/DEPO/SPOT/3M"));
     CHECK(targets[1].start_tenor_code == "3M");
     CHECK(targets[1].end_tenor_code == "6M");
+    CHECK(targets[1].instrument_code == "FRA");
+    CHECK(targets[2].instrument_code == "IRS");
     CHECK(targets[2].target.id.external_id == "USD/sofr/IRS/SPOT/2Y");
 }
 
@@ -1175,6 +1273,7 @@ TEST_CASE("a curve publishes only where the ingest listens",
     const auto serving =
         make({{.start_tenor_code = "SPOT",
                .end_tenor_code = "3M",
+               .instrument_code = "DEPO",
                .target = {.id = id,
                           .subject = domain::adapter_ingress_subject(adapter_id, id.external_id),
                           .provider_code = "demo"}}});

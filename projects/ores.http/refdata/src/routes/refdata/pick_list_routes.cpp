@@ -45,6 +45,7 @@
 #include "ores.refdata.api/domain/tenor_kind_codec.hpp"
 #include "ores.refdata.api/domain/tenor_resolution_algorithm_codec.hpp"
 #include "ores.refdata.api/domain/tenor_unit_codec.hpp"
+#include "ores.refdata.api/domain/valuation_route_codec.hpp"
 #include "ores.refdata.api/messaging/book_purpose_type_protocol.hpp"
 #include "ores.refdata.api/messaging/book_status_protocol.hpp"
 #include "ores.refdata.api/messaging/business_centre_protocol.hpp"
@@ -68,6 +69,7 @@
 #include "ores.refdata.api/messaging/tenor_kind_protocol.hpp"
 #include "ores.refdata.api/messaging/tenor_resolution_algorithm_protocol.hpp"
 #include "ores.refdata.api/messaging/tenor_unit_protocol.hpp"
+#include "ores.refdata.api/messaging/valuation_route_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <cstddef>
@@ -159,6 +161,13 @@ const pick_list books_pick_lists[]{
                               session,
                               &messaging::list_ledger_feed_types_response::types,
                               messaging::list_ledger_feed_types_request{});
+     }},
+    {"valuationRoutes",
+     [](const http_request& req, nats_client& session) {
+         return all_rows_json(req,
+                              session,
+                              &messaging::list_valuation_routes_response::types,
+                              messaging::list_valuation_routes_request{});
      }},
     {"purposeTypes",
      [](const http_request& req, nats_client& session) {

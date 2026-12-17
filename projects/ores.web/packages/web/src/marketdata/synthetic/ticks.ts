@@ -36,11 +36,6 @@ export interface TickStats {
     readonly count: number;
 }
 
-/** A wire timestamp as milliseconds. */
-export function instantOf(at: WireTimestamp): number {
-    return fromWireTimestamp(at).getTime();
-}
-
 /** The last tick, the move from the first, and the high and low; nothing for an empty window. */
 export function statsOf(ticks: readonly Tick[]): TickStats | undefined {
     const first = ticks[0];

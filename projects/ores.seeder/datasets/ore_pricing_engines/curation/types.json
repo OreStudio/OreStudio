@@ -949,6 +949,16 @@
     "date": "2026-10-25",
     "documentation": "A swap that pays the difference between the realised and the agreed variance of an exchange rate."
   },
+  "FxPairwiseVarianceSwap": {
+    "description": "FX Pairwise Variance Swap",
+    "instrument": "NONE",
+    "reason": "The documentation is written by hand from the standard definition of the instrument. No instrument is mapped yet; the mapping task decides it.",
+    "source": "authored",
+    "source_ref": "the standard definition of the instrument",
+    "curator": "marco",
+    "date": "2026-12-16",
+    "documentation": "A swap on the realised variance of two exchange rates and of their basket, which pays the difference between the basket variance and the agreed one together with the variance of each rate."
+  },
   "FxAsianOptionArithmeticPrice": {
     "description": "FX Asian Option Arithmetic Price",
     "instrument": "NONE",

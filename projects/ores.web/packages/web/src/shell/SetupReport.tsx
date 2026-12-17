@@ -348,7 +348,7 @@ function useSetupReport() {
     const instanceId = run.data?.instanceId ?? '';
     const progress = useQuery({
         queryKey: ['setup-report', instanceId],
-        queryFn: () => api.provisionTenantProgress(instanceId),
+        queryFn: () => api.workflowProgress(instanceId),
         enabled: instanceId !== '',
         retry: false,
         staleTime: 5 * 60_000,
@@ -704,7 +704,7 @@ export function SetupReportPage(): ReactNode {
     const rerun = async (step: RunStep): Promise<void> => {
         setNote(undefined);
         try {
-            const answer = await api.retryProvisionTenant(report.instanceId, step.name);
+            const answer = await api.retryWorkflow(report.instanceId, step.name);
             setNote(
                 answer.success
                     ? t('journey.tenantSetup.report.rerunning', { step: text(step.label) })

@@ -31,7 +31,7 @@ const ladder: RateLadder = {
     currency: 'USD',
     instrument_type: 'discount',
     forward_start: '',
-    as_of: '2026-11-13 23:59:59Z',
+    as_of: '2026-11-13T23:59:59Z',
     provider_count: 3,
     tenor_convention: 'RATES_SPOT_FORWARD',
     day_count_convention: 'A365F',
@@ -44,7 +44,7 @@ const ladder: RateLadder = {
                 {
                     provider_code: 'ore',
                     value: 0.0432,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-1',
@@ -52,7 +52,7 @@ const ladder: RateLadder = {
                 {
                     provider_code: 'bloomberg',
                     value: 0.0435,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 90,
                     stale: false,
                     series_id: 's-2',
@@ -60,7 +60,7 @@ const ladder: RateLadder = {
                 {
                     provider_code: 'derived',
                     value: 0.043,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 120,
                     stale: false,
                     series_id: 's-3',
@@ -76,7 +76,7 @@ const ladder: RateLadder = {
                 {
                     provider_code: 'ore',
                     value: 0.041,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-4',
@@ -108,7 +108,7 @@ function draw(address: string, set: RateLadder = ladder): string {
                 sources: [],
                 party_id: 'p-1',
                 stale: false,
-                as_of: '2026-11-13 10:00:00Z',
+                as_of: '2026-11-13T10:00:00Z',
             },
         ],
     });

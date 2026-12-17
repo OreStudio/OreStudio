@@ -51,5 +51,8 @@
 \echo '--- Synthetic Feeds: Refinitiv, ICE, CME and Tradeweb ---'
 \ir ./synthetic_feeds_providers_populate.sql
 
+\echo '--- FX GJR-GARCH Authored Shapes ---'
+\ir ./synthetic_fx_garch_shapes_populate.sql
+
 \echo ''
 \echo '=== Synthetic Component Population Complete ==='

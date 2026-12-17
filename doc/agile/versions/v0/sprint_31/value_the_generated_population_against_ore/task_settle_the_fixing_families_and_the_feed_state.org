@@ -1,0 +1,226 @@
+:PROPERTIES:
+:ID: A44246E1-25E6-4B00-919E-BA3D14FE0C08
+:END:
+#+title: Task: Settle the fixing families and the feed state from the platform's own reports
+#+description: Answer the measurement's three open questions from the reports the platform already computes: the generation report states which of the population's addresses it can serve, both fixing families the swaption surface and its legs name are provisioned, and each feed's state is read from the adapter's own status. Where a feed is unhealthy, name whether the source cannot supply the series at all or the publisher fails on the day.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_population_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/settle-the-fixing-families-and-the-feed-state
+#+pr: 5737
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The measurement left three questions open. Each one has an answer that the
+platform already computes. This task reads that answer and stops rebuilding it.
+
+1. *What can the market serve?* =ores.synthetic.api/feeds/expected_market_data.hpp=
+   already answers this per party. Its =generator_publication= and
+   =generator_catalogue= state what each generator publishes, over collections,
+   curves, spots, surfaces and contributors. The per-type refusals that the
+   measurement read out of the provision log are this computation's own output.
+   So the report is not missing; the measurement did not ask for it.
+2. *Which fixings does the population need?* Both families. A swaption surface
+   calibrates off swap-rate fixings, and the legs of the same trades reset off
+   IBOR. The two families are additive, and neither replaces the other. The
+   measurement read 24 GBP series of the swap family,
+   =oresmd://ir/GBP?type=fixing&index=swap&tenor=6M=, against trades that ask
+   for the ibor family, =oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=6M=,
+   and called that a mismatch. It is not one. It is one family delivered and
+   the other still absent.
+3. *What is each feed doing now?* The adapter protocol answers this, and the
+   market data architecture already asks for it: one status shows, for each
+   adapter, the routes it saw, the ids it demanded and accepted, the ticks of
+   the last minute and the age of the last tick. The measurement read journald
+   instead, per publisher, and turned a ten-line status question into a log
+   excavation.
+
+The task closes with one command per question, and one reading per command.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] |
+| Now          | Not started. The three questions are stated; no command has been run. |
+| Waiting on   | Nothing. The environment is up and provisioned. |
+| Next         | Find the entry point for the generation report, and run it for ACCOUK. |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- The generation report runs for the demo tenant and names, per party and per
+  trade type, the market objects the platform can serve for it, the ones it
+  cannot, and the reason it refuses each refused type. A refused type names the
+  generator it would need and the fact that none of its routed generators
+  publishes that data. The output lands in =evidence/= beside this task.
+- The report reproduces the measurement's two refusals: 0 commodity trades and
+  0 credit trades, refused for the stated reason. It also names what the
+  measurement could not: whether the refusal is the planner's rule or a missing
+  publisher config, for each refused type.
+- The index fixing publisher publishes *both* families for the currencies and
+  tenors the population names: the swap family, which a swaption surface needs,
+  and the ibor family, which the legs of the trades that reset off it need, plus
+  the FX fixings of the pairs the demo prices. Each series appears under the
+  administrator that sets it.
+- Every address that is still unanswered after both runs falls in exactly one
+  of three classes, and the task names the class:
+  1. no source can supply it, with the reason in the source's own terms, for
+     example a LIBOR or EURIBOR series that no public source publishes;
+  2. a source can supply it and the publisher fails on the day, with the
+     publisher, the error and the time;
+  3. no generator is routed to publish it, with the type that needs it.
+- One command shows the state of every feed at a glance: per adapter, the
+  routes seen, the ids demanded and accepted, the tick count, and the age of
+  the last tick. The task names that command, or names the message subject that
+  already carries this and the API that exposes it, if no verb does.
+- The commands, their outputs and the commit are recorded in =* Measurements=.
+- The measurement task's =* Result= is corrected: the swap series are progress
+  toward the surface and not a defect, and the comparison with the predecessor
+  is not like for like because the servable-index rule shrank the population
+  before it was counted.
+
+* Plan
+
+1. *Find the three entry points, before writing anything.* Read
+   =expected_market_data.hpp= for the generation report, and read
+   =adapter_operation_protocol.hpp= with its neighbours for feed state. Search
+   the compass verbs and the NATS subjects for a consumer that already prints
+   either one. Record which of the three questions already has a command, and
+   which needs a message or a query.
+2. *Run the generation report for ACCOUK.* One party, one as-of, the same
+   tenant the measurement used. Compare its refusals against the measurement's
+   16 types, 770 trades and 24 addresses, and against its 0 commodity and 0
+   credit trades.
+3. *Provision the IR fixing families.* The curves exist: PR #4818 bootstrapped
+   every IBOR tenor the trades book, and #4852 made a forward rate agreement
+   draw an Ibor. What is absent is the =index_fixing= series for those curves.
+   Seed both families for the currencies and tenors the population names, in
+   the currencies it names, not GBP alone.
+4. *Classify what stays unanswered.* For each address, decide which of the
+   three classes it belongs to, and hold the evidence for the class: the
+   source's own statement for class one, the publisher's error and time for
+   class two, the absent route for class three.
+5. *Read the feed state in one command.* Use the existing status if it exists.
+   If it does not, add the smallest view over the adapter protocol that answers
+   the question, and say in the task why the protocol's own state was not
+   already enough.
+6. *Correct the measurement's record.* Amend the =* Result= of
+   =task_measure_what_the_generated_population_answers_today.org=, in this
+   folder: remove the framing that the swap series are a mismatch, and state the
+   like-for-like caveat. The numbers stay. The page lands on its own branch, so
+   there is no link by id until that branch merges.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** What the measurement already established
+
+These are the facts this task starts from. Each one is a reading of the
+2026-12-03 provision, and the class it belongs to is what step four decides. The
+evidence files, =evidence/coverage_2026_12_03.txt= and its SQL, sit on the
+measurement's own branch beside that page.
+
+- The population is 770 trades of 16 types, naming 24 market addresses. Three
+  answer, 21 do not: 18 interest rate and 3 security. No FX address is drawn at
+  all, so the FX half is unmeasured rather than answered.
+- The commodity and credit types draw nothing. The planner refuses each one
+  because no generator it is routed to publishes what that type would name.
+- The fixing publisher runs and writes 24 series, all GBP, all of the swap
+  family: =oresmd://ir/GBP?type=fixing&index=swap&tenor=6M= and its siblings.
+- No FX fixing series exists, and no ibor series exists in any currency.
+
+** The two report surfaces, and what to read them for
+
+- =expected_market_data.hpp= is the expectation half: what a party's generators
+  publish, and therefore what the planner can draw. Read it for the "why" of a
+  refusal.
+- =adapter_operation_protocol.hpp= is the delivery half: what an adapter saw,
+  demanded, accepted and last ticked. Read it for the "is it running" of a
+  feed. These are different questions and the measurement conflated them by
+  reading both out of one provision log.
+
+** The public sources are not the blocker
+
+The adapter reads real keys, so vault access is not the failure. The evidence:
+
+| Source | Result |
+|--------+--------|
+| banxico | reads its series, SF331451 |
+| boj | reads its series, FM01.STRDCLUCON, and returns no fixing |
+| imf-frankfurt | 36 fixings |
+| tcmb | reads |
+| riksbank | 403, the subscription key is rejected |
+| bcb-cdi | the series is not JSON |
+| boc-corra | connection reset by peer |
+
+Each failure is per publisher and per series, not per credential. The windows
+were single-day, so the backfill is already done and a re-run reads nothing new.
+
+** The vault first-run defect, and why it belongs here**
+
+On a fresh host, =compass vault provision= cannot create its own key encryption
+key. It failed with "No credential at build/keys/vault.kek.version; the
+deployment places it and this host has none", then on =vault.transport.key=.
+Both were made by hand, from the tool's own =ensure()= path, and the third run
+then wrote 18 consumers and 22 secrets. That hand step is exactly what the
+story's "no hand step" acceptance forbids, so either the tool creates its own
+KEK on first run or the recipe states how. Record which, here, and point the
+story at it.
+
+** Relationship to the other tasks in the story
+
+- This task owns the two reports and the *IR* fixing families.
+- The story's "Provision the index fixing publisher" owns the *FX* half by
+  configuration. If the two meet, they merge; the split is by family, not by
+  kind of work.
+- "Decide the five classes" owns the product decision for the classes that no
+  publisher serves. This task only names the class, not the decision.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5737][#5737]] | [agile] Plan the fixing families and the feed state task |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

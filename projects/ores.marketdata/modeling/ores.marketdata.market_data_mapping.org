@@ -116,6 +116,13 @@ The first instant at which the mapping no longer holds. Empty while it holds.
 |-------------+------------------------------------------+--------+--------------+-------------|
 | item        | tenant_id, oresmd_uri                    | false  | true         |             |
 
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 * C++
 
 ** Flags

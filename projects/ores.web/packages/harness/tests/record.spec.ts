@@ -167,18 +167,30 @@ for (const screen of allScreens()) {
                 expect(found.filter((l) => !sentenceCaseWithNoColon(l))).toEqual([]);
             });
 
-            test('[RS-WRITE-14] the footer holds Cancel, then Save, at the right', async ({
+            test('[ES-PROPOSE-01] a proposal says nothing changes until another person approves', async ({
+                page,
+            }) => {
+                test.skip(screen.proposes !== true, 'a write here is not a proposal');
+                await expect(
+                    page
+                        .getByRole('dialog')
+                        .getByText(/nothing changes until another person approves/),
+                ).toBeVisible();
+            });
+
+            test('[RS-WRITE-14] the footer holds Cancel, then Save or Propose, at the right', async ({
                 page,
             }) => {
                 const dialog = page.getByRole('dialog');
+                const verb = screen.proposes === true ? 'Propose' : 'Save';
                 const cancel = await dialog
                     .getByRole('button', { name: 'Cancel', exact: true })
                     .boundingBox();
                 const save = await dialog
-                    .getByRole('button', { name: 'Save', exact: true })
+                    .getByRole('button', { name: verb, exact: true })
                     .boundingBox();
                 expect(cancel, 'Cancel is drawn').not.toBeNull();
-                expect(save, 'Save is drawn').not.toBeNull();
+                expect(save, `${verb} is drawn`).not.toBeNull();
                 expect(cancel?.x ?? 0).toBeLessThan(save?.x ?? 0);
                 await expect(
                     dialog.getByRole('button', { name: 'Delete', exact: true }),

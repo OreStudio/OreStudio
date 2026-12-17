@@ -28,7 +28,6 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/domain/calendar_exception.hpp"
 #include <boost/uuid/uuid_io.hpp>
-#include <format>
 #include <string>
 #include <vector>
 
@@ -41,8 +40,8 @@ render_calendar_exception_fields(const domain::calendar_exception& v) {
 
     fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
     fields.push_back({.name = "Calendar Code", .value = v.calendar_code});
-    fields.push_back(
-        {.name = "Exception Date", .value = std::format("{:%Y-%m-%d}", v.exception_date)});
+    fields.push_back({.name = "Exception Date",
+                      .value = ores::platform::time::datetime::to_iso8601_date(v.exception_date)});
     fields.push_back({.name = "Party ID",
                       .value = v.party_id ? boost::uuids::to_string(*v.party_id) : std::string{}});
     fields.push_back({.name = "Is Business Day", .value = v.is_business_day ? "true" : "false"});

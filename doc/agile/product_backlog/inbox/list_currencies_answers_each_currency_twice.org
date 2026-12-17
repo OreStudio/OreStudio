@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 5E6E871B-F1BF-41D2-8D2E-FA9FF884EF99
+:END:
+#+title: list_currencies answers each currency twice for a tenant's c…
+#+description: list_currencies answers each currency twice for a tenant's caller: once as the tenant's own row and once as the system tenant's row (tenant_id ffffffff-ffff-ffff-ffff-ffffffffffff). Found on 2026-12-07 through MCP as tenant_admin of Acme, under the AgentReader role: the first twelve rows were AED, AFN, ALL, AMD, ANG and AOA, each in both tenants, and total was 330. The same holds for the six seen; whether it holds for all 330 was not checked. Decide whether the list should answer the tenant's row alone where one exists, or mark the system rows, and check whether total counts the pairs.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

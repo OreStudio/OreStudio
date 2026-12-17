@@ -216,3 +216,74 @@ TEST_CASE("an index rate publishes its rate and reads it back", "[market_board]"
     CHECK_THROWS_AS(board.publish_rate(spot, 0.04, at), std::invalid_argument);
     CHECK_THROWS_AS(board.publish_spot(id, 0.04, at), std::invalid_argument);
 }
+
+TEST_CASE("a volatility state publishes its factors and reads them back", "[market_board]") {
+    market_board board;
+    const auto id = board.member_of(market_member_kind::volatility_state, "synthetic.spot.eurusd");
+    const auto at = board_clock::time_point(std::chrono::seconds(1'000));
+    const volatility_state state{.factors = {{{.variance = 0.03,
+                                               .long_run_variance = 0.008,
+                                               .reversion = 12.0,
+                                               .volatility_of_variance = 1.1,
+                                               .correlation = -0.4},
+                                              {.variance = 0.01,
+                                               .long_run_variance = 0.002,
+                                               .reversion = 1.0,
+                                               .volatility_of_variance = 0.6,
+                                               .correlation = -0.2}}},
+                                 .factor_count = 2,
+                                 .skewness = -0.1,
+                                 .excess_kurtosis = 0.5};
+
+    CHECK_FALSE(board.view(id).published);
+    board.publish_volatility_state(id, state, at);
+    const auto view = board.view(id);
+
+    CHECK(view.kind == market_member_kind::volatility_state);
+    CHECK(view.published);
+    CHECK(view.published_at == at);
+    CHECK(view.volatility == state);
+}
+
+TEST_CASE("a volatility state is not a spot of the same name", "[market_board]") {
+    market_board board;
+    const auto spot = board.member_of(market_member_kind::spot, "EURUSD");
+    const auto state = board.member_of(market_member_kind::volatility_state, "EURUSD");
+    const auto at = board_clock::time_point(std::chrono::seconds(1'000));
+
+    CHECK(spot != state);
+    CHECK_THROWS_AS(board.publish_volatility_state(spot, {}, at), std::invalid_argument);
+    CHECK_THROWS_AS(board.publish_spot(state, 1.0, at), std::invalid_argument);
+}
+
+TEST_CASE("a latent surface publishes its slices and its law's and reads them back",
+          "[market_board]") {
+    market_board board;
+    const auto id = board.member_of(market_member_kind::latent_surface, "USD-SOFR");
+    CHECK_FALSE(board.view(id).published);
+    CHECK(board.view(id).surface.empty());
+
+    const std::vector<latent_surface_point> surface{
+        {.years = 1.0,
+         .theta = 1e-4,
+         .rho = -0.2,
+         .psi = 4e-3,
+         .law_theta = 1.1e-4,
+         .law_rho = -0.25,
+         .law_psi = 4.5e-3},
+        {.years = 2.0, .theta = 2e-4, .rho = -0.1, .psi = 5e-3, .law_theta = 1.9e-4}};
+    const auto at = board_clock::time_point(std::chrono::seconds(1'000));
+    board.publish_latent_surface(id, 2.0, surface, at);
+    const auto view = board.view(id);
+    CHECK(view.published);
+    CHECK(view.published_at == at);
+    CHECK(view.term_years == 2.0);
+    REQUIRE(view.surface.size() == 2);
+    CHECK(view.surface[1].years == 2.0);
+    CHECK(view.surface[0].law_theta == 1.1e-4);
+    CHECK(view.surface[0].law_rho == -0.25);
+    CHECK(view.surface[0].law_psi == 4.5e-3);
+
+    const auto curve = board.member_of(market_member_kind::curve, "USD-SOFR");
+    CHECK_THROWS_AS(board.publish_latent_surface(curve, 2.0, surface, at), std::invalid_argument);
+}

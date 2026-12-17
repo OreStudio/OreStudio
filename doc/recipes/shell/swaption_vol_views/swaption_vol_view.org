@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 0A8C5CF1-48A2-59BB-9C33-9485308C416B
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the swaption_vol_views commands from the shell?
+#+description: Every command the swaption_vol_views submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:swaption_vol_views:
+
+This file documents the swaption_vol_views resource at the shell, one section per command. Every command is a subcommand of =swaption_vol_views=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: C729D1D4-2850-552A-A559-52D7D1C5FB69
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.list=.
+
+#+name: swaption_vol_views-list
+#+begin_src ores-shell :tangle swaption_vol_views-list.ores :exports none
+swaption_vol_views list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 4E4574CD-F879-543A-83D8-CC8BD1EF111A
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views get <id>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.get=.
+
+#+name: swaption_vol_views-get
+#+begin_src ores-shell :tangle swaption_vol_views-get.ores :exports none
+swaption_vol_views get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 38A60B5D-3730-56CA-91E1-041B6CCB5E9C
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views get-many <id>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.get_many=.
+
+#+name: swaption_vol_views-get-many
+#+begin_src ores-shell :tangle swaption_vol_views-get-many.ores :exports none
+swaption_vol_views get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 84E71B0C-F739-505E-B2D1-9AFFC571FBDA
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views add <feed_id> <contributor_id> <config_id> <folder_id> <source_name> <enabled> <auto_start> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.put=.
+
+#+name: swaption_vol_views-add
+#+begin_src ores-shell :tangle swaption_vol_views-add.ores :exports none
+swaption_vol_views add 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - __none__ false false system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 653B9E92-20B7-565B-AB2C-486BC532E443
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views set <id> <feed_id> <contributor_id> <config_id> <folder_id> <source_name> <enabled> <auto_start> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.put=.
+
+#+name: swaption_vol_views-set
+#+begin_src ores-shell :tangle swaption_vol_views-set.ores :exports none
+swaption_vol_views set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - __none__ false false system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 5696AAB1-53F3-50D1-A453-4FFD891B8CE1
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views put-many --count <n> <id> <feed_id> <contributor_id> <config_id> <folder_id> <source_name> <enabled> <auto_start> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.put_many=.
+
+#+name: swaption_vol_views-put-many
+#+begin_src ores-shell :tangle swaption_vol_views-put-many.ores :exports none
+swaption_vol_views put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 - __none__ false false system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 7668B93D-8249-5F4D-8A48-499DFE560EC5
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.delete=.
+
+#+name: swaption_vol_views-delete
+#+begin_src ores-shell :tangle swaption_vol_views-delete.ores :exports none
+swaption_vol_views delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 9425D5DD-F387-5C2F-9477-F4E4DE173E36
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views.delete_many=.
+
+#+name: swaption_vol_views-delete-many
+#+begin_src ores-shell :tangle swaption_vol_views-delete-many.ores :exports none
+swaption_vol_views delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 9F539720-13BC-53F5-95CC-2C64443E5BF5
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views_versions.list=.
+
+#+name: swaption_vol_views-versions
+#+begin_src ores-shell :tangle swaption_vol_views-versions.ores :exports none
+swaption_vol_views versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: F9183622-AC88-5091-8252-82E9114CE1E9
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+swaption_vol_views version <id> --version <n>
+#+end_example
+
+It is addressed at =synthetic.v1.swaption_vol_views_versions.get=.
+
+#+name: swaption_vol_views-version
+#+begin_src ores-shell :tangle swaption_vol_views-version.ores :exports none
+swaption_vol_views version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

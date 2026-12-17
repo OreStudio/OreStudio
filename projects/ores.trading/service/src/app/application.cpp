@@ -106,6 +106,8 @@
 #include "ores.trading.service/messaging/fx_variance_swap_instrument_event_registrar.hpp"
 #include "ores.trading.service/messaging/fx_window_barrier_option_instrument_event_registrar.hpp"
 #include "ores.trading.service/messaging/fx_worst_of_basket_swap_instrument_event_registrar.hpp"
+#include "ores.trading.service/messaging/generated_schedule_date_event_registrar.hpp"
+#include "ores.trading.service/messaging/generated_schedule_event_registrar.hpp"
 #include "ores.trading.service/messaging/index_credit_default_swap_instrument_event_registrar.hpp"
 #include "ores.trading.service/messaging/index_credit_default_swap_option_instrument_event_registrar.hpp"
 #include "ores.trading.service/messaging/inflation_swap_instrument_event_registrar.hpp"
@@ -496,6 +498,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             event_source, event_bus, nats);
     auto instrument_option_premium_sub =
         ores::trading::service::messaging::register_instrument_option_premium_event_mapping(
+            event_source, event_bus, nats);
+    auto generated_schedule_date_sub =
+        ores::trading::service::messaging::register_generated_schedule_date_event_mapping(
+            event_source, event_bus, nats);
+    auto generated_schedule_sub =
+        ores::trading::service::messaging::register_generated_schedule_event_mapping(
             event_source, event_bus, nats);
     auto instrument_schedule_date_sub =
         ores::trading::service::messaging::register_instrument_schedule_date_event_mapping(

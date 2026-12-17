@@ -86,14 +86,14 @@ Writes a row. The change states that the row must not exist, so a create that co
 The command is shaped like this:
 
 #+begin_example
-calendar_names add <code> <description> <reason> <commentary>
+calendar_names add <code> <description> <calendar_expression> <reason> <commentary>
 #+end_example
 
 It is addressed at =refdata.v1.calendar_names.put=.
 
 #+name: calendar_names-add
 #+begin_src ores-shell :tangle calendar_names-add.ores :exports none
-calendar_names add __none__ __none__ system.new_record generated_script
+calendar_names add __none__ __none__ __none__ system.new_record generated_script
 #+end_src
 
 ** =set=
@@ -107,14 +107,14 @@ Writes a row. The change states no precondition, so it replaces whatever row the
 The command is shaped like this:
 
 #+begin_example
-calendar_names set <code> <description> <reason> <commentary> [--version <n>]
+calendar_names set <code> <description> <calendar_expression> <reason> <commentary> [--version <n>]
 #+end_example
 
 It is addressed at =refdata.v1.calendar_names.put=.
 
 #+name: calendar_names-set
 #+begin_src ores-shell :tangle calendar_names-set.ores :exports none
-calendar_names set __none__ __none__ system.new_record generated_script
+calendar_names set __none__ __none__ __none__ system.new_record generated_script
 #+end_src
 
 ** =put-many=
@@ -128,14 +128,14 @@ Writes several rows in one request. The count states how many field groups follo
 The command is shaped like this:
 
 #+begin_example
-calendar_names put-many --count <n> <code> <description> <reason> <commentary>
+calendar_names put-many --count <n> <code> <description> <calendar_expression> <reason> <commentary>
 #+end_example
 
 It is addressed at =refdata.v1.calendar_names.put_many=.
 
 #+name: calendar_names-put-many
 #+begin_src ores-shell :tangle calendar_names-put-many.ores :exports none
-calendar_names put-many --count 1 __none__ __none__ system.new_record generated_script
+calendar_names put-many --count 1 __none__ __none__ __none__ system.new_record generated_script
 #+end_src
 
 ** =delete=

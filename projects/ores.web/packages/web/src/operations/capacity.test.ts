@@ -44,7 +44,7 @@ const GiB = 1024 * 1024 * 1024;
 
 function sample(overrides: Partial<CapacitySample> = {}): CapacitySample {
     return {
-        sampled_at: '2026-11-28 01:00:00.000000Z',
+        sampled_at: '2026-11-28T01:00:00.000000Z',
         database_name: 'ores_dev_solid_dirac',
         host_name: 'Wiener',
         measured_path: '/',
@@ -91,9 +91,9 @@ describe('the time the free space lasts', () => {
     it('states the days at the rate the free space fell over the window', () => {
         /* 20 GiB over two days, 480 GiB left: it lasts 48 more days. */
         const series = [
-            sample({ sampled_at: '2026-11-26 00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
-            sample({ sampled_at: '2026-11-27 00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
-            sample({ sampled_at: '2026-11-28 00:00:00.000000Z', disk_free_bytes: 480 * GiB }),
+            sample({ sampled_at: '2026-11-26T00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
+            sample({ sampled_at: '2026-11-27T00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
+            sample({ sampled_at: '2026-11-28T00:00:00.000000Z', disk_free_bytes: 480 * GiB }),
         ];
         expect(daysOfSpaceLeft(series)).toBeCloseTo(48, 5);
     });
@@ -103,25 +103,25 @@ describe('the time the free space lasts', () => {
         expect(daysOfSpaceLeft([sample()])).toBeNull();
         expect(
             daysOfSpaceLeft([
-                sample({ sampled_at: '2026-11-28 00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
-                sample({ sampled_at: '2026-11-28 00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
+                sample({ sampled_at: '2026-11-28T00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
+                sample({ sampled_at: '2026-11-28T00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
             ]),
         ).toBeNull();
     });
 
     it('states nothing when the free space is not falling', () => {
         const series = [
-            sample({ sampled_at: '2026-11-27 00:00:00.000000Z', disk_free_bytes: 480 * GiB }),
-            sample({ sampled_at: '2026-11-28 00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
+            sample({ sampled_at: '2026-11-27T00:00:00.000000Z', disk_free_bytes: 480 * GiB }),
+            sample({ sampled_at: '2026-11-28T00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
         ];
         expect(daysOfSpaceLeft(series)).toBeNull();
     });
 
     it('measures between the ends that were readable, not across an unreadable one', () => {
         const series = [
-            sample({ sampled_at: '2026-11-26 00:00:00.000000Z', disk_free_bytes: null }),
-            sample({ sampled_at: '2026-11-27 00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
-            sample({ sampled_at: '2026-11-28 00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
+            sample({ sampled_at: '2026-11-26T00:00:00.000000Z', disk_free_bytes: null }),
+            sample({ sampled_at: '2026-11-27T00:00:00.000000Z', disk_free_bytes: 500 * GiB }),
+            sample({ sampled_at: '2026-11-28T00:00:00.000000Z', disk_free_bytes: 490 * GiB }),
         ];
         expect(daysOfSpaceLeft(series)).toBeCloseTo(49, 5);
         expect(freeSpacePoints(series)).toEqual([500 * GiB, 490 * GiB]);
@@ -130,8 +130,8 @@ describe('the time the free space lasts', () => {
 
 describe('how the figures moved over the window', () => {
     const series = (first: Partial<CapacitySample>, last: Partial<CapacitySample>) => [
-        sample({ sampled_at: '2026-11-27 00:00:00.000000Z', ...first }),
-        sample({ sampled_at: '2026-11-28 00:00:00.000000Z', ...last }),
+        sample({ sampled_at: '2026-11-27T00:00:00.000000Z', ...first }),
+        sample({ sampled_at: '2026-11-28T00:00:00.000000Z', ...last }),
     ];
 
     it('states a growth of a tenth as a tenth', () => {

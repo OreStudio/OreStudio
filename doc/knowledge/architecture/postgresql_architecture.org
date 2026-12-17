@@ -527,6 +527,8 @@ Defined in =ores.sql/create/utility/utility_functions_create.sql=:
 * See also
 
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this page's insert trigger contract is the rule a set write renders.
+- [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]] — the insert trigger contract rendered once for a set, under the replica role.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note for this cluster; this page sits alongside its sequence rather than in it.
 - [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]] — the cluster this page anchors, beside object storage and the caches.
 - [[id:B7E9F3A1-C8D2-4E6B-A1F5-9D3C7E8B2A4F][ores.sql]] — the component that owns all DDL, migrations, and seed data.

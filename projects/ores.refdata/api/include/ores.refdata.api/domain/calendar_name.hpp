@@ -72,6 +72,14 @@ struct calendar_name final {
     std::string description;
 
     /**
+     * @brief The calendar the name stands for, as the code of a calendar the platform defines, or
+     * several codes joined by commas when ORE constructs a joint calendar for the name. Unset when
+     * the platform defines no calendar for the name. Derived from the calendar parser of ORE by
+     * projects/ores.sql/utility/extract_calendar_names.py.
+     */
+    std::string calendar_expression;
+
+    /**
      * @brief Username of the person who last modified this calendar name.
      */
     std::string modified_by;

@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: synthetic
-Tables: 27
+Tables: 37
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -140,6 +140,93 @@ package "synthetic" #F9FBE7 {
     provider wins when several carry the pair. The provider is named by its
     market data code, so the order follows the provider catalogue rather than a
     copy of it.
+    end note
+
+    entity ores_synthetic_cap_floor_vol_surface_feeds_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * config_id : uuid <<FK>>
+        * index_name : text
+        * currency_code : text <<FK>>
+        * source_name : text
+        * ticks_per_hour : integer
+        * enabled : boolean
+        * auto_start : boolean
+          folder_id : uuid <<FK>>
+        * asset_class_code : text
+        * arrival_mode : text
+        * branching_ratio : double
+        * decay : double
+        * sensitivity : double
+        * index_tenor : text
+        * rate_computation_period : text
+        * maturities : text
+        * strikes : text
+        * curve_name : text
+        * index_curve_name : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_synthetic_cap_floor_vol_surface_feeds_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Cap and Floor Volatility Surface Feed Table
+    A synthetic cap and floor volatility surface of one index, such as USD-LIBOR-1M. It has no
+    state of its own: it shares the state of the swaption surface that follows the curve
+    curve_name names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the
+    curve's law at the caplet's period. Each cap of maturities is a strip of caplets of
+    rate_computation_period on the index, projected and discounted on the curve
+    index_curve_name names, and is quoted at each strike of strikes as one flat normal
+    volatility. The surface is quoted by the vendors whose
+    cap_floor_vol_view rows name it.
+    end note
+
+    entity ores_synthetic_cap_floor_vol_views_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * feed_id : uuid <<FK>>
+        * contributor_id : uuid <<FK>>
+        * config_id : uuid <<FK>>
+          folder_id : uuid <<FK>>
+        * source_name : text
+        * enabled : boolean
+        * auto_start : boolean
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_synthetic_cap_floor_vol_views_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Cap and Floor Volatility View Table
+    A view is one vendor's quotes of a latent cap and floor volatility surface: the surface, which
+    no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's
+    collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.cap_floor.usd.libor.1m,
+    and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the
+    latent surface it quotes, and the vendor's cap and floor noise profile, the vol_contributor row
+    of kind cap_floor, stated in normal volatility. The vendor's simulated source runs it, holding
+    the shared surface and publishing the view's points under the vendor's ids.
+    A view of the clean demo contributor applies no noise: it records the latent surface itself,
+    for the tests to compare against.
     end note
 
     entity ores_synthetic_config_process_parameter_values_tbl <<temporal>> #C6F0D8 {
@@ -308,45 +395,6 @@ package "synthetic" #F9FBE7 {
     separately as gmm_component rows. Scoped to a tenant and a party.
     end note
 
-    entity ores_synthetic_fx_vol_contributors_tbl <<temporal>> #C6F0D8 {
-        * tenant_id : uuid <<PK, FK>>
-        * id : uuid <<PK>>
-        --
-        * version : integer
-        * party_id : uuid <<FK>>
-        * provider_code : text
-        * noise : double
-        * wing_widening : double
-        * expiry_widening : double
-        * quote_step : double
-        * missing_probability : double
-        * stale_probability : double
-        * outlier_probability : double
-        * outlier_size : double
-        * bias : double
-        * modified_by : text
-        * performed_by : text
-        * acting_agent : text
-        * change_reason_code : text <<FK>>
-        * change_commentary : text
-        * valid_from : timestamptz
-        * valid_to : timestamptz
-    }
-
-    note right of ores_synthetic_fx_vol_contributors_tbl
-    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
-    Template: sql_schema_domain_entity_create.mustache
-    To modify, update the template and regenerate.
-    FX Volatility Contributor Table
-    A synthetic contributor, a provider of the simulator that quotes FX volatility
-    as a broker does. Its noise profile is its own, whatever pair it quotes, so it
-    is held once here and each fx_vol_view of the vendor says which pairs it
-    quotes. A profile of zeros is the clean contributor, whose quotes are the truth.
-    The noise of a point is noise, widened on the wings by
-    1 + wing_widening * (0.5 - delta) and for long expiries by
-    1 + expiry_widening * (years - 1) past one year.
-    end note
-
     entity ores_synthetic_fx_vol_surface_feed_expiries_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -401,7 +449,6 @@ package "synthetic" #F9FBE7 {
         * skew_volatility : double
         * curvature_reversion : double
         * curvature_volatility : double
-        * spot_variance_correlation : double
         * spot_skew_correlation : double
         * segment_correlation : double
         * start_skew : double
@@ -528,6 +575,8 @@ package "synthetic" #F9FBE7 {
         * rate_source : text
         * derived_spread_basis_points : double
           derived_spread_source : text
+        * xccy_basis_basis_points : double
+          xccy_basis_source : text
           description : text
         * fixed_leg_payment_frequency_code : text
         * source_name : text
@@ -661,6 +710,178 @@ package "synthetic" #F9FBE7 {
     independently-noised value -- so the published tick batch is, by
     construction, a slice of one internally consistent curve. Party- and
     tenant-scoped.
+    end note
+
+    entity ores_synthetic_latent_coords_tbl  #F7E5FF {
+        * object_id : uuid <<PK, FK>>
+        * coord : smallint <<PK>>
+        --
+        * label : text
+    }
+
+    note right of ores_synthetic_latent_coords_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Coordinate Table
+    A latent value row stores the point of its object as a small number, not as the
+    label. This table says which label each number means within one object, such as
+    1M 25P or 3M ATM of a surface, or a pillar of a curve. The numbers of an
+    object start at 1 and stay, because a value row refers to them; a new expiry or
+    pillar adds a number rather than changing one. The writer holds the numbers of
+    each object in memory, loaded from this table when the service starts, and adds
+    a row in the transaction of the round that first states a label.
+    The table belongs to no tenant and no party and carries no row-level security,
+    as the latent time series do. It is not a time series: a row, once written,
+    keeps its meaning, so the housekeeping sweep does not bound it.
+    end note
+
+    entity ores_synthetic_latent_faults_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * check_code : text
+        * ts : timestamptz
+        * cell : text
+    }
+
+    note right of ores_synthetic_latent_faults_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Fault Table
+    A latent fault is one cell where one check of one latent object fails at a
+    grading, such as an expiry pair of a calendar arbitrage or the strike of a
+    butterfly. A green check names no cell and writes no row, so a grading writes at
+    most the values of its object times its checks. The instant is that of the
+    grading, so a fault joins the grade it explains on the object, the check and the
+    instant.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_grades_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * check_code : text
+        * ts : timestamptz
+        * grade : smallint
+        * reason : text
+    }
+
+    note right of ores_synthetic_latent_grades_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Grade Table
+    A latent grade is the grade of one check of one latent object at the instant
+    the latent watch graded it. Every grading grades every check of every object
+    the watch holds, a silent object included, so a grading's rows are whole: the
+    health of an object is read from its latest grading alone.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_names_tbl  #F7E5FF {
+        * object_id : uuid <<PK, FK>>
+        --
+        * name : text
+        * kind : text
+    }
+
+    note right of ores_synthetic_latent_names_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Name Table
+    A latent time series row names its object by an identifier derived from the
+    object's name. This table says which object each identifier means, with its
+    kind, so a reader lists the objects and names them. The writer adds a row the
+    first time a round states an object, in the transaction of that round.
+    The table belongs to no tenant and no party and carries no row-level security,
+    as the latent time series do. It is not a time series: a row, once written,
+    keeps its meaning, so the housekeeping sweep does not bound it.
+    end note
+
+    entity ores_synthetic_latent_values_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * coord : smallint
+        * ts : timestamptz
+        * value : double
+    }
+
+    note right of ores_synthetic_latent_values_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Value Table
+    A latent value is the value of one coordinate of one latent object at the
+    instant of a sample: a spot, the rate of a pillar of a curve, or the volatility
+    of one expiry and strike of a surface. The shape is that of a tick, because a
+    latent value is exactly a value of a coordinate of a stream at an instant. The
+    label a coordinate stands for is held once, in ores_synthetic_latent_coords_tbl.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_views_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * view_name : text
+        * ts : timestamptz
+        * expected : integer
+        * delivered : integer
+        * repeated : integer
+        * distance : double
+        * allowed : double
+        * noise : double
+        * wing_widening : double
+        * expiry_widening : double
+        * quote_step : double
+        * missing_probability : double
+        * stale_probability : double
+        * outlier_probability : double
+        * outlier_size : double
+        * bias : double
+    }
+
+    note right of ores_synthetic_latent_views_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent View Table
+    A latent view is what one vendor quotes of a latent object, measured at the
+    instant of a sample: the points it is expected to quote, the points it
+    delivered, those among them that repeat the value before, the distance of its
+    worst fresh point from the clean value and the distance its profile allows. The
+    views checks grade these measures. It also states the noise profile the view
+    applied, so a reader sees what each vendor was set to do beside what it did.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
     end note
 
     entity ores_synthetic_market_data_generation_configs_tbl <<temporal>> #C6F0D8 {
@@ -836,6 +1057,97 @@ package "synthetic" #F9FBE7 {
     node.
     end note
 
+    entity ores_synthetic_swaption_vol_surface_feeds_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * config_id : uuid <<FK>>
+        * currency_code : text <<FK>>
+        * source_name : text
+        * ticks_per_hour : integer
+        * enabled : boolean
+        * auto_start : boolean
+          folder_id : uuid <<FK>>
+        * asset_class_code : text
+        * arrival_mode : text
+        * branching_ratio : double
+        * decay : double
+        * sensitivity : double
+        * skew_reversion : double
+        * skew_volatility : double
+        * curvature_reversion : double
+        * curvature_volatility : double
+        * rate_skew_correlation : double
+        * segment_correlation : double
+        * variance_reversion : double
+        * variance_volatility : double
+        * expiries : text
+        * terms : text
+        * curve_name : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_synthetic_swaption_vol_surface_feeds_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Swaption Volatility Surface Feed Table
+    A synthetic swaption volatility surface of one currency, struck against the curve
+    curve_name names and following its short rate's law. Each swap tenor of terms is
+    a latent eSSVI surface along expiries, on normal total variance, its expiries each
+    an option on a forward swap of its own. Each tenor's state is the variance of each
+    expiry, a skew driver and a curvature driver, each reverting to where the curve's law
+    puts it. The surface is quoted by the vendors whose swaption_vol_view rows name it.
+    end note
+
+    entity ores_synthetic_swaption_vol_views_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * feed_id : uuid <<FK>>
+        * contributor_id : uuid <<FK>>
+        * config_id : uuid <<FK>>
+          folder_id : uuid <<FK>>
+        * source_name : text
+        * enabled : boolean
+        * auto_start : boolean
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_synthetic_swaption_vol_views_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Swaption Volatility View Table
+    A view is one vendor's quotes of a latent swaption volatility surface: the
+    surface, which no vendor publishes as its own, with the vendor's noise over it. It
+    is a feed of the vendor's collection, named in the vendor's namespace, such as
+    synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with
+    the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the
+    vendor's swaption noise profile, the vol_contributor row of kind swaption, stated
+    in normal volatility. The vendor's simulated source
+    runs it, holding the shared surface and publishing the view's points under the
+    vendor's ids.
+    A view of the clean demo contributor applies no noise: it records the latent
+    surface itself, for the tests to compare against.
+    end note
+
     entity ores_synthetic_trade_generation_books_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -889,6 +1201,7 @@ package "synthetic" #F9FBE7 {
         * seed : bigint
         * trades_per_book : integer
         * structures_per_book : integer
+        * ibor_share : double
         * enabled : boolean
           reference_curve_id : text <<FK>>
         * modified_by : text
@@ -1094,8 +1407,11 @@ package "synthetic" #F9FBE7 {
           gamma : double
           beta : double
           persistence : double
+          long_run_persistence : double
+          long_run_reaction : double
           long_run_variance : double
           starting_variance_ratio : double
+          starting_level_ratio : double
           log_likelihood : double
         * returns_used : integer
         * starts : integer
@@ -1141,6 +1457,50 @@ package "synthetic" #F9FBE7 {
     recomputed from the three parameters alone.
     end note
 
+    entity ores_synthetic_vol_contributors_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * provider_code : text
+        * surface_kind : text
+        * noise : double
+        * wing_widening : double
+        * expiry_widening : double
+        * quote_step : double
+        * missing_probability : double
+        * stale_probability : double
+        * outlier_probability : double
+        * outlier_size : double
+        * bias : double
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_synthetic_vol_contributors_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Volatility Contributor Table
+    A synthetic contributor, a provider of the simulator that quotes volatility as
+    a broker does, holds one noise profile per kind of surface it quotes. A profile
+    is stated in the volatility its surface kind quotes: lognormal volatility for an
+    FX pair, normal volatility for a swaption. A vendor's profile is its own whatever
+    pair or currency it quotes, so it is held once per kind here, and each
+    fx_vol_view or swaption_vol_view of the vendor says which surfaces it quotes
+    and reads the row of its kind. A profile of zeros is the clean contributor, whose
+    quotes are the truth.
+    The noise of a point is noise, widened on the wings by
+    1 + wing_widening * (0.5 - delta) and for long expiries by
+    1 + expiry_widening * (years - 1) past one year.
+    end note
+
     entity ores_synthetic_yield_curve_process_types_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * code : text <<PK>>
@@ -1184,6 +1544,11 @@ package "synthetic" #F9FBE7 {
 ' ==================== Relationships ====================
 '
 ores_synthetic_calibration_policies_tbl ||--o{ ores_synthetic_calibration_provider_orders_tbl : "has"
+ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_cap_floor_vol_surface_feeds_tbl : "has"
+ores_synthetic_folders_tbl ||--o{ ores_synthetic_cap_floor_vol_surface_feeds_tbl : "has"
+ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_cap_floor_vol_views_tbl : "has"
+ores_synthetic_cap_floor_vol_surface_feeds_tbl ||--o{ ores_synthetic_cap_floor_vol_views_tbl : "has"
+ores_synthetic_vol_contributors_tbl ||--o{ ores_synthetic_cap_floor_vol_views_tbl : "has"
 ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_folders_tbl : "has"
 ores_synthetic_fx_spot_generation_configs_tbl ||--o{ ores_synthetic_fx_spot_fixing_items_tbl : "has"
 ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_fx_spot_generation_configs_tbl : "has"
@@ -1194,13 +1559,18 @@ ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_fx_vol_s
 ores_synthetic_folders_tbl ||--o{ ores_synthetic_fx_vol_surface_feeds_tbl : "has"
 ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_fx_vol_views_tbl : "has"
 ores_synthetic_fx_vol_surface_feeds_tbl ||--o{ ores_synthetic_fx_vol_views_tbl : "has"
-ores_synthetic_fx_vol_contributors_tbl ||--o{ ores_synthetic_fx_vol_views_tbl : "has"
+ores_synthetic_vol_contributors_tbl ||--o{ ores_synthetic_fx_vol_views_tbl : "has"
 ores_synthetic_fx_spot_generation_configs_tbl ||--o{ ores_synthetic_gmm_components_tbl : "has"
 ores_synthetic_ir_curve_generation_configs_tbl ||--o{ ores_synthetic_config_process_parameter_values_tbl : "has"
 ores_synthetic_process_parameter_definitions_tbl ||--o{ ores_synthetic_config_process_parameter_values_tbl : "has"
 ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_ir_curve_generation_configs_tbl : "has"
 ores_synthetic_folders_tbl ||--o{ ores_synthetic_ir_curve_generation_configs_tbl : "has"
 ores_synthetic_ir_curve_generation_configs_tbl ||--o{ ores_synthetic_ir_curve_template_entries_tbl : "has"
+ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_swaption_vol_surface_feeds_tbl : "has"
+ores_synthetic_folders_tbl ||--o{ ores_synthetic_swaption_vol_surface_feeds_tbl : "has"
+ores_synthetic_market_data_generation_configs_tbl ||--o{ ores_synthetic_swaption_vol_views_tbl : "has"
+ores_synthetic_swaption_vol_surface_feeds_tbl ||--o{ ores_synthetic_swaption_vol_views_tbl : "has"
+ores_synthetic_vol_contributors_tbl ||--o{ ores_synthetic_swaption_vol_views_tbl : "has"
 ores_synthetic_trade_generation_configs_tbl ||--o{ ores_synthetic_trade_generation_books_tbl : "has"
 ores_synthetic_trade_generation_configs_tbl ||--o{ ores_synthetic_trade_generation_counterparties_tbl : "has"
 ores_synthetic_trade_generation_configs_tbl ||--o{ ores_synthetic_trade_generation_trade_types_tbl : "has"

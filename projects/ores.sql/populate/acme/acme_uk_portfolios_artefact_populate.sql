@@ -83,5 +83,6 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '936a0cda-9950-51cc-b2cc-c35d2d79e513', 0, 'Banking Book', '93925bc5-1800-5c69-a18b-f683dae17f2e', '4b569cd9-9fc6-5b3a-b37b-100e62df7611', 'Risk', 'GBP', true),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '6a315fc0-aa29-5662-a159-c493b93758aa', 0, 'Liquidity Buffer Portfolio', '936a0cda-9950-51cc-b2cc-c35d2d79e513', '4b569cd9-9fc6-5b3a-b37b-100e62df7611', 'Risk', 'GBP', false),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '4ceebabb-8e84-5d46-80fa-ff4cfcfe06f2', 0, 'GBP Cash Management Portfolio', '936a0cda-9950-51cc-b2cc-c35d2d79e513', '4b569cd9-9fc6-5b3a-b37b-100e62df7611', 'Risk', 'GBP', false),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '2387b76d-50d3-5a09-bf4e-58f75c7c4f34', 0, 'USD Cash Management Portfolio', '936a0cda-9950-51cc-b2cc-c35d2d79e513', '4b569cd9-9fc6-5b3a-b37b-100e62df7611', 'Risk', 'USD', false);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '2387b76d-50d3-5a09-bf4e-58f75c7c4f34', 0, 'USD Cash Management Portfolio', '936a0cda-9950-51cc-b2cc-c35d2d79e513', '4b569cd9-9fc6-5b3a-b37b-100e62df7611', 'Risk', 'USD', false),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), '3b2d0a5c-73b3-586a-9d0d-cc183a9a185f', 0, 'Instrument Display Portfolio', null, '57e8e604-dcb6-515a-a6bd-38f0be805480', 'Risk', 'GBP', false);
 end $$;

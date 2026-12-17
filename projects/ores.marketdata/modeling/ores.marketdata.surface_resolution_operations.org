@@ -1,0 +1,262 @@
+:PROPERTIES:
+:ID: 45CD6724-4929-4158-B053-F89DE7E980C2
+:ores.cpp.wire-codec.enabled: true
+:ores.cpp.shell-command.enabled: true
+:END:
+#+title: ores.marketdata.surface_resolution_operations
+#+description: Codegen operation model for a surface resolution: the act that records how a party resolves a finding of a volatility surface, and the act that withdraws one.
+#+type: ores.codegen.operation
+#+component: marketdata
+#+subcomponent: api
+#+entity_singular: surface_resolution_operation
+#+namespace: ores::marketdata::messaging
+#+brief: The record and the withdrawal of a party's resolution of a surface finding.
+#+filetags: :model:operation:marketdata:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+
+A trader resolves a finding of a volatility surface by recording a
+=surface_resolution=: the act names the blueprint, the as-of of the
+calibration, the kind of resolution, the point it acts on, and why. The act
+reads the blueprint to find the surface's party, so a caller cannot record a
+resolution for a surface its party does not own. Who recorded it is the
+session's account.
+
+A resolution stops standing by a second act, which states why it is withdrawn.
+The act writes a version that carries that reason and then deletes the row, so
+the history keeps who withdrew the resolution and why.
+
+The resolutions are read through the =surface_resolution= entity's own reads:
+the list, filtered by the blueprint, and the versions of one row for its
+history. Neither act calibrates: a calibration of the blueprint at the as-of
+reads the resolutions that stand when it runs.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#+end_src
+
+* Messages
+
+** record_surface_resolution_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.record_surface_resolution
+:response: record_surface_resolution_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Records how a party resolves a finding of one surface at one as-of.
+ *
+ * A point of the surface that already carries a resolution at the as-of is
+ * refused, and the refusal names the resolution that stands. A reason outside the surface category, or
+ * an empty commentary, is refused.
+ */
+#+end_src
+
+*** surface_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The kind of the blueprint: =ir_vol_surface= or =fx_vol_surface=.
+ */
+#+end_src
+
+*** blueprint_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The blueprint of the surface, as a UUID string.
+ */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The as-of of the calibration the resolution applies to.
+ */
+#+end_src
+
+*** resolution_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the resolution does: =exclude_quote=, =roll_forward=, =override_mark=,
+ * =pin_parameter= or =switch_source=.
+ */
+#+end_src
+
+*** target
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The oresmd address of the quote an exclusion leaves out or of the
+ * surface point an override marks, the cell and parameter a pin keeps, as
+ * expiry=10Y&term=2Y&parameter=rho, the id of the series a source switch
+ * chooses, or empty for a roll forward of the whole surface.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: double
+:default:  0.0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The mark an override writes at its point, as a volatility in the
+ * surface's own quotation, or the value a pin keeps. Zero for every other kind.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the party resolves the finding: a change reason of the surface
+ * category that applies to a new record.
+ */
+#+end_src
+
+*** commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why, in the person's own words, which the approver of the surface
+ * reads.
+ */
+#+end_src
+
+** record_surface_resolution_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the record came to, in the words a screen shows.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The resolution recorded, when the act succeeded.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason the record was refused. Empty on success.
+ */
+#+end_src
+
+** withdraw_surface_resolution_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.withdraw_surface_resolution
+:response: withdraw_surface_resolution_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Withdraws a resolution that stands, so the next calibration does not
+ * apply it.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The resolution to withdraw.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the resolution stops standing: a change reason of the surface
+ * category that applies to a delete.
+ */
+#+end_src
+
+*** commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why, in the person's own words.
+ */
+#+end_src
+
+** withdraw_surface_resolution_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the withdrawal came to, in the words a screen shows.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason the withdrawal was refused. Empty on success.
+ */
+#+end_src

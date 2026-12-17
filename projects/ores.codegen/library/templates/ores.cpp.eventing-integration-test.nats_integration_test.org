@@ -305,6 +305,9 @@ TEST_CASE("write_{{entity_singular}}_publishes_an_event", "[eventing][integratio
     // the insert trigger's existence check rejects a synthetic key that
     // matches no active row, so the parent must be written first.
     auto {{column}}_parent = ores::{{parent_component}}::{{parent_generator_facet_name}}::generate_synthetic_{{parent_entity_singular}}(ctx);
+{{#target_seed}}
+    {{column}}_parent.{{{target_seed}}};
+{{/target_seed}}
 {{#parent_has_change_reason_code}}
     {{column}}_parent.{{{parent_audit_prefix}}}change_reason_code = "system.test";
 {{/parent_has_change_reason_code}}
@@ -433,8 +436,8 @@ TEST_CASE("write_{{entity_singular}}_publishes_an_event", "[eventing][integratio
     // rejected. Distinct name from the entity-level sentinel seed
     // block: both are in scope when the entity also carries the
     // seed_country_sentinel flag.
-    country_repository parent_cty_repo;
-    parent_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
+    country_repository {{column}}_cty_repo;
+    {{column}}_cty_repo.write(party_ctx, {generate_country_sentinel(ctx)});
 {{/parent_seed_country_sentinel}}
 {{#parent_seed_currency}}
     // The parent portfolio's insert trigger validates aggregation_ccy
@@ -592,7 +595,7 @@ TEST_CASE("write_{{entity_singular}}_publishes_an_event", "[eventing][integratio
 {{/amend_activity}}
         repo.write(crud_ctx, v);
 
-        auto versions = svc.get_{{entity_singular_short}}_history({{#key_is_primary}}id_str{{/key_is_primary}}{{^key_is_primary}}v.{{{scaffold_prefix}}}{{declared_key}}{{/key_is_primary}}{{#primary_key.extra_columns}}, {{{value_text}}}{{/primary_key.extra_columns}});
+        auto versions = svc.get_{{entity_singular_short}}_history({{#key_is_primary}}id_str{{/key_is_primary}}{{^key_is_primary}}{{#declared_key_is_uuid}}boost::uuids::to_string(v.{{{scaffold_prefix}}}{{declared_key}}){{/declared_key_is_uuid}}{{^declared_key_is_uuid}}v.{{{scaffold_prefix}}}{{declared_key}}{{/declared_key_is_uuid}}{{/key_is_primary}}{{#primary_key.extra_columns}}, {{{value_text}}}{{/primary_key.extra_columns}});
         REQUIRE(versions.size() >= 2);
         REQUIRE(versions.front().{{{audit_prefix}}}change_commentary == "updated-by-crud-round-trip");
 
@@ -608,7 +611,7 @@ TEST_CASE("write_{{entity_singular}}_publishes_an_event", "[eventing][integratio
         // rule sets valid_to): the row disappears from latest reads,
         // and the version history keeps every version.
         REQUIRE_FALSE(svc.{{#service_find_prefix}}find_{{/service_find_prefix}}{{^service_find_prefix}}get_{{/service_find_prefix}}{{entity_singular_short}}({{#primary_key.is_single_uuid}}v.{{{scaffold_prefix}}}{{primary_key.column}}{{/primary_key.is_single_uuid}}{{^primary_key.is_single_uuid}}id_str{{#primary_key.extra_columns}}, {{{value_text}}}{{/primary_key.extra_columns}}{{/primary_key.is_single_uuid}}).has_value());
-        REQUIRE(svc.get_{{entity_singular_short}}_history({{#key_is_primary}}id_str{{/key_is_primary}}{{^key_is_primary}}v.{{{scaffold_prefix}}}{{declared_key}}{{/key_is_primary}}{{#primary_key.extra_columns}}, {{{value_text}}}{{/primary_key.extra_columns}}).size() == versions.size());
+        REQUIRE(svc.get_{{entity_singular_short}}_history({{#key_is_primary}}id_str{{/key_is_primary}}{{^key_is_primary}}{{#declared_key_is_uuid}}boost::uuids::to_string(v.{{{scaffold_prefix}}}{{declared_key}}){{/declared_key_is_uuid}}{{^declared_key_is_uuid}}v.{{{scaffold_prefix}}}{{declared_key}}{{/declared_key_is_uuid}}{{/key_is_primary}}{{#primary_key.extra_columns}}, {{{value_text}}}{{/primary_key.extra_columns}}).size() == versions.size());
     }
 }
 {{/domain_entity}}

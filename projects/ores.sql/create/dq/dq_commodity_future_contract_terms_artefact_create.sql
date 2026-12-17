@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_commodity_future_contract_terms_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "convention_name" text not null,
     "kind_code" text not null,
     "contract_frequency" text not null,
@@ -50,6 +51,11 @@ create table if not exists "ores_dq_commodity_future_contract_terms_artefact_tbl
     "balance_of_the_month_pricing_calendar" text null,
     "prohibited_expiries" text null,
     "future_continuation_mappings" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_commodity_future_contract_terms_artefact_dataset_idx

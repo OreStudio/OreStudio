@@ -1,0 +1,62 @@
+# Live answers after the PR review fixes: main at 406a41830a, built, database
+# recreated, acme_demo provisioned, 2026-12-15.
+# Queries: sibling_purposes.sql, book_pairs.sql and readiness_by_route.sql
+# beside this file, run with ./compass.sh sql -- -f <file>.
+# Provisioning and run lines: provisioning_manual_books_after_review_fixes.txt
+# and report_runs_readiness_after_review_fixes.txt.
+
+== Each manual book beside its book: purpose and route
+ party  |                    name                    | book_purpose | sibling_purpose | valuation_route
+--------+--------------------------------------------+--------------+-----------------+-----------------
+ ACCOHK | Liquidity Buffer Bonds Manual Valuation    | Funding      | Funding         | Manual
+ ACCOUK | Cross Asset Solutions Manual Valuation     | Trading      | Trading         | Manual
+ ACCOUK | GBP Equity Derivatives Manual Valuation    | Trading      | Trading         | Manual
+ ACCOUK | GBP Inflation Swaps Manual Valuation       | Trading      | Trading         | Manual
+ ACCOUK | IG CDS EMEA Manual Valuation               | Trading      | Trading         | Manual
+ ACCOUK | Liquidity Buffer Bonds Manual Valuation    | Funding      | Funding         | Manual
+ ACCOUK | USD Commodity Derivatives Manual Valuation | Trading      | Trading         | Manual
+ ACCOUS | Liquidity Buffer Bonds Manual Valuation    | Funding      | Funding         | Manual
+
+# The three Funding siblings still booked their two trades each; 8 of 8
+# siblings booked, 73 trades, none refused.
+
+== Each pair: types in both books (expect none) and permitted types in neither
+           name            | in_both |                          in_neither
+---------------------------+---------+--------------------------------------------------------------
+ Cross Asset Solutions     |       0 | BalanceGuaranteedSwap, CompositeTrade, ContractForDifference
+ GBP Equity Derivatives    |       0 | EuropeanOptionBarrier
+ GBP Inflation Swaps       |       0 | Swap
+ IG CDS EMEA               |       0 |
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ Liquidity Buffer Bonds    |       0 | CashPosition
+ USD Commodity Derivatives |       0 | CommodityPairwiseVarianceSwap
+
+== Readiness rows by book route, 48 runs
+ route | readiness_rows | incomplete
+-------+----------------+------------
+ Grid  |          10393 |       1091
+
+== Gaps by the route of the book their trade sits in, 48 runs
+ route | gaps
+-------+------
+ Grid  | 1134
+
+# 43 of the 48 runs state manual trades; 15 state 69 trades in 6 manual books,
+# equal to the UK trades provisioned into them. The first six runs, at 13:45,
+# left out 167, 84 and 91 trades in pairs, because curve publication had not
+# finished; the 42 runs after them left out 11 or 0.
+
+== A book proposal that names no valuation route
+# POST /api/book-changes with a put line carrying no valuationRoute, signed in
+# as tenant_admin@acme_corporation for ACME Corporation UK plc. The raise
+# answered 200 with no refusal, and the stored change row reads:
+              entity_id               |       name       | valuation_route | book_purpose_type | ledger_feed_type | operation
+--------------------------------------+------------------+-----------------+-------------------+------------------+-----------
+ 0193f1d0-0000-7000-8000-00000000beef | Route Probe Book | Grid            | Trading           | Automatic        | put
+# The probe request, 01a279fb-1e91-7f0c-bec6-802f849f9a05, was then withdrawn
+# by its requester; nothing was applied.
+
+# Not checked live: a scope whose books are all routed None. Acme holds no
+# such scope; the reason it now fails with is covered by the build and the
+# reporting core tests only.

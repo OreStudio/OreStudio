@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: F19C3DAE-AE06-4E0E-889E-052BE3B65490
+:END:
+#+title: Task: Find the cause of px != 0 in report runs
+#+description: 24 of 52 report runs on a fresh Acme tenant log the Boost assertion px != 0 inside ORE; find what raises it and whether it belongs to the IBOR data.
+#+type: task
+#+level: s1
+#+filetags: :ore:reporting:investigation:store_the_ibor_indices_each_partys_market_configuration_needs:sprint_31:v0:
+#+owner: marco
+#+branch: feature/find-the-cause-of-px-not-zero-in-report-runs
+#+pr: 5708
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The Boost assertion px != 0, logged by 24 of 52 report runs on a fresh Acme tenant, has a known cause: the ORE code path, the object or trade that triggers it, and whether the IBOR data is involved.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | The fix: [[id:8D637B9D-506F-40C5-AE1F-3B6D4840C7DF][Ship the bond future contract reference data a run needs]]. |
+| Last touched | 2026-12-16                               |
+
+* Acceptance
+
+- The cause is stated with the ORE source line and the input that triggers it.
+- The cause is fixed, or recorded as its own task with that evidence.
+
+* Plan
+
+1. Reproduce on a saved run package and read which trades log the assertion.
+2. Read the ORE build path of those trades for an unchecked shared pointer.
+3. Test the hypothesis by supplying the object the pointer should hold, and
+   watch the error change.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Trades logging px != 0 in the saved US npv run (1d204a63, stored entries applied) | 2: one BondFuture and one BondFutureOption, both on contract ZB | ORE npv run; ALERT lines grouped by tradeType | 54616b0323 |
+| Saved runs that build trades and hold no bond future, logging px != 0 | 0 | ALERT count over every saved run's log | 54616b0323 |
+| Saved packages naming a referenceDataFile in ore.xml | 0 of 4 | =grep -ci refdata Input/ore.xml= | 54616b0323 |
+| Same US run with an empty referencedata.xml named in ore.xml | px != 0: 0; both trades fail instead on =no bond future reference data found for contract ZB=; other failures unchanged | ORE npv run | 54616b0323 |
+
+* Notes
+
+=px != 0= is the assertion of a null =boost::shared_ptr= dereference. ORE builds
+a bond future through =BondFutureEngineBuilder::engineImpl=, which calls
+=BondFutureUtils::createIndex= (=OREData/ored/portfolio/bondutils.cpp:530=, ORE
+2839372d24). Its first statement reads the contract from
+=engineFactory->referenceData()= without checking it, and the manager is null
+when =ore.xml= names no =referenceDataFile=. A bond future option prices through
+the same index, so it fails the same way.
+
+The IBOR data is not involved: the assertion depends only on whether the run
+holds a bond future trade. Even with reference data present, ORE needs the
+contract's =bondFutureReferenceDatum= with its delivery basket, which the
+platform does not store (decision D25 on =ores.trading.bond_future=).
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5708][#5708]] | [agile] Find the cause of px != 0 in report runs |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR review: the capture is an unfilled scaffold with a long description | ship_the_bond_future_contract_reference_data_a_run_needs.org | Accept | What, Why, References and See also filled; description cut to one sentence |
+| 2 | PR review: point Next at the follow-up | this task | Accept | Next links the capture |
+| 3 | PR review: 24 of 52 is not re-measured | story.org, this task | No change | Kept as history; F54ABA89 measures a fresh tenant |
+| 4 | PR review: F54ABA89 is consistent across task, story and sprint | | No change | Confirmation only |
+| 5 | PR review: the lifecycle page gives no ORE commit | lifecycle_of_ibor_market_data_from_reference_data_to_a_pricing_run.org | Accept | ORE commit 2839372d24 added beside the source file |
+
+* Result
+
+The cause is known. Each bond future and bond future option trade raises
+=px != 0= because the run package carries no reference data: ORE reads the
+contract from a null reference data manager in =BondFutureUtils::createIndex=
+(=bondutils.cpp:530=). An empty reference data file turns the assertion into
+ORE's own message, that contract =ZB= has no reference data. The IBOR data is
+not involved. The fix, storing the contract datum and shipping it as
+=referencedata.xml=, is its own work, captured as
+[[id:8D637B9D-506F-40C5-AE1F-3B6D4840C7DF][Ship the bond future contract reference data a run needs]] with this
+evidence.

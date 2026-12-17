@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -114,6 +115,13 @@ struct measurement_settings final {
     double periods_per_year = 252.0;
     /// The shortest window a level is read over, in returns.
     int minimum_window = 21;
+    /// How many robust standard deviations from the median a return may lie before the shape
+    /// reads it at that distance, or nothing to read every return as it is. The level is read
+    /// from the returns as they are, whatever this says.
+    std::optional<double> shape_clip = std::nullopt;
+    /// How fast the daily shape fades over a horizon: one for independent days, less for days
+    /// whose variance clusters.
+    double shape_decay = 1.0;
 };
 
 /**
@@ -157,8 +165,10 @@ risk_neutral_level(double physical_level, const measurement_settings& settings) 
 
 /// What a series says about its own shape, once, however many pillars are measured from it.
 struct series_measurement final {
+    /// The moments of the returns as they are.
     return_moments moments;
-    /// The whole sample's moments, shrunk toward the settings' prior.
+    /// The moments of the whole sample, with the returns outside the settings' clip moved to its
+    /// edge, shrunk toward the settings' prior.
     return_shape shape;
 };
 
@@ -166,8 +176,10 @@ struct series_measurement final {
  * @brief The shape of @p returns: their moments, shrunk toward the prior.
  *
  * The shape is read over every return the caller holds and not over a window, because the
- * standard error of a skewness hardly falls with a longer window, while the level's does. Refused
- * for a sample of fewer than four returns or of no spread.
+ * standard error of a skewness hardly falls with a longer window, while the level's does. A
+ * sample that long holds the few days of a crisis, and the fourth power of one such return can
+ * outweigh every other day together, so the settings may clip the returns the shape reads.
+ * Refused for a sample of fewer than four returns or of no spread.
  */
 ORES_ANALYTICS_QUANT_EXPORT std::expected<series_measurement, std::string>
 measure_series(std::span<const double> returns, const measurement_settings& settings);

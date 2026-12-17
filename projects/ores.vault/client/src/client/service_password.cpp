@@ -99,15 +99,14 @@ std::optional<placed_credential> placed_credential_from_environment() {
     const auto consumer = read_variable(consumer_variable);
     const auto secret = read_variable(secret_variable);
 
-    if (!consumer && !secret)
+    // The secret is the request: a consumer alone is the unit's identity for the
+    // other secrets it reads, such as a gateway's provider keys, and its database
+    // password then comes from its configuration.
+    if (!secret)
         return std::nullopt;
-    if (!consumer || !secret) {
-        // The message names the half that is missing, because that is the one
-        // the unit's deployment has to add.
-        const auto missing = consumer ? secret_variable : consumer_variable;
-        throw std::runtime_error("The platform states no " + std::string(missing) +
-                                 ", so this unit does not know what to ask the vault for");
-    }
+    if (!consumer)
+        throw std::runtime_error("The platform states no " + std::string(consumer_variable) +
+                                 ", so this unit does not know whom to ask the vault as");
     return placed_credential{.consumer = *consumer, .secret = *secret};
 }
 

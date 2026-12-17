@@ -1,0 +1,35 @@
+Fresh Acme provisioning, 2026-12-07, at c37cecd115 plus the refusal window of each party in the working tree.
+Load average at the end of the run: 9.96 on 8 cores.
+
+== provisioning output: the surface steps ==
+info: published 38 of 38 curve(s)
+[11/17] give_party_surface_blueprints: in_progress
+[11/17] give_party_surface_blueprints: completed
+[13/17] publish_party_surfaces: in_progress
+[13/17] publish_party_surfaces: completed
+info: Acme Corporation Plc: published 36 of 36 surface(s)
+info: ACME Corporation UK plc: published 36 of 36 surface(s)
+info: ACME Corporation US Inc: published 36 of 36 surface(s)
+info: ACME Corporation HK Ltd: published 36 of 36 surface(s)
+
+== marketdata service: the blueprint step met a refusal and asked again ==
+2026-12-07 04:49:28.414407 surface_blueprints: Acme Corporation Plc: 0 surface blueprint(s) wait for their quotes and 35 for a source that refuses, asking again in 1s
+2026-12-07 04:49:29.480685 surface_blueprints: Acme Corporation Plc: 0 surface blueprint(s) wait for their quotes and 35 for a source that refuses, asking again in 2s
+2026-12-07 04:49:31.541194 surface_blueprints: Acme Corporation Plc: 0 surface blueprint(s) wait for their quotes and 35 for a source that refuses, asking again in 4s
+2026-12-07 04:49:35.586561 surface_blueprints: Acme Corporation Plc: 0 surface blueprint(s) wait for their quotes and 35 for a source that refuses, asking again in 8s
+2026-12-07 04:49:43.658636 surface_blueprints: Acme Corporation Plc: 0 surface blueprint(s) wait for their quotes and 35 for a source that refuses, asking again in 16s
+2026-12-07 04:49:59.684108 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:50:29.716997 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:50:59.765695 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:51:29.785386 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:51:59.819798 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:52:31.486618 surface_blueprints: Acme Corporation Plc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:52:33.061204 surface_blueprints: ACME Corporation UK plc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:52:34.621045 surface_blueprints: ACME Corporation US Inc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:52:36.215329 surface_blueprints: ACME Corporation HK Ltd: 35 written, 35 held, 0 waiting, 0 refused
+
+== marketdata service: stage times for each party ==
+2026-12-07 04:52:41.724249 vice] Calibrated 35 of 35 surface(s): the reads took 0.502s, the fits 1.243s, the rows 0.089s and the write 2.484s.
+2026-12-07 04:52:47.526963 vice] Calibrated 35 of 35 surface(s): the reads took 0.241s, the fits 1.181s, the rows 0.066s and the write 2.517s.
+2026-12-07 04:52:53.149102 vice] Calibrated 35 of 35 surface(s): the reads took 0.196s, the fits 1.217s, the rows 0.091s and the write 2.180s.
+2026-12-07 04:52:59.747558 vice] Calibrated 35 of 35 surface(s): the reads took 0.324s, the fits 1.308s, the rows 0.106s and the write 2.788s.

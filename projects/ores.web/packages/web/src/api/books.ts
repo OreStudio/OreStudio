@@ -28,6 +28,7 @@ import type { BusinessCentre } from '@ores/wire-protocol/generated/refdata/domai
 import type { BusinessUnit } from '@ores/wire-protocol/generated/refdata/domain/business_unit';
 import type { Currency } from '@ores/wire-protocol/generated/refdata/domain/currency';
 import type { LedgerFeedType } from '@ores/wire-protocol/generated/refdata/domain/ledger_feed_type';
+import type { ValuationRoute } from '@ores/wire-protocol/generated/refdata/domain/valuation_route';
 import type { Portfolio } from '@ores/wire-protocol/generated/refdata/domain/portfolio';
 import type { PortfolioRight } from '@ores/wire-protocol/generated/refdata/domain/portfolio_right';
 import type { PurposeType } from '@ores/wire-protocol/generated/refdata/domain/purpose_type';
@@ -84,6 +85,7 @@ export interface BookPickLists {
     readonly regulatoryBookTypes: readonly RegulatoryBookType[];
     readonly bookPurposeTypes: readonly BookPurposeType[];
     readonly ledgerFeedTypes: readonly LedgerFeedType[];
+    readonly valuationRoutes: readonly ValuationRoute[];
     readonly purposeTypes: readonly PurposeType[];
     readonly currencies: readonly Currency[];
     readonly businessCentres: readonly BusinessCentre[];
@@ -162,6 +164,7 @@ export const books = {
                 regulatoryBookTypes: rowsOf<RegulatoryBookType>(),
                 bookPurposeTypes: rowsOf<BookPurposeType>(),
                 ledgerFeedTypes: rowsOf<LedgerFeedType>(),
+                valuationRoutes: rowsOf<ValuationRoute>(),
                 purposeTypes: rowsOf<PurposeType>(),
                 currencies: rowsOf<Currency>(),
                 businessCentres: rowsOf<BusinessCentre>(),

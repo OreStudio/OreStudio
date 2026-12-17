@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 212185CD-EA22-422A-97BD-4CBD355AAF12
+:END:
+#+title: Story: Generate the set-based write function for every temporal entity
+#+description: The entity model generates a set-based write function for every temporal entity, versioned ones included, and the DQ publish functions are generated over it, so every writer shares one fast way into the store.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every temporal entity, not fixings alone, gets a generated set-based write function, and the DQ publish functions are generated over it. Fixings already write through theirs; this story generalises the archetype.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The archetype renders the write function for a soft-update entity without audit columns, which fixings use. |
+| Waiting on    | Nothing.                               |
+| Next          | Render the claims, versions and parent touch for a versioned entity. |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- The archetype renders the write function for a versioned entity: claims, versions and the parent touch.
+- The DQ publish functions are generated over the write function.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the write function from the model]] | STARTED | 2026-12-06 | | An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only. |
+| [[id:93223F59-EE0B-4001-99A0-B599EF1185FC][Generate the DQ publish functions over the write function]] | BACKLOG | | | The homogeneous publish-from-dq functions are generated from the owning entity's model as the artefact read plus one call of its write function, with the dataset's mode and scope; this is the work the capture to generate the publish pattern asks for. |
+
+* Decisions
+
+- 2026-12-06: Split from [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]], which closed once fixings wrote through their generated function. Nothing waits on this story.
+
+* Out of scope
+
+- The fixing write function, which is done.

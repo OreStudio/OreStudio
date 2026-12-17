@@ -19,6 +19,7 @@
  */
 #include "ores.http.api/mcp/endpoint.hpp"
 #include "ores.http.api/net/router.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.utility/codec/json_document.hpp"
 #include <algorithm>
@@ -138,7 +139,7 @@ bool endpoint::serves_version(std::string_view version) {
 std::optional<http_response> endpoint::refusal(const http_request& req) const {
     if (!names_an_agent(req)) {
         auto refused = http_response::unauthorized("MCP is served to an LLM agent's key.");
-        refused.set_header("WWW-Authenticate", "Bearer");
+        refused.set_header("WWW-Authenticate", oauth::bearer_challenge_for(req));
         return refused;
     }
     const auto origin = req.get_header("origin");
@@ -316,7 +317,7 @@ void register_routes(const std::shared_ptr<const endpoint>& served,
                      const std::shared_ptr<net::router>& router,
                      const std::shared_ptr<openapi::endpoint_registry>& registry) {
     const auto add = [&](net::route_builder builder) {
-        const auto built = builder.tags({"mcp"}).auth_required().build();
+        const auto built = builder.tags({"mcp"}).auth_required().oauth_resource().build();
         router->add_route(built);
         registry->register_route(built);
     };

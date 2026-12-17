@@ -109,21 +109,27 @@ runs:
         export preset=${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja
         # A sanitizer build gives every process a shadow map and a quarantined
         # heap, so a suite costs several times the memory and the time it costs
-        # otherwise. Half the parallelism keeps a runner from being killed for
-        # OOM, and the leak check is off: the leg is for a free or a read that
-        # is out of bounds, and the database client leaks by design.
+        # otherwise. Two at a time keeps a runner from being killed for OOM, and
+        # the leak check is off: the leg is for a free or a read that is out of
+        # bounds, and the database client leaks by design.
+        #
+        # The build needs the same cap, and for a harder reason: the
+        # sanitizer's instrumentation makes each translation unit heavier, a
+        # unity file of the trading API is already the largest thing the tree
+        # compiles, and four of them at once ran the runner out of memory. The
+        # assembler was killed and the build stopped before a single test ran,
+        # which is the one failure mode this leg cannot report: no test rows, no
+        # defect, just a build that stopped.
+        #
+        # CTest.cmake takes its parallelism from ProcessorCount, bounded by
+        # CTEST_MAX_PARALLELISM. A leg that states only
+        # CMAKE_BUILD_PARALLEL_LEVEL still builds at the core count, because
+        # ctest_build passes --parallel explicitly, so the cap has to reach
+        # CTEST_MAX_PARALLELISM to hold.
         if [ "${{ inputs.buildtype }}" = "asan" ]; then
-            half=$(( $(nproc) / 2 ))
-            if [ "${half}" -lt 1 ]; then half=1; fi
-            export CTEST_PARALLEL_LEVEL="${half}"
-            # The build needs the same halving, and for a harder reason: the
-            # sanitizer's instrumentation makes each translation unit heavier,
-            # a unity file of the trading API is already the largest thing the
-            # tree compiles, and four of them at once ran the runner out of
-            # memory. The assembler was killed and the build stopped before a
-            # single test ran, which is the one failure mode this leg cannot
-            # report: no test rows, no defect, just a build that stopped.
-            export CMAKE_BUILD_PARALLEL_LEVEL="${half}"
+            export CTEST_MAX_PARALLELISM=2
+            export CTEST_PARALLEL_LEVEL=2
+            export CMAKE_BUILD_PARALLEL_LEVEL=2
             export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:strict_string_checks=1"
         fi
         timeout_arg=()

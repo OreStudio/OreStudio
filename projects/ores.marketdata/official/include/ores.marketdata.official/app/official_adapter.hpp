@@ -27,11 +27,19 @@
 #include "ores.nats/service/subscription.hpp"
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
+
+namespace ores::nats::service {
+class nats_client;
+}
 
 namespace ores::marketdata::official::app {
 
@@ -85,6 +93,10 @@ public:
      *
      * Each fetcher must live longer than the adapter, which keeps a reference to it.
      *
+     * @param session The signed-in client the adapter asks the store with, or
+     * null when the deployment placed no credential for it. @p session must
+     * outlive the adapter.
+     *
      * @throws std::invalid_argument when a source names an adapter no fetcher serves, or
      * when two fetchers serve the same adapter code.
      */
@@ -92,7 +104,8 @@ public:
                      std::vector<domain::hosted_source> sources,
                      const std::vector<domain::fetcher*>& fetchers,
                      int backfill_days,
-                     adapter_timing timing);
+                     adapter_timing timing,
+                     ores::nats::service::nats_client* session);
     ~official_adapter();
 
     official_adapter(const official_adapter&) = delete;
@@ -120,16 +133,43 @@ private:
         std::chrono::steady_clock::time_point next_refresh{};
         /// How many reads of the publisher failed one after another, which sets the backoff.
         std::size_t failed_reads = 0;
+        /// The horizon last written to the log, so a change is stated once rather than on
+        /// every poll: a horizon that never moves would otherwise fill the log with the same
+        /// line.
+        std::optional<domain::cache_horizon> stated_horizon;
+        /// Whether a horizon has been written to the log at all, which a source whose store
+        /// states none needs: it has no value to compare against.
+        bool horizon_stated = false;
     };
 
     void on_demand(served& s, const ores::nats::message& msg);
     bool announce(served& s);
+    /// Sends @p body to @p subject, with the session when the deployment placed one and with the
+    /// bare connection otherwise.
+    [[nodiscard]] ores::nats::message ask(std::string_view subject,
+                                          std::span<const std::byte> body);
+    /**
+     * @brief The first answer of the cache @p dataset that holds a day from @p from to @p to,
+     * exactly as the publisher sent it, or nothing when none does.
+     *
+     * The store checks the publisher's licence at this read, so a refusal names the licence and
+     * its terms page, and the source sends nothing past it.
+     */
+    std::expected<std::optional<domain::cached_answer>, std::string>
+    read_cached_answer(const std::string& dataset,
+                       std::chrono::year_month_day from,
+                       std::chrono::year_month_day to);
+    /// The horizon of @p dataset, or nothing when the store holds no such dataset, refuses the
+    /// read, or does not answer. Nothing leaves the source on its backfill window.
+    std::optional<domain::cache_horizon> read_horizon(const std::string& dataset);
     /// Serves one source, and reads its publisher only when @p may_refresh; says whether it
     /// read it.
     bool serve(served& s, std::chrono::steady_clock::time_point now, bool may_refresh);
     void loop();
 
     ores::nats::service::client& nats_;
+    /// The signed-in client the store is asked with, or null when the deployment placed none.
+    ores::nats::service::nats_client* session_;
     adapter_timing timing_;
     std::vector<std::unique_ptr<served>> served_;
     std::atomic<bool> stop_{false};

@@ -166,6 +166,9 @@ def fetch_service_definitions(services):
             "psql_var": svc.get("psql_var", ""),
             "email": svc.get("email", ""),
             "vault_consumer": svc.get("vault_consumer", ""),
+            # A unit without a database has no role to name a secret from, so the
+            # registry states the secret holding its own password.
+            "password_secret": svc.get("password_secret", ""),
         })
     return defs
 
@@ -276,8 +279,14 @@ def _vault_credential_lines(def_row, checkout_root):
     credentials = (f"LoadCredential={CONSUMER_KEY_CREDENTIAL}:{private}\n"
                    f"LoadCredential={TRANSPORT_KEY_CREDENTIAL}:{transport}\n")
     environment = f"Environment=ORES_VAULT_CONSUMER={consumer}\n"
-    if psql_var:
-        environment += f"Environment=ORES_VAULT_PASSWORD_SECRET=services/{psql_var}_password\n"
+    # A unit that holds a database reads the secret made from its role; a unit
+    # that holds none states the secret that holds its password, because there
+    # is no role to spell one from.
+    secret = def_row.get("password_secret", "")
+    if not secret and psql_var:
+        secret = f"services/{psql_var}_password"
+    if secret:
+        environment += f"Environment=ORES_VAULT_PASSWORD_SECRET={secret}\n"
     return credentials, environment
 
 

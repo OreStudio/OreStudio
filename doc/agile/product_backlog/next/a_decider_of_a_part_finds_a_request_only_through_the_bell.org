@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: F862AA35-2557-4751-93C4-509676310B54
+:END:
+#+title: The Requests page draws the queue of waiting requests only f…
+#+description: The Requests page draws the queue of waiting requests only for a person who holds iam::roles:assign. A member of Operations who must answer a book change or a portfolio change reads 'You have made no requests' there and reaches the request only through the notice in the bell. The request page also names the subject of a line by its identifier and not by the name of the book (ES-WORDS-06). Found by the scenario of the books and portfolios screens, 2026-12-09. Show a person the requests whose parts they may answer, and name the subject.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

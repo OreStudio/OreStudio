@@ -28,6 +28,10 @@
 
 namespace ores::analytics::quant::math {
 
+measurement_settings fx_measurement_settings() {
+    return {.shape_clip = 8.0, .shape_decay = 0.85};
+}
+
 int fx_derivation_window(double years, const measurement_settings& settings) {
     return measurement_window(years, settings);
 }
@@ -51,7 +55,7 @@ derive_fx_quotes(std::span<const double> daily_log_returns,
             continue;
         }
         const auto shape = hold_in_gram_charlier_region(
-            over_days(out.shape, expiry.years * settings.periods_per_year));
+            over_days(out.shape, expiry.years * settings.periods_per_year, settings.shape_decay));
         const gram_charlier_smile smile{.sigma = pillar->level,
                                         .skewness = shape.skewness,
                                         .excess_kurtosis = shape.excess_kurtosis,
@@ -124,8 +128,19 @@ std::expected<void, std::string> derive_grid(std::span<const double> returns,
         return *sums;
     };
 
+    // The sample up to a day, in ascending order, kept by placing each day's return among the
+    // days before it: the band a day's shape is clipped to is read from that day's sample and
+    // never from a later one, which is what the measurement of one day's sample reads.
+    std::vector<double> sorted;
+    sorted.reserve(n);
     for (std::size_t count = 1; count <= n; ++count) {
-        const auto sample = moments_between(0, count);
+        sorted.insert(std::ranges::upper_bound(sorted, returns[count - 1]), returns[count - 1]);
+        auto sums = prefix[count];
+        if (settings.shape_clip)
+            if (const auto limits = robust_limits(sorted, *settings.shape_clip))
+                sums = winsorised_power_sums(sorted, sums, *limits);
+        const auto sample =
+            moments_from_power_sums(static_cast<int>(count), sums[0], sums[1], sums[2], sums[3]);
         if (!sample)
             continue;
         const auto shape = shrink(*sample, settings.prior);
@@ -136,7 +151,8 @@ std::expected<void, std::string> derive_grid(std::span<const double> returns,
             const auto level = moments_between(count - windows[e].returns, count);
             if (!level)
                 continue;
-            const auto held = hold_in_gram_charlier_region(over_days(shape, windows[e].days));
+            const auto held = hold_in_gram_charlier_region(
+                over_days(shape, windows[e].days, settings.shape_decay));
             const gram_charlier_smile smile{.sigma =
                                                 risk_neutral_level(level->stdev * root, settings),
                                             .skewness = held.skewness,

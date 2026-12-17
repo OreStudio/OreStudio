@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 9B08629C-21B8-4CCA-8809-B05170DAFF79
+:END:
+#+title: Give an Acme bond repo its repo curve
+#+description: An Acme BondRepo states no curve in its RepoData, so ORE looks up a yield curve with an empty name and the trade fails to build (measured on a saved US package, 16 December 2026). The bond's reference curve resolves; the repo leg is the gap.
+#+type: capture
+#+level: cross
+#+filetags: :trading:ore:acme:bonds:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

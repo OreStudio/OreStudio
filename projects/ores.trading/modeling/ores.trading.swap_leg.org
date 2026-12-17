@@ -748,6 +748,42 @@ Whether a zero coupon fixed leg's flow subtracts the notional, as =SubtractNotio
 
 * Foreign keys
 
+** payment_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid payment_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
+** pricing_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid pricing_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
+** fx_reset_fixing_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid fx_reset_fixing_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
+** fixing_calendar
+:PROPERTIES:
+:table:           ores_refdata_calendars_tbl
+:target_column:   code
+:nullable:        true
+:exists_function: ores_refdata_calendar_expression_valid_fn
+:error_message:   Invalid fixing_calendar: %. It is not a platform calendar code, or codes joined by commas.
+:END:
+
 ** trade_id
 :PROPERTIES:
 :table:         ores_trading_trades_tbl

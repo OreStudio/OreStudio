@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: 9C0029F2-3118-4436-A36A-34E738AEAA15
+:END:
+#+title: Task: Project a short rate's volatility to a swaption's
+#+description: Give a latent swaption surface the law it starts from: the short rate's variance forecast carried to each pillar by the projection the derived interest rate source uses.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-a-latent-swaption-surface
+#+pr: 5613
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A swaption pillar has a start where its curve's short-rate law puts it, read through the same model as the derived swaption quotes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The volatility state carries the underlying's level reversion, and every short-rate process states it.
+- A pillar's ATM normal volatility is the state's variance forecast carried by the Gaussian projection factor, checked against the closed form.
+- A swap tenor's start is accepted by the latent surface generator, and an unusable state is refused with its reason.
+
+* Plan
+
+The first phase of [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]], split out so it lands as a
+task of its own.
+
+- The volatility state gains the underlying's level reversion: the mean reversion of a short
+  rate, which carries its volatility to a swaption's, and which the variance's own reversion is
+  not. Hull-White, Vasicek, CIR and Black-Karasinski state theirs; two Gaussian factors state
+  each factor's weighted by the variance it contributes.
+- =swaption_atm_normal_volatility= carries the state's variance forecast to a pillar by the
+  Gaussian =projection_factor= the derived interest rate source uses, so the latent surface and
+  the derived quotes read one model.
+- =start_swaption_tenor= is one swap tenor's slice along the expiries, on normal total
+  variance, with a flat smile.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5613][#5613]] | [analytics] Start a latent swaption surface from its curve's law |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| R1 | An infinite reversion passes the swaption law's check | latent_surface_start.cpp | Accepted | One check_state for both entry points, finite and not negative for both reversions |
+| R2 | One message for two reversions | latent_surface_start.cpp | Accepted | Each reversion has its own message |
+| R3 | The state checks repeat start_from_law's | latent_surface_start.cpp | Accepted | check_state and check_expiry are shared |
+| R4 | A non-finite expiry reads as out of order | latent_surface_start.cpp | Accepted | It is refused as not a finite length first |
+| R5 | Document the two-factor reversion's error | architecture page | Accepted | The page states the weighted reversion and when it misleads |
+| R6 | Black-Karasinski's kappa reverts the log of the rate | black_karasinski_process.cpp | Accepted | A comment at the field |
+| R7 | No test of a negative or infinite reversion, or of which error | latent_surface_start_tests.cpp | Accepted | Each refusal checks its message |
+| R8 | Name the volatility in the closed-form test | latent_surface_start_tests.cpp | Accepted | sigma and a are named constants |
+
+* Result
+
+A latent swaption pillar has a start where its curve's short-rate law puts it. Every
+short-rate process states its level reversion on the board; a pillar's ATM normal volatility
+is the state's variance forecast times the projection factor the derived source uses, checked
+against the closed form at three pillars; a swap tenor's start is accepted by the latent
+surface generator, and a state or ladder it cannot use is refused with its reason. The law is
+on the architecture page with its approximations. No feed reads it yet; that is the next phase
+of the swaption task.

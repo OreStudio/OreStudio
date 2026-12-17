@@ -24,16 +24,16 @@
  */
 
 -- =============================================================================
--- Defines the fixed-leg schedule and the floating-leg index for a standard interest rate swap. Used by ORE to bootstrap par swap rates off a yield curve. Corresponds to the <Swap> element in ORE conventions.xml. - Artefact Table
+-- Defines the fixed-leg schedule and the floating-leg index for a standard interest rate swap. Used by ORE to bootstrap par swap rates off a yield curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed calendar, which may join several calendars, is held as one row per member in [[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]]. - Artefact Table
 -- =============================================================================
 
 create table if not exists "ores_dq_swap_conventions_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" text not null,
     "version" integer not null,
     "party_id" uuid not null,
-    "fixed_calendar" text null,
     "fixed_frequency" text not null,
     "fixed_convention" text null,
     "fixed_day_count_fraction" text not null,
@@ -41,6 +41,11 @@ create table if not exists "ores_dq_swap_conventions_artefact_tbl" (
     "float_frequency" text null,
     "sub_periods_coupon_type" text null,
     "oresmd_uri" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_swap_conventions_artefact_dataset_idx

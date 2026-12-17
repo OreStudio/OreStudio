@@ -30,7 +30,10 @@
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
+#include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -91,6 +94,8 @@ struct feed_build_context final {
     ores::analytics::quant::service::run_market& market;
     /// Where a feed says what happens to it and why; none by default.
     std::shared_ptr<node_journal> journal = {};
+    /// Where a feed states its latent values as it ticks; none by default.
+    std::shared_ptr<latent_watch> watch = {};
     /**
      * Whether the node of this name publishes nothing, because an operator stopped it or
      * one of its inputs did. None means every node is assumed to run, which is what a test
@@ -140,6 +145,10 @@ ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::ir_curve_generation_config& config);
 ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::fx_vol_surface_feed& config);
+ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::swaption_vol_surface_feed& config);
+ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::cap_floor_vol_surface_feed& config);
 
 struct fx_spot_feed_build_input final {
     ores::synthetic::domain::fx_spot_generation_config config;
@@ -207,6 +216,8 @@ struct derived_fixing_feed_build_input final {
 using feed_build_input = std::variant<fx_spot_feed_build_input,
                                       ir_curve_feed_build_input,
                                       fx_vol_surface_feed_build_input,
+                                      swaption_vol_surface_feed_build_input,
+                                      cap_floor_vol_surface_feed_build_input,
                                       derived_fixing_feed_build_input>;
 
 /**

@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/portfolio_instrument_projection.hpp"
 #include "ores.ore.core/domain/scalar_terms_projection.hpp"
@@ -141,8 +142,8 @@ auto to_ore_date(const std::chrono::year_month_day& d) -> std::string {
     return d.ok() ? ores::platform::time::datetime::to_iso8601_date(d) : std::string{};
 }
 
-auto bond_instrument_projection_text_of(const record_reader& r,
-                                        std::string_view name) -> std::string {
+auto bond_instrument_projection_text_of(const record_reader& r, std::string_view name)
+    -> std::string {
     if (const auto value = r.text(name))
         return *value;
     return {};
@@ -170,8 +171,8 @@ auto decimal_text(const record_reader& r) -> decimal {
     return r.own_decimal().value_or(decimal{});
 }
 
-auto bond_instrument_projection_decimal_of(const record_reader& r,
-                                           std::string_view name) -> decimal {
+auto bond_instrument_projection_decimal_of(const record_reader& r, std::string_view name)
+    -> decimal {
     return decimal_from_double(decimal_as_double(r, name).value_or(0.0));
 }
 
@@ -229,7 +230,8 @@ auto read_schedule(const record_reader& sd) -> bond_schedule_data {
                 bond_spelling_of(r, "AdjustEndDateToPreviousMonthEnd");
         row.tenor = bond_instrument_projection_text_of(r, "Tenor");
         if (r.has("Calendar"))
-            row.calendar = bond_instrument_projection_text_of(r, "Calendar");
+            row.calendar = platform_calendar(
+                r.calendars(), bond_instrument_projection_text_of(r, "Calendar"), "Calendar");
         row.convention = bond_spelling_of(r, "Convention");
         if (r.has("TermConvention"))
             row.term_convention = bond_spelling_of(r, "TermConvention");
@@ -254,7 +256,9 @@ auto read_schedule(const record_reader& sd) -> bond_schedule_data {
     for (const auto& block : sd.children("Dates")) {
         bond_schedule_dates row;
         if (block.has("Calendar"))
-            row.calendar = bond_instrument_projection_text_of(block, "Calendar");
+            row.calendar = platform_calendar(block.calendars(),
+                                             bond_instrument_projection_text_of(block, "Calendar"),
+                                             "Calendar");
         if (block.has("Convention"))
             row.convention = bond_spelling_of(block, "Convention");
         if (block.has("Tenor"))
@@ -314,7 +318,9 @@ auto read_floating_leg(const record_reader& f) -> bond_floating_leg_data {
         row.last_recent_period = bond_instrument_projection_text_of(f, "LastRecentPeriod");
     if (f.has("LastRecentPeriodCalendar"))
         row.last_recent_period_calendar =
-            bond_instrument_projection_text_of(f, "LastRecentPeriodCalendar");
+            platform_calendar(f.calendars(),
+                              bond_instrument_projection_text_of(f, "LastRecentPeriodCalendar"),
+                              "LastRecentPeriodCalendar");
     if (f.has("FixingDays")) {
         const auto value = f.integer("FixingDays").value_or(0);
         if (value >= 0)
@@ -373,7 +379,10 @@ auto read_formula_leg(const record_reader& f) -> bond_formula_based_leg_data {
         row.is_in_arrears = is_flag_on(bond_instrument_projection_text_of(f, "IsInArrears"));
     row.fixing_days = f.integer("FixingDays").value_or(0);
     if (f.has("FixingCalendar"))
-        row.fixing_calendar = bond_instrument_projection_text_of(f, "FixingCalendar");
+        row.fixing_calendar =
+            platform_calendar(f.calendars(),
+                              bond_instrument_projection_text_of(f, "FixingCalendar"),
+                              "FixingCalendar");
     return row;
 }
 
@@ -412,7 +421,10 @@ auto read_leg(const record_reader& ld) -> bond_leg_data {
     if (ld.has("PaymentLag"))
         row.payment_lag = bond_instrument_projection_text_of(ld, "PaymentLag");
     if (ld.has("PaymentCalendar"))
-        row.payment_calendar = bond_instrument_projection_text_of(ld, "PaymentCalendar");
+        row.payment_calendar =
+            platform_calendar(ld.calendars(),
+                              bond_instrument_projection_text_of(ld, "PaymentCalendar"),
+                              "PaymentCalendar");
     if (ld.has("DayCounter"))
         row.day_counter = bond_spelling_of(ld, "DayCounter");
     if (ld.has("LastPeriodDayCounter"))
@@ -496,7 +508,8 @@ auto read_option_payment_data(const record_reader& p) -> bond_option_payment_dat
         bond_option_payment_rules r;
         r.lag = static_cast<std::uint64_t>(
             std::max<std::int64_t>(rules->integer("Lag").value_or(0), 0));
-        r.calendar = bond_instrument_projection_text_of(*rules, "Calendar");
+        r.calendar = platform_calendar(
+            rules->calendars(), bond_instrument_projection_text_of(*rules, "Calendar"), "Calendar");
         r.convention = bond_spelling_of(*rules, "Convention");
         if (rules->has("RelativeTo"))
             r.relative_to = bond_spelling_of(*rules, "RelativeTo");
@@ -519,7 +532,10 @@ auto read_option_data(const record_reader& od) -> bond_option_data {
     if (od.has("NoticePeriod"))
         row.notice_period = bond_instrument_projection_text_of(od, "NoticePeriod");
     if (od.has("NoticeCalendar"))
-        row.notice_calendar = bond_instrument_projection_text_of(od, "NoticeCalendar");
+        row.notice_calendar =
+            platform_calendar(od.calendars(),
+                              bond_instrument_projection_text_of(od, "NoticeCalendar"),
+                              "NoticeCalendar");
     if (od.has("NoticeConvention"))
         row.notice_convention = bond_instrument_projection_text_of(od, "NoticeConvention");
     if (od.has("MidCouponExercise"))
@@ -549,8 +565,10 @@ auto read_option_data(const record_reader& od) -> bond_option_data {
         row.exercise_fee_settlement_period =
             bond_instrument_projection_text_of(od, "ExerciseFeeSettlementPeriod");
     if (od.has("ExerciseFeeSettlementCalendar"))
-        row.exercise_fee_settlement_calendar =
-            bond_instrument_projection_text_of(od, "ExerciseFeeSettlementCalendar");
+        row.exercise_fee_settlement_calendar = platform_calendar(
+            od.calendars(),
+            bond_instrument_projection_text_of(od, "ExerciseFeeSettlementCalendar"),
+            "ExerciseFeeSettlementCalendar");
     if (od.has("ExerciseFeeSettlementConvention"))
         row.exercise_fee_settlement_convention =
             bond_instrument_projection_text_of(od, "ExerciseFeeSettlementConvention");
@@ -631,9 +649,8 @@ struct call_term_entry {
     std::optional<std::chrono::year_month_day> start_date;
 };
 
-auto read_call_term(const record_reader& call,
-                    std::string_view list,
-                    std::string_view item) -> std::vector<call_term_entry> {
+auto read_call_term(const record_reader& call, std::string_view list, std::string_view item)
+    -> std::vector<call_term_entry> {
     std::vector<call_term_entry> result;
     const auto holder = call.child(list);
     if (!holder)
@@ -735,7 +752,8 @@ void read_bond_terms(const record_reader& bd, bond_instrument_data& result) {
         issue.settlement_days =
             count_of(bond_instrument_projection_text_of(bd, "SettlementDays"), 0);
     if (bd.has("Calendar"))
-        issue.calendar = bond_instrument_projection_text_of(bd, "Calendar");
+        issue.calendar = platform_calendar(
+            bd.calendars(), bond_instrument_projection_text_of(bd, "Calendar"), "Calendar");
     if (bd.has("CreditCurveId"))
         issue.credit_curve_id = bond_instrument_projection_text_of(bd, "CreditCurveId");
     if (bd.has("ReferenceCurveId"))
@@ -1087,9 +1105,8 @@ auto read_ascot(const record_reader& trade) -> bond_instrument_data {
 // Writing: the spellings a table refuses
 // ---------------------------------------------------------------------------
 
-auto accepts_spelling(const record_writer& w,
-                      std::string_view name,
-                      std::string_view value) -> bool {
+auto accepts_spelling(const record_writer& w, std::string_view name, std::string_view value)
+    -> bool {
     const auto* f = xml::find_field(w.type(), name, false);
     if (f == nullptr || f->tokens == nullptr)
         return false;
@@ -1133,7 +1150,7 @@ void write_schedule(record_writer schedule, const bond_schedule_data& sd) {
                             "boolean");
         r.set_text("Tenor", row.tenor);
         if (row.calendar)
-            r.set_text("Calendar", *row.calendar);
+            r.set_text("Calendar", ore_calendar(r.calendars(), *row.calendar, "Calendar"));
         set_spelling_or(r, "Convention", row.convention, "F", "business day convention");
         if (row.term_convention)
             set_spelling_or(
@@ -1162,7 +1179,7 @@ void write_schedule(record_writer schedule, const bond_schedule_data& sd) {
             continue;
         auto block = schedule.append("Dates");
         if (row.calendar)
-            block.set_text("Calendar", *row.calendar);
+            block.set_text("Calendar", ore_calendar(block.calendars(), *row.calendar, "Calendar"));
         if (row.convention)
             set_spelling_or(block, "Convention", *row.convention, "F", "business day convention");
         block.set_optional_text("Tenor", row.tenor);
@@ -1211,7 +1228,10 @@ void write_floating_leg(record_writer w, const bond_floating_leg_data& row) {
     if (row.last_recent_period)
         w.set_text("LastRecentPeriod", *row.last_recent_period);
     if (row.last_recent_period_calendar)
-        w.set_text("LastRecentPeriodCalendar", *row.last_recent_period_calendar);
+        w.set_text("LastRecentPeriodCalendar",
+                   ore_calendar(w.calendars(),
+                                *row.last_recent_period_calendar,
+                                "LastRecentPeriodCalendar"));
     if (row.fixing_days)
         w.set_integer("FixingDays", static_cast<std::int64_t>(*row.fixing_days));
     if (row.lookback)
@@ -1270,7 +1290,8 @@ void write_formula_leg(record_writer w, const bond_formula_based_leg_data& row) 
         w.set_text("IsInArrears", flag_text(*row.is_in_arrears));
     w.set_integer("FixingDays", row.fixing_days);
     if (row.fixing_calendar)
-        w.set_text("FixingCalendar", *row.fixing_calendar);
+        w.set_text("FixingCalendar",
+                   ore_calendar(w.calendars(), *row.fixing_calendar, "FixingCalendar"));
 }
 
 void write_rate_group(record_writer leg, const bond_leg_rate_data& row) {
@@ -1297,7 +1318,8 @@ void write_leg(record_writer leg, const bond_leg_data& row) {
     if (row.payment_lag)
         leg.set_text("PaymentLag", *row.payment_lag);
     if (row.payment_calendar)
-        leg.set_text("PaymentCalendar", *row.payment_calendar);
+        leg.set_text("PaymentCalendar",
+                     ore_calendar(leg.calendars(), *row.payment_calendar, "PaymentCalendar"));
     if (row.day_counter)
         set_spelling_or(leg, "DayCounter", *row.day_counter, "A360", "day counter");
     if (row.last_period_day_counter)
@@ -1356,7 +1378,8 @@ void write_option_data(record_writer od, const bond_option_data& row) {
     od.set_optional_text("PayoffType2", row.payoff_type_2);
     od.set_optional_text("Style", row.style);
     od.set_optional_text("NoticePeriod", row.notice_period);
-    od.set_optional_text("NoticeCalendar", row.notice_calendar);
+    od.set_optional_text("NoticeCalendar",
+                         ore_calendar(od.calendars(), row.notice_calendar, "NoticeCalendar"));
     od.set_optional_text("NoticeConvention", row.notice_convention);
     od.set_optional_text("MidCouponExercise", row.mid_coupon_exercise);
     if (row.settlement)
@@ -1395,7 +1418,10 @@ void write_option_data(record_writer od, const bond_option_data& row) {
         }
     }
     od.set_optional_text("ExerciseFeeSettlementPeriod", row.exercise_fee_settlement_period);
-    od.set_optional_text("ExerciseFeeSettlementCalendar", row.exercise_fee_settlement_calendar);
+    od.set_optional_text("ExerciseFeeSettlementCalendar",
+                         ore_calendar(od.calendars(),
+                                      row.exercise_fee_settlement_calendar,
+                                      "ExerciseFeeSettlementCalendar"));
     od.set_optional_text("ExerciseFeeSettlementConvention", row.exercise_fee_settlement_convention);
     if (row.automatic_exercise)
         set_spelling_or(od, "AutomaticExercise", *row.automatic_exercise, "N", "boolean");
@@ -1416,7 +1442,7 @@ void write_option_data(record_writer od, const bond_option_data& row) {
             const auto& rules = *row.payment_data->rules;
             auto w = payment.child("Rules");
             w.set_integer("Lag", static_cast<std::int64_t>(rules.lag));
-            w.set_text("Calendar", rules.calendar);
+            w.set_text("Calendar", ore_calendar(w.calendars(), rules.calendar, "Calendar"));
             set_spelling_or(w, "Convention", rules.convention, "MF", "business day convention");
             if (rules.relative_to)
                 set_spelling_or(w, "RelativeTo", *rules.relative_to, "Expiry", "pay relative to");
@@ -1532,7 +1558,7 @@ void write_bond_terms(record_writer bd,
         bd.set_text("IssueDate", to_ore_date(*issue.issue_date));
     if (issue.settlement_days != 0)
         bd.set_text("SettlementDays", std::to_string(issue.settlement_days));
-    bd.set_optional_text("Calendar", issue.calendar);
+    bd.set_optional_text("Calendar", ore_calendar(bd.calendars(), issue.calendar, "Calendar"));
     bd.set_optional_text("CreditCurveId", issue.credit_curve_id);
     bd.set_optional_text("ReferenceCurveId", reference_curve);
     bd.set_optional_text("IncomeCurveId", issue.income_curve_id);

@@ -94,7 +94,9 @@ std::vector<bootstrap_pillar> resolve_bootstrap_pillars(
         bp.start_date = resolve_tenor_date(ctx, p.start_tenor_code);
         bp.end_date = resolve_tenor_date(ctx, p.end_tenor_code);
 
-        if (bp.curve_role == ores::analytics::quant::service::bootstrap_curve_role_code::SWAP) {
+        using ores::analytics::quant::service::bootstrap_curve_role_code;
+        if (bp.curve_role == bootstrap_curve_role_code::SWAP ||
+            bp.curve_role == bootstrap_curve_role_code::XCCY_BASIS) {
             bp.fixed_leg_dates = prior_end_dates;
             bp.fixed_leg_dates.push_back(bp.end_date);
         }

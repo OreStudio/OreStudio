@@ -51,6 +51,9 @@ export interface ReportInstanceWrite {
     cut_label: string | null;
     cut_kind_code: string | null;
     cut_timepoint: string | null;
+    app_version_id: string | null;
+    parent_instance_id: string | null;
+    member_role: string | null;
 }
 
 export interface ReportInstanceChange {
@@ -72,10 +75,14 @@ export interface ReportInstancesFilter {
     definition_id: string | null;
     kind: string | null;
     cut_id: string | null | null;
+    app_version_id: string | null | null;
+    parent_instance_id: string | null | null;
     id_one_of: string[] | null;
     definition_id_one_of: string[] | null;
     kind_one_of: string[] | null;
     cut_id_one_of: string[] | null;
+    app_version_id_one_of: string[] | null;
+    parent_instance_id_one_of: string[] | null;
 }
 
 export interface ReportInstanceEvent {

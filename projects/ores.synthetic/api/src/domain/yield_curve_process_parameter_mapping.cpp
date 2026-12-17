@@ -26,6 +26,7 @@
 #include "ores.analytics.quant/service/processes/hull_white_process.hpp"
 #include "ores.analytics.quant/service/processes/two_factor_gaussian_params.hpp"
 #include "ores.analytics.quant/service/processes/two_factor_gaussian_process.hpp"
+#include "ores.analytics.quant/service/processes/unspanned_variance_process.hpp"
 #include "ores.analytics.quant/service/processes/vasicek_params.hpp"
 #include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -59,12 +60,24 @@ const std::map<std::string, std::vector<std::string>>& expected_parameters() {
     return m;
 }
 
+/// The parameters of a short rate's unspanned variance factor, which every process type reads
+/// together or not at all: a curve without them states the rate's own variance alone.
+const std::vector<std::string>& variance_parameters() {
+    static const std::vector<std::string> v{
+        "variance_reversion", "volatility_of_variance", "variance_correlation"};
+    return v;
+}
+
 /// Parameter names a process type reads when present and runs without otherwise, keyed like
 /// expected_parameters. A missing one takes the plain process: no shift is a plain square root.
 const std::map<std::string, std::vector<std::string>>& optional_parameters() {
-    static const std::map<std::string, std::vector<std::string>> m{
-        {"cox_ingersoll_ross", {"shift"}},
-    };
+    static const std::map<std::string, std::vector<std::string>> m = [] {
+        std::map<std::string, std::vector<std::string>> out;
+        for (const auto& [type, required] : expected_parameters())
+            out[type] = variance_parameters();
+        out["cox_ingersoll_ross"].push_back("shift");
+        return out;
+    }();
     return m;
 }
 
@@ -196,6 +209,35 @@ map_parameters_to_yield_curve_process(
         return named.at(name).value;
     };
 
+    std::size_t variance_count = 0;
+    for (const auto& name : variance_parameters())
+        variance_count += named.count(name);
+    if (variance_count != 0 && variance_count != variance_parameters().size())
+        throw std::invalid_argument(
+            "map_parameters_to_yield_curve_process: process type '" + process_type +
+            "' states some of its variance factor's parameters but not all of " +
+            join_quoted(variance_parameters()));
+    const auto variance_key = stream.key();
+    using ores::analytics::quant::domain::i_yield_curve_process;
+    const auto with_variance =
+        [&](std::unique_ptr<i_yield_curve_process> rate) -> std::unique_ptr<i_yield_curve_process> {
+        if (variance_count == 0)
+            return rate;
+        using ores::analytics::quant::math::draw_purpose;
+        using ores::analytics::quant::math::rng_stream;
+        using ores::analytics::quant::service::unspanned_variance_params;
+        using ores::analytics::quant::service::unspanned_variance_process;
+        return std::make_unique<unspanned_variance_process>(
+            std::move(rate),
+            unspanned_variance_params{.reversion = value("variance_reversion"),
+                                      .volatility_of_variance = value("volatility_of_variance"),
+                                      .correlation = value("variance_correlation")},
+            rng_stream({.run_seed = variance_key.run_seed,
+                        .series = variance_key.series,
+                        .purpose = draw_purpose::variance}),
+            dt);
+    };
+
     if (type == "two_factor_gaussian") {
         two_factor_gaussian_params p;
         p.kappa_x = value("kappa_x");
@@ -205,7 +247,8 @@ map_parameters_to_yield_curve_process(
         p.sigma_y = value("sigma_y");
         p.rho = value("rho");
         p.initial_rate = value("initial_rate");
-        return std::make_unique<two_factor_gaussian_process>(p, std::move(stream), dt);
+        return with_variance(
+            std::make_unique<two_factor_gaussian_process>(p, std::move(stream), dt));
     }
 
     if (type == "black_karasinski") {
@@ -214,7 +257,7 @@ map_parameters_to_yield_curve_process(
         p.theta = value("theta");
         p.sigma = value("sigma");
         p.initial_rate = value("initial_rate");
-        return std::make_unique<black_karasinski_process>(p, std::move(stream), dt);
+        return with_variance(std::make_unique<black_karasinski_process>(p, std::move(stream), dt));
     }
 
     if (type == "vasicek") {
@@ -223,7 +266,7 @@ map_parameters_to_yield_curve_process(
         p.theta = value("theta");
         p.sigma = value("sigma");
         p.initial_rate = value("initial_rate");
-        return std::make_unique<vasicek_process>(p, std::move(stream), dt);
+        return with_variance(std::make_unique<vasicek_process>(p, std::move(stream), dt));
     }
 
     if (type == "cox_ingersoll_ross") {
@@ -233,7 +276,8 @@ map_parameters_to_yield_curve_process(
         p.sigma = value("sigma");
         p.initial_rate = value("initial_rate");
         p.shift = named.contains("shift") ? value("shift") : 0.0;
-        return std::make_unique<cox_ingersoll_ross_process>(p, std::move(stream), dt);
+        return with_variance(
+            std::make_unique<cox_ingersoll_ross_process>(p, std::move(stream), dt));
     }
 
     // hull_white
@@ -242,7 +286,7 @@ map_parameters_to_yield_curve_process(
     p.theta = value("theta");
     p.sigma = value("sigma");
     p.initial_rate = value("initial_rate");
-    return std::make_unique<hull_white_process>(p, std::move(stream), dt);
+    return with_variance(std::make_unique<hull_white_process>(p, std::move(stream), dt));
 }
 
 } // namespace ores::synthetic::domain

@@ -21,6 +21,9 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -359,6 +362,54 @@ TEST_CASE("only the discounting curve on the overnight index discounts its curre
     cfg.role = "projection";
     cfg.tenor = "6M";
     CHECK_FALSE(ir_curve_discounts_its_currency(cfg));
+}
+
+TEST_CASE("the process of a currency is its discounting curve's, the one that starts first",
+          "[ir_curve_template_resolver]") {
+    using ores::synthetic::feed::process_curve_of;
+    const auto curve = [](std::string name, std::string ccy) {
+        ores::synthetic::domain::ir_curve_generation_config cfg;
+        cfg.source_name = std::move(name);
+        cfg.currency_code = std::move(ccy);
+        cfg.role = "discount";
+        cfg.rate_source = "process";
+        cfg.enabled = true;
+        return cfg;
+    };
+    std::vector<ores::synthetic::domain::ir_curve_generation_config> curves{
+        curve("usd-by-hand", "USD"), curve("usd-auto", "USD"), curve("eur", "EUR")};
+    curves[1].auto_start = true;
+
+    const auto* usd = process_curve_of(curves, "USD");
+    REQUIRE(usd != nullptr);
+    CHECK(usd->source_name == "usd-auto");
+
+    const auto* eur = process_curve_of(curves, "EUR");
+    REQUIRE(eur != nullptr);
+    CHECK(eur->source_name == "eur");
+}
+
+TEST_CASE("a currency whose curves run no process, or project, or are disabled has no process",
+          "[ir_curve_template_resolver]") {
+    using ores::synthetic::feed::process_curve_of;
+    ores::synthetic::domain::ir_curve_generation_config cfg;
+    cfg.currency_code = "USD";
+    cfg.role = "discount";
+    cfg.rate_source = "process";
+    cfg.enabled = true;
+
+    auto projection = cfg;
+    projection.role = "projection";
+    auto disabled = cfg;
+    disabled.enabled = false;
+    auto stated = cfg;
+    stated.rate_source = "stated";
+    const std::vector<ores::synthetic::domain::ir_curve_generation_config> curves{
+        projection, disabled, stated};
+
+    CHECK(process_curve_of(curves, "USD") == nullptr);
+    CHECK(process_curve_of(curves, "JPY") == nullptr);
+    CHECK(process_curve_of({}, "USD") == nullptr);
 }
 
 TEST_CASE("only the FOMC variant resolves its tenors under the meeting-dated convention",

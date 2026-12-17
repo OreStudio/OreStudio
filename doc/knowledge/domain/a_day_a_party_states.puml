@@ -1,0 +1,75 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+!pragma layout smetana
+
+title The day a party states
+
+skinparam sequence {
+    ParticipantBackgroundColor #D6E8FA
+    ParticipantBorderColor #5B8DB8
+    LifeLineBorderColor #5B8DB8
+}
+
+participant "Party's operations" as ops
+participant "Stating service" as svc
+participant "Fixing store\n(party, index, day)" as store
+participant "Valuation read" as read
+participant "Feed ingest" as feed
+
+== The day the source never stated ==
+
+note over store
+  the series holds no row for the day:
+  the source published nothing, and
+  no derivation computed one
+end note
+
+ops -> svc: state the day, with the value, the reason and why
+svc -> store: one fixing row, source manual.operator
+svc -> store: one annex row: who stated it, the reason, the explanation
+note right of svc
+  one transaction, so a reader sees
+  the day only when both rows are there
+end note
+
+read -> store: the fixing of the item on or before a day
+store --> read: the stated day beside the published ones, under its own source
+
+== The feed arrives and does not replace it ==
+
+feed -> store: a fixing for the same day
+store --> feed: dropped, the day is the party's
+note right of feed
+  the rule covers every path a fixing
+  arrives by, as the keyed quote's does
+end note
+
+== The party releases it ==
+
+ops -> svc: release the day
+svc -> store: close the annex row and the fixing row
+note right of store
+  closing, not deleting: the history keeps
+  what the statement replaced
+end note
+
+read -> store: the same read again
+store --> read: only the days the source stated
+
+@enduml

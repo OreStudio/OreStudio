@@ -69,6 +69,7 @@ double hull_white_process::next() {
 
 double hull_white_process::next_with_normal(double standard_normal) {
     const double z = standard_normal;
+    last_shock_ = sigma_ > 0.0 ? z : 0.0;
     const double theta_i = theta_at(tick_);
     if (kappa_ > small_kappa_threshold) {
         const double decay = std::exp(-kappa_ * dt_);
@@ -85,8 +86,21 @@ double hull_white_process::next_with_normal(double standard_normal) {
     return rate_;
 }
 
+std::optional<double> hull_white_process::last_shock() const {
+    return last_shock_;
+}
+
 double hull_white_process::current() const {
     return rate_;
+}
+
+std::optional<domain::volatility_state> hull_white_process::physical_volatility() const {
+    const double variance = sigma_ * sigma_;
+    return domain::volatility_state{
+        .factors = {{{.variance = variance, .long_run_variance = variance}}},
+        .factor_count = 1,
+        .backbone = 0.0,
+        .level_reversion = kappa_};
 }
 
 double hull_white_process::discount_factor(std::size_t ticks_ahead) const {

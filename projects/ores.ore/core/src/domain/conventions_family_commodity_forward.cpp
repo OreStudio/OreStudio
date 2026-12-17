@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include <optional>
 
@@ -46,7 +47,7 @@ conventions_mapper::map_commodity_forward(const record_reader& v) {
     r.id = text_of(v, "Id");
     assign(r.spot_days, opt_integer(v, "SpotDays"));
     assign(r.points_factor, opt_decimal(v, "PointsFactor"));
-    assign(r.advance_calendar, opt_text(v, "AdvanceCalendar"));
+    assign(r.advance_calendar, opt_calendar(v, "AdvanceCalendar"));
     assign(r.spot_relative, opt_flag(v, "SpotRelative"));
     assign(r.delivery_location, opt_text(v, "DeliveryLocation"));
     assign(r.business_day_convention, opt_bdc(v, "BusinessDayConvention"));
@@ -60,7 +61,8 @@ void conventions_mapper::reverse_commodity_forward(
     w.set_text("Id", v.id);
     w.set_optional_integer("SpotDays", as_integer(v.spot_days));
     put_decimal(w, "PointsFactor", v.points_factor);
-    w.set_optional_text("AdvanceCalendar", v.advance_calendar);
+    w.set_optional_text("AdvanceCalendar",
+                        ore_calendar(w.calendars(), v.advance_calendar, "AdvanceCalendar"));
     w.set_optional_flag("SpotRelative", v.spot_relative);
     w.set_optional_text("DeliveryLocation", v.delivery_location);
     put_bdc(w, "BusinessDayConvention", v.business_day_convention);

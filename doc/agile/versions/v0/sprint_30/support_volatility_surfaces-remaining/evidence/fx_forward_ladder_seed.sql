@@ -28,10 +28,10 @@ insert into seed_series values
      'oresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD');
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
-select v.id, :'tenant_id', 0, :'party_id', v.subclass, v.uri,
+select v.id, :'tenant_id', 0, :'party_id', v.subclass, 'physical', v.uri,
        'bloomberg', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
        current_user, current_user, 'system.initial_load',
        'The FX forward ladder scenario: a seeded series'

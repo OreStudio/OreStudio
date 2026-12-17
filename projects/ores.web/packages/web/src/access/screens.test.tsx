@@ -58,7 +58,7 @@ function held(roleId: string, name: string, codes: string[]): HeldRole {
         description: `${name} role`,
         permissionCodes: codes,
         givenBy: 'priya',
-        givenAt: '2026-10-04 09:00:00Z',
+        givenAt: '2026-10-04T09:00:00Z',
         reasonCode: 'access.new_joiner',
         commentary: 'Desk start',
     };
@@ -92,7 +92,7 @@ const daniel = {
     changeReasonCode: 'system.new_record',
     changeCommentary: '',
     performedBy: 'priya',
-    recordedAt: '2026-10-04 09:00:00Z',
+    recordedAt: '2026-10-04T09:00:00Z',
 } as unknown as Account;
 
 /** A service account of the deployment, with no picture of its own. */

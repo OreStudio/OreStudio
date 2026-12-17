@@ -43,14 +43,22 @@
 \ir ./synthetic_variance_calibration_input_points_notify_trigger_create.sql
 \ir ./synthetic_variance_calibrations_create.sql
 \ir ./synthetic_variance_calibrations_notify_trigger_create.sql
-\ir ./synthetic_fx_vol_contributors_create.sql
-\ir ./synthetic_fx_vol_contributors_notify_trigger_create.sql
+\ir ./synthetic_vol_contributors_create.sql
+\ir ./synthetic_vol_contributors_notify_trigger_create.sql
 \ir ./synthetic_fx_vol_surface_feeds_create.sql
 \ir ./synthetic_fx_vol_surface_feeds_notify_trigger_create.sql
 \ir ./synthetic_fx_vol_surface_feed_expiries_create.sql
 \ir ./synthetic_fx_vol_surface_feed_expiries_notify_trigger_create.sql
 \ir ./synthetic_fx_vol_views_create.sql
 \ir ./synthetic_fx_vol_views_notify_trigger_create.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_create.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_notify_trigger_create.sql
+\ir ./synthetic_cap_floor_vol_views_create.sql
+\ir ./synthetic_cap_floor_vol_views_notify_trigger_create.sql
+\ir ./synthetic_swaption_vol_surface_feeds_create.sql
+\ir ./synthetic_swaption_vol_surface_feeds_notify_trigger_create.sql
+\ir ./synthetic_swaption_vol_views_create.sql
+\ir ./synthetic_swaption_vol_views_notify_trigger_create.sql
 \ir ./synthetic_stopped_feed_nodes_create.sql
 \ir ./synthetic_stopped_feed_nodes_notify_trigger_create.sql
 
@@ -90,3 +98,11 @@
 -- Publish-from-DQ
 \ir ./synthetic_feed_names_create.sql
 \ir ./synthetic_publish_from_dq_create.sql
+
+-- The latent market as time series, and the names and coordinates their rows use
+\ir ./synthetic_latent_names_create.sql
+\ir ./synthetic_latent_coords_create.sql
+\ir ./synthetic_latent_values_create.sql
+\ir ./synthetic_latent_grades_create.sql
+\ir ./synthetic_latent_faults_create.sql
+\ir ./synthetic_latent_views_create.sql

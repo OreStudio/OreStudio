@@ -70,8 +70,8 @@ describe('a live accounts reply', () => {
 
     it('carries the microsecond in the project wire shape, byte for byte', () => {
         expect(raw.accounts.length).toBeGreaterThan(0);
-        expect(raw.accounts[0]?.recorded_at).toBe('2026-10-17 13:00:10.000000Z');
-        expect(raw.accounts[1]?.recorded_at).toBe('2026-10-17 13:00:09.000000Z');
+        expect(raw.accounts[0]?.recorded_at).toBe('2026-10-17T13:00:10.000000Z');
+        expect(raw.accounts[1]?.recorded_at).toBe('2026-10-17T13:00:09.000000Z');
     });
 
     it('parses through the account page schema', () => {

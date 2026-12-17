@@ -23,8 +23,10 @@ import type { ListPartiesRequest } from './generated/refdata/protocol/party_prot
 import { readGridUsage } from './grid-usage.js';
 import {
     subjects as serviceSampleSubjects,
+    type ServiceDetails,
     type ServiceHeartbeatMessage,
     type ServiceRosterSlot,
+    type ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import type { Host } from './generated/compute/domain/host.js';
 import type {
@@ -93,6 +95,10 @@ import {
     toPasswordPolicy,
     serviceRosterReplySchema,
     serviceRosterRequestSchema,
+    serviceDetailsReplySchema,
+    serviceDetailsRequestSchema,
+    serviceCatalogueReplySchema,
+    serviceCatalogueRequestSchema,
     gridStatsReplySchema,
     gridStatsRequestSchema,
     gridSeriesReplySchema,
@@ -105,6 +111,8 @@ import {
     natsServerSamplesRequestSchema,
     natsStreamSamplesReplySchema,
     natsStreamSamplesRequestSchema,
+    logsHistogramReplySchema,
+    logsHistogramRequestSchema,
     logsListReplySchema,
     logsListRequestSchema,
     registrationPolicyRequestSchema,
@@ -186,6 +194,32 @@ export interface ActiveSession {
     readonly sessionId: string;
 }
 
+/**
+ * A login that established an identity somebody has still to authorise.
+ *
+ * The person is authenticated and unauthorised: the session is open, it names
+ * no party, and it reaches only the person's own state. It is a success and not
+ * a refusal, so a caller states the wait rather than returning to the form.
+ */
+export interface AwaitingSession {
+    readonly kind: 'awaiting';
+    readonly token: string;
+    readonly accountId: string;
+    readonly tenantId: string;
+    readonly tenantName: string;
+    /** Whether the caller's tenant is still being set up. */
+    readonly tenantBootstrapping: boolean;
+    /** The build the session was opened against. */
+    readonly version: string;
+    /** The database the login answer carried, beside the build it states. */
+    readonly database: DatabaseInfo;
+    readonly username: string;
+    readonly email: string;
+    readonly accessLifetimeSeconds: number;
+    readonly passwordResetRequired: boolean;
+    readonly sessionId: string;
+}
+
 /** A login that the server accepted but that still needs a party. */
 export interface PartySelectionRequired {
     readonly kind: 'party-selection-required';
@@ -217,7 +251,7 @@ export interface LoginRejected {
     readonly database: DatabaseInfo;
 }
 
-export type LoginOutcome = ActiveSession | PartySelectionRequired | LoginRejected;
+export type LoginOutcome = ActiveSession | AwaitingSession | PartySelectionRequired | LoginRejected;
 
 export interface OresClientOptions {
     readonly transport: Transport;
@@ -763,6 +797,29 @@ export class OresClient {
             refreshInFlight: undefined,
         };
 
+        /*
+         * An account that waits holds no party on purpose, so it is read before
+         * a party is looked for: asking for one would send a person with nothing
+         * to choose from to a picker with no answer in it.
+         */
+        if (reply.awaitingAuthorisation) {
+            return {
+                kind: 'awaiting',
+                token: reply.token,
+                accountId: reply.accountId,
+                tenantId: reply.tenantId,
+                tenantName: reply.tenantName,
+                tenantBootstrapping: reply.tenantBootstrapping,
+                version: reply.version,
+                database: reply.database,
+                username: reply.username,
+                email: reply.email,
+                accessLifetimeSeconds: reply.accessLifetimeSeconds,
+                passwordResetRequired: reply.passwordResetRequired,
+                sessionId: reply.sessionId,
+            };
+        }
+
         if (reply.selectedPartyId.length > 0) {
             const party = reply.availableParties.find(
                 (candidate) => candidate.id === reply.selectedPartyId,
@@ -1115,6 +1172,45 @@ export class OresClient {
     }
 
     /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The read names one service and answers with the entry and its child rows.
+     * A name the catalogue does not carry answers with no service, which is a
+     * fact the screen states, so it is not an error.
+     */
+    async serviceDetails(serviceName: string): Promise<ServiceDetails | null> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceDetails,
+            serviceDetailsRequestSchema.parse({ service_name: serviceName }),
+            serviceDetailsReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceDetails, reply.message);
+        }
+        return reply.service;
+    }
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * A refusal the read states in its body is an error rather than an empty
+     * list: an empty list would read as an installation with no services.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceCatalogue,
+            serviceCatalogueRequestSchema.parse({}),
+            serviceCatalogueReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceCatalogue, reply.message);
+        }
+        return reply.services;
+    }
+
+    /**
      * The newest stored grid sample, and the most recent sample of every node.
      *
      * The read takes no fields, because the caller's session decides what the
@@ -1307,7 +1403,7 @@ export class OresClient {
         readonly startTime: WireTimestamp;
         readonly endTime: WireTimestamp;
         readonly source?: string | null;
-        readonly sourceName?: string | null;
+        readonly sourceNames?: readonly string[];
         readonly sessionId?: string | null;
         readonly accountId?: string | null;
         readonly level?: string | null;
@@ -1328,7 +1424,7 @@ export class OresClient {
                     start_time: input.startTime,
                     end_time: input.endTime,
                     source: input.source ?? null,
-                    source_name: input.sourceName ?? null,
+                    source_names: [...(input.sourceNames ?? [])],
                     session_id: input.sessionId ?? null,
                     account_id: input.accountId ?? null,
                     level: input.level ?? null,
@@ -1347,6 +1443,74 @@ export class OresClient {
             throw new OperationFailedError(SUBJECTS.logsList, reply.message);
         }
         return { entries: reply.entries, totalCount: reply.total_count };
+    }
+
+    /**
+     * The entries a filter selects, counted per time bucket and level.
+     *
+     * The query is the one the list takes, and its limit and offset are
+     * ignored: the reply states every bucket of the range, so a chart reads the
+     * whole filter rather than one page of it. The axis is the start of the
+     * first bucket and the width of every bucket, and every column has one
+     * entry per bucket.
+     */
+    async logHistogram(input: {
+        readonly startTime: WireTimestamp;
+        readonly endTime: WireTimestamp;
+        readonly bucketSeconds: number;
+        readonly source?: string | null;
+        readonly sourceNames?: readonly string[];
+        readonly sessionId?: string | null;
+        readonly accountId?: string | null;
+        readonly level?: string | null;
+        readonly minLevel?: string | null;
+        readonly component?: string | null;
+        readonly tag?: string | null;
+        readonly messageContains?: string | null;
+    }): Promise<{
+        readonly startTime: WireTimestamp;
+        readonly bucketSeconds: number;
+        readonly bucketCount: number;
+        readonly errorCount: readonly number[];
+        readonly warnCount: readonly number[];
+        readonly infoCount: readonly number[];
+        readonly debugCount: readonly number[];
+        readonly otherCount: readonly number[];
+    }> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.logsHistogram,
+            logsHistogramRequestSchema.parse({
+                query: {
+                    start_time: input.startTime,
+                    end_time: input.endTime,
+                    source: input.source ?? null,
+                    source_names: [...(input.sourceNames ?? [])],
+                    session_id: input.sessionId ?? null,
+                    account_id: input.accountId ?? null,
+                    level: input.level ?? null,
+                    min_level: input.minLevel ?? null,
+                    component: input.component ?? null,
+                    tag: input.tag ?? null,
+                    message_contains: input.messageContains ?? null,
+                },
+                bucket_seconds: input.bucketSeconds,
+            }),
+            logsHistogramReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.logsHistogram, reply.message);
+        }
+        return {
+            startTime: reply.start_time,
+            bucketSeconds: reply.bucket_seconds,
+            bucketCount: reply.bucket_count,
+            errorCount: reply.error_count,
+            warnCount: reply.warn_count,
+            infoCount: reply.info_count,
+            debugCount: reply.debug_count,
+            otherCount: reply.other_count,
+        };
     }
 
     /**

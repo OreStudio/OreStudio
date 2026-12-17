@@ -60,11 +60,11 @@ begin
     where dataset_id = v_dataset_id;
 
     insert into ores_dq_engine_settings_fixings_artefact_tbl (
-        dataset_id, tenant_id, id, version, party_id, engine_settings_id, imply_todays_fixings
+        dataset_id, tenant_id, id, version, party_id, engine_settings_id, imply_todays_fixings, enrich_index_fixings, ignore_fixing_lag, ignore_fixing_lead
     )
     values
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cfc6463f-143f-55de-a1f2-0ba012d6c647', 0, '00000000-0000-0000-0000-000000000000', '549683b7-b0d1-5587-8aa8-b04f8c30a047', false),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'ec06c471-bb17-56c0-81dd-b46d21493742', 0, '00000000-0000-0000-0000-000000000000', '4865bd86-3486-5e53-bc06-273760809805', false);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cfc6463f-143f-55de-a1f2-0ba012d6c647', 0, '00000000-0000-0000-0000-000000000000', '549683b7-b0d1-5587-8aa8-b04f8c30a047', false, true, 7, 7),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'ec06c471-bb17-56c0-81dd-b46d21493742', 0, '00000000-0000-0000-0000-000000000000', '4865bd86-3486-5e53-bc06-273760809805', false, true, 7, 7);
 
     delete from ores_dq_engine_settings_building_artefact_tbl
     where dataset_id = v_dataset_id;

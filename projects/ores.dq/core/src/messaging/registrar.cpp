@@ -43,6 +43,7 @@
 #include "ores.dq.core/messaging/badge_mapping_registrar.hpp"
 #include "ores.dq.core/messaging/badge_severity_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/badge_severity_registrar.hpp"
+#include "ores.dq.core/messaging/cached_answer_handler.hpp"
 #include "ores.dq.core/messaging/catalog_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/catalog_registrar.hpp"
 #include "ores.dq.core/messaging/change_reason_category_history_provider_registrar.hpp"
@@ -70,6 +71,7 @@
 #include "ores.dq.core/messaging/dataset_licence_registrar.hpp"
 #include "ores.dq.core/messaging/dataset_profile_handler.hpp"
 #include "ores.dq.core/messaging/dataset_registrar.hpp"
+#include "ores.dq.core/messaging/dataset_row_handler.hpp"
 #include "ores.dq.core/messaging/fsm_state_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_state_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_transition_history_provider_registrar.hpp"
@@ -364,6 +366,37 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         dataset_contents_request::nats_subject, queue_group, [contents](ores::nats::message msg) {
             contents->dataset_contents(std::move(msg));
+        }));
+
+    // =========================================================================
+    // The cached answer verb reads one answer a publisher sent, as a cache
+    // dataset keeps it, for the adapter that replays it. It refuses where the
+    // publisher's terms were not accepted.
+    // =========================================================================
+
+    auto answers = std::make_shared<cached_answer_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        cached_answer_request::nats_subject, queue_group, [answers](ores::nats::message msg) {
+            answers->cached_answer(std::move(msg));
+        }));
+
+    // =========================================================================
+    // The dataset row verbs name one staged row by the identity the contents
+    // read hands out: one reads it as a record, and one corrects it and stamps
+    // who changed it, when and why.
+    // =========================================================================
+
+    auto row = std::make_shared<dataset_row_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        dataset_row_request::nats_subject, queue_group, [row](ores::nats::message msg) {
+            row->dataset_row(std::move(msg));
+        }));
+
+    subs.push_back(nats.queue_subscribe(
+        dataset_row_update_request::nats_subject, queue_group, [row](ores::nats::message msg) {
+            row->dataset_row_update(std::move(msg));
         }));
 
     // =========================================================================

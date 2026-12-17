@@ -139,7 +139,6 @@ messaging::swap_convention_key swap_convention_key_from(const domain::swap_conve
 domain::swap_convention swap_convention_to_domain(const messaging::swap_convention_write& write) {
     domain::swap_convention v;
     v.id = write.id;
-    v.fixed_calendar = write.fixed_calendar;
     v.fixed_frequency = write.fixed_frequency;
     v.fixed_convention = write.fixed_convention;
     v.fixed_day_count_fraction = write.fixed_day_count_fraction;

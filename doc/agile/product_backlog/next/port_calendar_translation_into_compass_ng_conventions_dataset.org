@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 8AC8DEC8-7975-48D2-99C3-5252254D237B
+:END:
+#+title: Port the platform-code calendars into compass-ng's conventio…
+#+description: Port the platform-code calendars into compass-ng's conventions_dataset codec. PR #5719 changed generate_sql.py: ORE calendar names now translate to platform calendar codes, and joint calendars are stored as member rows (swap fixed, IBOR fixing, cross-currency basis and fix-float). The codec in compass.crosscheck/src/codecs/conventions_dataset.cpp still reimplements the old generator, so it refuses the new seed with 'its inputs do not read as generate_sql.py reads them'. The gate is set to no in .compass.org and the local conventions-dataset check runs generate_sql.py plus a git diff instead. When the codec is ported and released, set the gate back to yes and restore the conventions-dataset entry in COMPASS_CODECS in build/scripts/local_checks.py.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

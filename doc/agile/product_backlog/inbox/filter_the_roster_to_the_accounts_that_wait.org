@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: DE301258-6D99-4A3A-AB73-2CB7ACFC1397
+:END:
+#+title: The people roster states how many accounts wait for a decisi…
+#+description: The people roster states how many accounts wait for a decision and links to each, but it cannot be filtered to them. The accounts list read takes offset, limit, search, sort and direction, and no account state. Add a state filter to that read and a control on the roster that uses it, so an administrator sees only the people who wait. Left open by the task 'Sign off a waiting sign-up on the person's record page' (FBDFCCFB-0DF1-4930-9E13-A529300FBF7F), whose sixth acceptance bullet asks for it.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

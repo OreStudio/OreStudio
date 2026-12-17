@@ -114,6 +114,18 @@ struct options final {
      */
     std::string treasury_format{"csv"};
     /**
+     * @brief The address of the Federal Reserve's economic data service, which serves the daily
+     * Treasury constant maturity rates.
+     */
+    std::string fred_url;
+    /**
+     * @brief The IAM account the adapter signs in as, or empty to read the store without a
+     * session. The deployment states the account in the environment file, so a unit it
+     * starts leaves this empty and takes the stated name. It is a flag as well because
+     * a person runs the adapter by hand, and then the name is theirs to give.
+     */
+    std::string account;
+    /**
      * @brief The sources the adapter hosts.
      */
     std::vector<domain::hosted_source> sources;
@@ -147,6 +159,8 @@ struct options final {
         ::ores::utility::codec::field{"mas_url", &options::mas_url},
         ::ores::utility::codec::field{"treasury_url", &options::treasury_url},
         ::ores::utility::codec::field{"treasury_format", &options::treasury_format},
+        ::ores::utility::codec::field{"fred_url", &options::fred_url},
+        ::ores::utility::codec::field{"account", &options::account},
         ::ores::utility::codec::field{"sources", &options::sources},
         ::ores::utility::codec::field{"backfill_days", &options::backfill_days},
         ::ores::utility::codec::field{"poll_minutes", &options::poll_minutes},

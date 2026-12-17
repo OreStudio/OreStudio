@@ -1,0 +1,128 @@
+:PROPERTIES:
+:ID: EE3B38BA-2264-4878-A663-C0DDEFB6332E
+:END:
+#+title: Task: Wait for a slow reply and retry only an undelivered request
+#+description: The gather steps of a report run wait for their service calls up to the step's budget, and retry with backoff only when the request did not reach its service.
+#+type: task
+#+level: s1
+#+filetags: :answer_a_market_data_export_during_a_burst_of_series_reads:sprint_31:v0:
+#+owner: marco
+#+branch: feature/wait-for-a-slow-market-data-export
+#+pr: 5726
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0B5F31AB-E16D-472B-BEB0-4AB936A00DD1][Wait for a slow market data export]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The gather steps of a report run, =gather_trades= and =gather_market_data=,
+wait for their service calls until the step's own budget runs out, less a
+margin, instead of the 30 second default request timeout. A call that no
+service took is sent again with a growing, jittered wait. A call that timed
+out is not sent again.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0B5F31AB-E16D-472B-BEB0-4AB936A00DD1][Wait for a slow market data export]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- =export_trades_to_storage=, =resolve_market_data_requirements= and
+  =export_market_data_to_storage= wait until 60 s before the step's
+  =data_step_timeout= of 900 s.
+- A missing responder is retried with backoff inside that deadline.
+- A request timeout on these calls is not retried.
+- Unit tests in =ores.service= and =ores.reporting.core= show each decision
+  and the per-attempt wait.
+
+* Plan
+
+What gave up on 2026-12-16 was =nats_call= in =report_execution_handler.cpp=.
+It passed no timeout, so the request used =default_request_timeout=, 30 s.
+The step's own budget is =data_step_timeout=, 900 s, and the marketdata
+export handler has no deadline and no cancel, so it finished after 116 s and
+answered a reply address nobody listened on.
+
+1. =request_retry_policy= gains =retry_timeouts=. When it is false,
+   =call_with_retry= stops at a request timeout and still retries a missing
+   responder. =is_request_timeout= tells the two apart.
+2. =nats_call= gains an optional deadline and a policy. Without a deadline
+   it behaves as before. With one it runs =call_with_retry=, sizes each
+   attempt's wait from the budget left, and uses =patient_call_policy=:
+   timeouts not retried, first wait 1 s, longest 30 s, eight attempts.
+   The client is a template parameter so a test can script it.
+3. =gather_trades= and =gather_market_data= take one deadline when they
+   start, =gather_call_deadline()=, and pass it to their calls, including
+   the repeat after an expired token.
+
+The other steps keep the 30 s default: their calls are small reads.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Retry suite | 15/15 cases, 56 assertions pass | =publish/bin/ores.service.tests "[request_retry]"= | 06f98a7379 |
+| =nats_call= suite | 5/5 cases, 25 assertions pass | =publish/bin/ores.reporting.core.tests "[nats_call]"= | 06f98a7379 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5726][#5726]] | [reporting] Wait for a slow export; retry only an undelivered call |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | #5726: the policy comment says the deadline ends the chain, but eight attempts end it first | nats_call.hpp | Accepted | Comment states both bounds |
+| 2 | #5726: unrelated re-wrap of =do_unless_already_done= | request_retry.hpp | Declined | clang-format output; the format check fails without it |
+| 3 | #5726: the deadline test relies on the clock moving | nats_call_tests.cpp | Accepted | Deadline set one second in the past |
+| 4 | #5726: the shared step deadline deserves a line in the doc | story.org | Accepted | Added to Decisions |
+| 5 | #5726: check that a token expiry is not retried for the whole deadline | nats_call.hpp | Declined | An expired token comes back as an X-Error header on a reply, not as an exception, so call_with_retry never sees it |
+
+* Result
+
+=nats_call= takes an optional deadline. With one, the calls of
+=gather_trades= and =gather_market_data= wait until 60 s before the step's
+900 s budget ends, instead of 30 s. A call that no service took is sent again
+under =patient_call_policy=: waits from 1 s to 30 s, jittered, at most eight
+attempts. A call that timed out is not sent again, through the new
+=retry_timeouts= flag on =request_retry_policy=. Every acceptance item is met
+by the two suites above.
+
+Not verified on a live run: the 116 s export came from host load that cannot
+be produced on demand, so no report run has yet been seen to wait past 30 s
+and complete.

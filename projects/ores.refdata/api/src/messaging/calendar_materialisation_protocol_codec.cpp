@@ -120,4 +120,47 @@ wire_traits<ores::refdata::messaging::purge_calendar_date_copies_response>::read
         data);
 }
 
+std::string wire_traits<ores::refdata::messaging::calendar_days_change>::write_json(
+    const ores::refdata::messaging::calendar_days_change& v) {
+    return object::write_json(v);
+}
+
+ores::refdata::messaging::calendar_days_change
+wire_traits<ores::refdata::messaging::calendar_days_change>::read_json(std::string_view text) {
+    return object::read_json<ores::refdata::messaging::calendar_days_change>(text);
+}
+
+std::string wire_traits<ores::refdata::messaging::calendar_days_change>::write_msgpack(
+    const ores::refdata::messaging::calendar_days_change& v) {
+    return object::write_msgpack(v);
+}
+
+ores::refdata::messaging::calendar_days_change
+wire_traits<ores::refdata::messaging::calendar_days_change>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::refdata::messaging::calendar_days_change>(data);
+}
+
+std::string wire_traits<ores::refdata::messaging::calendar_days_changed_event>::write_json(
+    const ores::refdata::messaging::calendar_days_changed_event& v) {
+    return object::write_json(v);
+}
+
+ores::refdata::messaging::calendar_days_changed_event
+wire_traits<ores::refdata::messaging::calendar_days_changed_event>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::refdata::messaging::calendar_days_changed_event>(text);
+}
+
+std::string wire_traits<ores::refdata::messaging::calendar_days_changed_event>::write_msgpack(
+    const ores::refdata::messaging::calendar_days_changed_event& v) {
+    return object::write_msgpack(v);
+}
+
+ores::refdata::messaging::calendar_days_changed_event
+wire_traits<ores::refdata::messaging::calendar_days_changed_event>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::refdata::messaging::calendar_days_changed_event>(data);
+}
+
 }

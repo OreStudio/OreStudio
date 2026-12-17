@@ -111,8 +111,22 @@ route_builder& route_builder::json_body() {
     return *this;
 }
 
+route_builder& route_builder::form_body() {
+    domain::request_body_schema schema;
+    schema.content_type = "application/x-www-form-urlencoded";
+    schema.required = true;
+    schema.json_schema = R"({"type":"object"})";
+    body_schema_ = schema;
+    return *this;
+}
+
 route_builder& route_builder::transport() {
     catalogue_.transport = true;
+    return *this;
+}
+
+route_builder& route_builder::oauth_resource() {
+    oauth_resource_ = true;
     return *this;
 }
 
@@ -245,6 +259,7 @@ domain::route route_builder::build() const {
     r.handler = handler_;
     r.requires_auth = requires_auth_;
     r.auth_declared = true;
+    r.oauth_resource = oauth_resource_;
     r.required_roles = required_roles_;
     r.catalogue = catalogue_;
     r.query_params = query_params_;

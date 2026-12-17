@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 888A3487-2D4B-4639-AC4D-CC3F61E51423
+:END:
+#+title: Task: Book the unvaluable remainder into a manual valuation book
+#+description: The planner drops each type the party's expected market data cannot value. Book that remainder into a sibling book, named after the risk book it comes from, with the Manual valuation route, so every held type exists in the tenant.
+#+type: task
+#+level: s1
+#+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
+#+owner: marco
+#+branch: feature/book-the-unvaluable-remainder-into-a-manual-valuation-book
+#+pr: 5668
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The trade generator books every held type it is asked for. The types a risk book's expected market data cannot value go to a sibling manual valuation book, where they can be amended, cancelled and expired like any other trade.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- For a book routed Manual, the planner draws only the types that the party's expected market data cannot value, one trade of each. It refuses a type that the market data values, and says why.
+- A Grid book and its Manual sibling together book every type that the books permit. The two share no type.
+- The Acme dataset holds a sibling named "<book> Manual Valuation" for each book whose market data leaves a remainder. The sibling has the same portfolio, permitted products and purpose as its book, and route Manual. Provisioning scopes the sibling with its book.
+- A scripted twin lands only in a book whose approval matrix permits its type.
+- A Test book, or a book routed None, still takes every type its settings permit.
+
+* Plan
+
+The approval that the writer reads for a book now states what the book draws, as an enum =book_draw= (valued, unvaluable_remainder, every_candidate), in place of the old =carries_risk= flag. The writer derives it from the book's purpose and route.
+
+=plan_for_scope= asks, for each type, whether it plans on the expected market data. A valued book keeps those types. A remainder book keeps the rest and books one trade of each, because the population settings size a config for one book, and a full count in the sibling would overshoot the stated total.
+
+The siblings come from the dataset, not from the generator. Synthetic cannot create books, a generated book would skip the book approval flow, and a =manual_book= field would take the trade generation config over its width ceiling. The eight siblings are the books whose market data left a remainder in the last provisioning run: the UK, US and HK Liquidity Buffer Bonds books, and the UK inflation, scripted, equity, commodity and credit books.
+
+The live run exposed a latent defect. The planner adds a =ScriptedTrade= twin beside some native types, and the twin never passed the book's approval. No Grid book drew a twinnable type, so the defect stayed hidden. The per-book loop now keeps a twin only where the book permits its type, with a test.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Population tests | 101 test cases, 3425 assertions pass | =ores.synthetic.core.tests "[trade_population]"= | bc78c956ec |
+| Synthetic core suite | 194 of 196 pass, 2 skipped for want of an ORE engine binary | =ores.synthetic.core.tests= | bc78c956ec |
+| Manual valuation books booked | 8 of 8; 73 trades, none refused | provisioning acme_demo; =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
+| Types shared by a book and its sibling | 0 in every pair | =evidence/book_pairs.sql=; =evidence/live_answers.txt= | 7c2ef72849 |
+| Books losing a type to market data | 8, each with a sibling that books it | =evidence/provisioning_manual_books.txt= | 7c2ef72849 |
+| Sibling purposes after the review fix | 8 of 8 equal their book's; 3 Funding, 5 Trading | =evidence/sibling_purposes.sql=; =evidence/live_answers_after_review_fixes.txt= | 406a41830a |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5668][#5668]] | [synthetic,seeder,sql] Book the unvaluable remainder into a manual valuation book |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The gate's =format= check names the =book_draw= enum. | =projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_population_plan.hpp= | Accepted | Formatted with clang-format. |
+| 2 | The route names "Manual" and "None" are string literals in the writer and the provisioning step. | =trading_trade_population_writer.cpp=, =provisioning_step_handler.hpp= | Declined | The route is a lookup with no generated enum, as the ledger feed type is; the book purpose is read the same way. |
+| 3 | PR review: the sibling forces purpose Trading, so the three Funding bond books' siblings change classification. | =projects/ores.seeder/datasets/acme_corporation/generate_data.py= | Accepted | The sibling keeps its book's purpose; the route sets it apart, and a Funding book routed Manual still draws the remainder. |
+| 4 | PR review: a structure could reference a dropped twin. | =trade_population_planner.cpp= | Declined | =slot_of= clears a twin's structure id, role and sequence, so no structure names a twin. |
+| 5 | PR review: assert the exact trade count of a Manual book. | =trade_population_tests.cpp= | Declined | The manual book test checks the book's planned count equals the number of remainder types. |
+| 6 | PR review: =draw_of= falls back to valued for a book it cannot find. | =trading_trade_population_writer.cpp= | Declined | Unchanged from =carries_risk=, and =types_the_book_permits= refuses a missing approval first. |
+| 7 | PR review: the hand-kept list of manual books can go stale. | =generate_data.py= | Declined | A stale list shows in the provisioning record as a "party expects none" refusal in a Grid book with no sibling. |
+
+* Result
+
+The approval the writer reads for a book now states what the book draws. A Manual
+book draws one trade of each type the party's market data cannot value, and
+refuses the rest with the reason. The Acme dataset holds eight "<book> Manual
+Valuation" siblings, and provisioning scopes a sibling with its book.
+
+On a recreated database, provisioning booked every sibling and refused nothing.
+Market data refusals remain only in the eight Grid books with a sibling, and no
+book shares a type with its sibling. A permitted type in neither book of a pair
+is one the pair's config does not plan, because the type belongs to another
+asset class; that mismatch between matrices and config scopes predates this
+task.
+
+The first live run exposed a latent defect. The planner adds a =ScriptedTrade=
+twin beside some native types and never checked the twin against the book's
+matrix, so the UK equity sibling refused its whole population. A twin now lands
+only in a book that permits its type, with the test
+=a_scripted_twin_lands_only_in_a_book_whose_matrix_permits_it=.
+

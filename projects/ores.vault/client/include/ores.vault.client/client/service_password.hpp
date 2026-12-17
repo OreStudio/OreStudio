@@ -53,12 +53,13 @@ struct placed_credential final {
 /**
  * @brief The names the platform states for this process.
  *
- * @return The pair, or nothing when the platform states neither, which is the
- * case for a process that takes its password from the configuration.
+ * @return The pair, or nothing when the platform states no password secret,
+ * which is the case for a process that takes its password from the
+ * configuration. Such a process may still state a consumer, as its identity for
+ * the other secrets it reads.
  *
- * @throws std::runtime_error When the platform states one and not the other: a
- * half-stated unit would resolve the wrong secret or none, and either is worse
- * than refusing to start the exchange.
+ * @throws std::runtime_error When the platform states a password secret and no
+ * consumer: the request names what to read and not whom to read it as.
  */
 [[nodiscard]] ORES_VAULT_CLIENT_EXPORT std::optional<placed_credential>
 placed_credential_from_environment();

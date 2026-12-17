@@ -83,11 +83,11 @@ TEST_CASE("the_market_reads_reach_the_service", "[marketdata_views]") {
     for (
         const auto& [pattern, body] : std::vector<std::pair<std::string, std::string>>{
             {market_reads_instruments, R"json({})json"},
-            {market_reads_ladder, R"json({"currency":"EUR","as_of":"2026-11-20 12:00:00Z"})json"},
+            {market_reads_ladder, R"json({"currency":"EUR","as_of":"2026-11-20T12:00:00Z"})json"},
             {market_reads_montage,
-             R"json({"base_currency":"EUR","as_of":"2026-11-20 12:00:00Z"})json"},
+             R"json({"base_currency":"EUR","as_of":"2026-11-20T12:00:00Z"})json"},
             {market_reads_analytics,
-             R"json({"instrument_id":"77777777-7777-4777-8777-777777777777","as_of":"2026-11-20 12:00:00Z"})json"}}) {
+             R"json({"instrument_id":"77777777-7777-4777-8777-777777777777","as_of":"2026-11-20T12:00:00Z"})json"}}) {
         CHECK(
             answer_at<marketdata_routes>(http_method::post, pattern, market_reads_at(body), pattern)
                 .status == http_status::bad_gateway);

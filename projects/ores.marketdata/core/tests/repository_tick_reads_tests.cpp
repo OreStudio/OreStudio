@@ -67,6 +67,7 @@ repository_tick_reads_unique_series(ores::marketdata::domain::market_series s) {
     std::erase(name, '-');
     s.oresmd_uri = "oresmd://ir/EUR?type=fixing&index=ibor&name=T" + name;
     s.series_subclass = "index_fixing";
+    s.probability_measure = "physical";
     return s;
 }
 
@@ -102,8 +103,10 @@ TEST_CASE("a_snapshot_reads_the_latest_tick_of_each_coordinate_at_or_before_the_
     subscribe(h, s.party_id, s.provider_code);
 
     const auto owner = party_context(h, s.party_id);
-    const auto spot = "oresmd://test/" + boost::uuids::to_string(s.id) + "/SPOT";
-    const auto year = "oresmd://test/" + boost::uuids::to_string(s.id) + "/1Y";
+    const auto spot = "oresmd://fx/" + boost::uuids::to_string(s.id) +
+                      "?type=quote&instrument=fx_spot&quote=rate&maturity=SPOT";
+    const auto year = "oresmd://fx/" + boost::uuids::to_string(s.id) +
+                      "?type=quote&instrument=fx_spot&quote=rate&maturity=1Y";
     const auto stream = stream_of(s.provider_code, s.oresmd_uri);
     tick_coords_repository numbers;
     const auto spot_number = numbers.resolve(owner, stream, spot);
@@ -338,16 +341,17 @@ TEST_CASE("the_numbers_of_many_datums_are_assigned_together_and_stay_the_same",
     const auto owner = party_context(h, first.party_id);
 
     // A URI may hold a comma, a quote and a backslash, which an array literal must carry.
-    const std::string awkward = R"(oresmd://test/a,"b"\c)";
+    const std::string awkward = R"(oresmd://fx/a,"b"\c?type=quote&instrument=fx_spot&quote=rate)";
     const auto first_stream = stream_of(first.provider_code, first.oresmd_uri);
     const auto second_stream = stream_of(second.provider_code, second.oresmd_uri);
     tick_coords_repository numbers;
-    const auto assigned = numbers.resolve_all(owner,
-                                              {{first_stream, "oresmd://test/b"},
-                                               {first_stream, "oresmd://test/a"},
-                                               {second_stream, "oresmd://test/b"},
-                                               {first_stream, awkward},
-                                               {first_stream, "oresmd://test/a"}});
+    const auto assigned = numbers.resolve_all(
+        owner,
+        {{first_stream, "oresmd://fx/b?type=quote&instrument=fx_spot&quote=rate"},
+         {first_stream, "oresmd://fx/a?type=quote&instrument=fx_spot&quote=rate"},
+         {second_stream, "oresmd://fx/b?type=quote&instrument=fx_spot&quote=rate"},
+         {first_stream, awkward},
+         {first_stream, "oresmd://fx/a?type=quote&instrument=fx_spot&quote=rate"}});
     REQUIRE(assigned.size() == 5);
 
     // The numbers of a stream are distinct and start at 1. Which URI gets which is the order of
@@ -359,7 +363,9 @@ TEST_CASE("the_numbers_of_many_datums_are_assigned_together_and_stay_the_same",
 
     // A second call finds the same numbers, and a new datum takes the next one.
     const auto again = numbers.resolve_all(
-        owner, {{first_stream, "oresmd://test/b"}, {first_stream, "oresmd://test/new"}});
+        owner,
+        {{first_stream, "oresmd://fx/b?type=quote&instrument=fx_spot&quote=rate"},
+         {first_stream, "oresmd://fx/new?type=quote&instrument=fx_spot&quote=rate"}});
     CHECK(again[0] == assigned[0]);
     CHECK(again[1] == 4);
     CHECK(numbers.resolve_all(owner, {}).empty());

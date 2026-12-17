@@ -23,6 +23,14 @@ Always lands under the =dq= product regardless of the owning component, for the 
 
 =#+default: disabled=: most junctions have no staging table at all. A junction opts in with =:ores.sql.schema.junction_artefact_create.enabled: true= in its property drawer.
 
+Every staging table carries a =row_id= primary key and the provenance of its last
+correction: =change_reason_code=, =change_commentary=, =modified_by= and
+=recorded_at=. Both are the same on a junction as on an entity, and for the same
+reason: the two key columns a junction stages are not unique across the rows of a
+dataset without the pair being complete, so the row's identity is the surrogate
+one and the write stamps who changed it and why. See
+[[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]].
+
 See the [[id:C4E8A91F-3B7D-4F2E-85A6-1D9C7E3B2F4A][Template variable reference]] for the complete list of available
 variables and their semantics.
 
@@ -49,6 +57,7 @@ The full template source. Edit here and re-tangle with
 create table if not exists "ores_dq_{{junction.name}}_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
 {{^junction.artefact_columns}}
     "{{junction.left.column}}" {{junction.left.type}} not null,
     "{{junction.right.column}}" {{junction.right.type}} not null,
@@ -60,6 +69,11 @@ create table if not exists "ores_dq_{{junction.name}}_artefact_tbl" (
 {{#junction.artefact_columns}}
     "{{name}}" {{type}}{{#nullable}} null{{/nullable}}{{^nullable}} not null{{/nullable}}{{#default}} default {{{default}}}{{/default}}{{^last}},{{/last}}
 {{/junction.artefact_columns}}
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_{{junction.name}}_artefact_dataset_idx

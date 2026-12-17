@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 296A9DDE-C1AA-4EB7-92F9-7A8983EFB8FB
+:END:
+#+title: The approval panels were not walked as a member or in two languages
+#+description: The sign off of the product approval panels walked them as the tenant administrator in English only; a member's view and the French and Portuguese screens were not walked.
+#+type: capture
+#+level: cross
+#+filetags: :web:refdata:testing:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Two walks of the product approval panels, at the party and at the book, were
+not made before the sign off. The wish is both walks, with their marks on the
+sign off sheets.
+
+1. /As a member/. The scenario and the agent's walk ran as the tenant
+   administrator. Nobody walked the panels as an account that may read the set
+   and may not change it, so the read-only state of the panel is unseen on the
+   running screen.
+2. /In French and Portuguese/. The panels are built in three languages and the
+   unit suites hold the catalogue keys, but the screens were walked in English
+   only.
+
+* Why
+
+Recorded on 2026-12-08 at the close of the task. The owner signed both sheets
+off with these open, so they do not block the story. The sheets mark them: the
+line ES-VERIFY-01, /as a member and as an administrator/, is Not checked on
+both.
+
+The risk is small and not zero. A panel that offers *Change* to an account
+that cannot save is the kind of fault only the member's walk shows, and a
+sentence that does not fit its place in French shows only on the screen.
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/manage-the-product-approval-matrix/evidence/sign_off_party_approvals.org=
+- =doc/agile/versions/v0/sprint_31/manage-the-product-approval-matrix/evidence/sign_off_book_product_types.org=
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that left them open.

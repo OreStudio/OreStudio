@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID: 3CB7CF6A-D92B-418A-B889-3D5325C1920E
+:END:
+#+title: How do I refresh the local llama.cpp build?
+#+description: Pull llama.cpp, build it with CUDA, install it under the user's opt folder, switch the current link, and restart the model server.
+#+type: recipe
+#+level: cross
+#+filetags: :llm:llama:ops:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+The assistant asks a llama.cpp server that the machine runs; ORE starts none. This recipe states where its build, its models and its unit live, and how to replace the build.
+
+* Question
+
+How do I refresh the llama.cpp build that serves the assistant's model on this machine?
+
+* Answer
+
+The machine keeps four things apart, so a refresh of one never touches the others.
+
+| What | Where |
+|------+-------|
+| Sources | =~/Vault/Development/llama.cpp=, a clone of =ggml-org/llama.cpp= |
+| Builds | =~/.local/opt/llama.cpp/<commit>=, with the link =current= on the build in use |
+| Models | =~/.local/share/llama.cpp/models= |
+| Unit | =~/.config/systemd/user/llama-server.service=, which names =current= and the models folder |
+
+1. Pull the sources and note the commit.
+
+   #+begin_src sh :results verbatim
+   cd ~/Vault/Development/llama.cpp
+   git pull --ff-only
+   git log -1 --format='%h %cd %s' --date=short
+   #+end_src
+
+2. Configure and build. The preset writes to =build-x64-linux-gcc-release=. Configure
+   again only when the folder has no =CMakeCache.txt= or after the checkout moved;
+   in that case remove =CMakeCache.txt= and =CMakeFiles= from the folder first.
+
+   #+begin_src sh :results verbatim
+   cmake --preset x64-linux-gcc-release -DGGML_CUDA=ON \
+       -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
+       -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+   cmake --build build-x64-linux-gcc-release -j 6
+   #+end_src
+
+   Build every target. The install step fails when only =llama-server= is built.
+
+3. Install into a folder named after the commit, and check that the binary starts.
+
+   #+begin_src sh :results verbatim
+   commit=$(git rev-parse --short=9 HEAD)
+   prefix=~/.local/opt/llama.cpp/$commit
+   cmake --install build-x64-linux-gcc-release --prefix "$prefix"
+   LD_LIBRARY_PATH=$prefix/lib "$prefix/bin/llama-server" --version
+   #+end_src
+
+4. Switch the link and restart the model server. The unit waits for =/health=, so the
+   restart returns when the model answers, about one minute for Qwen4.
+
+   #+begin_src sh :results verbatim
+   ln -sfn "$commit" ~/.local/opt/llama.cpp/current
+   systemctl --user restart llama-server.service
+   curl -s http://127.0.0.1:8081/health
+   #+end_src
+
+5. Ask the assistant through the gateway with the proof script of the model server
+   task, and compare the output with =evidence/assistant_qwen4_proof.txt= beside it.
+
+   #+begin_src sh :results verbatim
+   python3 doc/agile/versions/v0/sprint_31/settle_the_assistants_inference_and_machine_operations/evidence/assistant_stream_proof.py \
+       tenant_admin@acme_corporation "How do I list the currencies?" \
+       "How do I add a new book, and which operation shows the trades of a portfolio?"
+   #+end_src
+
+   When the answer is good, delete the build folder that
+   =current= no longer names. When it is not, point =current= back at the old
+   folder and restart.
+
+The unit, as installed on 2026-12-08. The unit is not in the repository, so this text
+can become old: =systemctl --user cat llama-server.service= shows the one in use. Its
+memory limit, thread count and expert placement fit this machine.
+
+#+begin_src conf
+[Unit]
+Description=llama.cpp server (Qwen4 35B-A3B, 512K context, CUDA)
+Documentation=https://github.com/ggml-org/llama.cpp
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=LD_LIBRARY_PATH=%h/.local/opt/llama.cpp/current/lib
+Environment=LLAMA_MODELS=%h/.local/share/llama.cpp/models
+ExecStart=%h/.local/opt/llama.cpp/current/bin/llama-server \
+    --model ${LLAMA_MODELS}/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf \
+    --ple ${LLAMA_MODELS}/Qwen4-35B-A3B-ngram-Q8_0.gguf \
+    --alias qwen4-35b-a3b --host 127.0.0.1 --port 8081 \
+    --ctx-size 524288 --parallel 1 --n-gpu-layers 99 \
+    --cpu-moe --moe-cache-mib 2048 \
+    --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 \
+    --threads 8 --threads-batch 8 --reasoning auto --jinja --no-ui
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 600); do curl -fsS http://127.0.0.1:8081/health | grep -q ok && exit 0; sleep 0.5; done; echo "llama-server did not become ready within 300s" >&2; exit 1'
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+MemoryMax=40G
+
+[Install]
+WantedBy=default.target
+#+end_src
+
+To change the model or the context, edit the unit, then run
+=systemctl --user daemon-reload= and restart it. Change the gateway's
+=--assistant-model= and =--assistant-context-tokens= in
+=projects/modeling/service_registry.org= to match, because the assistant reports
+them and does not read them from the model server. The model option is the file
+name, not the unit's alias: the assistant shows it in the command that starts the
+server, which takes a file.
+
+Two facts that cost time on the first install:
+
+- The build of 26 November 2026 (commit =1715275=) refuses Qwen4 with
+  =unknown pre-tokenizer type: 'qwen4'=. The build of 7 December 2026 (commit
+  =aa16847d7=) loads it. The commit between them that added the support was not
+  looked for.
+- A context of 524288 tokens fits the 11 GB card only with a 4-bit context cache
+  (=--cache-type-k q4_0 --cache-type-v q4_0=). With an 8-bit cache the largest
+  context that loads is 262144.
+
+* Script
+
+None. The steps are few and each one is checked by hand.
+
+* Tested by
+
+Run by hand on 2026-12-08 for commit =aa16847d7=. The measurements are in the task
+[[id:38FF8397-9367-41EF-A908-B43DE88268D7][Serve the assistant with Qwen4 and a large context]].
+
+* See also
+
+- [[id:38FF8397-9367-41EF-A908-B43DE88268D7][Serve the assistant with Qwen4 and a large context]]

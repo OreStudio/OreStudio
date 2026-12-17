@@ -55,6 +55,7 @@
 \ir ./refdata_countries_notify_trigger_create.sql
 \ir ./refdata_calendars_create.sql
 \ir ./refdata_calendars_notify_trigger_create.sql
+\ir ./refdata_calendar_code_exists_fn_create.sql
 \ir ./refdata_calendar_rules_create.sql
 \ir ./refdata_calendar_rules_notify_trigger_create.sql
 \ir ./refdata_calendar_exceptions_create.sql
@@ -142,6 +143,8 @@
 \ir ./refdata_book_purpose_types_notify_trigger_create.sql
 \ir ./refdata_ledger_feed_types_create.sql
 \ir ./refdata_ledger_feed_types_notify_trigger_create.sql
+\ir ./refdata_valuation_routes_create.sql
+\ir ./refdata_valuation_routes_notify_trigger_create.sql
 \ir ./refdata_sub_periods_coupon_types_create.sql
 \ir ./refdata_sub_periods_coupon_types_notify_trigger_create.sql
 -- Product family codes: the shapes a product type carries.
@@ -160,6 +163,7 @@
 -- Derivation kinds, producer kinds and series subclass codes: before
 -- marketdata's market_series (FK via validation function).
 \ir ./refdata_derivation_kinds_create.sql
+\ir ./refdata_derivation_method_notes_create.sql
 \ir ./refdata_producer_kinds_create.sql
 \ir ./refdata_source_kinds_create.sql
 \ir ./refdata_producer_kinds_notify_trigger_create.sql
@@ -167,10 +171,16 @@
 \ir ./refdata_series_subclass_codes_create.sql
 \ir ./refdata_series_subclass_codes_notify_trigger_create.sql
 
+-- Probability measure codes: also before marketdata's market_series, whose
+-- insert trigger validates every series against them.
+\ir ./refdata_probability_measure_codes_create.sql
+\ir ./refdata_probability_measure_codes_notify_trigger_create.sql
+
 -- IR curve bootstrap recipe: config before pillars (FK); depends on
 -- day_count_fraction_types (validation function) and curve_roles (pillar validation).
 \ir ./refdata_ir_curve_bootstrap_configs_create.sql
 \ir ./refdata_ir_curve_bootstrap_configs_notify_trigger_create.sql
+\ir ./refdata_ir_curve_bootstrap_configs_retire_guard_create.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_create.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_notify_trigger_create.sql
 
@@ -182,11 +192,18 @@
 \ir ./refdata_fx_vol_surface_pillars_notify_trigger_create.sql
 \ir ./refdata_fx_vol_surface_pillar_sources_create.sql
 \ir ./refdata_fx_vol_surface_pillar_sources_notify_trigger_create.sql
+
+-- FX forward recipe: the pairs a party holds a forward set of; depends on currencies
+-- (validation function).
+\ir ./refdata_fx_forward_blueprints_create.sql
+\ir ./refdata_fx_forward_blueprints_notify_trigger_create.sql
 -- Interest rate volatility surface recipe: the blueprint alone, which depends on
 -- currencies (validation function) and on a swaption series the marketdata seed writes.
 \ir ./refdata_ir_vol_surface_blueprints_create.sql
 \ir ./refdata_ir_vol_surface_blueprints_notify_trigger_create.sql
 \ir ./refdata_derivation_kinds_notify_trigger_create.sql
+\ir ./refdata_derivation_method_notes_notify_trigger_create.sql
+\ir ./refdata_derivation_method_note_validate_fn_create.sql
 
 -- Party and counterparty tables
 \ir ./refdata_parties_create.sql
@@ -277,7 +294,9 @@
 -- The rule that binds a book's set to its party's, and the two resolutions.
 \ir ./refdata_product_approvals_create.sql
 \ir ./refdata_book_changes_create.sql
+\ir ./refdata_portfolio_changes_create.sql
 \ir ./refdata_book_changes_notify_trigger_create.sql
+\ir ./refdata_portfolio_changes_notify_trigger_create.sql
 \ir ./refdata_counterparty_changes_create.sql
 \ir ./refdata_counterparty_changes_notify_trigger_create.sql
 \ir ./refdata_counterparty_identifier_changes_create.sql
@@ -286,6 +305,8 @@
 \ir ./refdata_party_counterparty_changes_notify_trigger_create.sql
 \ir ./refdata_book_change_parties_fn_create.sql
 \ir ./refdata_counterparty_change_parties_fn_create.sql
+\ir ./refdata_portfolio_change_parties_fn_create.sql
+\ir ./refdata_delete_refusals_fn_create.sql
 
 -- The atomised convention: the kind catalogue, the central row every kind
 -- shares, and the parts each kind's family names.
@@ -303,6 +324,8 @@
 \ir ./refdata_deposit_conventions_notify_trigger_create.sql
 \ir ./refdata_swap_conventions_create.sql
 \ir ./refdata_swap_conventions_notify_trigger_create.sql
+\ir ./refdata_swap_convention_fixed_calendars_create.sql
+\ir ./refdata_swap_convention_fixed_calendars_notify_trigger_create.sql
 \ir ./refdata_swap_index_conventions_create.sql
 \ir ./refdata_swap_index_conventions_notify_trigger_create.sql
 \ir ./refdata_future_conventions_create.sql
@@ -317,6 +340,8 @@
 \ir ./refdata_cross_currency_basis_spread_legs_notify_trigger_create.sql
 \ir ./refdata_cross_currency_basis_swap_terms_create.sql
 \ir ./refdata_cross_currency_basis_swap_terms_notify_trigger_create.sql
+\ir ./refdata_cross_currency_basis_calendars_create.sql
+\ir ./refdata_cross_currency_basis_calendars_notify_trigger_create.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_create.sql
 \ir ./refdata_tenor_basis_two_swap_conventions_notify_trigger_create.sql
 \ir ./refdata_tenor_basis_swap_pay_receives_create.sql
@@ -329,6 +354,8 @@
 \ir ./refdata_fra_conventions_notify_trigger_create.sql
 \ir ./refdata_ibor_index_conventions_create.sql
 \ir ./refdata_ibor_index_conventions_notify_trigger_create.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_create.sql
+\ir ./refdata_ibor_index_convention_fixing_calendars_notify_trigger_create.sql
 \ir ./refdata_zero_inflation_index_conventions_create.sql
 \ir ./refdata_zero_inflation_index_conventions_notify_trigger_create.sql
 \ir ./refdata_bma_basis_swap_conventions_create.sql
@@ -341,6 +368,8 @@
 \ir ./refdata_cross_currency_fix_float_float_legs_notify_trigger_create.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_create.sql
 \ir ./refdata_cross_currency_fix_float_swap_terms_notify_trigger_create.sql
+\ir ./refdata_cross_currency_fix_float_calendars_create.sql
+\ir ./refdata_cross_currency_fix_float_calendars_notify_trigger_create.sql
 \ir ./refdata_cms_spread_option_conventions_create.sql
 \ir ./refdata_cms_spread_option_conventions_notify_trigger_create.sql
 \ir ./refdata_commodity_future_averaging_terms_create.sql

@@ -67,6 +67,8 @@ struct report_definition_write {
     std::optional<std::string> regulatory_book_type;
     std::optional<std::string> cut_kind_code;
     std::optional<boost::uuids::uuid> cut_id;
+    std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<boost::uuids::uuid> app_id;
 
     friend bool operator==(const report_definition_write&,
                            const report_definition_write&) = default;
@@ -422,6 +424,8 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_definiti
                               &report_definition_write::regulatory_book_type},
         utility::codec::field{"cut_kind_code", &report_definition_write::cut_kind_code},
         utility::codec::field{"cut_id", &report_definition_write::cut_id},
+        utility::codec::field{"app_version_id", &report_definition_write::app_version_id},
+        utility::codec::field{"app_id", &report_definition_write::app_id},
     };
 }
 

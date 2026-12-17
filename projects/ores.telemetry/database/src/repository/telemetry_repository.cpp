@@ -30,6 +30,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <format>
 #include <map>
+#include <stdexcept>
 
 namespace ores::telemetry::database::repository {
 
@@ -119,8 +120,14 @@ std::string build_where_clause(const messaging::telemetry_query& q,
         where_clause += std::format(" AND source = '{}'",
                                     escape_sql_string(std::string(domain::to_string(*q.source))));
     }
-    if (q.source_name.has_value()) {
-        where_clause += std::format(" AND source_name = '{}'", escape_sql_string(*q.source_name));
+    if (!q.source_names.empty()) {
+        std::string names;
+        for (const auto& name : q.source_names) {
+            if (!names.empty())
+                names += ", ";
+            names += std::format("'{}'", escape_sql_string(name));
+        }
+        where_clause += std::format(" AND source_name IN ({})", names);
     }
     if (q.session_id.has_value()) {
         where_clause +=
@@ -166,6 +173,40 @@ std::string build_where_clause(const messaging::telemetry_query& q,
     }
 
     return where_clause;
+}
+
+/// The regular axis of a histogram: whole buckets counted from the Unix epoch.
+struct log_histogram_axis {
+    long long first_s = 0;
+    long long count = 0;
+    long long end_s = 0;
+};
+
+constexpr int max_log_histogram_buckets = 5000;
+
+log_histogram_axis make_log_histogram_axis(std::chrono::system_clock::time_point start,
+                                           std::chrono::system_clock::time_point end,
+                                           int bucket_seconds) {
+    if (bucket_seconds < 1)
+        throw std::invalid_argument("The bucket must be at least one second.");
+    if (end <= start)
+        throw std::invalid_argument("The range must end after it starts.");
+
+    const long long start_s =
+        std::chrono::duration_cast<std::chrono::seconds>(start.time_since_epoch()).count();
+    const long long end_s =
+        std::chrono::duration_cast<std::chrono::seconds>(end.time_since_epoch()).count();
+    log_histogram_axis axis;
+    axis.first_s = start_s - (((start_s % bucket_seconds) + bucket_seconds) % bucket_seconds);
+    axis.count = (end_s - axis.first_s + bucket_seconds - 1) / bucket_seconds;
+    if (axis.count > max_log_histogram_buckets)
+        throw std::invalid_argument(
+            std::format("The range needs {} buckets, and a read returns at most {}. "
+                        "Widen the bucket.",
+                        axis.count,
+                        max_log_histogram_buckets));
+    axis.end_s = axis.first_s + axis.count * bucket_seconds;
+    return axis;
 }
 
 }
@@ -257,6 +298,78 @@ std::uint64_t telemetry_repository::count(const context& ctx, const messaging::t
     const auto count = std::stoull(results[0]);
     ORES_LOG_SEV(lg(), debug) << "Count: " << count;
     return count;
+}
+
+telemetry_log_histogram telemetry_repository::histogram(const context& ctx,
+                                                        const messaging::telemetry_query& q,
+                                                        int bucket_seconds) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+
+    const auto axis = make_log_histogram_axis(q.start_time, q.end_time, bucket_seconds);
+    const auto start_ts = ores::platform::time::datetime::to_db_string(q.start_time);
+    const auto end_ts = ores::platform::time::datetime::to_db_string(q.end_time);
+    const auto where_clause = build_where_clause(q, start_ts, end_ts);
+
+    ORES_LOG_SEV(lg(), debug) << "Counting telemetry logs as " << axis.count << " bucket(s) of "
+                              << bucket_seconds << "s";
+
+    /*
+     * date_bin buckets on timestamp arithmetic, where extract(epoch) divides a
+     * numeric per row; the difference is most of the read's cost at 24 hours.
+     * The origin is the Unix epoch in UTC, which is the axis the reply states,
+     * so a bucket from this query and a bucket index from the caller agree.
+     */
+    const auto sql = std::format(
+        "SELECT (extract(epoch FROM bucket))::bigint AS bucket_s, "
+        "count(*) FILTER (WHERE level = 'error') AS error_count, "
+        "count(*) FILTER (WHERE level = 'warn') AS warn_count, "
+        "count(*) FILTER (WHERE level = 'info') AS info_count, "
+        "count(*) FILTER (WHERE level = 'debug') AS debug_count, "
+        "count(*) FILTER (WHERE level NOT IN ('error', 'warn', 'info', 'debug')) AS other_count "
+        "FROM ("
+        "SELECT date_bin(interval '{} seconds', timestamp, "
+        "timestamptz '1970-01-01 00:00:00+00') AS bucket, level "
+        "FROM ores_telemetry_logs_tbl WHERE {}"
+        ") AS binned "
+        "GROUP BY bucket",
+        bucket_seconds,
+        where_clause);
+
+    ORES_LOG_SEV(lg(), trace) << "Executing histogram: " << sql;
+
+    const auto rows = query_builder::execute_raw_multi_column_query(
+        ctx, sql, lg(), "Counting telemetry logs per bucket");
+
+    const auto zeros = [&axis]() {
+        return std::vector<int>(static_cast<std::size_t>(axis.count), 0);
+    };
+    telemetry_log_histogram result;
+    result.start = std::chrono::system_clock::time_point(std::chrono::seconds(axis.first_s));
+    result.bucket_seconds = bucket_seconds;
+    result.bucket_count = static_cast<int>(axis.count);
+    result.error_count = zeros();
+    result.warn_count = zeros();
+    result.info_count = zeros();
+    result.debug_count = zeros();
+    result.other_count = zeros();
+
+    for (const auto& row : rows) {
+        if (row.size() < 6 || !row[0].has_value())
+            continue;
+        const auto bucket_s = std::stoll(*row[0]);
+        const auto index = (bucket_s - axis.first_s) / bucket_seconds;
+        if (index < 0 || index >= axis.count)
+            continue;
+        const auto at = static_cast<std::size_t>(index);
+        result.error_count[at] = row[1] ? std::stoi(*row[1]) : 0;
+        result.warn_count[at] = row[2] ? std::stoi(*row[2]) : 0;
+        result.info_count[at] = row[3] ? std::stoi(*row[3]) : 0;
+        result.debug_count[at] = row[4] ? std::stoi(*row[4]) : 0;
+        result.other_count[at] = row[5] ? std::stoi(*row[5]) : 0;
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Histogram returned " << rows.size() << " bucket(s) with entries";
+    return result;
 }
 
 std::vector<messaging::telemetry_log_entry> telemetry_repository::read_by_session(
@@ -702,6 +815,145 @@ telemetry_repository::list_service_roster(const context& ctx,
     }
 
     ORES_LOG_SEV(lg(), debug) << "Roster has " << result.size() << " expected instance(s)";
+    return result;
+}
+
+std::optional<messaging::service_details>
+telemetry_repository::service_details(const context& ctx, const std::string& service_name) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+    ORES_LOG_SEV(lg(), debug) << "Reading the catalogue entry for " << service_name;
+
+    const std::vector<std::optional<std::string>> params{service_name};
+    const auto rows = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT service_name, display_name, description, summary, email, replicas, "
+        "enabled, runtime, entry_point, service_account, vault_consumer, password_secret "
+        "FROM ores_telemetry_services_tbl WHERE service_name = $1",
+        params,
+        lg(),
+        "Reading a catalogue entry");
+    if (rows.empty()) {
+        ORES_LOG_SEV(lg(), debug) << "No catalogue entry named " << service_name;
+        return std::nullopt;
+    }
+    const auto& row = rows.front();
+    if (row.size() < 12) {
+        ORES_LOG_SEV(lg(), warn) << "Skipping the catalogue entry: it reads " << row.size()
+                                 << " column(s), not 12";
+        return std::nullopt;
+    }
+
+    messaging::service_details details;
+    details.service_name = row[0].value_or("");
+    details.display_name = row[1].value_or("");
+    details.description = row[2].value_or("");
+    details.summary = row[3].value_or("");
+    details.email = row[4].value_or("");
+    details.replicas = std::stoi(row[5].value_or("0"));
+    details.enabled = row[6].value_or("") == "t" || row[6].value_or("") == "true";
+    details.runtime = row[7].value_or("");
+    details.entry_point = row[8].value_or("");
+    details.service_account = row[9];
+    details.vault_consumer = row[10];
+    details.password_secret = row[11];
+
+    const auto dependencies = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT depends_on_service_name FROM ores_telemetry_service_dependencies_tbl "
+        "WHERE service_name = $1 ORDER BY depends_on_service_name",
+        params,
+        lg(),
+        "Reading the service's dependencies");
+    for (const auto& dependency : dependencies) {
+        if (!dependency.empty())
+            details.dependencies.push_back(dependency[0].value_or(""));
+    }
+
+    const auto grants = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT grant_kind, prefix, comment FROM ores_telemetry_service_grants_tbl "
+        "WHERE service_name = $1 ORDER BY grant_kind, prefix",
+        params,
+        lg(),
+        "Reading the service's grants");
+    for (const auto& grant_row : grants) {
+        if (grant_row.size() < 3)
+            continue;
+        messaging::service_grant grant;
+        grant.grant_kind = grant_row[0].value_or("");
+        grant.prefix = grant_row[1].value_or("");
+        grant.comment = grant_row[2].value_or("");
+        details.grants.push_back(std::move(grant));
+    }
+
+    const auto access = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT psql_var, env_key, iam_role, account_var "
+        "FROM ores_telemetry_service_db_access_tbl WHERE service_name = $1",
+        params,
+        lg(),
+        "Reading the service's database access");
+    if (!access.empty() && access.front().size() >= 4) {
+        messaging::service_db_access db_access;
+        db_access.psql_var = access.front()[0].value_or("");
+        db_access.env_key = access.front()[1].value_or("");
+        db_access.iam_role = access.front()[2].value_or("");
+        db_access.account_var = access.front()[3];
+        details.db_access = std::move(db_access);
+    }
+
+    const auto secret_refs = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT ref_kind, name FROM ores_telemetry_service_secret_refs_tbl "
+        "WHERE service_name = $1 ORDER BY ref_kind, name",
+        params,
+        lg(),
+        "Reading the service's secret references");
+    for (const auto& ref_row : secret_refs) {
+        if (ref_row.size() < 2)
+            continue;
+        messaging::service_secret_ref ref;
+        ref.ref_kind = ref_row[0].value_or("");
+        ref.name = ref_row[1].value_or("");
+        details.secret_refs.push_back(std::move(ref));
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Catalogue entry has " << details.dependencies.size()
+                              << " dependency(ies), " << details.grants.size() << " grant(s) and "
+                              << details.secret_refs.size() << " secret reference(s)";
+    return details;
+}
+
+std::vector<messaging::service_summary>
+telemetry_repository::service_catalogue(const context& ctx) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+    ORES_LOG_SEV(lg(), debug) << "Reading the service catalogue";
+
+    const auto rows = query_builder::execute_raw_multi_column_query(
+        ctx,
+        "SELECT service_name, display_name, description, enabled, replicas "
+        "FROM ores_telemetry_services_tbl ORDER BY display_name, service_name",
+        lg(),
+        "Reading the service catalogue");
+
+    std::vector<messaging::service_summary> result;
+    result.reserve(rows.size());
+    for (const auto& row : rows) {
+        if (row.size() < 5) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Skipping a catalogue row with " << row.size() << " column(s); it reads 5";
+            continue;
+        }
+        messaging::service_summary summary;
+        summary.service_name = row[0].value_or("");
+        summary.display_name = row[1].value_or("");
+        summary.description = row[2].value_or("");
+        summary.enabled = row[3].value_or("") == "t" || row[3].value_or("") == "true";
+        summary.replicas = std::stoi(row[4].value_or("0"));
+        result.push_back(std::move(summary));
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Catalogue has " << result.size() << " entry(ies)";
     return result;
 }
 

@@ -326,7 +326,8 @@ account_contact_information_routes::handle_by_account_id(const http_request& req
     using request_type = messaging::list_by_account_id_account_contact_informations_request;
     try {
         request_type msg;
-        msg.account_id = account_contact_information_read_param<boost::uuids::uuid>(
+        msg.account_id = account_contact_information_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.account_id})>>(
             req.get_path_param("account_id"), "account_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: D2209924-4F07-40AE-BD0F-477D43356020
+:END:
+#+title: Task: Explain the method behind a derived value
+#+description: A note beside every derived value: its assumptions, what it fits and what it does not.
+#+type: task
+#+level: s1
+#+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
+#+owner: marco
+#+branch: feature/explain-the-method-behind-a-derived-value
+#+pr: 5674
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reading a derived value reads how it was made and what it cannot be trusted for, so a
+simulated surface's limitations follow from its initialisation in words on the page, not from a code
+review.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A derivation method is data: its code, its version, its name, the assumptions it rests on, what it fits and what it does not, and the knowledge page that owns the subject.
+- A stored value states the method and the version that wrote it, and a page reads the note for that pair, never for the latest version of the method.
+- The note is shown beside the value wherever a derived set appears, and the generated market data says how the set was initialised as part of the same note.
+- A method with no note cannot write a value: the write is refused, or the seed that declares the method fails to install. A value whose method has no note is a value nobody can read the limits of.
+- The note is short enough to read on the page and links to the durable page for the rest, so the page states the limits and the knowledge page states the method.
+
+* Plan
+
+Decided with the owner on 2026-12-15: the note is a refdata table, and every
+derived kind carries one.
+
+- A codegen entity =ores.refdata.derivation_method_note=, keyed by
+  =(derivation_kind, method_version)=: name, assumptions, what it fits, what it
+  does not fit, how its inputs were initialised, and the repository path of the
+  knowledge page that owns the method. Read-only on screens; seeded with the
+  methods in =refdata_derivation_method_notes_populate.sql=.
+- The version means what the series stamps. =FX_VOL_DERIVATION= and
+  =IR_VOL_DERIVATION= stamp the method's version, so their notes sit at 1 and 5.
+  The other kinds stamp a blueprint's or a config's version, which says nothing
+  about the method, so each has one note at version 0 that stands for every
+  config version. =ores_refdata_derivation_method_note_version_fn= resolves a
+  pair the same way: the exact version first, then 0.
+- The insert trigger of =ores_marketdata_market_series_tbl= validates the kind
+  through =ores_refdata_validate_noted_derivation_kind_fn=, which refuses a
+  derived kind and version that no note explains. =OBSERVED= needs none.
+- The web reads the notes through the generated records route and shows them in
+  =MethodNote=, beside the value: on a series' page for the kind and version the
+  series stamps, and on the details of a published curve, FX surface and
+  interest rate surface for the kind's config-wide note.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Notes seeded | 7: one per derived kind; FX_VOL_DERIVATION at 1, IR_VOL_DERIVATION at 5, the rest at 0 | =select derivation_kind, method_version from ores_refdata_derivation_method_notes_tbl= after =db recreate= | 8ef7db5bf6 plus this branch |
+| Derived series with no note after the Acme provision | 0 of 592 (175 FX vol written by the adapter through the guard) | =select ... ores_refdata_derivation_method_note_version_fn(derivation_kind, derivation_config_version)= | 8ef7db5bf6 plus this branch |
+| Guard refusals in the service logs after provision | 0 | =grep -rl "No method note explains" publish/log= | 8ef7db5bf6 plus this branch |
+| pgTAP | refdata_derivation_method_note_test 7/7; marketdata_probability_measure_test 7/7 | =pg_prove= | 8ef7db5bf6 plus this branch |
+| Web tests | methodNote 7, fixingSeriesScreen 6 | =npx vitest run= | 8ef7db5bf6 plus this branch |
+| C++ suites | refdata.core 656 cases; refdata.api note 30; http.refdata note 6; shell.refdata note 17; http.marketdata 103 | publish/bin test binaries | 8ef7db5bf6 plus this branch |
+
+* Notes
+
+- The method and version are already stamped on a published series: the FX derived quotes carry a derivation kind and a method version, and the surface publish carries its own. The note is the human half of that stamp and is versioned with it.
+- The notes differ by class and by method, and they are the place a limitation is stated: the FX note says the level is a realised volatility times an authored risk-premium multiplier and the shape is a Gram-Charlier shrunk to a prior, and the interest rate note says the projection is a one-factor Gaussian average and the smile is first-order with no curvature.
+- A note is not a knowledge page and does not replace one. It is the short statement a person reads at the point of use; the page that owns the method is cited from it.
+- The notes as seeded state the current methods, not the ones these bullets were written against: the FX level carries no premium (physical, λ 0), and the interest rate smile is a normal SABR from version 5.
+- The records route template generates a many-row save that names the key with one member, which does not compile for a two-part key. A model with a composite key takes the single-row write until the template keys the duplicate check on every key field.
+* Test Scenarios
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5674][#5674]] | [refdata] Explain the method behind every derived value |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local: the generated entity has 16 fields, over the ceiling of 15 | derivation_method_note_entity.hpp | Declined | Ratchet warning only, exit 0. The four note texts are the point of the row; an exception needs the owner as approver. |
+| 2 | Local: the many-row save route the template generates assumes a one-field key and does not compile for a two-part key | ores.cpp.http-route.web_records_implementation | Worked around | The note is read-only on screens, so the model takes the single-row write. The template gap is recorded under Notes. |
+| 3 | Local: the published set pages pass version 0, not the set's own stamp | Published*Page.tsx | Accepted as is | A set stamps its blueprint's version, which a config-versioned kind's note at 0 explains; the curve and surface replies carry no config version. |
+| 4 | PR 5674 review: the guard runs on insert only | market_series insert trigger | Declined | A series is bitemporal: a new version is an insert, which the trigger checks and which closes the old row. The table has no update trigger and no write updates the stamp in place. |
+| 5 | PR 5674 review: a database migrated with unnoted series is not re-validated | refdata_derivation_method_note_validate_fn_create.sql | Declined | Environments are recreated, not migrated. The pgTAP test checks that every series the seed holds has a note. |
+| 6 | PR 5674 review: a row that fails the schema is dropped and reads as a missing note | MethodNote.tsx | Accepted | The read now fails, so a mismatch shows as an unread note rather than a missing one. |
+| 7 | PR 5674 review: record the plan for the 16-field entity | derivation_method_note_entity.hpp | Declined | Recorded in row 1; an exception needs the owner as approver. |
+| 8 | PR 5674 review: the site address is a literal | MethodNote.tsx | Declined | The web has no build-time configuration for it, and the published site is this project's own. A fork changes one constant. |
+| 9 | PR 5674 review: pin the version-0 fallback in a render test | methodNote.test.tsx | Accepted | Added: a curve bootstrap at config version 12 shows its note at 0. |
+
+* Result
+
+Shipped. A derivation method is data: =ores_refdata_derivation_method_notes_tbl= holds a note
+for each derivation kind and version, with its assumptions, what it fits, what it does not fit,
+how its inputs were initialised, and the knowledge page that owns the method. Seven notes cover
+every derived kind. A derived series whose kind and version no note explains is refused by the
+insert trigger of =ores_marketdata_market_series_tbl=; the pgTAP test proves the refusal, and the
+Acme provision wrote every derived series through the guard with no refusal. The web shows the
+note beside the value on a series' page, for the version the series stamps, and on the details of
+published curves and surfaces, with a link to the method's page on the published site.

@@ -55,9 +55,7 @@ fx_vol_surface_calibration_mapper::map(const fx_vol_surface_calibration_entity& 
     r.output_series_id = v.output_series_id;
     r.forward_publish_id = v.forward_publish_id;
     r.smile_model = v.smile_model;
-    r.rho = v.rho;
-    r.eta = v.eta;
-    r.gamma = v.gamma;
+    r.expiry_fits = v.expiry_fits;
     r.converged = v.converged;
     r.max_abs_error = v.max_abs_error;
     r.pillars_beyond_tolerance = v.pillars_beyond_tolerance;
@@ -89,9 +87,7 @@ fx_vol_surface_calibration_mapper::map(const domain::fx_vol_surface_calibration&
     r.output_series_id = v.output_series_id;
     r.forward_publish_id = v.forward_publish_id;
     r.smile_model = v.smile_model;
-    r.rho = v.rho;
-    r.eta = v.eta;
-    r.gamma = v.gamma;
+    r.expiry_fits = v.expiry_fits;
     r.converged = v.converged;
     r.max_abs_error = v.max_abs_error;
     r.pillars_beyond_tolerance = v.pillars_beyond_tolerance;

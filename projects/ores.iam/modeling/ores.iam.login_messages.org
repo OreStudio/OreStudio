@@ -170,6 +170,22 @@ The login protocol messages.
  */
 #+end_src
 
+*** provider_name
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name the provider stated for the person.
+ *
+ * Absent for a password sign-in, and for a provider that states no name. A
+ * first sign-in records it as the account's full name, so a decider reads who
+ * asks and the person is greeted by a name rather than by an address. It is
+ * shown and never used to find or to identify an account.
+ */
+#+end_src
+
 ** login_response
 
 *** success
@@ -269,6 +285,27 @@ The login protocol messages.
  * step clears it as a warning rather than a condition: a tenant that is
  * already active can still report the flag as set, so the flag cannot answer
  * this question on its own.
+ */
+#+end_src
+
+*** awaiting_authorisation
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the account waits for a decision, and holds nothing.
+ *
+ * A person a provider registered is authenticated and unauthorised: the
+ * identity is established, the authorisation is a decision somebody at the
+ * tenant has still to take, and the sign-in succeeds so that the person can be
+ * told their own situation rather than left anonymous behind a refusal.
+ *
+ * The answer states it because a client renders from the answer and does not
+ * read the token, which carries the same fact for the services that consult it.
+ * The two are written together by the one handler, so they cannot disagree.
  */
 #+end_src
 

@@ -48,11 +48,11 @@ const std::string a_story_body =
     R"({"requestId":"99999999-9999-9999-9999-999999999999","events":[)"
     R"({"entityType":"ores.inbox.approval_request",)"
     R"("entityId":"99999999-9999-9999-9999-999999999999","kind":"raised",)"
-    R"("at":"2026-11-18 09:00:00.000000Z","actor":"alice","version":1,)"
+    R"("at":"2026-11-18T09:00:00.000000Z","actor":"alice","version":1,)"
     R"("reasonCode":"","commentary":"","fields":[{"name":"State","value":"waiting"}]},)"
     R"({"entityType":"ores.inbox.approval_decision",)"
     R"("entityId":"99999999-9999-9999-9999-999999999999","kind":"decided",)"
-    R"("at":"2026-11-18 09:05:00.000000Z","actor":"bob","version":1,)"
+    R"("at":"2026-11-18T09:05:00.000000Z","actor":"bob","version":1,)"
     R"("reasonCode":"","commentary":"","fields":[]}]})";
 
 bool story_holds(const std::string& body, const std::string& part) {

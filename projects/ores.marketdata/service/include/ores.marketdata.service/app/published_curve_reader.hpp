@@ -56,6 +56,22 @@ namespace messaging = ores::marketdata::messaging;
  */
 
 /**
+ * @brief The name of a curve: the curve id its output series carries, and the
+ * whole key of the series when it holds none.
+ *
+ * Every read that names a curve uses this, so a curve has one name on every
+ * screen.
+ */
+std::string curve_name_of(const std::string& series_uri);
+
+/**
+ * @brief The ids of a filter as the text of one statement parameter, a
+ * PostgreSQL array literal. No id gives the empty array, which a statement
+ * reads as "every row".
+ */
+std::string id_array_of(const std::vector<std::string>& ids);
+
+/**
  * @brief The published sets the request's filters select, newest first.
  *
  * A candidate and an ended set are drawn only when the request asks for them,

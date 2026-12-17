@@ -19,8 +19,10 @@
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_plan.hpp"
 #include "ores.analytics.quant/math/fx_pair_market.hpp"
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
+#include "ores.analytics.quant/service/fx_expiry_dates.hpp"
 #include "ores.marketdata.api/datum/value.hpp"
 #include "ores.refdata.core/mapping/fx_option_convention_mapping.hpp"
+#include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <charconv>
@@ -403,7 +405,8 @@ prepare_calibration(const surface_calibration_recipe& recipe,
                     continue;
                 }
                 fit.contributions.push_back({*value, source.weight});
-                used.push_back({source.market_series_id, source.contributor_code, source.weight});
+                used.push_back(
+                    {source.market_series_id, source.contributor_code, source.weight, *value});
             }
             if (fit.contributions.empty()) {
                 unquoted.push_back(point);
@@ -610,6 +613,67 @@ fit_quote_sources(const std::string& base_currency,
         out.push_back(std::move(fit));
     }
     return out;
+}
+
+std::expected<fx_quote_exclusion, std::string> fx_exclusion_of(const std::string& target) {
+    const auto shape = "Name the quote to exclude as series=<series id>&point=1Y/25RR.";
+    std::optional<std::string> series;
+    std::optional<std::string> point;
+    std::size_t at = 0;
+    while (at <= target.size()) {
+        const auto end = std::min(target.find('&', at), target.size());
+        const auto part = target.substr(at, end - at);
+        const auto equals = part.find('=');
+        if (equals == std::string::npos)
+            return std::unexpected(shape);
+        const auto key = part.substr(0, equals);
+        if (key != "series" && key != "point")
+            return std::unexpected(shape);
+        auto& slot = key == "series" ? series : point;
+        if (slot || equals + 1 == part.size())
+            return std::unexpected(shape);
+        slot = part.substr(equals + 1);
+        at = end + 1;
+    }
+    if (!series || !point)
+        return std::unexpected(shape);
+    fx_quote_exclusion out;
+    try {
+        out.series_id = boost::uuids::string_generator{}(*series);
+    } catch (const std::exception&) {
+        return std::unexpected("The series " + *series + " of an exclusion is not an id.");
+    }
+    const auto slash = point->find('/');
+    if (slash == std::string::npos || slash == 0 || slash + 1 == point->size() ||
+        point->find('/', slash + 1) != std::string::npos)
+        return std::unexpected("The point " + *point +
+                               " of an exclusion is not an expiry and a strike label, such as "
+                               "1Y/25RR.");
+    out.expiry = point->substr(0, slash);
+    out.label = point->substr(slash + 1);
+    out.target = fx_exclusion_target(out.series_id, *point);
+    return out;
+}
+
+std::string fx_exclusion_target(const boost::uuids::uuid& series_id, const std::string& point) {
+    return "series=" + boost::uuids::to_string(series_id) + "&point=" + point;
+}
+
+std::map<boost::uuids::uuid, surface_series_quotes>
+without_excluded(std::map<boost::uuids::uuid, surface_series_quotes> quotes,
+                 const std::vector<fx_quote_exclusion>& exclusions) {
+    for (const auto& e : exclusions)
+        if (const auto series = quotes.find(e.series_id); series != quotes.end())
+            series->second.erase({e.expiry, e.label});
+    return quotes;
+}
+
+std::string worst_quote_of(const std::string& point,
+                           const std::vector<used_surface_source>& sources,
+                           double fitted) {
+    const auto worst = std::ranges::max_element(
+        sources, {}, [&](const used_surface_source& s) { return std::abs(s.volatility - fitted); });
+    return worst == sources.end() ? std::string{} : fx_exclusion_target(worst->series_id, point);
 }
 
 }

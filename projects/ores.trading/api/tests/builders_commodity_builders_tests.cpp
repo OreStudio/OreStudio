@@ -17,8 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "convention_members.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.trading.api/builders/builder_registry.hpp"
 #include "ores.trading.api/builders/commodity_builders.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -32,6 +35,7 @@ namespace md = ores::marketdata::datum;
 using ores::utility::decimal::decimal;
 
 namespace {
+
 
 const auto commodity_tags("[builders][commodity]");
 
@@ -684,13 +688,14 @@ const conv::convention_lookup& funding_conventions() {
     static const conv::convention_lookup lookup = [] {
         ores::refdata::domain::ibor_index_convention libor;
         libor.id = "USD-LIBOR";
-        libor.fixing_calendar = "US";
         libor.settlement_days = 2;
         // Conventions state ORE's spelling, which the leg must restate in the trade's.
         libor.day_count_fraction = "ACT/360";
         libor.business_day_convention = "MF";
         libor.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
-        return conv::convention_lookup(conv::convention_set{.ibor_indices = {libor}});
+        return conv::convention_lookup(conv::convention_set{
+            .ibor_indices = {libor},
+            .ibor_fixing_calendars = {fixing_member(libor, "UnitedStates.Settlement")}});
     }();
     return lookup;
 }

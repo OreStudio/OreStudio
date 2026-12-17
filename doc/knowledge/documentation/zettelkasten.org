@@ -229,7 +229,16 @@ Each candidate carries a relation, and four cover the ground:
 
 Contradiction is worth more than resemblance: two pages that say the same
 thing in different words are one page's worth of knowledge with two
-copies to maintain. The relation is written in the annotation a See also
+copies to maintain.
+
+A relation states what the linked page argues, so it holds only while that
+page does. *Contradicts* is used only between pages of intemporal knowledge,
+such as a paper's result or the state of the art of a field, whose argument
+does not move. A page that describes the current or the target state of the
+system changes as the system does, and a link annotated as contradicting it
+is left stating a disagreement after the page has moved; nothing reminds the
+author of the linking page to revisit it. A link to such a page names the
+page's subject instead, such as /the generation method of each asset class/. The relation is written in the annotation a See also
 link already carries, as the hub rows of [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][the knowledge index]] do. The
 =id=, =file= and =proj= link types of [[id:C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED][org-roam]] answer a different
 question — how a link resolves — and say nothing about the relation.

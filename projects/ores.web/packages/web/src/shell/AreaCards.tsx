@@ -23,9 +23,18 @@ import type { ReactNode } from 'react';
 import type { SessionMode } from '@ores/wire-protocol/browser';
 import { useHeld } from '../access/holds.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { Tiles, type Tile } from '../ui/Tiles.js';
+import { Tiles, TilesSection, type Tile } from '../ui/Tiles.js';
 import { MENU, offered } from './areas.js';
-import { ACCOUNT_CARDS, AREA_CARDS, FOLDERS, cardOf, type CardArea, type CardId } from './cards.js';
+import {
+    ACCOUNT_CARDS,
+    AREA_CARDS,
+    AREA_GROUPS,
+    FOLDERS,
+    cardOf,
+    type CardArea,
+    type CardGroup,
+    type CardId,
+} from './cards.js';
 import { apiReaderUrl } from './apiReader.js';
 import { useTheme } from '../theme/useTheme.js';
 
@@ -45,14 +54,39 @@ function useTiles(ids: readonly CardId[]): readonly Tile[] {
         }));
 }
 
+/** One group of an area, under its name. A group the person holds no card of is not drawn. */
+function GroupCards({ group }: { readonly group: CardGroup }): ReactNode {
+    const { t } = useTranslation();
+    const tiles = useTiles(group.cards);
+    if (tiles.length === 0) return null;
+    return (
+        <TilesSection title={t(group.nameKey)}>
+            <Tiles tiles={tiles} dense />
+        </TilesSection>
+    );
+}
+
+/** The cards of an area that has no groups: one run, with no heading. */
+function FlatCards({ ids }: { readonly ids: readonly CardId[] }): ReactNode {
+    return <Tiles tiles={useTiles(ids)} dense />;
+}
+
 /**
  * The cards of one area, as the area page draws them: the ones the person may
- * open, packed close together, with no headings. A workflow card is told from a
- * screen card by its hue and its tag.
+ * open, packed close together. An area with groups draws each group under its
+ * name; the others draw one run with no headings. A workflow card is told from
+ * a screen card by its hue and its tag.
  */
 export function AreaCards({ area }: { readonly area: CardArea }): ReactNode {
-    const ids: readonly CardId[] = AREA_CARDS[area];
-    return <Tiles tiles={useTiles(ids)} dense />;
+    const groups = AREA_GROUPS[area];
+    if (groups === undefined) return <FlatCards ids={AREA_CARDS[area]} />;
+    return (
+        <div className="space-y-8">
+            {groups.map((group) => (
+                <GroupCards key={group.nameKey} group={group} />
+            ))}
+        </div>
+    );
 }
 
 /**

@@ -87,6 +87,95 @@ domain::swap_leg conventional_leg(int leg_number,
     return row;
 }
 
+struct overnight_terms final {
+    std::optional<std::string> payment_lag;
+    std::optional<int> rate_cutoff;
+};
+
+/// The two legs a swap convention gives, and the convention that gave them.
+struct swap_legs final {
+    leg_conventions floating;
+    leg_conventions fixed;
+    int fixing_days = 0;
+    std::optional<overnight_terms> overnight;
+    std::string convention;
+};
+
+struct leg_context final {
+    const marketdata::conventions::convention_lookup& conventions;
+    const vanilla_swap_terms& terms;
+    const std::optional<std::string>& fixed_day_count;
+    const std::optional<std::string>& fixed_adjustment;
+};
+
+std::expected<swap_legs, build_error>
+term_legs(const leg_context& context, const marketdata::conventions::index_definition& index) {
+    const auto swap = context.terms.convention ?
+                          context.conventions.swap_convention_by_id(*context.terms.convention,
+                                                                    context.terms.index.get()) :
+                          context.conventions.swap_convention_of(context.terms.index.get());
+    if (!swap)
+        return std::unexpected(index_error(swap.error()));
+
+    const auto float_stated = swap->float_frequency.value_or(tenor_of(swap->index));
+    const auto float_period = cadence_of(float_stated);
+    if (!float_period)
+        return std::unexpected(build_error{"index", swap->id + ": no tenor for " + float_stated});
+    const auto fixed_period = cadence_of(swap->fixed_frequency);
+    if (!fixed_period)
+        return std::unexpected(
+            build_error{"index", swap->id + ": no tenor for " + swap->fixed_frequency});
+
+    const auto [floating, fixing_days] = std::visit(
+        [&](const auto& definition) {
+            return std::pair{leg_conventions{*float_period,
+                                             definition.day_count_fraction,
+                                             context.conventions.fixing_calendar_of(index),
+                                             adjustment_of(definition)},
+                             definition.settlement_days};
+        },
+        index);
+    leg_conventions fixed{
+        *fixed_period,
+        context.fixed_day_count.value_or(swap->fixed_day_count_fraction),
+        context.conventions.fixed_calendar_of(*swap).value_or(floating.calendar),
+        context.fixed_adjustment.value_or(swap->fixed_convention.value_or(floating.adjustment))};
+    return swap_legs{floating, std::move(fixed), fixing_days, std::nullopt, swap->id};
+}
+
+/*
+ * An overnight swap compounds the index over each period and pays the period's
+ * rate at its end, so its floating leg is in arrears and fixes on no lag of its
+ * own. Both legs pay on the frequency the OIS convention states for its fixed
+ * leg, which is annual where it states none.
+ */
+std::expected<swap_legs, build_error>
+overnight_legs(const leg_context& context,
+               const refdata::domain::overnight_index_convention& index) {
+    const auto ois = context.terms.convention ?
+                         context.conventions.ois_convention_by_id(*context.terms.convention,
+                                                                  context.terms.index.get()) :
+                         context.conventions.ois_convention_of(context.terms.index.get());
+    if (!ois)
+        return std::unexpected(index_error(ois.error()));
+    const auto stated = ois->fixed_frequency.value_or("1Y");
+    const auto period = cadence_of(stated);
+    if (!period)
+        return std::unexpected(build_error{"index", ois->id + ": no tenor for " + stated});
+
+    leg_conventions floating{*period, index.day_count_fraction, index.fixing_calendar, "MF"};
+    leg_conventions fixed{
+        *period,
+        context.fixed_day_count.value_or(ois->fixed_day_count_fraction),
+        ois->fixed_calendar.value_or(floating.calendar),
+        context.fixed_adjustment.value_or(ois->fixed_convention.value_or(floating.adjustment))};
+    overnight_terms overnight{.payment_lag = ois->payment_lag ?
+                                                 std::optional(std::to_string(*ois->payment_lag)) :
+                                                 std::nullopt,
+                              .rate_cutoff = ois->rate_cutoff};
+    return swap_legs{std::move(floating), std::move(fixed), 0, std::move(overnight), ois->id};
+}
+
 }
 
 vanilla_swap_builder::vanilla_swap_builder(
@@ -112,47 +201,25 @@ std::expected<domain::swap_instrument_data, build_error> vanilla_swap_builder::b
     if (terms_.maturity.get() <= terms_.start.get())
         return std::unexpected(build_error{"maturity", "must be after the start"});
 
-    const auto swap = terms_.convention ? conventions_.swap_convention_by_id(*terms_.convention,
-                                                                             terms_.index.get()) :
-                                          conventions_.swap_convention_of(terms_.index.get());
-    if (!swap)
-        return std::unexpected(index_error(swap.error()));
     const auto index = conventions_.index_definition_of(terms_.index.get());
     if (!index)
         return std::unexpected(index_error(index.error()));
-
-    const auto float_stated = swap->float_frequency.value_or(tenor_of(swap->index));
-    const auto float_period = cadence_of(float_stated);
-    if (!float_period)
-        return std::unexpected(build_error{"index", swap->id + ": no tenor for " + float_stated});
-    const auto fixed_period = cadence_of(swap->fixed_frequency);
-    if (!fixed_period)
-        return std::unexpected(
-            build_error{"index", swap->id + ": no tenor for " + swap->fixed_frequency});
-
-    const auto [floating, fixing_days] = std::visit(
-        [&](const auto& definition) {
-            return std::pair{leg_conventions{*float_period,
-                                             definition.day_count_fraction,
-                                             definition.fixing_calendar,
-                                             adjustment_of(definition)},
-                             definition.settlement_days};
-        },
-        *index);
-    const leg_conventions fixed{
-        *fixed_period,
-        fixed_day_count_.value_or(swap->fixed_day_count_fraction),
-        swap->fixed_calendar.value_or(floating.calendar),
-        fixed_adjustment_.value_or(swap->fixed_convention.value_or(floating.adjustment))};
+    const leg_context context{conventions_, terms_, fixed_day_count_, fixed_adjustment_};
+    const auto* overnight_index = std::get_if<refdata::domain::overnight_index_convention>(&*index);
+    const auto legs = overnight_index != nullptr ? overnight_legs(context, *overnight_index) :
+                                                   term_legs(context, *index);
+    if (!legs)
+        return std::unexpected(legs.error());
+    const auto& [floating, fixed, fixing_days, overnight, convention] = *legs;
 
     const auto fixed_count = trade_day_count_of(fixed.day_count);
     if (!fixed_count)
         return std::unexpected(
-            build_error{"index", swap->id + ": no trade day count for " + fixed.day_count});
+            build_error{"index", convention + ": no trade day count for " + fixed.day_count});
     const auto floating_count = trade_day_count_of(floating.day_count);
     if (!floating_count)
         return std::unexpected(
-            build_error{"index", swap->id + ": no trade day count for " + floating.day_count});
+            build_error{"index", convention + ": no trade day count for " + floating.day_count});
 
     const bool fixed_pays = terms_.fixed_side.get() == side::pay;
     // Built inside the result: gcc 16 misreads the strings of a value-initialised
@@ -168,7 +235,11 @@ std::expected<domain::swap_instrument_data, build_error> vanilla_swap_builder::b
     floating_leg.day_count_fraction_code = std::string(*floating_count);
     floating_leg.floating_index_code = terms_.index.get().uri();
     floating_leg.fixing_days = fixing_days;
-    floating_leg.is_in_arrears = false;
+    floating_leg.is_in_arrears = overnight.has_value();
+    if (overnight) {
+        floating_leg.payment_lag = overnight->payment_lag;
+        floating_leg.rate_cutoff = overnight->rate_cutoff;
+    }
     out.legs.push_back(std::move(floating_leg));
     out.leg_amounts = {rows::leg_amount(1, terms_.notional.get()),
                        rows::leg_amount(2, terms_.notional.get())};

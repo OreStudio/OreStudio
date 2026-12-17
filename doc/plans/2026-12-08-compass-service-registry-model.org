@@ -1,0 +1,204 @@
+:PROPERTIES:
+:ID: 80F38FB4-F369-4377-8502-D684CF1A6B6C
+:END:
+#+title: Compass Service Registry Model for the SQL Catalogue
+#+DATE: 2026-12-08
+#+AUTHOR: Marco Craveiro
+
+* Overview
+
+ORE Studio stores the fleet's processes in =projects/modeling/service_registry.org=.
+Compass renders one SQL populate from it:
+=projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql=,
+through the template =ores.sql.service.expected_services_populate=.
+
+The rendered model carries only six things: =name=, =replicas=,
+=display_name_sql=, =summary_sql=, =account_var= and =enabled=. The SQL
+therefore keeps five columns. We need a catalogue that models the whole
+registry: dependencies, grant prefixes, database access, secret references,
+runtime, entry point, email and the service account.
+
+This is a request to change the compass org loader so the template can see the
+full entry. The consumer change in ORE Studio (hand-written DDL and an extended
+template) follows once the model exposes these fields.
+
+* Current model, as a template sees it
+
+=service_registry.services[]=, one item per top-level heading whose drawer
+carries =:replicas:=, in document order, with:
+
+| Variable           | Type   | Source                  |
+|--------------------+--------+-------------------------|
+| =name=             | string | the heading's title     |
+| =replicas=         | int    | =:replicas:=            |
+| =enabled=          | bool   | =:enabled:= (this is why disabled entries are skipped by the template) |
+| =display_name_sql= | string | =:display_name:=, SQL-escaped |
+| =summary_sql=      | string | =:summary:=, SQL-escaped |
+| =account_var=      | string | =:account_var:=, a psql variable name |
+
+The template itself wraps the insert in ={{#enabled}}=, so a disabled entry has
+no row. That filtering is the template's, not the loader's.
+
+* Reference implementation
+
+=projects/ores.compass/src/service_registry.py= in the ORE Studio repository
+already reads every field, and its docstring says it reads the entries the way
+the retired =codegen.org_loader= did. Treat it as the behavioural reference:
+
+- Scalars read from the drawer: =psql_var=, =env_key=, =iam_role=,
+  =description=, =display_name=, =summary=, =account_var=, =role=, =email=,
+  =vault_consumer=, =publisher_keys=, =placed_secrets=, =password_secret=,
+  =runtime=, =entry_point=.
+- =:depends_on:= is comma-separated; split it, trim each part, drop the empty
+  parts.
+- =:publisher_keys:= and =:placed_secrets:= are comma-separated lists in the
+  source; expose them as lists.
+- Level-two sections hold bullet lists: =DML prefixes=, =Select prefixes=,
+  =Execute prefixes=, =Select tables= (key=value pairs), =Extra args=.
+- Only level-one headings with =:replicas:= are services; level-two headings
+  are aspects of the entry above them.
+
+* Required change: the full model
+
+Expose every field below on each item of =service_registry.services=. Keep the
+existing six variables and their semantics; add the rest.
+
+** Scalars
+
+| Variable                                        | Type   | Notes |
+|-------------------------------------------------+--------+-------|
+| =name=                                          | string | unchanged |
+| =replicas=                                      | int    | unchanged |
+| =enabled=                                       | bool   | unchanged; disabled entries must be present |
+| =display_name= / =display_name_sql=             | string | existing escaped form kept |
+| =description= / =description_sql=               | string | short label, e.g. "IAM" |
+| =summary= / =summary_sql=                       | string | the sentence a person reads |
+| =email= / =email_sql=                           | string | may be absent |
+| =psql_var= / =psql_var_sql=                     | string | may be absent; its presence means the unit holds a database |
+| =env_key= / =env_key_sql=                       | string | may be absent |
+| =iam_role= / =iam_role_sql=                     | string | may be absent |
+| =account_var= / =account_var_sql=               | string | a psql variable name, not the account |
+| =role= / =role_sql=                             | string | may be absent |
+| =vault_consumer= / =vault_consumer_sql=         | string | may be absent |
+| =password_secret= / =password_secret_sql=       | string | may be absent |
+| =runtime= / =runtime_sql=                       | string | may be absent; "node", "script", ... |
+| =entry_point= / =entry_point_sql=               | string | may be absent; a path |
+
+Absent optional scalars must render as the empty string, never as =None=,
+=null= or the text "undefined", so a template can branch on truthiness.
+
+** Lists**
+
+Expose each list in document order, and give every item an escaped form so a
+template never pre-processes a value:
+
+| Variable            | Type | Item shape |
+|---------------------+------+------------|
+| =depends_on=        | list | ={ name, name_sql }= |
+| =publisher_keys=    | list | ={ key, key_sql }= |
+| =placed_secrets=    | list | ={ name, name_sql }= |
+| =extra_args=        | list | ={ value, value_sql }= |
+| =dml_prefixes=      | list | ={ prefix, prefix_sql, comment }= |
+| =select_prefixes=   | list | ={ prefix, prefix_sql, comment }= |
+| =execute_prefixes=  | list | ={ prefix, prefix_sql, comment }= |
+| =select_tables=     | list | ={ key, value, key_sql, value_sql }= |
+
+=comment= is the text of a =#= comment line that sits immediately above the
+bullet, when there is one, so the generated SQL can carry the reason the prefix
+is granted. Blank lines between bullets do not create items.
+
+** Derived booleans**
+
+These are convenience only, and optional if the template can test for the empty
+string:
+
+- =has_database=: =psql_var= is present.
+- =has_account=: =account_var= is present.
+- =uses_vault=: =vault_consumer= is present.
+- =has_secrets=: =publisher_keys= or =placed_secrets= is non-empty.
+
+* Escaping
+
+=*_sql= doubles every single quote, which is the existing rule for
+=display_name_sql= and =summary_sql=. Apply the same rule to every =*_sql=
+above, including list items. Do not escape inside =name= / =description= /
+=summary= / =email= / etc., the raw forms are for templates that print rather
+than quote.
+
+* Ordering and determinism
+
+Services, dependencies, prefixes, publisher keys, placed secrets, select tables
+and extra args keep the order they have in the document. Do not sort. Two runs
+over the same file must produce byte-identical model data.
+
+* Validation
+
+Optional, if cheap: refuse an entry whose =:depends_on:= or =:publisher_keys:=
+names an empty item after trimming. Do not refuse a dependency on a service
+that does not exist: the SQL foreign key reports that, and the registry may
+legitimately mention one before it is added.
+
+* Compatibility
+
+The change is additive: the six existing variables keep their names and
+meanings. The Python loader currently exposes =publisher_keys= and
+=placed_secrets= as scalars; compass may keep that and add =publisher_key_list=
+and =placed_secret_list=, or change them to lists if nothing in compass depends
+on the scalar forms. State which choice was made in the template variable
+reference.
+
+* Tests
+
+- Load the real registry and assert one entry with a database (IAM): =psql_var=,
+  =env_key=, =iam_role=, =email=, =depends_on=, and its prefix lists.
+- Assert one entry with no database and a vault consumer (the official rates
+  adapter): =account_var=, =email=, =password_secret=, =vault_consumer=,
+  =publisher_keys= as four keys, and =depends_on=.
+- Assert a disabled entry is present with =enabled = false= (the test identity
+  provider), including =runtime= and =entry_point=.
+- Assert escaping: a fixture whose display name holds an apostrophe renders
+  =''= in =display_name_sql=.
+- Render a small template that prints every variable and every list item, so a
+  dropped field fails a test rather than a screen.
+
+* Documentation
+
+Update the template variable reference that the archetype links to, with every
+new variable, its type, its item shape and whether it is optional. State the
+raw-versus-=_sql= convention and the ordering guarantee.
+
+* Out of scope
+
+A general org-to-SQL DDL generator. This request only exposes the registry to
+templates; the ORE Studio side keeps its create scripts hand-written, as every
+other create script is.
+
+* Acceptance checklist
+
+- [ ] Every scalar in the table above is on the model, with a =_sql= variant.
+- [ ] =depends_on=, =publisher_keys=, =placed_secrets=, =extra_args=,
+      =dml_prefixes=, =select_prefixes=, =execute_prefixes= and =select_tables=
+      are lists in document order, with escaped forms and prefix comments.
+- [ ] Disabled entries are present with =enabled = false=.
+- [ ] Absent optionals render as empty strings and empty lists.
+- [ ] Single quotes are doubled in every =_sql= form.
+- [ ] Two runs over the same registry give identical model data.
+- [ ] The template variable reference documents every new variable.
+- [ ] The tests above pass.
+
+* Consumer plan in ORE Studio
+
+Once this lands, ORE Studio will:
+
+1. Hand-write five tables: =ores_telemetry_services_tbl=,
+   =ores_telemetry_service_dependencies_tbl=,
+   =ores_telemetry_service_grants_tbl=,
+   =ores_telemetry_service_db_access_tbl= and
+   =ores_telemetry_service_secret_refs_tbl=, with real foreign keys from the
+   four child tables to the catalogue and a soft reference from
+   =service_account= to the IAM account it names.
+2. Extend this template to emit all five tables, including disabled entries.
+3. Make the services roster expect only enabled entries.
+4. Read the catalogue through a new =telemetry.v1.services.details= operation
+   and build the service page on it, with a link from the service to its
+   account.

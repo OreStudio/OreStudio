@@ -70,6 +70,7 @@ struct trade_generation_config_entity {
     std::uint64_t seed = 1;
     int trades_per_book = 8;
     int structures_per_book = 2;
+    double ibor_share = 0.1;
     bool enabled = false;
     std::optional<std::string> reference_curve_id;
     std::string modified_by;
@@ -100,6 +101,7 @@ struct trade_generation_config_entity {
                query_builder::bind("seed", &e::seed) |
                query_builder::bind("trades_per_book", &e::trades_per_book) |
                query_builder::bind("structures_per_book", &e::structures_per_book) |
+               query_builder::bind("ibor_share", &e::ibor_share) |
                query_builder::bind("enabled", &e::enabled) |
                query_builder::bind("reference_curve_id", &e::reference_curve_id) |
                query_builder::bind("modified_by", &e::modified_by) |

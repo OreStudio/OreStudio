@@ -215,13 +215,16 @@ importer::import_calendar_adjustments_text(std::string_view text) {
 }
 
 std::vector<trade_import_item>
-importer::import_portfolio_with_context(const std::filesystem::path& path) {
+importer::import_portfolio_with_context(const std::filesystem::path& path,
+                                        const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Started portfolio import with context: " << path.generic_string();
 
     using namespace ores::platform::filesystem;
     const auto text = file::read_content(path);
     auto r = domain::portfolio_projection::map(
-        domain::portfolio_projection::read(text, path.generic_string()), path.generic_string());
+        domain::portfolio_projection::read(text, path.generic_string()),
+        calendars,
+        path.generic_string());
 
     for (auto& item : r)
         item.source_file = path;
@@ -231,14 +234,16 @@ importer::import_portfolio_with_context(const std::filesystem::path& path) {
 }
 
 
-domain::conventions_package importer::import_conventions(const std::filesystem::path& path) {
+domain::conventions_package importer::import_conventions(const std::filesystem::path& path,
+                                                         const domain::calendar_names& calendars) {
     ORES_LOG_SEV(lg(), debug) << "Started import: " << path.generic_string();
 
     using namespace ores::platform::filesystem;
     const std::string c(file::read_content(path));
     ORES_LOG_SEV(lg(), trace) << "File content: " << c;
 
-    auto r = domain::split_conventions(domain::conventions_mapper::read(c, path.generic_string()));
+    auto r = domain::split_conventions(domain::conventions_mapper::read(c, path.generic_string()),
+                                       calendars);
 
     ORES_LOG_SEV(lg(), debug) << "Finished importing conventions from " << path.generic_string();
     return r;

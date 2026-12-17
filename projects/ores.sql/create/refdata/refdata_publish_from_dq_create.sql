@@ -3886,7 +3886,7 @@ begin
         tenant_id, id, version, party_id, name,
         parent_portfolio_id, functional_currency, gl_account_ref, cost_center,
         book_status, regulatory_book_type, book_purpose_type, ledger_feed_type,
-        is_sweepable, rates_centre_code, owner_unit_id,
+        valuation_route, is_sweepable, rates_centre_code, owner_unit_id,
         restricts_product_types,
         modified_by, performed_by, change_reason_code, change_commentary
     )
@@ -3894,7 +3894,7 @@ begin
         p_target_tenant_id, a.id, 0, v_root_party_id, a.name,
         pmap.published_id, a.functional_currency, a.gl_account_ref, a.cost_center,
         a.book_status, a.regulatory_book_type, a.book_purpose_type, a.ledger_feed_type,
-        a.is_sweepable,
+        a.valuation_route, a.is_sweepable,
         -- The artefact template can't know which party it will be
         -- published to, so a region-agnostic book (e.g. a group-level
         -- regulatory capital book) leaves rates_centre_code null in the
@@ -4540,7 +4540,8 @@ begin
             dq.name,
             dq.calendar_type,
             dq.country_code,
-            dq.image_id
+            dq.image_id,
+            dq.ore_name
         from ores_dq_calendars_artefact_tbl dq
         where dq.dataset_id = p_dataset_id
           and dq.tenant_id = ores_utility_system_tenant_id_fn()
@@ -4559,11 +4560,11 @@ begin
 
         insert into ores_refdata_calendars_tbl (
             tenant_id,
-            code, version, name, calendar_type, country_code, image_id,
+            code, version, name, calendar_type, country_code, image_id, ore_name,
             modified_by, performed_by, change_reason_code, change_commentary
         ) values (
             p_target_tenant_id,
-            r.code, 0, r.name, r.calendar_type, r.country_code, r.image_id,
+            r.code, 0, r.name, r.calendar_type, r.country_code, r.image_id, r.ore_name,
             coalesce(ores_iam_current_service_fn(), current_user), current_user, 'system.external_data_import',
             'Imported from DQ dataset: ' || v_dataset_name
         )
@@ -5422,14 +5423,21 @@ declare
     v_atom_inserted bigint := 0;
     v_atom_skipped bigint := 0;
     v_atom_deleted bigint := 0;
+    -- The stem of each live table published by copying its artefact table, in
+    -- the order published. The calendar members of a swap or ibor index
+    -- convention are tables of their own, one row per member calendar.
     v_kinds text[] := array[
-        'average_ois', 'bma_basis_swap', 'bond_yield', 'cds',
-        'cms_spread_option', 'commodity_forward',
-        'deposit', 'fra',
-        'future', 'fx_option', 'ibor_index', 'inflation_swap',
-        'intraday_power_load', 'ois', 'overnight_index', 'swap', 'swap_index',
-        'tenor_basis_two_swap', 'zero',
-        'zero_inflation_index'];
+        'average_ois_conventions', 'bma_basis_swap_conventions',
+        'bond_yield_conventions', 'cds_conventions',
+        'cms_spread_option_conventions', 'commodity_forward_conventions',
+        'deposit_conventions', 'fra_conventions',
+        'future_conventions', 'fx_option_conventions', 'ibor_index_conventions',
+        'ibor_index_convention_fixing_calendars', 'inflation_swap_conventions',
+        'intraday_power_load_conventions', 'ois_conventions',
+        'overnight_index_conventions', 'swap_conventions',
+        'swap_convention_fixed_calendars', 'swap_index_conventions',
+        'tenor_basis_two_swap_conventions', 'zero_conventions',
+        'zero_inflation_index_conventions'];
 begin
     perform ores_utility_allow_version_replace_fn();
 
@@ -5451,8 +5459,8 @@ begin
     v_commentary := 'Imported from DQ dataset: ' || v_dataset_name;
 
     foreach v_kind in array v_kinds loop
-        v_artefact := format('ores_dq_%s_conventions_artefact_tbl', v_kind);
-        v_target := format('ores_refdata_%s_conventions_tbl', v_kind);
+        v_artefact := format('ores_dq_%s_artefact_tbl', v_kind);
+        v_target := format('ores_refdata_%s_tbl', v_kind);
 
         select exists (
             select 1 from information_schema.columns c
@@ -5861,6 +5869,10 @@ begin
         where a.dataset_id = p_dataset_id
         union all
         select 1
+        from ores_dq_cross_currency_fix_float_calendars_artefact_tbl a
+        where a.dataset_id = p_dataset_id
+        union all
+        select 1
         from ores_dq_cross_currency_fix_float_fixed_legs_artefact_tbl a
         where a.dataset_id = p_dataset_id
         union all
@@ -5897,12 +5909,12 @@ begin
     -- The swap terms both legs share.
     insert into ores_refdata_cross_currency_fix_float_swap_terms_tbl (
         tenant_id, id, version, convention_id, party_id,
-        settlement_days, settlement_calendar, settlement_convention, eom, is_resettable,
+        settlement_days, settlement_convention, eom, is_resettable,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
         p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id,
-        a.settlement_days, a.settlement_calendar, a.settlement_convention, a.eom, a.is_resettable,
+        a.settlement_days, a.settlement_convention, a.eom, a.is_resettable,
         coalesce(ores_iam_current_service_fn(), current_user), current_user,
         'system.external_data_import', v_commentary
     from ores_dq_cross_currency_fix_float_swap_terms_artefact_tbl a
@@ -5917,6 +5929,34 @@ begin
           select 1 from ores_refdata_cross_currency_fix_float_swap_terms_tbl o
           where o.tenant_id = p_target_tenant_id
             and o.convention_id = c.id
+            and o.valid_to = ores_utility_infinity_timestamp_fn())
+    on conflict do nothing;
+
+    get diagnostics v_batch = row_count;
+    v_inserted_part := v_inserted_part + v_batch;
+
+    -- The settlement calendar, one row per member of a joint calendar.
+    insert into ores_refdata_cross_currency_fix_float_calendars_tbl (
+        tenant_id, id, version, convention_id, party_id, calendar_code,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select
+        p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id, a.calendar_code,
+        coalesce(ores_iam_current_service_fn(), current_user), current_user,
+        'system.external_data_import', v_commentary
+    from ores_dq_cross_currency_fix_float_calendars_artefact_tbl a
+    join ores_refdata_conventions_tbl c
+      on c.tenant_id = p_target_tenant_id
+     and c.party_id = v_party_id
+     and c.kind_code = a.kind_code
+     and c.name = a.convention_name
+     and c.valid_to = ores_utility_infinity_timestamp_fn()
+    where a.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_cross_currency_fix_float_calendars_tbl o
+          where o.tenant_id = p_target_tenant_id
+            and o.convention_id = c.id
+            and o.calendar_code = a.calendar_code
             and o.valid_to = ores_utility_infinity_timestamp_fn())
     on conflict do nothing;
 
@@ -6055,6 +6095,10 @@ begin
         where a.dataset_id = p_dataset_id
         union all
         select 1
+        from ores_dq_cross_currency_basis_calendars_artefact_tbl a
+        where a.dataset_id = p_dataset_id
+        union all
+        select 1
         from ores_dq_cross_currency_basis_flat_legs_artefact_tbl a
         where a.dataset_id = p_dataset_id
         union all
@@ -6091,12 +6135,12 @@ begin
     -- The swap terms both legs share.
     insert into ores_refdata_cross_currency_basis_swap_terms_tbl (
         tenant_id, id, version, convention_id, party_id,
-        settlement_days, settlement_calendar, roll_convention, eom, is_resettable,
+        settlement_days, roll_convention, eom, is_resettable,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
         p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id,
-        a.settlement_days, a.settlement_calendar, a.roll_convention, a.eom, a.is_resettable,
+        a.settlement_days, a.roll_convention, a.eom, a.is_resettable,
         coalesce(ores_iam_current_service_fn(), current_user), current_user,
         'system.external_data_import', v_commentary
     from ores_dq_cross_currency_basis_swap_terms_artefact_tbl a
@@ -6111,6 +6155,34 @@ begin
           select 1 from ores_refdata_cross_currency_basis_swap_terms_tbl o
           where o.tenant_id = p_target_tenant_id
             and o.convention_id = c.id
+            and o.valid_to = ores_utility_infinity_timestamp_fn())
+    on conflict do nothing;
+
+    get diagnostics v_batch = row_count;
+    v_inserted_part := v_inserted_part + v_batch;
+
+    -- The settlement calendar, one row per member of a joint calendar.
+    insert into ores_refdata_cross_currency_basis_calendars_tbl (
+        tenant_id, id, version, convention_id, party_id, calendar_code,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select
+        p_target_tenant_id, gen_random_uuid(), 0, c.id, v_party_id, a.calendar_code,
+        coalesce(ores_iam_current_service_fn(), current_user), current_user,
+        'system.external_data_import', v_commentary
+    from ores_dq_cross_currency_basis_calendars_artefact_tbl a
+    join ores_refdata_conventions_tbl c
+      on c.tenant_id = p_target_tenant_id
+     and c.party_id = v_party_id
+     and c.kind_code = a.kind_code
+     and c.name = a.convention_name
+     and c.valid_to = ores_utility_infinity_timestamp_fn()
+    where a.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_cross_currency_basis_calendars_tbl o
+          where o.tenant_id = p_target_tenant_id
+            and o.convention_id = c.id
+            and o.calendar_code = a.calendar_code
             and o.valid_to = ores_utility_infinity_timestamp_fn())
     on conflict do nothing;
 
@@ -6959,6 +7031,78 @@ comment on function ores_refdata_publish_fx_vol_surface_blueprints_from_dq_fn(uu
 'Publishes the system''s FX volatility surface blueprints, with their pillars, pillar
  sources and the series they name, into the system tenant''s system party. Idempotent
  per row. A publish only inserts, so the mode has no effect.';
+
+-- =============================================================================
+-- FX forward blueprints: refdata.v1.ops.publish_fx_forward_blueprints_from_dq
+-- =============================================================================
+
+-- The system's forward recipes. They belong to the system tenant's system party, and
+-- provisioning copies them to every party, so the publish refuses any other tenant. A
+-- row that is already live is left as it is, so a rerun changes nothing. The publish
+-- therefore never updates a blueprint: a change to a staged blueprint reaches a database
+-- only when it is recreated, and a party's copy only when it is provisioned again.
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=publishes the FX forward blueprints the DQ dataset stages into the tenant, like every other publish_from_dq function
+create or replace function ores_refdata_publish_fx_forward_blueprints_from_dq_fn(
+    p_dataset_id uuid,
+    p_target_tenant_id uuid,
+    p_mode text default 'upsert',
+    p_params jsonb default '{}'::jsonb
+)
+returns table (action text, record_count bigint) as $$
+declare
+    v_dataset_name text;
+    v_party_id uuid;
+    v_actor text := coalesce(ores_iam_current_service_fn(), current_user);
+    v_staged bigint;
+    v_inserted bigint := 0;
+begin
+    select name into v_dataset_name
+    from ores_dq_datasets_tbl
+    where id = p_dataset_id
+      and valid_to = ores_utility_infinity_timestamp_fn();
+    if v_dataset_name is null then
+        raise exception 'Dataset not found: %', p_dataset_id;
+    end if;
+
+    if p_target_tenant_id <> ores_utility_system_tenant_id_fn() then
+        raise exception 'The forward blueprints of % belong to the system tenant, not to tenant %',
+            v_dataset_name, p_target_tenant_id;
+    end if;
+
+    select s.id into v_party_id from ores_refdata_read_system_party_fn(p_target_tenant_id) s;
+    if v_party_id is null then
+        raise exception 'The system tenant has no system party to hold the blueprints of %',
+            v_dataset_name;
+    end if;
+
+    select count(*) into v_staged
+    from ores_dq_fx_forward_blueprints_artefact_tbl dq
+    where dq.dataset_id = p_dataset_id;
+
+    insert into ores_refdata_fx_forward_blueprints_tbl (
+        id, tenant_id, version, party_id, base_currency_code, quote_currency_code, name,
+        method, modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select dq.id, p_target_tenant_id, 0, v_party_id, dq.base_currency_code,
+           dq.quote_currency_code, dq.name, dq.method, v_actor, current_user,
+           'system.external_data_import', 'Imported from DQ dataset: ' || v_dataset_name
+    from ores_dq_fx_forward_blueprints_artefact_tbl dq
+    where dq.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_fx_forward_blueprints_tbl x
+          where x.tenant_id = p_target_tenant_id and x.id = dq.id
+            and x.valid_to = ores_utility_infinity_timestamp_fn());
+    get diagnostics v_inserted = row_count;
+
+    return query
+    select 'inserted'::text, v_inserted where v_inserted > 0
+    union all select 'skipped'::text, v_staged - v_inserted where v_staged > v_inserted;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+comment on function ores_refdata_publish_fx_forward_blueprints_from_dq_fn(uuid, uuid, text, jsonb) is
+'Publishes the system''s FX forward blueprints into the system tenant''s system party.
+ Idempotent per row. A publish only inserts, so the mode has no effect.';
 
 -- =============================================================================
 -- Commodities

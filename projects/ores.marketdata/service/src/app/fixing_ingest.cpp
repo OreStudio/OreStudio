@@ -21,11 +21,15 @@
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/domain/market_fixing.hpp"
 #include "ores.marketdata.core/classification/series_classifier.hpp"
+#include "ores.marketdata.core/repository/manual_fixing_guard.hpp"
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/series_classification_rule_repository.hpp"
 #include "ores.marketdata.service/app/feed_series.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <iterator>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
@@ -35,8 +39,9 @@ using namespace ores::logging;
 
 namespace {
 
-/// How many fixings the thread takes from the queue at once.
-constexpr std::size_t batch_limit = 2048;
+/// How many fixings the thread takes from the queue at once. The batch is stored as one set by
+/// the fixing write function, so it stays under that function's bound of 100,000.
+constexpr std::size_t batch_limit = 50000;
 
 /// The first wait before a batch that failed is tried again, and the longest.
 constexpr auto retry_after = std::chrono::seconds(2);
@@ -47,6 +52,11 @@ constexpr auto retry_at_most = std::chrono::seconds(60);
 bool adds_to(const stored_fixings& stored, const fixing& f) {
     const auto found = stored.find(f.date);
     return found == stored.end() || found->second != f.value;
+}
+
+std::vector<consumer> fixing_owners(std::vector<consumer> consumers) {
+    std::erase_if(consumers, [](const consumer& c) { return !c.tenant_id.is_system(); });
+    return consumers;
 }
 
 fixing_store::fixing_store(const ores::database::context& ctx)
@@ -135,6 +145,22 @@ std::size_t fixing_store::store(std::span<const consumer> consumers,
             row.value = f.value;
             row.source = f.source;
             rows.push_back(std::move(row));
+        }
+        if (rows.empty())
+            continue;
+
+        // A day a party stated is the party's until it is cleared, so the feed does not
+        // replace it. The guard reads the annex of each series once for the batch.
+        std::map<boost::uuids::uuid, std::vector<domain::market_fixing>> by_series;
+        for (auto& row : rows)
+            by_series[row.series_id].push_back(std::move(row));
+        rows.clear();
+        for (auto& [series_id, group] : by_series) {
+            auto kept =
+                repository::manual_fixing_guard::unstated(tenant_ctx, series_id, std::move(group));
+            rows.insert(rows.end(),
+                        std::make_move_iterator(kept.begin()),
+                        std::make_move_iterator(kept.end()));
         }
         if (rows.empty())
             continue;

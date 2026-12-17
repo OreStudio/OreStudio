@@ -46,6 +46,7 @@
 #include "ores.marketdata.service/messaging/composite_input_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/crm_handler.hpp"
 #include "ores.marketdata.service/messaging/curve_analytics_handler.hpp"
+#include "ores.marketdata.service/messaging/curve_member_series_registrar.hpp"
 #include "ores.marketdata.service/messaging/curve_publish_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/curve_republish_handler.hpp"
 #include "ores.marketdata.service/messaging/delivery_count_event_registrar.hpp"
@@ -68,6 +69,10 @@
 #include "ores.marketdata.service/messaging/observation_lineage_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/pair_levels_handler.hpp"
 #include "ores.marketdata.service/messaging/party_demand_handler.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_operations_handler.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_withdrawal_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/produced_object_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/provider_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/provisioning_step_registrar.hpp"
 #include "ores.marketdata.service/messaging/publish_due_curves_handler.hpp"
@@ -83,6 +88,8 @@
 #include "ores.marketdata.service/messaging/subscription_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/subscription_interval_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/supplier_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/surface_resolution_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/surface_resolution_operations_handler.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.refdata.api/eventing/crm_driver_pair_event.hpp"
@@ -199,7 +206,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ingest->set_delivery_meter(meter);
     supervisor->set_catalogue_listener(
         [usage](const demand_catalogue& catalogue, std::chrono::system_clock::time_point now) {
-            usage->sync(catalogue, now);
+            usage->post(catalogue, now);
         });
 
     namespace ev = ores::eventing;
@@ -257,6 +264,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         mdsm::register_fx_forward_publish_point_event_mapping(event_source, event_bus, nats);
     auto fx_forward_publish_spot_sub =
         mdsm::register_fx_forward_publish_spot_event_mapping(event_source, event_bus, nats);
+    auto party_fixing_sub =
+        mdsm::register_party_fixing_event_mapping(event_source, event_bus, nats);
+    auto party_fixing_withdrawal_sub =
+        mdsm::register_party_fixing_withdrawal_event_mapping(event_source, event_bus, nats);
+    auto surface_resolution_sub =
+        mdsm::register_surface_resolution_event_mapping(event_source, event_bus, nats);
 
     // A route, a subscription, a source, a vendor instrument or a mapping changes what the loop
     // maps and to whom it stores, and what each adapter is asked to publish. Each of them
@@ -352,8 +365,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             // consumer: the engine sends them, and each one holds a session
             // inside the tenant its command names.
             auto provisioning = ores::marketdata::service::messaging::provisioning_step_registrar::
-                register_handlers(n, c, service_token);
+                register_handlers(
+                    n, c, service_token, [supervisor] { return supervisor->refused_series(); });
             for (auto& sub : provisioning)
+                subs.push_back(std::move(sub));
+            for (auto& sub : ores::marketdata::service::messaging::curve_member_series_registrar::
+                     register_handlers(n, c))
                 subs.push_back(std::move(sub));
 
             namespace mm = ores::marketdata::messaging;
@@ -515,12 +532,68 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     mm::fx_vol_surface_operations_handler h(n, c, v);
                     h.list_published(std::move(msg));
                 }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_produced_objects_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::produced_object_operations_handler h(n, c, v);
+                                      h.list(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_series_sources_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::produced_object_operations_handler h(n, c, v);
+                                      h.sources(std::move(msg));
+                                  }));
             subs.push_back(n.queue_subscribe(std::string(mm::withdraw_set_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {
                                                  mm::set_withdrawal_handler h(n, c, v);
                                                  h.withdraw(std::move(msg));
                                              }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::state_party_fixing_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.state(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_party_fixing_states_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.list(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_party_fixing_subjects_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.subjects(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::withdraw_party_fixing_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.withdraw(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::record_surface_resolution_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::surface_resolution_operations_handler h(n, c, v);
+                                      h.record(std::move(msg));
+                                  }));
+            subs.push_back(n.queue_subscribe(
+                std::string(mm::withdraw_surface_resolution_request::nats_subject),
+                queue,
+                [&n, c, v](ores::nats::message msg) mutable {
+                    mm::surface_resolution_operations_handler h(n, c, v);
+                    h.withdraw(std::move(msg));
+                }));
             subs.push_back(n.queue_subscribe(std::string(mm::publish_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {
@@ -541,6 +614,34 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   [&n, c, v](ores::nats::message msg) mutable {
                                       mm::published_curves_handler h(n, c, v);
                                       h.sets(std::move(msg));
+                                  }));
+            subs.push_back(n.queue_subscribe(
+                std::string(mm::get_currency_curve_families_request::nats_subject),
+                queue,
+                [&n, c, v](ores::nats::message msg) mutable {
+                    mm::published_curves_handler h(n, c, v);
+                    h.families(std::move(msg));
+                }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::build_curve_family_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.build_family(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::check_curve_family_member_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.check_member(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::add_curve_family_member_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.add_member(std::move(msg));
                                   }));
             subs.push_back(n.queue_subscribe(std::string(mm::withdraw_curve_request::nats_subject),
                                              queue,

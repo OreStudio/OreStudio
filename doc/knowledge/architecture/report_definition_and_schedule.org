@@ -36,9 +36,14 @@ configuration described below, and the audit envelope every entity carries.
 
 Two fields are frequently mistaken for something they are not:
 
-- =report_type= is a category of report — risk, grid, regulatory — held as a
-  foreign key to =ores_reporting_report_types_tbl=. It describes what the
-  report is, not how it runs.
+- =report_type= is the classification that selects the workflow a run
+  executes, held as a foreign key to =ores_reporting_report_types_tbl=, whose
+  rows carry the workflow type. Every report seeded today is of type =risk=,
+  which runs the report execution workflow. The group types of a composite
+  report, =diff=, =partition= and =overlay=, are further rows that select the
+  composite workflow, as
+  [[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]]
+  describes.
 - =fsm_state_id= points at the definition's own lifecycle state, active or
   suspended, not at the state of any run.
 
@@ -128,6 +133,12 @@ Transitions are checked against the seeded transition table by a database
 trigger, so an illegal change is refused by the database rather than by
 convention.
 
+A run that a composite report starts is an instance like any other, in the same
+machine, with two further facts: the composite instance that is its parent and
+the member role it fills. A run a person or the scheduler starts has neither.
+[[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] describes how such a
+child is admitted and how its terminal state reaches its parent.
+
 ** The boundary between definition and instance
 
 | Belongs to the definition | Belongs to the instance |
@@ -138,6 +149,7 @@ convention.
 | the run configuration | which phases executed and which were substituted |
 | the scheduler job that watches it | the output location and any result |
 | who may trigger it | what actually happened |
+| the members, for a composite | the parent and the role, for a child run |
 
 A change to the definition affects the next run and no earlier one. That is why
 the workflow start message carries a copy of what the run needs rather than a
@@ -148,3 +160,4 @@ change that run's shape.
 
 - [[id:DFC57D4F-9AB2-4428-BDEC-BF44D106A75D][Scheduler]] — the structure note for this cluster; this page sits alongside its sequence rather than in it.
 - [[id:01083101-A83A-4294-81A4-DDF3192CEB14][Report Processing]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]] — completes this page: a definition whose members are other definitions.

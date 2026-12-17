@@ -65,6 +65,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"superseded_at", &curve_publish::superseded_at},
         utility::codec::field{"superseded_by_request_id", &curve_publish::superseded_by_request_id},
         utility::codec::field{"superseded_as_of", &curve_publish::superseded_as_of},
+        utility::codec::field{"health_pillars", &curve_publish::health_pillars},
         utility::codec::field{"modified_by", &curve_publish::modified_by},
         utility::codec::field{"performed_by", &curve_publish::performed_by},
         utility::codec::field{"change_reason_code", &curve_publish::change_reason_code},

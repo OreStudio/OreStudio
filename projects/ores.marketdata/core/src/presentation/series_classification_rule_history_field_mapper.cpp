@@ -42,6 +42,7 @@ render_series_classification_rule_fields(const domain::series_classification_rul
     fields.push_back(
         {.name = "Asset Class Code", .value = v.asset_class_code.value_or(std::string{})});
     fields.push_back({.name = "Series Subclass Code", .value = v.series_subclass_code});
+    fields.push_back({.name = "Probability Measure Code", .value = v.probability_measure_code});
     fields.push_back({.name = "Description", .value = v.description});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});

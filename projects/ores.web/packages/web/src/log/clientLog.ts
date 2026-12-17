@@ -1,3 +1,4 @@
+import { toWireTimestamp } from '@ores/wire-protocol/browser';
 /** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
  *
  * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
@@ -70,7 +71,7 @@ export class ClientLog {
                 fields[key] = typeof found === 'string' ? found.slice(0, 300) : found;
         }
         this.#queue.push({
-            at: this.#now().toISOString(),
+            at: toWireTimestamp(this.#now()),
             level,
             logger: `ores.web.client.${area}`,
             message: message.slice(0, 200),

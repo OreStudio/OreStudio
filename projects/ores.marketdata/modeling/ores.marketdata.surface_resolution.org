@@ -1,0 +1,284 @@
+:PROPERTIES:
+:ID: E339C7FD-0CC6-404B-8BA3-F6FFA55E4334
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.surface_resolution
+#+description: How a party resolves a finding of one volatility surface at one as-of: the kind of resolution and the point it acts on, with who recorded it and why in the row's own audit columns.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags: :model:entity:marketdata:
+#+entity_singular: surface_resolution
+#+entity_plural: surface_resolutions
+#+entity_title: Surface Resolution
+#+brief: A party's resolution of a finding of a volatility surface at an as-of.
+#+created: 2026-12-13
+#+updated: 2026-12-13
+
+A calibration states its findings beside its candidate: a cell or a pillar
+beyond the tolerance, an arbitrage, a point no contributor quoted. A trader who
+reads them resolves each one. This record is one such resolution: it names the
+surface by the kind of its blueprint and the blueprint itself, the as-of of the
+calibration it applies to, the kind of resolution and the point it acts on.
+
+A calibration of the blueprint at the as-of reads every resolution that stands
+for them and applies it, so a rerun at the same as-of gives the resolved
+candidate. That candidate is published as any other is, through an approval
+request a second person decides: the publish is the check on the resolutions,
+so a resolution needs no approval of its own.
+
+Who recorded the resolution and why are the row's own audit columns:
+=modified_by= names the person, and =change_reason_code= and
+=change_commentary= give a reason of the =surface= category in that person's
+words. A resolution is withdrawn by deleting its row. The act that withdraws it
+first writes a version with the reason for the withdrawal, so the history keeps
+who withdrew it and why as well as who recorded it.
+
+The kind of resolution says what =target= names:
+
+- =exclude_quote= leaves one quote out of the fit. For a swaption surface,
+  =target= is the oresmd address of the quote's point, as the source series
+  states it. An FX pillar mixes the quotes of several series that share one
+  address, so for an FX surface =target= names the series and the pillar, as
+  ~series=<series id>&point=1Y/25RR~, and the pillar is mixed from the other
+  sources.
+- =roll_forward= writes the last published surface in place of a fit. It acts
+  on the whole surface, so =target= is empty.
+- =override_mark= writes the trader's mark at one point of the surface, in
+  place of what the fit states there or where the quotes state nothing.
+  =target= is the oresmd address of the point, as the surface's output series
+  writes it, and =value= is the mark.
+
+- =pin_parameter= keeps one parameter of a cell's smile at the trader's value
+  while the fit searches the rest. =target= names the cell and the parameter,
+  as =expiry=10Y&term=2Y&parameter=rho=, and =value= is the pinned value. A
+  rho or a psi can be pinned; the level is the at-the-money point, which an
+  override marks.
+- =switch_source= fits the surface from another series the party holds in
+  place of the blueprint's source, such as a second vendor's quotes on a day
+  the usual vendor fails. =target= is the id of the chosen series, which quotes
+  the same thing as the blueprint's source. One switch stands for a
+  calibration at a time.
+
+Only an override and a pin state a value; every other kind holds zero. An
+override's value is a volatility, so it is above zero; a pinned rho may be
+zero or below.
+
+The blueprint, the as-of and the target are the natural key, so one point of
+one calibration carries one resolution, and the whole surface carries one. Two
+resolutions of the same point would contradict each other.
+
+The reason is a change reason of the =surface= category. The act that records
+a resolution holds that rule, and the table does not, so a system write such as
+a test fixture may state a reason of its own.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       uuid-identified-lookup
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this row.
+
+** blueprint_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:filterable: true
+:END:
+
+The blueprint of the surface: an =ir_vol_surface_blueprint= or an
+=fx_vol_surface_blueprint= (in ores.refdata), as =surface_kind= says.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** as_of
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:natural_key: true
+:sortable: true
+:filterable: true
+:END:
+
+The as-of of the calibration the resolution applies to.
+
+#+begin_src cpp :name generator
+ctx.past_timepoint()
+#+end_src
+
+** resolution_kind
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:filterable: true
+:END:
+
+What the resolution does: =exclude_quote= or =roll_forward=.
+
+#+begin_src cpp :name generator
+std::string("exclude_quote")
+#+end_src
+
+** target
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:natural_key: true
+:END:
+
+The point the resolution acts on, as its kind says: the oresmd address of an
+excluded quote, and empty for a resolution of the whole surface.
+
+#+begin_src cpp :name generator
+std::string("oresmd:fx/vol/EURUSD/1M/ATM")
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The party that owns the blueprint, and so the surface.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** surface_kind
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:filterable: true
+:END:
+
+The kind of the blueprint: =ir_vol_surface= or =fx_vol_surface=.
+
+#+begin_src cpp :name generator
+std::string("fx_vol_surface")
+#+end_src
+
+** value
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The mark an override writes at its point, as a volatility in the surface's own
+quotation, or the value a pin keeps. Zero for every other kind.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_surface_resolutions_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation:  true
+:END:
+
+The record is party-scoped, as the surface it resolves is.
+
+** Checks
+
+| expression                                                         |
+|--------------------------------------------------------------------|
+| "as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone       |
+| "surface_kind" in ('ir_vol_surface', 'fx_vol_surface')             |
+| "resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark', 'pin_parameter', 'switch_source') |
+| "resolution_kind" <> 'override_mark' or "value" > 0                |
+| "resolution_kind" in ('override_mark', 'pin_parameter') or "value" = 0 |
+| ("resolution_kind" = 'roll_forward') = ("target" = '')             |
+| "change_commentary" <> ''                                          |
+
+** Indexes
+
+| name                          | columns                             | unique | current_only |
+|-------------------------------+-------------------------------------+--------+--------------|
+| surface_resolutions_blueprint | tenant_id, blueprint_id, as_of desc | false  | true         |
+
+A calibration reads the resolutions of its blueprint and as-of, so the lookup
+goes by the blueprint.
+
+* Foreign keys
+
+** party_id
+:PROPERTIES:
+:table:          ores_refdata_parties_tbl
+:parent_entity:  party
+:reuse_existing: true
+:nullable:       false
+:error_message:  Invalid party_id: %. No active party with this id.
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: resolution
+:entity_plural_short:   resolutions
+:entity_singular_words: surface resolution
+:entity_plural_words:   surface resolutions
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: r
+:END:
+
+** Table display
+
+| column          | header      |
+|-----------------+-------------|
+| as_of           | As Of       |
+| surface_kind    | Surface     |
+| resolution_kind | Resolution  |
+| target          | Target      |
+| modified_by     | Modified By |
+
+* See also
+
+- [[id:7C1E4B62-5D93-4A6E-8F2B-9E51C7A3D40F][ores.marketdata.ir_vol_surface_calibration]] -- the findings of an interest rate surface a resolution answers.
+- [[id:7B4B393A-F12F-4D45-A101-341A9C8C27CD][Task: Resolve surface exceptions in the UI]] -- the work this record serves.

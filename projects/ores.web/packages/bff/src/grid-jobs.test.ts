@@ -76,7 +76,7 @@ const audit = {
     performed_by: 'compute_service',
     change_reason_code: 'new',
     change_commentary: '',
-    recorded_at: '2026-10-13 02:27:27.000000Z',
+    recorded_at: '2026-10-13T02:27:27.000000Z',
 };
 
 const wireBatch = {
@@ -110,7 +110,7 @@ const wireResult = {
     outcome: 3,
     output_uri: '',
     error_message: 'engine exited with code 3',
-    received_at: '2026-10-13 02:27:53.000000Z',
+    received_at: '2026-10-13T02:27:53.000000Z',
 };
 
 type Answers = Readonly<Record<string, unknown>>;
@@ -520,7 +520,7 @@ describe('the results of a workunit', () => {
                         server_state: 4,
                         outcome: 0,
                         error_message: '',
-                        received_at: '1970-01-01 00:00:00.000000Z',
+                        received_at: '1970-01-01T00:00:00.000000Z',
                     },
                 },
             },

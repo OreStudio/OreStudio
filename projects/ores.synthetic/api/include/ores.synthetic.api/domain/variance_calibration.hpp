@@ -135,6 +135,19 @@ struct variance_calibration final {
     std::optional<double> persistence;
 
     /**
+     * @brief The persistence of the long-run level of a two-component shape, the Engle and Lee
+     * component: above persistence and below one, so the level moves slower than the variance
+     * around it. Absent for a shape of one component.
+     */
+    std::optional<double> long_run_persistence;
+
+    /**
+     * @brief The long-run level's reaction to a day's surprise, the squared shock less the day's
+     * variance; not negative. Present exactly when long_run_persistence is.
+     */
+    std::optional<double> long_run_reaction;
+
+    /**
      * @brief The unconditional daily variance the history the shape was fitted to returns to,
      * positive. Absent for an authored shape: a feed always takes its long-run level from its own
      * mixture, so the level only describes the fit's data.
@@ -146,6 +159,13 @@ struct variance_calibration final {
      * first day starts. One for an authored shape.
      */
     std::optional<double> starting_variance_ratio;
+
+    /**
+     * @brief The long-run level at the end of the input's history over the long-run variance: where
+     * a feed's first day starts its slow component. One for an authored shape; present exactly when
+     * long_run_persistence is.
+     */
+    std::optional<double> starting_level_ratio;
 
     /**
      * @brief The Gaussian log likelihood of the input's returns at the fitted shape; absent for an

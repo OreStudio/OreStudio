@@ -28,7 +28,6 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.api/domain/variance_calibration_input.hpp"
 #include <boost/uuid/uuid_io.hpp>
-#include <format>
 #include <string>
 #include <vector>
 
@@ -42,7 +41,8 @@ render_variance_calibration_input_fields(const domain::variance_calibration_inpu
     fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
     fields.push_back({.name = "Party ID", .value = boost::uuids::to_string(v.party_id)});
     fields.push_back({.name = "Fixing Uri", .value = v.fixing_uri});
-    fields.push_back({.name = "Window End", .value = std::format("{:%Y-%m-%d}", v.window_end)});
+    fields.push_back({.name = "Window End",
+                      .value = ores::platform::time::datetime::to_iso8601_date(v.window_end)});
     fields.push_back({.name = "Window Days", .value = std::to_string(v.window_days)});
     fields.push_back({.name = "Base Currency Code", .value = v.base_currency_code});
     fields.push_back({.name = "Quote Currency Code", .value = v.quote_currency_code});

@@ -59,7 +59,10 @@ std::string book_change_repository::sql() {
 }
 
 bool book_change_repository::is_sortable(std::string_view field) {
-    const std::initializer_list<std::string_view> sortable = {};
+    const std::initializer_list<std::string_view> sortable = {
+        "name",
+        "book_status",
+    };
     return std::ranges::find(sortable, field) != sortable.end();
 }
 
@@ -94,6 +97,9 @@ book_change_filter_condition(const std::optional<messaging::book_changes_filter>
     if (filter->request_id)
         r.push_back(
             query_builder::equals("request_id", query_builder::filter_value(*filter->request_id)));
+    if (filter->book_status)
+        r.push_back(query_builder::equals("book_status",
+                                          query_builder::filter_value(*filter->book_status)));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -106,6 +112,14 @@ book_change_filter_condition(const std::optional<messaging::book_changes_filter>
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("request_id", std::move(values)));
     }
+    if (filter->book_status_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->book_status_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("book_status", std::move(values)));
+    }
+    if (filter->search && !filter->search->empty())
+        r.push_back(query_builder::contains_any({"name"}, *filter->search));
     return query_builder::all_of(std::move(r));
 }
 

@@ -81,6 +81,51 @@ refusal is a reply with =success= false and a message that names what failed.
 :default: false
 :END:
 
+*** worst_quote
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The source quote of the pillar farthest from the fitted value, as an exclusion names
+ * it: series=<series id>&point=1Y/25RR. A pillar mixes the quotes of its sources, so an outlier
+ * of one source pulls the mix, and this names the quote to exclude.
+ */
+#+end_src
+
+** fx_vol_expiry_fit
+
+#+begin_src cpp :name comment
+/**
+ * @brief The eSSVI slice one expiry was fitted to: its ATM total variance theta, its skew rho
+ * and its curvature psi.
+ */
+#+end_src
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
 ** fx_vol_grid_point
 
 #+begin_src cpp :name comment
@@ -231,22 +276,9 @@ refusal is a reply with =success= false and a message that names what failed.
 :cpp_type: std::string
 :END:
 
-*** rho
+*** expiries
 :PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-
-*** eta
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-
-*** gamma
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
+:cpp_type: std::vector<fx_vol_expiry_fit>
 :END:
 
 *** converged
@@ -280,6 +312,21 @@ refusal is a reply with =success= false and a message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<fx_vol_missing_pillar>
 :END:
+
+*** rolled_forward_from
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The as-of of the published surface the candidate writes again, when a party's roll
+ * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+ *
+ * A rolled candidate fits nothing: its expiries, pillars and errors are the published
+ * calibration's, so the checker reads the quality of the surface it is asked to publish again.
+ */
+#+end_src
 
 ** publish_fx_vol_surface_request
 :PROPERTIES:
@@ -976,6 +1023,29 @@ refusal is a reply with =success= false and a message that names what failed.
 :cpp_type: std::optional<std::chrono::system_clock::time_point>
 :END:
 
+** published_fx_vol_surface_shape
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** values
+:PROPERTIES:
+:cpp_type: std::vector<double>
+:END:
+
 ** list_published_fx_vol_surfaces_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_published_fx_vol_surfaces
@@ -1043,6 +1113,18 @@ refusal is a reply with =success= false and a message that names what failed.
  */
 #+end_src
 
+*** publish_id_one_of
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+ * objects of one health reads their surfaces in one call. Empty asks for every surface.
+ */
+#+end_src
+
 *** offset
 :PROPERTIES:
 :cpp_type: std::uint32_t
@@ -1068,6 +1150,17 @@ refusal is a reply with =success= false and a message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<published_fx_vol_surface>
 :END:
+
+*** shapes
+:PROPERTIES:
+:cpp_type: std::vector<published_fx_vol_surface_shape>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of each row of the page that has one, by its publish id.
+ */
+#+end_src
 
 *** total
 :PROPERTIES:

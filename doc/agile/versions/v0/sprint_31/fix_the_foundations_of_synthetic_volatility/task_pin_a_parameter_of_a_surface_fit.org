@@ -1,0 +1,122 @@
+:PROPERTIES:
+:ID: 2B0D86E1-9517-4D80-A339-6ED0B4AB646D
+:END:
+#+title: Task: Pin a parameter of a surface fit
+#+description: A trader holds one parameter of a slice at a value, and the calibration fits the rest around it.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/pin-a-parameter-of-a-surface-fit
+#+pr: 5656
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A slice whose quotes cannot fix a parameter keeps the trader's value for it, recorded with who set it and why.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- A pinned parameter keeps its value in the fit, and the record names the pin.
+
+* Plan
+
+- The eSSVI slice search in ores.analytics gains held parameters
+  (=pinned_rho=, =pinned_psi=): a held parameter starts at its value, has no
+  slope, and is projected back to it. =fit_essvi_slice= gains an overload with
+  =essvi_slice_pins=, which needs one distinct money fewer for each pin and
+  refuses a rho outside the bound or a psi that is not positive.
+- =fit_cell= takes the pins, so a cell with the money and one further level
+  is fitted when one parameter is pinned.
+- The resolution gains the kind =pin_parameter=. Its target is
+  =expiry=10Y&term=2Y&parameter=rho= and its value the pinned number. Rho may
+  be zero or below, so the table's value checks become: an override's value is
+  above zero, and only an override or a pin states a value.
+- One function, =pin_of= in the grid module, reads a pin, holds it to the
+  blueprint's grid and the parameter's bounds, and answers one spelling. The
+  record act stores it and the calibration applies it, so both agree.
+- The calibration answers =pinned_parameters=; the screen offers "Pin a
+  parameter" on cells beyond tolerance and thin cells, prefilled with what the
+  fit found. Only rho and psi are pinned; the level is the at-the-money point,
+  which an override marks. FX waits on subtask 8.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Live calibrate of 1Y×5Y at 19:40, unpinned | rho 0.4199, psi 0.003291, cell error 4.72 bp | =live_pin.sh= through ores.http | c82b2ceacd + branch |
+| Live recalibrate with rho pinned at 0 | rho 0.0, psi 0.002598, cell error 12.5 bp; pinned_parameters names the pin | =live_pin_recal.sh= | c82b2ceacd + branch |
+| Analytics quant suite | 1018 cases pass | =ores.analytics.quant.tests= | c82b2ceacd + branch |
+| Fit, grid and record tests | 28 cases pass | =ores.marketdata.service.tests "[ir_vol_fit],[ir_vol_grid],[surface_resolution_record]"= | c82b2ceacd + branch |
+| Service suite without the ingest file | 592 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | c82b2ceacd + branch |
+| api, core, shell marketdata, HTTP marketdata | 1429, 548, 548, 103 cases pass | each binary | c82b2ceacd + branch |
+| Web suite | 267 files, 3345 tests pass | =npx vitest run= | c82b2ceacd + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5656][#5656]] | [marketdata] Pin a parameter of a surface fit |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A pin can override the calendar hold | essvi_surface.hpp | Accept, documented | A pin is a person's decision and wins over the hold; the butterfly and calendar checks still report the slice. The calibration does not pass a hold to fit_cell today. |
+| 2 | One stale pin fails the whole calibration | ir_vol_surface_calibration_service.cpp | Decline | Same rule as a stale override in #5655: skipping a pin silently changes the surface without telling the checker. A person withdraws it. |
+| 3 | pinned_parameters can list a pin on a cell that was not fitted | ir_vol_surface_calibration_service.cpp | Accept | A pin is listed only when its cell was fitted. Checked live: the fitted 1Y×5Y pin is still listed. |
+| 4 | No migration file | surface_resolution.org | Decline | The project has no migration framework; databases are rebuilt from the create scripts. |
+| 5 | Two messages for too few monies | essvi_surface.cpp | Accept | One message for every pin count; the test is updated. |
+| 6 | pin_of does not normalise case | ir_vol_surface_grid.cpp | Decline | The screen builds the target from grid labels; the exact match keeps one spelling. |
+
+* Result
+
+A trader can pin rho or psi of a cell's smile. The pin is a =pin_parameter=
+resolution with its value, who set it and why, and the next calibration at
+the as-of keeps that parameter and fits the rest around it. Live, pinning the
+1Y×5Y rho at 0 kept it at 0 in the fit, moved psi from 0.003291 to 0.002598,
+and raised the cell's error from 4.72 to 12.5 bp, which is what the pin costs
+against those quotes; the answer named the pin. A pinned cell needs one quote
+fewer, so a thin cell with the money and one further level now fits.
+
+The acceptance is met for the IR surface. The FX surface takes a pin when
+subtask 8 lifts the service's FX refusal.

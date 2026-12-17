@@ -20,6 +20,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from '../i18n/Provider.js';
 import { Button, Select } from './Primitives.js';
 
@@ -31,6 +32,44 @@ export const DEFAULT_PAGE_SIZE = 15;
 
 /** Load all is offered only up to this total, so it never reads an unbounded list. */
 export const LOAD_ALL_LIMIT = 1000;
+
+/**
+ * The rows of one page of a list already held whole, and where the person is.
+ *
+ * A table whose rows are all in hand filters here rather than at the server and
+ * pages what the filter leaves, so it draws the same widget and the same
+ * sentence as a list that does both there. A move to a page past the end lands
+ * on the last page that has rows.
+ */
+export function usePaging<Row>(
+    rows: readonly Row[],
+    pageSize: number = DEFAULT_PAGE_SIZE,
+    query = '',
+    words?: (row: Row) => string,
+): {
+    readonly page: readonly Row[];
+    readonly offset: number;
+    readonly shown: number;
+    readonly total: number;
+    readonly move: (offset: number) => void;
+} {
+    const [offset, setOffset] = useState(0);
+    const wanted = query.trim().toLowerCase();
+    const matching =
+        wanted === '' || words === undefined
+            ? rows
+            : rows.filter((row) => words(row).toLowerCase().includes(wanted));
+    const total = matching.length;
+    const last = Math.max(0, Math.floor(Math.max(0, total - 1) / pageSize) * pageSize);
+    const first = Math.min(offset, last);
+    return {
+        page: matching.slice(first, first + pageSize),
+        offset: first,
+        shown: Math.min(pageSize, Math.max(0, total - first)),
+        total,
+        move: (next) => setOffset(Math.max(0, Math.min(next, last))),
+    };
+}
 
 /**
  * Which rows a list shows, and the way to the other pages.

@@ -21,13 +21,14 @@
 # To modify, update the template and regenerate.
 set(files
     "calibration_fallback_eventing_integration_tests.cpp"
+    "cap_floor_vol_surface_feed_eventing_integration_tests.cpp"
+    "cap_floor_vol_view_eventing_integration_tests.cpp"
     "catalog_generator_service_tests.cpp"
     "feed_listing_tests.cpp"
     "feeds_fomc_curve_resolution_tests.cpp"
     "folder_eventing_integration_tests.cpp"
     "fx_spot_fixing_item_eventing_integration_tests.cpp"
     "fx_spot_generation_config_eventing_integration_tests.cpp"
-    "fx_vol_contributor_eventing_integration_tests.cpp"
     "fx_vol_surface_feed_eventing_integration_tests.cpp"
     "fx_vol_surface_feed_expiry_eventing_integration_tests.cpp"
     "fx_vol_view_eventing_integration_tests.cpp"
@@ -54,6 +55,8 @@ set(files
     "messaging_yield_curve_process_type_system_owned_tests.cpp"
     "repository_system_visibility_tests.cpp"
     "stopped_feed_node_eventing_integration_tests.cpp"
+    "swaption_vol_surface_feed_eventing_integration_tests.cpp"
+    "swaption_vol_view_eventing_integration_tests.cpp"
     "trade_generation_book_eventing_integration_tests.cpp"
     "trade_generation_config_eventing_integration_tests.cpp"
     "trade_generation_counterparty_eventing_integration_tests.cpp"
@@ -64,5 +67,6 @@ set(files
     "variance_calibration_eventing_integration_tests.cpp"
     "variance_calibration_input_eventing_integration_tests.cpp"
     "variance_calibration_input_point_eventing_integration_tests.cpp"
+    "vol_contributor_eventing_integration_tests.cpp"
     "yield_curve_process_type_eventing_integration_tests.cpp"
 )

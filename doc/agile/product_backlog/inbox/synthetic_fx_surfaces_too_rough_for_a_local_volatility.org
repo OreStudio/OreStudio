@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID: D279B108-57CF-4C8E-8124-94282590DF6D
+:END:
+#+title: Synthetic FX surfaces too rough for a local volatility
+#+description: On 2026-12-16 four FX Asian options priced by Monte Carlo on a Garman-Kohlhagen process failed with 'negative local vol^2 ... the black vol surface is not smooth enough'. The process derives a Dupire local volatility from the published FX surface, and the surface is not smooth enough in strike and time for it. Acme now prices the arithmetic Asian option as a scripted trade on a Black-Scholes model; any model that needs a local volatility will fail the same way.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:synthetic:fx:volatility:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make the published FX volatility surfaces smooth enough in strike and in time that a Dupire
+local volatility derived from them stays positive, so a model that evolves an FX rate on a
+local volatility prices on them.
+
+* Why
+
+In the Headline round of 2026-12-16 02:00, four FX Asian options failed. The arithmetic
+average price option was priced by MCDiscreteArithmeticAPEngine on a Garman-Kohlhagen process,
+and QuantLib refused the local volatility it derives from the surface, for example "negative
+local vol^2 at strike 1.33202 and time 0.632877; the black vol surface is not smooth enough".
+The failures were on several pairs, one of them a JPY pair (strike 145.399).
+
+The Acme configurations now price that product as a scripted trade on a Black-Scholes model,
+as the ORE MarketRisk example configuration does; the Turnbull-Wakeman engine, which reads only
+the Black volatility, refuses an option whose averaging has begun ("negative time given"). That
+removes the failure for this product and leaves the cause: a surface whose total variance is not smooth or not increasing enough for a local
+volatility. A scripted trade on a local volatility model, or an FX barrier priced by finite
+differences on a local volatility, would fail the same way.
+
+* References
+
+- The Headline round of 2026-12-16 02:00, the FxAsianOption errors.
+
+* See also
+
+- [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]]

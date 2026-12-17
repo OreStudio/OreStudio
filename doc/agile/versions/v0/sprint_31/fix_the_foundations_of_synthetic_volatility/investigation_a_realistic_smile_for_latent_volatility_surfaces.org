@@ -1,0 +1,189 @@
+:PROPERTIES:
+:ID: 4F5A1FBE-9E20-4DE4-9113-D627C0BF66B5
+:END:
+#+title: Investigation: A realistic smile for latent volatility surfaces
+#+description: Why the latent surfaces start with a nearly flat smile, which limits of the generator stop a realistic one, and the shared law that would remove them.
+#+type: investigation
+#+level: s1
+#+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+A point-in-time record, written on 2026-12-10 while the story that commissioned it was open, of
+an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into why the latent volatility surfaces start with a nearly flat
+smile, which limits of the generator stop a realistic one, and what would remove them.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep
+doing belongs on the page that owns the subject; cite that page from code, recipes and models, not
+this one.
+
+* Context
+
+The story's tasks made every FX latent surface start from its spot's physical law and follow that
+spot's volatility state on every tick. A live run then showed every start with SSVI parameters
+$\rho = 0$ and $\eta \approx 0.044$, near the floor of $\eta$: no skew and almost no curvature at
+any expiry, whatever the pair. The surfaces move realistically in level and not at all in shape.
+
+The question was whether the flat smile is a defect of the start, which reads the smile from the
+skewness and excess kurtosis of a day's return through a Gram-Charlier expansion, or of the law the
+start reads; and what design would give a realistic skew and curvature for every asset class, so
+that the swaption and cap and floor surfaces the story plans do not inherit the same limit. The
+story holds those surfaces until the question is answered.
+
+* Methodology
+
+- *Code.* The start and the follow in =latent_surface_start.cpp=, =latent_surface_generator.hpp= and
+  =fx_vol_surface_emitter.cpp= in =ores.analytics.quant= and =ores.synthetic.api=; the volatility
+  state in =volatility_state.hpp=; the GJR-GARCH model in =gjr_garch.hpp=.
+- *Data.* The approved variance calibrations of the system tenant, from
+  =ores_synthetic_variance_calibrations_tbl= by =compass sql= on a fresh database.
+- *Literature.* The families of approach in
+  [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]], with the
+  coefficients of the forward variance expansion of Bergomi and Guyon (2012) read from Guyon's
+  seminar notes.
+- *Computation.* =evidence/smile_of_the_garch_law.py= takes the diffusion limit of the system's
+  GARCH law (Nelson 1990) as one lognormal variance factor and reads its smile by that expansion:
+  the skew at first order in the volatility of variance, and the curvature at second order with the
+  terms in the correlation left out. Its output is =evidence/smile_of_the_garch_law_2026_12_10.txt=.
+  The figures are what the law implies, read by the expansion, and not measurements of a run.
+
+* Paths taken
+
+** How the generator sets the smile today
+
+The surface's place in the generator, with the parts the investigation recommends marked as
+targets, is drawn below.
+
+#+caption: Where a latent surface's smile comes from now, and the parts the recommendations add, marked as targets.
+[[proj:doc/agile/versions/v0/sprint_31/fix_the_foundations_of_synthetic_volatility/investigation_a_realistic_smile_for_latent_volatility_surfaces_law.png]]
+
+Source: =investigation_a_realistic_smile_for_latent_volatility_surfaces_law.puml= beside this
+record; regenerate with =plantuml -tpng= on it.
+
+The start reads the board's volatility state: its variance, long-run variance and reversion, and
+the skewness and excess kurtosis of a day's return. It forecasts each expiry's ATM variance from the
+first three, carries the two moments to each expiry with the clustering decay of the derived
+quotes, maps them to an SSVI $\rho$ and $\eta$ by the Gram-Charlier smile of Backus, Foresi, Li and
+Wu (1997), and takes one mean pair over the expiries. On each tick the levels move with the state,
+and $\rho$ and $\eta$ revert, through an Ornstein-Uhlenbeck driver each, to the start's values, with
+shocks correlated to the spot by three numbers the feed states.
+
+#+caption: One tick of a latent surface: the levels follow the underlying's state now, and the shape following it is a target.
+[[proj:doc/agile/versions/v0/sprint_31/fix_the_foundations_of_synthetic_volatility/investigation_a_realistic_smile_for_latent_volatility_surfaces_tick.png]]
+
+Source: =investigation_a_realistic_smile_for_latent_volatility_surfaces_tick.puml= beside this
+record; regenerate with =plantuml -tpng= on it.
+
+** The start's method, checked against the literature
+
+The Gram-Charlier start belongs to the first family of the review, the moment expansion. The review
+finds that family reproduces skew and curvature poorly where it has been tested, and that the smile
+a moving variance produces is set by the covariance of the underlying with its variance and by the
+volatility of that variance, which the family does not read. The start's method is therefore wrong
+for the part of the smile the variance produces, and right only for a part independent from day to
+day, such as jumps. Replacing the method alone was considered and set aside, because of what the
+law states.
+
+** What the system law states
+
+Every approved calibration of the system tenant's twenty pairs holds $\alpha = 0.05$, $\gamma = 0$
+and $\beta = 0.90$, a persistence of 0.95 a day, and every spot mixture is symmetric. With $\gamma = 0$
+and a symmetric mixture, the spot's return is uncorrelated with its variance, so by the review the
+skew is zero under any family that reads the dynamics, not only under the moment expansion. The
+diffusion limit of the GARCH is a lognormal variance reverting at $-252\ln 0.95 = 12.9$ a year with a
+volatility of variance of $\sqrt{2} \cdot 0.05\sqrt{252} = 1.12$.
+
+The expansion gives the following 25-delta risk reversals and butterflies at a volatility of 10%, in
+volatility points. The second column gives the system's variance a correlation it does not have, to
+show what a correlation alone would add; the last two replace it with a factor reverting at one a
+year with a volatility of variance of 1.5.
+
+| Expiry | System variance, no correlation: BF | System variance, correlation −0.3: RR | Slow factor, correlation −0.3: RR | Slow factor, no correlation: BF |
+|--------+------+-------+-------+------|
+| 1W | 0.00 | −0.15 | −0.21 | 0.01 |
+| 1M | 0.01 | −0.24 | −0.42 | 0.03 |
+| 3M | 0.01 | −0.25 | −0.69 | 0.09 |
+| 1Y | 0.00 | −0.16 | −1.05 | 0.22 |
+| 5Y | 0.00 | −0.08 | −0.97 | 0.18 |
+
+A correlation on the system's variance adds a skew that fades within months, and no curvature. To
+reach the slow factor's curvature at one year, the system's factor would need a volatility of
+variance near 8.5, $1.12\sqrt{0.4728/0.0083}$ from the curvatures in the evidence.
+
+Three readings of the evidence qualify the table. The evidence prints a small positive risk
+reversal where the correlation is zero, +0.06 at one year and +0.12 at five for the slow factor;
+it is not a skew, but the drift of the forward in the 25-delta strikes, which places the put
+and call strikes asymmetrically about the money, and the table omits it. The curvature in the
+evidence is large at a short expiry, 0.44 at one week for the system factor, and is small in
+volatility points only once read at the 25-delta width, so the butterflies, not the curvatures,
+carry the conclusion. The figures are the expansion's leading order, at volatilities of variance
+of 1.12 and 1.5 where the expansion is least accurate, so they show the order of each effect and
+not its exact size.
+
+* Conclusions
+
+Seven limits stand between the generator and a realistic smile. The first three stop every
+approach in the review, not only the present one.
+
+1. *The board carries moments, not dynamics.* The volatility state holds the variance's level,
+   long-run level and reversion, and a day's skewness and excess kurtosis. GARCH option pricing,
+   the forward variance expansion and SABR each need the covariance of the underlying with its
+   variance and the volatility of variance; the state carries neither.
+2. *The system law has no covariance.* With $\gamma = 0$ and symmetric mixtures the skew is zero
+   whichever family reads the law.
+3. *One fast variance factor.* A variance reverting at 12.9 a year bounds the 25-delta butterfly at
+   every expiry to a hundredth of a volatility point; a smile at one year and beyond needs a slow factor,
+   as in Christoffersen, Jacobs, Ornthanalai and Wang (2008) and Bergomi (2005).
+4. *One $\rho$ and one $\eta$ for every expiry.* SSVI cannot hold a skew and curvature per expiry.
+5. *The shape does not follow the state.* $\rho$ and $\eta$ revert to the start's values, while
+   under a stochastic volatility law the shape moves with the variance.
+6. *Two sources of one correlation.* The feed states the correlation of its shocks with the spot,
+   and a law that stated its covariance would state it again.
+7. *No premium on the shape.* The part of a risk-neutral skew that a change of drift does not carry
+   has no stated source.
+
+The flat smile is therefore a property of the law first and of the method second.
+
+* Recommendations
+
+1. *State the dynamics on the board.* The volatility state carries, for each variance factor, its
+   level, reversion and volatility of variance, and its correlation with the underlying; the
+   backbone of the underlying, one for a price and the rate's own for a short rate; and the shape
+   of the part of a return independent from day to day.
+2. *Give the spots a law that has a skew and a slow factor.* A GARCH with a long-run and a
+   short-run component (Engle and Lee 1999), its asymmetry $\gamma$ estimated from the fixings.
+3. *Read the smile by one law for every class.* For each expiry, the ATM level from the factors'
+   forecast, the skew and curvature by the forward variance expansion, and the independent part by
+   its moment smile.
+4. *Hold a slice per expiry.* Move the generator from SSVI to eSSVI (Hendriks and Martini 2019),
+   inside the butterfly and calendar bounds.
+5. *Follow the shape as the levels are followed.* Each tick moves the shape targets to what the law
+   gives for the state now.
+6. *Read the correlation from the law.* The feed stops stating it.
+7. *Cross the measure on the drifts.* λ moves the factors' levels and reversions; a risk-neutral
+   skew beyond that is a named assumption with a stated source.
+
+Each class then supplies only its quoting: deltas and lognormal volatility for FX, normal
+volatility, strikes about the forward and a tenor dimension for swaptions, and agreement with the
+swaptions for caps and floors. Three items stay open: the normal-convention counterpart of the
+expansion for the rate classes, the accuracy of a second-order expansion at a large volatility of
+variance, and the estimation of a slow factor from a history of fixings.
+
+The recommendations were adopted on 2026-12-10, with normal SABR read from the same state as the
+smile law of the normal-convention classes, which answers the first open item. They are written as
+the target state of the latent surface pattern in
+[[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] and the approach page,
+citing the review, and the story's remaining tasks are planned from it.
+
+* See also
+
+- [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]] -- the families
+  of approach this record measures the generator against.
+- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] -- the latent surface
+  pattern, which carries the target state once the approach is settled.
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- the route whose method
+  the record finds wanting.
+- [[id:3A666BBF-F6E6-4002-8F14-853F93EE1E15][Investigation: Foundations of synthetic volatility and the bridge from physical to risk-neutral]]
+  -- the investigation that commissioned the story's tasks.
+- [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] -- the story.
+- [[id:DF14B69B-31CE-4CB8-ABC5-16FC8F15407E][Model the smile of a latent volatility surface]] -- the task that ran it.

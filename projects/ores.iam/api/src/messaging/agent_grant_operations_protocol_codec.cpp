@@ -242,6 +242,48 @@ wire_traits<ores::iam::messaging::exchange_agent_key_response>::read_msgpack(
     return object::read_msgpack<ores::iam::messaging::exchange_agent_key_response>(data);
 }
 
+std::string wire_traits<ores::iam::messaging::rotate_agent_key_request>::write_json(
+    const ores::iam::messaging::rotate_agent_key_request& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::rotate_agent_key_request
+wire_traits<ores::iam::messaging::rotate_agent_key_request>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::rotate_agent_key_request>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::rotate_agent_key_request>::write_msgpack(
+    const ores::iam::messaging::rotate_agent_key_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::rotate_agent_key_request
+wire_traits<ores::iam::messaging::rotate_agent_key_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::rotate_agent_key_request>(data);
+}
+
+std::string wire_traits<ores::iam::messaging::rotate_agent_key_response>::write_json(
+    const ores::iam::messaging::rotate_agent_key_response& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::rotate_agent_key_response
+wire_traits<ores::iam::messaging::rotate_agent_key_response>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::rotate_agent_key_response>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::rotate_agent_key_response>::write_msgpack(
+    const ores::iam::messaging::rotate_agent_key_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::rotate_agent_key_response
+wire_traits<ores::iam::messaging::rotate_agent_key_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::rotate_agent_key_response>(data);
+}
+
 std::string wire_traits<ores::iam::messaging::list_own_agent_grants_request>::write_json(
     const ores::iam::messaging::list_own_agent_grants_request& v) {
     return object::write_json(v);

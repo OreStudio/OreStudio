@@ -1,0 +1,126 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: FACFB0FE-362D-4B9A-A43B-2C93947281E9
+:END:
+#+title: ores.reporting.composite_await
+#+description: Codegen entity model for the reporting composite_awaits table, the note that a composite run's await step waits for its children.
+#+type: ores.codegen.entity
+#+component: reporting
+#+filetags: :model:entity:reporting:
+#+entity_singular: composite_await
+#+entity_plural: composite_awaits
+#+entity_title: Composite Await
+#+brief: The note that a composite run's await step waits for its children.
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+When a composite run reaches its await step, the service records one row here
+that names the step and the step's workflow instance, and completes nothing.
+The step completes when the last child of the composite reaches a terminal
+state: that child's own transition checks the row, and the sweep the step runs
+when it starts checks it once more, so a child that finished before the row
+was written is not missed. The row is deleted once the step is answered.
+
+The table is temporal like any tenant table, so its key begins with the
+tenant and answering a step closes the row rather than erasing it; the closed
+rows record which composite waited on which step, and when.
+
+Every read and write acts inside the tenant that owns the row. The sweep at
+service start lists the tenants and reads each one's rows under that tenant,
+so no session ever reads another tenant's rows.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     reporting
+:has_tenant_id: true
+:subcomponent:  api
+:END:
+
+* Columns
+
+** composite_instance_id
+:PROPERTIES:
+:type:            uuid
+:cpp_type:        boost::uuids::uuid
+:primary_key:     true
+:skip_uuid_check: true
+:END:
+
+The composite run whose await step is outstanding. A run has one await step,
+so this column is the whole key.
+
+** workflow_step_id
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The await step to complete when the last child is terminal.
+
+** workflow_instance_id
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The workflow instance the step belongs to.
+
+** created_at
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:nullable: false
+:END:
+
+When the link was recorded.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_reporting_composite_awaits_tbl
+:END:
+
+* Physical space
+
+The table is internal. The composite run handler writes it and the child's
+terminal transition and the sweep read it, and none of them reaches it over
+the wire, so only the data layer and the SQL schema are generated.
+
+| Address                             | Enabled |
+|-------------------------------------+---------|
+| ores.cpp.service                    | false   |
+| ores.cpp.protocol                   | false   |
+| ores.cpp.nats-handler               | false   |
+| ores.cpp.nats-sub-registrar         | false   |
+| ores.cpp.nats-event-registrar       | false   |
+| ores.cpp.nats-eventing              | false   |
+| ores.cpp.nats-event-cache           | false   |
+| ores.cpp.history-provider-registrar | false   |
+| ores.cpp.presentation               | false   |
+| ores.cpp.eventing-integration-test  | false   |
+| ores.cpp.shell-command              | false   |
+| ores.sql.schema.notify_trigger      | false   |
+| ores.sql.schema.notify_trigger_drop | false   |
+| ores.ts.protocol                    | false   |
+| ores.ts.domain                      | false   |
+
+* C++
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: ca
+:END:
+
+* See also
+
+- [[id:F1B83A47-E029-4D78-9A56-31B7CFE49265][ores.reporting]] — component group overview.
+- [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]] — the await step this row holds open.

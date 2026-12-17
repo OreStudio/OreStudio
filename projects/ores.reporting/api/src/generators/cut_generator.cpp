@@ -71,6 +71,7 @@ domain::cut generate_synthetic_cut(utility::generation::generation_context& ctx)
     r.retention_destination_code = std::string("cold");
     r.legal_hold = false;
     r.output_is_indicative = false;
+    r.retaken_from_cut_id = std::nullopt;
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

@@ -1,0 +1,56 @@
+:PROPERTIES:
+:ID: 7694E663-8402-4DBE-9E9B-23BC804407F4
+:END:
+#+title: The derived FX shape fades faster than the history does
+#+description: The derived FX smile scales its kurtosis with a decay exponent of 0.85, which is the value at which the SSVI surface holds every pair, while the kurtosis of overlapping n-day returns in the ECB history decays with an exponent near 0.3 to 0.4.
+#+type: capture
+#+level: cross
+#+filetags: :analytics:marketdata:fx:volatility:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The derived FX smile fades with the expiry at the rate the history shows. Today the derivation
+divides the skewness of a day's returns by n^(alpha/2) and the excess kurtosis by n^alpha for an
+expiry of n days, with alpha = 0.85. The value is the one at which the power-law SSVI surface
+holds every pair, and not an estimate.
+
+* Why
+
+Measured 2026-12-07 by [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] on the returns the live feed reads, 2,554 for each of 35
+pairs, with the shape held to eight robust standard deviations.
+
+| Decay exponent | Largest pillar error over 34 surfaces | Surfaces beyond 0.001 |
+|----------------+---------------------------------------+-----------------------|
+| 1.00 | 0.00115 | 3 |
+| 0.90 | 0.00094 | 0 |
+| 0.85 | 0.00081 | 0 |
+| 0.80 | 0.00093 | 0 |
+| 0.75 | 0.00104 | at least 1 |
+| 0.50 | 0.00324 | 8 |
+
+The surface holds every pair between 0.775 and 0.90. The excess kurtosis of overlapping n-day
+returns in the same history decays with a median exponent of 0.28 from 1 to 21 days and 0.40
+from 1 to 63 days. The derived smile therefore loses its wings faster than the history does, and
+the margin at 0.85 is thin: 0.00081 against a tolerance of 0.001.
+
+A slower decay needs a surface that can hold it. The capture
+[[id:41A9EA3A-75C6-43DE-8C18-528187AE80C8][Derive FX smiles whose term structure the SSVI surface can hold]]
+states the two routes: a skewness term structure that is consistent with the kurtosis one, or a
+surface model with a correlation for each expiry.
+
+* Outcome
+
+Analysed in [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]]. The decay becomes a stored setting; the work is [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
+
+* References
+
+- =projects/ores.analytics/quant/include/ores.analytics.quant/math/fx_vol_derivation.hpp=, =fx_derivation_settings::shape_decay=.
+- Drost and Nijman (1993), Temporal aggregation of GARCH processes, Econometrica 61(4), for why the kurtosis of aggregated returns decays more slowly than independent days give.
+
+* See also
+
+- [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]

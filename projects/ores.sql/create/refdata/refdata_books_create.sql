@@ -45,6 +45,7 @@ create table if not exists "ores_refdata_books_tbl" (
     "regulatory_book_type" text not null,
     "book_purpose_type" text not null,
     "ledger_feed_type" text not null,
+    "valuation_route" text not null default 'Grid',
     "is_sweepable" boolean not null,
     "restricts_product_types" boolean not null default false,
     "rates_centre_code" text not null,
@@ -155,6 +156,9 @@ begin
 
     -- Validate ledger_feed_type
     NEW.ledger_feed_type := ores_refdata_validate_ledger_feed_type_fn(NEW.tenant_id, NEW.ledger_feed_type);
+
+    -- Validate valuation_route
+    NEW.valuation_route := ores_refdata_validate_valuation_route_fn(NEW.tenant_id, NEW.valuation_route);
 
     -- Validate rates_centre_code
     NEW.rates_centre_code := ores_refdata_validate_business_centre_fn(NEW.tenant_id, NEW.rates_centre_code);

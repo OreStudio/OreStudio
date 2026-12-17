@@ -1,0 +1,255 @@
+:PROPERTIES:
+:ID: AC96836F-6BCD-4549-AF53-97A2E0B0CA14
+:END:
+#+title: Authorisation of an externally identified person
+#+description: A person a provider identifies holds no ORE authorisation until a person at the tenant grants it, and can sign in while it is absent.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:security:identity:authorisation:federation:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+* Summary
+
+A tenant that enables a provider admits people it has never seen, and the first
+sign-in from such a person establishes their identity without establishing their
+authorisation, because the provider asserts nothing about the tenant's parties or
+its roles. The claim argued here is that the account is created at that moment
+and that the person signs in to it, holding a session which reaches only their
+own state, while the authorisation arrives later as a decision by a person at the
+tenant, recorded as an approval request with a deadline. The person is therefore
+authenticated and unauthorised rather than anonymous, which is a state a screen
+can describe. The design is stated over the identity link — an issuer and a
+subject — and not over any one provider.
+
+* Detail
+
+** What the provider proves, and what it does not
+
+A validated assertion proves that the person controls an identity at the issuer:
+it carries a subject the issuer never reassigns, and optionally an address and its
+verification ([[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a
+first external sign-in]]). It proves nothing about the tenant. A provider that
+reports an organisational role, an administrative flag or a verified address is
+reporting facts about its own directory, and none of them is a party at ORE or a
+role at ORE: an assertion of identity is not an authorisation, which is the
+distinction NIST SP 800-63C (Grassi, Richer and Squire, 2017) draws and this page
+applies.
+
+The address is deliberately excluded from the account decision. Attaching a
+provider identity to an account because their addresses match is the takeover
+that [[id:359CFBD3-E8FD-47CF-96CD-D11D0AF09685][The identity link as the
+provider's issuer and subject]] precludes.
+
+** The account is created at the first sign-in
+
+Registration writes the account and its identity link in one act, so a failure
+between them cannot leave an ORE account nobody can sign in to, or a provider
+identity that registers twice. The same act asks the inbox for the request that
+carries the decision, and keeps the row that names the account the request is
+about, so an account that begins unauthorised always begins with somebody being
+asked ([[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]]). The inbox
+owns the request — who asked, when, and where it stands — and IAM holds the row
+that names the account it details.
+
+A deployment may instead authorise a first sign-in at once, by the policy that
+states whether a registration is admitted or decided
+([[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
+Defaults]]). The distinction is the tenant's, not the provider's: the same door
+leads to an immediate authorisation in one tenant and to a wait in another.
+
+** The session of an account that holds nothing
+
+The person's session is granted, and it carries the identity and the fact of the
+wait. It reaches two reads and no more: the session's own account of itself, and
+the facts of the request that waits. Both are reads about the actor, which is why
+they need no permission, and they are the whole of what such an account may see
+([[id:804C7048-DBBF-4B39-8737-BFB4949884C4][Authorised reads]]).
+
+Everything else is refused by the ordinary rule rather than by a special case: a
+read consults a permission, an account with no role holds none, and the answer is
+no. The state therefore costs the authorisation model nothing. What it costs is
+the honest statement of itself, which is the one read the model must grant.
+
+** The request that asks for the decision
+
+The request is an approval request of the account sign-up kind, and it carries
+the deadline that kind states
+([[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]]). When nobody
+answers in time, the sweep closes it as expired and tells the person who asked
+([[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]]); the
+account is left where it was, and a later sign-in raises a fresh request rather
+than reopening one nobody answered.
+
+The deadline is what makes the wait a state with an end. An unanswered request
+with no deadline is a person who waits forever, and no screen can say otherwise.
+
+** What the person is told
+
+A waiting person needs four facts, and a screen that states fewer leaves them
+guessing:
+
+- *what is happening*: their identity was accepted and their access is a
+  decision somebody has to take;
+- *since when*: the moment the request was raised, so the wait has a length;
+- *until when*: the request's deadline, so the wait has an end;
+- *what happens next*: that they will be able to sign in once it is decided, and
+  that a request nobody answers lapses.
+
+The fourth fact is the one that turns a passive screen into something a person
+can act on: a person who knows the window may ask the tenant's administrator,
+and a person who knows the eleventh day is not the first may wait instead.
+
+** The decision
+
+The decision belongs to whoever holds the tenant's permission to take it, and it
+writes the parties the person works in, the roles they hold, and the status that
+makes the account authorised. Those writes are one decision on the record, and
+the server does not yet make them one transaction, which
+[[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]] states as the gap
+between this design and the code. A refusal deletes the
+account and its link, since a link to a deleted account signs nobody in, and it
+leaves the request standing as the record of what was asked and answered.
+
+Both decisions name a reason, from the tenant's catalogue, and the record keeps
+it with the author. That record is what answers, later, why this person holds
+this.
+
+** The decider's screen is a page of its own
+
+The decision has several parts — who the person is, where they work, what they
+may do, and why the decider says so — and each part needs room for evidence. A
+dialog over the person's record is the wrong surface for it: the record is
+already organised into tabs, a dialog laid over them competes with them, and a
+single long panel of pickers, lists and buttons answers none of the parts well.
+
+The screen is therefore a page, and the parts are its steps:
+
+- *the person*, with the evidence the provider left: the issuer, the address and
+  whether it was verified, and when the identity was linked;
+- *the access*, where the decider chooses the parties and the roles;
+- *the record*, where the decider chooses the reason and states the note the
+  record keeps;
+- *the review*, which restates what the approval will write, so the decider
+  reads their own answer before sending it.
+
+The steps are ordered because the work is, and each may be revisited, because a
+decider who has chosen the roles returns to the parties. A step that cannot be
+completed says what it still needs rather than leaving a dead button.
+
+Two affordances follow from the size of a tenant's catalogue. The parties and the
+roles are *searched*, since a tenant's role catalogue is longer than a list a
+person can read at once; and a role *links to its own page*, which states what
+the role grants and who else holds it, so a decider deciding whether to grant it
+reads that page rather than a description truncated to one line.
+
+** Why the decision is not taken in the queue
+
+The inbox raises the request and routes it; it does not decide it. The parties a
+decision must name are not the requester's to propose, and the screen that writes
+the account is the one that knows the person. So the request links to the account,
+and the account is where the decision is taken
+([[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]]).
+
+** Alternatives rejected
+
+*Refusing the sign-in until an administrator has acted* leaves the person
+anonymous after a successful authentication: the provider proved who they are and
+ORE has no way to tell them anything, so the client can state only generalities
+and the person learns nothing about their own case. It also makes the provider's
+return indistinguishable from a failure.
+
+*Creating the account with the default role, and removing it if an administrator
+disagrees* grants the access before anybody has authorised it, which inverts the
+rule: the account would work, briefly and silently, on the strength of a decision
+nobody made.
+
+*Giving the waiting account a session that can read the tenant's data* removes
+the reason to decide at all. The session is limited to the person's own state
+because that is the only thing the tenant has agreed to tell them.
+
+*Deciding in the inbox* separates the decision from the account: the decider
+would write parties and roles for a person whose record they cannot see, and the
+queue would accumulate a screen of its own for every kind of decision.
+
+** What this replaces
+
+Today the sign-in for such an account is refused with its own code, and the
+screen that says the account waits is reached from that refusal, so the person
+holds no session and the screen can state neither when the wait began nor when it
+ends. The design above replaces the refusal with a limited session, and the
+generalities with the person's own facts.
+
+** The limits
+
+The parties and roles a decision may name are the tenant's own; a person who
+works in more than one tenant holds one account per tenant, which the design does
+not unify. The page does not describe how a person learns of the decision beyond
+signing in again, and it does not describe a queue view for the deciders, which
+is the inbox's own subject.
+
+* Interaction
+
+The diagram draws one arrival from the provider to the decision. The provider's
+assertion establishes the identity; registration writes the account and the link
+and raises the request; the person holds a session that reaches only their own
+state; and the approval is what the account holds from then on.
+
+#+caption: Authorisation of an externally identified person: the provider establishes the identity, registration writes the account and its link and raises a request with a deadline, the person holds a session that reaches only their own state, and a person at the tenant approves the access the account holds from then on.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/security/authorisation_of_an_externally_identified_person_sequence.png]]
+
+Source:
+[[proj:doc/knowledge/security/authorisation_of_an_externally_identified_person_sequence.puml][=authorisation_of_an_externally_identified_person_sequence.puml=]].
+Regenerate with =plantuml -tpng
+doc/knowledge/security/authorisation_of_an_externally_identified_person_sequence.puml=.
+
+* See also
+
+- [[id:AF46793A-FF6C-4066-A059-279CE9936420][Identity and Access]] — the
+  structure note that orders this cluster.
+- [[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]] — completes:
+  the states this page enters, and why authorisation is a separate act from
+  identity.
+- [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
+  external sign-in]] — completes: what the first sign-in writes, and the policy
+  that decides the tenant.
+- [[id:359CFBD3-E8FD-47CF-96CD-D11D0AF09685][The identity link as the
+  provider's issuer and subject]] — answers: why an address never chooses an
+  account.
+- [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
+  Defaults]] — answers: whether a first sign-in is authorised at once.
+- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] —
+  exemplifies: the interaction the sign-in screen belongs to, and the code each
+  refusal carries.
+- [[id:37D5E28C-A83F-4EDC-891B-4F6F23B2BB42][Session modes and capabilities]] —
+  completes: what a session delivers, and how a session that holds nothing reaches
+  a screen.
+- [[id:804C7048-DBBF-4B39-8737-BFB4949884C4][Authorised reads]] — answers: the
+  rule that makes an unauthorised account's refusals the default answer rather
+  than a special case.
+- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] —
+  exemplifies: what the roles a decision names actually grant.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — exemplifies:
+  the record that carries the ask.
+- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] —
+  completes: the deadline the person is told about, and the sweep that closes it.
+- [[id:DC393929-BB21-4D0A-A334-EA93E1045DCF][ORE as a relying party to an
+  external identity provider]] — answers: the flow that establishes the issuer and
+  the subject before any account exists.
+- [[id:8AEB87D6-0CE2-1434-E71B-60BEAE20ADF0][Identity and Access Management]] —
+  exemplifies: the component that performs registration and the decision.
+
+* Sources
+
+- OpenID Foundation (2014). [[https://openid.net/specs/openid-connect-core-1_0.html][OpenID
+  Connect Core 1.0]]. The authentication event, the ID token, and the =sub=
+  claim a registration is decided on.
+- Grassi, P. A., Richer, J. and Squire, M. B. (2017).
+  [[https://doi.org/10.6028/NIST.SP.800-63C][NIST Special Publication 800-63C:
+  Federation and Assertions]]. The distinction between the assertion a provider
+  issues and the authorisation a relying party grants, and the requirement that a
+  relying party decide the latter for itself.
+- Saltzer, J. H. and Schroeder, M. D. (1975). "The Protection of Information in
+  Computer Systems". /Proceedings of the IEEE/, 63(9), 1278–1308. Least
+  privilege, and why access begins absent rather than being withdrawn later.

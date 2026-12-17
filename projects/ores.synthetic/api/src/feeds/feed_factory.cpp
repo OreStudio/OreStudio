@@ -52,16 +52,19 @@ namespace {
 std::shared_ptr<ores::marketdata::domain::i_feed> build_fx_spot(const feed_build_context& ctx,
                                                                 const feed_build_input& input) {
     const auto& in = std::get<fx_spot_feed_build_input>(input);
-    return make_fx_spot_feed(ctx.nats,
-                             ctx.auth_nats,
-                             in.config,
-                             in.components,
-                             in.fixing_items,
-                             in.policy,
-                             in.variance_calibration,
-                             ctx.market,
-                             in.adapter,
-                             ctx.clock.get());
+    auto feed = make_fx_spot_feed(ctx.nats,
+                                  ctx.auth_nats,
+                                  in.config,
+                                  in.components,
+                                  in.fixing_items,
+                                  in.policy,
+                                  in.variance_calibration,
+                                  ctx.market,
+                                  in.adapter,
+                                  ctx.clock.get());
+    if (const auto spot = std::dynamic_pointer_cast<fx_spot_feed>(feed))
+        spot->set_watch(ctx.watch);
+    return feed;
 }
 
 std::shared_ptr<ores::marketdata::domain::i_feed>
@@ -77,15 +80,18 @@ std::shared_ptr<ores::marketdata::domain::i_feed> build_ir_curve(const feed_buil
     std::optional<ir_curve_start> start;
     if (in.config.price_source == "fixing")
         start = resolve_ir_start(ctx.auth_nats, in.config, in.policy, ctx.clock.get());
-    return make_ir_curve_feed(ctx.nats,
-                              in.config,
-                              in.entries,
-                              in.values,
-                              in.definitions,
-                              in.refctx,
-                              ctx.market,
-                              in.adapter_targets,
-                              std::move(start));
+    auto feed = make_ir_curve_feed(ctx.nats,
+                                   in.config,
+                                   in.entries,
+                                   in.values,
+                                   in.definitions,
+                                   in.refctx,
+                                   ctx.market,
+                                   in.adapter_targets,
+                                   std::move(start));
+    if (const auto curve = std::dynamic_pointer_cast<ir_curve_feed>(feed))
+        curve->set_watch(ctx.watch);
+    return feed;
 }
 
 std::shared_ptr<ores::marketdata::domain::i_feed>
@@ -117,6 +123,41 @@ build_fx_vol_surface(const feed_build_context& ctx, const feed_build_input& inpu
                                                       in.config.sensitivity,
                                                       to_arrival_spec(in.config));
     feed->set_journal(ctx.journal);
+    feed->set_watch(ctx.watch);
+    return feed;
+}
+
+std::shared_ptr<ores::marketdata::domain::i_feed>
+build_swaption_vol_surface(const feed_build_context& ctx, const feed_build_input& input) {
+    const auto& in = std::get<swaption_vol_surface_feed_build_input>(input);
+    auto feed = std::make_shared<swaption_vol_surface_feed>(ctx.nats,
+                                                            in.config.source_name,
+                                                            std::string("synthetic.v1.ops.tick.") +
+                                                                in.config.source_name,
+                                                            in,
+                                                            ctx.market.loop().run_seed(),
+                                                            ctx.market,
+                                                            in.config.sensitivity,
+                                                            to_arrival_spec(in.config));
+    feed->set_journal(ctx.journal);
+    feed->set_watch(ctx.watch);
+    return feed;
+}
+
+std::shared_ptr<ores::marketdata::domain::i_feed>
+build_cap_floor_vol_surface(const feed_build_context& ctx, const feed_build_input& input) {
+    const auto& in = std::get<cap_floor_vol_surface_feed_build_input>(input);
+    auto feed = std::make_shared<cap_floor_vol_surface_feed>(ctx.nats,
+                                                             in.config.source_name,
+                                                             std::string("synthetic.v1.ops.tick.") +
+                                                                 in.config.source_name,
+                                                             in,
+                                                             ctx.market.loop().run_seed(),
+                                                             ctx.market,
+                                                             in.config.sensitivity,
+                                                             to_arrival_spec(in.config));
+    feed->set_journal(ctx.journal);
+    feed->set_watch(ctx.watch);
     return feed;
 }
 
@@ -125,6 +166,22 @@ build_fx_vol_surface(const feed_build_context& ctx, const feed_build_input& inpu
 
 ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::fx_vol_surface_feed& config) {
+    return {.mode = config.arrival_mode,
+            .ticks_per_hour = static_cast<double>(config.ticks_per_hour),
+            .branching_ratio = config.branching_ratio,
+            .decay = config.decay};
+}
+
+ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::swaption_vol_surface_feed& config) {
+    return {.mode = config.arrival_mode,
+            .ticks_per_hour = static_cast<double>(config.ticks_per_hour),
+            .branching_ratio = config.branching_ratio,
+            .decay = config.decay};
+}
+
+ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::cap_floor_vol_surface_feed& config) {
     return {.mode = config.arrival_mode,
             .ticks_per_hour = static_cast<double>(config.ticks_per_hour),
             .branching_ratio = config.branching_ratio,
@@ -152,6 +209,9 @@ feed_factory make_default_feed_factory() {
     factory.register_kind(std::string(fx_spot_feed_kind), build_fx_spot);
     factory.register_kind(std::string(ir_curve_feed_kind), build_ir_curve);
     factory.register_kind(std::string(fx_vol_surface_feed_kind), build_fx_vol_surface);
+    factory.register_kind(std::string(swaption_vol_surface_feed_kind), build_swaption_vol_surface);
+    factory.register_kind(std::string(cap_floor_vol_surface_feed_kind),
+                          build_cap_floor_vol_surface);
     return factory;
 }
 

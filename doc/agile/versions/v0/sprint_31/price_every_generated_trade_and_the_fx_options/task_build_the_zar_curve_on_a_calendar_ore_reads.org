@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: 799FD791-F146-4EE6-B3FD-CA3AF8F25313
+:END:
+#+title: Task: Build the ZAR curve on a calendar ORE reads
+#+description: ORE cannot read the calendar name SouthAfrica, so the ZAR-ZARONIA curve fails and the swaps that need it fail. Give the curve a calendar name ORE reads.
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch: feature/build-the-zar-curve-on-a-calendar-ore-reads
+#+pr: 5686
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The ZAR-ZARONIA curve builds, so the trades that need it value.
+
+In the Headline round of 2026-12-15 21:40, the curve failed with 'Cannot convert "SouthAfrica" to
+calendar', and 3 cross currency swaps failed with it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The ZAR curve and its convention name a calendar ORE reads.
+- A Headline round on a fresh Acme provision builds every ZAR curve and fails no trade for it.
+
+* Plan
+
+ORE's calendar parser reads a calendar by the names calendarparser.cpp registers, such as
+"ZAR", "NZD" or "South Africa", and not by the QuantLib class name, such as "SouthAfrica". The
+conventions catalogue and the currency pair calendars both state QuantLib class names, so the
+fix is to name a calendar ORE reads at each place that writes one.
+
+- The overnight index conventions state FixingCalendar=SouthAfrica, NewZealand and
+  SouthKorea.Settlement for ZAR-ZARONIA, NZD-NZONIA and KRW-KOFR. They now state ZAR, NZD and
+  KRW, the currency codes the parser registers. RUB-RUONIA keeps the spelling of the ORE
+  example it comes from.
+- The FX conventions take their advance calendars from the currency pair calendars, which
+  ore_calendar_name renames. Its alias for NewZealand was "New Zealand (Wellington)", which the
+  parser does not read, so every FX convention on NZD failed to parse; it is now "New
+  Zealand". Its alias for Poland was "Poland Settlement", also unread; it is now PLN. The
+  codes with no alias that the parser does not read (Argentina, Chile, China.SSE,
+  CzechRepublic, Iceland, Israel.Settlement, Ukraine) now take the currency code the parser
+  registers; ORE knows Israel only by the TASE calendar, so Israel.Settlement takes ILS.
+- The list of unread codes came from checking every stored pair calendar code, through the
+  alias, against the calendarparser.cpp names in calendar_name_resolutions.json.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Headline round 2026-12-15 23:40, fresh provision, before the fix: failed trades | 9 of 990, all on ZAR (6 FX average forwards, 3 cross currency swaps) | report error events of the round, joined to the trades | 4f84eb7d8b |
+| Headline round 2026-12-16 01:20, fresh provision, conventions fix and the FX option books: failed trades on ZAR | 0; 15 FX options failed on 'Convention NZD-USD-FX / USD-CZK-FX not found' | the same query | efacf4b4d0 and the branch's tree |
+| Headline round 2026-12-16 03:00, fresh provision, both calendar fixes and the FX options work: failed trades | 0 of 990; no error event | the same query, and a count of the round's events by severity | efacf4b4d0 and the branch's tree with the FX options work |
+| ores.ore.core.tests | 618 cases, 521312 assertions passed | build/output/linux-clang-release-ninja/publish/bin/ores.ore.core.tests | efacf4b4d0 and this branch |
+| conventions generator tests | 9 passed | python3 -m pytest projects/ores.seeder/datasets/conventions/test_generate_sql.py | efacf4b4d0 and this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5686][#5686]] | [ore] Name every convention calendar the way ORE's parser reads it |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The test leaves Argentina, Iceland and Ukraine unchecked | conventions_calendar_names_tests.cpp | Accepted | Three checks added; the suite passes. |
+| 2 | Israel.Settlement maps to the TASE calendar, whose holidays may differ | conventions_fields.cpp | Declined | ORE's parser registers Israel only as the TASE calendar (IL, ILS, ISR, XTAE), so no settlement calendar exists to map to. The comment states this. |
+| 3 | Does ORE read "South-Korean settlement"? | conventions_fields.cpp | No change | The Headline round of 2026-12-16 03:00 logged no calendar parse warning, where the 01:20 round logged one for each unread name. |
+| 4 | NZD-OCR uses "New Zealand" and NZD-NZONIA uses "NZD" | conventions.tsv | No change | calendarparser.cpp registers both (lines 149 and 298). |
+| 5 | The capture and task notes were not checked against house rules | doc | No change | The light checks, which include the audience and format checks, passed. |
+
+* Result
+
+The ZAR, NZD and KRW overnight indices and every FX convention now name calendars ORE's parser
+reads. On a fresh Acme provision the Headline round of 2026-12-16 03:00 failed no trade of 990,
+where the round of 2026-12-15 23:40 failed 9, all on the ZAR curve. The round of 01:20, with
+only the overnight conventions fixed, showed that the FX conventions on NZD and CZK pairs failed
+the same way, and the ore_calendar_name aliases are fixed in this task for that reason. The 03:00
+round also carried the FX options work of the next task, which this branch does not hold.

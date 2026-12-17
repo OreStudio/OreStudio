@@ -1,0 +1,136 @@
+:PROPERTIES:
+:ID: 7B4B393A-F12F-4D45-A101-341A9C8C27CD
+:END:
+#+title: Task: Resolve surface exceptions in the UI
+#+description: A user resolves any surface kind's findings: exclude, override, pin, switch source or roll forward, then sign off.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:volatility:web:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-11
+#+updated: 2026-12-11
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A trader sees any surface's findings and resolves each by excluding a quote, overriding a mark, pinning a parameter, choosing another source or rolling the last surface forward, then signs the surface off under maker-checker. The screen serves every surface kind.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11                               |
+
+* Acceptance
+
+- An injected outlier quote appears as a finding and its removal clears it.
+- Every resolution is recorded with who made it and why.
+
+* Plan
+
+The task is split, as decided with the product owner on 2026-12-11. What
+exists already is reused rather than built again:
+
+- The findings: =findings_of(calibration)= in
+  =ores.marketdata.core/messaging/surface_findings.hpp= turns either kind's
+  calibration into one list, hard or soft by =severity_of=. The screen shows
+  that list.
+- The sign-off: a surface publish already raises an inbox approval request,
+  which a second person decides. That request is the checker step, so the
+  resolutions need no approval of their own.
+
+What is new is one record, =marketdata.surface_resolution=: a party's
+resolution of a finding of one surface at one as-of. It names the surface kind,
+the blueprint, the as-of, the kind of resolution and the point it acts on. Who
+made it and why are the row's own audit columns: =modified_by=, and a change
+reason of a new =surface= category with its commentary. A calibration reads
+the resolutions that stand for its blueprint and as-of, so a rerun at the same
+as-of applies them, and its candidate goes to the checker as before. A
+resolution is withdrawn by deleting its row, which the history keeps.
+
+Subtasks, each its own PR:
+
+1. Record a surface resolution (entity, SQL, the record, list and withdraw
+   operations, the =surface= change reasons).
+2. Exclude a quote from a surface calibration (the IR calibration leaves out an
+   excluded point, and a cell fit names its worst quote).
+3. Roll a surface forward (a calibration writes the last published surface at
+   the new as-of).
+4. Show a surface's findings and resolve them (the web screen, for every
+   surface kind). With subtasks 2 and 3 it meets this task's acceptance.
+5. Override a mark on a surface.
+6. Pin a parameter of a surface fit.
+7. Choose another source for a surface.
+8. Exclude a quote from an FX surface calibration, and roll an FX surface
+   forward. An FX pillar mixes the quotes of several sources and one batch
+   shares a snapshot of them, so the FX calibration needs its own work; until
+   then the record act refuses both kinds for an FX surface.
+
+Each later kind of resolution widens the check on the record's kind when its
+calibration reads it, so a kind that no calibration reads is never recorded.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5651][#5651]] | [marketdata] Record a surface resolution |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Every subtask has merged: the resolution record, exclusion and roll forward
+for the swaption surface, the findings screen, override, pin, source switch,
+and FX exclusion and roll forward. A calibration reads the resolutions that
+stand for its blueprint and as-of; each is recorded with who made it and why,
+and the publish approval is the checker step.
+
+Both acceptance points are met: an injected outlier is a finding and its
+exclusion clears it, and every resolution carries its author and reason.
+
+One part of the goal is not met: the findings screen serves the swaption and
+cap surfaces, and an FX surface is resolved through the shell. Override, pin
+and source switch apply to the swaption surface only.

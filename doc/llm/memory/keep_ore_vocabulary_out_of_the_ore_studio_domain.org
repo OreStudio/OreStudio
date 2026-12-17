@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: B2773503-CC33-455F-A3D9-F8F6CE6E4232
+:END:
+#+title: Keep ORE vocabulary out of the ORE Studio domain
+#+description: ORE Studio and ORE are two domains. ORE Studio data holds only platform vocabulary (such as platform calendar codes); ORE names appear only in ORE documents; the ORE projections always translate both ways and refuse what they cannot translate. No mixed vocabulary or pass-through, even as a transition.
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :memory:feedback:
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+ORE Studio and ORE are two domains, and neither uses the other's vocabulary. Data in the ORE
+Studio domain (reference data, trades, instruments, conventions, configurations) holds only the
+platform's vocabulary, such as the platform calendar codes of =ores_refdata_calendars_tbl=. ORE's
+names (=UK=, =US settlement=, =ZAR=) appear only in the ORE documents the ORE projections read
+and write. The projections always translate, in both directions, and refuse a value they
+cannot translate, naming it.
+
+*Why:* The user stated it on 2026-12-16 while the story "Store every convention calendar as a
+platform code" found the trade builders copying convention calendars into trade legs. Storing
+two vocabularies let a hand-written map drift from ORE's parser unnoticed, and a column that
+holds either vocabulary cannot be checked against the platform's own definitions.
+
+*How to apply:* When a column, a builder or a seed copies or stores a value that ORE also
+names (calendars, indices, day counts, conventions), store the platform's form and translate
+in the ORE projection. Do not propose a transitional state with mixed vocabulary or a
+pass-through of untranslatable values; sequence the change so each merge is already clean.

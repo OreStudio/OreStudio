@@ -178,3 +178,27 @@ TEST_CASE("resolve_bootstrap_pillars rejects an unrecognised curve_role_code",
 
     CHECK_THROWS_AS(resolve_bootstrap_pillars(pillars, ctx, raw_rates), std::invalid_argument);
 }
+
+TEST_CASE("resolve_bootstrap_pillars gives an XCCY_BASIS pillar the payment dates of the grid",
+          "[curve_republish_resolver]") {
+    const auto ctx = curve_republish_resolver_make_context();
+    std::vector<ir_curve_bootstrap_pillar> pillars{
+        curve_republish_resolver_make_pillar(0, "SPOT", "6M", "FX_FORWARD"),
+        curve_republish_resolver_make_pillar(1, "SPOT", "1Y", "XCCY_BASIS"),
+        curve_republish_resolver_make_pillar(2, "SPOT", "2Y", "XCCY_BASIS"),
+    };
+    std::unordered_map<std::string, double> raw_rates{
+        {"6M", 150.0}, {"1Y", -0.002}, {"2Y", -0.0025}};
+
+    const auto resolved = resolve_bootstrap_pillars(pillars, ctx, raw_rates);
+
+    REQUIRE(resolved.size() == 3);
+    CHECK(resolved[0].curve_role == bootstrap_curve_role_code::FX_FORWARD);
+    CHECK(resolved[0].fixed_leg_dates.empty());
+    CHECK(resolved[1].curve_role == bootstrap_curve_role_code::XCCY_BASIS);
+    CHECK(resolved[1].fixed_leg_dates ==
+          std::vector{resolve_tenor_date(ctx, "6M"), resolve_tenor_date(ctx, "1Y")});
+    CHECK(resolved[2].fixed_leg_dates == std::vector{resolve_tenor_date(ctx, "6M"),
+                                                     resolve_tenor_date(ctx, "1Y"),
+                                                     resolve_tenor_date(ctx, "2Y")});
+}

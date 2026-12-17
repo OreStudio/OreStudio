@@ -27,10 +27,15 @@
 #include "ores.marketdata.core/repository/market_series_identity_reader.hpp"
 #include "ores.marketdata.core/repository/observation_lineage_repository.hpp"
 #include "ores.marketdata.core/repository/tick_entitlement.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.core/service/series_shape.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -52,8 +57,9 @@ inline std::string_view series_snapshot_reader_logger_name =
 }
 
 /// A refusal the caller reads, rather than an outcome it must infer.
-messaging::get_curve_snapshot_response series_snapshot_reader_refuse(std::string why) {
-    messaging::get_curve_snapshot_response response;
+ores::marketdata::messaging::get_curve_snapshot_response
+series_snapshot_reader_refuse(std::string why) {
+    ores::marketdata::messaging::get_curve_snapshot_response response;
     response.success = false;
     response.message = std::move(why);
     return response;
@@ -106,15 +112,15 @@ read_provenance(const ores::database::context& ctx,
 
 }
 
-messaging::get_curve_snapshot_response
+ores::marketdata::messaging::get_curve_snapshot_response
 series_snapshot_reader::read(const ores::database::context& ctx,
-                             const messaging::get_curve_snapshot_request& request,
+                             const ores::marketdata::messaging::get_curve_snapshot_request& request,
                              std::chrono::system_clock::time_point as_of) {
     using ores::marketdata::datum::name_of;
 
     // Set before the series is resolved, so an empty snapshot still carries the
     // instant it is relative to rather than leaving it at the epoch.
-    messaging::get_curve_snapshot_response response;
+    ores::marketdata::messaging::get_curve_snapshot_response response;
     response.as_of = as_of;
 
     repository::market_series_identity_reader resolver;
@@ -156,8 +162,26 @@ series_snapshot_reader::read(const ores::database::context& ctx,
     response.values.assign(grid.size(), std::string());
     response.recorded_at.assign(grid.size(), std::chrono::system_clock::time_point{});
 
-    const auto records = repository::market_observation_repository{}.read_as_of_records(
-        ctx, series.front().id, as_of);
+    // A curve's output series holds every candidate's points beside the published
+    // sets, so its read takes the set the rule selects and the points at that set's
+    // own as-of. Any other series is read at the instant asked.
+    std::optional<domain::curve_publish> curve_set;
+    if (published_curve_set::is_curve_output(series.front())) {
+        curve_set = published_curve_set::select(
+            repository::curve_publish_repository{}.read_applied_for_series(ctx, series.front().id),
+            as_of);
+        if (!curve_set)
+            return series_snapshot_reader_refuse(
+                "the curve has no published set at or before " +
+                ores::platform::time::datetime::to_iso8601_utc(as_of));
+    }
+    auto records = repository::market_observation_repository{}.read_as_of_records(
+        ctx, series.front().id, curve_set ? curve_set->as_of : as_of);
+    if (curve_set)
+        std::erase_if(records, [&](const repository::observation_record& r) {
+            return !published_curve_set::is_point_of(*curve_set,
+                                                     r.observation.observation_datetime);
+        });
     // The staleness is measured over the points the response shows, so the age
     // and the spread never include a point that has no node.
     std::vector<repository::observation_record> placed;
@@ -189,17 +213,12 @@ series_snapshot_reader::read(const ores::database::context& ctx,
     response.spread_seconds = summary.spread_seconds;
     response.warning = summary.warning;
 
-    // What the values are: the set a person published under a decision, or a set
-    // nobody has approved yet. The read serves the observations either way, and
-    // states which of the two it served rather than leaving the caller to guess.
-    repository::curve_publish_repository publish_repo;
-    if (const auto published =
-            publish_repo.read_latest_published_for_series(ctx, series.front().id);
-        published && published->published_at) {
-        response.published_at = published->published_at;
-        response.published_by = published->published_by;
-        response.published_as_of = published->as_of;
-        response.approval_request_id = boost::uuids::to_string(published->request_id);
+    // The set the values are, so the points served and the set named are one.
+    if (curve_set) {
+        response.published_at = curve_set->published_at;
+        response.published_by = curve_set->published_by;
+        response.published_as_of = curve_set->as_of;
+        response.approval_request_id = boost::uuids::to_string(curve_set->request_id);
     }
 
     ORES_LOG_SEV(series_snapshot_reader_lg(), debug)

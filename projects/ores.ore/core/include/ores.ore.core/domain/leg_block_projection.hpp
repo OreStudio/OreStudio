@@ -20,6 +20,7 @@
 #ifndef ORES_ORE_CORE_DOMAIN_LEG_BLOCK_PROJECTION_HPP
 #define ORES_ORE_CORE_DOMAIN_LEG_BLOCK_PROJECTION_HPP
 
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/decimal_projection.hpp"
 #include "ores.ore.core/domain/index_reference.hpp"
 #include "ores.ore.core/domain/option_block_projection.hpp"
@@ -289,7 +290,8 @@ inline swap_leg read_leg(const record_reader& leg, int leg_number) {
     if (has_if(leg, "PaymentLag"))
         row.payment_lag = text_of(leg, "PaymentLag");
     if (has_if(leg, "PaymentCalendar"))
-        row.payment_calendar = text_of(leg, "PaymentCalendar");
+        row.payment_calendar =
+            platform_calendar(leg.calendars(), text_of(leg, "PaymentCalendar"), "PaymentCalendar");
     if (const auto notionals = child_if(leg, "Notionals")) {
         if (const auto all = notionals->children("Exchanges"); !all.empty()) {
             const auto& exchanges = all.front();
@@ -310,7 +312,8 @@ inline swap_leg read_leg(const record_reader& leg, int leg_number) {
             row.fx_reset_fx_index = address_of_optional(reset.text("FXIndex"));
             if (const auto days = reset.integer("FixingDays"))
                 row.fx_reset_fixing_days = static_cast<int>(*days);
-            row.fx_reset_fixing_calendar = reset.text("FixingCalendar");
+            row.fx_reset_fixing_calendar = platform_calendar(
+                reset.calendars(), reset.text("FixingCalendar"), "FixingCalendar");
         }
     }
     if (const auto floating = child_if(leg, "FloatingLegData")) {
@@ -354,7 +357,8 @@ inline swap_leg read_leg(const record_reader& leg, int leg_number) {
         if (const auto days = formula->integer("FixingDays"))
             row.fixing_days = static_cast<int>(*days);
         if (formula->has("FixingCalendar"))
-            row.fixing_calendar = text_of(*formula, "FixingCalendar");
+            row.fixing_calendar = platform_calendar(
+                formula->calendars(), text_of(*formula, "FixingCalendar"), "FixingCalendar");
     }
     if (const auto fixed = child_if(leg, "CommodityFixedLegData"))
         scalar_terms::read_terms(row, *fixed, commodity_fixed_leg_terms);
@@ -364,7 +368,8 @@ inline swap_leg read_leg(const record_reader& leg, int leg_number) {
         if (commodity->has("PriceType"))
             row.commodity_price_type = spelling_of(*commodity, "PriceType");
         if (commodity->has("PricingCalendar"))
-            row.pricing_calendar = text_of(*commodity, "PricingCalendar");
+            row.pricing_calendar = platform_calendar(
+                commodity->calendars(), text_of(*commodity, "PricingCalendar"), "PricingCalendar");
         if (const auto offset = commodity->integer("FutureMonthOffset"))
             row.future_month_offset = static_cast<int>(*offset);
         if (const auto offset = commodity->integer("DailyExpiryOffset"))
@@ -440,7 +445,8 @@ void read_leg_indexings(Data& result, const record_reader& leg, int leg_number) 
         if (const auto days = indexing.integer("FixingDays"))
             row.fixing_days = static_cast<int>(*days);
         if (indexing.has("FixingCalendar"))
-            row.fixing_calendar = text_of(indexing, "FixingCalendar");
+            row.fixing_calendar = platform_calendar(
+                indexing.calendars(), text_of(indexing, "FixingCalendar"), "FixingCalendar");
         if (indexing.has("FixingConvention"))
             row.fixing_convention = spelling_of(indexing, "FixingConvention");
         row.is_in_arrears = optional_flag(indexing, "IsInArrears");
@@ -479,7 +485,9 @@ void write_leg_indexings(record_writer& leg, const swap_leg& row, const Data& v)
         if (indexing.fixing_days)
             writer.set_integer("FixingDays", *indexing.fixing_days);
         if (indexing.fixing_calendar)
-            writer.set_text("FixingCalendar", *indexing.fixing_calendar);
+            writer.set_text(
+                "FixingCalendar",
+                ore_calendar(writer.calendars(), *indexing.fixing_calendar, "FixingCalendar"));
         if (indexing.fixing_convention)
             set_spelling_or(writer,
                             "FixingConvention",
@@ -868,7 +876,8 @@ void write_leg(record_writer& leg,
     if (row.payment_lag)
         leg.set_text("PaymentLag", *row.payment_lag);
     if (row.payment_calendar)
-        leg.set_text("PaymentCalendar", *row.payment_calendar);
+        leg.set_text("PaymentCalendar",
+                     ore_calendar(leg.calendars(), *row.payment_calendar, "PaymentCalendar"));
 
     // A cashflow leg has dated payments and no notional or schedule.
     if (row.leg_type_code == "Cashflow") {
@@ -915,7 +924,9 @@ void write_leg(record_writer& leg,
         if (row.fx_reset_fixing_days)
             reset.set_integer("FixingDays", *row.fx_reset_fixing_days);
         if (row.fx_reset_fixing_calendar)
-            reset.set_text("FixingCalendar", *row.fx_reset_fixing_calendar);
+            reset.set_text(
+                "FixingCalendar",
+                ore_calendar(reset.calendars(), *row.fx_reset_fixing_calendar, "FixingCalendar"));
     }
 
     std::optional<record_writer> amortizations;
@@ -978,7 +989,9 @@ void write_leg(record_writer& leg,
         write_amounts(payload);
         write_rate_lists(payload, rates, commodity_floating_rate_lists);
         if (row.pricing_calendar)
-            payload.set_text("PricingCalendar", *row.pricing_calendar);
+            payload.set_text(
+                "PricingCalendar",
+                ore_calendar(payload.calendars(), *row.pricing_calendar, "PricingCalendar"));
         if (row.is_averaged)
             payload.set_text("IsAveraged", flag_text(*row.is_averaged));
         if (row.is_in_arrears)
@@ -1022,7 +1035,9 @@ void write_leg(record_writer& leg,
         if (row.fixing_days)
             formula.set_integer("FixingDays", *row.fixing_days);
         if (row.fixing_calendar)
-            formula.set_text("FixingCalendar", *row.fixing_calendar);
+            formula.set_text(
+                "FixingCalendar",
+                ore_calendar(formula.calendars(), *row.fixing_calendar, "FixingCalendar"));
         return;
     }
 

@@ -879,11 +879,12 @@ struct get_crm_rates_response {
 };
 
 /**
- * @brief Request to bootstrap and republish an ir_curve_bootstrap_config's
- * output as of a given snapshot -- the on-demand trigger for
- * curve_republish_service::republish(), callable identically from the shell,
- * an HTTP caller, or a scheduler job. No review/approval gate here; that is a
- * separate, later layer on top of this always-auto-publishing mechanism.
+ * @brief Request to bootstrap an ir_curve_bootstrap_config as of a given
+ * snapshot and store the result as the curve's candidate.
+ *
+ * The candidate is the points on the output series and the record of what the
+ * bootstrap found; no reader sees it until a publish request that names it is
+ * decided and applied. Success means the bootstrap converged.
  */
 struct republish_curve_request {
     using response_type = struct republish_curve_response;
@@ -1659,6 +1660,13 @@ struct export_market_data_to_storage_response {
      */
     std::string message;
     int series_count = 0;
+    /**
+     * @brief The id of every series the export read, in the order it read them.
+     *
+     * A report run records them, so a comparison of two runs can say whether both
+     * read the same series.
+     */
+    std::vector<std::string> series_ids;
     std::string storage_key;
     /**
      * @brief Where the fixings body was written.
@@ -1821,6 +1829,110 @@ struct clear_manual_point_response {
 
     friend bool operator==(const clear_manual_point_response&,
                            const clear_manual_point_response&) = default;
+};
+
+/**
+ * @brief States one day of a fixing item for the caller's party.
+ *
+ * The item must be a fixing item, and the day must be one the item's series
+ * does not already hold from its own source. The value is checked as a number
+ * and stored as the caller wrote it.
+ */
+struct state_fixing_request {
+    using response_type = struct state_fixing_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.state_fixing";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    std::string item;
+    /**
+     * @brief The provider to state the day under, or empty for the one that carries
+     * the item.
+     *
+     * An item that more than one provider carries is refused as ambiguous unless
+     * the request names one.
+     */
+    std::string provider_code;
+    /**
+     * @brief The day the party states.
+     */
+    std::chrono::year_month_day fixing_date;
+    /**
+     * @brief The value the party states, as a number written in text.
+     */
+    std::string value;
+    /**
+     * @brief The reason code that says why the day is stated.
+     */
+    std::string change_reason_code;
+    /**
+     * @brief The free-text explanation the record keeps.
+     */
+    std::string change_commentary;
+
+    friend bool operator==(const state_fixing_request&, const state_fixing_request&) = default;
+};
+
+struct state_fixing_response {
+    bool success = false;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
+    std::string message;
+
+    friend bool operator==(const state_fixing_response&, const state_fixing_response&) = default;
+};
+
+/**
+ * @brief Releases a stated day of a fixing item for the caller's party.
+ *
+ * A day the party did not state is refused, which is also how a day the
+ * platform observed is kept from this call's reach.
+ */
+struct clear_stated_fixing_request {
+    using response_type = struct clear_stated_fixing_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.clear_stated_fixing";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    std::string item;
+    /**
+     * @brief The provider the day was stated under, or empty for the one that
+     * carries the item.
+     */
+    std::string provider_code;
+    /**
+     * @brief The day to release.
+     */
+    std::chrono::year_month_day fixing_date;
+
+    friend bool operator==(const clear_stated_fixing_request&,
+                           const clear_stated_fixing_request&) = default;
+};
+
+struct clear_stated_fixing_response {
+    bool success = false;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
+    std::string message;
+
+    friend bool operator==(const clear_stated_fixing_response&,
+                           const clear_stated_fixing_response&) = default;
 };
 
 /**
@@ -3395,6 +3507,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
         ::ores::utility::codec::field{"message", &export_market_data_to_storage_response::message},
         ::ores::utility::codec::field{"series_count",
                                       &export_market_data_to_storage_response::series_count},
+        ::ores::utility::codec::field{"series_ids",
+                                      &export_market_data_to_storage_response::series_ids},
         ::ores::utility::codec::field{"storage_key",
                                       &export_market_data_to_storage_response::storage_key},
         ::ores::utility::codec::field{"fixings_storage_key",
@@ -3510,6 +3624,73 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"success", &clear_manual_point_response::success},
         ::ores::utility::codec::field{"message", &clear_manual_point_response::message},
+    };
+}
+
+/**
+ * @brief The members of state_fixing_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<state_fixing_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"item", &state_fixing_request::item},
+        ::ores::utility::codec::field{"provider_code", &state_fixing_request::provider_code},
+        ::ores::utility::codec::field{"fixing_date", &state_fixing_request::fixing_date},
+        ::ores::utility::codec::field{"value", &state_fixing_request::value},
+        ::ores::utility::codec::field{"change_reason_code",
+                                      &state_fixing_request::change_reason_code},
+        ::ores::utility::codec::field{"change_commentary",
+                                      &state_fixing_request::change_commentary},
+    };
+}
+
+/**
+ * @brief The members of state_fixing_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<state_fixing_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &state_fixing_response::success},
+        ::ores::utility::codec::field{"message", &state_fixing_response::message},
+    };
+}
+
+/**
+ * @brief The members of clear_stated_fixing_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_stated_fixing_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"item", &clear_stated_fixing_request::item},
+        ::ores::utility::codec::field{"provider_code", &clear_stated_fixing_request::provider_code},
+        ::ores::utility::codec::field{"fixing_date", &clear_stated_fixing_request::fixing_date},
+    };
+}
+
+/**
+ * @brief The members of clear_stated_fixing_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_stated_fixing_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &clear_stated_fixing_response::success},
+        ::ores::utility::codec::field{"message", &clear_stated_fixing_response::message},
     };
 }
 
@@ -4630,6 +4811,54 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::clear_manual_point_response& v);
     static ores::marketdata::messaging::clear_manual_point_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::state_fixing_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::state_fixing_request& v);
+    static ores::marketdata::messaging::state_fixing_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::state_fixing_request& v);
+    static ores::marketdata::messaging::state_fixing_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::state_fixing_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::state_fixing_response& v);
+    static ores::marketdata::messaging::state_fixing_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::state_fixing_response& v);
+    static ores::marketdata::messaging::state_fixing_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::clear_stated_fixing_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::clear_stated_fixing_request& v);
+    static ores::marketdata::messaging::clear_stated_fixing_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::clear_stated_fixing_request& v);
+    static ores::marketdata::messaging::clear_stated_fixing_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::clear_stated_fixing_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::clear_stated_fixing_response& v);
+    static ores::marketdata::messaging::clear_stated_fixing_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::clear_stated_fixing_response& v);
+    static ores::marketdata::messaging::clear_stated_fixing_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

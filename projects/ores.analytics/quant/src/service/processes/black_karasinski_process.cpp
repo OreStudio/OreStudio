@@ -108,6 +108,7 @@ double black_karasinski_process::next() {
 
 double black_karasinski_process::next_with_normal(double standard_normal) {
     const double z = standard_normal;
+    last_shock_ = sigma_ > 0.0 ? z : 0.0;
     if (kappa_ > small_kappa_threshold) {
         const double decay = std::exp(-kappa_ * dt_);
         const double var = (1.0 - decay * decay) / (2.0 * kappa_);
@@ -122,8 +123,26 @@ double black_karasinski_process::next_with_normal(double standard_normal) {
     return std::exp(log_rate_);
 }
 
+std::optional<double> black_karasinski_process::last_shock() const {
+    return last_shock_;
+}
+
 double black_karasinski_process::current() const {
     return std::exp(log_rate_);
+}
+
+std::optional<domain::volatility_state> black_karasinski_process::physical_volatility() const {
+    const double s2 = sigma_ * sigma_;
+    // The variance is the square of a lognormal rate's, and moves only as the rate does: the
+    // backbone of one states that motion, so the factor states none of its own.
+    return domain::volatility_state{.factors = {{{.variance = s2 * std::exp(2.0 * log_rate_),
+                                                  .long_run_variance = s2 * std::exp(2.0 * theta_),
+                                                  .reversion = kappa_}}},
+                                    .factor_count = 1,
+                                    .backbone = 1.0,
+                                    // Kappa reverts the log of the rate; a Gaussian projection
+                                    // reads it as the rate's own, an approximation.
+                                    .level_reversion = kappa_};
 }
 
 double black_karasinski_process::discount_factor(std::size_t ticks_ahead) const {

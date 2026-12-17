@@ -35,7 +35,7 @@ namespace ores::refdata::domain {
  * @brief the terms of a cross-currency basis swap that both legs share.
  *
  * The terms a cross-currency basis swap states once for both legs, as ORE's
- * SettlementDays, SettlementCalendar, RollConvention, EOM and
+ * SettlementDays, RollConvention, EOM and
  * IsResettable. It is a part because its fields hold one invariant: each
  * applies to the whole swap at once, so neither leg can hold it alone. The
  * settlement fields fix the settlement date, the roll convention and the end of
@@ -75,11 +75,6 @@ struct cross_currency_basis_swap_terms final {
      * @brief Number of business days between a trade and its settlement.
      */
     int settlement_days = 0;
-
-    /**
-     * @brief Calendar the settlement date rolls on, comma separated when there is more than one.
-     */
-    std::optional<std::string> settlement_calendar;
 
     /**
      * @brief Business day convention the schedules of both legs roll on, as the canonical code the

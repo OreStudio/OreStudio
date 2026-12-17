@@ -1,0 +1,138 @@
+:PROPERTIES:
+:ID: 6FFDB331-074A-4CED-B741-3F737979A7FB
+:END:
+#+title: Task: Generate FX options and price them
+#+description: The FX volatility surfaces are calibrated and published, but the books hold no FX option, so nothing proves ORE prices off them. Draw FX options into the books and price each off its party's published surface.
+#+type: task
+#+level: s1
+#+filetags: :price_every_generated_trade_and_the_fx_options:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-fx-options-and-price-them
+#+pr: 5687
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The generated books hold FX options, and each one prices off its party's published FX volatility
+surface, so the FX surfaces are proven by a price and not only by a calibration.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The trade generation draws FX options on the pairs a party publishes a surface for.
+- The export carries each party's published FX surface to ORE for those pairs.
+- A Headline round on a fresh Acme provision values every FX option.
+
+* Plan
+
+The FX options a party books must draw only pairs its market builds a volatility surface for,
+and every option type must price. The work fell into four parts.
+
+- *Scope.* A pair a party builds a surface for is a fact of its market configuration, not of
+  the pair, so the trade generation scope gains fx_volatility_pairs, filled from the party's FX
+  volatility configs. The planner draws a volatility product only on such a pair, and refuses
+  the type with a reason when none fits; a party that holds no config constrains nothing, as a
+  party with no yield curve keeps every pair.
+- *Books.* The US and HK G10 FX desks each gain an options book, "G10 Americas Options" and
+  "G10 APAC Options", with the 23 option product types of the UK's "G10 Majors Options". The seed
+  profile gains one option generation config for each of the four option books. The surfaces
+  make the pair choice: USD crosses in New York, Asian and Pacific pairs in Hong Kong.
+- *Engines.* The first round showed four engine gaps, fixed in the pricing vocabulary curation:
+  FX Asian options need a Garman-Kohlhagen pair, which the guide states as BlackScholesMerton;
+  the FX pairwise variance swap had no engine at all; and the finite difference barrier engine
+  reads TimeGridPerYear, which the guide names TimeStepsPerYear with no value. The Acme
+  configurations price the arithmetic Asian option as a scripted trade, as the ORE MarketRisk
+  example does, because the Monte Carlo engine fails on the local volatility of our surfaces and
+  the Turnbull-Wakeman engine refuses an option whose averaging has begun.
+- *Trades.* The worst-of basket swap floated on the first index the tenant holds, which could
+  be one the party has no fixings for, and stored it as a bare ORE name, which the market
+  references function does not read, so a run never asked for its fixings. It now floats only on
+  an expected index and stores its address. The pairwise variance swap carried no payoff limit,
+  which ORE requires positive; the builder now requires one. The market references function
+  missed the pairwise, variance swap, accumulator and several equity underlying columns, so it
+  now reads every trade column named for an underlying, and its test checks that by name.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| FX option trades booked on a fresh Acme provision | 137 in the four option books, every option type in each, none refused | the provision output's per-config booking lines | 4f84eb7d8b and the FX options tree |
+| Headline round 2026-12-16 01:20: failed trades | 34, all FX options (engine gaps, the NZD and CZK conventions, a FedFunds index) | report error events of the round, joined to the trades | efacf4b4d0 and the FX options tree |
+| Headline round 02:00 after the engine and convention fixes: failed trades | 9 (pairwise payoff limit, Asian local volatility, a worst-of fixing) | the same query | the same |
+| Headline round 02:40: failed trades | 5 (Turnbull-Wakeman on seasoned Asians, a pairwise CAD/JPY fixing) | the same query | the same |
+| Headline round 03:00: failed trades | 0 of 990; no error event | the same query, and a count of the round's events by severity | the same |
+| Headline report duration | 368 s in the 03:00 round, against 159 to 166 s in the rounds before the scripted Asian option | completed_at minus started_at of the round's instances | the same |
+| ores.synthetic.core.tests | 200 cases, 198 passed, 2 skipped | build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.core.tests | the PR branch |
+| ores.trading.api.tests | 5759 cases passed | build/output/linux-clang-release-ninja/publish/bin/ores.trading.api.tests | the PR branch |
+| ores.ore.core.tests | 618 cases passed | build/output/linux-clang-release-ninja/publish/bin/ores.ore.core.tests | the PR branch |
+| trading_market_references_test.sql | 8 of 8 | psql -f projects/ores.sql/test/trading_market_references_test.sql | the PR branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5687][#5687]] | [synthetic] Generate FX options on surfaced pairs and price every one |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The surface lookup ignores an inverted pair | trade_population_planner.cpp | Accepted, comment only | All 54 Acme surface configs name their spot in the stored pair orientation and none inverted, so the lookup takes the pair as it stands; the comment now says so. |
+| 2 | The FX volatility configs are read in one page | trading_trade_population_writer.cpp | Declined | The page is 10000, as for every other read of the scope; Acme holds 54 configs. |
+| 3 | An empty surface set constrains nothing | trade_population_planner.cpp | Declined | Documented, and the same rule as a party with no yield curve. |
+| 4 | needs_volatility is a deny-list | trade_population_planner.cpp | Declined | The reviewer calls it the safer default: a new FX type is held to a surface until shown otherwise. |
+| 5 | The payoff limit 5 is a magic number in two places | trade_population_planner.cpp | Accepted | One named constant, pairwise_payoff_limit. |
+| 6 | The worst-of refusal should name missing fixings | trade_population_planner.cpp | Accepted | The message now says the party receives fixings for none of the tenant's indices. |
+| 7 | The pgTAP regex | trading_market_references_test.sql | No change | The reviewer found it covers the columns. |
+| 8 | The round doubled in time | - | Accepted | Filed as a capture. |
+| 9 | fx_instrument_projection.cpp is reformatted | fx_instrument_projection.cpp | Declined | The format check runs clang-format over every changed C++ file whole, and main's copy of this file fails it in 16 places, so a change to the file must format it. |
+
+* Result
+
+Every generated FX option prices. A fresh Acme provision books 137 FX options across four option
+books, two in London, one in New York and one in Hong Kong, each on a pair its entity builds a
+volatility surface for, and the Headline round of 2026-12-16 03:00 failed no trade of 990.
+Getting there fixed four engine configurations, two trade generators and the market references
+function, each found by a failing round rather than by inspection.
+
+The round now takes 368 s where it took about 160 s. The cause is not measured; the new Monte
+Carlo scripted Asian options and the 137 extra trades are the likely contributors (a guess).
+The surfaces' unsuitability for a local volatility is filed as a capture.

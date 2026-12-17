@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID: 746DF7E9-E803-4546-A2AA-D48ED268D1AB
+:END:
+#+title: Task: Quote a swaption surface from its curve's law
+#+description: An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-a-latent-swaption-feed
+#+pr: 5627
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The swaption feed has an emitter to run: every tenor, expiry and strike of a currency quoted in Bachelier volatility from the curve's law, observed by contributors.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The emitter holds one generator and law per swap tenor, reads each tenor's drivers in turn, and quotes ATM and the money moved by one and two ATM deviations at every tenor and expiry.
+- The run's market lets one feed read several blocks' drivers in the order added.
+- Quant prices a forward swap from a curve on the board, for a short rate whose backbone is not zero.
+
+* Plan
+
+The first unit of [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]], whose Notes state the feed's shape.
+
+1. =forward_swap_rate= in quant, over =discount_factor_at=, the side rule of =pair_market_at=.
+2. =run_market::add_block= takes the feed that reads a block's drivers.
+3. =swaption_vol_surface_emitter=: one generator and one law per tenor, quoting
+   =derived_ir_strike_levels=.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5627][#5627]] | [synthetic] Quote a swaption surface from its curve's law |
+
+* Review
+
+- PR #5627, round 1, Claude review: no blocking problems.
+  - =follow= could leave tenors half-moved. Fixed: every tenor's law reads the state before any
+    surface moves; a test checks a refused follow moves no tenor.
+  - A short forwards span was read as none. Fixed: forwards are none or one for each pillar, and
+    =make= and =follow= refuse any other count, tested.
+  - =step= rebuilt each point's expiry from its index. Fixed: the expiry of each point is laid out
+    once in =make=.
+  - The dynamics' correlation is overwritten. Not changed: the =make= brief states it is not read.
+  - =forward_swap_rate= divided by an annuity it did not check, and no test pinned a broken
+    term. Fixed: an annuity not above zero is refused, and a 2.5-year swap is tested.
+
+* Result
+
+=swaption_vol_surface_emitter= quotes every tenor, expiry and strike of the derived source's ladder
+of a currency in Bachelier volatility, each tenor started from and following the curve's law,
+observed by contributors with their own noise; a refused follow moves no tenor. =run_market= lets
+one feed read several blocks, and =forward_swap_rate= prices the forward a non-normal rate's law
+reads. Tested in quant (10 cases) and the synthetic api (6 emitter cases, 92 assertions). No feed
+runs the emitter yet.
+

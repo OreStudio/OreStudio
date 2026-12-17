@@ -61,6 +61,8 @@ generate_synthetic_ir_curve_generation_config(utility::generation::generation_co
     r.rate_source = std::string("process");
     r.derived_spread_basis_points = 0.0;
     r.derived_spread_source = std::string("");
+    r.xccy_basis_basis_points = 0.0;
+    r.xccy_basis_source = std::string("");
     r.description = std::string("");
     r.fixed_leg_payment_frequency_code = std::string("Annual");
     r.source_name = std::string("synthetic.") + std::string(faker::finance::currencyCode());

@@ -1,0 +1,69 @@
+:PROPERTIES:
+:ID: 4A390169-7028-4A9A-89DE-2DD96DD62D70
+:END:
+#+title: Story: Serve compass inside ORE Studio
+#+description: A deployment of ORE Studio runs compass behind the gateway, so a person browses the manual, the knowledge pages, the sprint and the test scenarios in ores.web under ORE's sign-in, and the assistant answers from the documents and the operations together.
+#+type: story
+#+level: s2
+#+filetags: :compass:documentation:gateway:agent:sprint_31:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+ORE Studio works without compass, and is meant to be set up with it. Compass owns the documents: their search, their pages, the sprint and the test scenarios. ORE owns the person, the sign-in, the permissions and the operations. The browser talks to the gateway alone; the gateway signs the person in, maps the person's roles to a compass view, and forwards to compass with a shared secret. ores.web mounts compass's pages from the release's package. A release of ORE carries its documents, and a deployment loads them into compass. The assistant asks compass for passages and joins them with the operations in one answer.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Scaffolded with its six tasks; nothing is built. |
+| Waiting on    | The product owner, for the two open decisions; compass, for two tasks of its own. |
+| Next          | Forward compass's routes through the gateway. |
+| Last touched  | 2026-12-08                               |
+
+* Acceptance
+
+- A signed-in person opens the documentation from ores.web's menu and reads the manual and the knowledge pages; a developer also reads the sprint and runs a test scenario.
+- A person reads only the documents of the view the person's roles map to, on every route, and the browser can name no view.
+- A deployment built from a release serves that release's documents with no git repository on the host.
+- With no compass in its settings, ORE Studio hides the documentation and everything else works.
+- The assistant answers what is ORE Studio from a document and cites it, and cites a document and an operation in one answer.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:A2CA4CF7-1A27-4FBB-B576-681AB4229232][Scaffold story: Serve compass inside ORE Studio]] | DONE | 2026-12-08 | 2026-12-08 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:C0D8D350-EC64-4DE5-AD71-3F5A2B2A1EEB][Forward compass's routes through the gateway]] | BACKLOG | | | The gateway gains a route family under /api/compass/ that requires a signed-in person, drops what the browser sent about itself, adds the shared secret, the person's view and identity, and passes compass's answer back, streamed. |
+| [[id:FCEDBA67-28F4-4779-9E86-8A4A183F4CF7][Map ORE's roles to compass's views]] | BACKLOG | | | ORE gains the permissions that name compass's views, the gateway sends the view a person's roles map to, and .compass.org declares each view, one of them for a person who uses ORE and does not develop it. |
+| [[id:F4C19C59-1CA3-4479-B381-BB96227C733A][Mount compass's pages in ores.web]] | BACKLOG | | | ores.web installs the pages package of the pinned compass release and mounts its routes under one route of its own, so the documents, the sprint and the test scenarios open inside ORE's shell. |
+| [[id:82904047-3115-4DB1-9E05-6B3ED6B6C447][Run a pinned compass in a deployment]] | BACKLOG | | | ORE states the one compass release it needs, and a deployment installs that release, gives it a database and runs compass serve as a unit of the fleet, reachable by the gateway alone. |
+| [[id:774AD349-8325-4BF8-8C4C-33984A417917][Package the documents in a release]] | BACKLOG | | | A release of ORE Studio carries all its org files, the images they link and .compass.org as one asset, and a deployment unpacks it and syncs it into compass as the environment of that release. |
+| [[id:C25FDDCF-5AC6-40D1-B03B-C3043FE5F363][Join compass's passages with the operations in one answer]] | BACKLOG | | | On a question the gateway asks compass for the passages inside the person's view and joins them with the operations it found, so the assistant answers from both and cites each in its own way. |
+
+* Decisions
+
+- *ORE works without compass and is meant to run with it* (2026-12-08, the product owner). Context: the manual, the knowledge pages, the sprint and the test scenarios are all compass's functions, and people want them in production. Decision: a deployment is set up with compass for the documentation; ORE does not depend on it to work. Consequence: every part of this story has a state for no compass, which hides the documentation and changes nothing else.
+- *The gateway stands between the browser and compass* (2026-11-29, the product owner, recorded in compass's task Serve compass behind ORE Studio's gateway). Context: compass has no sign-in of its own. Decision: =ores.http= signs the person in, maps roles to a view and forwards with a shared secret; compass's pages run inside =ores.web= on its session. Consequence: compass never sees a role, and ORE never stores a document.
+- *A release packages all the org files* (2026-12-08, the product owner). Context: a production host has no checkout, and compass loads documents from one. Decision: the release carries the documents as an asset and the deployment loads it. Consequence: compass must load a tree with no git repository, which is its own task (MASD-Project/compass pull request 295), and compass has the same need for its own shipped pages.
+- *The pages come from the release's package, by its address* (2026-12-08, recommended, the product owner has not confirmed). Context: each compass release carries =compass-pages-VERSION.tgz=, public, with a checksum; the package is marked private, which stops a publish and not an install. Decision: =ores.web= names the address of the file; no npm registry. Consequence: one pinned version covers the binary and the pages.
+- *ORE has one assistant* (2026-12-08, recommended, the product owner has not confirmed). Context: compass's package carries its own agent panel over documents. Decision: it is not mounted; ORE's assistant asks compass for passages. Consequence: compass needs a route that gives passages with their text and no model, a task not yet raised in its repository.
+
+Still the product owner's to decide:
+
+- Which roles hold which view, and what the view for a person who uses ORE admits. 17 pages are of the type manual and 300 state the audience user (compass 0.0.17, environment =ores_dev_bright_faraday=, 2026-12-08).
+- Whether a host may give compass's pages headers (=requestHeaders=), the second open question of compass's hand-off. This story assumes yes.
+
+* Out of scope
+
+- How the results of tests run in production reach the developers' git. It is compass's task Run tests in production and route the results.
+- Compass's own documentation as a layer under ORE's. It is compass's tasks Ship compass's documentation beside the binary and Layer compass's documentation into every environment.
+- Authoring and review of pages in production.
+- Publishing compass's pages to an npm registry.

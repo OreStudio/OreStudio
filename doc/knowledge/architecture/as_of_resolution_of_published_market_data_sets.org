@@ -39,7 +39,7 @@ The set's points, its as-of, who published it and when, its state, the request a
 
 ** Readers
 
-Screens, the ORE export of a run, a report's market binding ([[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]]) and the cut a run prices from ([[id:DD59B04C-DAD2-458C-B35E-3F6B0B3D6DC6][Market data cut]]). Reads by as-of go through this rule, so two readers at one as-of see one set. A binding names the publish record, so a repeated run reads the set it bound.
+Screens, the ORE export of a run, a report's market binding ([[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]]) and the cut a run prices from ([[id:DD59B04C-DAD2-458C-B35E-3F6B0B3D6DC6][Market data cut]]). Reads by as-of go through this rule, so two readers at one as-of see one set. A read over a range of instants takes the as-ofs of the subject's published sets that are not withdrawn, so a history shows each published set at its own as-of and never a candidate. A binding names the publish record, so a repeated run reads the set it bound.
 
 * See also
 

@@ -59,4 +59,4 @@ select 'curve_output_series' as entity, count(*) as count
 from ores_marketdata_market_series_tbl
 where valid_to = ores_utility_infinity_timestamp_fn()
   and derivation_kind = 'IR_CURVE_BOOTSTRAP'
-  and oresmd_uri like 'oresmd://ir/%instrument=discount%';
+  and ores_marketdata_is_curve_series_uri_fn(oresmd_uri);

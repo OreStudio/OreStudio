@@ -78,7 +78,7 @@ const audit = {
     performed_by: 'compute_service',
     change_reason_code: 'new',
     change_commentary: '',
-    recorded_at: '2026-10-13 02:27:27.000000Z',
+    recorded_at: '2026-10-13T02:27:27.000000Z',
 };
 
 const wireWorkunit = (inputUri = INPUT) => ({
@@ -104,7 +104,7 @@ const wireResult = (outputUri = OUTPUT) => ({
     outcome: 1,
     output_uri: outputUri,
     error_message: '',
-    received_at: '2026-10-13 02:27:53.000000Z',
+    received_at: '2026-10-13T02:27:53.000000Z',
 });
 
 type Answers = Readonly<Record<string, unknown>>;

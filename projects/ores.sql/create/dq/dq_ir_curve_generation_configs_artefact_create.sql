@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_ir_curve_generation_configs_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" uuid not null,
     "version" integer not null,
     "name" text not null,
@@ -45,17 +46,27 @@ create table if not exists "ores_dq_ir_curve_generation_configs_artefact_tbl" (
     "sigma" double precision not null,
     "initial_rate" double precision not null,
     "shift" double precision not null default 0.0,
+    "variance_reversion" double precision not null default 1.0,
+    "volatility_of_variance" double precision not null default 0.6,
+    "variance_correlation" double precision not null default 0.0,
     "ticks_per_hour" integer not null,
     "fixed_leg_payment_frequency_code" text not null,
     "price_source" text not null default 'fixed',
     "rate_source" text not null default 'process',
     "derived_spread_basis_points" double precision not null default 0.0,
     "derived_spread_source" text null,
+    "xccy_basis_basis_points" double precision not null default 0.0,
+    "xccy_basis_source" text null,
     "provider_code" text null,
     "arrival_mode" text not null default 'periodic',
     "branching_ratio" double precision not null default 0.0,
     "decay" double precision not null default 1.0,
     "sensitivity" double precision not null default 1.0
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_ir_curve_generation_configs_artefact_dataset_idx

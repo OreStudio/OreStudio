@@ -16,11 +16,14 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/xml/roundtrip_harness.hpp"
 #include "ores.refdata.api/domain/currency.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
+#include "test_helpers.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <filesystem>
@@ -52,9 +55,17 @@ ores::ore::xml::roundtrip_kind xml_roundtrip_reference_conventions_kind() {
         "conventions",
         &conventions_mapper::read,
         &conventions_mapper::write,
-        &ores::ore::domain::split_conventions,
-        &ores::ore::domain::join_conventions,
-        ores::ore::domain::conventions_difference);
+        [](const auto& v) {
+            return ores::ore::domain::split_conventions(v, ores::testing::seeded_calendar_names());
+        },
+        [](const auto& p) {
+            return ores::ore::domain::join_conventions(p, ores::testing::seeded_calendar_names());
+        },
+        [](const auto& a, const auto& b, const std::string& path) {
+            // The export holds the conventions that cross into the platform.
+            return ores::ore::domain::conventions_difference(
+                crossing_conventions(a), b, path, ores::testing::seeded_calendar_names());
+        });
 }
 
 }

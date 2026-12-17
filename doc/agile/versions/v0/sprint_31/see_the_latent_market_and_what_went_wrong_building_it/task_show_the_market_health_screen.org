@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: 48BB62EA-DA7A-4A68-8995-FAF9176320CA
+:END:
+#+title: Task: Show the Market health screen
+#+description: The web has the read of the produced objects with the counts of the whole set, and no screen draws it. Build Market health as the signed-off map places it: a screen of the Overview group that states the health of every asset class, the measures that fail, and the objects to open.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-the-market-health-screen
+#+pr: 5481
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens Market health and reads the health of every asset class, which measures fail, and which objects to open with the source of each fault.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- Market health is a screen of the Overview group, with its card. It draws a ring for all asset classes and one for each class, from the counts of the read.
+- It lists the measures that are not green by asset class, with how many objects state each and how many are not green on it.
+- It lists the objects to open, the least healthy first, with the measures each is not green on and the source of each inherited fault.
+- A count of a ring opens the list of its kind. Market health and Market readiness each link to the other.
+- Screen tests cover the loaded, the empty and the failed state.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5481][#5481]] | [web] Show the Market health screen |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The comment of the curve name sits between another comment and its function | =published_curve_reader.hpp= | Accepted | Round 1 of pull request 5481. Moved. |
+| 2 | An empty record could be read as a record not seen | =produced_object_reader.cpp= | Accepted | The three columns are not null in the database, so all three are empty only when the join found no row. The comment states it. |
+| 3 | The words of the filters and the page cap are written again in the route | =produced_object_routes.cpp= | Declined | The protocol does not expose them. |
+| 4 | A party id is checked by its length alone | =produced_object_routes.cpp= | Accepted | The test the reviewer asked for failed: such an id was passed to the service. The route now uses the shared id check. The surface routes have the same fault, filed as a capture. |
+| 5 | No test of a search that is too long | =produced_object_routes_tests.cpp= | Accepted | Added. |
+
+* Result
+
+Market health is a screen of the Overview group, and it works in a browser
+against the provisioned Acme tenant.
+
+- *The screen.* A ring for all asset classes and one for each class, drawn
+  from the counts of the read. Under a class, each kind with its counts; a
+  count is a link to the list of the kind with the health in the address. The
+  measures that are not green by asset class, and a line that counts the green
+  ones left out. The objects to open, the red and the amber ones, each with
+  the measures it is not green on and the source of an inherited fault as a
+  link. A health in the address lists every object of that health.
+- *The links.* Market health and Market data readiness each link to the other.
+- *The party.* A row names its party when the list holds more than one,
+  because a session can read the objects of several parties.
+- *The route on the C++ server.* The web uses the C++ server by default, and
+  the route of the read was on the BFF only. =POST
+  /api/marketdata/produced-objects= is now on both.
+
+Two faults of the read were found in the browser and corrected.
+
+- A session of a party that cannot see the calibration record of a surface
+  read every surface as red, on the measure =calibration_record_legible=. The
+  record is isolated by party and the publish by tenant. A surface whose
+  record the session cannot see now states no health; a record that is present
+  and not legible stays red.
+- A curve was named by the key of its series. It now takes the name the list
+  of published curves gives it, so the name opens its page.
+
+Seen on Acme, as the tenant administrator working for the System Party: 452
+objects, 140 green, 28 amber and 284 with no health. The 284 are the 140
+forward ladders that state no measure and the 144 surfaces whose record this
+party cannot see.
+
+Gates: the full build; the reader, propagation and published curve suites, 42
+cases; the C++ route tests, 3 cases; the web type check; the whole web suite,
+2998 tests; three browser cases of the harness on the default server.
+
+Limits. The lists do not read the health in the address yet; that is the task
+Show the health of each line on the four lists. The link to the page of a
+surface was not opened in the browser, because this session sees no surface
+that is green, amber or red.

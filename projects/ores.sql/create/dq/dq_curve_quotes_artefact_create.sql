@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_curve_quotes_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" uuid not null,
     "version" integer not null,
     "party_id" uuid not null,
@@ -43,6 +44,11 @@ create table if not exists "ores_dq_curve_quotes_artefact_tbl" (
     "rate_quote" text null,
     "spread_quote" text null,
     "position" integer not null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_curve_quotes_artefact_dataset_idx

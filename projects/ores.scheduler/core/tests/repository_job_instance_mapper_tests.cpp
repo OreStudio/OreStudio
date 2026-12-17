@@ -45,9 +45,9 @@ TEST_CASE("job_instance_mapper reads every column of a full row",
     e.job_definition_id = "33333333-3333-3333-3333-333333333333";
     e.action_type = "nats_publish";
     e.status = "succeeded";
-    e.triggered_at = "2026-01-15 13:45:00Z";
-    e.started_at = "2026-01-15 13:45:01Z";
-    e.completed_at = "2026-01-15 13:45:02Z";
+    e.triggered_at = "2026-01-15T13:45:00Z";
+    e.started_at = "2026-01-15T13:45:01Z";
+    e.completed_at = "2026-01-15T13:45:02Z";
     e.duration_ms = "1500";
     e.error_message = "";
 
@@ -75,8 +75,8 @@ TEST_CASE("job_instance_mapper leaves an absent column absent",
     job_instance_entity e;
     e.job_definition_id = "33333333-3333-3333-3333-333333333333";
     e.status = "starting";
-    e.triggered_at = "2026-01-15 13:45:00Z";
-    e.started_at = "2026-01-15 13:45:00Z";
+    e.triggered_at = "2026-01-15T13:45:00Z";
+    e.started_at = "2026-01-15T13:45:00Z";
 
     const auto inst = job_instance_mapper::map(e);
 

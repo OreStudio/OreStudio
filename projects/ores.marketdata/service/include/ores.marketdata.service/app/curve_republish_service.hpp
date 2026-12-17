@@ -23,7 +23,10 @@
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
+#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/export.hpp"
+#include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <expected>
@@ -46,23 +49,12 @@ struct ORES_MARKETDATA_SERVICE_EXPORT curve_deferral final {
 };
 
 /**
- * @brief Computes and publishes an IR curve bootstrap config's output -- the "republish/remap"
- * step, analogous to feed_ingest_loop's raw-tick remap but a transform rather than a
- * passthrough.
+ * @brief Bootstraps an IR curve configuration, and writes the points a build produced.
  *
- * On-demand, not NATS-per-tick and not scheduler-only: a bootstrap is a batch recompute over a
- * presumed-complete grid at a given as-of, unlike feed_ingest_loop's per-tick remap.
- * compute()/republish() are pure orchestration methods callable identically from a NATS
- * request/reply handler, shell/CLI, or a scheduler job.
- *
- * compute() and republish() are deliberately separate: compute() is read-only (resolves pillars,
- * reads the raw grid, runs the engine -- itself already side-effect-free) and never touches
- * market_observations/observation_lineage, letting a caller preview a bootstrap's result before
- * committing to it. republish() calls compute() internally and then does the actual write --
- * this is what a Curve Builder Workbench's separate Bootstrap (preview) and Publish actions each
- * call; an approval gate, when one exists, belongs in front of republish() alone, not
- * compute(). Neither method gates on approval: Bootstrap is a compute-only preview, and Publish
- * (via republish()) always publishes.
+ * compute() and prepare() build a curve and write nothing; write_points() writes
+ * what a build produced to the output series. Writing points publishes nothing:
+ * curve_candidate_service stores them as a candidate, and a publish request that
+ * names the candidate is what makes them a published set.
  */
 class ORES_MARKETDATA_SERVICE_EXPORT curve_republish_service {
 private:
@@ -86,8 +78,8 @@ public:
      * @param as_of The raw grid's as-of snapshot to bootstrap from.
      * @return One bootstrapped_point per pillar, or the deferral that says which
      * input is not there yet.
-     * @throws std::invalid_argument if the config, its pillars, or the raw grid's observed rates
-     * are missing or malformed.
+     * @throws std::invalid_argument if the config does not exist.
+     * @throws std::runtime_error if the build fails, with the reason prepare() states.
      */
     static std::expected<std::vector<ores::analytics::quant::service::bootstrapped_point>,
                          curve_deferral>
@@ -96,22 +88,46 @@ public:
             std::chrono::system_clock::time_point as_of);
 
     /**
-     * @brief Bootstraps (via compute()) and publishes @p bootstrap_config_id's output as of
-     * @p as_of -- the publish half of the compute/publish split (see class docs).
+     * @brief Builds one curve and states what became of it, writing nothing.
+     *
+     * Solved carries the points, the series they read and the facts the health
+     * is graded from; deferred names the input that has not arrived; failed says
+     * why the bootstrap broke. A configuration that does not exist is not a
+     * build that broke, so it throws as compute() does.
+     *
+     * One curve is a batch of one, so it reads every curve the config names, its
+     * funding curve and the curves a cross-currency anchor is placed against, as
+     * they were published.
+     */
+    static prepared_curve prepare(const context& ctx,
+                                  const boost::uuids::uuid& bootstrap_config_id,
+                                  std::chrono::system_clock::time_point as_of);
+
+    /**
+     * @brief Writes the points a caller already built, without building them.
+     *
+     * A firing that solved every curve of its set states each result here, so the
+     * apply writes the observations and their lineage instead of paying for the
+     * build a second time. republish() is this after compute(), which is why the
+     * two share one body.
      *
      * @param ctx Database context, already tenant-scoped by the caller.
-     * @param bootstrap_config_id The ir_curve_bootstrap_config to republish.
-     * @param as_of The raw grid's as-of snapshot to bootstrap from; also stamped as both the
-     * published observations' own observation_datetime and observation_lineage's source_as_of.
-     * @return Nothing on a publish, or the deferral that says which input is not there yet. A
-     * deferred build writes nothing, so the curve keeps its previous set.
-     * @throws std::invalid_argument if the config, its pillars, its output market_series row, or
-     * the raw grid's observed rates are missing or malformed.
+     * @param config The configuration the points are the output of.
+     * @param points The discount factors, in the order the pillars were solved.
+     * @param source_series_ids The market series the quotes were read from, each
+     * named once; this is what the lineage records.
+     * @param as_of The instant the points are stamped at, and the lineage's
+     * source as-of.
+     * @throws std::invalid_argument if the config, its output market_series row,
+     * or a point's datum is missing or malformed. The write is all or nothing, so
+     * a fault leaves no half-written set.
      */
-    static std::expected<void, curve_deferral>
-    republish(const context& ctx,
-              const boost::uuids::uuid& bootstrap_config_id,
-              std::chrono::system_clock::time_point as_of);
+    static void
+    write_points(const context& ctx,
+                 const ores::refdata::domain::ir_curve_bootstrap_config& config,
+                 const std::vector<ores::analytics::quant::service::bootstrapped_point>& points,
+                 const std::vector<std::string>& source_series_ids,
+                 std::chrono::system_clock::time_point as_of);
 };
 
 }

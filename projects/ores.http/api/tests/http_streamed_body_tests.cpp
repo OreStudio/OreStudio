@@ -1309,6 +1309,40 @@ TEST_CASE("a_source_that_waits_does_not_hold_another_connection", "[http_respons
     REQUIRE(waiting_finished_ms.load() >= 400);
 }
 
+TEST_CASE("a_body_produced_for_longer_than_a_request_may_take_arrives_whole",
+          "[http_response_stream]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that the request timeout bounds a write and not a body";
+
+    http_server_options options;
+    options.address = "127.0.0.1";
+    options.port = 0;
+    options.worker_threads = 2;
+    options.request_timeout = std::chrono::seconds(1);
+
+    streaming_fixture fixture(options);
+    auto router = fixture.server().get_router();
+    router->add_route(router->get("/long")
+                          .summary("Answer for longer than a request may take")
+                          .auth_optional()
+                          .handler([](const http_request&) -> asio::awaitable<http_response> {
+                              http_response resp;
+                              resp.status = http_status::ok;
+                              resp.content_type = "text/plain";
+                              resp.body_awaitable = std::make_shared<streamed_waiting_source>(
+                                  std::vector<std::string>{"one ", "two ", "three ", "four"},
+                                  std::chrono::milliseconds(450),
+                                  false);
+                              co_return resp;
+                          })
+                          .build());
+
+    const auto answered = fetch_streamed(fixture.port(), "/long", std::chrono::seconds(10));
+
+    REQUIRE(answered.has_value());
+    REQUIRE(answered->body() == "one two three four");
+}
+
 TEST_CASE("an_awaitable_source_that_fails_mid_body_closes_the_connection",
           "[http_response_stream]") {
     auto lg(make_logger(test_suite));

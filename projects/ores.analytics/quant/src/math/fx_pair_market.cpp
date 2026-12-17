@@ -171,4 +171,12 @@ std::expected<fx_market, std::string> pair_market_at(double spot,
     return fx_market{.spot = spot, .domestic_discount = *domestic, .foreign_discount = *foreign};
 }
 
+std::expected<double, std::string> discount_factor_at(std::span<const fx_curve_point> curve,
+                                                      std::chrono::year_month_day spot_date,
+                                                      std::chrono::year_month_day value_date,
+                                                      std::string context) {
+    const auto prefix = context.empty() ? std::string{} : context + ": ";
+    return side_discount(curve, spot_date, value_date, "discount", prefix);
+}
+
 }

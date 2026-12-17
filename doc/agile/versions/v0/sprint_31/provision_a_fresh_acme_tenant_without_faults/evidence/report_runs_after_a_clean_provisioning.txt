@@ -1,0 +1,47 @@
+Report runs on a fresh Acme tenant, provisioned at 11:35 on 2026-12-16 after a
+full build of 33e07cf26f. Runs started from 11:40 to 12:28; the runs started at
+12:30 were still running and are left out.
+
+Runs by report and state (ores_reporting_report_instances_tbl, current rows):
+
+ Bump and Reprice ATM Vega Ladder           | completed |     4
+ Bump and Reprice Butterfly Vega Ladder     | completed |     4
+ Bump and Reprice Rho Ladder                | completed |     4
+ Bump and Reprice Risk-reversal Vega Ladder | completed |     4
+ Bump and Reprice Surface Vega Ladder       | completed |     4
+ Headline Position                          | completed |     9
+ Intraday Change                            | completed |     3
+ Intraday Risk Monitor                      | completed |     3
+ Spot Greeks                                | completed |     6
+ Spot Ladder                                | completed |     1
+ Spot Ladder                                | failed    |     2
+ Trades Since Last In                       | completed |     2
+ Trades Since Last In                       | failed    |     5
+ Triple Vol Spot Ladder                     | failed    |     1
+
+Finished runs: 52, 44 completed and 8 failed.
+
+Runs whose output names export_market_data_to_storage: 0.
+
+Engine errors (ores_reporting_report_error_events_tbl, severity error), by
+message. The first number is the runs that log the message, the second the
+rows that carry it:
+
+ Boost assertion failed: px != 0                                                   | 24 | 36
+ Two or three "-"-delimited tokens required in interest rate index
+   "USD-LIBOR-6M-UNSECURED": CCY-INDEX or CCY-INDEX-TERM                           | 15 | 15
+ error while building reduced node [IndexCurve(USD-LIBOR-6M-UNSECURED,...)]        | 15 | 15
+ did not find object oresmd://ir/USD?type=series&instrument=discount&quote=rate
+   &curve_id=USD-LIBOR-6M-UNSECURED of type yield curve / ibor index               | 12 | 72
+ did not find object oresmd://ir/HKD?type=series&instrument=discount&quote=rate
+   &curve_id=HKD-HIBOR-1M of type yield curve / ibor index                         | 12 | 60
+ Error in ORE analytics: Failed to run analytics MARKETDATA                        |  8 |  8
+ The run failed. Its reasons are the errors recorded against it.                   |  8 |  8
+ did not find object 'USD-LIBOR-6M' of type ibor index                             |  5 |  5
+ Failed to build market: ... [CapFloorVol(USD-LIBOR-6M,
+   CapFloorVolatility/USD/USD_LIBOR_6M_CF_N)]: did not find object 'USD-LIBOR-6M'  |  5 |  5
+ did not find object 'GBP-LIBOR-3M' of type ibor index                             |  3 |  3
+ Failed to build market: ... [CapFloorVol(GBP-LIBOR-3M,
+   CapFloorVolatility/GBP/GBP_LIBOR_3M_CF_N)]: did not find object 'GBP-LIBOR-3M'  |  3 |  3
+
+Runs with at least one engine error: 32 of 52.

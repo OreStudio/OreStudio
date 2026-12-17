@@ -119,6 +119,8 @@ export interface ListFolderFeedsRequest {
     state: string;
     /** @brief Only the feeds of this asset class code; empty for every class. */
     asset_class: string;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. */
+    kind: string;
     /** @brief How many feeds to skip. */
     offset: number;
     /** @brief How many feeds to return at most. */

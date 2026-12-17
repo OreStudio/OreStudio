@@ -84,6 +84,23 @@ struct report_type final {
     std::string workflow_type;
 
     /**
+     * @brief What a run of this type writes: 'metrics', rows in the result stores under its own
+     * instance, so the run reads as a report; or 'comparison', the differences between two runs. A
+     * definition whose type's output is a comparison cannot be a member of a composite.
+     */
+    std::string output_kind;
+
+    /**
+     * @brief The roles a composite of this type combines, comma-separated, such as
+     * 'baseline,candidate' for a diff. Empty for a type that is not a group type, whose definitions
+     * have no members.
+     *
+     * How many members fill each role is the group type's own rule, checked when its combination
+     * runs: a diff needs one baseline and one candidate, a partition two or more parts.
+     */
+    std::string member_roles;
+
+    /**
      * @brief Username of the person who last modified this report type.
      */
     std::string modified_by;

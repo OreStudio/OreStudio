@@ -37,6 +37,7 @@ set(files
     "app/commands/marketdata/fx_vol_surface_calibration_commands.cpp"
     "app/commands/marketdata/fx_vol_surface_operation_operations_commands.cpp"
     "app/commands/marketdata/fx_vol_surface_publish_commands.cpp"
+    "app/commands/marketdata/ir_curve_candidate_commands.cpp"
     "app/commands/marketdata/ir_vol_surface_calibration_commands.cpp"
     "app/commands/marketdata/ir_vol_surface_operation_operations_commands.cpp"
     "app/commands/marketdata/ir_vol_surface_publish_commands.cpp"
@@ -48,6 +49,9 @@ set(files
     "app/commands/marketdata/market_series_commands.cpp"
     "app/commands/marketdata/observation_lineage_commands.cpp"
     "app/commands/marketdata/oresmd_index_commands.cpp"
+    "app/commands/marketdata/party_fixing_commands.cpp"
+    "app/commands/marketdata/party_fixing_withdrawal_commands.cpp"
+    "app/commands/marketdata/produced_object_operation_operations_commands.cpp"
     "app/commands/marketdata/provider_commands.cpp"
     "app/commands/marketdata/provider_terms_operations_operations_commands.cpp"
     "app/commands/marketdata/public_terms_commands.cpp"
@@ -59,6 +63,8 @@ set(files
     "app/commands/marketdata/subscription_commands.cpp"
     "app/commands/marketdata/subscription_interval_commands.cpp"
     "app/commands/marketdata/supplier_commands.cpp"
+    "app/commands/marketdata/surface_resolution_commands.cpp"
+    "app/commands/marketdata/surface_resolution_operation_operations_commands.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -80,6 +86,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/fx_vol_surface_calibration_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/fx_vol_surface_operation_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/fx_vol_surface_publish_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/ir_curve_candidate_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/ir_vol_surface_calibration_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/ir_vol_surface_operation_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/ir_vol_surface_publish_commands.hpp"
@@ -91,6 +98,9 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/market_series_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/observation_lineage_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/oresmd_index_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/party_fixing_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/party_fixing_withdrawal_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/produced_object_operation_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/provider_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/provider_terms_operations_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/public_terms_commands.hpp"
@@ -102,5 +112,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/subscription_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/subscription_interval_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/supplier_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/surface_resolution_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/surface_resolution_operation_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/ores.shell.marketdata.hpp"
 )

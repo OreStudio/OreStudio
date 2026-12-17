@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: FC78773D-6EFA-44C5-97B2-FAACB05319CC
+:END:
+#+title: Task: Analyse the assistant's remaining architecture
+#+description: The questions the first analysis left open once MCP, the catalogue and the knowledge base moved to their own stories: user and machine operations, the agent loop, the chat in ores.web, confirmation, the inference server, tenancy, evaluation and the prototype.
+#+type: task
+#+level: s1
+#+filetags: :settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-21
+#+updated: 2026-11-21
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Settle the questions of the first analysis that did not move to the knowledge search and MCP stories, each with the options considered, a recommendation and its reason, and end in the ordered tasks that build the assistant: how a call is marked as the assistant's for a person and where that is recorded; where the agent loop runs; the chat in ores.web through ores.http; how a change is confirmed in the chat; the inference server; which data the model may see; how the assistant is evaluated; and what is kept of the prototype.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-21                               |
+
+* Acceptance
+
+- Each question has a recommendation the product owner approves, recorded in the story's Decisions.
+- The story ends with its ordered tasks.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Closed on 2026-12-07 without the analysis it planned, because other work and
+one decision answered its questions. The story's =* Decisions= hold the words.
+
+| Question | Answer | Where |
+|----------+--------+-------|
+| How a call is marked as the assistant's | The agent grant in the token, and the agent on every row and call | The agent grant stories of sprint 30 |
+| Where the agent loop runs | In ores.http | Copied from the compass agent |
+| The chat in ores.web | A panel that streams one conversation the server owns | Copied from the compass agent |
+| How a change is confirmed | The hold on an agent's write, in ORE's own inbox | The six-eyes story of sprint 30 |
+| The inference server | A local llama.cpp server that ORE's settings name | The product owner, 2026-12-07 |
+| Which data the model may see | The person's permissions, narrowed by the grant's role | The agent grant stories |
+| How the assistant is evaluated | Not answered | Left to the task that adds calls, where a wrong answer first costs something |
+| What is kept of the prototype | Not answered | Its findings page states what the design keeps; its retirement has no task yet |
+
+The ordered tasks are the story's four: the stream, the conversations, the
+panel, and the calls.

@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { Quote, QuoteFeed } from '../api/quotes.js';
 
 /**
@@ -241,17 +242,9 @@ export function boardsOf(held: ReadonlyMap<string, Quote>, vendors: readonly Ven
         );
 }
 
-/**
- * The milliseconds of an instant as the server writes it, which separates the date
- * from the time with a space rather than the T a browser's parser requires.
- */
-export function instantOf(at: string): number {
-    return Date.parse(at.replace(' ', 'T'));
-}
-
 /** Whether a time is older than the view calls stale. */
 export function isStale(at: string | null, now: number, limitMs = 60_000): boolean {
-    return at === null || now - instantOf(at) > limitMs;
+    return at === null || now - wireMillis(at) > limitMs;
 }
 
 /** The newest tick of a series from the vendors shown. */
@@ -259,7 +252,7 @@ export function newestOf(s: Series, shown: ReadonlySet<string>): number {
     let newest = 0;
     for (const p of s.points)
         for (const [vendor, q] of p.quotes)
-            if (shown.has(vendor)) newest = Math.max(newest, instantOf(q.at));
+            if (shown.has(vendor)) newest = Math.max(newest, wireMillis(q.at));
     return newest;
 }
 

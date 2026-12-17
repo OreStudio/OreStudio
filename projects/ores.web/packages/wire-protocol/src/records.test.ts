@@ -93,6 +93,8 @@ describe('the record registry', () => {
             (entry) => entry.key,
         );
         expect(junctions.sort()).toEqual([
+            'book-product-types',
+            'business-unit-product-types',
             'currency-calendars',
             'currency-countries',
             'currency-memberships',
@@ -100,6 +102,7 @@ describe('the record registry', () => {
             'party-counterparties',
             'party-countries',
             'party-currencies',
+            'party-product-types',
         ]);
         for (const key of junctions) {
             expect(resource(key).listBy).toBeDefined();
@@ -136,6 +139,8 @@ describe('the record registry', () => {
             'pair-calendars': 'currency_pair_convention_calendars',
             'business-unit-types': 'business_unit_types',
             'business-units': 'business_units',
+            'business-unit-product-types': 'business_unit_product_types',
+            'book-product-types': 'book_product_types',
             counterparties: 'counterparties',
             parties: 'parties',
             'party-contacts': 'party_contact_informations',
@@ -144,6 +149,7 @@ describe('the record registry', () => {
             'party-currencies': 'party_currencies',
             'party-id-schemes': 'party_id_schemes',
             'party-identifiers': 'party_identifiers',
+            'party-product-types': 'party_product_types',
             'ir-curve-bootstrap-configs': 'ir_curve_bootstrap_configs',
             'ir-curve-bootstrap-pillars': 'ir_curve_bootstrap_pillars',
             'series-identity-shapes': 'series_identity_shapes',

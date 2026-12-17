@@ -30,11 +30,17 @@
 create table if not exists "ores_dq_default_curve_configs_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" uuid not null,
     "version" integer not null,
     "party_id" uuid not null,
     "curve_definition_id" uuid not null,
     "currency" text not null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_default_curve_configs_artefact_dataset_idx

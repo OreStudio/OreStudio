@@ -35,6 +35,7 @@ market_series make_eur_discount_series() {
     s.version = 1;
     s.oresmd_uri = "oresmd://ir/eur?curve_id=EUR&type=quote&metric=rate&quote=discount";
     s.series_subclass = "yield";
+    s.probability_measure = "physical";
     s.modified_by = "system";
     s.performed_by = "system";
     s.change_reason_code = "system.new";
@@ -65,6 +66,7 @@ TEST_CASE("create_fx_spot_series", "[domain]") {
     sut.version = 1;
     sut.oresmd_uri = "oresmd://fx/eurusd?type=quote&quote=spot";
     sut.series_subclass = "spot";
+    sut.probability_measure = "physical";
     sut.modified_by = "system";
     sut.performed_by = "system";
     sut.change_reason_code = "system.new";
@@ -99,6 +101,7 @@ TEST_CASE("create_swaption_vol_series", "[domain]") {
     sut.oresmd_uri =
         "oresmd://ir/eur?tenor=2y&type=vol&quote=swaption&expiry=5y&delta=ATM&model=rate_lnvol";
     sut.series_subclass = "volatility";
+    sut.probability_measure = "risk_neutral";
     sut.modified_by = "system";
     sut.performed_by = "system";
     sut.change_reason_code = "system.new";
@@ -119,6 +122,7 @@ TEST_CASE("create_market_series_with_faker", "[domain]") {
     sut.oresmd_uri = "oresmd://ir/" + std::string(faker::finance::currencyCode()) +
                      "?tenor=2d&type=quote&metric=rate&quote=mm";
     sut.series_subclass = "yield";
+    sut.probability_measure = "physical";
     sut.modified_by = std::string(faker::internet::username());
     sut.performed_by = std::string(faker::internet::username());
     sut.change_reason_code = "system.new";

@@ -297,7 +297,7 @@ describe('the public rates routes', () => {
                 success: true,
                 message: 'Accepted',
                 accepted_by: 'super_admin',
-                accepted_at: '2026-10-28 15:00:00Z',
+                accepted_at: '2026-10-28T15:00:00Z',
             },
         });
         const response = await server.inject({
@@ -351,7 +351,7 @@ describe('the public rates routes', () => {
                         success: true,
                         message: "Accepted the terms of 'ecb'.",
                         accepted_by: 'super_admin',
-                        accepted_at: '2026-11-01 22:00:00Z',
+                        accepted_at: '2026-11-01T22:00:00Z',
                     },
                     {
                         provider_code: 'imf',

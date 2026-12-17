@@ -19,6 +19,18 @@ A staging table is usually a projection of the entity table, but not always. Rea
 
 =#+default: disabled=: most domain_entity models (=catalog=, =change_reason=, ...) have no artefact/staging table at all -- only entities that actually import via the DQ artefact pipeline need one. An entity opts in with =:ores.sql.schema.domain_entity_artefact_create.enabled: true= in its =* Flags= drawer.
 
+Every staging table carries a =row_id= and the provenance of its last correction.
+The id is a surrogate, generated here rather than declared by a family: 185 of the
+187 models with a staging table declare no unique key at all, and the columns a
+family keys on are not unique across the rows it stages, so a staged row has no
+natural identity to name. The id is the primary key, so the store guarantees it.
+The four provenance columns are =change_reason_code=, =change_commentary=,
+=modified_by= and =recorded_at=: a seeded row carries no correction, so all four
+stay null until a person writes the row, and the write stamps who changed it,
+when, and why it changed. The publish path ignores both the id and the
+provenance; the seeder's inserts take the id's default. See
+[[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] for the decision and its cost.
+
 See the [[id:C4E8A91F-3B7D-4F2E-85A6-1D9C7E3B2F4A][Template variable reference]] for the complete list of available
 variables and their semantics.
 
@@ -45,6 +57,7 @@ The full template source. Edit here and re-tangle with
 create table if not exists "ores_dq_{{domain_entity.entity_plural}}_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
 {{^domain_entity.artefact_columns}}
 {{#domain_entity.primary_key.columns}}
     "{{column}}" {{type}} not null,
@@ -66,9 +79,14 @@ create table if not exists "ores_dq_{{domain_entity.entity_plural}}_artefact_tbl
 {{#domain_entity.artefact_columns}}
     "{{name}}" {{type}}{{#nullable}} null{{/nullable}}{{^nullable}} not null{{/nullable}}{{#default}} default {{{default}}}{{/default}}{{^last}},{{/last}}
 {{/domain_entity.artefact_columns}}
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
 {{#domain_entity.artefact_checks}}
     ,check ({{{.}}})
 {{/domain_entity.artefact_checks}}
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_{{domain_entity.entity_plural}}_artefact_dataset_idx

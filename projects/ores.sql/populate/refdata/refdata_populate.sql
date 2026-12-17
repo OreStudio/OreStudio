@@ -93,10 +93,16 @@
 \ir ./refdata_ir_curve_bootstrap_configs_populate.sql
 \ir ./refdata_ir_curve_overnight_configs_populate.sql
 \ir ./refdata_ir_curve_bootstrap_ibor_configs_populate.sql
+\ir ./refdata_ir_curve_unsecured_families_populate.sql
+\ir ./refdata_ir_curve_usd_collateral_families_populate.sql
 
 \echo ''
 \echo '--- FX Volatility Surface Blueprints ---'
 \ir ./refdata_fx_vol_surface_blueprints_artefact_populate.sql
+
+\echo ''
+\echo '--- FX Forward Blueprints ---'
+\ir ./refdata_fx_forward_blueprints_artefact_populate.sql
 
 \echo ''
 \echo '--- Interest Rate Volatility Surface Blueprints ---'

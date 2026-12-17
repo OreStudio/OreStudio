@@ -247,6 +247,253 @@ struct get_service_roster_response {
 };
 
 /**
+ * @brief One database prefix a service's role may reach, and why.
+ */
+struct service_grant {
+    /**
+     * @brief Which section named the prefix: dml, select or execute.
+     */
+    std::string grant_kind;
+    /**
+     * @brief The table or function prefix the role may reach.
+     */
+    std::string prefix;
+    /**
+     * @brief The registry's reason for the grant, empty when it states none.
+     */
+    std::string comment;
+
+    friend bool operator==(const service_grant&, const service_grant&) = default;
+};
+
+/**
+ * @brief The database-facing half of a service that holds a database.
+ */
+struct service_db_access {
+    /**
+     * @brief The psql variable that names the service's role.
+     */
+    std::string psql_var;
+    /**
+     * @brief The environment variable the process reads its password from.
+     */
+    std::string env_key;
+    /**
+     * @brief The IAM role the service's account holds.
+     */
+    std::string iam_role;
+    /**
+     * @brief The psql variable that names the account, empty when it states none.
+     */
+    std::optional<std::string> account_var;
+
+    friend bool operator==(const service_db_access&, const service_db_access&) = default;
+};
+
+/**
+ * @brief One secret a service reads, named and never valued.
+ */
+struct service_secret_ref {
+    /**
+     * @brief Whether it is a publisher key or a placed secret.
+     */
+    std::string ref_kind;
+    /**
+     * @brief The name the deployment resolves.
+     */
+    std::string name;
+
+    friend bool operator==(const service_secret_ref&, const service_secret_ref&) = default;
+};
+
+/**
+ * @brief One catalogue entry, with the rows the registry states for it.
+ */
+struct service_details {
+    /**
+     * @brief The registry's name for the service, which the logs also carry.
+     */
+    std::string service_name;
+    /**
+     * @brief The name a person reads.
+     */
+    std::string display_name;
+    /**
+     * @brief The short label, such as IAM.
+     */
+    std::string description;
+    /**
+     * @brief The sentence that says what the service does.
+     */
+    std::string summary;
+    /**
+     * @brief The address the service's account signs in with, empty when none.
+     */
+    std::string email;
+    /**
+     * @brief How many instances the installation expects, and at least one.
+     */
+    int replicas{};
+    /**
+     * @brief Whether the installation runs the service; a disabled entry expects no
+     * instance.
+     */
+    bool enabled = true;
+    /**
+     * @brief How the process starts, empty for a compiled service.
+     */
+    std::string runtime;
+    /**
+     * @brief The path the runtime starts, empty for a compiled service.
+     */
+    std::string entry_point;
+    /**
+     * @brief The IAM username the process signs in as, empty when it signs in as no
+     * account of its own.
+     */
+    std::optional<std::string> service_account;
+    /**
+     * @brief The consumer the unit proves itself to be at the vault, empty when it
+     * asks nothing.
+     */
+    std::optional<std::string> vault_consumer;
+    /**
+     * @brief The secret holding the unit's own password, empty when it holds none.
+     */
+    std::optional<std::string> password_secret;
+    /**
+     * @brief The services this one starts after, in registry order.
+     */
+    std::vector<std::string> dependencies;
+    /**
+     * @brief The prefixes the service's role may reach, ordered by kind and prefix.
+     */
+    std::vector<service_grant> grants;
+    /**
+     * @brief The database-facing half, empty for a service that holds no database.
+     */
+    std::optional<service_db_access> db_access;
+    /**
+     * @brief The secrets the service reads, ordered by kind and name.
+     */
+    std::vector<service_secret_ref> secret_refs;
+
+    friend bool operator==(const service_details&, const service_details&) = default;
+};
+
+/**
+ * @brief Asks for one catalogue entry.
+ */
+struct get_service_details_request {
+    using response_type = struct get_service_details_response;
+    static constexpr std::string_view nats_subject = "telemetry.v1.services.details";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The service to read, as the registry names it.
+     */
+    std::string service_name;
+
+    friend bool operator==(const get_service_details_request&,
+                           const get_service_details_request&) = default;
+};
+
+/**
+ * @brief The catalogue entry asked for, or why it was not read.
+ */
+struct get_service_details_response {
+    /**
+     * @brief Whether the entry was read.
+     */
+    bool success = false;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    std::string message;
+    /**
+     * @brief The entry, empty when no catalogue row carries the name.
+     */
+    std::optional<service_details> service;
+
+    friend bool operator==(const get_service_details_response&,
+                           const get_service_details_response&) = default;
+};
+
+/**
+ * @brief One catalogue entry named, before its details are asked for.
+ */
+struct service_summary {
+    /**
+     * @brief The registry's name for the service.
+     */
+    std::string service_name;
+    /**
+     * @brief The name a person reads.
+     */
+    std::string display_name;
+    /**
+     * @brief The short label, such as IAM.
+     */
+    std::string description;
+    /**
+     * @brief Whether the installation runs the service.
+     */
+    bool enabled = true;
+    /**
+     * @brief How many instances the installation expects.
+     */
+    int replicas{};
+
+    friend bool operator==(const service_summary&, const service_summary&) = default;
+};
+
+/**
+ * @brief Asks for every catalogue entry, enabled or not.
+ *
+ * It carries no fields: the catalogue covers the whole installation.
+ */
+struct get_service_catalogue_request {
+    using response_type = struct get_service_catalogue_response;
+    static constexpr std::string_view nats_subject = "telemetry.v1.services.catalogue";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+
+    friend bool operator==(const get_service_catalogue_request&,
+                           const get_service_catalogue_request&) = default;
+};
+
+/**
+ * @brief Every catalogue entry, ordered by the name a person reads.
+ */
+struct get_service_catalogue_response {
+    /**
+     * @brief Whether the catalogue was read.
+     */
+    bool success = false;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    std::string message;
+    /**
+     * @brief One entry per catalogue service, ordered by display name.
+     */
+    std::vector<service_summary> services;
+
+    friend bool operator==(const get_service_catalogue_response&,
+                           const get_service_catalogue_response&) = default;
+};
+
+/**
  * @brief The members of service_sample, named as the wire names them and in the order
  * the type declares them.
  *
@@ -360,6 +607,159 @@ struct get_service_roster_response {
     };
 }
 
+/**
+ * @brief The members of service_grant, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_grant>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"grant_kind", &service_grant::grant_kind},
+        ::ores::utility::codec::field{"prefix", &service_grant::prefix},
+        ::ores::utility::codec::field{"comment", &service_grant::comment},
+    };
+}
+
+/**
+ * @brief The members of service_db_access, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_db_access>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"psql_var", &service_db_access::psql_var},
+        ::ores::utility::codec::field{"env_key", &service_db_access::env_key},
+        ::ores::utility::codec::field{"iam_role", &service_db_access::iam_role},
+        ::ores::utility::codec::field{"account_var", &service_db_access::account_var},
+    };
+}
+
+/**
+ * @brief The members of service_secret_ref, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_secret_ref>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"ref_kind", &service_secret_ref::ref_kind},
+        ::ores::utility::codec::field{"name", &service_secret_ref::name},
+    };
+}
+
+/**
+ * @brief The members of service_details, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_details>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"service_name", &service_details::service_name},
+        ::ores::utility::codec::field{"display_name", &service_details::display_name},
+        ::ores::utility::codec::field{"description", &service_details::description},
+        ::ores::utility::codec::field{"summary", &service_details::summary},
+        ::ores::utility::codec::field{"email", &service_details::email},
+        ::ores::utility::codec::field{"replicas", &service_details::replicas},
+        ::ores::utility::codec::field{"enabled", &service_details::enabled},
+        ::ores::utility::codec::field{"runtime", &service_details::runtime},
+        ::ores::utility::codec::field{"entry_point", &service_details::entry_point},
+        ::ores::utility::codec::field{"service_account", &service_details::service_account},
+        ::ores::utility::codec::field{"vault_consumer", &service_details::vault_consumer},
+        ::ores::utility::codec::field{"password_secret", &service_details::password_secret},
+        ::ores::utility::codec::field{"dependencies", &service_details::dependencies},
+        ::ores::utility::codec::field{"grants", &service_details::grants},
+        ::ores::utility::codec::field{"db_access", &service_details::db_access},
+        ::ores::utility::codec::field{"secret_refs", &service_details::secret_refs},
+    };
+}
+
+/**
+ * @brief The members of get_service_details_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_details_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"service_name", &get_service_details_request::service_name},
+    };
+}
+
+/**
+ * @brief The members of get_service_details_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_details_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_service_details_response::success},
+        ::ores::utility::codec::field{"message", &get_service_details_response::message},
+        ::ores::utility::codec::field{"service", &get_service_details_response::service},
+    };
+}
+
+/**
+ * @brief The members of service_summary, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_summary>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"service_name", &service_summary::service_name},
+        ::ores::utility::codec::field{"display_name", &service_summary::display_name},
+        ::ores::utility::codec::field{"description", &service_summary::description},
+        ::ores::utility::codec::field{"enabled", &service_summary::enabled},
+        ::ores::utility::codec::field{"replicas", &service_summary::replicas},
+    };
+}
+
+/**
+ * @brief The members of get_service_catalogue_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_catalogue_request>) {
+    return ::ores::utility::codec::field_list{};
+}
+
+/**
+ * @brief The members of get_service_catalogue_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_catalogue_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_service_catalogue_response::success},
+        ::ores::utility::codec::field{"message", &get_service_catalogue_response::message},
+        ::ores::utility::codec::field{"services", &get_service_catalogue_response::services},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -442,6 +842,109 @@ struct ORES_TELEMETRY_CORE_EXPORT
     static std::string
     write_msgpack(const ores::telemetry::messaging::get_service_roster_response& v);
     static ores::telemetry::messaging::get_service_roster_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_grant> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_grant& v);
+    static ores::telemetry::messaging::service_grant read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_grant& v);
+    static ores::telemetry::messaging::service_grant read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_db_access> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_db_access& v);
+    static ores::telemetry::messaging::service_db_access read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_db_access& v);
+    static ores::telemetry::messaging::service_db_access
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_secret_ref> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_secret_ref& v);
+    static ores::telemetry::messaging::service_secret_ref read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_secret_ref& v);
+    static ores::telemetry::messaging::service_secret_ref
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_details> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_details& v);
+    static ores::telemetry::messaging::service_details read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_details& v);
+    static ores::telemetry::messaging::service_details
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_details_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::get_service_details_request& v);
+    static ores::telemetry::messaging::get_service_details_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_details_request& v);
+    static ores::telemetry::messaging::get_service_details_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_details_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_service_details_response& v);
+    static ores::telemetry::messaging::get_service_details_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_details_response& v);
+    static ores::telemetry::messaging::get_service_details_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_summary> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_summary& v);
+    static ores::telemetry::messaging::service_summary read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_summary& v);
+    static ores::telemetry::messaging::service_summary
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_catalogue_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_service_catalogue_request& v);
+    static ores::telemetry::messaging::get_service_catalogue_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_catalogue_request& v);
+    static ores::telemetry::messaging::get_service_catalogue_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_catalogue_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_service_catalogue_response& v);
+    static ores::telemetry::messaging::get_service_catalogue_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_catalogue_response& v);
+    static ores::telemetry::messaging::get_service_catalogue_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

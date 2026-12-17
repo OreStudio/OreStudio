@@ -27,6 +27,7 @@ import {
     compareTenors,
     findingsOf,
     inMaturityOrder,
+    placedAgainstForeign,
     splitTenorPasses,
     tenorRank,
     unfilledPillars,
@@ -306,5 +307,21 @@ describe('the points a build returns', () => {
             },
         ];
         expect(findingsOf(points, ['3Y'])).toEqual([{ kind: 'gap', pillar: '3Y', value: null }]);
+    });
+});
+
+describe('the anchors placed against another currency', () => {
+    const blueprint = (role: string, basis: string) =>
+        row({ curve_family_role: role, funding_basis_code: basis });
+
+    it('are the funding curves of the USD basis and of an onshore basis', () => {
+        expect(placedAgainstForeign(blueprint('FUNDING', 'USD'))).toBe(true);
+        expect(placedAgainstForeign(blueprint('FUNDING', 'ONSHORE-KR'))).toBe(true);
+    });
+
+    it('exclude an OIS anchor and every projection', () => {
+        expect(placedAgainstForeign(blueprint('FUNDING', 'OIS'))).toBe(false);
+        expect(placedAgainstForeign(blueprint('FUNDING', 'UNSECURED'))).toBe(false);
+        expect(placedAgainstForeign(blueprint('PROJECTION', 'USD'))).toBe(false);
     });
 });

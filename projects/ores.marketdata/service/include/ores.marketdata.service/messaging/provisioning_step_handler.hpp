@@ -41,9 +41,10 @@
 #include "ores.marketdata.api/messaging/route_protocol.hpp"
 #include "ores.marketdata.api/messaging/subscription_protocol.hpp"
 #include "ores.marketdata.core/messaging/party_curve_blueprints.hpp"
+#include "ores.marketdata.core/messaging/party_forward_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_ir_vol_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_blueprints.hpp"
-#include "ores.marketdata.core/messaging/party_surface_hold_back.hpp"
+#include "ores.marketdata.core/messaging/surface_findings.hpp"
 #include "ores.marketdata.core/repository/feed_repository.hpp"
 #include "ores.marketdata.core/repository/feed_scope_repository.hpp"
 #include "ores.marketdata.core/repository/market_data_mapping_repository.hpp"
@@ -54,7 +55,7 @@
 #include "ores.marketdata.core/repository/subscription_repository.hpp"
 #include "ores.marketdata.core/service/route_service.hpp"
 #include "ores.marketdata.core/service/subscription_service.hpp"
-#include "ores.marketdata.service/app/curve_republish_service.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/fx_forward_publication_kind.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
@@ -72,8 +73,9 @@
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.platform/concurrency/backoff.hpp"
 #include "ores.platform/time/datetime.hpp"
-#include "ores.refdata.api/messaging/currency_pair_convention_protocol.hpp"
+#include "ores.refdata.api/messaging/fx_forward_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_pillar_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_pillar_source_protocol.hpp"
@@ -81,7 +83,7 @@
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_pillar_protocol.hpp"
 #include "ores.refdata.api/messaging/ir_vol_surface_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/party_protocol.hpp"
-#include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
+#include "ores.refdata.core/repository/fx_forward_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_source_repository.hpp"
@@ -177,6 +179,17 @@ static_assert(::ores::utility::codec::names_every_member<provision_step_result>(
               "provision_step_result gained a member its wire_fields does not name.");
 
 /**
+ * @brief The wait between asks for a party's quotes.
+ *
+ * A quote that is moments late should cost moments, and one that is minutes late should not
+ * cost a hundred asks: a second doubling to thirty answers both, and stops a fifteen minute
+ * wait writing ninety lines into the run's record. The rule is the platform's, so this step
+ * and the retries elsewhere read the same policy.
+ */
+inline const ores::platform::concurrency::exponential_backoff quote_backoff{
+    std::chrono::seconds{1}, std::chrono::seconds{30}};
+
+/**
  * @brief The curve blueprints a step names, in the catalogue's own order.
  *
  * A step that names no curve keeps the catalogue whole. A name the system tenant
@@ -215,12 +228,17 @@ public:
      * @param service_token  Supplies the service's own token, which the tenant
      *                       session is entered with.
      */
+    /// What the adapters refuse to send, read each time a step asks; see refused_series().
+    using refused_source = std::function<ores::marketdata::messaging::refused_series()>;
+
     provisioning_step_handler(ores::nats::service::client& nats,
                               const ores::database::context& ctx,
-                              ores::nats::service::nats_client::token_provider service_token)
+                              ores::nats::service::nats_client::token_provider service_token,
+                              refused_source refused = {})
         : nats_(nats)
         , ctx_(ctx)
-        , service_token_(std::move(service_token)) {}
+        , service_token_(std::move(service_token))
+        , refused_(std::move(refused)) {}
 
     /**
      * @brief Serves marketdata.v1.ops.provision_tenant_step.
@@ -364,14 +382,30 @@ private:
         // wrong one fails before any party is subscribed.
         source_of(arguments.provider, arguments.source);
 
+        // A party named as a fixing subscriber takes every fixing publisher,
+        // with no route: it reads the fixings the system party acquires through
+        // its subscription.
+        const auto publishers =
+            arguments.fixing_subscribers.empty() ?
+                std::set<std::string>{} :
+                fixing_publishers(
+                    ores::database::service::tenant_context::with_system_tenant(ctx_));
+
         std::vector<std::string> subscribed;
         std::set<std::string> matched;
+        std::set<std::string> matched_fixing_subscribers;
         for (const auto& party :
              ores::refdata::repository::party_repository{}.read_latest(service_ctx)) {
             const auto id_text = boost::uuids::to_string(party.id);
             for (const auto& assignment : arguments.parties)
                 if (assignment.party == id_text || assignment.party == party.full_name)
                     matched.insert(assignment.party);
+            bool takes_fixings = false;
+            for (const auto& name : arguments.fixing_subscribers)
+                if (name == id_text || name == party.full_name) {
+                    matched_fixing_subscribers.insert(name);
+                    takes_fixings = true;
+                }
             const auto party_feeds =
                 ores::iam::workflow::feeds_of_party(arguments, id_text, party.full_name);
             // A subscription and a route name the party they belong to, so they
@@ -386,6 +420,12 @@ private:
                     named += (named.empty() ? "" : ", ") + feed.provider;
                 }
                 wf.record(party.full_name + ": subscribed to " + named);
+                if (takes_fixings) {
+                    for (const auto& publisher : publishers)
+                        ensure_subscription(party_ctx, party.id, publisher);
+                    wf.record(party.full_name + ": subscribed to " +
+                              std::to_string(publishers.size()) + " fixing publishers");
+                }
             }
             subscribed.push_back(id_text);
         }
@@ -394,6 +434,10 @@ private:
             if (!matched.contains(assignment.party))
                 throw std::runtime_error("The tenant holds no party the market data step names: '" +
                                          assignment.party + "'.");
+        for (const auto& name : arguments.fixing_subscribers)
+            if (!matched_fixing_subscribers.contains(name))
+                throw std::runtime_error("The tenant holds no party the market data step names: '" +
+                                         name + "'.");
 
         ORES_LOG_SEV(lg(), ores::logging::info) << "subscribe_market_data: " << subscribed.size()
                                                 << " part(y/ies) subscribed; completing the step";
@@ -404,24 +448,31 @@ private:
             provision_step_result{.kind = command.kind, .parties = subscribed}));
     }
 
-    /// Gives one party a subscription to a provider and a route to a source.
-    ///
-    /// Both rows are marketdata's own, so they are read and written where the
-    /// step stands, in a context scoped to the party: the service stamps the
-    /// party from that context, as it stamped it from the session before. A
-    /// subscription or a route the party already holds is left as it is, so the
-    /// step can run again.
-    static void subscribe_party(const ores::database::context& party_ctx,
-                                const boost::uuids::uuid& party_id,
-                                const std::string& provider,
-                                const boost::uuids::uuid& source_id) {
-        const auto party_text = boost::uuids::to_string(party_id);
-        boost::uuids::random_generator uuid_gen;
-        constexpr std::string_view commentary =
-            "Created by provisioning: the party takes the shared market data";
-        const ores::utility::domain::precondition any{
-            .kind = ores::utility::domain::precondition_kind::any};
+    /// The providers whose catalogue maps an instrument to a fixing index.
+    static std::set<std::string> fixing_publishers(const ores::database::context& ctx) {
+        std::set<boost::uuids::uuid> fixing_instruments;
+        for (const auto& m :
+             ores::marketdata::repository::market_data_mapping_repository{}.read_latest(ctx))
+            if (ores::marketdata::datum::oresmd_uri_codec::read_index(m.oresmd_uri))
+                fixing_instruments.insert(m.vendor_instrument_id);
+        std::set<std::string> out;
+        for (const auto& v :
+             ores::marketdata::repository::market_data_vendor_instrument_repository{}.read_latest(
+                 ctx))
+            if (fixing_instruments.contains(v.id))
+                out.insert(v.provider_code);
+        return out;
+    }
 
+    /// Gives one party a subscription to a provider, unless it already holds one.
+    ///
+    /// The row is marketdata's own, so it is read and written where the step
+    /// stands, in a context scoped to the party: the service stamps the party
+    /// from that context. A subscription the party already holds is left as it
+    /// is, so the step can run again.
+    static void ensure_subscription(const ores::database::context& party_ctx,
+                                    const boost::uuids::uuid& party_id,
+                                    const std::string& provider) {
         const auto subscriptions =
             ores::marketdata::repository::subscription_repository{}.read_latest(party_ctx);
         // The context of a parent party also sees the rows of its child parties,
@@ -430,23 +481,44 @@ private:
         const bool has_subscription = std::ranges::any_of(subscriptions, [&](const auto& s) {
             return s.party_id == party_id && s.provider_code == provider;
         });
-        if (!has_subscription) {
-            ores::marketdata::messaging::put_subscription_request put;
-            put.change.write.id = uuid_gen();
-            put.change.write.party_id = party_id;
-            put.change.write.provider_code = provider;
-            put.change.write.display = true;
-            put.change.write.non_display = true;
-            put.change.write.derived = true;
-            put.change.precondition = any;
-            put.intent.reason_code = "system.new_record";
-            put.intent.commentary = std::string(commentary);
-            const auto saved =
-                ores::marketdata::service::subscription_service{party_ctx}.put_subscription(put);
-            if (saved.result.outcome != ores::utility::domain::outcome::ok)
-                throw std::runtime_error("The subscription of party " + party_text + " to '" +
-                                         provider + "' was not saved: " + saved.result.message);
-        }
+        if (has_subscription)
+            return;
+
+        boost::uuids::random_generator uuid_gen;
+        ores::marketdata::messaging::put_subscription_request put;
+        put.change.write.id = uuid_gen();
+        put.change.write.party_id = party_id;
+        put.change.write.provider_code = provider;
+        put.change.write.display = true;
+        put.change.write.non_display = true;
+        put.change.write.derived = true;
+        put.change.precondition = {.kind = ores::utility::domain::precondition_kind::any};
+        put.intent.reason_code = "system.new_record";
+        put.intent.commentary = "Created by provisioning: the party takes the shared market data";
+        const auto saved =
+            ores::marketdata::service::subscription_service{party_ctx}.put_subscription(put);
+        if (saved.result.outcome != ores::utility::domain::outcome::ok)
+            throw std::runtime_error("The subscription of party " +
+                                     boost::uuids::to_string(party_id) + " to '" + provider +
+                                     "' was not saved: " + saved.result.message);
+    }
+
+    /// Gives one party a subscription to a provider and a route to a source.
+    ///
+    /// A route the party already holds is left as it is, so the step can run
+    /// again.
+    static void subscribe_party(const ores::database::context& party_ctx,
+                                const boost::uuids::uuid& party_id,
+                                const std::string& provider,
+                                const boost::uuids::uuid& source_id) {
+        ensure_subscription(party_ctx, party_id, provider);
+
+        const auto party_text = boost::uuids::to_string(party_id);
+        boost::uuids::random_generator uuid_gen;
+        constexpr std::string_view commentary =
+            "Created by provisioning: the party takes the shared market data";
+        const ores::utility::domain::precondition any{
+            .kind = ores::utility::domain::precondition_kind::any};
 
         // One route for each feed, because a route records that the party takes
         // that feed and nothing about the classes the feed serves.
@@ -588,6 +660,7 @@ private:
                                         .oresmd_uri = s.oresmd_uri,
                                         .provider_code = s.provider_code,
                                         .series_subclass = s.series_subclass,
+                                        .probability_measure = s.probability_measure,
                                         .derivation_kind = s.derivation_kind,
                                         .derivation_config_id = s.derivation_config_id,
                                         .derivation_config_version = s.derivation_config_version},
@@ -605,6 +678,8 @@ private:
                                          .curve_family_role = c.curve_family_role,
                                          .funding_basis_code = c.funding_basis_code,
                                          .discount_curve_config_id = c.discount_curve_config_id,
+                                         .foreign_anchor_config_id = c.foreign_anchor_config_id,
+                                         .index_curve_config_id = c.index_curve_config_id,
                                          .interpolation_method = c.interpolation_method,
                                          .day_count_convention = c.day_count_convention,
                                          .tenor_convention_code = c.tenor_convention_code,
@@ -682,11 +757,13 @@ private:
     };
 
     /**
-     * @brief Computes one curve at the party's instant, without publishing it.
+     * @brief Computes one curve at the party's instant and stores its candidate.
      *
-     * The preview is what decides whether the curve joins the party's set: a
-     * curve whose quotes have not arrived is deferred and named, and a curve the
-     * bootstrap refuses is refused and named, so neither takes the set with it.
+     * The candidate is what the set's raise names, so it is stored before the
+     * raise and published only by the apply. The compute also decides whether
+     * the curve joins the party's set: a curve whose quotes have not arrived is
+     * deferred and named, and a curve the bootstrap refuses is refused and
+     * named, so neither takes the set with it.
      */
     static std::optional<curve_member>
     preview_curve(const ores::database::context& ctx,
@@ -695,10 +772,15 @@ private:
                   std::string& refusal) {
         const auto config_id = boost::uuids::to_string(curve.config_id);
         try {
-            const auto computed = ores::marketdata::service::app::curve_republish_service::compute(
+            using ores::marketdata::service::app::prepared_state;
+            const auto computed = ores::marketdata::service::app::curve_candidate_service::compute(
                 ctx, curve.config_id, as_of);
-            if (!computed) {
-                refusal = "Deferred. " + computed.error().reason;
+            if (computed.state == prepared_state::deferred) {
+                refusal = "Deferred. " + computed.reason;
+                return std::nullopt;
+            }
+            if (computed.state == prepared_state::failed) {
+                refusal = computed.reason;
                 return std::nullopt;
             }
         } catch (const std::exception& e) {
@@ -862,7 +944,6 @@ private:
         // curve's own.
         constexpr auto quote_patience = std::chrono::minutes{3};
         constexpr auto curve_quote_patience = std::chrono::minutes{2};
-        constexpr auto retry_interval = std::chrono::seconds{10};
         constexpr std::string_view publish_reason =
             "Provisioning bootstraps the party's own funding curve from the quotes its "
             "subscriptions deliver.";
@@ -909,13 +990,17 @@ private:
             const auto party_ctx = context_for_party(service_ctx, party->id);
 
             const auto started = std::chrono::steady_clock::now();
+            std::size_t waits = 0;
             auto plan = ores::marketdata::messaging::plan_party_curves(
                 catalogue, read_party_curve_holdings(party_ctx, party->id));
             while (!plan.waiting.empty() &&
                    std::chrono::steady_clock::now() < started + quote_patience) {
+                const auto wait = quote_backoff.after(++waits);
+                const auto wait_seconds =
+                    std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " curve(s) wait for their quotes, asking again in " +
-                                  std::to_string(retry_interval.count()) + "s";
+                                  std::to_string(wait_seconds) + "s";
                 ORES_LOG_SEV(lg(), ores::logging::info) << "publish_party_curves: " << line;
                 // The count ready moves only as quotes arrive, so waiting is
                 // seen to progress or to stand still.
@@ -925,7 +1010,7 @@ private:
                 step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                     .message = line,
                                     .context = {}});
-                std::this_thread::sleep_for(retry_interval);
+                std::this_thread::sleep_for(wait);
                 plan = ores::marketdata::messaging::plan_party_curves(
                     catalogue, read_party_curve_holdings(party_ctx, party->id));
             }
@@ -943,37 +1028,38 @@ private:
 
             const auto already_published = plan.ready.size() - curves.size();
 
-            // A projection curve reads the funding curve it discounts off, and
-            // the curve's published points are what it reads. This step publishes
-            // both, so the party's set goes out in dependency order: the curves no
-            // other curve discounts off first, then the curves that do. One pass
-            // would hold the projection back as deferred, and the party would then
-            // hold a curve it cannot bootstrap and a market it cannot price. A
-            // projection discounts off a funding curve and never off another
-            // projection, so two passes hold the catalogue.
-            std::map<std::string, std::string> discount_of;
-            for (const auto& config : catalogue.configs)
-                if (config.discount_curve_config_id)
-                    discount_of.emplace(
+            // A curve reads the published points of the curves it names: the
+            // funding curve a projection discounts off, and the curves a USD or
+            // onshore anchor is placed against. This step publishes them all, so
+            // the party's set goes out in dependency order, one pass per level,
+            // until a pass moves nothing. One pass would hold a reader back as
+            // deferred, and the party would then hold a curve it cannot bootstrap
+            // and a market it cannot price.
+            std::map<std::string, std::vector<std::string>> inputs_of;
+            for (const auto& config : catalogue.configs) {
+                auto& inputs =
+                    inputs_of[boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
+                        party->id, "ir_curve_bootstrap_config", config.id))];
+                for (const auto& input : ores::marketdata::messaging::curve_inputs_of(config))
+                    inputs.push_back(
                         boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
-                            party->id, "ir_curve_bootstrap_config", config.id)),
-                        boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
-                            party->id,
-                            "ir_curve_bootstrap_config",
-                            *config.discount_curve_config_id)));
+                            party->id, "ir_curve_bootstrap_config", input)));
+            }
 
             auto held = published;
             std::vector<ores::marketdata::messaging::party_curve> pending = curves;
             std::vector<curve_outcome> outcomes;
             std::size_t published_now = 0;
-            for (int pass = 0; pass < 2 && !pending.empty(); ++pass) {
+            while (!pending.empty()) {
                 std::vector<ores::marketdata::messaging::party_curve> batch;
                 std::vector<ores::marketdata::messaging::party_curve> rest;
                 for (const auto& curve : pending) {
-                    const auto discount =
-                        discount_of.find(boost::uuids::to_string(curve.config_id));
+                    const auto inputs = inputs_of.find(boost::uuids::to_string(curve.config_id));
                     const bool reads_an_unpublished_curve =
-                        discount != discount_of.end() && !held.contains(discount->second);
+                        inputs != inputs_of.end() &&
+                        std::ranges::any_of(inputs->second, [&](const auto& input) {
+                            return !held.contains(input);
+                        });
                     (reads_an_unpublished_curve ? rest : batch).push_back(curve);
                 }
                 // Nothing in the pass can move, which only happens when a curve
@@ -990,18 +1076,22 @@ private:
                 // set and all, so the set raised is one reading of the market at
                 // one instant rather than a mixture of rounds.
                 const auto preview_started = std::chrono::steady_clock::now();
+                std::size_t preview_waits = 0;
                 while (!preview.left_out.empty() && !preview.members.empty() &&
                        std::chrono::steady_clock::now() < preview_started + curve_quote_patience) {
+                    const auto wait = quote_backoff.after(++preview_waits);
+                    const auto wait_seconds =
+                        std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                     const auto waiting = std::to_string(preview.left_out.size()) +
                                          " curve(s) have no quotes yet, "
                                          "asking again in " +
-                                         std::to_string(retry_interval.count()) + "s";
+                                         std::to_string(wait_seconds) + "s";
                     ORES_LOG_SEV(lg(), ores::logging::info)
                         << "publish_party_curves: " << party_name << ": " << waiting;
                     step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                         .message = party_name + ": " + waiting,
                                         .context = {}});
-                    std::this_thread::sleep_for(retry_interval);
+                    std::this_thread::sleep_for(wait);
                     preview = preview_party_curves(wf, party_ctx, batch, party_name);
                 }
                 for (const auto& left_out : preview.left_out)
@@ -1073,16 +1163,39 @@ private:
         wf.complete(ores::utility::codec::json::write(result), step_log);
     }
 
-    /// The pair codes of every currency pair convention the tenant holds, one
-    /// page at a time.
-    static std::vector<std::string> pair_convention_codes(const ores::database::context& ctx) {
-        std::vector<std::string> out;
-        for (const auto& convention :
-             ores::refdata::repository::currency_pair_convention_repository{}.read_latest(ctx))
-            out.push_back(convention.pair_code);
-        std::ranges::sort(out);
-        out.erase(std::unique(out.begin(), out.end()), out.end());
-        return out;
+    /// The forward blueprints the installation keeps, read as the service in
+    /// the system tenant, where the catalogue lives.
+    std::vector<ores::refdata::domain::fx_forward_blueprint> read_forward_catalogue() {
+        const auto system = ores::database::service::tenant_context::with_system_tenant(ctx_);
+        return ores::refdata::repository::fx_forward_blueprint_repository{}.read_latest(system);
+    }
+
+    /// Writes the forward blueprints a plan found the party does not hold.
+    ///
+    /// The write is asked of refdata and not made here, on the same terms as the
+    /// surface plan: the blueprints are refdata's table, and this process holds
+    /// the read privilege on it and no more.
+    static void
+    write_party_forward_plan(ores::nats::service::nats_client& client,
+                             const ores::marketdata::messaging::party_forward_plan& plan,
+                             const std::string& party_name) {
+        constexpr std::string_view commentary =
+            "Created by provisioning: the party's own copy of the system's forward blueprint";
+        constexpr std::string_view reason = "system.new_record";
+        const ores::utility::domain::precondition any{
+            .kind = ores::utility::domain::precondition_kind::any};
+
+        std::vector<ores::refdata::messaging::fx_forward_blueprint_change> blueprints;
+        for (const auto& b : plan.blueprints_to_write)
+            blueprints.push_back({.write = {.id = b.id,
+                                            .party_id = b.party_id,
+                                            .base_currency_code = b.base_currency_code,
+                                            .quote_currency_code = b.quote_currency_code,
+                                            .name = b.name,
+                                            .method = b.method},
+                                  .precondition = any});
+        write_in_batches<ores::refdata::messaging::put_many_fx_forward_blueprints_request>(
+            client, blueprints, reason, commentary, "forward blueprints", party_name);
     }
 
     /// What one pair of a party's forward work came to.
@@ -1204,11 +1317,12 @@ private:
      * @brief Publishes each party's FX forward sets.
      *
      * A forward set is derived data, so it belongs to the party whose spot and
-     * funding curves it reads. Each party is asked for every currency pair
-     * convention the tenant holds, and the forward service decides which it can
-     * build: a pair it refuses before raising a request is skipped, with its
-     * reason. Under the tenant's auto-approval the raise closes and the set
-     * publishes at once.
+     * funding curves it reads. The party copies every forward blueprint the
+     * catalogue holds, and its forward sets are the pairs its blueprints name:
+     * no other pair is built for it. A pair the forward service refuses before
+     * raising a request is skipped, with its reason, and the party's health
+     * shows it as a set that was never built. Under the tenant's auto-approval
+     * the raise closes and the set publishes at once.
      *
      * A set raised and not published fails the step, named with its party. A
      * second run publishes only the pairs that are still missing.
@@ -1229,11 +1343,9 @@ private:
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
 
-        // The pairs every party is asked for are the tenant's catalogue, read
-        // once rather than asked of refdata.
-        const auto pairs = pair_convention_codes(service_ctx);
-        if (pairs.empty()) {
-            wf.fail("The tenant holds no currency pair convention to publish a forward set for.");
+        const auto catalogue = read_forward_catalogue();
+        if (catalogue.empty()) {
+            wf.fail("The system tenant holds no forward blueprint to copy.");
             return;
         }
 
@@ -1247,7 +1359,22 @@ private:
 
             const auto party_text = boost::uuids::to_string(party->id);
             result.parties.push_back(party_text);
+            ores::nats::service::nats_client party_nats(
+                nats_,
+                ores::iam::client::make_tenant_session_provider(nats_,
+                                                                service_token_,
+                                                                command.tenant_id,
+                                                                std::chrono::seconds{60},
+                                                                party_text));
             const auto party_ctx = context_for_party(service_ctx, party->id);
+
+            const auto plan = ores::marketdata::messaging::plan_party_forwards(
+                catalogue,
+                party->id,
+                ores::refdata::repository::fx_forward_blueprint_repository{}.read_latest(
+                    party_ctx));
+            write_party_forward_plan(party_nats, plan, party_name);
+            const auto& pairs = plan.pairs;
 
             const auto outcomes =
                 run_party_forwards(wf, party_ctx, pairs, publish_reason, party_name);
@@ -1391,6 +1518,7 @@ private:
                                         .oresmd_uri = s.oresmd_uri,
                                         .provider_code = s.provider_code,
                                         .series_subclass = s.series_subclass,
+                                        .probability_measure = s.probability_measure,
                                         .derivation_kind = s.derivation_kind,
                                         .derivation_config_id = s.derivation_config_id,
                                         .derivation_config_version = s.derivation_config_version},
@@ -1447,7 +1575,14 @@ private:
      * source reads the party's own series of the same item from the same
      * provider, which its subscription to the derived source fills. The step
      * waits up to fifteen minutes in all for those series, writes the rows, and
-     * fails naming each blueprint still waiting. A second run writes no row twice.
+     * fails naming each blueprint still waiting. A blueprint whose series its
+     * source refuses, such as a pair no fixing publisher of the source can
+     * express, is asked again for three minutes and then named with the
+     * refusal: a source refuses a pair whose fixings have not all arrived,
+     * and the service learns that it no longer does only at the source's
+     * next announce. The source sets the time between two announces, a
+     * minute for the derived source today, and the three minutes are not
+     * read from it. A second run writes no row twice.
      *
      * The deadline is the step's and not each party's: what every party waits
      * for is the derived source's first send, which follows the public FX
@@ -1461,7 +1596,7 @@ private:
         ores::service::messaging::workflow_step_context& wf,
         const ores::iam::workflow::provision_tenant_step_command& command) {
         constexpr auto quote_patience = std::chrono::minutes{15};
-        constexpr auto retry_interval = std::chrono::seconds{10};
+        constexpr auto refusal_patience = std::chrono::minutes{3};
 
         const auto arguments =
             ores::iam::workflow::parse_surface_blueprint_arguments(command.arguments_json);
@@ -1506,30 +1641,51 @@ private:
             const auto party_ctx = context_for_party(service_ctx, party->id);
 
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
-                catalogue, read_party_surface_holdings(party_ctx, party->id));
-            while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
+                catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
+            std::size_t waits = 0;
+            // The time a refusal is asked again runs from the instant this party first met one:
+            // it measures the source's next announce, which a wait of the party before it does
+            // not bring nearer. A wait that ends past it is followed by one more plan, so the
+            // freshest answer of the source decides.
+            std::optional<std::chrono::steady_clock::time_point> refusal_deadline;
+            const auto worth_another = [&] {
+                const auto now = std::chrono::steady_clock::now();
+                if (!refusal_deadline && !plan.refused.empty())
+                    refusal_deadline = now + refusal_patience;
+                return ores::marketdata::messaging::worth_planning_again(
+                    plan, now, refusal_deadline.value_or(deadline), deadline);
+            };
+            while (worth_another()) {
+                const auto wait = quote_backoff.after(++waits);
+                const auto wait_seconds =
+                    std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
-                                  " surface blueprint(s) wait for their quotes, asking again in " +
-                                  std::to_string(retry_interval.count()) + "s";
+                                  " surface blueprint(s) wait for their quotes and " +
+                                  std::to_string(plan.refused.size()) +
+                                  " for a source that refuses, asking again in " +
+                                  std::to_string(wait_seconds) + "s";
                 ORES_LOG_SEV(lg(), ores::logging::info)
                     << "give_party_surface_blueprints: " << line;
                 wf.progress(party_name + ": surface blueprints with their quotes",
                             static_cast<std::int64_t>(plan.ready.size()),
-                            static_cast<std::int64_t>(plan.ready.size() + plan.waiting.size()));
+                            static_cast<std::int64_t>(plan.ready.size() + plan.waiting.size() +
+                                                      plan.refused.size()));
                 step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                     .message = line,
                                     .context = {}});
-                std::this_thread::sleep_for(retry_interval);
+                std::this_thread::sleep_for(wait);
                 plan = ores::marketdata::messaging::plan_party_surfaces(
-                    catalogue, read_party_surface_holdings(party_ctx, party->id));
+                    catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
             }
             write_party_surface_plan(party_nats, plan, party_name);
             ORES_LOG_SEV(lg(), ores::logging::info)
                 << "give_party_surface_blueprints: " << party_name << ": "
                 << plan.blueprints_to_write.size() << " written, " << plan.ready.size() << " held, "
-                << plan.waiting.size() << " waiting";
+                << plan.waiting.size() << " waiting, " << plan.refused.size() << " refused";
             for (const auto& w : plan.waiting)
                 waiting.push_back(party_name + ": " + w);
+            for (const auto& r : plan.refused)
+                waiting.push_back(party_name + ": " + r);
             result.parties.push_back(party_text);
         }
         if (!waiting.empty()) {
@@ -1606,7 +1762,29 @@ private:
         std::string name;
         std::chrono::system_clock::time_point as_of{};
         std::string forward_publish_id;
+        /// The soft findings the run signs off by publishing the surface, or empty.
+        std::string signed_off;
     };
+
+    /// The reason a run raises a set under, with every soft finding it signs off by name.
+    ///
+    /// A run has no person to decide, so its rule is the approver: it signs a soft finding off
+    /// and says so on the request, where a person reading the publish later finds it.
+    static std::string reason_with_sign_offs(std::string_view reason,
+                                             const std::vector<surface_member>& members) {
+        std::string out(reason);
+        for (const auto& member : members)
+            if (!member.signed_off.empty())
+                out += " The run signs off " + member.name + ": " + member.signed_off + ".";
+        return out;
+    }
+
+    /// The detail of a published surface, naming what the run signed off when it signed any.
+    static std::string published_detail(std::string detail, const surface_member& member) {
+        if (!member.signed_off.empty())
+            detail += "; signed off: " + member.signed_off;
+        return detail;
+    }
 
     /// What a party's preview came to: the members its set can carry, and the
     /// surfaces already decided, each with its reason.
@@ -1615,78 +1793,20 @@ private:
         std::vector<surface_outcome> decided;
     };
 
-    /**
-     * @brief Calibrates one surface, where the step already is, without
-     * publishing it.
-     *
-     * The calibration is the service's own work, so it is called rather than
-     * asked for: a request to itself would queue behind the tick ingest and the
-     * sweep. A surface an earlier run published is decided here and never joins
-     * the set, so a rerun raises no request for a set that is already there; a
-     * surface held back for a decider is named and left out, because
-     * provisioning has no decider to weigh it.
-     */
-    static std::optional<surface_member>
-    preview_surface(const ores::database::context& ctx,
-                    const ores::marketdata::service::app::surface_calibration_recipe& recipe,
-                    const std::map<boost::uuids::uuid,
-                                   ores::marketdata::service::app::surface_series_quotes>& quotes,
-                    std::chrono::system_clock::time_point as_of,
-                    surface_outcome& decided) {
-        const auto& blueprint = recipe.blueprint;
-        const auto id = boost::uuids::to_string(blueprint.id);
-
-        // The read answers the newest published surface at or before the as-of,
-        // so a surface an earlier run published is found by a later one, even
-        // when a newer publish has since superseded it: the blueprint has a
-        // surface either way. A candidate is not one of those.
-        ores::marketdata::messaging::get_published_fx_vol_surface_request published_before;
-        published_before.blueprint_id = id;
-        published_before.as_of = as_of;
-        if (ores::marketdata::service::app::fx_vol_surface_published_reader::read_published(
-                ctx, published_before)
-                .success) {
-            decided = {.how = surface_outcome::state::already_published,
-                       .name = blueprint.name,
-                       .detail = {}};
-            return std::nullopt;
-        }
-
-        ores::marketdata::messaging::calibrate_fx_vol_surface_request calibrate;
-        calibrate.blueprint_id = id;
-        calibrate.as_of = as_of;
-        const auto calibrated =
-            ores::marketdata::service::app::fx_vol_surface_calibration_service::calibrate_from(
-                ctx, recipe, quotes, calibrate);
-        if (!calibrated.success) {
-            decided = {.how = surface_outcome::state::not_published,
-                       .name = blueprint.name,
-                       .detail = calibrated.message};
-            return std::nullopt;
-        }
-        if (const auto reason = ores::marketdata::messaging::party_surface_hold_back(calibrated)) {
-            decided = {.how = surface_outcome::state::held_back,
-                       .name = blueprint.name,
-                       .detail = *reason};
-            return std::nullopt;
-        }
-        return surface_member{.blueprint_id = blueprint.id,
-                              .name = blueprint.name,
-                              .as_of = calibrated.as_of,
-                              .forward_publish_id = calibrated.forward_publish_id};
-    }
-
-    /// The same, offered twice more when the store made it wait.
-    static std::optional<surface_member> preview_surface_with_retry(
-        const ores::database::context& ctx,
-        const ores::marketdata::service::app::surface_calibration_recipe& recipe,
-        const std::map<boost::uuids::uuid, ores::marketdata::service::app::surface_series_quotes>&
-            quotes,
-        std::chrono::system_clock::time_point as_of,
-        surface_outcome& decided) {
+    /// Whether an earlier run published the blueprint's surface at or before the as-of, asked
+    /// twice more when the store made the read wait.
+    static bool
+    published_before(const ores::database::context& ctx,
+                     const ores::marketdata::service::app::surface_calibration_recipe& recipe,
+                     std::chrono::system_clock::time_point as_of) {
+        ores::marketdata::messaging::get_published_fx_vol_surface_request request;
+        request.blueprint_id = boost::uuids::to_string(recipe.blueprint.id);
+        request.as_of = as_of;
         for (int attempt = 1;; ++attempt) {
             try {
-                return preview_surface(ctx, recipe, quotes, as_of, decided);
+                return ores::marketdata::service::app::fx_vol_surface_published_reader::
+                    read_published(ctx, request)
+                        .success;
             } catch (const ores::database::pq::store_error& e) {
                 if (!e.retryable() || attempt >= surface_attempts)
                     throw;
@@ -1696,13 +1816,18 @@ private:
     }
 
     /**
-     * @brief Calibrates a party's surfaces at one instant, several at a time.
+     * @brief Calibrates a party's surfaces at one instant, as one batch, without publishing
+     * them.
      *
-     * A surface is the party's own work and no surface reads another, so the
-     * preview runs in lanes: the party costs the slowest lane and not the sum of
-     * them. Each lane reports the progress the engine reads as the step's
-     * heartbeat, and a lane that throws is one surface that did not calibrate,
-     * named with its reason.
+     * The calibration is the service's own work, so it is called rather than asked for: a
+     * request to itself would queue behind the tick ingest and the sweep. A surface an earlier
+     * run published is decided before the batch and never joins it, so a rerun raises no request
+     * for a set that is already there. The read answers the newest published surface at or
+     * before the as-of, so a surface an earlier run published is found by a later one even when
+     * a newer publish has since superseded it. The rest are calibrated together: every fit ends
+     * before the first row is written, and the candidates are written as one set. A surface held
+     * back for a decider is named and left out, because provisioning has no decider to weigh it,
+     * and a surface that could not be calibrated is named with its reason.
      */
     party_surface_preview preview_party_surfaces(
         ores::service::messaging::workflow_step_context& wf,
@@ -1712,45 +1837,55 @@ private:
             quotes,
         std::chrono::system_clock::time_point as_of,
         const std::string& party_name) const {
-        constexpr std::size_t lanes = 4;
-        const auto lane_count = std::min(lanes, recipes.size());
-        const auto total = static_cast<std::int64_t>(recipes.size());
-        std::vector<std::optional<surface_member>> members(recipes.size());
-        std::vector<surface_outcome> decided(recipes.size());
-        std::atomic<std::size_t> next{0};
-        std::atomic<std::int64_t> done{0};
-
-        const auto lane = [&] {
-            for (;;) {
-                const auto i = next.fetch_add(1);
-                if (i >= recipes.size())
-                    return;
-                try {
-                    members[i] =
-                        preview_surface_with_retry(ctx, recipes[i], quotes, as_of, decided[i]);
-                } catch (const std::exception& e) {
-                    decided[i] = {.how = surface_outcome::state::not_published,
-                                  .name = recipes[i].blueprint.name,
-                                  .detail = e.what()};
-                }
-                const auto finished = done.fetch_add(1) + 1;
-                wf.progress(party_name + ": " + recipes[i].blueprint.name, finished, total);
-            }
-        };
-
-        std::vector<std::thread> workers;
-        workers.reserve(lane_count);
-        for (std::size_t l = 0; l < lane_count; ++l)
-            workers.emplace_back(lane);
-        for (auto& worker : workers)
-            worker.join();
-
         party_surface_preview preview;
-        for (std::size_t i = 0; i < recipes.size(); ++i)
-            if (members[i])
-                preview.members.push_back(std::move(*members[i]));
-            else
-                preview.decided.push_back(std::move(decided[i]));
+        const auto total = static_cast<std::int64_t>(recipes.size());
+        std::vector<const ores::marketdata::service::app::surface_calibration_recipe*> batch;
+        batch.reserve(recipes.size());
+        for (const auto& recipe : recipes) {
+            try {
+                if (published_before(ctx, recipe, as_of)) {
+                    preview.decided.push_back({.how = surface_outcome::state::already_published,
+                                               .name = recipe.blueprint.name,
+                                               .detail = {}});
+                    continue;
+                }
+            } catch (const std::exception& e) {
+                preview.decided.push_back({.how = surface_outcome::state::not_published,
+                                           .name = recipe.blueprint.name,
+                                           .detail = e.what()});
+                continue;
+            }
+            batch.push_back(&recipe);
+        }
+        wf.progress(party_name + ": calibrating " + std::to_string(batch.size()) + " surface(s)",
+                    total - static_cast<std::int64_t>(batch.size()),
+                    total);
+
+        const auto calibrated =
+            ores::marketdata::service::app::fx_vol_surface_calibration_service::calibrate_batch(
+                ctx, batch, quotes, as_of);
+        for (std::size_t i = 0; i < batch.size(); ++i) {
+            const auto& blueprint = batch[i]->blueprint;
+            if (!calibrated[i].success) {
+                preview.decided.push_back({.how = surface_outcome::state::not_published,
+                                           .name = blueprint.name,
+                                           .detail = calibrated[i].message});
+                continue;
+            }
+            const auto findings = ores::marketdata::messaging::findings_of(calibrated[i]);
+            if (const auto reason = findings.held_back()) {
+                preview.decided.push_back({.how = surface_outcome::state::held_back,
+                                           .name = blueprint.name,
+                                           .detail = *reason});
+            } else {
+                preview.members.push_back({.blueprint_id = blueprint.id,
+                                           .name = blueprint.name,
+                                           .as_of = calibrated[i].as_of,
+                                           .forward_publish_id = calibrated[i].forward_publish_id,
+                                           .signed_off = findings.to_sign_off().value_or("")});
+            }
+        }
+        wf.progress(party_name + ": calibrated", total, total);
         return preview;
     }
 
@@ -1798,9 +1933,10 @@ private:
                 outcomes.push_back(
                     {.how = surface_outcome::state::published,
                      .name = member.name,
-                     .detail = "as of " +
-                               ores::platform::time::datetime::to_iso8601_utc(member.as_of) +
-                               ", from forward set " + member.forward_publish_id});
+                     .detail = published_detail(
+                         "as of " + ores::platform::time::datetime::to_iso8601_utc(member.as_of) +
+                             ", from forward set " + member.forward_publish_id,
+                         member)});
             } else if (answer.success) {
                 outcomes.push_back({.how = surface_outcome::state::not_published,
                                     .name = member.name,
@@ -1888,6 +2024,7 @@ private:
                                         .oresmd_uri = s.oresmd_uri,
                                         .provider_code = s.provider_code,
                                         .series_subclass = s.series_subclass,
+                                        .probability_measure = s.probability_measure,
                                         .derivation_kind = s.derivation_kind,
                                         .derivation_config_id = s.derivation_config_id,
                                         .derivation_config_version = s.derivation_config_version},
@@ -1989,7 +2126,7 @@ private:
                 party_ctx,
                 ores::marketdata::service::app::derived_kind::fx_vol_surface,
                 requests,
-                std::string(fx_publish_reason),
+                reason_with_sign_offs(fx_publish_reason, preview.members),
                 party_id,
                 ores::marketdata::service::app::set_raise::keep_acceptable);
             for (const auto& refused : raised.refused)
@@ -2038,11 +2175,13 @@ private:
      * is the party's own surface series. That is the same rule the FX pass follows, and the same
      * lifecycle publishes it.
      *
-     * The step waits for no quote here, unlike the FX pass. The quotes are the derived source's,
-     * which states a day's rates once; a run that has them has them, and a run that lacks them
-     * waits on a source rather than on this step. The party that lacks them is named as one that
-     * holds no quote, which is the absence the run must not pass over, and the copy is written by
-     * the run that finds them.
+     * A blueprint waits for its quotes until quote_deadline. A swaption surface reads the derived
+     * source, which states a day's rates once, so its quotes are there or are not coming; a cap
+     * and floor surface reads a vendor feed, whose first tick can land after the run reaches this
+     * pass. The deadline is the run's, shared by its parties, so a quote that never comes costs
+     * the wait once. A party still without its quotes at the deadline is named as one that holds
+     * no quote, which is the absence the run must not pass over, and the copy is written by the
+     * run that finds them.
      */
     surface_pass
     publish_party_ir_surfaces(const ores::marketdata::messaging::ir_surface_blueprints& catalogue,
@@ -2050,10 +2189,26 @@ private:
                               const ores::database::context& party_ctx,
                               const boost::uuids::uuid& party_id,
                               std::chrono::system_clock::time_point as_of,
-                              const std::string& party_name) {
+                              const std::string& party_name,
+                              std::chrono::steady_clock::time_point quote_deadline) {
         surface_pass pass;
         auto plan = ores::marketdata::messaging::plan_party_ir_vol_surfaces(
             catalogue, read_party_ir_surface_holdings(party_ctx, party_id));
+        std::size_t waits = 0;
+        while (!plan.waiting.empty() && std::chrono::steady_clock::now() < quote_deadline) {
+            const auto wait = quote_backoff.after(++waits);
+            ORES_LOG_SEV(lg(), ores::logging::info)
+                << "publish_party_surfaces: " << party_name << ": " << plan.waiting.size()
+                << " interest rate surface(s) wait for their quotes, asking again in "
+                << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
+            std::this_thread::sleep_for(wait);
+            plan = ores::marketdata::messaging::plan_party_ir_vol_surfaces(
+                catalogue, read_party_ir_surface_holdings(party_ctx, party_id));
+        }
+        // A quote that arrived during the wait is newer than the run's as-of, so the surface is
+        // read at the instant the wait ended.
+        if (waits > 0)
+            as_of = std::chrono::system_clock::now();
         pass.considered = plan.ready.size() + plan.waiting.size();
         // The kind is new and the pass states what it found before it states what it did: a run
         // that holds no interest rate blueprint at all and a run whose blueprint it cannot copy
@@ -2110,24 +2265,57 @@ private:
             ores::marketdata::messaging::calibrate_ir_vol_surface_request calibrate;
             calibrate.blueprint_id = boost::uuids::to_string(held.blueprint_id);
             calibrate.as_of = as_of;
-            const auto calibrated =
+            auto calibrated =
                 ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
                     party_ctx, calibrate);
+            // A contributor drops quotes at random, and a cell its first tick dropped arrives on
+            // the next. A pricer refuses a surface whose money is missing at a cell, so while the
+            // run's patience lasts the surface is fitted again after the next tick rather than
+            // published without it. A cap surface states no money, and its pricer reads the
+            // strikes it has.
+            const auto lacks_money = [](const auto& fitted) {
+                return std::ranges::any_of(fitted.missing, [](const auto& cell) {
+                    return std::ranges::find(cell.missing_levels, "ATM") !=
+                           cell.missing_levels.end();
+                });
+            };
+            std::size_t gaps = 0;
+            while (calibrated.success && lacks_money(calibrated) &&
+                   std::chrono::steady_clock::now() < quote_deadline) {
+                const auto wait = quote_backoff.after(++gaps);
+                ORES_LOG_SEV(lg(), ores::logging::info)
+                    << "publish_party_surfaces: " << party_name << ": " << held.name
+                    << " lacks the money at " << calibrated.missing.size()
+                    << " cell(s), fitting it again in "
+                    << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
+                std::this_thread::sleep_for(wait);
+                calibrate.as_of = std::chrono::system_clock::now();
+                calibrated =
+                    ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
+                        party_ctx, calibrate);
+            }
+            if (calibrated.success && lacks_money(calibrated))
+                pass.without_quotes.push_back(
+                    party_name + ": " + held.name + ": published without the money at " +
+                    std::to_string(calibrated.missing.size()) +
+                    " cell(s) its quotes never stated within the run's patience");
             if (!calibrated.success) {
                 outcomes.push_back({.how = surface_outcome::state::not_published,
                                     .name = held.name,
                                     .detail = calibrated.message});
                 continue;
             }
-            if (const auto reason =
-                    ores::marketdata::messaging::party_surface_hold_back(calibrated)) {
+            const auto findings = ores::marketdata::messaging::findings_of(calibrated);
+            if (const auto reason = findings.held_back()) {
                 outcomes.push_back({.how = surface_outcome::state::held_back,
                                     .name = held.name,
                                     .detail = *reason});
                 continue;
             }
-            members.push_back(
-                {.blueprint_id = held.blueprint_id, .name = held.name, .as_of = calibrated.as_of});
+            members.push_back({.blueprint_id = held.blueprint_id,
+                               .name = held.name,
+                               .as_of = calibrated.as_of,
+                               .signed_off = findings.to_sign_off().value_or("")});
         }
 
         if (!members.empty()) {
@@ -2143,7 +2331,7 @@ private:
                 party_ctx,
                 ores::marketdata::service::app::derived_kind::ir_vol_surface,
                 requests,
-                std::string(ir_publish_reason),
+                reason_with_sign_offs(ir_publish_reason, members),
                 party_id,
                 ores::marketdata::service::app::set_raise::keep_acceptable);
             std::set<std::string> refused_keys;
@@ -2176,8 +2364,10 @@ private:
                         outcomes.push_back(
                             {.how = surface_outcome::state::published,
                              .name = member.name,
-                             .detail = "as of " + ores::platform::time::datetime::to_iso8601_utc(
-                                                      member.as_of)});
+                             .detail = published_detail(
+                                 "as of " +
+                                     ores::platform::time::datetime::to_iso8601_utc(member.as_of),
+                                 member)});
                     } else {
                         outcomes.push_back({.how = surface_outcome::state::not_published,
                                             .name = member.name,
@@ -2268,6 +2458,13 @@ private:
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.
         const auto ir_catalogue = read_ir_surface_catalogue();
+        // A cap feed and the swaption surface whose state it reads each tick every five minutes
+        // from a random phase, and a cap that ticks before that state publishes quotes on its
+        // next tick: ten minutes in the worst case. Eleven sees it, and stays inside the step's
+        // twenty minute budget beside the FX pass. The deadline is the step's, shared by every
+        // party and surface, so the waits of all of them end together.
+        constexpr auto ir_quote_patience = std::chrono::minutes{11};
+        const auto ir_quote_deadline = std::chrono::steady_clock::now() + ir_quote_patience;
 
         provision_step_result result;
         result.kind = command.kind;
@@ -2284,8 +2481,13 @@ private:
             std::vector<surface_pass> passes;
             passes.push_back(
                 publish_party_fx_surfaces(wf, party_ctx, party->id, as_of, party_name));
-            passes.push_back(publish_party_ir_surfaces(
-                ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
+            passes.push_back(publish_party_ir_surfaces(ir_catalogue,
+                                                       service_ctx,
+                                                       party_ctx,
+                                                       party->id,
+                                                       as_of,
+                                                       party_name,
+                                                       ir_quote_deadline));
             for (const auto& pass : passes) {
                 result.surfaces.insert(
                     result.surfaces.end(), pass.published.begin(), pass.published.end());
@@ -2349,9 +2551,15 @@ private:
             wf.complete(ores::utility::codec::json::write(result), step_log);
     }
 
+    /// What the adapters refuse to send now; nothing when the handler was given no source.
+    [[nodiscard]] ores::marketdata::messaging::refused_series refused_series() const {
+        return refused_ ? refused_() : ores::marketdata::messaging::refused_series{};
+    }
+
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
     ores::nats::service::nats_client::token_provider service_token_;
+    refused_source refused_;
 };
 
 }

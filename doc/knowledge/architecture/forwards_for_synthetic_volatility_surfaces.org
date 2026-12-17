@@ -245,7 +245,7 @@ with no reader change.
 
 | Option | Weight |
 |--------+--------|
-| Every tick | what a desk does, and what the approach note's step 4 says: the surface advances its SSVI state and solves its quotes' strikes against the new forward |
+| Every tick | what a desk does, and what the approach note's step 4 says: the surface advances its eSSVI state and solves its quotes' strikes against the new forward |
 | On the surface's own volatility tick only | fewer solves, and a stale forward between vol ticks, which is the defect again at low frequency |
 | At construction, as today | one solve for the life of the feed; the reason this page exists |
 

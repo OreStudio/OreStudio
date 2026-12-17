@@ -304,7 +304,8 @@ dataset_bundle_member_routes::handle_by_bundle_code(const http_request& req, nat
     using request_type = messaging::list_by_bundle_code_dataset_bundle_members_request;
     try {
         request_type msg;
-        msg.bundle_code = dataset_bundle_member_read_param<std::string>(
+        msg.bundle_code = dataset_bundle_member_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.bundle_code})>>(
             req.get_path_param("bundle_code"), "bundle_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

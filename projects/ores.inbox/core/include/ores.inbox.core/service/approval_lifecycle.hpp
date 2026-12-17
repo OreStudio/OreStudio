@@ -230,9 +230,10 @@ public:
     /**
      * @brief Which rule closes this raise without a person, or nothing when one decides it.
      *
-     * A request that names parts is decided by its parts whatever the policy
-     * says: the parts are people answering, and a close that skipped them would
-     * leave them open forever.
+     * The approvals mode comes first and speaks for every kind, with parts or
+     * without. Where approvals are enforced, a request that names parts is
+     * decided by its parts whatever its kind's rule says: the parts are people
+     * answering.
      */
     [[nodiscard]] std::optional<auto_approval_rule>
     auto_approval_of(const domain::approval_kind& kind, bool names_parts) const;
@@ -314,7 +315,10 @@ public:
      * request.
      *
      * A request that names parts is decided by part rather than by count, so
-     * the parts still answer it and no policy closes it.
+     * the parts still answer it and no rule of its kind closes it. The
+     * approvals mode is not a rule of a kind: where approvals are not enforced
+     * it closes a request that names parts as it closes any other, and that
+     * request is written with no part.
      *
      * @throws std::logic_error when a kind asks for no approvals and no policy
      * covers the raise, because such a request could only ever wait.

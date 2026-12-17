@@ -111,15 +111,39 @@ double two_factor_gaussian_process::next() {
     const double var_x = ou_variance(kappa_x_, dt_);
     const double var_y = ou_variance(kappa_y_, dt_);
 
-    factor_x_ = factor_x_ * decay_x + sigma_x_ * std::sqrt(var_x) * z_x;
-    factor_y_ = factor_y_ * decay_y + sigma_y_ * std::sqrt(var_y) * z_y;
+    const double move_x = sigma_x_ * std::sqrt(var_x);
+    const double move_y = sigma_y_ * std::sqrt(var_y);
+    factor_x_ = factor_x_ * decay_x + move_x * z_x;
+    factor_y_ = factor_y_ * decay_y + move_y * z_y;
+    const double spread =
+        std::sqrt(move_x * move_x + move_y * move_y + 2.0 * rho_ * move_x * move_y);
+    last_shock_ = spread > 0.0 ? (move_x * z_x + move_y * z_y) / spread : 0.0;
 
     ++tick_;
     return current();
 }
 
+std::optional<double> two_factor_gaussian_process::last_shock() const {
+    return last_shock_;
+}
+
 double two_factor_gaussian_process::current() const {
     return factor_x_ + factor_y_;
+}
+
+std::optional<domain::volatility_state> two_factor_gaussian_process::physical_volatility() const {
+    const double variance =
+        sigma_x_ * sigma_x_ + sigma_y_ * sigma_y_ + 2.0 * rho_ * sigma_x_ * sigma_y_;
+    // One reversion stands for two: each factor's, weighted by the variance it contributes.
+    const double vx = sigma_x_ * sigma_x_;
+    const double vy = sigma_y_ * sigma_y_;
+    const double level_reversion =
+        vx + vy > 0.0 ? (vx * kappa_x_ + vy * kappa_y_) / (vx + vy) : 0.0;
+    return domain::volatility_state{
+        .factors = {{{.variance = variance, .long_run_variance = variance}}},
+        .factor_count = 1,
+        .backbone = 0.0,
+        .level_reversion = level_reversion};
 }
 
 double two_factor_gaussian_process::discount_factor(std::size_t ticks_ahead) const {

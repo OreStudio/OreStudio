@@ -18,7 +18,7 @@
  *
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type {
@@ -31,8 +31,10 @@ import {
     readDatasetProfile,
     readDatasetPreview,
     readDatasetPublications,
+    readDatasetRow,
     readDatasetRows,
     readDatasetTables,
+    updateDatasetRow,
     reasonOf,
     type DatasetRowColumn,
     type DatasetRowsPage,
@@ -41,19 +43,20 @@ import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/pr
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { messagesOf } from './messages.js';
 import { outcomeLabel, outcomeTone } from './outcome.js';
+import { PublishDatasetTab } from './PublishDatasetTab.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
 import { useHeld } from '../access/holds.js';
 import { PERMISSION } from '../access/permissions.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { PATHS, bundlePublishPath, datasetPath, publicationRunPath } from '../shell/paths.js';
-import { LinkButton, Notice, Tag } from '../ui/Primitives.js';
+import { Button, Fact, Field, Input, LinkButton, Notice, Tag } from '../ui/Primitives.js';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
 import { DEFAULT_PAGE_SIZE, LOAD_ALL_LIMIT, Pager, pageBounds } from '../ui/Pager.js';
 import { useTabs } from '../ui/Tabs.js';
 import { RelativeTime } from '../ui/Time.js';
 import { LastChanged, RecordHeader } from '../refdata/records.js';
-import { CodedValue, useLabelCatalogue } from '../refdata/shared.js';
+import { CodedValue, ReasonFields, useLabelCatalogue, useReason } from '../refdata/shared.js';
 
 /**
  * One dataset, on the page the Record screen standard shapes.
@@ -62,7 +65,9 @@ import { CodedValue, useLabelCatalogue } from '../refdata/shared.js';
  * the title and the key as the lead. The Details tab states what the dataset is
  * and how it is classified, from its own row; Provenance states where that row
  * came from and the methodology its values are derived under; Publications
- * states what each run wrote and said; Contents states the tables it stages into.
+ * states what each run wrote and said; Contents states the tables it stages into;
+ * Publish states the destination a run would write to, the mode it would write
+ * with, and the receipt of the run it starts.
  *
  * The page reads two things: the dataset's own profile, which answers what the
  * dataset is, and the roster, which answers what a publish would do with it. The
@@ -95,7 +100,7 @@ export function DatasetPage(): ReactNode {
     });
     const { tab, bar } = useTabs({
         label: code,
-        tabs: ['details', 'provenance', 'publications', 'contents'],
+        tabs: ['details', 'provenance', 'publications', 'contents', 'publish'],
         titleOf: (one) => t(`dq.dataset.tabs.${one}`),
     });
 
@@ -106,8 +111,18 @@ export function DatasetPage(): ReactNode {
      * publishes at. The preview states the level, so the refusal is read before
      * the publish is offered rather than discovered at the end of it.
      */
-    const mayPublish =
-        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish === true;
+    const mayWrite = useHeld()(PERMISSION.dqDatasetsWrite);
+    const mayPublish = mayWrite && preview.data?.caller_may_publish === true;
+    /*
+     * The level the page states is the one the preview answers: the most
+     * restrictive a carrying bundle states. The roster attaches its members to one
+     * bundle, and where two carriers disagree that bundle publishes at another
+     * level, so the roster answers only until the preview does.
+     */
+    const statedLevel =
+        preview.data !== undefined && preview.data.level !== ''
+            ? preview.data.level
+            : found?.bundle.level;
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -153,11 +168,7 @@ export function DatasetPage(): ReactNode {
                         </LinkButton>
                     )
                 }
-                detail={
-                    found === undefined
-                        ? labelOfDataset(one, t('dq.dataset.noPlace'))
-                        : found.bundle.level
-                }
+                detail={statedLevel ?? labelOfDataset(one, t('dq.dataset.noPlace'))}
             />
             {bar}
             {/*
@@ -165,9 +176,10 @@ export function DatasetPage(): ReactNode {
              * the level does not admit reads why before they read what the publish
              * would write, and not after they have asked for it. The sentence names
              * the level rather than the caller's tenant, because the tenant comes
-             * from the session and this page does not read one.
+             * from the session and this notice does not read one. The Publish tab
+             * states the same refusal itself, so the page states it once.
              */}
-            {preview.data?.caller_may_publish === false ? (
+            {preview.data?.caller_may_publish === false && tab !== 'publish' ? (
                 <Notice tone="warn">
                     {preview.data.level === ''
                         ? t('dq.dataset.notPublishableShared')
@@ -187,6 +199,20 @@ export function DatasetPage(): ReactNode {
                     runs={runs.data}
                     failed={runs.isError}
                     message={runs.error?.message}
+                />
+            ) : tab === 'publish' ? (
+                <PublishDatasetTab
+                    code={code}
+                    preview={preview.data}
+                    previewFailure={preview.isError ? preview.error.message : ''}
+                    bundle={bundleNamed(
+                        roster.data,
+                        preview.data?.level ?? '',
+                        preview.data?.bundle_code ?? '',
+                    )}
+                    runs={runs.data}
+                    runsFailure={runs.isError ? runs.error.message : ''}
+                    mayWrite={mayWrite}
                 />
             ) : (
                 <Contents code={code} artefactType={found?.member.artefact_type ?? ''} />
@@ -234,6 +260,24 @@ function memberOf(
         }
     }
     return undefined;
+}
+
+/**
+ * The bundle the preview names as the one stating the level.
+ *
+ * A dataset may sit in more than one bundle and those bundles may disagree about
+ * the level, so the roster cannot tell which one the preview's level came from. The
+ * preview names it, and the roster is read for that bundle's name.
+ */
+function bundleNamed(
+    bundles: readonly BundleRosterBundle[] | undefined,
+    level: string,
+    code: string,
+): BundleRosterBundle | undefined {
+    if (level === '' || code === '') {
+        return undefined;
+    }
+    return (bundles ?? []).find((one) => one.code === code);
 }
 
 /** What the lead line names when no bundle carries the dataset: where it sits. */
@@ -892,6 +936,185 @@ function Publications({
 }
 
 /**
+ * One staged row, drawn as the record it is and corrected.
+ *
+ * The screen exists to keep two acts apart, so it states both before either is
+ * taken: a save changes the staged row, and the target tables keep the old value
+ * until the dataset is published. A save never implies that the target changed.
+ *
+ * The row is named by the identity the store gave it, which the contents read
+ * hands out with each row, and the editor reads the record by that identity
+ * because a page read drops the version and the provenance.
+ *
+ * The hazard is stated before the save: the seeder rewrites a staging table from
+ * its source, so a hand correction is reverted by the next seed unless the source
+ * file changes too.
+ */
+function RowEditor({
+    code,
+    table,
+    rowId,
+    onBack,
+}: {
+    readonly code: string;
+    readonly table: string;
+    readonly rowId: string;
+    readonly onBack: () => void;
+}): ReactNode {
+    const { t } = useTranslation();
+    const [search, setSearch] = useSearchParams();
+    const client = useQueryClient();
+    const record = useQuery({
+        queryKey: ['dq-row', code, table, rowId],
+        queryFn: () => readDatasetRow(code, table, rowId),
+    });
+    /*
+     * Only the fields a person actually changed, so a save states the change it
+     * makes rather than every column the row carries. A value set back to the one
+     * the row holds stops being a change.
+     */
+    const [edited, setEdited] = useState<Readonly<Record<string, string>>>({});
+    const [commentary, setCommentary] = useState('');
+    const changed = Object.keys(edited).length > 0;
+    const reason = useReason('amend', changed);
+    const save = useMutation({
+        mutationFn: async () =>
+            updateDatasetRow({
+                datasetCode: code,
+                tableName: table,
+                rowId,
+                changes: edited,
+                changeReasonCode: reason.code,
+                changeCommentary: commentary.trim(),
+            }),
+        onSuccess: () => {
+            setEdited({});
+            setCommentary('');
+            void client.invalidateQueries({ queryKey: ['dq-row', code, table, rowId] });
+            void client.invalidateQueries({ queryKey: ['dq-rows', code, table] });
+        },
+    });
+
+    const back = (
+        <button type="button" className="text-xs text-accent underline" onClick={onBack}>
+            {t('dq.dataset.row.allRows')}
+        </button>
+    );
+    if (record.isError) {
+        return (
+            <section className="rounded-md border border-line bg-surface-raised">
+                <div className="space-y-3 p-4">
+                    {back}
+                    <Notice tone="error">{record.error.message}</Notice>
+                </div>
+            </section>
+        );
+    }
+    if (record.data === undefined) {
+        return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
+    }
+
+    const row = record.data.row;
+    const stated = (name: string): string => {
+        const value = row[name];
+        return value === null || value === undefined ? '' : String(value);
+    };
+    const setValue = (name: string, value: string): void => {
+        setEdited((previous) => {
+            const next = { ...previous };
+            if (value === stated(name)) {
+                delete next[name];
+            } else {
+                next[name] = value;
+            }
+            return next;
+        });
+    };
+    const missing = reason.needsCommentary && commentary.trim() === '';
+    const maySave = changed && reason.code !== '' && !missing && !save.isPending;
+
+    return (
+        <section className="rounded-md border border-line bg-surface-raised">
+            <div className="space-y-4 p-4">
+                {back}
+                <h2 className="font-mono text-sm font-medium">{rowId}</h2>
+                <p className="text-sm text-ink-muted">{t('dq.dataset.row.lead')}</p>
+
+                <Notice tone="warn">{t('dq.dataset.row.hazard')}</Notice>
+
+                <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
+                    <Fact label={t('dq.dataset.row.version')}>{stated('version')}</Fact>
+                    <Fact label={t('dq.dataset.row.modifiedBy')}>
+                        {stated('modified_by') === ''
+                            ? t('dq.dataset.row.never')
+                            : stated('modified_by')}
+                    </Fact>
+                    <Fact label={t('dq.dataset.row.recordedAt')}>
+                        {stated('recorded_at') === ''
+                            ? t('dq.dataset.row.never')
+                            : stated('recorded_at')}
+                    </Fact>
+                    <Fact label={t('dq.dataset.row.lastReason')}>
+                        {stated('change_reason_code') === ''
+                            ? t('dq.dataset.row.never')
+                            : stated('change_reason_code')}
+                    </Fact>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {record.data.columns.map((column) => (
+                        <Field key={column.name} label={column.name}>
+                            <Input
+                                value={edited[column.name] ?? stated(column.name)}
+                                onChange={(event) => setValue(column.name, event.target.value)}
+                            />
+                        </Field>
+                    ))}
+                </div>
+
+                <ReasonFields
+                    reason={reason}
+                    commentary={commentary}
+                    onCommentary={setCommentary}
+                    missing={missing}
+                />
+
+                {save.isError ? <Notice tone="error">{save.error.message}</Notice> : null}
+                {save.isSuccess ? (
+                    <Notice tone="success">
+                        {t('dq.dataset.row.saved')}{' '}
+                        <button
+                            type="button"
+                            className="text-accent underline"
+                            onClick={() => {
+                                const params = new URLSearchParams(search);
+                                params.set('tab', 'publish');
+                                params.delete('row');
+                                setSearch(params);
+                            }}
+                        >
+                            {t('dq.dataset.row.republish')}
+                        </button>
+                    </Notice>
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                        variant="primary"
+                        icon="save"
+                        disabled={!maySave}
+                        onClick={() => save.mutate()}
+                    >
+                        {t('dq.dataset.row.save')}
+                    </Button>
+                    <span className="text-xs text-ink-muted">{t('dq.dataset.row.reach')}</span>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/**
  * What a dataset has staged: the tables its artefact type names, and the rows of
  * one of them.
  *
@@ -911,6 +1134,7 @@ function Contents({
     const { t } = useTranslation();
     const [search, setSearch] = useSearchParams();
     const table = search.get('table') ?? '';
+    const rowId = search.get('row') ?? '';
     // The page is held in the address the way every list holds it: `from` is the
     // first row, omitted on the first page, and `size` is omitted at the default.
     const offset = pageNumber(search.get('from'), 0);
@@ -953,6 +1177,16 @@ function Contents({
     if (tables.data === undefined) {
         return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
     }
+    if (table !== '' && rowId !== '') {
+        return (
+            <RowEditor
+                code={code}
+                table={table}
+                rowId={rowId}
+                onBack={() => setSearch({ tab: 'contents', table })}
+            />
+        );
+    }
     if (table !== '') {
         return (
             <TableRows
@@ -966,6 +1200,7 @@ function Contents({
                 failed={rows.isError}
                 message={rows.error?.message}
                 onBack={() => setSearch({ tab: 'contents' })}
+                onOpenRow={(id) => setSearch({ tab: 'contents', table, row: id })}
             />
         );
     }
@@ -1059,6 +1294,7 @@ function TableRows({
     failed,
     message,
     onBack,
+    onOpenRow,
 }: {
     readonly code: string;
     readonly table: string;
@@ -1070,6 +1306,7 @@ function TableRows({
     readonly failed: boolean;
     readonly message: string | undefined;
     readonly onBack: () => void;
+    readonly onOpenRow: (rowId: string) => void;
 }): ReactNode {
     const { t } = useTranslation();
     const back = (
@@ -1116,6 +1353,7 @@ function TableRows({
                                     {column.name}
                                 </th>
                             ))}
+                            <th className="px-4 py-2 font-medium" />
                         </tr>
                     </thead>
                     <tbody>
@@ -1126,6 +1364,20 @@ function TableRows({
                                         <Cell column={column} value={row[column.name]} />
                                     </td>
                                 ))}
+                                {/* The row is named by the identity the page read
+                                    hands out, so a correction opens the record the
+                                    store gave a name to and not a row position. */}
+                                <td className="px-4 py-2 text-right">
+                                    {typeof row['row_id'] === 'string' && row['row_id'] !== '' ? (
+                                        <button
+                                            type="button"
+                                            className="text-xs text-accent underline"
+                                            onClick={() => onOpenRow(String(row['row_id']))}
+                                        >
+                                            {t('dq.dataset.row.open')}
+                                        </button>
+                                    ) : null}
+                                </td>
                             </tr>
                         ))}
                     </tbody>

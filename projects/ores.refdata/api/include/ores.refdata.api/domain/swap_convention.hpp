@@ -38,7 +38,9 @@ namespace ores::refdata::domain {
  *
  * Defines the fixed-leg schedule and the floating-leg index for a standard
  * interest rate swap. Used by ORE to bootstrap par swap rates off a yield
- * curve. Corresponds to the <Swap> element in ORE conventions.xml.
+ * curve. Corresponds to the <Swap> element in ORE conventions.xml. Its fixed
+ * calendar, which may join several calendars, is held as one row per member in
+ * [[id:598FA282-F0C0-4C80-99BC-74C59217BEDD][ores.refdata.swap_convention_fixed_calendar]].
  */
 struct swap_convention final {
     /**
@@ -63,11 +65,6 @@ struct swap_convention final {
      * the document, and enforced by row level security, so a party sees only its own configuration.
      */
     boost::uuids::uuid party_id;
-
-    /**
-     * @brief Fixed-leg payment calendar (e.g. 'TARGET').
-     */
-    std::optional<std::string> fixed_calendar;
 
     /**
      * @brief Fixed-leg payment frequency (canonical CDM, e.g. 'Annual').

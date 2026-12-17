@@ -24,12 +24,13 @@
 #include "ores.http/routes/refdata/payment_frequency_web_routes.hpp"
 #include "ores.http/routes/refdata/tenor_web_routes.hpp"
 #include "ores.http/routes/synthetic/calibration_routes.hpp"
+#include "ores.http/routes/synthetic/cap_floor_vol_surface_feed_web_routes.hpp"
+#include "ores.http/routes/synthetic/cap_floor_vol_view_web_routes.hpp"
 #include "ores.http/routes/synthetic/feed_key_routes.hpp"
 #include "ores.http/routes/synthetic/feed_operation_routes.hpp"
 #include "ores.http/routes/synthetic/feed_tick_routes.hpp"
 #include "ores.http/routes/synthetic/folder_web_routes.hpp"
 #include "ores.http/routes/synthetic/fx_spot_generation_config_web_routes.hpp"
-#include "ores.http/routes/synthetic/fx_vol_contributor_web_routes.hpp"
 #include "ores.http/routes/synthetic/fx_vol_surface_feed_expiry_web_routes.hpp"
 #include "ores.http/routes/synthetic/fx_vol_surface_feed_web_routes.hpp"
 #include "ores.http/routes/synthetic/fx_vol_view_web_routes.hpp"
@@ -43,9 +44,12 @@
 #include "ores.http/routes/synthetic/market_data_provider_web_routes.hpp"
 #include "ores.http/routes/synthetic/market_regime_routes.hpp"
 #include "ores.http/routes/synthetic/process_preview_routes.hpp"
+#include "ores.http/routes/synthetic/swaption_vol_surface_feed_web_routes.hpp"
+#include "ores.http/routes/synthetic/swaption_vol_view_web_routes.hpp"
 #include "ores.http/routes/synthetic/variance_calibration_input_point_web_routes.hpp"
 #include "ores.http/routes/synthetic/variance_calibration_input_web_routes.hpp"
 #include "ores.http/routes/synthetic/variance_calibration_web_routes.hpp"
+#include "ores.http/routes/synthetic/vol_contributor_web_routes.hpp"
 #include "ores.http/routes/synthetic/yield_curve_process_parameter_definition_web_routes.hpp"
 #include "ores.http/routes/synthetic/yield_curve_process_type_routes.hpp"
 #include "ores.http/routes/synthetic/yield_curve_process_type_web_routes.hpp"
@@ -74,10 +78,14 @@ std::string catalogue_body(const ores::http::domain::http_request& req) {
         variance_calibration_web_routes::catalogue_entry(req),
         variance_calibration_input_web_routes::catalogue_entry(req),
         variance_calibration_input_point_web_routes::catalogue_entry(req),
-        fx_vol_contributor_web_routes::catalogue_entry(req),
+        vol_contributor_web_routes::catalogue_entry(req),
         fx_vol_surface_feed_web_routes::catalogue_entry(req),
         fx_vol_surface_feed_expiry_web_routes::catalogue_entry(req),
         fx_vol_view_web_routes::catalogue_entry(req),
+        cap_floor_vol_surface_feed_web_routes::catalogue_entry(req),
+        cap_floor_vol_view_web_routes::catalogue_entry(req),
+        swaption_vol_surface_feed_web_routes::catalogue_entry(req),
+        swaption_vol_view_web_routes::catalogue_entry(req),
         yield_curve_process_type_web_routes::catalogue_entry(req),
         ir_curve_index_family_web_routes::catalogue_entry(req),
         yield_curve_process_parameter_definition_web_routes::catalogue_entry(req),
@@ -120,10 +128,14 @@ void synthetic_routes::register_routes(
     variance_calibration_web_routes::register_routes(router, registry, session);
     variance_calibration_input_web_routes::register_routes(router, registry, session);
     variance_calibration_input_point_web_routes::register_routes(router, registry, session);
-    fx_vol_contributor_web_routes::register_routes(router, registry, session);
+    vol_contributor_web_routes::register_routes(router, registry, session);
     fx_vol_surface_feed_web_routes::register_routes(router, registry, session);
     fx_vol_surface_feed_expiry_web_routes::register_routes(router, registry, session);
     fx_vol_view_web_routes::register_routes(router, registry, session);
+    cap_floor_vol_surface_feed_web_routes::register_routes(router, registry, session);
+    cap_floor_vol_view_web_routes::register_routes(router, registry, session);
+    swaption_vol_surface_feed_web_routes::register_routes(router, registry, session);
+    swaption_vol_view_web_routes::register_routes(router, registry, session);
     yield_curve_process_type_web_routes::register_routes(router, registry, session);
     ir_curve_index_family_web_routes::register_routes(router, registry, session);
     yield_curve_process_parameter_definition_web_routes::register_routes(router, registry, session);

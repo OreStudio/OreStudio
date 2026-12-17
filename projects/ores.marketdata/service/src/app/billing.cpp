@@ -202,7 +202,7 @@ source_bill rate_source(const domain::feed& source,
             line.quantity = 1;
         } else if (component.driver == "per_instrument") {
             line.quantity = static_cast<std::int64_t>(c.instruments.size());
-        } else if (component.driver == "per_party") {
+        } else if (component.driver == "per_party" || component.driver == "history") {
             line.quantity = static_cast<std::int64_t>(c.subscribers.size());
         } else if (component.driver == "per_licence") {
             const auto licence_holders = c.holders.find(component.licence_right);
@@ -261,7 +261,7 @@ allocation allocate(const source_bill& bill, const usage_events& events) {
             const auto parts = split_evenly(line.total_micros, subscribers.size());
             for (std::size_t i = 0; i < subscribers.size(); ++i)
                 place(subscribers[i], parts[i]);
-        } else if (line.driver == "per_party") {
+        } else if (line.driver == "per_party" || line.driver == "history") {
             for (const auto& party : subscribers)
                 place(party, line.charge_micros);
         } else if (line.driver == "per_licence") {

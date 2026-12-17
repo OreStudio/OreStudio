@@ -37,11 +37,15 @@ export {
     fromWireTimestamp,
     isWireTimestamp,
     nullableWireTimestampSchema,
+    toWireDate,
     toWireTimestamp,
+    wireInstantOf,
+    wireMicros,
+    wireMillis,
     wireTimestamp,
     wireTimestampSchema,
 } from './time.js';
-export type { WireTimestamp } from './time.js';
+export type { WireDate, WireTimestamp } from './time.js';
 
 export {
     ACCOUNT_TYPES,
@@ -272,6 +276,17 @@ export type {
 export { serviceRosterViewSchema } from './operations.js';
 export type { ServiceRosterRow, ServiceRosterView } from './operations.js';
 
+// The catalogue entry the operations screen reads, as the BFF serves it: one
+// entry with its child rows, or no entry when the catalogue does not carry the
+// name.
+export { serviceDetailsViewSchema } from './operations.js';
+export type { ServiceDetails, ServiceDetailsView } from './operations.js';
+
+// The catalogue list the operations screen opens on, as the BFF serves it: one
+// row per entry, ordered by the name a person reads.
+export { serviceCatalogueViewSchema } from './operations.js';
+export type { ServiceCatalogueView, ServiceSummary } from './operations.js';
+
 // The compute grid the operations screen reads, as the BFF serves it: the
 // stored counters with their sample time, and one row per node carrying its
 // hostname and the runner that reports for it.
@@ -311,6 +326,14 @@ export type {
 
 // The report run behind a batch, as the report run page reads it.
 export {
+    comparisonLevelSchema,
+    runComparisonRowViewSchema,
+    runComparisonViewSchema,
+    classifiedDifferenceViewSchema,
+    comparisonSignoffViewSchema,
+    comparisonSignoffListSchema,
+    comparisonSignoffRaisedSchema,
+    runInputDifferenceViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     oreFileParameterViewSchema,
@@ -347,6 +370,13 @@ export type {
     MarketReadinessBookView,
     MarketReadinessBreakView,
     MarketReadinessView,
+    ComparisonLevel,
+    RunComparisonRowView,
+    RunComparisonView,
+    ClassifiedDifferenceView,
+    ComparisonSignoffView,
+    ComparisonSignoffRaised,
+    RunInputDifferenceView,
 } from './report-runs.js';
 
 // The message bus the operations screen reads, as the BFF serves it: the NATS
@@ -355,10 +385,11 @@ export { busViewSchema } from './operations.js';
 export type { BusView } from './operations.js';
 
 // The telemetry logs the operations screen reads, as the BFF serves them: one
-// page of entries, the total the filter matches, and the limit and offset that
-// produced the page.
-export { logsViewSchema } from './operations.js';
-export type { LogsView } from './operations.js';
+// page of entries, the total the filter matches, the limit and offset that
+// produced the page, and the histogram that counts the same filter per bucket
+// and level.
+export { logsHistogramViewSchema, logsViewSchema } from './operations.js';
+export type { LogsHistogramView, LogsView } from './operations.js';
 
 // The login record a credentials screen reads. It carries no credential
 // column, so nothing secret travels with it.
@@ -385,6 +416,7 @@ export {
 } from './request-changes.js';
 export type {
     BookLineInput,
+    PortfolioLineInput,
     BookPreview,
     BookRaise,
     RequestChange,

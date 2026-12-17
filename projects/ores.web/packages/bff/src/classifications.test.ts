@@ -122,12 +122,12 @@ function send(
 const reason = { reasonCode: 'common.rectification', commentary: 'Tidy up' };
 
 describe('GET /api/classifications', () => {
-    it('answers the 28 lists without their subjects', async () => {
+    it('answers the 29 lists without their subjects', async () => {
         const { server, sessionId } = buildTestServer({});
         const response = await send(server, sessionId, 'GET', '/api/classifications');
         expect(response.statusCode).toBe(200);
         const lists = (response.json() as { lists: Record<string, unknown>[] }).lists;
-        expect(lists).toHaveLength(28);
+        expect(lists).toHaveLength(29);
         expect(lists[0]).toEqual({
             key: 'monetary-nature',
             entityType: 'ores.refdata.monetary_nature',
@@ -170,14 +170,14 @@ describe('the labels', () => {
                         code: 'Up',
                         name: 'Up',
                         display_order: 1,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                     {
                         version: 1,
                         code: 'Odd',
                         name: 'Odd',
                         display_order: 2,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -211,7 +211,7 @@ describe('the labels', () => {
                         code: 'Up',
                         name: 'Up',
                         display_order: 1,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -251,7 +251,7 @@ describe('the labels', () => {
             'refdata.v1.day_counters.list': {
                 result: ok,
                 day_counters: [
-                    { version: 1, code: 'A360', recorded_at: '2026-10-01 10:00:00.000000Z' },
+                    { version: 1, code: 'A360', recorded_at: '2026-10-01T10:00:00.000000Z' },
                 ],
             },
             'dq.v1.badge_mappings.put': { result: ok },
@@ -287,7 +287,7 @@ describe('the labels', () => {
                         version: 1,
                         code: 'Up',
                         name: 'Up',
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -315,7 +315,7 @@ describe('the labels', () => {
                         version: 1,
                         code: 'Up',
                         name: 'Up',
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -348,7 +348,7 @@ describe('GET /api/classifications/:list', () => {
                         name: 'Up',
                         description: 'Away',
                         display_order: 10,
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -554,7 +554,7 @@ describe('GET /api/history', () => {
                     {
                         version: 1,
                         modified_by: 'system',
-                        recorded_at: '2026-10-01 10:00:00.000000Z',
+                        recorded_at: '2026-10-01T10:00:00.000000Z',
                     },
                 ],
             },
@@ -592,7 +592,7 @@ describe('GET /api/history', () => {
                     {
                         version: 2,
                         modified_by: 'admin',
-                        recorded_at: '2026-10-02 10:00:00.000000Z',
+                        recorded_at: '2026-10-02T10:00:00.000000Z',
                     },
                 ],
             },

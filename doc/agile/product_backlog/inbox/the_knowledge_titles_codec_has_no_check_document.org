@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 0F9152DC-8165-4C10-9882-B3EF1BAD1B03
+:END:
+#+title: The knowledge_titles codec has no check document
+#+description: The codec reads its data from a check document that was never written, so it cannot run and every whole-tree run carries it.
+#+type: capture
+#+level: cross
+#+filetags: :capture:compass:checks:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=compass-ng check --codec knowledge_titles= answers one diagnostic and no
+checking:
+
+#+begin_example
+compass/checks/knowledge_titles.org:1:1: knowledge_titles/unreadable:
+knowledge_titles reads its data from a check document, and none gives it
+#+end_example
+
+The codec is written. What it lacks is the page that holds its data:
+=compass/checks/knowledge_titles.org=, with =:CODEC: knowledge_titles= in the
+drawer of its =* Definition= heading and one table under a level-1 heading for
+each of *Finite verbs*, *Ambiguous*, *Determiners*, *Skip* and *Settings*. The
+other twelve codecs that read a check document each have one, so this is a
+missing artefact and not a design question.
+
+* Why
+
+The codec cannot run at all until the document exists, so a rule it was built to
+enforce is not being enforced. The finding is also unavoidable: it is reported by
+=check --codec knowledge_titles=, by an all-codec =check=, and by =check
+--ratchet=, so every branch that checks the whole tree carries it as a baseline
+and has to tell it apart from its own findings. A gate that ratchets against the
+base hides it, and a gate that does not reports it against whoever ran it.
+
+* References
+
+- =compass/checks/=, the twelve check documents that do exist.
+- =projects/ores.compass/=, the codec's own definition and its expected tables.
+
+* See also
+
+- [[id:9E1B7C44-2F6A-4C8E-B7D1-5A3F8E2C9D60][Design: The environment check owns
+  its facts]] — the same argument about a check that reports a world-state rather
+  than a fact it owns.

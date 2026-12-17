@@ -42,6 +42,8 @@ export const PATHS = {
     newParty: '/refdata/parties/new',
     onboardCounterparty: '/refdata/counterparties/onboard',
     bookStructure: '/refdata/books/structure',
+    portfolios: '/refdata/portfolios',
+    portfolioTree: '/refdata/portfolio-tree',
     conventions: '/refdata/conventions',
     conventionAuthoring: '/refdata/conventions/define',
     tenors: '/refdata/tenors',
@@ -52,6 +54,7 @@ export const PATHS = {
     roles: '/organisation/roles',
     rescue: '/organisation/rescue',
     operations: '/operations',
+    serviceCatalogue: '/operations/services/catalogue',
     signIns: '/operations/sign-ins',
     agentGrants: '/operations/agent-grants',
     marketDataFeeds: '/operations/market-data-feeds',
@@ -59,6 +62,7 @@ export const PATHS = {
     housekeepingTables: '/operations/housekeeping/tables',
     housekeepingCapacity: '/operations/housekeeping/capacity',
     authorisationQueue: '/operations/authorisation-queue',
+    fixingsManager: '/operations/fixings-manager',
     synthetic: '/market-data/synthetic',
     publishedCurves: '/market-data/published-curves',
     publications: '/market-data/publications',
@@ -66,6 +70,7 @@ export const PATHS = {
     publishedIrSurfaces: '/market-data/published-ir-surfaces',
     fxForwards: '/market-data/fx-forwards',
     curveBlueprints: '/market-data/curve-blueprints',
+    curveFamilies: '/market-data/curve-families',
     subscriptions: '/market-data/subscriptions',
     connectivity: '/market-data/connectivity',
     identityShapes: '/market-data/identity-shapes',
@@ -76,6 +81,7 @@ export const PATHS = {
     fxMontage: '/market-data/fx-montage',
     quotes: '/market-data/quotes',
     marketReadiness: '/market-data/readiness',
+    marketHealth: '/market-data/health',
     curveAnalytics: '/market-data/curve-analytics',
     publicRates: '/market-data/public-rates',
     calibration: '/market-data/calibration',
@@ -84,6 +90,7 @@ export const PATHS = {
     volFeed: '/market-data/synthetic/vol',
     volView: '/market-data/synthetic/view',
     volContributor: '/market-data/synthetic/vol-contributors',
+    latentObject: '/market-data/synthetic/latent',
     reporting: '/reporting',
     reports: '/reporting/reports',
     configurations: '/reporting/configurations',
@@ -229,6 +236,15 @@ export function publishedIrSurfacePath(blueprintId: string, asOf: string): strin
     return `${PATHS.publishedIrSurfaces}/${encodeURIComponent(blueprintId)}/${encodeURIComponent(asOf)}`;
 }
 
+/**
+ * The address of the screen that resolves the findings of a blueprint's interest
+ * rate surface, opened at an as-of when one is named.
+ */
+export function surfaceResolutionPath(blueprintId: string, asOf?: string): string {
+    const query = asOf === undefined || asOf === '' ? '' : `?as_of=${encodeURIComponent(asOf)}`;
+    return `${PATHS.publishedIrSurfaces}/${encodeURIComponent(blueprintId)}/resolve${query}`;
+}
+
 export function publishedCurvePath(curve: string, party?: string): string {
     const query = party === undefined || party === '' ? '' : `?party=${encodeURIComponent(party)}`;
     return `${PATHS.publishedCurves}/${encodeURIComponent(curve)}${query}`;
@@ -250,6 +266,11 @@ export function publishedCurveComparisonPath(curve: string, party: string, asOf:
 /** The address of one person's page. */
 export function personPath(username: string): string {
     return `${PATHS.people}/${encodeURIComponent(username)}`;
+}
+
+/** The page a waiting sign-up is decided on, which belongs to the person. */
+export function signOffPath(username: string): string {
+    return `${personPath(username)}/sign-off`;
 }
 
 /** The address of one role's page. */
@@ -306,6 +327,11 @@ export function tradePath(id: string): string {
 /** The page of one book. */
 export function bookPath(id: string): string {
     return `/refdata/books/${encodeURIComponent(id)}`;
+}
+
+/** The page of one portfolio. */
+export function portfolioPath(id: string): string {
+    return `/refdata/portfolios/${encodeURIComponent(id)}`;
 }
 
 /** The page of one counterparty. */
@@ -431,11 +457,13 @@ export const MOVED: readonly (readonly [from: string, to: string])[] = [
  *
  * The page titles itself with the name the list gave the item, so a reader who
  * arrives from a list keeps the name they clicked; the name is carried in the
- * address because the page cannot derive it from the URI.
+ * address because the page cannot derive it from the URI. Several providers
+ * publish a series of one address, so a link that knows the provider names it.
  */
-export function fixingSeriesPath(uri: string, label?: string): string {
-    const address = `${PATHS.fixingSeries}?uri=${encodeURIComponent(uri)}`;
-    return label === undefined || label === ''
-        ? address
-        : `${address}&label=${encodeURIComponent(label)}`;
+export function fixingSeriesPath(uri: string, label?: string, provider?: string): string {
+    let address = `${PATHS.fixingSeries}?uri=${encodeURIComponent(uri)}`;
+    if (label !== undefined && label !== '') address += `&label=${encodeURIComponent(label)}`;
+    if (provider !== undefined && provider !== '')
+        address += `&provider=${encodeURIComponent(provider)}`;
+    return address;
 }

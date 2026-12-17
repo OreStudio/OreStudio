@@ -112,6 +112,15 @@ struct login_request {
      * link registers even when the address is one that already has an account.
      */
     std::optional<std::string> provider_email;
+    /**
+     * @brief The name the provider stated for the person.
+     *
+     * Absent for a password sign-in, and for a provider that states no name. A
+     * first sign-in records it as the account's full name, so a decider reads who
+     * asks and the person is greeted by a name rather than by an address. It is
+     * shown and never used to find or to identify an account.
+     */
+    std::optional<std::string> provider_name;
 
     friend bool operator==(const login_request&, const login_request&) = default;
 };
@@ -160,6 +169,19 @@ struct login_response {
      * this question on its own.
      */
     bool tenant_bootstrapping = false;
+    /**
+     * @brief Whether the account waits for a decision, and holds nothing.
+     *
+     * A person a provider registered is authenticated and unauthorised: the
+     * identity is established, the authorisation is a decision somebody at the
+     * tenant has still to take, and the sign-in succeeds so that the person can be
+     * told their own situation rather than left anonymous behind a refusal.
+     *
+     * The answer states it because a client renders from the answer and does not
+     * read the token, which carries the same fact for the services that consult it.
+     * The two are written together by the one handler, so they cannot disagree.
+     */
+    bool awaiting_authorisation = false;
     /**
      * @brief When the account last logged in before this login, as a wire
      * timestamp, or empty when this is its first.
@@ -374,6 +396,7 @@ struct service_login_response {
         ::ores::utility::codec::field{"provider_issuer", &login_request::provider_issuer},
         ::ores::utility::codec::field{"provider_subject", &login_request::provider_subject},
         ::ores::utility::codec::field{"provider_email", &login_request::provider_email},
+        ::ores::utility::codec::field{"provider_name", &login_request::provider_name},
     };
 }
 
@@ -401,6 +424,8 @@ struct service_login_response {
                                       &login_response::tenant_bootstrap_mode},
         ::ores::utility::codec::field{"tenant_bootstrapping",
                                       &login_response::tenant_bootstrapping},
+        ::ores::utility::codec::field{"awaiting_authorisation",
+                                      &login_response::awaiting_authorisation},
         ::ores::utility::codec::field{"previous_login", &login_response::previous_login},
         ::ores::utility::codec::field{"party_setup_required",
                                       &login_response::party_setup_required},

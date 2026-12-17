@@ -20,6 +20,7 @@
 #include "conventions_family_pack.hpp"
 #include "conventions_family_units.hpp"
 #include "conventions_fields.hpp"
+#include "ores.ore.core/domain/calendar_fields.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -109,8 +110,8 @@ conventions_mapper::map_commodity_future(const record_reader& v) {
     terms.id = provisional_uuid();
     terms.convention_id = central.identity.id;
     terms.contract_frequency = frequency_of(v, "ContractFrequency");
-    terms.calendar = text_of(v, "Calendar");
-    assign(terms.expiry_calendar, opt_text(v, "ExpiryCalendar"));
+    terms.calendar = calendar_of(v, "Calendar");
+    assign(terms.expiry_calendar, opt_calendar(v, "ExpiryCalendar"));
     assign(terms.expiry_month_lag, opt_integer(v, "ExpiryMonthLag"));
     assign(terms.one_contract_month, opt_spelling(v, "OneContractMonth"));
     assign(terms.offset_days, opt_integer(v, "OffsetDays"));
@@ -125,7 +126,7 @@ conventions_mapper::map_commodity_future(const record_reader& v) {
     assign(terms.delivery_location, opt_text(v, "DeliveryLocation"));
     assign(terms.balance_of_the_month, opt_flag(v, "BalanceOfTheMonth"));
     assign(terms.balance_of_the_month_pricing_calendar,
-           opt_text(v, "BalanceOfTheMonthPricingCalendar"));
+           opt_calendar(v, "BalanceOfTheMonthPricingCalendar"));
     if (const auto prohibited = v.child("ProhibitedExpiries")) {
         std::string dates;
         if (const auto list = prohibited->child("Dates")) {
@@ -193,7 +194,7 @@ conventions_mapper::map_commodity_future(const record_reader& v) {
         off_peak.off_peak_index = text_of(*x, "OffPeakIndex");
         off_peak.peak_index = text_of(*x, "PeakIndex");
         off_peak.off_peak_hours = decimal_of(*x, "OffPeakHours");
-        off_peak.peak_calendar = text_of(*x, "PeakCalendar");
+        off_peak.peak_calendar = calendar_of(*x, "PeakCalendar");
         set_audit(off_peak);
         r.off_peak_index.push_back(std::move(off_peak));
     }
@@ -204,7 +205,7 @@ conventions_mapper::map_commodity_future(const record_reader& v) {
         averaging.convention_id = central.identity.id;
         averaging.averaging_commodity_name = text_of(*a, "CommodityName");
         averaging.averaging_period = spelling_of(*a, "Period", "averaging period");
-        averaging.averaging_pricing_calendar = text_of(*a, "PricingCalendar");
+        averaging.averaging_pricing_calendar = calendar_of(*a, "PricingCalendar");
         averaging.averaging_conventions = text_of(*a, "Conventions");
         assign(averaging.averaging_use_business_days, opt_flag(*a, "UseBusinessDays"));
         assign(averaging.averaging_delivery_roll_days, opt_integer(*a, "DeliveryRollDays"));
@@ -236,8 +237,9 @@ void conventions_mapper::reverse_commodity_future(
 
     w.set_text("Id", v.convention->payload.name);
     put_enum(w, "ContractFrequency", t.contract_frequency, "frequency type");
-    w.set_text("Calendar", t.calendar);
-    w.set_optional_text("ExpiryCalendar", t.expiry_calendar);
+    w.set_text("Calendar", ore_calendar(w.calendars(), t.calendar, "Calendar"));
+    w.set_optional_text("ExpiryCalendar",
+                        ore_calendar(w.calendars(), t.expiry_calendar, "ExpiryCalendar"));
     w.set_optional_integer("ExpiryMonthLag", as_integer(t.expiry_month_lag));
     put_enum(w, "OneContractMonth", t.one_contract_month, "month");
     w.set_optional_integer("OffsetDays", as_integer(t.offset_days));
@@ -300,14 +302,17 @@ void conventions_mapper::reverse_commodity_future(
         x.set_text("OffPeakIndex", off_peak->off_peak_index);
         x.set_text("PeakIndex", off_peak->peak_index);
         put_decimal(x, "OffPeakHours", off_peak->off_peak_hours);
-        x.set_text("PeakCalendar", off_peak->peak_calendar);
+        x.set_text("PeakCalendar",
+                   ore_calendar(x.calendars(), off_peak->peak_calendar, "PeakCalendar"));
     }
     w.set_optional_text("IndexName", t.index_name);
     w.set_optional_text("SavingsTime", t.savings_time);
     w.set_optional_text("DeliveryLocation", t.delivery_location);
     w.set_optional_flag("BalanceOfTheMonth", t.balance_of_the_month);
     w.set_optional_text("BalanceOfTheMonthPricingCalendar",
-                        t.balance_of_the_month_pricing_calendar);
+                        ore_calendar(w.calendars(),
+                                     t.balance_of_the_month_pricing_calendar,
+                                     "BalanceOfTheMonthPricingCalendar"));
     if (option)
         w.set_optional_text("OptionUnderlyingFutureConvention",
                             option->option_underlying_future_convention);
@@ -315,7 +320,9 @@ void conventions_mapper::reverse_commodity_future(
         auto a = w.child("AveragingData");
         a.set_text("CommodityName", averaging->averaging_commodity_name);
         a.set_spelling("Period", averaging->averaging_period, "averaging period");
-        a.set_text("PricingCalendar", averaging->averaging_pricing_calendar);
+        a.set_text(
+            "PricingCalendar",
+            ore_calendar(a.calendars(), averaging->averaging_pricing_calendar, "PricingCalendar"));
         a.set_text("Conventions", averaging->averaging_conventions);
         a.set_optional_flag("UseBusinessDays", averaging->averaging_use_business_days);
         a.set_optional_integer("DeliveryRollDays",
@@ -355,7 +362,13 @@ void pack_commodity_future(const record_reader& root,
     int off_peak_seen = 0;
     int option_seen = 0;
     for (const auto& x : root.children("CommodityFuture")) {
-        auto item = conventions_mapper::map_commodity_future(x);
+        ores::refdata::messaging::commodity_future_convention_item item;
+        try {
+            item = conventions_mapper::map_commodity_future(x);
+        } catch (const calendar_refused& e) {
+            refuse_convention("commodity_future", x, e);
+            continue;
+        }
         if (item.convention)
             pack_row(bundle, "convention", conventions_seen++, *item.convention);
         for (const auto& part : item.averaging_terms)
@@ -471,8 +484,10 @@ void join_commodity_future(const std::vector<const package_row*>& rows, record_w
         return part;
     };
     for (const auto& c : central)
-        conventions_mapper::reverse_commodity_future(parts.item_of(c, as_is),
-                                                     root.append("CommodityFuture"));
+        join_or_refuse(root, "commodity_future", c.payload.name, [&](record_writer& into) {
+            conventions_mapper::reverse_commodity_future(parts.item_of(c, as_is),
+                                                         into.append("CommodityFuture"));
+        });
 }
 
 /// A commodity future's facts, keyed by the identity the mapper states, for the

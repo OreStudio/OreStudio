@@ -1,0 +1,48 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title A staged dataset is published through the owner's write function
+
+participant "DQ publication\nworkflow" as wf
+participant "owning service\npublish_from_dq_handler" as svc
+participant "publish function\nSECURITY DEFINER" as pub
+database "DQ artefact table" as art
+participant "write function\nreplica role for the call" as fn
+database "entity table" as tbl
+
+wf -> svc : publish_from_dq_command\n(dataset, tenant, mode)
+activate svc
+svc -> pub : one call, in one transaction
+activate pub
+pub -> art : read the dataset's rows\n(the sanctioned cross-service read)
+pub -> fn : the dataset's rows in one call,\nwith the dataset's mode and scope
+activate fn
+fn -> tbl : validate, close, insert
+opt mode replace_all
+  fn -> tbl : close the current rows of the scope\nthat the set does not hold
+end
+fn -> tbl : notify
+fn --> pub : counts of each action
+deactivate fn
+pub --> svc : inserted, updated, skipped, deleted
+deactivate pub
+svc --> wf : step result
+deactivate svc
+
+@enduml

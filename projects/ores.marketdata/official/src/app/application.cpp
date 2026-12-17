@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/app/application.hpp"
 #include "ores.http.client/net/transport.hpp"
+#include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.marketdata.official/app/official_adapter.hpp"
 #include "ores.marketdata.official/domain/banxico.hpp"
 #include "ores.marketdata.official/domain/bcb.hpp"
@@ -29,12 +30,14 @@
 #include "ores.marketdata.official/domain/cnb.hpp"
 #include "ores.marketdata.official/domain/ecb.hpp"
 #include "ores.marketdata.official/domain/frankfurter.hpp"
+#include "ores.marketdata.official/domain/fred.hpp"
 #include "ores.marketdata.official/domain/mas.hpp"
 #include "ores.marketdata.official/domain/norges_bank.hpp"
 #include "ores.marketdata.official/domain/nyfed.hpp"
 #include "ores.marketdata.official/domain/rba.hpp"
 #include "ores.marketdata.official/domain/riksbank.hpp"
 #include "ores.marketdata.official/domain/secret.hpp"
+#include "ores.marketdata.official/domain/stoppable_transport.hpp"
 #include "ores.marketdata.official/domain/treasury.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.platform/environment/real_environment_provider.hpp"
@@ -44,6 +47,7 @@
 #include "ores.vault.client/client/service_password.hpp"
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -99,6 +103,19 @@ vault_from_placed_key(const ores::nats::config::nats_options& nats) {
     };
 }
 
+/**
+ * The account the deployment states for this unit.
+ *
+ * The environment file carries the account the adapter signs in as, and the
+ * unit's EnvironmentFile hands the whole file to the process. A hand-stated
+ * environment may name none, and then the adapter reads the store without a
+ * session.
+ */
+std::string deployment_account() {
+    const auto* name = std::getenv("ORES_DB_MARKETDATA_OFFICIAL_USER");
+    return name ? name : "";
+}
+
 /// The account the BCCH adapter signs in with.
 std::expected<domain::bcch_account, std::string>
 read_bcch_account(const domain::vault_lookup& vault) {
@@ -133,6 +150,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ORES_LOG_SEV(lg(), info) << "CNB         : " << cfg.cnb_url;
     ORES_LOG_SEV(lg(), info) << "MAS         : " << cfg.mas_url;
     ORES_LOG_SEV(lg(), info) << "Treasury    : " << cfg.treasury_url;
+    ORES_LOG_SEV(lg(), info) << "FRED        : " << cfg.fred_url;
     ORES_LOG_SEV(lg(), info) << "Sources     : " << cfg.sources.size();
     ORES_LOG_SEV(lg(), info) << "Backfill    : " << cfg.backfill_days << " days";
     ORES_LOG_SEV(lg(), info) << "Poll        : every " << cfg.poll_minutes << " minutes";
@@ -140,13 +158,51 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ores::nats::service::client nats(cfg.nats);
     nats.connect();
 
+    // The store's two verbs demand a session, and the deployment places this
+    // unit's password as a secret its own account owns. Without a placed key pair
+    // there is no session to build: the adapter says so once and every source
+    // fetches its backfill window.
+    const auto account = cfg.account.empty() ? deployment_account() : cfg.account;
+    std::optional<ores::nats::service::nats_client> session;
+    constexpr std::string_view no_session =
+        "so the cache horizon is read without a session and every source fetches its backfill "
+        "window.";
+    if (account.empty()) {
+        ORES_LOG_SEV(lg(), warn) << "The environment states no account, " << no_session;
+    } else if (const auto placed = ores::vault::client::placed_credential_from_environment()) {
+        if (const auto password = ores::vault::client::resolve_placed_password(cfg.nats, *placed)) {
+            try {
+                session.emplace(
+                    nats, ores::iam::client::make_service_token_provider(nats, account, *password));
+            } catch (const std::exception& e) {
+                // A deployment that placed a key pair expects this unit to ask
+                // the store, so a refused sign-in names what it tried and stops
+                // rather than reading without a session.
+                ORES_LOG_SEV(lg(), error)
+                    << "Signing in as " << account << ", proving itself to be " << placed->consumer
+                    << " with the password in " << placed->secret << ", was refused: " << e.what();
+                throw;
+            }
+            ORES_LOG_SEV(lg(), info)
+                << "Signs in as " << account << ", proving itself to be " << placed->consumer;
+        } else {
+            ORES_LOG_SEV(lg(), warn)
+                << "No key pair is placed for " << placed->consumer << ", " << no_session;
+        }
+    } else {
+        ORES_LOG_SEV(lg(), warn) << "The deployment states no consumer, " << no_session;
+    }
+
     // The keys a public publisher asks for live in the vault, sealed to the
     // account this unit acts for. The keys go to the fetchers and never to the
     // log: a refusal names the ref, and a resolved key is not printed at all.
     const auto placed_vault = vault_from_placed_key(cfg.nats);
     const domain::vault_lookup vault = placed_vault ? *placed_vault : domain::vault_lookup{};
 
-    http::client::net::beast_transport transport;
+    // Every fetcher reads through one transport that a shutdown closes, so a stop does not
+    // wait for the rest of a window's requests.
+    http::client::net::beast_transport network;
+    domain::stoppable_transport transport(network);
     domain::frankfurter_fetcher frankfurter(transport, cfg.frankfurter_url);
     domain::nyfed_fetcher nyfed(transport, cfg.nyfed_url);
     domain::ecb_fetcher ecb(transport, cfg.ecb_url);
@@ -174,6 +230,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
     domain::treasury_fetcher treasury(transport, cfg.treasury_url, cfg.treasury_format);
+    domain::fred_cmt_fetcher fred_cmt(transport, cfg.fred_url);
     adapter_timing timing;
     timing.poll_interval = std::chrono::minutes(cfg.poll_minutes);
     official_adapter adapter(nats,
@@ -193,9 +250,11 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                               &bcch,
                               &cnb,
                               &mas,
-                              &treasury},
+                              &treasury,
+                              &fred_cmt},
                              static_cast<int>(cfg.backfill_days),
-                             timing);
+                             timing,
+                             session ? &*session : nullptr);
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().
     auto service_run = ores::service::service::run(
@@ -209,7 +268,10 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
             adapter.start();
         },
-        [&]() { adapter.stop(); });
+        [&]() {
+            transport.stop();
+            adapter.stop();
+        });
     co_await std::move(service_run);
     co_return;
 }

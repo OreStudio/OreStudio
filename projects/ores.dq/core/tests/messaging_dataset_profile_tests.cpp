@@ -45,11 +45,11 @@ namespace {
 const std::string profile_subject("ores.test.dq.dataset_profile.");
 const std::string profile_method("dataset_profile");
 
-/** Whether a value is the wire's timestamp: `YYYY-MM-DD HH:MM:SS[.ffffff]Z`. */
+/** Whether a value is the wire's timestamp: `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`. */
 bool is_wire_timestamp(const std::string& at) {
     if (at.size() < 20 || at.back() != 'Z')
         return false;
-    if (at[4] != '-' || at[7] != '-' || at[10] != ' ' || at[13] != ':' || at[16] != ':')
+    if (at[4] != '-' || at[7] != '-' || at[10] != 'T' || at[13] != ':' || at[16] != ':')
         return false;
     return true;
 }

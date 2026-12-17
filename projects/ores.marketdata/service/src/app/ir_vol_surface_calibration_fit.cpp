@@ -17,24 +17,20 @@
  *
  */
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.analytics.quant/service/fx_expiry_dates.hpp"
+#include "ores.platform/numeric/floating_point.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <format>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
 namespace ores::marketdata::service::app {
 
 namespace {
-
-/// The tolerance the calendar check compares two total variances with, so that the arithmetic of
-/// a square and a multiply is not reported as an arbitrage.
-constexpr double calendar_tolerance = 1e-9;
-
-/// A whole distance a wing is stated at, and the one past it that the smile must stay positive at.
-constexpr double one_distance = 1.0;
 
 std::expected<std::string_view, std::string> trimmed(std::string_view text) {
     const auto first = text.find_first_not_of(" \t");
@@ -118,6 +114,28 @@ std::expected<ir_vol_strike_ladder, std::string> strike_ladder_from(std::string_
     return sorted;
 }
 
+std::expected<ir_vol_strike_ladder, std::string> cap_strike_ladder_from(std::string_view text) {
+    const auto labels = labels_of(text, "strike");
+    if (!labels)
+        return std::unexpected(labels.error());
+    std::vector<std::pair<double, std::string>> rates;
+    for (const auto& label : *labels) {
+        const auto rate = ores::platform::numeric::parse_double(label);
+        if (!rate || !std::isfinite(*rate))
+            return std::unexpected("the strike '" + label + "' is not a rate");
+        if (std::ranges::any_of(rates, [&](const auto& r) { return r.first == *rate; }))
+            return std::unexpected("the strike '" + label + "' is listed twice");
+        rates.emplace_back(*rate, label);
+    }
+    std::ranges::sort(rates);
+    ir_vol_strike_ladder ladder;
+    for (const auto& [rate, label] : rates) {
+        ladder.labels.push_back(label);
+        ladder.distances.push_back(rate);
+    }
+    return ladder;
+}
+
 std::expected<ir_vol_tenor_ladder, std::string> tenor_ladder_from(std::string_view text,
                                                                   std::string_view what) {
     const auto labels = labels_of(text, what);
@@ -152,7 +170,10 @@ std::expected<ir_vol_tenor_ladder, std::string> tenor_ladder_from(std::string_vi
     return sorted;
 }
 
-ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder) {
+ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes,
+                         const ir_vol_strike_ladder& ladder,
+                         double years,
+                         const ores::analytics::quant::service::essvi_slice_pins& pins) {
     // The grid is the ladder's: a level the cell states beyond it belongs to another surface, and
     // fitting it would bend this one's smile and count a quote the grid does not hold.
     std::map<double, double> on_ladder;
@@ -167,41 +188,42 @@ ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_l
             fit.missing_levels.push_back(ladder.labels[i]);
     fit.quotes = static_cast<int>(on_ladder.size());
 
-    // A line needs the money it is anchored at and two further levels to say how far its quotes
-    // sit from it. A cell quoting less is reported, not fitted to too little.
-    if (!on_ladder.contains(0.0) || on_ladder.size() < 3)
+    // A slice has three parameters, so it needs the money and two further levels, one fewer for
+    // each pinned parameter; the money also sets how far one standardised distance is, as the
+    // vendor's ladder states its strikes.
+    const auto money = on_ladder.find(0.0);
+    const std::size_t needed = 3 - (pins.rho ? 1U : 0U) - (pins.psi ? 1U : 0U);
+    if (money == on_ladder.end() || on_ladder.size() < needed || !(years > 0.0))
         return fit;
 
-    const double n = static_cast<double>(on_ladder.size());
-    double sum_x = 0.0;
-    double sum_y = 0.0;
-    for (const auto& [distance, volatility] : on_ladder) {
-        sum_x += distance;
-        sum_y += volatility;
-    }
-    const double mean_x = sum_x / n;
-    const double mean_y = sum_y / n;
-    double covariance = 0.0;
-    double variance = 0.0;
-    for (const auto& [distance, volatility] : on_ladder) {
-        const double dx = distance - mean_x;
-        covariance += dx * (volatility - mean_y);
-        variance += dx * dx;
-    }
-    if (!(variance > 0.0))
-        return fit;
-
-    fit.smile.skew = covariance / variance;
-    fit.smile.at_money = mean_y - fit.smile.skew * mean_x;
+    const double money_per_distance = money->second * std::sqrt(years);
+    std::vector<ores::analytics::quant::service::essvi_quote> points;
     for (const auto& [distance, volatility] : on_ladder)
-        fit.max_error =
-            std::max(fit.max_error, std::abs(volatility - volatility_at(fit.smile, distance)));
+        points.push_back({.money = distance * money_per_distance, .volatility = volatility});
+    const auto slice = ores::analytics::quant::service::fit_essvi_slice(points, years, pins);
+    if (!slice)
+        return fit;
+
+    fit.smile = {.slice = slice->slice, .years = years, .money_per_distance = money_per_distance};
+    fit.max_error = slice->max_error;
+    double worst = -1.0;
+    for (const auto& [distance, volatility] : on_ladder) {
+        const double error = std::abs(volatility_at(fit.smile, distance) - volatility);
+        if (error > worst) {
+            worst = error;
+            fit.worst_distance = distance;
+        }
+    }
     fit.fitted = true;
     return fit;
 }
 
 double volatility_at(const ir_vol_smile& smile, double distance) {
-    return smile.at_money + smile.skew * distance;
+    if (!(smile.years > 0.0))
+        return 0.0;
+    const double variance = ores::analytics::quant::service::essvi_total_variance(
+        smile.slice, distance * smile.money_per_distance);
+    return variance > 0.0 ? std::sqrt(variance / smile.years) : 0.0;
 }
 
 std::optional<expiry_interpolation_rule> interpolation_rule_named(std::string_view code) {
@@ -253,61 +275,29 @@ std::optional<double> interpolated_volatility(expiry_interpolation_rule rule,
     return std::sqrt(variance / years);
 }
 
-std::vector<ir_vol_violation> calendar_violations(std::string_view term,
-                                                  std::string_view level,
-                                                  std::span<const ir_vol_expiry_point> by_expiry) {
+std::vector<ir_vol_violation> butterfly_violations(std::string_view term,
+                                                   std::span<const ir_vol_fitted_expiry> expiries) {
     std::vector<ir_vol_violation> out;
-    for (std::size_t i = 1; i < by_expiry.size(); ++i) {
-        const auto& earlier = by_expiry[i - 1];
-        const auto& later = by_expiry[i];
-        const double earlier_variance = earlier.volatility * earlier.volatility * earlier.years;
-        const double later_variance = later.volatility * later.volatility * later.years;
-        if (later_variance >= earlier_variance * (1.0 - calendar_tolerance))
+    for (const auto& e : expiries) {
+        const auto& slice = e.smile.slice;
+        if (ores::analytics::quant::service::essvi_butterfly_free(slice))
             continue;
-        out.push_back({.kind = "calendar",
-                       .expiry = later.expiry,
+        const double wing = 1.0 + std::abs(slice.rho);
+        const auto broken =
+            slice.psi * wing >= 4.0 ?
+                std::format("psi (1 + |rho|) = {:.6g} reaches 4", slice.psi * wing) :
+                std::format("psi^2 (1 + |rho|) = {:.6g} exceeds 4 theta = {:.6g}",
+                            slice.psi * slice.psi * wing,
+                            4.0 * slice.theta);
+        out.push_back({.kind = "butterfly",
+                       .expiry = e.expiry,
                        .term = std::string(term),
-                       .level = std::string(level),
+                       .level = {},
                        .description = std::format(
-                           "total variance falls from {} to {}: {:.6g} at {:.4g}y to {:.6g} at "
-                           "{:.4g}y, at strike level {}",
-                           earlier.expiry,
-                           later.expiry,
-                           earlier_variance,
-                           earlier.years,
-                           later_variance,
-                           later.years,
-                           level)});
-    }
-    return out;
-}
-
-std::vector<ir_vol_violation> wing_violations(std::string_view expiry,
-                                              std::string_view term,
-                                              const ir_vol_smile& smile,
-                                              const ir_vol_strike_ladder& ladder) {
-    std::vector<ir_vol_violation> out;
-    if (ladder.size() < 2)
-        return out;
-    const struct {
-        double distance;
-        std::string_view level;
-    } wings[] = {{ladder.distances.front() - one_distance, ladder.labels.front()},
-                 {ladder.distances.back() + one_distance, ladder.labels.back()}};
-    for (const auto& wing : wings) {
-        const double volatility = volatility_at(smile, wing.distance);
-        if (volatility > 0.0)
-            continue;
-        out.push_back({.kind = "wing",
-                       .expiry = std::string(expiry),
-                       .term = std::string(term),
-                       .level = std::string(wing.level),
-                       .description = std::format(
-                           "the smile is {:.6g} at a distance of {:g}, one past the wing {}, "
-                           "so the surface quotes a volatility no quote supports",
-                           volatility,
-                           wing.distance,
-                           wing.level)});
+                           "the smile's density is negative: {}, at psi {:.6g} and rho {:.4g}",
+                           broken,
+                           slice.psi,
+                           slice.rho)});
     }
     return out;
 }

@@ -66,7 +66,26 @@ function sessionIn(mode: SessionView['mode'], tenantBootstrapping = false): Sess
         availableParties: [party],
         accessLifetimeSeconds: 3600,
         passwordResetRequired: false,
-        actingIn: null,
+        awaitingAuthorisation: false,
+    };
+}
+
+/**
+ * The session of an account that waits for a decision.
+ *
+ * The person is signed in and holds nothing: no party, no permission, and the
+ * flag that says the emptiness is the design rather than a login that never
+ * finished.
+ */
+function awaitingSession(): SessionState {
+    return {
+        status: 'authenticated',
+        session: {
+            ...sessionIn('application'),
+            party: null,
+            availableParties: [],
+            awaitingAuthorisation: true,
+        },
     };
 }
 
@@ -229,5 +248,78 @@ describe('the bootstrap rail the deployment answers with', () => {
 
         expect(header(signedIn)).toContain('Sign out');
         expect(header(visitor)).not.toContain('Sign out');
+    });
+});
+
+/*
+ * An account that waits for a decision holds a session that reaches only its own
+ * state, so the gate is what keeps the person on the screen that states the wait
+ * instead of letting them walk into refusals about permissions they do not hold.
+ * The screen is stated whatever route was asked for, because the route is not the
+ * person's to choose until somebody gives them access.
+ */
+
+describe('the screen an account that waits is held on', () => {
+    it('holds the person on the wait, whatever route they asked for', () => {
+        const html = render('/market-data/curves', afterFirstRun, awaitingSession());
+
+        expect(html).toContain('Your account is waiting for approval');
+        expect(html).toContain('Acme Corporation');
+        expect(html).not.toContain('Tenant setup screen');
+    });
+
+    it('holds a person who waits in the system tenant on the wait, not on the setup rail', () => {
+        // The wizard flag is a setting, and a session with no permission is
+        // refused the read, so the answer says the setup has not finished
+        // whether it has or not. The wait is the fact about this person.
+        const html = render(
+            '/',
+            { ...afterBareSystem, hasTenant: true },
+            {
+                status: 'authenticated',
+                session: {
+                    ...sessionIn('system-administration'),
+                    party: null,
+                    availableParties: [],
+                    awaitingAuthorisation: true,
+                },
+            },
+        );
+
+        expect(html).toContain('Your account is waiting for approval');
+        expect(html).not.toContain('First run journey');
+    });
+
+    it('asks a signed-in person with several parties and none chosen which one to open', () => {
+        // A provider's door sends the browser back with a session and no place
+        // to ask, so the gate asks: the session read is what states the choice,
+        // and a reload finds it again.
+        const second = {
+            ...party,
+            id: '3f1e2d4c-0000-4000-8000-000000000011',
+            name: 'Acme Treasury',
+        };
+        const html = render('/', afterFirstRun, {
+            status: 'authenticated',
+            session: {
+                ...sessionIn('application'),
+                party: null,
+                availableParties: [party, second],
+            },
+        });
+
+        expect(html).toContain('Choose a party');
+        expect(html).toContain('Acme Operations');
+        expect(html).toContain('Acme Treasury');
+        expect(html).not.toContain('Your account is waiting for approval');
+    });
+
+    it('does not hold a session that works in a party', () => {
+        const html = render('/market-data/curves', afterFirstRun, {
+            status: 'authenticated',
+            session: sessionIn('application'),
+        });
+
+        expect(html).not.toContain('Your account is waiting for approval');
     });
 });

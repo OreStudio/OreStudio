@@ -29,6 +29,8 @@ import type {
     BundlePublishPlanResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
 import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_bundle_protocol';
+import type { PublishDatasetsResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_datasets_protocol';
+import type { ArtefactType } from '@ores/wire-protocol/generated/dq/domain/artefact_type';
 import type { PublicationRunsResponse } from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
 import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
@@ -201,6 +203,9 @@ export async function readBundlePublishPlan(
 /** The modes a publish states, in the order the options step offers them. */
 export type PublishMode = 'upsert' | 'insert_only' | 'replace_all';
 
+/** The same three modes as a list, because a union states no order for a control to draw. */
+export const PUBLISH_MODES: readonly PublishMode[] = ['upsert', 'insert_only', 'replace_all'];
+
 /** What a person chose before asking for the run. */
 export interface PublishBundleInput {
     readonly bundleCode: string;
@@ -240,6 +245,50 @@ export async function publishBundle(input: PublishBundleInput): Promise<PublishB
                 }),
             }),
         ) as PublishBundleResponse;
+}
+
+/** What a person chose before publishing one dataset from its own page. */
+export interface PublishDatasetInput {
+    readonly datasetCode: string;
+    readonly mode: PublishMode;
+    readonly publishedBy: string;
+    /**
+     * Whether the datasets this one depends on are published with it.
+     *
+     * The screen states one dataset's destination, so it leaves the closure out:
+     * a run that also wrote other datasets would write where this screen does
+     * not say, and the bundle rail is the door for a run that carries a closure.
+     */
+    readonly resolveDependencies: boolean;
+}
+
+/**
+ * Publishes one dataset, and answers what the service answered.
+ *
+ * A refusal is an answer and not an exception, as with the bundle verb: the level
+ * that does not admit the caller is stated beside the button that asked, in the
+ * service's own words. Only a transport failure throws.
+ */
+export async function publishDataset(input: PublishDatasetInput): Promise<PublishDatasetsResponse> {
+    return z
+        .object({
+            success: z.boolean(),
+            message: z.string(),
+            instance_id: z.string(),
+            datasets_dispatched: z.number(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/publish_datasets`, {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    dataset_code: input.datasetCode,
+                    mode: input.mode,
+                    published_by: input.publishedBy,
+                    resolve_dependencies: input.resolveDependencies,
+                }),
+            }),
+        ) as PublishDatasetsResponse;
 }
 
 /**
@@ -444,6 +493,119 @@ async function readContents(
     return { tables, page };
 }
 
+/** One staged row as a record: the columns that describe it, and its values. */
+export interface DatasetRowRecord {
+    readonly columns: readonly DatasetRowColumn[];
+    readonly row: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * What a correction changes, and the reason and commentary it carries.
+ *
+ * The changes are the artefact's own columns and their new values. The store owns
+ * the identity, the version and the provenance, so a change that named one of them
+ * is refused by the service rather than silently dropped here.
+ */
+export interface DatasetRowCorrection {
+    readonly datasetCode: string;
+    readonly tableName: string;
+    readonly rowId: string;
+    readonly changes: Readonly<Record<string, unknown>>;
+    readonly changeReasonCode: string;
+    readonly changeCommentary: string;
+}
+
+/**
+ * Both row verbs answer the same shape, and the store states its columns and its
+ * row as JSON inside the envelope, which is one parse further than the contents
+ * read goes. Read here, once, rather than beside each call.
+ */
+function readRowRecord(answer: {
+    readonly columns: string;
+    readonly row: string;
+}): DatasetRowRecord {
+    return {
+        columns: z
+            .array(
+                z.object({ name: z.string(), type: z.string(), kind: z.enum(['text', 'image']) }),
+            )
+            .parse(JSON.parse(answer.columns)),
+        row: z.record(z.string(), z.unknown()).parse(JSON.parse(answer.row)),
+    };
+}
+
+/**
+ * One staged row, as a record.
+ *
+ * A page read drops the version and the provenance and hands out only the values,
+ * so this is the read a row's own editor draws from: a person correcting a value
+ * needs to see whether the row is seeded or already corrected.
+ */
+export async function readDatasetRow(
+    datasetCode: string,
+    tableName: string,
+    rowId: string,
+): Promise<DatasetRowRecord> {
+    const params = new URLSearchParams({
+        dataset_code: datasetCode,
+        table_name: tableName,
+        row_id: rowId,
+    });
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            columns: z.string(),
+            row: z.string(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/dataset_rows?${params.toString()}`, { method: 'GET' }),
+        );
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return readRowRecord(answer);
+}
+
+/**
+ * Corrects one staged row, and answers the row as it now stands.
+ *
+ * The correction changes the staging table and nothing else: the target tables
+ * keep the old value until the dataset is published again, which is why the screen
+ * that calls this asks for a publish separately rather than implying one.
+ *
+ * A refusal is thrown in the service's own words -- a reason the vocabulary does
+ * not hold, a shared row a tenant may not write, a column the store owns -- so the
+ * save states why beside the field the person changed.
+ */
+export async function updateDatasetRow(input: DatasetRowCorrection): Promise<DatasetRowRecord> {
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            columns: z.string(),
+            row: z.string(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/dataset_rows`, {
+                method: 'PUT',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    dataset_code: input.datasetCode,
+                    table_name: input.tableName,
+                    row_id: input.rowId,
+                    changes: JSON.stringify(input.changes),
+                    change_reason_code: input.changeReasonCode,
+                    change_commentary: input.changeCommentary,
+                }),
+            }),
+        );
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return readRowRecord(answer);
+}
+
 /**
  * One dataset's own row and the methodology its values are derived under.
  *
@@ -505,6 +667,52 @@ const datasetProfileSchema = z.object({
         implementation_details: z.string(),
     }),
 });
+
+/**
+ * One artefact type's tables, by the code a dataset names.
+ *
+ * The preview states the dataset's staging table and its target subject, and it
+ * does not state the target tables: those belong to the artefact type, which is
+ * a record of its own. The type names one table or a family of them as a
+ * comma-separated list, so the destination is read here rather than inferred
+ * from the staging table.
+ */
+export async function readArtefactType(code: string): Promise<ArtefactType | null> {
+    const answer = z
+        .object({
+            result: z.object({
+                outcome: z.enum([
+                    'ok',
+                    'invalid',
+                    'denied',
+                    'missing',
+                    'conflict',
+                    'unavailable',
+                    'failed',
+                ]),
+                code: z.string(),
+                message: z.string(),
+                fields: z.array(z.looseObject({})),
+            }),
+            artefact_type: z
+                .looseObject({
+                    code: z.string(),
+                    artefact_table: z.string().nullable(),
+                    target_table: z.string().nullable(),
+                    target_subject: z.string().nullable(),
+                })
+                .nullable(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/artefact_types/${encodeURIComponent(code)}`, {
+                method: 'GET',
+            }),
+        );
+    if (answer.result.outcome !== 'ok') {
+        throw new Error(answer.result.message);
+    }
+    return answer.artefact_type as unknown as ArtefactType | null;
+}
 
 /**
  * What publishing one dataset would do, and whether this caller may start it.

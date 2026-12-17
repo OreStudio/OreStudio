@@ -40,8 +40,8 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 #+end_src
 
@@ -67,7 +67,7 @@ message that names what failed.
  */
 #+end_src
 
-*** skew
+*** rho
 :PROPERTIES:
 :cpp_type: double
 :default: 0.0
@@ -75,7 +75,20 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The slope of the smile per standardised distance from the money.
+ * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
+ */
+#+end_src
+
+*** psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+ * money.
  */
 #+end_src
 
@@ -106,6 +119,20 @@ message that names what failed.
 #+begin_src cpp :name comment
 /**
  * @brief How many of the cell's strike levels were quoted and fitted.
+ */
+#+end_src
+
+*** worst_quote
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the quote the smile misses most, the one max_error is measured at.
+ *
+ * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+ * resolve it.
  */
 #+end_src
 
@@ -320,6 +347,82 @@ message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<ir_vol_missing_cell>
 :END:
+
+*** excluded_quotes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The addresses of the source quotes the fit left out, because a party's resolution
+ * that stands for the blueprint and the as-of excludes them.
+ */
+#+end_src
+
+*** overridden_points
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+ * states, because an override that stands for the blueprint and the as-of names them.
+ */
+#+end_src
+
+*** pinned_parameters
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The cells and parameters the fit kept at a party's value, as
+ * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+ * names them.
+ */
+#+end_src
+
+*** output_series
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The oresmd address of the series the surface is written to. A point of the surface is
+ * this address with the point's expiry, term and strike level, which an override names.
+ */
+#+end_src
+
+*** source_series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The id of the series the fit read its quotes from: the blueprint's source, or the series
+ * a source switch that stands for the blueprint and the as-of chose.
+ */
+#+end_src
+
+*** rolled_forward_from
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The as-of of the published surface the candidate writes again, when a party's roll
+ * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+ *
+ * A rolled candidate fits no cell, so its cells, its cell error and its count of cells beyond
+ * tolerance are empty or zero: they say nothing about the copied surface's quality.
+ */
+#+end_src
 
 ** publish_ir_vol_surface_request
 :PROPERTIES:
@@ -636,7 +739,7 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The smile model the surface was calibrated with, such as normal_skew.
+ * @brief The smile model the surface was calibrated with, such as normal_essvi.
  */
 #+end_src
 
@@ -911,6 +1014,29 @@ message that names what failed.
 :default:  ""
 :END:
 
+** published_ir_vol_surface_shape
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** values
+:PROPERTIES:
+:cpp_type: std::vector<double>
+:END:
+
 ** list_published_ir_vol_surfaces_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_published_ir_vol_surfaces
@@ -979,6 +1105,18 @@ message that names what failed.
  */
 #+end_src
 
+*** publish_id_one_of
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+ * objects of one health reads their surfaces in one call. Empty asks for every surface.
+ */
+#+end_src
+
 *** offset
 :PROPERTIES:
 :cpp_type: std::uint32_t
@@ -1004,6 +1142,17 @@ message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<published_ir_vol_surface>
 :END:
+
+*** shapes
+:PROPERTIES:
+:cpp_type: std::vector<published_ir_vol_surface_shape>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of each row of the page that has one, by its publish id.
+ */
+#+end_src
 
 *** total
 :PROPERTIES:

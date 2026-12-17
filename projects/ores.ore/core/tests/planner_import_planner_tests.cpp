@@ -20,6 +20,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.ore.core/planner/ore_import_planner.hpp"
 #include "ores.platform/time/datetime.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/domain/instrument.hpp"
 #include "test_helpers.hpp"
@@ -126,7 +127,7 @@ TEST_CASE("plan_includes_all_currencies_when_mode_is_all", "[ore][planner][impor
     auto choices = default_choices(root);
     choices.currency_mode = currency_import_mode::all;
 
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     ORES_LOG_SEV(lg, info) << "Currencies in plan: " << plan.currencies.size();
@@ -149,7 +150,7 @@ TEST_CASE("plan_skips_existing_iso_codes_when_mode_is_missing_only",
     choices.currency_mode = currency_import_mode::missing_only;
 
     // First run — no existing codes
-    ore_import_planner planner_all(sr, {}, choices);
+    ore_import_planner planner_all(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan_all = planner_all.plan();
     const std::size_t total = plan_all.currencies.size();
     ORES_LOG_SEV(lg, info) << "All currencies: " << total;
@@ -160,7 +161,7 @@ TEST_CASE("plan_skips_existing_iso_codes_when_mode_is_missing_only",
         all_codes.insert(c.iso_code);
 
     // Second run — mark all as existing → plan should have zero currencies
-    ore_import_planner planner_none(sr, all_codes, choices);
+    ore_import_planner planner_none(sr, all_codes, choices, ores::testing::seeded_calendar_names());
     const auto plan_none = planner_none.plan();
 
     ORES_LOG_SEV(lg, info) << "Currencies after filtering: " << plan_none.currencies.size();
@@ -174,7 +175,8 @@ TEST_CASE("plan_skips_existing_iso_codes_when_mode_is_missing_only",
             if (idx++ % 2 == 0)
                 half_codes.insert(c.iso_code);
         }
-        ore_import_planner planner_half(sr, half_codes, choices);
+        ore_import_planner planner_half(
+            sr, half_codes, choices, ores::testing::seeded_calendar_names());
         const auto plan_half = planner_half.plan();
         ORES_LOG_SEV(lg, info) << "Currencies with half filtered: " << plan_half.currencies.size();
         CHECK(plan_half.currencies.size() < total);
@@ -214,7 +216,7 @@ TEST_CASE("plan_creates_portfolios_and_books_from_portfolio_files",
     choices.create_parent_portfolio = true;
     choices.parent_portfolio_name = "Example1";
 
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     ORES_LOG_SEV(lg, info) << "Portfolios: " << plan.portfolios.size()
@@ -253,8 +255,10 @@ TEST_CASE("the_same_import_planned_twice_names_the_same_trades", "[ore][planner]
     choices.create_parent_portfolio = true;
     choices.parent_portfolio_name = "Example1";
 
-    const auto first = ore_import_planner(sr, {}, choices).plan();
-    const auto second = ore_import_planner(sr, {}, choices).plan();
+    const auto first =
+        ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
+    const auto second =
+        ore_import_planner(sr, {}, choices, ores::testing::seeded_calendar_names()).plan();
 
     REQUIRE(!first.trades.empty());
     REQUIRE(first.trades.size() == second.trades.size());
@@ -292,14 +296,14 @@ TEST_CASE("plan_with_parent_portfolio_has_one_extra_portfolio", "[ore][planner][
     // Run once without parent portfolio
     auto choices_no_parent = default_choices(root);
     choices_no_parent.create_parent_portfolio = false;
-    ore_import_planner p1(sr, {}, choices_no_parent);
+    ore_import_planner p1(sr, {}, choices_no_parent, ores::testing::seeded_calendar_names());
     const auto plan_no_parent = p1.plan();
 
     // Run with parent portfolio
     auto choices_with_parent = default_choices(root);
     choices_with_parent.create_parent_portfolio = true;
     choices_with_parent.parent_portfolio_name = "Root";
-    ore_import_planner p2(sr, {}, choices_with_parent);
+    ore_import_planner p2(sr, {}, choices_with_parent, ores::testing::seeded_calendar_names());
     const auto plan_with_parent = p2.plan();
 
     ORES_LOG_SEV(lg, info) << "Without parent: " << plan_no_parent.portfolios.size()
@@ -332,13 +336,13 @@ TEST_CASE("plan_rejects_a_flat_upload_with_no_parent_portfolio", "[ore][planner]
     choices.parent_portfolio_name.clear();
     choices.create_parent_portfolio = true;
 
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     CHECK_THROWS_AS(planner.plan(), std::runtime_error);
 
     // Naming the portfolio is what the shell's --parent-portfolio-name
     // supplies, and it is enough to make the same upload plan cleanly.
     choices.parent_portfolio_name = "Flat Upload";
-    ore_import_planner named_planner(sr, {}, choices);
+    ore_import_planner named_planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = named_planner.plan();
 
     REQUIRE(plan.portfolios.size() == 1);
@@ -366,7 +370,7 @@ TEST_CASE("plan_trades_have_book_id_and_portfolio_id_stamped", "[ore][planner][i
     }
 
     auto choices = default_choices(root);
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     if (plan.trades.empty()) {
@@ -398,7 +402,8 @@ TEST_CASE("plan_instrument_trade_id_matches_minted_trade_id", "[ore][planner][im
     }
 
     auto choices = default_choices(root);
-    ores::ore::planner::ore_import_planner planner(sr, {}, choices);
+    ores::ore::planner::ore_import_planner planner(
+        sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     if (plan.trades.empty()) {
@@ -502,7 +507,7 @@ TEST_CASE("plan_trade_defaults_override_parsed_values", "[ore][planner][import_p
     choices.defaults.trade_date = "2026-01-01";
     choices.defaults.activity_type_code = "novation";
 
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     if (plan.trades.empty()) {
@@ -536,7 +541,7 @@ TEST_CASE("plan_into_a_sandbox_creates_only_sandbox_portfolios_and_virtual_books
     const auto sandbox_id = boost::uuids::random_generator()();
     auto choices = default_choices(root);
     choices.sandbox_id = sandbox_id;
-    ore_import_planner planner(sr, {}, choices);
+    ore_import_planner planner(sr, {}, choices, ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     REQUIRE(!plan.portfolios.empty());
@@ -567,7 +572,8 @@ TEST_CASE("plan_without_a_sandbox_creates_official_portfolios_and_books",
     const auto root = stage_document(source, "Books/portfolio_nested.xml");
     const auto sr = scan_one_portfolio(root, "Books/portfolio_nested.xml");
 
-    ore_import_planner planner(sr, {}, default_choices(root));
+    ore_import_planner planner(
+        sr, {}, default_choices(root), ores::testing::seeded_calendar_names());
     const auto plan = planner.plan();
 
     REQUIRE(!plan.books.empty());

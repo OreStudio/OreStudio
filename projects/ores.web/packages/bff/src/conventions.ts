@@ -163,9 +163,35 @@ export function kindCodeOf(key: string): string {
     return key.replaceAll('-', '_').toUpperCase();
 }
 
-export const ABSORBED_REGISTRY_KEYS: ReadonlySet<string> = new Set(
-    Object.values(COMPOSITE_FAMILIES).flatMap((composite) => composite.registryKeys),
-);
+/**
+ * A family whose calendar term the store holds as member rows, one per
+ * calendar, rather than as a column. The screen lists the members with their
+ * convention, not as a family of their own, and shows the calendar as the
+ * member codes joined by commas in code order, the form a platform calendar
+ * expression takes.
+ */
+interface MemberCalendar {
+    /** The registry family of the member rows. */
+    readonly registryKey: string;
+    /** The member entity's plural, which names its subjects. */
+    readonly prefix: string;
+}
+
+const MEMBER_CALENDARS: Readonly<Record<string, MemberCalendar>> = {
+    swap: { registryKey: 'swap_fixed_calendar', prefix: 'swap_convention_fixed_calendars' },
+    'ibor-index': {
+        registryKey: 'ibor_index_fixing_calendar',
+        prefix: 'ibor_index_convention_fixing_calendars',
+    },
+};
+
+/** The column the kind terms name a member calendar under. */
+const MEMBER_CALENDAR_COLUMN = 'calendar_code';
+
+export const ABSORBED_REGISTRY_KEYS: ReadonlySet<string> = new Set([
+    ...Object.values(COMPOSITE_FAMILIES).flatMap((composite) => composite.registryKeys),
+    ...Object.values(MEMBER_CALENDARS).map((member) => member.registryKey),
+]);
 
 function screenFamily(key: string, entity: string, shared: boolean): ConventionFamily {
     return { key, entity, prefix: `${entity}s`, writable: WRITABLE_FAMILIES.has(key), shared };
@@ -322,7 +348,23 @@ async function readConvention(
             as_of: null,
         });
         const row = oneOf(rows, party);
-        return row === undefined ? undefined : { row, held: new Set() };
+        if (row === undefined) return undefined;
+        const member = MEMBER_CALENDARS[family.key];
+        if (member === undefined) return { row, held: new Set() };
+        const members = await readAll(session, `refdata.v1.${member.prefix}.list`, member.prefix, {
+            filter: null,
+            as_of: null,
+        });
+        const codes = members
+            .filter(
+                (m) =>
+                    text(m['convention_id']) === id &&
+                    text(m['tenant_id']) === text(row['tenant_id']) &&
+                    text(m['party_id']) === text(row['party_id']),
+            )
+            .map((m) => text(m['calendar_code']))
+            .sort();
+        return { row: { ...row, [MEMBER_CALENDAR_COLUMN]: codes.join(',') }, held: new Set() };
     }
     const rows = await readAll(
         session,
@@ -836,6 +878,14 @@ export function registerConventionRoutes(
         const kindOf = new Map(
             terms.map((term) => [text(term['column']), text(term['sourceKind'])]),
         );
+        if (
+            MEMBER_CALENDARS[family.key] !== undefined &&
+            Object.hasOwn(body.changes, MEMBER_CALENDAR_COLUMN)
+        ) {
+            throw invalidRequest(
+                `The calendar of a ${family.key} convention is held as member calendars, which this screen does not write.`,
+            );
+        }
         const strangers = Object.keys(body.changes).filter((column) => !kindOf.has(column));
         if (strangers.length > 0) {
             throw invalidRequest(

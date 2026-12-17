@@ -41,9 +41,7 @@ export interface FxVolSurfaceCalibration {
     output_series_id: string;
     forward_publish_id: string;
     smile_model: string;
-    rho: number;
-    eta: number;
-    gamma: number;
+    expiry_fits: string;
     converged: boolean;
     max_abs_error: number;
     pillars_beyond_tolerance: number;

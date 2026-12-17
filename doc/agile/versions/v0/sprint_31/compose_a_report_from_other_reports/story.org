@@ -1,0 +1,81 @@
+:PROPERTIES:
+:ID: 03B1E5C6-8B67-490C-A561-1B2CF2250871
+:END:
+#+title: Story: Compose a report from other reports, and compare two engines with it
+#+description: A composite report is a report definition whose members are other report definitions. Its run starts or reads their runs and combines them by its group type. The first group type compares the results of two engines on one cut, so a new ORE version is signed off in the product.
+#+type: story
+#+level: s2
+#+filetags: :reporting:composite:engine:comparison:sprint_31:v0:
+#+created: 2026-12-15
+#+updated: 2026-12-17
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person relates several reports and reads one answer from them. A composite report is a report definition whose members are other report definitions; its run starts the members' runs or reads their newest ones, and combines them by its group type. The first group type is the engine comparison: when a new ORE version lands, a user runs a headline position under the old engine and under the new one on one cut, reads exactly which numbers moved, and signs off that only the expected ones did. The model also holds the two group types that follow it, a partition across two engines and an overlay of a slow report on a fast one, so neither needs a second architecture. The story delivers the second half of [[id:AF985F3D-6667-4AE7-B93C-37C0E3F664E8][Support multiple ORE "toolchains"]]: running one computation under more than one engine version and comparing the results.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                   |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | All eight tasks are done. ACME London holds an engine comparison of its Headline Position, and its run sorts the differences, bounded by each expected move's tolerance, for sign-off. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- A composite report is a report definition with members, and its run is a report instance whose members' runs are its children.
+- A member states its role, and whether the composite starts its run or reads its newest finished run within a maximum age. A member's engine is its own definition's pin.
+- A composite run of type diff starts both members on one data body, the composite's cut or its retake under the member's engine, waits for both, and, when their inputs differ, fails in the combination with a cause that names each input that differs: the cut, the trade versions or the series.
+- The diff of two runs is stated at trade, book, counterparty and measure level, with what moved, what did not, rows in one run only and trades that failed in one run only.
+- A comparison page shows the delta view with a tolerance, only moved and sort by size, and the side by side view.
+- An app version states its expected changes, a comparison sorts each difference into expected, unexpected or expected but missing, and a person signs it off.
+- Any report type can be a member; nothing in the composite depends on the headline position.
+- A fresh ACME tenant holds an engine comparison of the headline position.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:8291E0A3-F696-466A-B027-0F054EAE1873][Scaffold story: Compose a report from other reports, and compare two engines with it]] | DONE | 2026-12-15 | 2026-12-15 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:3BAD2CC5-39E7-4569-BAF9-FF87E2EBA8EC][Write the decision: what a composite report is]] | DONE | 2026-12-16 | 2026-12-16 | State the composite as a report definition with members, the two ways a member's run is obtained, the group type that combines them and the two kinds of output, with the three group types the model must hold. |
+| [[id:61FC1D6B-953C-4407-A085-6A54D064D46B][Give a report definition its members]] | DONE | 2026-12-16 | 2026-12-16 | A member table links a composite definition to the definitions it composes, with a role, a mode and a maximum age. A group type is a report type with a registered workflow. |
+| [[id:A6B0654A-7081-4990-BD43-9B28EA993E9B][Run a composite's members as child runs]] | DONE | 2026-12-16 | 2026-12-16 | A composite run is an instance of a definition whose report type is a group type. Its workflow starts one child instance per launched member on the composite's cut or its retake under the member's engine, waits for all of them to finish, and then dispatches the combine step of its group type. |
+| [[id:01487A91-0E12-4A41-A962-E2D4F8B2EED1][Diff two runs at every level]] | DONE | 2026-12-16 | 2026-12-16 | A database function joins the metrics of two runs on their full key and returns what moved, what did not, what is in one run only and the trades that failed in one run only. The diff type refuses when the two runs' inputs differ. The baseline compare of a run calls the same function. |
+| [[id:25AB902A-B249-4AC7-A078-B183935A2470][Show the delta and the side by side views of a comparison]] | DONE | 2026-12-16 | 2026-12-16 | A comparison page shows old, new, absolute and relative change with a tolerance, only moved and sort by size, a side by side view of both runs, and a section for rows in one run only. |
+| [[id:244771B0-F883-40EC-9989-CFA32B577458][State an app version's expected changes and sign off a comparison]] | DONE | 2026-12-16 | 2026-12-16 | An app version lists the changes it is expected to make. A comparison sorts each difference into expected, unexpected or expected but missing, and a person signs it off through an inbox approval kind. |
+| [[id:0D1B23ED-D224-406D-A1D2-2C608C5B2E12][Seed an ACME engine comparison of the headline position]] | DONE | 2026-12-17 | 2026-12-17 | The ACME tenant holds a headline position, a candidate pinned to the new engine and a composite of type diff that compares them, so the comparison can be shown on a fresh tenant. |
+| [[id:B0EF3F79-D8C3-45EF-9E60-FEE8E753241B][Bound an expected move by a tolerance]] | DONE | 2026-12-17 | 2026-12-17 | An expected change of kind moved may state the largest absolute change that is still the expected one, so a move far beyond the release's statement is unexpected. |
+
+* Decisions
+
+Settled on 2026-12-15, when the story was formed.
+
+1. *A composite report is a report.* It is a report definition with members, classified by a report type that is a group type, and its run is a report instance, so schedules, triggers, run grants, the FSM, history and the results pages serve it unchanged, and a composite can be a member of another. The other choice, a separate group entity, would repeat each of those.
+2. *Two independent choices, and one property of the type.* How a member's run is obtained: =launch=, on the composite's cut, or =latest=, the newest finished run within a maximum age. How the members are combined: the group type, which is a lookup row, a registered workflow and a parameter block, as [[id:061CE0DF-F9DE-4AC7-9536-B2EB6C547531][Investigation: the target report configuration model]] decided for every kind of report. What the output is: metrics, so the composite reads as a report, or a comparison.
+3. *The group types the model must hold.* =diff=, this story. =partition=, which adds disjoint parts, such as a headline without same-day options on regular ORE and one with only same-day options on intraday ORE ([[id:9BB77286-3F53-45C3-9975-1779F57180ED][Partition a report across two engines and add the parts]]). =overlay=, which adds a fast report to the newest run of a slow one ([[id:9BDC5CDA-02BD-4354-9745-1B4FBDDE0B31][Overlay a slow report's newest run on a fast report]]).
+4. *The candidate is its own report definition.* The user creates it, for example by cloning the baseline with a pin to the new engine, and the composite relates the two. Neither leg is special.
+5. *Each leg gathers its own input, and the diff checks that the inputs are equal.* The legs read the same cut, so their trade versions, series and cut must agree; the diff refuses otherwise. That makes "only the engine differs" a checked fact rather than a special path that shares a prepared input.
+6. *The workflow forks into child runs, not inside one run.* The workflow engine runs a graph, so a composite starts one child instance per launched member, waits on each the way =workflow_batch_link= waits on a compute batch, and then runs one combine step. A composite does not combine a partial set: when a launched child fails or is abandoned, the composite fails and names the child. A fork inside one instance would put two engines' metrics under one =report_instance_id= and every route would need a leg.
+7. *The diff runs in the database.* The metrics are keyed by measure, subject, currency, scenario, factor and qualifiers, and the rows are trades times measures times scenarios, so the join is a function that compares nullable columns with =is not distinct from=, not a merge in the BFF. The run page's baseline compare calls it too.
+8. *Sign-off uses the inbox's approval engine,* as [[id:41C7A1F2-8E5B-4D36-9A0C-7B2E5D1F6A93][User Journey: Sign off a pricing engine change]] does, so the four-eyes rule is the schema's and not a second implementation.
+
+Settled on 2026-12-16, while writing the decision ([[id:239BE995-606E-4821-AD45-6EA4E1078DFA][Composite reports: definitions composed of member reports]], [[id:EFCA938E-035E-4CE5-944B-10F5993831A7][Execution of a composite report run]], [[id:34B4E558-B875-4DBC-A408-B058F570818F][Group types of a composite report: diff, partition and overlay]]).
+
+9. [@9] *A member names no engine.* The member definition's own pin decides its engine under the precedence of [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]], so a candidate is the same definition whether a person or a composite runs it. The instance kind keeps its meaning, a production or a package run, and a child inherits its composite's.
+10. *One data body under two engines is a cut and its retake.* A cut's body includes its engine and the trigger refuses a run on another engine, so a composite retakes its cut under each other member's engine: the retake copies the data part references, records its source, never supersedes it, is never resolved by a selection and is indicative. The diff's input check compares those references.
+11. *The wait is pushed by the children.* The last child's terminal transition publishes the completion of the composite's await step, and a sweep at start repeats it; the composite does not copy the polling of the batch bridge. The workflow is a linear chain, so one step launches every member and the next waits for all of them.
+12. *What a diff compares is decided by the output family.* The metric, cashflow and text value stores are compared; market state and files no family models are not, and are listed. A partition's output is the union of trade-level rows, so a family whose subject is a netting set or a portfolio is refused; an overlay's members store disjoint families.
+
+* Out of scope
+
+- The =partition= and =overlay= group types and the trade selector the first needs; they are the two captures linked above.
+- Comparison across platforms, which is the same mechanism with a platform pin.
+- Comparison across different market data.
+- A diff of output a report keeps only in archive files and not in =ores_reporting_report_metrics_tbl=.

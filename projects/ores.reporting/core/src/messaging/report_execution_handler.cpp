@@ -40,6 +40,7 @@
 #include "ores.reporting.core/repository/risk_report_config_repository.hpp"
 #include "ores.reporting.core/results/canonical_log_reader.hpp"
 #include "ores.reporting.core/results/run_output_reader.hpp"
+#include "ores.reporting.core/service/composite_await_service.hpp"
 #include "ores.reporting.core/service/engine_log_row.hpp"
 #include "ores.reporting.core/service/execution_storage_plan.hpp"
 #include "ores.reporting.core/service/market_readiness.hpp"
@@ -55,6 +56,7 @@
 #include "ores.storage.core/net/storage_transfer.hpp"
 #include "ores.trading.api/messaging/trade_operations_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
+#include "ores.workflow.api/service/workflow_definition.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -91,6 +93,19 @@ using run_token_step_scope = ores::service::service::cache::run_token_step_scope
 
 /// The compute result outcome that says the job ran: 1=Success.
 constexpr int compute_outcome_success = 1;
+
+/**
+ * @brief The instant past which a gather step's calls stop waiting.
+ *
+ * An export under load can take minutes, so the calls wait as long as the
+ * step may run rather than the default request timeout. The margin leaves the
+ * step time to record its failure, so the call gives up before the engine
+ * does and the run's error names the call that was slow.
+ */
+std::chrono::steady_clock::time_point gather_call_deadline() {
+    constexpr auto margin = std::chrono::seconds{60};
+    return std::chrono::steady_clock::now() + ores::workflow::service::data_step_timeout - margin;
+}
 
 } // namespace
 
@@ -130,10 +145,26 @@ void report_execution_handler::mark_instance_failed(const std::string& tenant_id
                 ORES_LOG_SEV(lg(), error) << failure;
             ORES_LOG_SEV(lg(), info)
                 << "Marked report instance " << instance_id << " as failed: " << error_message;
+            answer_parent(tenant_id, *inst);
         }
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), error) << "Failed to mark instance " << instance_id
                                   << " as failed: " << e.what();
+    }
+}
+
+void report_execution_handler::answer_parent(const std::string& tenant_id,
+                                             const domain::report_instance& run) {
+    if (!run.parent_instance_id)
+        return;
+    try {
+        service::composite_await_service(nats_, ctx_, instance_states_)
+            .check(tenant_id, *run.parent_instance_id);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), error) << "Run " << boost::uuids::to_string(run.id)
+                                  << " could not answer its parent composite "
+                                  << boost::uuids::to_string(*run.parent_instance_id) << ": "
+                                  << e.what();
     }
 }
 
@@ -278,8 +309,8 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
 
         const auto as_of_date = service::valuation_date_of(
             *config,
-            std::format("{:%F}",
-                        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())));
+            ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{
+                std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())}));
         const auto as_of = std::chrono::system_clock::time_point(
             std::chrono::sys_days(ores::platform::time::datetime::from_iso8601_date(as_of_date)));
 
@@ -303,7 +334,33 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
                     ORES_LOG_SEV(lg(), warn) << "Could not renew the run token: " << renew_error;
                 return renewed;
             });
-        const auto readiness = read.read(book_ids, as_of_date);
+        /*
+         * Only the engine values a Grid book. A Manual book's value is an external
+         * mark, so its trades reach neither readiness nor the engine, and an
+         * address they name and the market lacks is not a gap: the run states how
+         * many such trades it holds, and that none carries a mark yet.
+         */
+        std::vector<service::book_route> routes;
+        for (auto& [book_id, route] : config_repo.valuation_routes_of(tenant_ctx, book_ids))
+            routes.push_back({.book_id = std::move(book_id), .valuation_route = std::move(route)});
+        const auto scope = service::split_by_valuation_route(routes);
+        const auto manual_trades =
+            scope.manual_books.empty() ? 0 : read.read(scope.manual_books, as_of_date).booked;
+        if (scope.engine_books.empty()) {
+            const auto not_valued = book_ids.size() - scope.manual_books.size();
+            fail(scope.manual_books.empty() ?
+                     std::format("The run's scope holds no book the engine values: all {} "
+                                 "book(s) in scope are routed None, so none is valued.",
+                                 not_valued) :
+                     std::format("The run's scope holds no book the engine values: {} manual "
+                                 "valuation book(s) hold {} trade(s), valued from external "
+                                 "marks, and {} book(s) are routed None.",
+                                 scope.manual_books.size(),
+                                 manual_trades,
+                                 not_valued));
+            return;
+        }
+        const auto readiness = read.read(scope.engine_books, as_of_date);
         if (readiness.booked == 0) {
             fail("The run's scope holds no trade: the books in scope hold none.");
             return;
@@ -347,7 +404,7 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
 
         resolve_market_readiness_result result;
         result.success = true;
-        result.book_ids = book_ids;
+        result.book_ids = scope.engine_books;
         result.trade_ids = readiness.survivors;
         result.booked_count = static_cast<int>(readiness.booked);
         result.complete_count = static_cast<int>(readiness.complete);
@@ -356,6 +413,11 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
                                      readiness.complete,
                                      readiness.booked,
                                      readiness.excluded);
+        if (!scope.manual_books.empty())
+            result.message += std::format("; {} trade(s) in {} manual valuation book(s) carry no "
+                                          "mark and were not valued",
+                                          manual_trades,
+                                          scope.manual_books.size());
         ORES_LOG_SEV(lg(), info) << "resolve_market_readiness complete | instance="
                                  << req.report_instance_id << " " << result.message;
 
@@ -388,6 +450,7 @@ void report_execution_handler::gather_trades(ores::nats::delivery delivery) {
 
     ORES_LOG_SEV(lg(), info) << "gather_trades starting | instance=" << req.report_instance_id
                              << " definition=" << req.definition_id;
+    const auto deadline = gather_call_deadline();
 
     try {
         // The readiness step resolved the scope and decided which of its trades the market
@@ -419,13 +482,13 @@ void report_execution_handler::gather_trades(ores::nats::delivery delivery) {
         auto owner = run_token_client(req.tenant_id, req.report_instance_id, false, err);
         std::optional<decltype(exp_req)::response_type> exp_resp;
         if (owner)
-            exp_resp = nats_call(*owner, exp_req, err);
+            exp_resp = nats_call(*owner, exp_req, err, deadline);
         // An expired token costs one exchange and one repeat of the request.
         if (!exp_resp && err.find("token_expired") != std::string::npos) {
             err.clear();
             owner = run_token_client(req.tenant_id, req.report_instance_id, true, err);
             if (owner)
-                exp_resp = nats_call(*owner, exp_req, err);
+                exp_resp = nats_call(*owner, exp_req, err, deadline);
         }
         if (!exp_resp || !exp_resp->success) {
             const auto failure =
@@ -487,6 +550,7 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
     run_token_step_scope step_tokens(run_tokens_, req.report_instance_id);
 
     ORES_LOG_SEV(lg(), info) << "gather_market_data starting | instance=" << req.report_instance_id;
+    const auto deadline = gather_call_deadline();
 
     try {
         // Ask marketdata service to export all series to storage.
@@ -507,8 +571,8 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         }
         md_req.valuation_date = service::valuation_date_of(
             *config,
-            std::format("{:%F}",
-                        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())));
+            ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{
+                std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())}));
         md_req.storage_bucket = std::string(ores::storage::api::object_keys::ores_bucket);
         md_req.storage_key = key;
         md_req.fixings_storage_key = service::fixings_storage_key(req.report_instance_id);
@@ -525,7 +589,7 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
             res_req.as_of = md_req.valuation_date;
             std::optional<decltype(res_req)::response_type> res_resp;
             if (owner_for_trading)
-                res_resp = nats_call(*owner_for_trading, res_req, resolution_error);
+                res_resp = nats_call(*owner_for_trading, res_req, resolution_error, deadline);
             if (!res_resp || !res_resp->success) {
                 const auto failure =
                     "resolve_market_data_requirements failed: " +
@@ -552,13 +616,13 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         auto owner = run_token_client(req.tenant_id, req.report_instance_id, false, err);
         std::optional<decltype(md_req)::response_type> md_resp;
         if (owner)
-            md_resp = nats_call(*owner, md_req, err);
+            md_resp = nats_call(*owner, md_req, err, deadline);
         // An expired token costs one exchange and one repeat of the request.
         if (!md_resp && err.find("token_expired") != std::string::npos) {
             err.clear();
             owner = run_token_client(req.tenant_id, req.report_instance_id, true, err);
             if (owner)
-                md_resp = nats_call(*owner, md_req, err);
+                md_resp = nats_call(*owner, md_req, err, deadline);
         }
         if (!md_resp || !md_resp->success) {
             const auto failure =
@@ -574,6 +638,9 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         gather_market_data_result result;
         result.success = true;
         result.series_count = md_resp->series_count;
+        result.series_ids = md_resp->series_ids.empty() ?
+                                std::string() :
+                                ores::utility::codec::json::write(md_resp->series_ids);
         result.storage_key = md_resp->storage_key;
         result.fixings_storage_key = md_resp->fixings_storage_key;
         result.message = std::format("Gathered {} market data series", md_resp->series_count);
@@ -657,6 +724,7 @@ void report_execution_handler::assemble_bundle(ores::nats::delivery delivery) {
         bundle.trade_versions =
             req.trade_versions.empty() ? std::nullopt : std::optional(req.trade_versions);
         bundle.series_count = req.series_count;
+        bundle.series_ids = req.series_ids.empty() ? std::nullopt : std::optional(req.series_ids);
         bundle.created_at = std::chrono::system_clock::now();
 
         repository::report_input_bundle_repository bundle_repo;
@@ -1219,7 +1287,8 @@ void report_execution_handler::post_process_results(ores::nats::delivery deliver
             state.party_id = boost::uuids::to_string(instance->party_id);
             state.report_instance_id = req.report_instance_id;
             state.report_definition_id = boost::uuids::to_string(instance->definition_id);
-            state.as_of = std::format("{:%F}", std::chrono::floor<std::chrono::days>(as_of));
+            state.as_of = ores::platform::time::datetime::to_iso8601_date(
+                std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(as_of)});
             state.storage_token = run_token_value;
             state.manifest_uris = manifest_uris;
             state.skipped_families = families.skipped;
@@ -1336,6 +1405,7 @@ void report_execution_handler::finalise(ores::nats::delivery delivery) {
         inst_svc.save_instance(*inst);
         // The run is terminal, so no token of it may stay in memory.
         run_tokens_.evict_run(req.report_instance_id);
+        answer_parent(req.tenant_id, *inst);
 
         ORES_LOG_SEV(lg(), info) << "finalise complete | instance=" << req.report_instance_id;
 

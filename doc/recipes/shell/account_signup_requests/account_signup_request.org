@@ -1,0 +1,245 @@
+:PROPERTIES:
+:ID: 699C30AD-9669-5434-B22D-4EDB5E2F7D2E
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the account_signup_requests commands from the shell?
+#+description: Every command the account_signup_requests submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:account_signup_requests:
+
+This file documents the account_signup_requests resource at the shell, one section per command. Every command is a subcommand of =account_signup_requests=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: A7D9D9EF-568E-5F35-BD66-3926E7721901
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.list=.
+
+#+name: account_signup_requests-list
+#+begin_src ores-shell :tangle account_signup_requests-list.ores :exports none
+account_signup_requests list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 2B364B4F-E64F-54A1-AF78-F7571F8B9076
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests get <request_id>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.get=.
+
+#+name: account_signup_requests-get
+#+begin_src ores-shell :tangle account_signup_requests-get.ores :exports none
+account_signup_requests get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 9BE855C6-E1C7-5702-954D-3DB78E2B79E7
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests get-many <request_id>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.get_many=.
+
+#+name: account_signup_requests-get-many
+#+begin_src ores-shell :tangle account_signup_requests-get-many.ores :exports none
+account_signup_requests get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 83C3216B-5847-5A5B-A403-C40942A043A7
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests add <account_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.put=.
+
+#+name: account_signup_requests-add
+#+begin_src ores-shell :tangle account_signup_requests-add.ores :exports none
+account_signup_requests add 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 6CC701AE-90A7-5676-8054-4BCC9CB65864
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests set <request_id> <account_id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.put=.
+
+#+name: account_signup_requests-set
+#+begin_src ores-shell :tangle account_signup_requests-set.ores :exports none
+account_signup_requests set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 98372432-7957-5A0D-B48A-07E9F037A1D1
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests put-many --count <n> <request_id> <account_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.put_many=.
+
+#+name: account_signup_requests-put-many
+#+begin_src ores-shell :tangle account_signup_requests-put-many.ores :exports none
+account_signup_requests put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: BF5B27F0-1952-5FB9-BB99-EDA4D95CC748
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests delete <request_id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.delete=.
+
+#+name: account_signup_requests-delete
+#+begin_src ores-shell :tangle account_signup_requests-delete.ores :exports none
+account_signup_requests delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 9DB67AE2-01AB-52CB-B16F-D0100E057496
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests delete-many <request_id> <reason> <commentary>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.delete_many=.
+
+#+name: account_signup_requests-delete-many
+#+begin_src ores-shell :tangle account_signup_requests-delete-many.ores :exports none
+account_signup_requests delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =by-account-id=
+:PROPERTIES:
+:ID: 47021CD7-786F-5553-8EAE-111DB478DD7B
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests by-account-id <account_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests.list_by_account_id=.
+
+#+name: account_signup_requests-by-account-id
+#+begin_src ores-shell :tangle account_signup_requests-by-account-id.ores :exports none
+account_signup_requests by-account-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: BFB57859-29FE-5437-A9DB-43F0EE5B4790
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests versions <request_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests_versions.list=.
+
+#+name: account_signup_requests-versions
+#+begin_src ores-shell :tangle account_signup_requests-versions.ores :exports none
+account_signup_requests versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 22F1C97B-ED10-52B4-95AA-F92334899BB4
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_signup_requests version <request_id> --version <n>
+#+end_example
+
+It is addressed at =iam.v1.account_signup_requests_versions.get=.
+
+#+name: account_signup_requests-version
+#+begin_src ores-shell :tangle account_signup_requests-version.ores :exports none
+account_signup_requests version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

@@ -25,6 +25,8 @@
 #include "ores.http/routes/marketdata/fixing_series_routes.hpp"
 #include "ores.http/routes/marketdata/market_reads_routes.hpp"
 #include "ores.http/routes/marketdata/oresmd_routes.hpp"
+#include "ores.http/routes/marketdata/party_fixing_routes.hpp"
+#include "ores.http/routes/marketdata/produced_object_routes.hpp"
 #include "ores.http/routes/marketdata/public_rate_routes.hpp"
 #include "ores.http/routes/marketdata/public_rates_views.hpp"
 #include "ores.http/routes/marketdata/publication_routes.hpp"
@@ -37,6 +39,7 @@
 #include "ores.http/routes/marketdata/series_routes.hpp"
 #include "ores.http/routes/marketdata/shape_fields_routes.hpp"
 #include "ores.http/routes/marketdata/subscription_routes.hpp"
+#include "ores.http/routes/marketdata/surface_resolution_routes.hpp"
 #include "ores.http/routes/marketdata/surface_routes.hpp"
 
 namespace ores::http::routes::marketdata {
@@ -53,7 +56,10 @@ void marketdata_routes::register_routes(
     curve_routes::register_routes(router, registry, session);
     publication_routes::register_routes(router, registry, session);
     surface_routes::register_routes(router, registry, session);
+    produced_object_routes::register_routes(router, registry, session);
     published_set_routes::register_routes(router, registry, session);
+    party_fixing_routes::register_routes(router, registry, session);
+    surface_resolution_routes::register_routes(router, registry, session);
     oresmd_routes::register_routes(router, registry, session);
     series_routes::register_routes(router, registry, session);
     series_identity_shape_routes::register_routes(router, registry, session);

@@ -1,0 +1,30 @@
+:PROPERTIES:
+:ID: E059AD2B-B567-45CD-BD08-033EE317E1EA
+:END:
+#+title: Quote FX forward points from the spot and the curves
+#+description: A synthetic feed quotes FX forward points under fx_fwd that agree with the pair's spot and the two currencies' curves, so a USD or onshore family bootstraps its short end from forwards rather than from its first basis pillar.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:synthetic:curves:fx:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A synthetic feed quotes FX forward points under =fx_fwd= for each pair a dealer funds against USD. The points agree with the pair's spot and with the two currencies' curves: the forward is the spot times the ratio of the USD discount factor to the currency's USD-collateral discount factor, less the spot, on the pair's pip factor.
+
+* Why
+
+A USD or onshore curve family reads its short end from FX forwards and its long end from cross-currency basis swaps. The IR curve feed quotes the basis swaps, because their price needs only the currency's own process and its basis. A forward needs the spot as well, and the spot comes from the FX spot feed, so no one feed holds every input. Until a feed quotes the points, a USD family starts at its first basis pillar, twelve months out, and interpolates the short end.
+
+The task [[id:630041C8-46E3-4CE7-820C-B665D1688461][Seed and build the USD-collateral and onshore families]] found this gap.
+
+* References
+
+-
+
+* See also
+
+-

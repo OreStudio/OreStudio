@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID: A0F0F5E1-A4A1-4AB6-8257-98F229F0F130
+:END:
+#+title: The ticks smoke accepts a publisher's terms, and the next pgTAP run fails
+#+description: On a database that has had a ticks-smoke run, marketdata_public_history_licences_test test 7 fails ("the cache install is refused while its publisher has not accepted", no exception thrown) because the ECB's terms are already accepted there. The acceptance is in ores_marketdata_providers_tbl; both tests that write the column roll back and no populate writes it, so the writer is not a test or the seed (the smoke's cache install is the likely one, not proven). Reproduced 2026-12-03: --only db --only pgtap passed, then --only pgtap on the same database failed that one test.
+#+type: capture
+#+level: cross
+#+filetags: :dq:testing:gate:tech_debt:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=marketdata_public_history_licences_test= asserts that installing the public
+history cache is refused while the ECB's terms are not accepted, by calling
+=ores_dq_refuse_unaccepted_licences_fn('marketdata.public_history_ecb')= and
+expecting an exception. The refusal reads
+=ores_marketdata_providers_tbl.terms_accepted_digest=: a non-empty digest means
+the publisher's terms were accepted, and the install is allowed.
+
+On a database that has had a =ticks-smoke= run, that digest is non-empty, so the
+test fails with "no exception thrown". Reproduced on 2026-12-03 on
+=feature/read-and-write-an-artefact-row-over-the-bus=: =compass check --only db
+--only pgtap= passed (db 259s, pgtap 131s), and a later =compass check --only
+pgtap= on the same database failed this one test with the acceptance present.
+
+* Why
+
+The gate's own ordering makes the failure reachable. =compass check= runs =pgtap=
+before =ticks-smoke=, so a single gate run leaves the database in a state where
+the next gate run's =pgtap= fails a test that is correct on a fresh database. A
+reviewer who runs the gate twice, or who runs =pgtap= after any smoke run, reads
+a red check that says nothing about their change.
+
+Proven: the acceptance is present in =ores_marketdata_providers_tbl= for
+=ecb=, =imf=, =boc= and =tcmb=; both tests that write the column
+(=dq_licence_refusal_test= and =marketdata_public_history_licences_test=) end in
+=rollback=, and no populate script or seeder writes the column, so neither the
+tests nor the seed can be the writer. Inferred, not proven: the writer is
+=ticks-smoke=, whose cache install accepts the terms of the publishers the cache
+carries, and the acceptance is committed because the smoke installs for real.
+
+The fix is a choice the gate owns: run =ticks-smoke= on its own database, or
+restore the acceptance state around the smoke, or have =pgtap= arrange the state
+it asserts instead of relying on the database not having been smoked. The last is
+the narrowest and does not depend on check ordering.
+
+* References
+
+- =projects/ores.sql/test/marketdata_public_history_licences_test.sql:83= — the
+  refusal asserted at test 7.
+- =ores_dq_refuse_unaccepted_licences_fn= — reads the digest from
+  =ores_marketdata_providers_tbl=.
+- =projects/ores.sql/test/dq_licence_refusal_test.sql= — the other writer, which
+  rolls back.
+- =build/scripts/local_checks.py= — the ordering of =pgtap= before =ticks-smoke=.
+
+* See also
+
+- [[id:550E69A8-D34F-441E-894E-9EB969CE18E2][The curve publish timestamps flake]] — another
+  check whose red depends on state the run left behind.

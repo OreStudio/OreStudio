@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: D3C1D300-D6DB-4A24-9560-5BB07BC54F2A
+:END:
+#+title: The book product types seed test fails on a provisioned database
+#+description: refdata_book_product_types_seed_test.sql fails test 11 on a database that holds the Acme tenant: the read answers 4 rows where the count of the book's rows is 8.
+#+type: capture
+#+level: cross
+#+filetags: :sql:pgtap:refdata:testing:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=projects/ores.sql/test/refdata_book_product_types_seed_test.sql= fails test
+11, /a restricted book answers one row for every type it permits/, on a
+database that holds the Acme tenant: the read answers 4 rows and the test
+wants 8. The other tests of the file pass. The wish is a test that passes on
+a provisioned database as it does on an empty one.
+
+* Why
+
+Observed on 2026-12-07 at =5fc16ab61d=, on a database recreated from that
+checkout and provisioned with the Acme holding group. The failure is the same
+with and without the change of the task that found it, so that change did not
+cause it.
+
+The likely cause, inferred from the test and not confirmed by a query: the
+test publishes the group dataset's books into the system tenant, and the
+Acme tenant holds books with the same ids, because a published book's id is
+derived from the dataset. The left side of test 11 reads through
+=ores_refdata_book_product_approvals_fn=, which sees the rows of one tenant.
+The right side counts the rows of =ores_refdata_book_product_types_tbl= by
+=book_id= alone, with no tenant in the predicate, so it counts the book's
+rows in both tenants: 4 and 4. Test 8 of the same file names the tenant in
+its predicate and passes.
+
+If that is the cause, the fix is one predicate in the test. The check is one
+query: the count of the book's rows per tenant.
+
+* References
+
+- =projects/ores.sql/test/refdata_book_product_types_seed_test.sql=, the two selects that follow the comment /The read a choosing caller asks/.
+
+* See also
+
+- [[id:178ECB01-6FAE-4832-B3A3-F95302AB504D][Build the approval matrix screens]], the task that found it.

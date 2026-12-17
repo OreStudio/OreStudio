@@ -322,6 +322,48 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
+-- Portfolio changes (the lines of a request that proposes a change to a portfolio)
+-- -----------------------------------------------------------------------------
+alter table ores_refdata_portfolio_changes_tbl enable row level security;
+
+drop policy if exists portfolio_changes_tenant_isolation_policy
+    on ores_refdata_portfolio_changes_tbl;
+
+create policy portfolio_changes_tenant_isolation_policy on ores_refdata_portfolio_changes_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- A pending line shows the portfolio it proposes, so it is as visible as the portfolio.
+drop policy if exists portfolio_changes_party_isolation_policy
+    on ores_refdata_portfolio_changes_tbl;
+
+create policy portfolio_changes_party_isolation_policy
+on ores_refdata_portfolio_changes_tbl
+as restrictive
+for select using (
+    party_id = ANY(ores_iam_visible_party_ids_fn())
+);
+
+drop policy if exists portfolio_changes_sandbox_isolation_policy
+    on ores_refdata_portfolio_changes_tbl;
+
+create policy portfolio_changes_sandbox_isolation_policy
+on ores_refdata_portfolio_changes_tbl
+as restrictive
+for all using (
+    sandbox_id is null
+    or ores_refdata_actor_sees_sandbox_fn(tenant_id, sandbox_id)
+)
+with check (
+    sandbox_id is null
+    or ores_refdata_actor_sees_sandbox_fn(tenant_id, sandbox_id)
+);
+
+-- -----------------------------------------------------------------------------
 -- Books
 -- -----------------------------------------------------------------------------
 alter table ores_refdata_books_tbl enable row level security;

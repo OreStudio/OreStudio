@@ -63,6 +63,7 @@ struct calendar_entity {
     std::string source;
     bool is_editable = false;
     std::optional<std::string> base_calendar_code;
+    std::optional<std::string> ore_name;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -85,6 +86,7 @@ struct calendar_entity {
                query_builder::bind("source", &e::source) |
                query_builder::bind("is_editable", &e::is_editable) |
                query_builder::bind("base_calendar_code", &e::base_calendar_code) |
+               query_builder::bind("ore_name", &e::ore_name) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

@@ -18,8 +18,13 @@
  *
  */
 #include "ores.marketdata.service/app/demand_calculator.hpp"
+#include "ores.marketdata.api/datum/market_datum.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/terms/provider_terms.hpp"
 #include <algorithm>
+#include <expected>
+#include <map>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -174,6 +179,32 @@ std::vector<messaging::vendor_id> image_of(const std::set<served_id>& before,
     return out;
 }
 
+std::vector<messaging::held_id> held_through(
+    const std::set<served_id>& served,
+    const std::map<std::tuple<std::string, std::string, std::string>, std::string>& item_of,
+    const std::map<held_key, std::chrono::year_month_day>& held) {
+    using id_key = std::tuple<std::string, std::string, std::string>;
+    std::map<id_key, std::optional<std::chrono::year_month_day>> oldest;
+    for (const auto& s : served) {
+        const id_key key{s.id_scheme, s.external_id, s.field};
+        const auto item = item_of.find(key);
+        const auto date =
+            item == item_of.end() ? held.end() : held.find({s.tenant_id, s.party_id, item->second});
+        auto [entry, fresh] = oldest.try_emplace(key);
+        if (date == held.end())
+            entry->second = std::nullopt;
+        else if (fresh)
+            entry->second = date->second;
+        else if (entry->second)
+            entry->second = std::min(*entry->second, date->second);
+    }
+    std::vector<messaging::held_id> out;
+    for (const auto& [key, date] : oldest)
+        if (date)
+            out.push_back({{std::get<0>(key), std::get<1>(key), std::get<2>(key)}, *date});
+    return out;
+}
+
 std::set<served_id> served_after(std::set<served_id> demanded,
                                  const std::vector<messaging::rejected_id>& rejected) {
     std::erase_if(demanded, [&](const served_id& s) {
@@ -183,6 +214,53 @@ std::set<served_id> served_after(std::set<served_id> demanded,
         });
     });
     return demanded;
+}
+
+std::map<std::pair<std::string, std::string>, std::string>
+refused_series(const demand_catalogue& catalogue,
+               const std::vector<messaging::adapter_status>& adapters,
+               std::chrono::system_clock::time_point now) {
+    using id_key = std::tuple<std::string, std::string, std::string, std::string>;
+    const auto key_of = [](const std::string& provider, const messaging::vendor_id& id) {
+        return id_key{provider, id.id_scheme, id.external_id, id.field};
+    };
+    std::map<id_key, std::string> reasons;
+    std::set<id_key> accepted;
+    for (const auto& adapter : adapters) {
+        for (const auto& r : adapter.rejected)
+            if (r.reason != "not_ready")
+                reasons.emplace(key_of(adapter.provider_code, r.id), r.reason);
+        for (const auto& id : adapter.accepted)
+            accepted.insert(key_of(adapter.provider_code, id));
+    }
+
+    std::map<std::pair<std::string, std::string>, std::string> out;
+    if (reasons.empty())
+        return out;
+    std::map<boost::uuids::uuid, const domain::market_data_vendor_instrument*> instruments;
+    for (const auto& i : catalogue.instruments)
+        instruments.emplace(i.id, &i);
+    std::set<std::pair<std::string, std::string>> served;
+    for (const auto& mapping : catalogue.mappings) {
+        if (!holds(mapping, now))
+            continue;
+        const auto instrument = instruments.find(mapping.vendor_instrument_id);
+        if (instrument == instruments.end())
+            continue;
+        const auto& i = *instrument->second;
+        const auto id = id_key{i.provider_code, i.id_scheme, i.external_id, i.field};
+        const auto datum = datum::oresmd_uri_codec::read(mapping.oresmd_uri);
+        const auto series = datum ? datum::oresmd_uri_codec::write(datum::series_of(*datum)) :
+                                    std::expected<std::string, std::string>(mapping.oresmd_uri);
+        const auto key = std::pair{i.provider_code, series ? *series : mapping.oresmd_uri};
+        if (accepted.contains(id))
+            served.insert(key);
+        else if (const auto reason = reasons.find(id); reason != reasons.end())
+            out.emplace(key, reason->second);
+    }
+    for (const auto& key : served)
+        out.erase(key);
+    return out;
 }
 
 }

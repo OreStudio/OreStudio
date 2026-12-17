@@ -141,9 +141,9 @@ domain::demand_interval demand_interval_to_domain(const messaging::demand_interv
     v.id = write.id;
     v.party_id = write.party_id;
     v.provider_code = write.provider_code;
+    v.feed_id = write.feed_id;
     v.oresmd_uri = write.oresmd_uri;
     v.interval_from = write.interval_from;
-    v.feed_id = write.feed_id;
     v.interval_to = write.interval_to;
     return v;
 }

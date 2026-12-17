@@ -16,10 +16,12 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "calendar_names_fixture.hpp"
 #include "ores.ore.core/domain/portfolio_projection.hpp"
 #include "ores.ore.core/xml/importer.hpp"
 #include "ores.ore.core/xml/roundtrip.hpp"
 #include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -93,7 +95,8 @@ const std::set<std::string>& known_export_gaps() {
  */
 std::size_t count_mapped_trades(const fs::path& document) {
     std::size_t mapped = 0;
-    for (const auto& item : ores::ore::xml::importer::import_portfolio_with_context(document)) {
+    for (const auto& item : ores::ore::xml::importer::import_portfolio_with_context(
+             document, ores::testing::seeded_calendar_names())) {
         if (!std::holds_alternative<std::monostate>(item.instrument))
             ++mapped;
     }
@@ -125,7 +128,8 @@ TEST_CASE("the roundtrip walk accounts for every portfolio in the ORE example co
     REQUIRE(fs::exists(input));
 
     scratch_dir out("ores_ore_directory_roundtrip");
-    const auto summary = ores::ore::xml::roundtrip(input, out.path);
+    const auto summary =
+        ores::ore::xml::roundtrip(input, out.path, ores::testing::seeded_calendar_names());
 
     INFO("total=" << summary.total_xml_files << " unsupported=" << summary.unsupported
                   << " failed=" << summary.failed << " written=" << summary.output_files_written
@@ -189,7 +193,8 @@ TEST_CASE("roundtrip classifies a mixed ORE input directory",
     REQUIRE(fs::exists(input));
 
     scratch_dir out("ores_ore_directory_roundtrip_mixed");
-    const auto summary = ores::ore::xml::roundtrip(input, out.path);
+    const auto summary =
+        ores::ore::xml::roundtrip(input, out.path, ores::testing::seeded_calendar_names());
 
     INFO("total=" << summary.total_xml_files << " unsupported=" << summary.unsupported
                   << " failed=" << summary.failed << " currencies=" << summary.currency_files

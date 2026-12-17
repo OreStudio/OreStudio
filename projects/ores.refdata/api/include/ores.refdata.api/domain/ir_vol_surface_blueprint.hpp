@@ -65,6 +65,14 @@ namespace ores::refdata::domain {
  * levels in the derived source's notation (ATM, +1, -2), each separated by commas:
  * the grid is a property of the recipe, read whole by the calibration and never addressed
  * one point at a time, so it has no table of its own.
+ *
+ * A cap and floor surface is the second kind of interest rate surface. Its quotes are one
+ * series for each index, under
+ * =oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M&index_tenor=1M&atm=0&relative=0=,
+ * one point per maturity and absolute strike. Its blueprint publishes the quotes it reads as
+ * they are, under the pass_through smile model, and names its grid in the same three lists:
+ * the cap maturities as the expiries, the index tenor as the single term, and the absolute
+ * strikes as the strike levels.
  */
 struct ir_vol_surface_blueprint final {
     /**
@@ -119,10 +127,10 @@ struct ir_vol_surface_blueprint final {
     double shift{};
 
     /**
-     * @brief The model fitted at each expiry and term. normal_skew states the level at the money
-     * and a slope linear in the standardised distance of the strike from the money, which is the
-     * smile the derivation states; a second model is a check constraint and a fit, and nothing else
-     * in the record moves.
+     * @brief The model fitted at each expiry and term. normal_essvi fits an eSSVI slice in total
+     * normal variance over the strike's distance from the forward, the smile the latent swaption
+     * surface generates and an FX surface is read in. pass_through fits nothing: the surface is the
+     * source's quotes at the points of the grid, as a cap and floor surface is published.
      */
     std::string smile_model;
 
@@ -140,18 +148,20 @@ struct ir_vol_surface_blueprint final {
 
     /**
      * @brief The output grid's expiries as tenor codes, separated by commas, such as
-     * 1M,3M,6M,1Y,2Y.
+     * 1M,3M,6M,1Y,2Y; a cap and floor surface's maturities.
      */
     std::string output_expiries;
 
     /**
-     * @brief The output grid's swap tenors as tenor codes, separated by commas, such as 2Y,5Y,10Y.
+     * @brief The output grid's swap tenors as tenor codes, separated by commas, such as 2Y,5Y,10Y;
+     * a cap and floor surface's index tenor, as 1M.
      */
     std::string output_terms;
 
     /**
      * @brief The output grid's strike levels in the derived source's notation, separated by commas:
-     * ATM for the money and a whole standard deviation for a wing, such as -1,ATM,+1.
+     * ATM for the money and a whole standard deviation for a wing, such as -1,ATM,+1; a cap and
+     * floor surface's absolute strikes, as 0.01,0.02.
      */
     std::string output_strike_levels;
 

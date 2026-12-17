@@ -65,8 +65,9 @@ boundary.
 ** The forward set
 
 [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]]
-is a kind with no blueprint: a forward is one spot and two published funding
-curves under covered interest parity. It is read after the curve because it reads
+is the kind with the smallest blueprint: a forward is one spot and two published
+funding curves under covered interest parity, so its blueprint names the pair and
+the method and no quote source. It is read after the curve because it reads
 a published curve, and before the surface because a surface's strikes are placed
 by its pair's forwards.
 

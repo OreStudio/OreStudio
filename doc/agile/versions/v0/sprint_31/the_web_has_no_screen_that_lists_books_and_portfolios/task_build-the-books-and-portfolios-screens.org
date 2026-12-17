@@ -1,0 +1,454 @@
+:PROPERTIES:
+:ID: F55A7F99-5F51-4D9A-A7A2-0DE45F7B005E
+:END:
+#+title: Task: Build the books and portfolios screens
+#+description: The live screens draw what the prototype draws, through the shared parts, in three languages, with a harness check for every rule the build relies on, and with the server routes the screens need.
+#+type: task
+#+level: s1
+#+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
+#+owner: marco
+#+branch: feature/web-proposals-for-books-and-portfolios
+#+pr: 5557
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens the list of books and portfolios from Reference data, opens a book's page and a portfolio's page, and reaches the acts on each, on the running system.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The screens draw what the accepted prototype draws, from the shared parts.
+- Every string is in English, French and Portuguese.
+- The harness holds a check for every rule the build relies on, and the gate for the changed classes passes.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+What the server holds for four eyes, read on 2026-12-08 at =301fe6813d=:
+
+- A book has a proposal service, =book_proposal_service= in
+  =ores.refdata.service=. It previews, raises, lists the changes of a request,
+  rechecks and applies. A line is a put or a delete. Its bus operations are
+  =refdata.v1.ops.preview_book_changes=, =raise_book_changes=,
+  =get_book_changes= and =recheck_book_changes=. The inbox starts the apply
+  when the request is approved. So the journey /Shape the book structure/ is
+  out of date where it says that nothing holds or applies a book change.
+- =GET /api/requests/{id}/changes= and =/checks= read a request's lines over
+  HTTP. =POST /api/book-changes/preview= and =POST /api/book-changes= preview
+  and raise a book change. The first reading of this page missed both and
+  said that no route raises one; that was wrong. =PUT /api/books/books=
+  forwards =put_book_request= with an intent; what the intent decides is not
+  read yet.
+- The book's model carries =:gated: true=, as the counterparty's does. The
+  portfolio's does not.
+- A portfolio has no change type and no proposal service. The counterparty is
+  the second kind of =ores.refdata= that has both, so the pattern has two
+  precedents.
+- The web calls none of the book proposal operations.
+
+The slices, each a PR of its own on this task, in this order:
+
+1. /Server reads./ The models of the book and the portfolio declare a web
+   resource, as the counterparty's does (=#+web_resource=, read only), and
+   mark the name as sortable and searchable and the status as sortable and
+   filterable. The generator then writes the standard record routes under
+   =/api/refdata/books= and =/api/refdata/portfolios=: one page with search,
+   order and filter, one record by key, and the books under a portfolio. No
+   route is written by hand; the two kinds are added to the list in
+   =refdata_routes.cpp=. Proved by the generated route tests and a read of
+   each address on the running environment.
+   Done in slice 1, with one thing the plan did not foresee: the portfolio is
+   the first kind with a lookup by an optional key, its sandbox, that also has
+   HTTP routes, and the route template read that key as an optional value,
+   which does not compile. The template's lookup block now reads the value
+   type of the key. Not proved by a run: the status filter on a status other
+   than Active, because every book and portfolio of the Acme seed is Active;
+   the Closed filter answers no row, which shows that the filter is applied.
+2. /Server four eyes./ A portfolio change and its proposal service, built as
+   the book's is. HTTP routes that preview and raise a book change and a
+   portfolio change, for a put and for a delete. Proved by the service tests
+   the book's proposal has, and by one raise, approve and apply on the running
+   environment for each kind.
+3. /Web reads./ The three cards, the Books list, the Portfolios list, the
+   Portfolio tree, and the page of a book and of a portfolio with their tabs
+   and the shared timeline, in three languages, from the shared parts. Proved
+   by the harness on each screen.
+4. /Web writes./ Add, Edit, Delete and Revert as /Propose/ through the shared
+   dialogs; the book and the portfolio change as kinds of Requests; the
+   history names the proposer and the decider. Proved by a scripted drive: a
+   person proposes, a second person approves, the record changes.
+
+How slice 2 follows the story [[id:DFA36716-D1F7-47F5-833C-A5EBC48198B3][Build the four-eyes framework]] of sprint 27,
+read on 2026-12-08 from the results of its tasks:
+
+- =:gated: true= on the model makes the generator derive the pending change,
+  =portfolio_change=, with its table, domain type, repository and read-only
+  protocol, and makes the generated service ask =ores_inbox_gate_fn= before a
+  put or a removal. A direct write is then refused with =approval_required=
+  unless it carries out a line of an approved request.
+- The proposal service is written by hand, as =book_proposal_service= and
+  =counterparty_proposal_service= are: preview, raise, changes, recheck and
+  apply. Its operations model, handler, mapping and registrar follow the
+  book's.
+- The kind of the request names an apply workflow, and the refdata service
+  answers its steps. The kind and its policy rows are populated in SQL.
+- Every caller that writes a portfolio directly breaks when the gate closes:
+  the walk's =PUT /api/books/portfolios=, the Acme provisioning, the ORE
+  import and the tests. Each is found and moved before the gate is switched
+  on, or the slice says which is left and why.
+
+The owner ruled on a delete on 2026-12-08: a book that holds trades cannot be
+deleted, and a portfolio cannot be deleted while a book under it holds trades.
+Slice 2 reads what the real write does today and adds the refusal where it is
+missing, with a test for each: a book with a trade, a portfolio whose book
+holds a trade, and a portfolio whose book is two levels down. The owner
+also ruled that a portfolio that holds any book or any portfolio cannot be
+deleted: the person empties it first, and no delete cascades. So the rule for
+a portfolio is one check, that nothing is under it, and the trade rule
+follows from it. Slice 2 tests it with a portfolio that holds a book with no
+trade and with one that holds only a portfolio.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Slice 1: reads on the running environment | 12 of 12 pass | =node evidence/server_reads.mjs <repo>=, signed in as the tenant administrator of ACME Corporation UK plc; output in =evidence/server_reads_2026-12-08.log= | the commit of slice 1 |
+| Slice 1: books the list answers, of the books the database holds | 24 of 42, over 4 parties | the same run, and =compass sql= with a count of the current rows of =ores_refdata_books_tbl= | the same commit |
+| Slice 1: refdata route tests | 593 cases, 3579 assertions, all pass; 53 cases name a book or a portfolio | =ores.http.refdata.tests= | the same commit |
+| Slice 2: refdata core suite | 640 cases, 6,622 assertions, all pass | =ores.refdata.core.tests= on a recreated database | the commit that ends slice 2 |
+| Slice 2: proposal, gate and apply cases of the book and the portfolio | 118 cases, 551 assertions, all pass | the six tags =[portfolio_proposal]=, =[portfolio_gate]=, =[portfolio_apply]= and the book's three | the commit that ends slice 2 |
+| Slice 2: suites of the other components reached | trading routes 27 cases, request routes 69, workflow core 72, refdata API 7,262, inbox core 88, refdata service 18: all pass | the test binaries | the commit that ends slice 2 |
+| Slice 2: four eyes on the running environment | 33 checks pass, 0 fail | =evidence/four_eyes_on_the_server.mjs=, log =evidence/four_eyes_on_the_server_2026-12-08.log= | the commit that ends slice 2 |
+| Slice 2: after the review, proposal cases of the book and the portfolio | 85 cases, 378 assertions, all pass | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the commit that answers the review of PR 5546 |
+| Slice 2: after the review, pgTAP | 147 files, 1,391 tests, all pass | =projects/ores.sql/test/run_tests.sh= | the same commit |
+| Slice 2: Requests queue as each of three people | 200 for the two Operations people and the tenant administrator; request routes 69 cases pass | a probe of =GET /api/requests=, and =ores.http.workflow.tests= | the same commit |
+| Approvals mode: inbox core suite | 91 cases, 481 assertions, all pass; 3 new cases for the mode and the parts | =ores.inbox.core.tests= | the commit that makes the mode act on a request with parts |
+| Approvals mode: proposal cases of the book and the portfolio | 87 cases, 392 assertions, all pass; 1 new case each | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the same commit |
+| Approvals mode on the running environment | auto approved: 9 checks pass, 0 fail; enforced: 4 pass, 0 fail | =evidence/approvals_mode_on_the_server.mjs <repo> auto= and =enforced=, the mode set with the shell's =approval_operations set-approvals-mode=; log =evidence/approvals_mode_on_the_server_2026-12-08.log= | the same commit |
+| Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
+| Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
+| Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
+| Slice 3: web unit tests | 257 files, 3221 tests, all pass | =npx vitest run= in =projects/ores.web/packages/web= | the commit of slice 3 |
+| Slice 3: harness, shared list and record specs for books and portfolios | 33 pass, 16 skipped (the Edit dialog and the ORE document checks, which a read-only kind does not have) | =npx playwright test tests/list.spec.ts tests/record.spec.ts -g "record (books\vert{}portfolios)"= in =packages/harness=, on the running environment | the same commit |
+| Slice 3: harness, cards, menu, filter, tabs and tree | 15 of 15 pass | =npx playwright test tests/books-and-portfolios.spec.ts= | the same commit |
+| Slice 3: lines of the tree on the running environment | 29 portfolios and 24 books, 53 lines | the Portfolio tree screen, signed in as the tenant administrator of ACME Corporation UK plc | the same commit |
+| Slice 4: two people drive the web | 24 of 24 pass | =node evidence/proposals_in_the_web.mjs <repo>=, maker the tenant administrator, decider leanne.shaw; output in =evidence/proposals_in_the_web_2026-12-09.log= | the commit of slice 4 |
+| Slice 4: web unit tests | 260 files, all pass; 16 new for the proposal store and the history, 2 new for the walk | =npx vitest run= in =packages/web= | the same commit |
+| Slice 4: harness for books and portfolios | 61 pass, 4 skipped, 2 fail on RS-LIST-03, which fails on the currencies list too | =npx playwright test tests/books-and-portfolios.spec.ts tests/list.spec.ts tests/record.spec.ts -g ...= in =packages/harness= | the same commit |
+
+* Notes
+
+Inputs from the journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]], section /What is missing/. Each is server work
+this task owns, and the sizing of the task counts them.
+
+- A route for one page of books and one for one page of portfolios, with
+  offset, limit, order and total. Only the tree answers today.
+- A filter for the name and the status on =refdata.v1.books.list=, or the
+  list follows RS-LIST-07 until the contract has it.
+- A route that reads one portfolio, and one that reads the books under a
+  portfolio.
+- The close of a book with open activity is not refused. The task does not fix
+  it and does not claim it.
+
+Two facts the journey did not check, to settle before the list is built: what
+the filter of =refdata.v1.portfolios.list= holds, the parent included, and
+whether a list contract orders by a name that lives on another record, such as
+the portfolio's name on the Books list.
+
+What the owner's sign off of the prototype adds, 2026-12-08:
+
+- Three cards on Reference data: /Books/, /Portfolios/ and /Portfolio tree/.
+  The card /Shape the book structure/ goes, and the walk is under /Workflows/
+  on the Books list.
+- /Delete/ for a book and for a portfolio. =refdata.v1.books.delete= and
+  =refdata.v1.portfolios.delete= exist on the bus and have no HTTP route. Two
+  facts are not checked: whether a book that holds trades may be deleted, and
+  what a delete does to the books and the portfolios under a portfolio.
+- Four eyes on every add, edit, delete and revert, through the regular
+  process. The journey /Shape the book structure/ states that a request holds
+  no pending change of a book and that nothing applies one. So the first step
+  of this task is to read how a kind that already goes through Requests holds
+  and applies its change, and to give the book and the portfolio the same. If
+  the server cannot do it without the deferred framework, say so to the owner
+  before any screen is built.
+- /History/ is the shared timeline through =RecordTimeline=, and it names the
+  proposer and the decider (ES-PROPOSE-05).
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5557][#5557]] | [web] Propose changes to books and portfolios |
+| [[https://github.com/OreStudio/OreStudio/pull/5556][#5556]] | [web] Add the books and portfolios read screens |
+| [[https://github.com/OreStudio/OreStudio/pull/5551][#5551]] | [inbox,refdata,reporting,sql] Make the approvals mode act on a request that names parts |
+| [[https://github.com/OreStudio/OreStudio/pull/5546][#5546]] | [refdata,http,inbox,sql] Propose, approve and apply portfolio changes |
+| [[https://github.com/OreStudio/OreStudio/pull/5537][#5537]] | [refdata,http,codegen] Give the book and the portfolio the record routes |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR 5537: the template's type expression is hard to read. | route implementation template | Accept | A template comment explains the line; the generated files do not change. |
+| 2 | PR 5537: the portfolio entries are out of order in the three lists. | =refdata_routes.cpp= | Accept | They stand after the party entries. |
+| 3 | PR 5537: the book change's filter also gained search and status. | =book_change= model | Decline | The generator writes that model from the book's, and the file says not to edit it. |
+| 4 | PR 5537: test the status filter with mixed statuses. | evidence | Accept | For slice 2, which writes a book that is not Active. |
+| 5 | PR 5537: confirm CI on the 23 rewritten route files. | HTTP components | Accept in part | No check runs on a PR. The route suites of assets, dq, iam, marketdata and refdata were built and run: all pass. |
+| 6 | PR 5546: the pending book line no longer checks its portfolio. | =refdata_book_changes_create.sql= | Accept | The generator removed the check when the portfolio became gated. The real write still refuses: a test proposes a book under an unknown portfolio and the preview refuses it. |
+| 7 | PR 5546: nothing locks the children between the refusal check and the delete. | =refdata_delete_refusals_fn_create.sql= | Decline | A book or portfolio written after the delete is refused by its own parent check. Only a write in flight at that instant passes, and it leaves a child that names a closed parent, which the lists show at the root. Recorded as accepted. |
+| 8 | PR 5546: no unit test for a book that holds trades. | pgTAP | Accept | =refdata_delete_refusals_test.sql=, 6 tests. |
+| 9 | PR 5546: confirm a cycle of portfolios is refused. | =refdata_portfolios_create.sql= | Accept | The table's trigger refuses it, and the proposal writes through it. A test moves a portfolio under its own child and the preview refuses it. |
+| 10 | PR 5546: track the 403 of the Operations person on Requests. | =request_joins.cpp= | Accept | Cause found and fixed in this PR; both Operations people get 200. |
+| 11 | PR 5546: run the full test run before merge. | gate | Decline | The owner asked for the applicable gates only. The suites the change reaches ran on the formatted build. |
+| 12 | PR 5546: run the comment review over the new files. | new hand-written files | Accept | The comments follow the rules: above the code, no history, no end-of-line comment. |
+| 13 | PR 5551: confirm the retry picks up a request approved on the raise. | =inbox_approval_stalled_applies_fn_create.sql= | Accept | Confirmed by reading: the function selects every approved request whose kind names an apply workflow, whoever approved it. No change. |
+| 14 | PR 5551: the starter reads the request and the kind again. | =apply_starter.hpp= | Decline | The engine settings raise answers only the request's id, so one call by id serves the four handlers. The read runs after the reply. |
+| 15 | PR 5551: add a test of the mode for the counterparty. | =service_counterparty_proposal_tests.cpp= | Accept | One case: raise, approved by the tenant's mode with no part, apply writes the three lines. |
+| 16 | PR 5551: say why trading gets no grant on the parts. | =service_registry.org= | Accept | The registry says that an operational authorisation names no part. |
+| 17 | PR 5551: move the starter to a source file. | =apply_starter.hpp= | Decline | The inbox's own handlers are headers of the same shape; the compile time was not measured as a cost. |
+| 18 | PR 5551: run the full test run. | gate | Accept in part | The owner asked for the applicable gates only. The suites of the components that raise a request were run. |
+| 19 | PR 5556: portfolios that name each other as parent disappear from the tree, against the comment. | review | Accept | The first of them by name now stands at the root, and what is under it follows. A test proves it. |
+| 20 | PR 5556: the page of a portfolio reads every portfolio to find its children. | review | Decline | The server has no read of portfolios by parent. The page already holds the whole list, because each row names its parent from it. |
+| 21 | PR 5556: the history of a book is keyed by its name; say so. | review | Accept | A comment states that the server keys the history by the name, and that the name never changes. |
+| 22 | PR 5556: a failed read of the books replaces the tree with an error. | review | Decline | A tree with no books would state that the portfolios hold nothing, which is false. The error is the honest answer. |
+| 23 | PR 5556: hide Change on the Product types tab until it is a proposal; Close all also closes leaves; the open state is not kept. | review | Decline | Slice 4 is the next change and makes that write a proposal. The other two change nothing a person sees. |
+| 24 | PR 5557: the history depends on the sentence the server writes for an applied request. | review | Accept | A web test reads the three proposal services and fails when the sentence changes. A structured field on the history row is the better answer and is not in this task. |
+| 25 | PR 5557: a refused read of a request is tried again. | review | Accept | The read is not retried. The row keeps its link. |
+| 26 | PR 5557: the direct write could drop a column of the line; the two calls can race. | review | Accept | A test proves the direct write carries every column. A comment states that the server gates the second call again. |
+| 27 | PR 5557: a commentary over 500 characters is cut in silence. | review | Accept | The store refuses it and the dialog says why. Nothing is raised. |
+| 28 | PR 5557: the notice of the last change stays after a later change fails. | review | Accept | The notice is taken back when a new change starts. A test proves it. |
+| 29 | PR 5557: the write controls appear after the permissions load; share the permission check. | review | Decline | The shared record parts behave the same, and the check here differs only in that it does not read the writable flag. |
+| 30 | PR 5557: no test of Revert; nits on names and on read-only fields. | review | Accept in part | A test proposes a revert through the store. The fields are read-only. The names stay. |
+
+* Result
+
+The task is open. It ships in four slices, each a PR, as the plan states.
+
+** Slice 1, the server reads: merged in PR 5537
+
+The server answers a page of books and a page of portfolios with a search by
+name, an order by name or status and a filter on status; one record by key;
+and the books under a portfolio. The generator wrote the routes from the two
+models. The list holds the books of the party the session acts in. The
+measurements above give the proof and what was not run.
+
+** Slice 2, four eyes on the server
+
+A change to a portfolio is now proposed, approved by a second person and
+applied, as a change to a book is.
+
+- The portfolio's model is gated. The generator derives =portfolio_change=,
+  and the generated service refuses a direct put or removal that the policy
+  names.
+- =portfolio_proposal_service= previews, raises, reads the lines beside the
+  live rows, rechecks and applies. Its operations, handler, mapping and apply
+  workflow follow the book's. The script =evidence/port_book_proposal.py= made
+  the first copy of the book's files.
+- The kind =refdata.portfolio_change= names =portfolio_apply_workflow=. The
+  policy has two new rows: a removal of a book and a removal of a portfolio
+  each need the approval of operations.
+- =POST /api/portfolio-changes/preview= and =POST /api/portfolio-changes=
+  stand beside the book's routes, and the request routes serve a portfolio
+  change's lines and checks.
+- A removal is refused before it is proposed: a book that holds trades, and a
+  portfolio that holds a book or a portfolio. Two SQL functions answer the
+  reason, and both proposal services ask them.
+
+Two defects of main were found and fixed, because the apply could not be
+proved with them:
+
+- Four step handlers (book, counterparty, portfolio copy, and the inbox's
+  tell step) read a step command in the process's default format. The engine
+  commits it as JSON, so the step failed with "The command names no request".
+  They now state JSON, as the reporting handler does.
+- The apply marked a line applied in the name of the signed-in person. An
+  apply runs with nobody signed in, so the database refused the empty name.
+  The three proposal services now name the service account there.
+
+Not done in this slice:
+
+- The callers that write a portfolio directly are now refused, as they
+  already are for a book: the walk's =PUT /api/books/portfolios=, the shell's
+  portfolio commands and the ORE import. Slice 4 replaces the walk's write.
+  The other two are in the story of the remaining gated write paths.
+- The refusal of a book that holds trades is proved in pgTAP
+  (=refdata_delete_refusals_test.sql=, 6 tests) and on the running
+  environment (3 of 24 books refused).
+- The live row names the service account as its last writer. Slice 4 must
+  make the history name the proposer and the decider.
+- An Operations person could not open Requests: =GET /api/requests= answered
+  403 for =leanne.shaw= and =sam.turnbull=. The cause: a join the person may
+  not read throws a refusal, and a refusal is not a standard exception, so the
+  join's catch did not hold it and the route answered the join's 403. Each
+  join of the requests queue now holds the refusal as an absence, and raises
+  it again only when it says the session ended. Both people get 200. The
+  timeline joins have the same catch and are not changed.
+- Not run: the full test run, the ticks smoke and the web
+  check. The pgTAP suite passes: 147 files, 1,391 tests.
+
+** The approvals mode acts on a request that names parts
+
+The owner's ruling: the auto approvals setting must act on the book and the
+portfolio as it acts on the other kinds that need an approval.
+
+Found: the lifecycle never closed a request that names parts, so the
+counterparty, the engine settings, the book and the portfolio waited for a
+person in every mode. A second cause stood behind it: only the market data
+service's database role could write the decision that closes a request, so
+with the mode set to auto approved a raise by the refdata, reporting or
+trading service failed with a permission error.
+
+Done:
+
+- The mode is read first. Where approvals are not enforced, a request that
+  names parts is written with no part and the system approves it, under the
+  rule =tenant= or =deployment=. A kind's own rule still does not close a
+  request that names parts.
+- The service that raised the request starts its apply after the raise, in
+  the handlers of the book, the portfolio, the counterparty and the engine
+  settings, and in the inbox's own raise. The starter is one shared function.
+- The refdata, reporting and trading services may write a decision.
+- The announcer tells no decider of a request that no longer waits.
+- A direct write stays refused in both modes, so every change leaves a
+  request on record.
+- The knowledge page of the automatic approval rules and its diagram state
+  the new order.
+
+Not done:
+
+- The engine settings have no test of their own for the mode. The lifecycle
+  tests and the shared starter cover the rule; the book, the portfolio and
+  the counterparty are proved in unit tests, and the book and the portfolio
+  on the running environment.
+- Found, not fixed: the retry tests of =ores.inbox.core.tests= sweep every
+  tenant of the database they run on, with an engine that knows no run. On
+  the development database they move the approved requests of every tenant
+  to =apply_failed=. The changes of those requests were applied; only the
+  requests' state is wrong. The tests need a database or a tenant of their
+  own.
+- The cut take and the trading authorisation gain the grant; they were not
+  driven with the mode set to auto approved.
+
+** Slice 3, the web reads
+
+The area page of Reference data holds three cards: Books, Portfolios and
+Portfolio tree. The card "Shape the book structure" left the area page. The
+walk is now in the Workflows menu of the Books list.
+
+- /Books list/ (=/refdata/books=). The lead names the party the session acts
+  in. The list has a search box, a status filter and the standard pager. The
+  portfolio of a row is a link to that portfolio.
+- /Portfolios list/ (=/refdata/portfolios=). One flat list. The parent of a
+  row is a link.
+- /Portfolio tree/ (=/refdata/portfolio-tree=). One table, indented by depth,
+  with the portfolios before the books under each parent. A portfolio that
+  holds something opens and closes. Open all and Close all act on the whole
+  tree. A count stands in place of the pager. The tree draws no write.
+- /Page of a book./ Tabs Details, Product types and History. Details ends with
+  a block that names what the book reads from its portfolio.
+- /Page of a portfolio./ Tabs Details, Books, Portfolios and History. History
+  merges the versions of the portfolio with the versions of its books.
+
+All strings are in English, French and Portuguese. The screens are made from
+the shared parts of the record screen standard. =refdata/bookStructure.tsx=
+holds the field tables of both kinds, so the list, the page and the timeline
+name a field the same way.
+
+The harness now checks both kinds. Its screen table names the kinds that only
+the C++ server serves, because the BFF's table does not hold them. A new spec,
+=books-and-portfolios.spec.ts=, checks the cards, the menu, the filter, the
+tabs and the tree.
+
+Not in this slice:
+
+- The page of a book and of a portfolio read "Read only". Add, Edit, Delete
+  and Revert are slice 4.
+- The Product types tab still draws Change, and that write goes direct to the
+  server, which refuses it. Slice 4 makes it a proposal.
+- =time-owner.test.ts= fails on main in the assistant and the latent market
+  files. This branch touches neither.
+
+** Slice 4, the web writes as proposals
+
+Add, Edit, Delete and Revert on a book and on a portfolio go through the
+shared record dialogs. The dialogs say Propose and say that nothing changes
+until another person approves (ES-PROPOSE-01).
+
+- /The record store states that it proposes./ =RecordStore= has a =proposes=
+  flag. =refdata/proposals.tsx= holds the store of the book and portfolio
+  screens. A write to either kind raises one request with one line. The three
+  shared dialogs read the flag, so another kind gets the same words with no
+  new dialog.
+- /The policy decides, not the screen./ A change to a column the policy does
+  not guard needs no request. The server says so, and the store then writes
+  direct. A change of the description alone is such a change. A removal is
+  never written direct.
+- /The page says what became of the change./ It names the request with a link
+  to it (ES-PROPOSE-02), or says that the change needed no approval and is
+  written.
+- /The history names the proposer and the decider/ (ES-PROPOSE-05). The apply
+  writes the row under the service account and names the request in the
+  commentary. The shared timeline reads that request and says who proposed
+  and who approved, with a link to the request. A request that a rule closed
+  reads "approved by rule". The same holds for every kind that applies a
+  request, the counterparties included.
+- /The walk./ A new portfolio in "Shape the book structure" is now a request.
+  The walk stops there and says that the book is not written until the
+  portfolio is approved.
+- /Product types./ The flag of a book goes through the same store.
+- /The harness./ A screen can state that its writes are proposals. The Edit
+  dialog checks then expect Propose.
+
+Known limits:
+
+- The Product types tab writes the rows of the set at once and proposes the
+  flag. Until the flag is approved the two do not agree.
+- Revert was not driven on the running environment. It uses the same store
+  and the same dialog as Edit.
+- The status of a portfolio is free text in the form, because no
+  classification list holds its values.
+- A person who may not open a request reads the link in the history and no
+  names.
+- The harness check RS-LIST-03 fails on every writable record list, the
+  currencies included: the shared list draws Add before Refresh. This branch
+  does not change that order.
+- =time-owner.test.ts= fails on main in files this branch does not touch.

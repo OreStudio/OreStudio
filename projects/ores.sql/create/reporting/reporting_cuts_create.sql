@@ -82,6 +82,7 @@ create table if not exists "ores_reporting_cuts_tbl" (
     "retention_destination_code" text not null,
     "legal_hold" boolean not null default false,
     "output_is_indicative" boolean not null default false,
+    "retaken_from_cut_id" uuid null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

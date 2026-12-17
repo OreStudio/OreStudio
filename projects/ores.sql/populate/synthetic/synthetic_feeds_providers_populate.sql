@@ -150,9 +150,9 @@ begin
         -- (synthetic_feeds_bloomberg_populate.sql) plus a term spread of 10bp at 2W, 20bp
         -- at 1M and 35bp at 3M. The spreads are illustrative, not fitted to a source;
         -- kappa and sigma are HONIA's.
-        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '2W', 0.50, 0.009, 0.0460),
-        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '1M', 0.50, 0.009, 0.0470),
-        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '3M', 0.50, 0.009, 0.0485);
+        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '2W', 0.01, 0.0470, 0.0460),
+        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '1M', 0.01, 0.0470, 0.0470),
+        ('synthetic.feeds.tradeweb', 'tradeweb', 'Tradeweb', 'HKD', 'hibor', '3M', 0.01, 0.0470, 0.0485);
 
     create temporary table t_ir_template (
         sequence_index integer, start_tenor_code text, end_tenor_code text, instrument_code text

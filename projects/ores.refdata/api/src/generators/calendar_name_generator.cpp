@@ -48,6 +48,7 @@ generate_synthetic_calendar_name(utility::generation::generation_context& ctx) {
     const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
     r.code = std::string("TARGET") + "-" + std::to_string(idx);
     r.description = std::string(faker::lorem::sentence());
+    r.calendar_expression = std::string("TARGET");
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

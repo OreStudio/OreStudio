@@ -37,7 +37,6 @@ export interface CrossCurrencyBasisSwapTerms {
     convention_id: string;
     party_id: string;
     settlement_days: number;
-    settlement_calendar: string | null;
     roll_convention: string;
     eom: boolean | null;
     is_resettable: boolean | null;

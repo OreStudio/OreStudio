@@ -479,7 +479,7 @@ party and the store may state another. **This is a proof of the pipeline and not
 candidate fix**: it writes a feed's quotes where only statements belong.
 
 ```
-python3 doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py --sql
+python3 doc/agile/versions/v0/sprint_31/derive_volatility_from_a_history/evidence/ir_swap_history.py --sql
 compass sql -u postgres -- -f tmp/ir_swap_history.sql
 compass services restart ores.synthetic.service
 compass shell -u super_admin -p "$ORES_SHELL_LOGIN_PASSWORD" -f tmp/ir_surface_calibrate.ores

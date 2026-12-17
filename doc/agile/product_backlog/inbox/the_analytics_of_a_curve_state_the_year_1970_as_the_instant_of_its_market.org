@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FDBA2DA4-5EA8-442C-BFF1-CDCAE2B851A3
+:END:
+#+title: The analytics of a curve state the year 1970 as the instant of its market
+#+description: The read get_curve_analytics takes the instant of each market pillar from the observation table alone. The quotes of a pillar are in the tick store, so the read finds no observation and the instant stays at the epoch. The page of a curve then states a market that is 57 years old, and curve_pillars_of the analytics states an input age of about 499000 hours. The build reads the same quotes through the as-of read, which joins the tick store, and pillar_read now keeps the instant of each quote in observed_at_by_point_id. Take the instant from there and remove the read of the latest observations of each pillar. Found on Acme while the pillars of a curve were stored with its build.
+#+type: capture
+#+level: cross
+#+filetags: :defect:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

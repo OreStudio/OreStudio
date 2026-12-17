@@ -54,6 +54,7 @@ points carry no tenant ([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and e
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where ticks are the append-only form beside the set-based write of temporal entities.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
 - [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the lane, its ring buffer and its age gate in full.
 - [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]] — what happens to the rows once they are stored.

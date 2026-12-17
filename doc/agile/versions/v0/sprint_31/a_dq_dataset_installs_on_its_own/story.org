@@ -1,18 +1,20 @@
 :PROPERTIES:
 :ID: CB9ABBD0-826B-4F80-A9F6-B7CE58086823
 :END:
-#+title: Story: A DQ dataset installs on its own out of its bundle
-#+description: A bundle keeps its members and can still be installed whole, for a test, while a service installs one named dataset from it on demand, and provisioning leaves that bundle alone.
+#+title: Story: Install one DQ dataset out of its bundle
+#+description: A bundle keeps its members and can still be installed whole, while a caller installs one named dataset from it, and the licence check sees both installs the same way.
 #+type: story
 #+category: enabler
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-12-01
-#+updated: 2026-12-04
+#+updated: 2026-12-17
 #+environment: merry_newton
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued by: [[id:0A207171-9383-4CA2-A13B-4AD43ADA0BAC][Keep the cache bundles out of provisioning]].
 
 * Goal
 
@@ -22,18 +24,17 @@ A bundle stays the place a dataset belongs, so the catalogue, the reports and th
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The named install is done, and it took the last caller of the licence refusal with it. |
-| Waiting on    | Nothing.                               |
-| Next          | Keep the cache bundles out of provisioning. |
-| Last touched  | 2026-12-04                               |
+| Now           | Nothing. The named install shipped; keeping the cache bundles out of provisioning left the story at the sprint 31 close. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. The open work continues in [[id:0A207171-9383-4CA2-A13B-4AD43ADA0BAC][Keep the cache bundles out of provisioning]]. |
+| Last touched  | 2026-12-17 |
 
 * Acceptance
 
 - A caller installs one dataset by code, from the tenant it stands in, and the answer says what the install dispatched and how many datasets that run carries.
 - A bundle is still installable whole, and the whole install is the same steps the named install takes, run per member.
-- The cache bundles are their own bundles, carried by no existing bundle and named by no provisioning script, and a check fails if one script grows a reference to one.
 - The licence check sees a named install the same way it sees a bundle install.
 
 * Tasks
@@ -41,7 +42,10 @@ A bundle stays the place a dataset belongs, so the catalogue, the reports and th
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]] | DONE | | 2026-12-03 | A caller names a dataset by code and gets that dataset alone: the request, the workflow entry and the command, so a service can install what it needs without the rest of the bundle. |
-| [[id:BCC90F3C-8BCC-453F-9105-866B69CE6421][Keep the cache bundles out of provisioning]] | BACKLOG | | | No existing bundle carries a cache dataset and no provisioning script names a cache bundle. State the bundles the cache uses, and add a check that fails when a bootstrap or a seed profile grows a reference to one. |
+
+* Result
+
+A caller installs one named dataset out of its bundle, and a bundle still installs whole through the same steps run per member. The named install took the last caller of the licence refusal with it, so the licence check sees both installs alike. The cache bundles are not yet separated from provisioning; that work continues in the successor.
 
 * Decisions
 

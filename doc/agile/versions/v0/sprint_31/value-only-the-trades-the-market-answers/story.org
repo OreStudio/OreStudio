@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :marketdata:reporting:trading:synthetic:requirements:sprint_31:v0:
 #+created: 2026-11-25
-#+updated: 2026-11-28
+#+updated: 2026-12-17
 #+environment: jolly_knuth
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -21,12 +21,12 @@ A report values the trades whose market data the system can answer, and states p
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The chain has its three levels and the database holds every link of it, the generator books within a book's matrix and reports per book, a trade set answers what each of its trades needs, a run records what its market answered and leaves out the trades it cannot value, every error states the phase that produced it, and a run's readiness reads back per book with the trades it lost and why. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. The demand work of [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] follows this story's readiness read rather than preceding it. |
-| Next          | Group the approval state of a party and a desk ([[id:6EF48536-68CE-43B7-B629-7EC4D679C602][Group the approval state of a party and a desk]]), which is what the wide-type ceiling asks of the approval flag. |
-| Last touched  | 2026-11-27                             |
+| Next          | Nothing. |
+| Last touched  | 2026-12-17 |
 
 * Acceptance
 
@@ -59,6 +59,21 @@ A report values the trades whose market data the system can answer, and states p
 | [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][Show each book what the run left out]] | DONE | 2026-11-29 | 2026-11-29 | A run records, per book, the trades it valued and the trades it left out with the address and cause that stopped each one, and the read that states it is served over NATS behind a permission the Member role already holds. Nothing calls it: the run page's tabs are details, results, log and downloads, so a person cannot see which trades of a book the run left out or why. The wish is a run page tab that states, per book, the three counts and, under each book, the trades left out with the market addresses that stopped them. |
 | [[id:7CF13211-7242-46D3-BB1A-4038382339DE][Read the errors a report records, end to end]] | DONE | | 2026-11-29 | Run the scheduled reports of a freshly provisioned Acme tenant and read the errors each records: which phase produced them, which scope they name, and what the run's books state they lost. The purpose is to find what the reports are actually complaining about on a clean provisioning, so the warnings the setup keeps can be told apart from defects. |
 | [[id:805B458D-D96C-43DF-BD2A-E96BC9B0F341][Show the party's market data readiness]] | DONE | 2026-11-30 | 2026-11-30 | Task for: Value only the trades the market can answer |
+
+* Result
+
+All seventeen tasks are DONE, and together they meet every acceptance bullet.
+
+- A party's product approval matrix names the product types it may trade. A desk
+  and a book each narrow their parent's set, and the triggers hold both links.
+- The generator fills a book only with the types its matrix names.
+- Before the engine runs, a run resolves each trade's requirements, records which
+  addresses the market answers, and leaves out every trade with an unanswered
+  one. A run with no complete trade fails in preprocessing with the causes.
+- Every error a run records states its phase. A report names, per book, the trades
+  it left out and the cause of each. The server computes a book set's market data
+  readiness, and the party page shows it. The per-book read of what a run left
+  out is served, but no screen calls it yet.
 
 * Decisions
 

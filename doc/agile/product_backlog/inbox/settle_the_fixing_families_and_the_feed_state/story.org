@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID: 1B238C37-51B5-4C21-8424-2E9EB3EBC6AC
+:END:
+#+title: Story: Settle the fixing families and the feed state from the platform's own reports
+#+description: The fixing families a generated population needs, and the state of the feeds that publish them, are settled from the platform's own reports rather than from a one-off measurement.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:fixings:synthetic:inbox:product_backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: 317C4D55-6213-4216-ADE9-AC6932EDBF45
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Measure what the generated population answers today]], which closed at the sprint 31 close with this work open.
+
+* Goal
+
+A report over the trades the generator books runs to completion, and ORE values every generated type from market data the system holds, each matching ORE's own net present value. The fixing families and the feed state are read from the platform's own reports, not rebuilt by a measurement.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | ABANDONED                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing until a sprint takes it up. |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- The index fixing publisher runs for a provisioned demo: its configs are seeded, it starts, and the FX fixing series of the pairs the demo prices appear under the administrator that sets them.
+- A party reads the fixing of its trade because it is entitled to that administrator. A party that is not entitled reads nothing and says so.
+- The demand of a party is the set of items its own trades resolve to, and a party whose trades name nothing from a provider demands nothing from it.
+- Equity, commodity, credit, inflation and security each have a stated outcome: a market data source, or a removal from the generator with the reason recorded in the generator's own terms.
+- A report over the generated population completes, and every generated type matches ORE's own net present value within 0.01% of the reference, or 0.0001% of notional if that is larger.
+- The same run completes from a freshly recreated database with no hand step and no file imported from external/ore.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:A44246E1-25E6-4B00-919E-BA3D14FE0C08][Settle the fixing families and the feed state from the platform's own reports]] | BACKLOG | | 2026-12-03 | Answer the measurement's three open questions from the reports the platform already computes: the generation report states which of the population's addresses it can serve, both fixing families the swaption surface and its legs name are provisioned, and each feed's state is read from the adapter's own status. Where a feed is unhealthy, name whether the source cannot supply the series at all or the publisher fails on the day. |
+
+* Decisions
+
+- *The evidence stays with the story that measured it.* The tasks here name
+  =evidence/= files that the predecessor's tasks share, so the files stay in
+  =doc/agile/versions/v0/sprint_31/value_the_generated_population_against_ore/evidence/= and are not copied. Where a task says "this story's evidence", read
+  that folder.
+
+* Out of scope
+
+- What [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Measure what the generated population answers today]] shipped, which its Result records.
+

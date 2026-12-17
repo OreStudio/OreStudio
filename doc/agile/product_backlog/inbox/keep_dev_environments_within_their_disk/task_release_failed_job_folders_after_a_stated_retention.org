@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: 7B6991EE-F297-4445-A6FB-B2DF9DAB0235
+:END:
+#+title: Task: Release failed job folders after a stated retention
+#+description: Implement the release_directory retention policy, release a failed job's folder once the retention passes as a successful job's is, and set the dev retention to 24 hours by configuration.
+#+type: task
+#+level: s1
+#+filetags: :keep_dev_environments_within_their_disk:inbox:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:30A1FC83-D244-479F-8B4D-42427FDC5E1D][Keep dev environments within their disk]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A compute wrapper releases a job's folder when the job succeeds (ce7f8c5e27),
+and keeps a failed job's folder for ever as the account of why it stopped. The
+retention catalogue declares compute.node_scratch with policy release_directory
+after one day (scheduler_retained_stores_artefact_populate.sql), but no
+scheduler action handler implements release_directory, so the policy never runs.
+On clever_dijkstra the wrapper folders reached 15 GB between 2026-11-25 and
+2026-12-14 and filled the disk, which stopped Postgres. Most Headline runs end
+with ORE failing its analytics today, so failed folders are the bulk, and a dev
+environment cannot keep them. Implement release_directory. Change the
+configuration so a failed job's folder also goes once the retention passes, and
+set the dev retention to 24 hours. The run's log already reaches the log store,
+which is the account a person reads.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:30A1FC83-D244-479F-8B4D-42427FDC5E1D][Keep dev environments within their disk]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-14                               |
+
+* Acceptance
+
+- The scheduler has a =release_directory= action handler, and the
+  =compute.node_scratch= policy runs on its schedule.
+- A failed job's folder is released once the retention passes, as a
+  successful job's is.
+- Dev retention is 24 hours, set by configuration, not by code.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

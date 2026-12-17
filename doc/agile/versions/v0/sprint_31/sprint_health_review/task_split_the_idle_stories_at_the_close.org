@@ -1,0 +1,126 @@
+:PROPERTIES:
+:ID: 864C0173-28BE-4B9C-983B-384C46B616CC
+:END:
+#+title: Task: Split the idle stories at the sprint 31 close
+#+description: Every story no environment is working on leaves sprint 31: a story with finished work closes DONE on what it shipped and hands its open tasks to an inbox successor named for them; a story with no finished work moves to the inbox whole.
+#+type: task
+#+level: s1
+#+filetags: :sprint_health_review:sprint_31:v0:
+#+owner: marco
+#+branch: chore/split-the-idle-sprint-31-stories
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Sprint 31 closes with every story that no environment works on settled. A story
+with finished work closes DONE on what it shipped, and its open tasks move to a
+successor in the product backlog inbox, named for the work that remains. A story
+with no finished work moves to the inbox whole. This follows the sprint 30 close.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- No idle story in sprint 31 is STARTED, BACKLOG or BLOCKED.
+- Each split story's Result states what it shipped, and its title and acceptance
+  are narrowed to that where they promised more.
+- Each successor is named for its open tasks, never "part 2", and links back to
+  the story it came from.
+- The sprint table agrees with the story files.
+
+* Plan
+
+Read =compass fleet= for the stories in work, classify every other open story
+by whether it has a finished task beyond its scaffold, and apply the sprint 30
+pattern: =compass task move= for the open tasks of a split story, a scripted
+move for whole stories, and a hand-written Result and successor Goal for each
+split.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Stories left in work | 2 | =compass fleet= | f368ac0fb1 |
+| Stories closed DONE on what shipped, with a successor | 8 | this task | f368ac0fb1 |
+| Stories closed DONE with every task done | 1 | =compass story done= | f368ac0fb1 |
+| Stories moved whole to the inbox | 15 | this task | f368ac0fb1 |
+| Tasks moved to successors | 17 | =compass task move= | f368ac0fb1 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Result
+
+Two stories stay in sprint 31 because an environment works on them: /Show and
+drive the DQ pipeline in ores.web/ (swift_curie) and /Run every analytic a
+report configuration asks for/ (prime_origin). Every other story is settled.
+
+- /Value only the trades the market can answer/ had all seventeen tasks done.
+  It closes DONE with a Result.
+- Eight stories close DONE on what they shipped. Seven are renamed to it:
+  /Install one DQ dataset out of its bundle/, /Green the nightly and the compass
+  check/, /Take the newest compass release/, /Settle the assistant's inference
+  server and its conversations/, /Measure what the generated population answers
+  today/, /Gather the curves and fixings the generated swaps and FX averages
+  need/ and /Withdraw a forward set or a volatility surface/. /Derive
+  volatility from a history/ keeps its title. Their seventeen open tasks moved
+  to eight inbox successors, each named for its tasks.
+- Fifteen stories with no finished work beyond a scaffold moved whole to the
+  inbox, and their sprint rows were removed. /Bridge physical volatility to
+  risk-neutral prices/ is among them: its one started task carries the risk
+  premium that PR #5746 merged, and its Now says so.
+- As at the sprint 30 close, every story carried to the inbox, successors
+  included, is ABANDONED with the Now "In the product backlog, carried out of
+  sprint 31 at its close."
+- Four DONE stories that the sprint table never listed now have rows.
+- Health review 1 gains a correction: the grid screens have three inbox stories
+  carried out of sprint 30, which sprint planning did not pull in.

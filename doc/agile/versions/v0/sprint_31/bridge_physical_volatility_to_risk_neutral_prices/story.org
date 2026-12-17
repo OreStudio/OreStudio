@@ -21,9 +21,9 @@ A user who prices an option on the synthetic market pays for volatility the way 
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Holds the two measure tasks moved from the volatility story. |
+| Now           | The risk premium is one ratio in the engine, applied once; the rest of the measure task and its sibling are open. |
 | Waiting on    | Nothing.                               |
 | Next          | Break the story into tasks.            |
 | Last touched  | 2026-12-09                               |
@@ -40,7 +40,7 @@ A user who prices an option on the synthetic market pays for volatility the way 
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] | BACKLOG | | | The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares. |
+| [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] | STARTED | 2026-12-03 | | The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares. |
 | [[id:AE7E2E1C-0827-4772-8091-E5E1319E4EFF][Pin the measure in the derivation's tests]] | BACKLOG | | | Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility. |
 
 * Decisions

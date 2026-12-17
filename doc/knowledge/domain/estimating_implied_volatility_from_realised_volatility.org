@@ -20,7 +20,8 @@ physical, real-world measure — the *P*-measure — and the price lives in the 
 *Q*-measure; [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and
 Q (risk-neutral)]] states what changes between them and why a price needs the second. The distance between them is
 not an error to be corrected but a charge the market makes for bearing it, the volatility risk
-premium λ, and it can be crossed honestly in one of two ways: by *estimating* it where quotes
+premium λ = σ_Q / σ_P: the ratio of the risk-neutral level to the physical one. It can be crossed
+honestly in one of two ways: by *estimating* it where quotes
 exist, or by *assuming* it where they do not. Both are respectable. What is not respectable is
 crossing it silently, because then the result cannot say which of the two it did.
 
@@ -61,14 +62,17 @@ every step of it is asset-class free:
    Shephard (2002) split the continuous part from jumps with bipower variation, and only the
    continuous part belongs in a diffusive projection. Andersen, Bollerslev, Diebold and Labys (2003)
    establish the object the forecast must target: integrated variance over the horizon.
-3. *Change the measure.* This is the step the platform has no equivalent of. In discrete time the
-   standard device is Duan's (1995) local risk-neutral valuation: under the risk-neutral measure the
-   conditional mean of the return acquires a term λ√h, so *one scalar* turns physical parameters into
-   risk-neutral ones and the model prices options without any option data. Heston and Nandi (2000)
-   give the closed-form affine version; Barone-Adesi, Engle and Mancini (2008) risk-neutralise the
-   empirical innovation law instead of assuming a Gaussian one; Christoffersen, Dorion, Jacobs and
-   Wang (2010) make the shift component-wise, which is what yields a *term structure* rather than a
-   single level.
+3. *Change the measure.* The parameter is one ratio, λ = σ_Q / σ_P, the risk-neutral level over the
+   physical one: the gap a market's implied and realised levels state, and here authored rather than
+   estimated because the platform holds no quotes. The literature's route to that ratio in discrete
+   time is Duan's (1995) local risk-neutral valuation: under the risk-neutral measure the conditional
+   mean of the return acquires a drift, written b√h here so that λ keeps its one meaning, and *one
+   scalar* turns physical parameters into risk-neutral ones without any option data. The ratio is
+   then what the drift and the model produce, not a free number. Heston and Nandi (2000) give the
+   closed-form affine version; Barone-Adesi, Engle and Mancini (2008) risk-neutralise the empirical
+   innovation law instead of assuming a Gaussian one; Christoffersen, Dorion, Jacobs and Wang (2010)
+   make the shift component-wise, which is what yields a *term structure* rather than a single
+   level.
 4. *Aggregate to a quoted quantity.* The model-free variance of Jiang and Tian (2005) turns a
    risk-neutral variance forecast over a horizon into an at-the-money level; Britten-Jones and
    Neuberger (2000) define the inverse map that the word "implied" refers to when quotes do exist.
@@ -88,9 +92,10 @@ needs one of the two measures to be observed. The joint-estimation literature �
 (2000), Pan (2002), Aït-Sahalia and Kimmel (2007), Bollerslev, Gibson and Zhou (2011) — is the right
 answer when option data exists, and it is not available here.
 
-Duan's device is preferred for this platform because it costs one number, degrades gracefully (λ = 0
-returns the physical forecast), and is auditable: λ is a line in configuration rather than
-a hidden consequence of a fit.
+Duan's device is one route to it, and it is the one the literature states; the platform takes the
+ratio directly, because it costs one number, degrades gracefully (a ratio of 1 returns the physical
+forecast), and is auditable: λ is a line in configuration rather than a hidden consequence of a
+fit.
 
 * What transfers, and what does not
 

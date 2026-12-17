@@ -40,31 +40,15 @@ struct fx_expiry final {
     fx_market market{.spot = 1.0, .domestic_discount = 1.0, .foreign_discount = 1.0};
 };
 
-/// The authored choices of a derivation.
-struct fx_derivation_settings final {
-    shape_prior prior{.shape = {.skewness = 0.0, .excess_kurtosis = 1.0}, .weight = 500.0};
-    /// Scales the realised level, for the volatility risk premium no free source publishes.
-    double level_multiplier = 1.0;
-    double trading_days_per_year = 252.0;
-    /// The shortest window the level is read over, in returns.
-    int minimum_window = 21;
-    /// How many robust standard deviations from the median a return may lie before the shape
-    /// reads it at that distance, or nothing to read every return as it is.
-    std::optional<double> shape_clip = 8.0;
-    /// How fast the daily shape fades over an expiry: one for independent days, less for days
-    /// whose variance clusters.
-    double shape_decay = 0.85;
-};
-
 /**
- * @brief The FX derivation's settings, in the measurement engine's terms.
+ * @brief The settings an FX derivation reads with unless told otherwise.
  *
- * The transform is the log return, which is what makes a pair's quotes a volatility. The mapping
- * is public because the synthetic layer reports a pair's reach with the engine's window rule, and
- * the reach and the level must not disagree.
+ * A pair's returns carry outliers and clustered variance, so its shape is read with returns
+ * clipped at eight robust standard deviations and fades over an expiry at a decay of 0.85,
+ * where the engine's defaults read every return as it is and fade the shape as over
+ * independent days.
  */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT measurement_settings
-measurement_of(const fx_derivation_settings& settings);
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT measurement_settings fx_measurement_settings();
 
 /**
  * @brief The returns an expiry's level is read over: its length in trading days, and never
@@ -74,7 +58,7 @@ measurement_of(const fx_derivation_settings& settings);
  * window its quotes are read over cannot disagree.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT int
-fx_derivation_window(double years, const fx_derivation_settings& settings);
+fx_derivation_window(double years, const measurement_settings& settings);
 
 /// What an expiry's quotes were derived from, beside the quotes.
 struct derived_fx_expiry final {
@@ -116,7 +100,7 @@ struct fx_derived_cell final {
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<void, std::string>
 derive_grid(std::span<const double> returns,
             std::span<const fx_expiry> expiries,
-            const fx_derivation_settings& settings,
+            const measurement_settings& settings,
             std::span<fx_derived_cell> out);
 
 /**
@@ -133,7 +117,7 @@ derive_grid(std::span<const double> returns,
 ORES_ANALYTICS_QUANT_EXPORT std::expected<fx_derivation, std::string>
 derive_fx_quotes(std::span<const double> daily_log_returns,
                  std::span<const fx_expiry> expiries,
-                 const fx_derivation_settings& settings);
+                 const measurement_settings& settings);
 
 }
 

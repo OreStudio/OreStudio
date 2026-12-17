@@ -1,0 +1,29 @@
+:PROPERTIES:
+:ID: 75D45581-5D2E-41E7-B1AD-886E639C99A0
+:END:
+#+title: The pricing vocabulary curation regenerates the ORE paramete…
+#+description: pricing_vocabulary.json feeds both the Acme pricing engine seeds and the ORE parameters seed, but the curation regenerates only the first. 29af97abd0 left the ORE parameters seed stale on main. Make the curation step run generate_ore_parameters_dataset.py too.
+#+type: capture
+#+level: cross
+#+filetags: :capture:seed:ore:pricing:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make the step that curates =projects/ores.seeder/datasets/ore_pricing_engines/pricing_vocabulary.json= also run =python3 projects/ores.sql/utility/generate_ore_parameters_dataset.py=, so the change to the vocabulary and the regenerated =ore_ore_parameters_artefact_populate.sql= land in the same commit.
+
+* Why
+
+The vocabulary is an input of two seeds. =29af97abd0= changed it and regenerated the Acme pricing engine seeds but not the ORE parameters seed, and main failed the =ore-parameters-seed= check until PR #5751 regenerated it. That check catches the drift, but only after the change is on main and another branch runs the gate. This is proposed fix 2 of the blame report [[id:1992DF7B-E558-434B-B44F-62B7DEE79575][Blame: the ORE parameters seed is stale after the pricing vocabulary changed]], which PR #5751 left open.
+
+* References
+
+- =projects/ores.sql/utility/generate_ore_parameters_dataset.py=
+- =projects/ores.seeder/datasets/ore_pricing_engines/pricing_vocabulary.json=
+
+* See also
+
+- [[id:1992DF7B-E558-434B-B44F-62B7DEE79575][Blame: the ORE parameters seed is stale after the pricing vocabulary changed]]

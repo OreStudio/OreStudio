@@ -12,29 +12,7 @@
 
 This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
 caused it. The environment that found it fills the table and the evidence; the
-environment named in =Environment= fills =* Response
-
-The report is right. The seed follows the rule the commit states, and the test
-still stated the old one. I took proposed fix 1. The surfaces stay on each
-entity's own currencies, so no seed changes.
-
-=t_expected= now asks for two things of a pair: both currencies are the entity's
-own, and the entity builds both 1D curves. An entity's own currencies are the
-staged =acme.<entity>.party_currencies= rows, the same list the generator's
-=ENTITY_CURRENCIES= starts from. The curve condition stays, because the group
-holds 27 party currencies but builds curves for only four of them. Test 2 now
-says "pair of its own currencies", and the header says why a curve alone does
-not make a currency an entity's own.
-
-Verified on a database recreated and provisioned on 17 December from a main that
-holds =efbbe67ef7=:
-
-#+begin_src text
-$ pg_prove test/acme_fx_volatility_configs_test.sql
-Files=1, Tests=9, Result: PASS
-$ pg_prove old_fxvol_test.sql   # the suite as it is on main
-Failed tests:  2-3
-#+end_src
+environment named in =Environment= fills =* Response= and closes the page.
 
 * Status
 
@@ -90,3 +68,25 @@ $ grep -E -A2 'Failed test [23]: "(each entity|the entities read)' build/output/
 2. If the surfaces are meant to follow the new curves, generate the extra 52 surfaces and change test 3 to the new count.
 
 * Response
+
+The report is right. The seed follows the rule the commit states, and the test
+still stated the old one. I took proposed fix 1. The surfaces stay on each
+entity's own currencies, so no seed changes.
+
+=t_expected= now asks for two things of a pair: both currencies are the entity's
+own, and the entity builds both 1D curves. An entity's own currencies are the
+staged =acme.<entity>.party_currencies= rows, the same list the generator's
+=ENTITY_CURRENCIES= starts from. The curve condition stays, because the group
+holds 27 party currencies but builds curves for only four of them. Test 2 now
+says "pair of its own currencies", and the header says why a curve alone does
+not make a currency an entity's own.
+
+Verified on a database recreated and provisioned on 17 December from a main that
+holds =efbbe67ef7=:
+
+#+begin_src text
+$ pg_prove test/acme_fx_volatility_configs_test.sql
+Files=1, Tests=9, Result: PASS
+$ pg_prove old_fxvol_test.sql   # the suite as it is on main
+Failed tests:  2-3
+#+end_src

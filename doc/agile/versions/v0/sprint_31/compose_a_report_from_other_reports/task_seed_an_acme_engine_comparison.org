@@ -8,7 +8,7 @@
 #+filetags: :reporting:acme:seed:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-an-acme-engine-comparison
-#+pr:
+#+pr: 5723
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -108,7 +108,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5723][#5723]] | [reporting] Seed an ACME engine comparison of the headline position |
 
 * Review
 

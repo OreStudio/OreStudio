@@ -108,7 +108,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Review 1: an unresolved calendar fails the generator loudly | generate_sql.py | Confirmed | platform_calendar raises CalendarRefused, as for every other calendar column |
+| 2 | Review 2: the dropped load factors are a real gap | conventions seed | Deferred | Filed as the capture the_conventions_seed_drops_the_load_factors_of_a_power_load_rule |
+| 3 | Review 3: add a case with the US-NERC input | test_generate_sql.py | Declined | The test's code table maps ORE names to platform codes the same way for every name; US exercises the same path, and the case fails on the old generator |
+| 4 | Review 4: keep the generator in step with its model | commodity_future_off_peak_index_generator.cpp | Confirmed | The source is regenerated from the model |
+| 5 | Review 5: SKK-BRIBOR is a separate gap | evidence | Confirmed | Filed as the capture skk_bribor_holds_a_calendar_ore_cannot_read |
 
 * Result
 

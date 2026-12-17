@@ -1,0 +1,43 @@
+What the generated ACCOUK population names, and what the tenant answers
+=======================================================================
+
+Measured 2026-12-03 on a freshly recreated database, build 0.0.31, checkout
+e7ed4330a5, after the acme_demo provision (17 of 17 steps; attach_photos and
+publish_party_surfaces ended with warnings).
+
+Command: compass sql -f evidence/coverage_2026_12_03.sql
+
+  class    | required | answered | unanswered
+-----------+----------+----------+------------
+ ir        |       21 |        3 |         18
+ security  |        3 |        0 |          3
+
+Population: 770 trades of 16 types.
+
+Compare with the predecessor's last measurement, 2026-11-21 at 7bb52278f6:
+1,358 trades, 133 addresses required, 124 unanswered, and classes fx 24,
+credit 61, equity 11, commodity 6, inflation 3, security 3, ir 25.
+
+What changed, and why the comparison is not like for like
+---------------------------------------------------------
+The population is now drawn against the market: the planner refuses a type
+whose market data no routed generator serves, and says so per type. So ACCOUK
+books 69 FX trades (FxForward, FxSwap, FxAverageForward only), 154 rates, 11
+bonds, and **0 commodity and 0 credit**. The 84 commodity, credit, equity and
+inflation addresses of the old measurement are not answered; they are no longer
+drawn.
+
+That is the "draw only the indices the market can serve" rule working. It makes
+the gap smaller by making the population smaller, and the two must be read
+together.
+
+What still does not answer
+--------------------------
+21 addresses: 18 interest rate IBOR fixings (CHF, EUR, GBP, HKD, JPY, USD at
+their tenors) and 3 bond fixings.
+
+The fixing publisher is running and wrote 24 fixing series into the tenant, but
+all 24 are `oresmd://ir/GBP?type=fixing&index=swap&tenor=...` — GBP swap
+fixings. The trades ask for `index=ibor`, so the two do not meet. No FX fixing
+series exists at all, which matches the analysis: no seed profile creates the
+index fixing configs for FX pairs.

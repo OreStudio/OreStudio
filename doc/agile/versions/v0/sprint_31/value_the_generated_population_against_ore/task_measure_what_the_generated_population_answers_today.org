@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 6A461F51-BE0E-48AD-9CFF-F115BF7D18B4
+:END:
+#+title: Task: Measure what the generated population answers today
+#+description: On one provisioned demo of the current tree, count the market addresses the generated population names, answered and not, per asset class. Compare against the predecessor's 124 of 133 and name every class where the answer changed.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_population_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/measure-what-the-generated-population-answers-today
+#+pr: 5736
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Count the market addresses the generated population names on one provisioned
+demo of the current tree, answered and not, per asset class. Compare the count
+with the predecessor's 124 unanswered of 133.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- Each asset class has a count of required, answered and unanswered addresses.
+- The query and its output are kept as evidence beside the task.
+- Each class whose answer changed since the predecessor is named.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5736][#5736]] | [agile] Measure what the generated population answers today |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Measured 2026-12-03 on a freshly recreated database, build 0.0.31, after the
+acme_demo provision.
+
+| class | required | answered | unanswered |
+|-------+----------+----------+------------|
+| ir | 21 | 3 | 18 |
+| security | 3 | 0 | 3 |
+
+The population is 770 trades of 16 types. The predecessor measured 1,358
+trades, 133 addresses and 124 unanswered.
+
+The comparison is not like for like, and the reason is the important result.
+The planner now refuses a type whose market data no routed generator serves, so
+ACCOUK books 0 commodity and 0 credit trades where it used to book 55 and 58.
+The 84 addresses of those classes are not answered; they are no longer drawn.
+That is the servable-index rule working, and it shrinks the gap by shrinking
+the population.
+
+What remains is 21 addresses: 18 interest rate IBOR fixings and 3 bond fixings.
+The fixing publisher did run, and wrote 24 fixing series, but all 24 are
+`index=swap` GBP fixings while the trades ask for `index=ibor`. No FX fixing
+series exists at all, so the FX configs are still not provisioned.
+
+Evidence: =evidence/coverage_2026_12_03.sql= and its reading in
+=evidence/coverage_2026_12_03.txt=.

@@ -3150,6 +3150,48 @@
     "configuration_name": "UK - Valuation and risk engine settings"
   },
   {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "conventions",
+    "configuration_name": "UK conventions"
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "todays_market",
+    "configuration_name": "UK today's market"
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "curve_configuration",
+    "configuration_name": "UK curve configuration"
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "pricing_engines",
+    "configuration_name": "Intraday Indicative"
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "risk_report_config",
+    "configuration_name": "Valuation and sensitivities - Global Portfolio"
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "report_name": "Headline Position on ORE 1.8.17.0",
+    "configuration_type_code": "engine_settings",
+    "configuration_name": "UK - Valuation and risk engine settings"
+  },
+  {
     "company_code": "acme_us",
     "version": 0,
     "report_name": "Data Quality Completeness",

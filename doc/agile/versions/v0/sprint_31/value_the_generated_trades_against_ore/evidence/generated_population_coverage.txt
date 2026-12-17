@@ -1,0 +1,43 @@
+# What the generated ACCOUK population needs, and what the market answers.
+# Checkout 7bb52278f6 (main at the time), on the acme_demo provision several
+# provisions had left on 2026-11-21.
+# Command: compass sql -f evidence/generated_population_coverage.sql
+ asset_class | missing | required | trades | trades_with_references | fully_covered
+-------------+---------+----------+--------+------------------------+---------------
+ credit      |      61 |       61 |   1358 |                    631 |            39
+ fx          |      24 |       24 |   1358 |                    631 |            39
+ ir          |      16 |       25 |   1358 |                    631 |            39
+ equity      |      11 |       11 |   1358 |                    631 |            39
+ commodity   |       6 |        6 |   1358 |                    631 |            39
+ inflation   |       3 |        3 |   1358 |                    631 |            39
+ security    |       3 |        3 |   1358 |                    631 |            39
+(7 rows)
+
+# Reading. Of 1,358 trades, 631 name at least one market address and 39 name
+# only addresses the market answers. The 124 unanswered addresses are every
+# credit curve, every equity name, every commodity fixing, every inflation
+# index, every security and, strikingly, every FX address the population uses.
+
+# The FX column is a finding, not a gap of the same kind: FX spot and option
+# series exist in the market, but this party holds none of them. Whether a
+# party should hold its own FX series, or read the group's, is a question for
+# the story that gives each party its market data.
+
+# Per book, the covered trades are not spread evenly:
+# Command: the same query joined to ores_trading_trade_bookings_tbl and
+# ores_refdata_books_tbl, grouped by book name.
+#   Group Intercompany Loans     11 covered of 11 referenced
+#   Liquidity Buffer Bonds       17 of 33
+#   HKD Vanilla Swaps             3 of 140
+#   GBP Equity Derivatives        8 of 144
+#   USD Commodity Derivatives     0 of 55
+#   IG CDS EMEA                   0 of 58
+# No report definition scopes fewer than 21 books (the smallest is FRTB SA
+# Capital, 21; the NPV definitions scope 24), so no existing definition runs on
+# a book set whose trades the market fully answers.
+
+# Consequence for this task: a run over the generated population reaches the
+# export's refusal, naming the 124 addresses, before it reaches an engine. That
+# is the gather behaving as the export task asked. A run to completion needs
+# the market data for credit, equity, commodity, inflation and security, which
+# the story "Make the generated trades value correctly in ORE" owns.

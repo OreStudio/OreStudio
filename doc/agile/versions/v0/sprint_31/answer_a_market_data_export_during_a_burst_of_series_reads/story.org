@@ -26,11 +26,11 @@ request would only add load to a host that is already slow.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Done.                                  |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Watch the next loaded report runs for exports that wait past 30 s. |
 | Last touched  | 2026-12-17                               |
 
 * Acceptance
@@ -46,7 +46,7 @@ request would only add load to a host that is already slow.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:EE3B38BA-2264-4878-A663-C0DDEFB6332E][Wait for a slow reply and retry only an undelivered request]] | STARTED | 2026-12-17 | | The gather steps of a report run wait for their service calls up to the step's budget, and retry with backoff only when the request did not reach its service. |
+| [[id:EE3B38BA-2264-4878-A663-C0DDEFB6332E][Wait for a slow reply and retry only an undelivered request]] | DONE | 2026-12-17 | 2026-12-17 | The gather steps of a report run wait for their service calls up to the step's budget, and retry with backoff only when the request did not reach its service. |
 
 * Decisions
 

@@ -30,11 +30,11 @@ out is not sent again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0B5F31AB-E16D-472B-BEB0-4AB936A00DD1][Wait for a slow market data export]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -81,7 +81,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Retry suite | 15/15 cases, 56 assertions pass | =publish/bin/ores.service.tests "[request_retry]"= | 06f98a7379 |
+| =nats_call= suite | 5/5 cases, 25 assertions pass | =publish/bin/ores.reporting.core.tests "[nats_call]"= | 06f98a7379 |
 
 * Notes
 
@@ -109,3 +110,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=nats_call= takes an optional deadline. With one, the calls of
+=gather_trades= and =gather_market_data= wait until 60 s before the step's
+900 s budget ends, instead of 30 s. A call that no service took is sent again
+under =patient_call_policy=: waits from 1 s to 30 s, jittered, at most eight
+attempts. A call that timed out is not sent again, through the new
+=retry_timeouts= flag on =request_retry_policy=. Every acceptance item is met
+by the two suites above.
+
+Not verified on a live run: the 116 s export came from host load that cannot
+be produced on demand, so no report run has yet been seen to wait past 30 s
+and complete.

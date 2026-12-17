@@ -110,6 +110,10 @@ via its "Verifies task" field.
 | 9 | Review 5: cross-currency members | conventions_bundle_service.cpp | Deferred | Owned by the composite identity task |
 | 10 | Review nit: reorder member_bundle's template parameters so the convention deduces | conventions_bundle_service_tests.cpp | Accepted | Call sites name only the member type |
 | 11 | Review nit: the closure comment is long | conventions_bundle_service.cpp | Declined | It states the rule the code enforces, which the code cannot show |
+| 12 | #5733 review 1: blank lines around held_ibor_conventions | conventions_bundle_service.cpp | Accepted | One blank line before the helper, one before the namespace close |
+| 13 | #5733 review 2: confirm read_latest returns only live rows | conventions_bundle_service.cpp | Confirmed | The generated read_latest filters valid_to = infinity and the tenant |
+| 14 | #5733 review 3: member ids in world_kept read beside convention ids | conventions_bundle_service.cpp | No change | world_kept is a list of kept row ids, and a member's id names its convention and code |
+| 15 | #5733 review 4: the flaky tenor test | service_tenor_resolution_service_tests.cpp | Deferred | Filed as a capture |
 
 * Result
 

@@ -162,7 +162,6 @@ void close_dropped_members(const ores::database::context& ctx,
     }
 }
 
-
 /**
  * @brief The IBOR index conventions the tenant holds before the bundle writes.
  */
@@ -196,6 +195,7 @@ std::optional<std::string> member_of_held_ibor(const conventions_bundle_row& row
         return std::nullopt;
     return member->id;
 }
+
 }
 
 conventions_bundle_service::conventions_bundle_service(const context& ctx)

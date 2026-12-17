@@ -25,7 +25,7 @@ Make continuous integration report a true state on Linux, macOS and Windows, so 
 |---------------+----------------------------------------|
 | State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. The nightly and the compass check are green; the failing platform builds and the three platform hand-overs left the story at the sprint 31 close. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
 | Next          | Nothing. The open work continues in [[id:DCD61186-8FAD-4115-ACBC-79BC466C4947][Fix the failing platform builds, and take the pooler, the unzip and the zone offset from the platform]]. |
 | Last touched  | 2026-12-17 |

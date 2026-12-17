@@ -69,7 +69,7 @@ task and name that file in the Command column.
 | Stories closed DONE on what shipped, with a successor | 8 | this task | f368ac0fb1 |
 | Stories closed DONE with every task done | 1 | =compass story done= | f368ac0fb1 |
 | Stories moved whole to the inbox | 15 | this task | f368ac0fb1 |
-| Tasks moved to successors | 17 | =compass task move= | f368ac0fb1 |
+| Tasks moved to successors | 21 | =compass task move= | f368ac0fb1 |
 
 * Notes
 
@@ -122,5 +122,9 @@ report configuration asks for/ (prime_origin). Every other story is settled.
   included, is ABANDONED with the Now "In the product backlog, carried out of
   sprint 31 at its close."
 - Four DONE stories that the sprint table never listed now have rows.
+- /Housekeeping: bound every store the system keeps/ was DONE with four open
+  tasks. They move to /Measure the database's size per party and over time, and
+  bound the telemetry tables by age/, its inbox successor.
+- The closed stories' Now fields read "Nothing.", as the sprint audit asks.
 - Health review 1 gains a correction: the grid screens have three inbox stories
   carried out of sprint 30, which sprint planning did not pull in.

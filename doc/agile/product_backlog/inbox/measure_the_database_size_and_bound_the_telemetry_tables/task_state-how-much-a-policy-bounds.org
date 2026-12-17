@@ -1,13 +1,13 @@
 :PROPERTIES:
-:ID: B4E290E5-C579-4A04-9166-6BE8F9C81E9A
+:ID: 813E6178-45F0-48C7-8388-56CB723A0C89
 :END:
-#+title: Task: Attribute the database's size to a party, and draw it as a pie
-#+description: A tenant administrator cannot see what its own parties cost. The housekeeping catalogue is the installation's, and the sizes it states are the installation's, so the tenant's own screen has nothing to say. 373 of the installation's tables carry a party_id, so much of the held data can be attributed to a party; the rest belongs to a tenant, to the system tenant, or to no one. State the sizes per party for one tenant, and draw the split as a pie on that tenant's housekeeping screen.
+#+title: Task: State how much of the database a policy bounds
+#+description: The screens count stores: ten catalogued, eight bounded. A count says nothing about the bytes. On this environment the database holds 1672 MB across 846 tables, the catalogue names ten stores, and the two bounded ones hold about 97 MB between them, so a person reading the count would think most of the database is under control when most of it is not in the catalogue at all. State the share of the database a policy bounds, by size, beside the count.
 #+type: task
 #+level: s1
-#+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
+#+filetags: :measure_the_database_size_and_bound_the_telemetry_tables:inbox:product_backlog:
 #+owner: marco
-#+branch: feature/attribute-the-size-to-a-party
+#+branch: feature/state-how-much-a-policy-bounds
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -16,18 +16,18 @@
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EA2944A8-156B-468E-B4DC-69C72E17CDD2][Measure the database's size per party and over time, and bound the telemetry tables by age]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-A tenant administrator opens housekeeping and reads which of its parties holds the bytes, as a share of the tenant's total, so the capacity conversation names a party rather than a table.
+A person reads how many bytes the installation keeps under a bound and how many it does not, so the number that matters to a disk is the one that leads.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
+| Parent story | [[id:EA2944A8-156B-468E-B4DC-69C72E17CDD2][Measure the database's size per party and over time, and bound the telemetry tables by age]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
@@ -35,10 +35,10 @@ A tenant administrator opens housekeeping and reads which of its parties holds t
 
 * Acceptance
 
-- A read states, for one tenant, the size each of its parties holds and the share of the tenant's total
-- The tenant's housekeeping screen draws that split as a pie, with the tables a party's bytes come from named on demand
-- Rows no party owns are stated as their own slice, so the shares add to the tenant's total
-- The attribution is computed where the bytes are, not by pulling every row to the screen
+- The read states the database's total size and the bytes the catalogued stores hold
+- The share of the database a policy bounds is stated by size, and the bytes no policy bounds are stated as their own figure
+- The housekeeping screens and the dashboard panel lead with the size that is not bounded, not with a count of stores
+- The figure names what it leaves out, such as the bytes in tables the catalogue does not name
 
 * Plan
 

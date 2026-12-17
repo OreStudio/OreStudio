@@ -47,7 +47,7 @@ is the second instance of both.
 |---------------+----------------------------------------|
 | State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. The engine, the interest rate chain and the swaption and cap pricing shipped; following a cube to its surface and watching a second class left the story at the sprint 31 close. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
 | Next          | Nothing. The open work continues in [[id:6423607E-8372-4433-83FF-587EB192E678][Follow a derived cube to its surface, and watch a second class]]. |
 | Last touched  | 2026-12-17 |

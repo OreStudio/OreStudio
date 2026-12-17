@@ -37,7 +37,7 @@ operations.
 |---------------+----------------------------------------|
 | State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. The panel, the local model and the server-side conversations shipped; calls to ORE's operations left the story at the sprint 31 close. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
 | Next          | Nothing. The open work continues in [[id:2CB9444D-7330-423F-8A9F-5792FB18C545][Let the assistant call an operation under a grant]]. |
 | Last touched  | 2026-12-17 |

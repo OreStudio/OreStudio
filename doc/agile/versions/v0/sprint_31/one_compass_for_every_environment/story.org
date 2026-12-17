@@ -28,7 +28,7 @@ belongs to another environment.
 |---------------+----------------------------------------|
 | State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. The newest release is taken and the analysis is recorded; serving every environment from one compass left the story at the sprint 31 close. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
 | Next          | Nothing. The open work continues in [[id:CD182672-0A4B-4CAF-A3B8-0C9D868FC143][Serve every environment from one compass, and search the documents it ships]]. |
 | Last touched  | 2026-12-17 |

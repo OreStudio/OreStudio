@@ -25,7 +25,7 @@ Every kind that publishes can take a published set out of use. The withdrawal is
 |---------------+----------------------------------------|
 | State         | DONE |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. The withdrawal of both kinds shipped; the proof of the as-of read after a withdrawal left the story at the sprint 31 close. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
 | Next          | Nothing. The open work continues in [[id:1CABE781-A947-4F69-8DB8-4C65D06C1780][Prove the as-of read after a withdrawal]]. |
 | Last touched  | 2026-12-17 |

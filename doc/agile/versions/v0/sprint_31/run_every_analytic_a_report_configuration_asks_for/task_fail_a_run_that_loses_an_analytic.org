@@ -85,6 +85,26 @@ The colon fix is proven by a unit test only. Every engine failure seen on this
 fleet came from a run that asks for =sensitivity=, and those runs now stop at
 packaging before the engine logs anything.
 
+The gate found three breaks on main that are not this task's, fixed here
+because they blocked it:
+
+- PR #5747 committed =projects/ores.codegen/venv= as a symlink into the
+  bright_faraday checkout, which loops there, so every check run through the
+  codegen Python failed. The link is untracked and both venv ignore patterns
+  now match a link.
+- PR #5687 added eleven pricing engine parameters to the vocabulary without
+  regenerating the ORE parameters seed.
+- PR #5719 moved the cross-currency settlement calendars into member rows that
+  the BFF did not absorb: they showed as families with no kind, the composite
+  pages lost the calendar, and seven swap route tests answered 500.
+
+Still red, as on main before this branch: ctest's =ores.iam.core=,
+=ores.http.refdata= and =ores.reporting.core=; pgTAP's
+=acme_fx_volatility_configs_test= 2-3; answer-shapes on image-map, public-rates
+(504), the tenor pick-lists and the new trade route; and =ticks-smoke --fresh=,
+whose database recreate (11 min) and provisioning (25 min) leave no time of
+its 40 to watch a tick. The tick stage alone passes on the provisioned tenant.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

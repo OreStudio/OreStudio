@@ -8,7 +8,7 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/make-the-market-data-connection-follow-the-trades
-#+pr: 4990
+#+pr: 5741
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
@@ -354,6 +354,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5741][#5741]] | [agile] Land the connection takeover notes and the first population measurement |
 | [[https://github.com/OreStudio/OreStudio/pull/4990][#4990]] | [agile] Scaffold the market data connection and its evidence |
 
 * Review

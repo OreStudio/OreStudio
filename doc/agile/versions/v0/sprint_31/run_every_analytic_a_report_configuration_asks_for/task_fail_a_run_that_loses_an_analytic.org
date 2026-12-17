@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: D1CD83A0-5DEC-4167-8D46-1B19FEEE36F3
+:END:
+#+title: Task: Fail a run that loses an analytic
+#+description: A run whose package or engine drops an analytic its configuration asks for fails, naming the analytic and the missing file.
+#+type: task
+#+level: s1
+#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A report run cannot complete without the analytics its risk report configuration asks for. Today the export removes an analytic it cannot load and the verdict accepts any output file, so a run with no figures completes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- A run whose export would remove an analytic fails, and its message names the analytic and the file it lacks.
+- The verdict compares the analytics the run document asks for with those the engine ran, and fails a run that ran fewer.
+- The run failure message no longer ends on a dangling 'the last 5 are:'.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

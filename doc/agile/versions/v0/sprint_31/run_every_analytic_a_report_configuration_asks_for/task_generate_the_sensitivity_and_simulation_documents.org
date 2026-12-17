@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 722A8340-414E-4490-89E1-CADE7D69E455
+:END:
+#+title: Task: Generate the sensitivity and simulation documents
+#+description: Derive sensitivity.xml and simulation.xml from the run's today's market and a table of shift sizes per risk class.
+#+type: task
+#+level: s1
+#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every Greek reaches the engine: the sensitivity and simulation documents are generated from the run's today's market configuration and a stored table of shift sizes and grids, so the sensitivity reports write sensitivity.csv.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- The generated documents address exactly the curves, FX pairs and surfaces the run's today's market builds, and validate against the vendored schemas.
+- Triple Vol Spot Ladder, Delta and Gamma, Bucketed DV01 and the vega and rho ladders write sensitivity.csv with rows for their factors.
+- Par conversion is either generated or switched off explicitly, and the choice is recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

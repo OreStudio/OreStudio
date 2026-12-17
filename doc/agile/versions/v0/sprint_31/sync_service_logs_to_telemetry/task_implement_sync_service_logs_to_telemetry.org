@@ -8,7 +8,7 @@
 #+filetags: :sync_service_logs_to_telemetry:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5747
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -124,7 +124,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5747][#5747]] | [telemetry] Sync every service's logs to the telemetry store |
 
 * Review
 

@@ -1,0 +1,186 @@
+:PROPERTIES:
+:ID: 7ED7167F-9F89-410E-AF17-CE93DCC6D319
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.compute.app_version_expected_change
+#+description: Codegen entity model for the compute app_version_expected_change table: a change an app version is expected to make to a run's figures.
+#+type: ores.codegen.entity
+#+component: compute
+#+filetags: :model:entity:compute:
+#+brief: A change an app version is expected to make to the figures of a run, against the version before it.
+#+entity_singular: app_version_expected_change
+#+entity_plural: app_version_expected_changes
+#+entity_title: App Version Expected Change
+#+created: 2026-12-16
+#+updated: 2026-12-16
+
+A change an app version states it makes to the figures a run computes, against
+the version before it. A release note says what moved; this row says it in the
+terms a comparison of two runs reads, so the comparison can sort each
+difference it finds into expected, unexpected, or expected but missing.
+
+A row selects the figures it is about by family, measure and trade type; a
+selector left empty matches any value. It states the kind of difference it
+expects: =new=, a figure only the candidate computes; =removed=, a figure only
+the baseline computes; or =moved=, a figure both compute that changed, by any
+amount above the tolerance the comparison is read at. A column an engine adds to a report is a new measure of that
+report's family.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: compute
+:profile:   uuid-identified-lookup
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:primary_key: true
+:END:
+
+UUID primary key for the expected change.
+
+** app_version_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:END:
+
+The app version that makes the change.
+
+** family
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The output family the change is in, such as =npv_report= or =xva_report=;
+empty for any family.
+
+** measure
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The measure, or the report column, the change is in, such as =AllocatedFBA=;
+empty for any measure.
+
+** trade_type
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The trade type the change is about, as the engine names it, such as
+=Swaption=; empty for any trade.
+
+** change_kind
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The kind of difference expected: =new=, =removed= or =moved=.
+
+#+begin_src cpp :name generator
+std::string("moved")
+#+end_src
+
+** description
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What changes and why, in the words of the release.
+
+* Foreign keys
+
+** app_version_id
+:PROPERTIES:
+:table:         ores_compute_app_versions_tbl
+:target_column: id
+:nullable:      false
+:error_message: Invalid app_version_id: %. No active app version found with this id.
+:list_by:       true
+:system_tenant_visible: true
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_compute_app_version_expected_changes_tbl
+:END:
+
+** Checks
+
+| expression                                            |
+|-------------------------------------------------------|
+| "change_kind" in ('new', 'removed', 'moved')           |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: expected_change
+:entity_plural_short:   expected_changes
+:entity_singular_words: expected change
+:entity_plural_words:   expected changes
+:system_tenant_visible: true
+:END:
+
+The platform states the expected changes of the versions it ships, so they are
+rows of the system tenant and every read sees them together with the caller's
+own. Mutations stay own-tenant scoped.
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <optional>
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: ec
+:END:
+
+** Table display
+
+| column         | header         |
+|----------------+----------------|
+| id             | ID             |
+| app_version_id | App Version ID |
+| family         | Family         |
+| measure        | Measure        |
+| trade_type     | Trade Type     |
+| change_kind    | Change Kind    |
+| description    | Description    |
+| modified_by    | Modified By    |
+| recorded_at    | Recorded At    |
+
+** Custom repository methods
+
+* See also
+
+- [[id:A8B7F2C9-D416-4E83-B527-9F814E62C1A5][ores.compute]] — component group overview.
+- [[id:1E563104-6F89-4858-9395-D869A7E817A6][ores.compute.app_version]] — the version a change belongs to.

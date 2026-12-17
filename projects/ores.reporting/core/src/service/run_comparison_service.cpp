@@ -61,8 +61,9 @@ std::int64_t count_at(const text_row& row, std::size_t i) {
     return i < row.size() && row[i] ? std::stoll(*row[i]) : 0;
 }
 
-messaging::compare_runs_response refused(const std::string& code, const std::string& message) {
-    messaging::compare_runs_response response;
+::ores::reporting::messaging::compare_runs_response refused(const std::string& code,
+                                                            const std::string& message) {
+    ::ores::reporting::messaging::compare_runs_response response;
     response.result.outcome = ores::utility::domain::outcome::failed;
     response.result.code = code;
     response.result.message = message;
@@ -74,7 +75,7 @@ messaging::compare_runs_response refused(const std::string& code, const std::str
 run_comparison_service::run_comparison_service(const ores::database::context& ctx)
     : ctx_(ctx) {}
 
-std::vector<messaging::run_input_difference>
+std::vector<::ores::reporting::messaging::run_input_difference>
 run_comparison_service::differences(const std::string& baseline_id,
                                     const std::string& candidate_id) const {
     const auto found = ores::database::query_builder::execute_parameterized_multi_column_query(
@@ -84,7 +85,7 @@ run_comparison_service::differences(const std::string& baseline_id,
         {ctx_.tenant_id().to_string(), baseline_id, candidate_id},
         run_comparison_lg(),
         "Comparing the inputs of two runs");
-    std::vector<messaging::run_input_difference> out;
+    std::vector<::ores::reporting::messaging::run_input_difference> out;
     out.reserve(found.size());
     for (const auto& row : found)
         out.push_back({.input = text_at(row, 0),
@@ -94,7 +95,7 @@ run_comparison_service::differences(const std::string& baseline_id,
     return out;
 }
 
-std::vector<messaging::run_comparison_row>
+std::vector<::ores::reporting::messaging::run_comparison_row>
 run_comparison_service::rows(const std::string& baseline_id,
                              const std::string& candidate_id,
                              const std::string& level,
@@ -123,7 +124,7 @@ run_comparison_service::rows(const std::string& baseline_id,
          only_moved ? std::string("true") : std::string("false")},
         run_comparison_lg(),
         "Comparing the results of two runs");
-    std::vector<messaging::run_comparison_row> out;
+    std::vector<::ores::reporting::messaging::run_comparison_row> out;
     out.reserve(found.size());
     for (const auto& row : found)
         out.push_back({.section = text_at(row, 0),
@@ -148,9 +149,67 @@ run_comparison_service::rows(const std::string& baseline_id,
     return out;
 }
 
-messaging::compare_runs_response
-run_comparison_service::compare(const messaging::compare_runs_request& request,
-                                const boost::uuids::uuid& completed) const {
+std::vector<::ores::reporting::messaging::classified_difference>
+run_comparison_service::classified(const std::string& baseline_id,
+                                   const std::string& candidate_id,
+                                   double tolerance,
+                                   const std::string& expected_json) const {
+    if (!std::isfinite(tolerance) || tolerance < 0)
+        throw std::invalid_argument(std::format(
+            "A tolerance is a finite number at or above zero, and {} is not.", tolerance));
+    const auto found = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        "SELECT class_code, expected_change_id, difference, family, measure, trade_type,"
+        "       subject_id, currency, scenario, factor, detail, baseline_value::text,"
+        "       candidate_value::text, change::text, description"
+        " FROM ores_reporting_classify_run_differences_fn($1::uuid, $2::uuid, $3::uuid,"
+        "                                                 $4::float8, $5::jsonb)",
+        {ctx_.tenant_id().to_string(),
+         baseline_id,
+         candidate_id,
+         std::format("{}", tolerance),
+         expected_json.empty() ? std::string("[]") : expected_json},
+        run_comparison_lg(),
+        "Sorting the differences of two runs against the expected changes");
+    std::vector<::ores::reporting::messaging::classified_difference> out;
+    out.reserve(found.size());
+    for (const auto& row : found)
+        out.push_back({.class_code = text_at(row, 0),
+                       .expected_change_id = row.at(1),
+                       .difference = text_at(row, 2),
+                       .family = text_at(row, 3),
+                       .measure = text_at(row, 4),
+                       .trade_type = text_at(row, 5),
+                       .subject_id = text_at(row, 6),
+                       .currency = text_at(row, 7),
+                       .scenario = text_at(row, 8),
+                       .factor = text_at(row, 9),
+                       .detail = text_at(row, 10),
+                       .baseline_value = figure_at(row, 11),
+                       .candidate_value = figure_at(row, 12),
+                       .change = figure_at(row, 13),
+                       .description = text_at(row, 14)});
+    return out;
+}
+
+run_comparison_service::classification_counts run_comparison_service::counts_of(
+    const std::vector<::ores::reporting::messaging::classified_difference>& classified) {
+    classification_counts counts;
+    for (const auto& one : classified) {
+        if (one.class_code == "expected")
+            ++counts.expected;
+        else if (one.class_code == "unexpected")
+            ++counts.unexpected;
+        else if (one.class_code == "expected_missing")
+            ++counts.missing;
+    }
+    return counts;
+}
+
+::ores::reporting::messaging::compare_runs_response
+run_comparison_service::compare(const ::ores::reporting::messaging::compare_runs_request& request,
+                                const boost::uuids::uuid& completed,
+                                const expected_changes_reader& expected_of) const {
     boost::uuids::string_generator sg;
     std::string baseline_id = request.baseline_id;
     std::string candidate_id = request.candidate_id;
@@ -172,7 +231,7 @@ run_comparison_service::compare(const messaging::compare_runs_request& request,
 
         // A child run retried under the same role leaves an older child behind,
         // so each role reads its newest completed child.
-        messaging::report_instances_filter filter;
+        ::ores::reporting::messaging::report_instances_filter filter;
         filter.parent_instance_id =
             std::optional<boost::uuids::uuid>(sg(request.composite_instance_id));
         std::map<std::string, domain::report_instance> run_of_role;
@@ -204,7 +263,7 @@ run_comparison_service::compare(const messaging::compare_runs_request& request,
         return refused("bad_request",
                        "A comparison names a composite, or a baseline and a candidate.");
 
-    messaging::compare_runs_response response;
+    ::ores::reporting::messaging::compare_runs_response response;
     response.baseline_id = baseline_id;
     response.candidate_id = candidate_id;
     response.differences = differences(baseline_id, candidate_id);
@@ -220,6 +279,17 @@ run_comparison_service::compare(const messaging::compare_runs_request& request,
     try {
         response.rows =
             rows(baseline_id, candidate_id, request.level, request.tolerance, request.only_moved);
+        if (request.classify) {
+            // The candidate's engine states the changes it is expected to make;
+            // a candidate pinned to no version is sorted against none.
+            std::string expected = "[]";
+            const auto candidate =
+                repository::report_instance_repository{}.read_latest(ctx_, candidate_id);
+            if (expected_of && !candidate.empty() && candidate.front().app_version_id)
+                expected = expected_of(*candidate.front().app_version_id);
+            response.classified =
+                classified(baseline_id, candidate_id, request.tolerance, expected);
+        }
     } catch (const std::invalid_argument& e) {
         return refused("bad_request", e.what());
     }

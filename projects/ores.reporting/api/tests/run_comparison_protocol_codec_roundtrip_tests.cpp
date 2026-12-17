@@ -35,10 +35,26 @@ TEST_CASE("ores::reporting::messaging::run_comparison_row", "[codec][roundtrip][
     ores::testing::check_wire_roundtrip<ores::reporting::messaging::run_comparison_row>();
 }
 
+TEST_CASE("ores::reporting::messaging::classified_difference", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::classified_difference>();
+}
+
 TEST_CASE("ores::reporting::messaging::compare_runs_request", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::reporting::messaging::compare_runs_request>();
 }
 
 TEST_CASE("ores::reporting::messaging::compare_runs_response", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::reporting::messaging::compare_runs_response>();
+}
+
+TEST_CASE("ores::reporting::messaging::raise_comparison_signoff_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::reporting::messaging::raise_comparison_signoff_request>();
+}
+
+TEST_CASE("ores::reporting::messaging::raise_comparison_signoff_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::reporting::messaging::raise_comparison_signoff_response>();
 }

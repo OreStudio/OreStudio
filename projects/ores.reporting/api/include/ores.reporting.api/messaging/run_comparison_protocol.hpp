@@ -73,6 +73,26 @@ struct run_comparison_row {
     friend bool operator==(const run_comparison_row&, const run_comparison_row&) = default;
 };
 
+struct classified_difference {
+    std::string class_code;
+    std::optional<std::string> expected_change_id;
+    std::string difference;
+    std::string family;
+    std::string measure;
+    std::string trade_type;
+    std::string subject_id;
+    std::string currency;
+    std::string scenario;
+    std::string factor;
+    std::string detail;
+    std::optional<double> baseline_value;
+    std::optional<double> candidate_value;
+    std::optional<double> change;
+    std::string description;
+
+    friend bool operator==(const classified_difference&, const classified_difference&) = default;
+};
+
 struct compare_runs_request {
     using response_type = struct compare_runs_response;
     static constexpr std::string_view nats_subject = "reporting.v1.ops.compare_runs";
@@ -90,6 +110,7 @@ struct compare_runs_request {
     double tolerance = 0;
     bool only_moved = true;
     bool check_inputs = true;
+    bool classify = false;
 
     friend bool operator==(const compare_runs_request&, const compare_runs_request&) = default;
 };
@@ -100,8 +121,38 @@ struct compare_runs_response {
     std::string candidate_id;
     std::vector<run_input_difference> differences;
     std::vector<run_comparison_row> rows;
+    std::vector<classified_difference> classified;
 
     friend bool operator==(const compare_runs_response&, const compare_runs_response&) = default;
+};
+
+struct raise_comparison_signoff_request {
+    using response_type = struct raise_comparison_signoff_response;
+    static constexpr std::string_view nats_subject = "reporting.v1.ops.raise_comparison_signoff";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string composite_instance_id;
+    std::string reason;
+    double tolerance = 0;
+
+    friend bool operator==(const raise_comparison_signoff_request&,
+                           const raise_comparison_signoff_request&) = default;
+};
+
+struct raise_comparison_signoff_response {
+    ores::utility::domain::result result;
+    std::string request_id;
+    int expected_count = 0;
+    int unexpected_count = 0;
+    int missing_count = 0;
+
+    friend bool operator==(const raise_comparison_signoff_response&,
+                           const raise_comparison_signoff_response&) = default;
 };
 
 /**
@@ -154,6 +205,35 @@ struct compare_runs_response {
 }
 
 /**
+ * @brief The members of classified_difference, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<classified_difference>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"class_code", &classified_difference::class_code},
+        ::ores::utility::codec::field{"expected_change_id",
+                                      &classified_difference::expected_change_id},
+        ::ores::utility::codec::field{"difference", &classified_difference::difference},
+        ::ores::utility::codec::field{"family", &classified_difference::family},
+        ::ores::utility::codec::field{"measure", &classified_difference::measure},
+        ::ores::utility::codec::field{"trade_type", &classified_difference::trade_type},
+        ::ores::utility::codec::field{"subject_id", &classified_difference::subject_id},
+        ::ores::utility::codec::field{"currency", &classified_difference::currency},
+        ::ores::utility::codec::field{"scenario", &classified_difference::scenario},
+        ::ores::utility::codec::field{"factor", &classified_difference::factor},
+        ::ores::utility::codec::field{"detail", &classified_difference::detail},
+        ::ores::utility::codec::field{"baseline_value", &classified_difference::baseline_value},
+        ::ores::utility::codec::field{"candidate_value", &classified_difference::candidate_value},
+        ::ores::utility::codec::field{"change", &classified_difference::change},
+        ::ores::utility::codec::field{"description", &classified_difference::description},
+    };
+}
+
+/**
  * @brief The members of compare_runs_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -171,6 +251,7 @@ struct compare_runs_response {
         ::ores::utility::codec::field{"tolerance", &compare_runs_request::tolerance},
         ::ores::utility::codec::field{"only_moved", &compare_runs_request::only_moved},
         ::ores::utility::codec::field{"check_inputs", &compare_runs_request::check_inputs},
+        ::ores::utility::codec::field{"classify", &compare_runs_request::classify},
     };
 }
 
@@ -189,6 +270,45 @@ struct compare_runs_response {
         ::ores::utility::codec::field{"candidate_id", &compare_runs_response::candidate_id},
         ::ores::utility::codec::field{"differences", &compare_runs_response::differences},
         ::ores::utility::codec::field{"rows", &compare_runs_response::rows},
+        ::ores::utility::codec::field{"classified", &compare_runs_response::classified},
+    };
+}
+
+/**
+ * @brief The members of raise_comparison_signoff_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<raise_comparison_signoff_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"composite_instance_id",
+                                      &raise_comparison_signoff_request::composite_instance_id},
+        ::ores::utility::codec::field{"reason", &raise_comparison_signoff_request::reason},
+        ::ores::utility::codec::field{"tolerance", &raise_comparison_signoff_request::tolerance},
+    };
+}
+
+/**
+ * @brief The members of raise_comparison_signoff_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<raise_comparison_signoff_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &raise_comparison_signoff_response::result},
+        ::ores::utility::codec::field{"request_id", &raise_comparison_signoff_response::request_id},
+        ::ores::utility::codec::field{"expected_count",
+                                      &raise_comparison_signoff_response::expected_count},
+        ::ores::utility::codec::field{"unexpected_count",
+                                      &raise_comparison_signoff_response::unexpected_count},
+        ::ores::utility::codec::field{"missing_count",
+                                      &raise_comparison_signoff_response::missing_count},
     };
 }
 
@@ -216,6 +336,16 @@ struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::run_com
     read_msgpack(std::span<const std::byte> data);
 };
 template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::classified_difference> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::classified_difference& v);
+    static ores::reporting::messaging::classified_difference read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::classified_difference& v);
+    static ores::reporting::messaging::classified_difference
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
 struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::compare_runs_request> {
     static constexpr bool is_generated = true;
 
@@ -233,6 +363,34 @@ struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::compare
     static ores::reporting::messaging::compare_runs_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::reporting::messaging::compare_runs_response& v);
     static ores::reporting::messaging::compare_runs_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::raise_comparison_signoff_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::raise_comparison_signoff_request& v);
+    static ores::reporting::messaging::raise_comparison_signoff_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::raise_comparison_signoff_request& v);
+    static ores::reporting::messaging::raise_comparison_signoff_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::raise_comparison_signoff_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::raise_comparison_signoff_response& v);
+    static ores::reporting::messaging::raise_comparison_signoff_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::raise_comparison_signoff_response& v);
+    static ores::reporting::messaging::raise_comparison_signoff_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

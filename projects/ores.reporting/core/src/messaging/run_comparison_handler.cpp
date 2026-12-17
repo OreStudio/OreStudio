@@ -19,6 +19,7 @@
  */
 #include "ores.reporting.core/messaging/run_comparison_handler.hpp"
 #include "ores.reporting.api/messaging/run_comparison_protocol.hpp"
+#include "ores.reporting.core/service/expected_changes_reader.hpp"
 #include "ores.reporting.core/service/run_comparison_service.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
@@ -68,10 +69,14 @@ void run_comparison_handler::compare_runs(ores::nats::message msg) {
             return;
         }
         service::run_comparison_service svc(ctx);
-        const auto resp = svc.compare(*req, instance_states_.require("completed"));
+        const auto resp = svc.compare(
+            *req, instance_states_.require("completed"), [this](const boost::uuids::uuid& id) {
+                return service::read_expected_changes_json(svc_nats_, id);
+            });
         ORES_LOG_SEV(run_comparison_handler_lg(), debug)
             << "Completed " << msg.subject << ": " << resp.rows.size() << " row(s), "
-            << resp.differences.size() << " input difference(s)";
+            << resp.differences.size() << " input difference(s), " << resp.classified.size()
+            << " sorted difference(s)";
         reply(nats_, msg, resp);
     } catch (const std::exception& e) {
         ORES_LOG_SEV(run_comparison_handler_lg(), error) << msg.subject << " failed: " << e.what();

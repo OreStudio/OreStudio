@@ -23,6 +23,8 @@ set(files
     "analytic_type_codec_roundtrip_tests.cpp"
     "analytic_type_protocol_codec_roundtrip_tests.cpp"
     "codec_wire_bytes_tests.cpp"
+    "comparison_signoff_codec_roundtrip_tests.cpp"
+    "comparison_signoff_protocol_codec_roundtrip_tests.cpp"
     "composite_await_codec_roundtrip_tests.cpp"
     "composite_operations_protocol_codec_roundtrip_tests.cpp"
     "concurrency_policy_codec_roundtrip_tests.cpp"

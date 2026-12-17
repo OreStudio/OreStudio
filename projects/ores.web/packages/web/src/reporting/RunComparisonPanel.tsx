@@ -35,6 +35,7 @@ import { localSource, RecordTable, type ListColumn } from '../refdata/RecordList
 import { reportRunPath } from '../shell/paths.js';
 import { Detail, Notice, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
+import { ComparisonClassification } from './ComparisonClassification.js';
 import { reportRunKey } from './ReportRunPage.js';
 import {
     formatChange,
@@ -215,6 +216,7 @@ export function RunComparisonPanel({ runId }: { readonly runId: string }): React
             </section>
             {answer !== undefined && answer.result.code !== 'inputs_differ' && (
                 <>
+                    <ComparisonClassification runId={runId} tolerance={tolerance} />
                     <section className="card space-y-4 p-6">
                         <h2 className="text-lg font-medium">{t(`${FIELD}.sections.oneRun`)}</h2>
                         <OneRunTable rows={parts.oneRun} level={level} nameOf={nameOf} />

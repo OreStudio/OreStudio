@@ -570,3 +570,141 @@ grant execute on function ores_reporting_compare_run_inputs_fn(uuid, uuid, uuid)
     to :reporting_service_user;
 grant execute on function ores_reporting_compare_run_inputs_fn(uuid, uuid, uuid)
     to :rw_role;
+
+/**
+ * Each difference two runs show at the trade level, sorted against the changes
+ * the candidate's engine is expected to make, and each expected change the
+ * comparison did not find.
+ *
+ * A difference is a key only the candidate holds (new), only the baseline holds
+ * (removed), or both hold with a change above the tolerance (moved); a text that
+ * changed is moved. The runtimes and the pricing statistics state how a run
+ * executed and not what it computed, so they are not differences an engine is
+ * expected to make. A key's trade type is the one its trade's npv_report row
+ * names, the candidate's first. The expected changes arrive as a JSON array the
+ * caller read from the candidate's app version, so this function reads no
+ * table of another component. An expected change explains a difference of its
+ * kind whose family, measure and trade type it names or leaves empty. Of the
+ * changes that explain one difference, the one naming the most selectors is
+ * reported. An expected change that explains no difference is reported as
+ * expected but missing.
+ */
+create or replace function ores_reporting_classify_run_differences_fn(
+    p_tenant_id uuid,
+    p_baseline_id uuid,
+    p_candidate_id uuid,
+    p_tolerance double precision,
+    p_expected jsonb
+)
+returns table (
+    class_code text,
+    expected_change_id text,
+    difference text,
+    family text,
+    measure text,
+    trade_type text,
+    subject_id text,
+    currency text,
+    scenario text,
+    factor text,
+    detail text,
+    baseline_value double precision,
+    candidate_value double precision,
+    change double precision,
+    description text
+)
+as $$
+    with k as (
+        select * from ores_reporting_compare_run_keys_fn(p_tenant_id, p_baseline_id, p_candidate_id)
+    ),
+    trade_types as (
+        select distinct on (m.subject_id) m.subject_id,
+               m.qualifiers::jsonb ->> 'TradeType' as trade_type
+        from ores_reporting_report_metrics_tbl m
+        where m.tenant_id = p_tenant_id
+          and m.report_instance_id in (p_baseline_id, p_candidate_id)
+          and m.valid_to = ores_utility_infinity_timestamp_fn()
+          and m.family = 'npv_report'
+          and m.subject_type = 'trade'
+          and m.qualifiers::jsonb ? 'TradeType'
+        order by m.subject_id, (m.report_instance_id = p_candidate_id) desc
+    ),
+    diffs as (
+        select d.* from (
+            select case
+                       when k.baseline_value is null and k.baseline_text is null then 'new'
+                       when k.candidate_value is null and k.candidate_text is null then 'removed'
+                       when k.baseline_value is not null and k.candidate_value is not null then
+                           case when abs(k.candidate_value - k.baseline_value)
+                                     > greatest(coalesce(p_tolerance, 0), 0)
+                                then 'moved' end
+                       when k.baseline_text is distinct from k.candidate_text then 'moved'
+                   end as difference,
+                   k.family, k.measure, coalesce(t.trade_type, '') as trade_type,
+                   k.subject_id, coalesce(k.currency, '') as currency,
+                   coalesce(k.scenario, '') as scenario, coalesce(k.factor, '') as factor,
+                   coalesce(k.detail, '') as detail,
+                   k.baseline_value, k.candidate_value,
+                   k.candidate_value - k.baseline_value as change
+            from k
+            left join trade_types t
+                on k.subject_type = 'trade' and t.subject_id = k.subject_id
+            where k.family not in ('runtimes', 'pricing_stats')
+        ) d
+        where d.difference is not null
+    ),
+    expected as (
+        select e ->> 'id' as id,
+               nullif(e ->> 'family', '') as family,
+               nullif(e ->> 'measure', '') as measure,
+               nullif(e ->> 'trade_type', '') as trade_type,
+               e ->> 'change_kind' as change_kind,
+               coalesce(e ->> 'description', '') as description
+        from jsonb_array_elements(coalesce(p_expected, '[]'::jsonb)) e
+    ),
+    matched as (
+        select d.*, x.id as expected_id, x.description as expected_description
+        from diffs d
+        left join lateral (
+            select x.id, x.description
+            from expected x
+            where x.change_kind = d.difference
+              and (x.family is null or x.family = d.family)
+              and (x.measure is null or x.measure = d.measure)
+              and (x.trade_type is null or x.trade_type = d.trade_type)
+            order by (x.family is not null)::int + (x.measure is not null)::int
+                     + (x.trade_type is not null)::int desc, x.id
+            limit 1
+        ) x on true
+    )
+    select case when m.expected_id is null then 'unexpected' else 'expected' end,
+           m.expected_id, m.difference, m.family, m.measure, m.trade_type, m.subject_id,
+           m.currency, m.scenario, m.factor, m.detail, m.baseline_value, m.candidate_value,
+           m.change, coalesce(m.expected_description, '')
+    from matched m
+    union all
+    select 'expected_missing', x.id, x.change_kind, coalesce(x.family, ''),
+           coalesce(x.measure, ''), coalesce(x.trade_type, ''), '', '', '', '', '',
+           null::double precision, null::double precision, null::double precision,
+           x.description
+    from expected x
+    where not exists (
+        select 1 from diffs d
+        where x.change_kind = d.difference
+          and (x.family is null or x.family = d.family)
+          and (x.measure is null or x.measure = d.measure)
+          and (x.trade_type is null or x.trade_type = d.trade_type)
+    )
+    order by 1, 3, 4, 5, 7;
+$$ language sql stable set search_path = public, pg_temp;
+
+comment on function ores_reporting_classify_run_differences_fn(uuid, uuid, uuid, double precision, jsonb) is
+'Each trade-level difference of two runs, sorted into expected or unexpected against the
+expected changes the caller passes as JSON, and each expected change found by no
+difference, as expected_missing.';
+
+revoke execute on function ores_reporting_classify_run_differences_fn(uuid, uuid, uuid, double precision, jsonb) from public;
+grant execute on function ores_reporting_classify_run_differences_fn(uuid, uuid, uuid, double precision, jsonb)
+    to :reporting_service_user;
+grant execute on function ores_reporting_classify_run_differences_fn(uuid, uuid, uuid, double precision, jsonb)
+    to :rw_role;

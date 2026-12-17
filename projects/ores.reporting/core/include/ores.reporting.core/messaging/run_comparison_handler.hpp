@@ -23,6 +23,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
+#include "ores.nats/service/nats_client.hpp"
 #include "ores.reporting.core/export.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.workflow.core/service/fsm_state_map.hpp"
@@ -42,11 +43,13 @@ public:
     run_comparison_handler(ores::nats::service::client& nats,
                            const ores::database::context& ctx,
                            std::optional<ores::security::jwt::jwt_authenticator> verifier,
-                           ores::workflow::service::fsm_state_map instance_states)
+                           ores::workflow::service::fsm_state_map instance_states,
+                           ores::nats::service::nats_client svc_nats)
         : nats_(nats)
         , ctx_(ctx)
         , verifier_(std::move(verifier))
-        , instance_states_(std::move(instance_states)) {}
+        , instance_states_(std::move(instance_states))
+        , svc_nats_(std::move(svc_nats)) {}
 
     /**
      * @brief Answers one compare_runs_request.
@@ -60,6 +63,12 @@ private:
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;
     ores::workflow::service::fsm_state_map instance_states_;
+    /**
+     * The service's own session, which reads the candidate engine's expected
+     * changes: they are the platform's rows, which a person's session of a
+     * tenant does not read.
+     */
+    ores::nats::service::nats_client svc_nats_;
 };
 
 }

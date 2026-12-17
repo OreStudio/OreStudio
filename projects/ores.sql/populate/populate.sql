@@ -386,6 +386,7 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Compute Layer ---'
 \ir compute/compute_platforms_seed.sql
 \ir compute/compute_ore_app_seed.sql
+\ir compute/compute_ore_app_expected_changes_seed.sql
 
 -- Housekeeping as platform data. The datasets register first, because the
 -- artefact rows name the dataset they belong to, and both publish into the

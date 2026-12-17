@@ -329,6 +329,10 @@ export {
     comparisonLevelSchema,
     runComparisonRowViewSchema,
     runComparisonViewSchema,
+    classifiedDifferenceViewSchema,
+    comparisonSignoffViewSchema,
+    comparisonSignoffListSchema,
+    comparisonSignoffRaisedSchema,
     runInputDifferenceViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
@@ -369,6 +373,9 @@ export type {
     ComparisonLevel,
     RunComparisonRowView,
     RunComparisonView,
+    ClassifiedDifferenceView,
+    ComparisonSignoffView,
+    ComparisonSignoffRaised,
     RunInputDifferenceView,
 } from './report-runs.js';
 

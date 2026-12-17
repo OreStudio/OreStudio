@@ -2433,3 +2433,11 @@ tangled into the runnable script library
 * Run Comparison
 
 - [[id:9C632783-D827-59A9-9535-669206DF1D69][How do I run the run_comparison commands from the shell?]]
+
+* App Version Expected Changes
+
+- [[id:C8CC6B71-B75F-513B-AD58-4306ABC62EB5][How do I run the app_version_expected_changes commands from the shell?]]
+
+* Comparison Signoffs
+
+- [[id:F0D3540E-E802-5C2E-82B7-5DAAA36CDC90][How do I run the comparison_signoffs commands from the shell?]]

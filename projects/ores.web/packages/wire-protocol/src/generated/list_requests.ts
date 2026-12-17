@@ -436,6 +436,21 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'compute.v1.app_version_expected_changes.list': {
+        asOf: true,
+        filter: ['app_version_id', 'id_one_of', 'app_version_id_one_of'],
+        rows: ['expected_changes'],
+    },
+    'compute.v1.app_version_expected_changes.list_by_app_version_id': {
+        asOf: false,
+        filter: ['app_version_id', 'id_one_of', 'app_version_id_one_of'],
+        rows: ['expected_changes'],
+    },
+    'compute.v1.app_version_expected_changes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'compute.v1.app_version_platforms.list': {
         asOf: false,
         filter: ['app_version_id', 'app_version_id_one_of'],
@@ -5063,6 +5078,33 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['types'],
     },
     'reporting.v1.analytic_types_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'reporting.v1.comparison_signoffs.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'composite_instance_id',
+            'id_one_of',
+            'request_id_one_of',
+            'composite_instance_id_one_of',
+        ],
+        rows: ['signoffs'],
+    },
+    'reporting.v1.comparison_signoffs.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'composite_instance_id',
+            'id_one_of',
+            'request_id_one_of',
+            'composite_instance_id_one_of',
+        ],
+        rows: [],
+    },
+    'reporting.v1.comparison_signoffs_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

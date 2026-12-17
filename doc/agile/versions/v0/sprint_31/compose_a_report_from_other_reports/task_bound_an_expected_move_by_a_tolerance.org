@@ -91,6 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5731][#5731]] | [agile] Drop the resolved nightly catalogue capture |
 | [[https://github.com/OreStudio/OreStudio/pull/5727][#5727]] | [compute] Bound an expected move by a tolerance |
 
 * Review

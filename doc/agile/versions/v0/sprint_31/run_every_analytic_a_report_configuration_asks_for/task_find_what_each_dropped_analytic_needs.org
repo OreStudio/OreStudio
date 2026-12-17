@@ -26,11 +26,11 @@ Know, for every analytic a seeded configuration asks for and the export drops, w
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -100,3 +100,18 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The analysis found that no report computes a Greek, and why. The export removes
+eight analytics before the engine sees them: =sensitivity=, =saccr=, the VaR
+analytics and =xva= because no configuration supplies the documents they name;
+=portfolioDetails= and =simulation= because the pruning reads their output files
+as inputs; and =parametricVar=, =pfe= and =xva= because it cannot see
+intermediates. The verdict then accepts the engine's calibration reports as
+output, so the run completes. The volatility market data is not the cause.
+
+- The path, the table of analytics and files, and the recommendations are in
+  [[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]].
+- The knowledge page [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]] describes the path with a sequence diagram; 25
+  report pages that blamed missing volatility market data now state the cause.
+- The story's six follow-up tasks are scaffolded and ordered: fail the run that
+  loses an analytic first, so every later gap is visible.

@@ -8,7 +8,7 @@
 #+filetags: :sprint_health_review:sprint_31:v0:
 #+owner: marco
 #+branch: chore/split-the-idle-sprint-31-stories
-#+pr:
+#+pr: 5752
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5752][#5752]] | [agile] Split the idle sprint 31 stories at the close |
 
 * Review
 

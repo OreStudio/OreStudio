@@ -171,7 +171,7 @@ bool available(file_role role,
 
 }
 
-std::vector<std::string> missing_named_files(const input_files& files, const file_roles& roles) {
+std::vector<missing_file> missing_named_files(const input_files& files, const file_roles& roles) {
     const auto run = files.find(std::string(run_document_file));
     if (run == files.end())
         throw std::invalid_argument(
@@ -188,7 +188,7 @@ std::vector<std::string> missing_named_files(const input_files& files, const fil
                 written.push_back(parameter.value);
         }
 
-    std::vector<std::string> missing;
+    std::vector<missing_file> missing;
     const auto note =
         [&](const std::string& analytic, const std::string& parameter, const std::string& name) {
             const auto* role = role_of(roles, analytic, parameter);
@@ -196,8 +196,9 @@ std::vector<std::string> missing_named_files(const input_files& files, const fil
                 return;
             if (available(*role, name, files, written))
                 return;
-            if (std::ranges::find(missing, name) == missing.end())
-                missing.push_back(name);
+            const missing_file gap{.analytic = analytic, .file = name};
+            if (std::ranges::find(missing, gap) == missing.end())
+                missing.push_back(gap);
         };
 
     for (const auto& file : domain::run_document_projection::map_setup(document).files)
@@ -209,57 +210,30 @@ std::vector<std::string> missing_named_files(const input_files& files, const fil
 }
 
 
-pruned_analytics without_unloadable_analytics(const input_files& files, const file_roles& roles) {
-    const auto run = files.find(std::string(run_document_file));
-    if (run == files.end())
-        throw std::invalid_argument(
-            std::format("An ORE input holds its run document as {}.", run_document_file));
+std::string describe_missing(const std::vector<missing_file>& missing) {
+    std::vector<std::pair<std::string, std::vector<std::string>>> by_reader;
+    for (const auto& gap : missing) {
+        auto it = std::ranges::find_if(
+            by_reader, [&](const auto& entry) { return entry.first == gap.analytic; });
+        if (it == by_reader.end())
+            it = by_reader.insert(by_reader.end(), {gap.analytic, {}});
+        it->second.push_back(gap.file);
+    }
 
-    auto document = domain::run_document_projection::read(run->second);
-    auto& analytics = document.analytics.analytic;
-
-    /*
-     * Dropping an analytic takes away the files it writes, which can strand an
-     * analytic that reads one of them, so the check runs until nothing more drops.
-     */
-    std::vector<std::string> dropped;
-    for (bool changed = true; changed;) {
-        changed = false;
-        std::vector<std::string> written;
-        for (const auto& analytic : analytics)
-            for (const auto& parameter : analytic.parameter) {
-                const auto* role = role_of(roles, analytic.type, parameter.name);
-                if (role != nullptr && *role == file_role::output && !parameter.value.empty())
-                    written.push_back(parameter.value);
-            }
-        const auto loadable = [&](const auto& analytic) {
-            for (const auto& parameter : analytic.parameter) {
-                const auto* role = role_of(roles, analytic.type, parameter.name);
-                if (role != nullptr && *role != file_role::output && !parameter.value.empty() &&
-                    !available(*role, parameter.value, files, written))
-                    return false;
-            }
-            return true;
-        };
-        for (auto it = analytics.begin(); it != analytics.end();) {
-            if (loadable(*it)) {
-                ++it;
-                continue;
-            }
-            dropped.push_back(it->type);
-            it = analytics.erase(it);
-            changed = true;
+    std::string out;
+    for (const auto& [analytic, names] : by_reader) {
+        if (!out.empty())
+            out += "; ";
+        out += analytic.empty() ? std::string("the Setup block") :
+                                  std::format("the analytic '{}'", analytic);
+        out += " reads ";
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            if (i > 0)
+                out += i + 1 == names.size() ? " and " : ", ";
+            out += names[i];
         }
     }
-    document.analytics.present = static_cast<int>(analytics.size());
-
-    pruned_analytics pruned;
-    pruned.files = files;
-    pruned.dropped = std::move(dropped);
-    if (!pruned.dropped.empty())
-        pruned.files[std::string(run_document_file)] =
-            domain::run_document_projection::write(document);
-    return pruned;
+    return out;
 }
 
 }

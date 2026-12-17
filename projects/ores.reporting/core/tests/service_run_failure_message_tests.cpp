@@ -73,3 +73,15 @@ TEST_CASE("a failure with no reason and no rows still states its outcome",
           "[reporting][service][failure_message]") {
     CHECK(run_failure_message(3, {}, {}) == "The run's compute job failed with outcome 3.");
 }
+
+TEST_CASE("a verdict whose first line introduces its errors ends on the sentence before",
+          "[reporting][service][failure_message]") {
+    // The verdict lists the engine's errors below a line ending in a colon. The
+    // rows hold that list, so the summary stops at the sentence before it.
+    const std::string verdict = "The engine's analytic failed. The engine reported 14 errors; the "
+                                "last 5 are:\n  first error\n  second error";
+
+    CHECK(run_failure_message(3, verdict, {.errors = 14, .warnings = 98}) ==
+          "The run's compute job failed with outcome 3: The engine's analytic failed. Its log "
+          "records 14 errors and 98 warnings; the rows are in Errors.");
+}

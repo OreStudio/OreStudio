@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/discount-curve-at-ore-id
-#+pr: 5616
+#+pr: 5739
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -111,6 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5739][#5739]] | [agile] Keep the discount curve task's plan on its record |
 | [[https://github.com/OreStudio/OreStudio/pull/5616][#5616]] | [agile] Abandon the discount curve task and capture its open line |
 
 * Review

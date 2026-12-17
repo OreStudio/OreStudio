@@ -131,7 +131,7 @@ The old list does not survive the change. Each gap now reads differently.
 | Decide the five classes | BACKLOG | For each of equity, commodity, credit, inflation and security, decide a source or a generator removal, and record the decision with its reason. |
 | Prove the run end to end | BACKLOG | The predecessor's proof, re-run on the tree this story leaves: every generated type priced, each against ORE's own net present value, from a fresh database. |
 | [[id:D7B59D82-D2DB-430B-999B-C86C0D22BD97][Scaffold story: Value the generated population against ORE]] | DONE | | 2026-12-03 | Open the successor of the closed valuation arc as one story, re-read what its original intent now means on the current codebase, and name the tasks that close each remaining gap. |
-| [[id:6A461F51-BE0E-48AD-9CFF-F115BF7D18B4][Measure what the generated population answers today]] | STARTED | 2026-12-03 | | On one provisioned demo of the current tree, count the market addresses the generated population names, answered and not, per asset class. Compare against the predecessor's 124 of 133 and name every class where the answer changed. |
+| [[id:6A461F51-BE0E-48AD-9CFF-F115BF7D18B4][Measure what the generated population answers today]] | DONE | 2026-12-03 | 2026-12-17 | On one provisioned demo of the current tree, count the market addresses the generated population names, answered and not, per asset class. Compare against the predecessor's 124 of 133 and name every class where the answer changed. |
 
 The five are ordered by dependency. The measurement comes first. The publisher
 and the demand are independent of each other. The entitlement follows both. The

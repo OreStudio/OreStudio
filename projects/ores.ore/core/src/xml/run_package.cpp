@@ -220,7 +220,6 @@ std::vector<missing_file> missing_named_files(const input_files& files, const fi
     return missing;
 }
 
-
 std::vector<std::string>
 files_a_configuration_fills(const ores::reporting::messaging::run_document& document,
                             const std::vector<ores::reporting::domain::file_type>& types,

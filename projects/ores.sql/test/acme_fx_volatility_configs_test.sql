@@ -20,8 +20,10 @@
 
 /**
  * Each ACME entity's staged curve configuration reads every surface the system calibrates
- * for a pair whose two currencies the entity builds a curve for, and the entity's
- * today's market names each one. Every FX volatility curve reads the published grid of
+ * for a pair of two of its own currencies that the entity builds a curve for, and the
+ * entity's today's market names each one. A subsidiary builds overnight curves for every
+ * currency the group trades, so a curve alone does not make a currency its own; its
+ * party currencies do. Every FX volatility curve reads the published grid of
  * the pair's blueprint, under the pair's FX option convention, with the entity's own
  * overnight curves.
  *
@@ -58,11 +60,23 @@ join ores_dq_curve_definitions_artefact_tbl d
 join ores_dq_fx_volatility_configs_artefact_tbl c
   on c.dataset_id = e.curve_dataset_id and c.curve_definition_id = d.id;
 
+create temporary view t_own_currency as
+select substring(d.code from '^acme\.([a-z_]+)\.party_currencies$') as entity,
+       p.currency_iso_code
+from ores_dq_party_currencies_artefact_tbl p
+join ores_dq_datasets_tbl d on d.id = p.dataset_id
+ and d.code ~ '^acme\.[a-z_]+\.party_currencies$'
+ and d.valid_to = ores_utility_infinity_timestamp_fn();
+
 create temporary view t_expected as
 select e.entity, b.base_currency_code || b.quote_currency_code as curve_id
 from t_entity e
 cross join t_blueprint b
-where exists (select 1 from ores_dq_curve_definitions_artefact_tbl y
+where exists (select 1 from t_own_currency o
+              where o.entity = e.entity and o.currency_iso_code = b.base_currency_code)
+  and exists (select 1 from t_own_currency o
+              where o.entity = e.entity and o.currency_iso_code = b.quote_currency_code)
+  and exists (select 1 from ores_dq_curve_definitions_artefact_tbl y
               where y.dataset_id = e.curve_dataset_id and y.section_code = 'YieldCurves'
                 and y.curve_id = b.base_currency_code || '1D')
   and exists (select 1 from ores_dq_curve_definitions_artefact_tbl y
@@ -74,7 +88,7 @@ select is((select count(*)::int from t_entity), 4, 'four ACME entities stage a c
 select set_eq(
     $$select entity, curve_id from t_volatility$$,
     $$select entity, curve_id from t_expected$$,
-    'each entity reads the surface of every quoted pair it builds both curves for, and no other');
+    'each entity reads the surface of every quoted pair of its own currencies it builds both curves for, and no other');
 
 select is(
     (select count(*)::int from t_expected), 54,

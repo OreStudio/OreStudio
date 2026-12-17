@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :blame:agile:
 #+created: 2026-12-16
-#+updated: 2026-12-16
+#+updated: 2026-12-17
 #+todo: STARTED BLOCKED | DONE ABANDONED
 
 This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
@@ -18,11 +18,11 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `clever_dijkstra` |
 | Found by     | `prime_origin` |
 | First red    | The gate run on the package branch, 2026-12-16 15:26, and again on the branch merged with main at 83976e6fc4, and alone with =compass check --only= |
-| Last touched | 2026-12-16 |
+| Last touched | 2026-12-17 |
 
 * Owner
 
@@ -76,3 +76,23 @@ $ python3 projects/ores.sql/utility/generate_ore_parameters_dataset.py; git diff
 2. Make the pricing vocabulary curation step run the ORE parameters generator too, so the next change to the vocabulary cannot leave the seed behind.
 
 * Response
+
+The report is right, and I took proposed fix 1. Running
+=generate_ore_parameters_dataset.py= on main gives the same 898 insertions and
+887 deletions the report gives, and =--check= passes after it.
+
+Most of that diff is not new content. The rows are keyed by a sequence number,
+and 11 new rows shift every row after them. A comparison of the old and new rows
+with the sequence column taken out finds 11 rows added and 3 rows changed:
+
+- the three =BlackScholesMerton= =Pairs= rows of the FX Asian options change, and
+  five =GarmanKohlhagen= =Pairs= rows are added next to them;
+- =TimeGridPerYear= for =FxBarrierOption=, =FxDigitalBarrierOption= and
+  =EquityBarrierOption=;
+- the =FxPairwiseVarianceSwap= type, its =PairwiseVarianceSwapEngine= and their
+  pair.
+
+*What is open.* Proposed fix 2 is not done. The vocabulary curation still does
+not run this generator, so the next change to =pricing_vocabulary.json= can leave
+the seed behind again. The =ore-parameters-seed= check in the local gate is what
+catches it. The capture [[id:75D45581-5D2E-41E7-B1AD-886E639C99A0][The pricing vocabulary curation regenerates the ORE parameters seed]] tracks it.

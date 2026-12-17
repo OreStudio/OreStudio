@@ -164,7 +164,7 @@ TEST_CASE("app_version_expected_change_commands_process_add_requires_a_session",
 
     command_feedback::reset();
     app_version_expected_change_commands::process_add(
-        out, session, app_version_expected_change_tokens(7));
+        out, session, app_version_expected_change_tokens(8));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);
@@ -200,7 +200,7 @@ TEST_CASE("app_version_expected_change_commands_process_set_requires_a_session",
 
     command_feedback::reset();
     app_version_expected_change_commands::process_set(
-        out, session, app_version_expected_change_tokens(7));
+        out, session, app_version_expected_change_tokens(8));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);
@@ -237,7 +237,7 @@ TEST_CASE("app_version_expected_change_commands_process_put_many_requires_a_sess
 
     command_feedback::reset();
     app_version_expected_change_commands::process_put_many(
-        out, session, app_version_expected_change_tokens(7));
+        out, session, app_version_expected_change_tokens(8));
 
     ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
     CHECK(out.str().find("You must be logged in") != std::string::npos);

@@ -87,16 +87,16 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <app_version_id> <family> <measure> <trade_type> <change_kind> <description>
-     * <reason> <commentary>
+     * @brief add <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance>
+     * <description> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description>
-     * <reason> <commentary> [--version <n>]
+     * @brief set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance>
+     * <description> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -104,7 +104,7 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <app_version_id> <family> <measure> <trade_type>
-     * <change_kind> <description> <reason> <commentary>
+     * <change_kind> <tolerance> <description> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

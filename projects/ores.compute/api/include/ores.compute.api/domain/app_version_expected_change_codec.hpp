@@ -55,6 +55,7 @@ namespace ores::compute::domain {
         utility::codec::field{"measure", &app_version_expected_change::measure},
         utility::codec::field{"trade_type", &app_version_expected_change::trade_type},
         utility::codec::field{"change_kind", &app_version_expected_change::change_kind},
+        utility::codec::field{"tolerance", &app_version_expected_change::tolerance},
         utility::codec::field{"description", &app_version_expected_change::description},
         utility::codec::field{"modified_by", &app_version_expected_change::modified_by},
         utility::codec::field{"performed_by", &app_version_expected_change::performed_by},

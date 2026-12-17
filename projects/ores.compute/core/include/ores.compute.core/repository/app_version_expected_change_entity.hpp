@@ -47,6 +47,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-06-17 approver=marco reason=the row is one change a release states, keyed by the app version and the family and measure and trade type it touches, with its kind and the bound on a move and the words of the release, beside the audit tail and the tenant that holds it
 struct app_version_expected_change_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_compute_app_version_expected_changes_tbl";
@@ -59,6 +60,7 @@ struct app_version_expected_change_entity {
     std::optional<std::string> measure;
     std::optional<std::string> trade_type;
     std::string change_kind;
+    std::optional<double> tolerance;
     std::string description;
     std::string modified_by;
     std::string performed_by;
@@ -81,6 +83,7 @@ struct app_version_expected_change_entity {
                query_builder::bind("measure", &e::measure) |
                query_builder::bind("trade_type", &e::trade_type) |
                query_builder::bind("change_kind", &e::change_kind) |
+               query_builder::bind("tolerance", &e::tolerance) |
                query_builder::bind("description", &e::description) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |

@@ -81,6 +81,7 @@ package "compute" #EDE7F6 {
           measure : text
           trade_type : text
         * change_kind : text
+          tolerance : double
         * description : text
         * modified_by : text
         * performed_by : text

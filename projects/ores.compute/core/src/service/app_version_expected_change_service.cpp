@@ -150,6 +150,7 @@ app_version_expected_change_to_domain(const messaging::app_version_expected_chan
     v.measure = write.measure;
     v.trade_type = write.trade_type;
     v.change_kind = write.change_kind;
+    v.tolerance = write.tolerance;
     v.description = write.description;
     return v;
 }

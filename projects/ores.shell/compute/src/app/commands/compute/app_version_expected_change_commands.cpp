@@ -142,16 +142,16 @@ void app_version_expected_change_commands::register_commands(cli::Menu& root_men
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <app_version_id> <family> <measure> <trade_type> <change_kind> <description> <reason> "
-        "<commentary>");
+        "add <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance> "
+        "<description> <reason> <commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <description> "
-        "<reason> <commentary> [--version <n>]");
+        "set <id> <app_version_id> <family> <measure> <trade_type> <change_kind> <tolerance> "
+        "<description> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -159,7 +159,7 @@ void app_version_expected_change_commands::register_commands(cli::Menu& root_men
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <app_version_id> <family> <measure> <trade_type> <change_kind> "
-        "<description> <reason> <commentary>");
+        "<tolerance> <description> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -368,8 +368,8 @@ void app_version_expected_change_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 6 + 2) {
-            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 7 + 2) {
+            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -384,6 +384,8 @@ void app_version_expected_change_commands::process_add(std::ostream& out,
             req.change.write.trade_type, parsed->positionals[next++], "trade_type");
         app_version_expected_change_read_token(
             req.change.write.change_kind, parsed->positionals[next++], "change_kind");
+        app_version_expected_change_read_token(
+            req.change.write.tolerance, parsed->positionals[next++], "tolerance");
         app_version_expected_change_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         req.intent.reason_code = parsed->positionals[next++];
@@ -430,8 +432,8 @@ void app_version_expected_change_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -447,6 +449,8 @@ void app_version_expected_change_commands::process_set(std::ostream& out,
             req.change.write.trade_type, parsed->positionals[next++], "trade_type");
         app_version_expected_change_read_token(
             req.change.write.change_kind, parsed->positionals[next++], "change_kind");
+        app_version_expected_change_read_token(
+            req.change.write.tolerance, parsed->positionals[next++], "tolerance");
         app_version_expected_change_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         req.intent.reason_code = parsed->positionals[next++];
@@ -505,8 +509,8 @@ void app_version_expected_change_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 7 + 2) {
-            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 8 + 2) {
+            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -524,6 +528,8 @@ void app_version_expected_change_commands::process_put_many(std::ostream& out,
                 change.write.trade_type, parsed->positionals[next++], "trade_type");
             app_version_expected_change_read_token(
                 change.write.change_kind, parsed->positionals[next++], "change_kind");
+            app_version_expected_change_read_token(
+                change.write.tolerance, parsed->positionals[next++], "tolerance");
             app_version_expected_change_read_token(
                 change.write.description, parsed->positionals[next++], "description");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;

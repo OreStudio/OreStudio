@@ -40,6 +40,7 @@ export interface AppVersionExpectedChangeWrite {
     measure: string | null;
     trade_type: string | null;
     change_kind: string;
+    tolerance: number | null;
     description: string;
 }
 

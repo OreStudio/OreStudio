@@ -58,6 +58,7 @@ set(files
     "messaging_report_instance_kind_system_owned_tests.cpp"
     "messaging_report_trigger_type_system_owned_tests.cpp"
     "messaging_report_type_system_owned_tests.cpp"
+    "nats_call_tests.cpp"
     "ore_run_document_database_roundtrip_tests.cpp"
     "pooled_session_tests.cpp"
     "report_configuration_eventing_integration_tests.cpp"

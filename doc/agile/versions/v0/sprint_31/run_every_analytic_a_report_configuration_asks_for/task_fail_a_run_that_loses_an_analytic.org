@@ -8,7 +8,7 @@
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
 #+branch: feature/fail-a-run-that-loses-an-analytic
-#+pr:
+#+pr: 5753
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -120,7 +120,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5753][#5753]] | [ore] Fail a run that cannot give the engine an analytic |
 
 * Review
 

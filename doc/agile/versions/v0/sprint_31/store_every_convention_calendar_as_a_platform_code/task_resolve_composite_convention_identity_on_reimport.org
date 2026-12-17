@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch: feature/resolve-composite-convention-identity-on-reimport
-#+pr:
+#+pr: 5734
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5734][#5734]] | [refdata] Resolve every composite convention to the one the party holds |
 
 * Review
 

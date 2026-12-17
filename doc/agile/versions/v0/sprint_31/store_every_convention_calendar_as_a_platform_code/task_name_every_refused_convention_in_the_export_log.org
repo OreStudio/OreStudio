@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/name-every-refused-convention-in-the-export-log
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Every refusal at the ORE boundary names the element it left out, so a search of 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-16                               |
 
 * Acceptance
@@ -41,9 +41,14 @@ Every refusal at the ORE boundary names the element it left out, so a search of 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The trial write in =join_conventions= writes a convention of a family with no
+parts into a scratch document, so a calendar ORE reads no name for refuses that
+convention alone. Its refusal logged the family and not the convention, because
+the payload is decoded only inside the family's join. The fix reads the id from
+the payload's =id= member, which every such family carries, and logs through
+=refuse_export=, the function the joined families already use, so all export
+refusals share one phrase. The test captures the logging core's records with a
+Boost.Log sink for the length of the case.
 
 * Measurements
 
@@ -57,7 +62,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Refusal test | 1 case, 2 assertions pass | =ores.ore.core.tests "an_export_refusal_of_a_family_with_no_parts_names_the_convention"= | 9f49af3d12 plus this change |
+| Refusal test against the old log line | the logged-id assertion fails | same, with the old =Left a <family> convention= line restored | 9f49af3d12 plus this change |
+| ORE core suite | 635 cases, 526072 assertions pass | =ores.ore.core.tests= | 9f49af3d12 plus this change |
 
 * Notes
 
@@ -82,6 +89,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: payload_id parses the payload a second time | conventions_package.cpp | Declined | Only on a refusal, which is rare; decoding into the family's own type would need a branch per family |
+| 2 | misspell-fixer on the changed files | all | Clean | exit 0 |
 
 * Result
+
+Every conventions export refusal now names its convention. The trial write of a
+family with no parts logs =Left the <family> convention <id> out of the
+conventions export: <reason>=, the phrase the joined families already used, with
+the id read from the payload. A test refuses a deposit convention on a calendar
+with no ORE name, captures the log and asserts the line names
+=EUR-DEPOSIT-REFUSED=; it fails against the old line. The end-to-end import and
+export page lists one export phrase for conventions and no telemetry gap.

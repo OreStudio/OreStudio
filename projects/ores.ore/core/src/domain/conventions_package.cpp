@@ -23,6 +23,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
+#include "ores.utility/codec/json_document.hpp"
 #include <algorithm>
 #include <format>
 #include <iterator>
@@ -56,6 +57,21 @@ void refuse_export(std::string_view family, std::string_view id, const calendar_
     ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)
         << "Left the " << family << " convention " << id
         << " out of the conventions export: " << refusal.what();
+}
+
+namespace {
+
+/// The id a family's payload states. Every family that is a document element of
+/// its own keys its rows by an id, so a refusal can name the convention before
+/// the payload is decoded into its own type.
+std::string payload_id(const std::string& payload) {
+    const auto document = ores::utility::codec::json_document::parse(payload);
+    if (!document)
+        return "(no id)";
+    const auto id = document->root().member("id").text();
+    return id ? std::string(*id) : "(no id)";
+}
+
 }
 
 /// Every family that is a document element of its own.
@@ -176,9 +192,8 @@ conventions join_conventions(const conventions_package& p, const calendar_names&
                                   .with_calendars(calendars);
             codec->join(row, trial_root);
         } catch (const calendar_refused& e) {
-            ORES_LOG_SEV(conventions_package_lg(), ores::logging::warn)
-                << "Left a " << row.family
-                << " convention out of the conventions export: " << e.what();
+            conventions_family::refuse_export(
+                row.family, conventions_family::payload_id(row.payload), e);
             continue;
         }
         codec->join(row, root);

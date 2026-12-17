@@ -258,12 +258,12 @@ refusal is logged at warning level by =conventions_package.cpp= or
 #+begin_src text
 Left the <family> convention <id> out of the conventions import: <reason>
 Left the <family> convention <id> out of the conventions export: <reason>
-Left a <family> convention out of the conventions export: <reason>
 Left trade <id> (<type>) out of the portfolio: <reason>
 #+end_src
 
-The third phrase comes from the trial write of a convention of a family with no
-parts, which does not name the convention; it is a gap in the telemetry. A run's portfolio none of whose trades can be
+A convention of a family with no parts is refused by a trial write into a
+scratch document, which reads the convention's id from its payload, so every
+export refusal names its convention under the one export phrase. A run's portfolio none of whose trades can be
 written is refused whole. The export of a portfolio on request fails whole
 when any trade cannot be written, because a person asked for that document and
 a partial one would mislead.

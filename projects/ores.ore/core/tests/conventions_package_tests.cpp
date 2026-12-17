@@ -23,10 +23,15 @@
 #include "ores.ore.core/xml/record.hpp"
 #include "ores.ore.core/xml/roundtrip_harness.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
+#include "ores.refdata.api/domain/deposit_convention_codec.hpp"
 #include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "test_helpers.hpp"
+#include <boost/log/core.hpp>
+#include <boost/log/sinks/sync_frontend.hpp>
+#include <boost/log/sinks/text_ostream_backend.hpp>
+#include <boost/smart_ptr/make_shared_object.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
@@ -61,6 +66,41 @@ ores::ore::xml::record_reader root_of(const conventions& document) {
 std::size_t count(const conventions& document, std::string_view element) {
     return root_of(document).children(element).size();
 }
+
+// The records the logging core writes while one of these is alive.
+class captured_log {
+public:
+    captured_log()
+        : stream_(boost::make_shared<std::ostringstream>()) {
+        auto backend = boost::make_shared<boost::log::sinks::text_ostream_backend>();
+        backend->add_stream(stream_);
+        backend->auto_flush(true);
+        sink_ = boost::make_shared<sink_type>(backend);
+        const auto core = boost::log::core::get();
+        was_enabled_ = core->get_logging_enabled();
+        core->set_logging_enabled(true);
+        core->add_sink(sink_);
+    }
+
+    ~captured_log() {
+        const auto core = boost::log::core::get();
+        core->remove_sink(sink_);
+        core->set_logging_enabled(was_enabled_);
+    }
+
+    captured_log(const captured_log&) = delete;
+    captured_log& operator=(const captured_log&) = delete;
+
+    std::string text() const {
+        return stream_->str();
+    }
+
+private:
+    using sink_type = boost::log::sinks::synchronous_sink<boost::log::sinks::text_ostream_backend>;
+    boost::shared_ptr<std::ostringstream> stream_;
+    boost::shared_ptr<sink_type> sink_;
+    bool was_enabled_{};
+};
 
 }
 
@@ -300,4 +340,21 @@ TEST_CASE("the_difference_reports_a_changed_non_tenor_convention", "[ore][conven
     }
 
     CHECK(changed > 0);
+}
+
+TEST_CASE("an_export_refusal_of_a_family_with_no_parts_names_the_convention",
+          "[ore][conventions][package]") {
+    ores::refdata::domain::deposit_convention refused;
+    refused.id = "EUR-DEPOSIT-REFUSED";
+    refused.calendar = std::string("France");
+
+    conventions_package package;
+    package.bundle.rows.push_back({"deposit", 0, ores::utility::codec::json::write(refused)});
+
+    const captured_log log;
+    const auto document = join_conventions(package, fixture_calendar_names());
+
+    CHECK(count(document, "Deposit") == 0);
+    CHECK(log.text().find("Left the deposit convention EUR-DEPOSIT-REFUSED out of the "
+                          "conventions export: ") != std::string::npos);
 }

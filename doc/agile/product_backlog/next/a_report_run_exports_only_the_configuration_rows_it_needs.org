@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 5531AE2D-55C0-4DC4-88F6-FE1698309487
+:END:
+#+title: A report run exports only the configuration rows it needs
+#+description: A report run writes every convention its party holds into conventions.xml, whatever its portfolio and curves use. Design an on-demand export that starts from the run's trades, walks the references to the curves, indices and conventions they need, and writes only those rows, so the relational store answers what the run needs instead of dumping the whole set.
+#+type: capture
+#+level: cross
+#+filetags: :capture:ore:conventions:report:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *next* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Design an on-demand export for a report run. Today =export_run= in =projects/ores.ore/service/src/messaging/run_configuration_operations.cpp= writes the conventions file from =read_conventions=, which reads every row of every convention family the run's party holds. The run never asks which conventions its trades, curves and indices use. The design starts from what the run must price, follows the references to what that needs, and exports only those rows:
+
+1. The portfolio names its trades, and each trade names its indices, currencies and curves.
+2. Today's market and the curve configuration name the curves the run builds, and each curve segment names its conventions.
+3. Each convention names its index, its calendars and, for a composite convention, its parts.
+
+The closure of those references is the export set. The premise is that the relational store holds every one of these references as columns, so the closure is a query, not a scan of documents. This is not yet verified table by table. The design must confirm it first, and a reference held only inside a document payload changes where the closure can be computed.
+
+Questions for the design:
+
+- Where the closure is computed. One option is a query in the service that owns the conventions, given the run's curve and index ids. The other is the ORE service, which assembles it from the documents it already reads.
+- Which documents follow the same rule. The curve configuration and today's market are read by configuration id, and they may also carry curves the run does not use. Check them before the design fixes its scope.
+- How a missing reference shows. A trade or curve that names a convention the store lacks must fail with one log line that names both, before ORE starts. Today ORE finds the gap in the middle of the run.
+- How the export stays reproducible. The same run on the same data must write the same files, so the closure must have a stable order.
+
+* Why
+
+The relational database exists so that a run can ask for what it needs. Writing the whole set has three costs:
+
+- Every convention that cannot cross the ORE boundary is refused on every run, even when no trade uses it. SKK-BRIBOR was refused 52 times in one Headline round, and no trade, curve or market configuration names it. See [[id:038A06A3-F21B-4CF8-AC83-0E9307A0497B][SKK-BRIBOR holds a calendar ORE cannot read]].
+- A refusal that does not affect the run looks the same in the log as one that does. With an on-demand export, every refusal in the log names a row the run needed, so each one is a real fault.
+- =conventions.xml= grows with the reference data, not with the portfolio. Every run pays to translate, write and parse rows it never reads.
+
+Found during the Headline round of task "Prove the clean calendars on a Headline round" in the story "Store every convention calendar as a platform code" (sprint 31).
+
+* References
+
+- =projects/ores.ore/service/src/messaging/run_configuration_operations.cpp=, =export_run= and =read_conventions=.
+- =doc/agile/versions/v0/sprint_31/store_every_convention_calendar_as_a_platform_code/evidence/headline_round_log_grep.out=.
+
+* See also
+
+- [[id:038A06A3-F21B-4CF8-AC83-0E9307A0497B][SKK-BRIBOR holds a calendar ORE cannot read]]

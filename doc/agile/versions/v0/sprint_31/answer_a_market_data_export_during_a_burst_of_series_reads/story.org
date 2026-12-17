@@ -1,0 +1,133 @@
+:PROPERTIES:
+:ID: 0B5F31AB-E16D-472B-BEB0-4AB936A00DD1
+:END:
+#+title: Story: Wait for a slow market data export
+#+description: Under host load a run's market data export takes about 116 seconds, and the run's export_market_data_to_storage request gives up after 30 seconds.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A report run waits for a slow market data export for as long as its step
+allows, instead of failing after the 30 second default request timeout. A
+request that never reached its service is sent again with a growing,
+jittered wait, inside the same step deadline. A request that timed out is
+not sent again, because the service is still doing the work and a second
+request would only add load to a host that is already slow.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- The calls of the gather steps wait up to the step's budget, less a margin,
+  not 30 seconds.
+- A transport failure that means the request did not arrive is retried with
+  backoff until the step deadline.
+- A request timeout on these calls is not retried.
+- Unit tests cover both retry decisions and the per-attempt wait.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:EE3B38BA-2264-4878-A663-C0DDEFB6332E][Wait for a slow reply and retry only an undelivered request]] | STARTED | 2026-12-17 | | The gather steps of a report run wait for their service calls up to the step's budget, and retry with backoff only when the request did not reach its service. |
+
+* Decisions
+
+- A timed-out call is not sent again. The marketdata export handler has no
+  deadline and no cancel, so it keeps working after the caller stops
+  waiting. A repeat would start a second export on a host that is already
+  slow. The fix for a slow reply is a longer wait, not a retry.
+- Only a missing responder is retried. It is the one failure that says no
+  service took the request. The wait grows from 1 s to at most 30 s, with
+  jitter, over at most eight attempts: about 1.5 minutes in all.
+- A gather step's calls wait until 60 s before the step's =data_step_timeout=
+  of 900 s. The step's delivery is kept alive and its claim renewed while
+  the handler runs, and step commands run on a worker pool, so a long wait
+  is not delivered again and does not stop other runs' steps.
+- The other steps keep the 30 s default, because their calls are small reads.
+
+* Out of scope
+
+- Sending the deadline with the request, so marketdata stops work nobody will
+  collect.
+- The cause of the host load.
+
+* Promoted from capture
+
+Captured 2026-12-16 in the product backlog; promoted preserving the UUID.
+
+** What
+
+A report run's preprocess phase asks the marketdata service to export its
+market data, and waits 30 seconds for the answer. On a fresh Acme tenant,
+measured on 2026-12-16 at fd37f83398, five of 41 runs failed this way, at 20:50
+and 21:20, and one more had no run token for =export_trades_to_storage=. In
+the same minutes the marketdata log shows bursts of slow reads, from 20:46 to
+20:58 and from 21:18 to 21:26: about 80 a minute of =Reading latest market
+series by URI, provider and party=, against fewer than 12 a minute outside
+them. The findings below show that the export itself became slow, and that
+the slow reads and the slow export are both effects of one cause. Make the
+run wait for a slow export instead of failing it.
+
+** Findings
+
+From the logs of the 2026-12-16 run and a live sample of the database and
+the host taken from 22:37 to 23:05 the same evening:
+
+- The export did not wait in a queue. The handler took the request of run
+  =4766a761= at 20:53:18, at once, and built the export in 116 s against
+  about 6 s at 20:20, 20:30 and 20:40. The run gave up at 20:53:49.
+- Every service of the environment slowed in the same minutes. Slow
+  statements from 20:46 to 20:57 and 21:18 to 21:25, against 20:30 to 20:39
+  and 21:00 to 21:09: marketdata 2,486 against 173, synthetic 5,361 against
+  210, compute 1,743 against 24.
+- The series lookup in the burst runs in 0.08 ms on its unique index, yet
+  logged 300 ms to 1,700 ms, so the time is spent outside the query.
+- No other environment ran services in those windows. No scheduled job
+  fires only before the bursts.
+- The live sample showed almost no waiting in the database: at most one
+  autovacuum worker, three lightweight lock waits and two IO waits a sample.
+  The host load stayed between 20 and 50 on 8 cores, almost all of it clang
+  builds of other worktrees.
+
+The counts come from the service logs of the environment and from a sampler
+whose output was not kept, so they cannot be traced to a stored file. The
+live sample was taken after the failures, not during them.
+
+The likely cause is CPU starvation of the shared host, not a defect of the
+marketdata service. It is not proven: no host load is recorded for the 20:46
+and 21:18 windows. It is deferred because the machine is always this busy.
+If it is taken up, the cheap mitigation is a longer deadline than 30 s on
+=export_market_data_to_storage=.
+
+** Why
+
+A run that fails before ORE starts produces nothing, and the fault depends on
+load, so a fresh tenant is not clean even when every curve and calendar is in
+place. The run measurement is in
+[[file:../provision_a_fresh_acme_tenant_without_faults/evidence/report_runs_after_calendar_grant.txt][report_runs_after_calendar_grant.txt]].
+
+** References
+
+- [[id:FB46F7ED-1EA5-45F8-892A-675826FB64FA][Grant a report run the calendar reads]]
+
+** See also
+
+- [[id:76431668-8656-4276-9F9B-F292FE45B2CA][User Journey: Run a report and watch it finish]]

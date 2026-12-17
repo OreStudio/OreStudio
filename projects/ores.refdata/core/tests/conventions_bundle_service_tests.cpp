@@ -257,7 +257,7 @@ TEST_CASE("a later import closes the swap fixed calendar members it drops",
     CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
 }
 
-TEST_CASE("a later import closes the ibor fixing calendar members it drops",
+TEST_CASE("an import leaves the fixing calendar members of a held ibor convention",
           "[refdata][conventions][bundle][database]") {
     using ores::refdata::domain::ibor_index_convention_fixing_calendar;
     ores::testing::scoped_database_helper h;
@@ -266,15 +266,19 @@ TEST_CASE("a later import closes the ibor fixing calendar members it drops",
     auto ibor = ores::refdata::generators::generate_synthetic_ibor_index_convention(gen);
     ibor.change_reason_code = "system.test";
 
+    // IBOR conventions are world rows: the first import adds the convention
+    // with its members, and a later one keeps the held convention as it is, so
+    // its members are neither closed nor added.
     ores::refdata::service::conventions_bundle_service service(ctx);
     service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
         ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Brazil"}));
-    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
-        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia"}));
+    const auto later = service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
+        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Canada.Settlement"}));
 
     ores::refdata::repository::ibor_index_convention_fixing_calendar_repository members;
-    CHECK(live_codes(ctx, members, ibor.id) == std::vector<std::string>{"Australia"});
-    CHECK_FALSE(members.read_all(ctx, ibor.id + "|Brazil").empty());
+    CHECK(live_codes(ctx, members, ibor.id) == std::vector<std::string>{"Australia", "Brazil"});
+    CHECK(std::ranges::find(later.world_kept, ibor.id + "|Canada.Settlement") !=
+          later.world_kept.end());
 }
 
 TEST_CASE("applying a party's convention again replaces it",

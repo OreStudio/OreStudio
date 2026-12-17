@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 2C4374A9-72B8-4B08-8088-9624723F3094
+:END:
+#+title: Task: Build the USD swaption surface up to its longest term
+#+description: The blueprint's grid is a fixed list of four terms and nine expiries, so a surface asks for quotes its curve cannot fill. The grid follows the terms the curve and the fixings provide, and the surface record states the terms it holds and those it left out.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:ir:volatility:surface:variable_length_term_structures:inbox:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:41B200AF-C2A0-4381-B097-1BA084854999][Support term structures and surfaces of variable length]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:41B200AF-C2A0-4381-B097-1BA084854999][Support term structures and surfaces of variable length]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- A surface whose curve ends at 20Y holds no 30Y term and states that it ends there.
+- The grid is derived from what the inputs fill, not from a fixed list, and a blueprint that names an unreachable term is refused when it is written.
+- The surface record and the screens show the term set and the gap.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -37,6 +37,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The gate's ratchet blames each finding against the commit that
+          # introduced it, and a shallow clone has no commits to blame.
+          fetch-depth: 0
       # The typescript_format check runs the prettier that ores.web installs.
       - name: Setup Node.js
         uses: actions/setup-node@v7

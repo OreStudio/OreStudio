@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 00802ADA-1D2C-4212-9EF4-CA2AD3EF0EEA
+:END:
+#+title: Task: Resolve composite convention identity on re-import
+#+description: Make a second import of a composite convention resolve to the row the party already holds, so re-importing a conventions document that carries cross-currency or commodity future conventions succeeds and replaces their parts and members.
+#+type: task
+#+level: s1
+#+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party can import a conventions document again, or import one over conventions the seed published, and every composite convention it carries (cross-currency basis, cross-currency fix-float, commodity future) resolves to the convention the party holds, with its parts replaced and its settlement calendar members equal to what the document states.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- Importing a bundle that carries a cross-currency basis convention twice, each time under a new provisional key, leaves one live convention row and one live row per part; today the second import fails on conventions_party_id_kind_code_name_uniq_idx.
+- A re-import that drops a member of a cross-currency settlement calendar closes that member bitemporally, as task 5 does for the swap and IBOR members.
+- The same holds for the commodity future parts.
+- The end-to-end import and export page states the identity rule for every composite kind.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -19,13 +19,20 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.refdata.api/domain/convention_codec.hpp"
 #include "ores.refdata.api/domain/convention_family_registry.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_codec.hpp"
+#include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_codec.hpp"
+#include "ores.refdata.api/domain/swap_convention_fixed_calendar_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_long_short_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
 #include "ores.refdata.api/generators/deposit_convention_generator.hpp"
 #include "ores.refdata.api/generators/ibor_index_convention_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
+#include "ores.refdata.api/generators/swap_convention_generator.hpp"
 #include "ores.refdata.core/repository/convention_repository.hpp"
+#include "ores.refdata.core/repository/ibor_index_convention_fixing_calendar_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.refdata.core/repository/swap_convention_fixed_calendar_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_long_short_repository.hpp"
 #include "ores.refdata.core/repository/tenor_basis_swap_pay_receive_repository.hpp"
 #include "ores.refdata.core/service/conventions_bundle.hpp"
@@ -40,6 +47,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 
@@ -171,6 +179,102 @@ TEST_CASE("a bundle that changes leg form closes the other form",
     const auto held_conventions = conventions.read_latest(ctx);
     REQUIRE(held_conventions.size() == 1);
     CHECK(held_long_shorts.front().identity.convention_id == held_conventions.front().identity.id);
+}
+
+namespace {
+
+// A convention and the members of its joint calendar, as one document states
+// them: the bundle the mapper emits for that document.
+template <typename Member, typename Convention>
+ores::refdata::service::conventions_bundle member_bundle(const Convention& convention,
+                                                         std::string_view convention_family,
+                                                         std::string_view member_family,
+                                                         const std::vector<std::string>& codes) {
+    ores::refdata::service::conventions_bundle bundle;
+    bundle.rows.push_back({.family = std::string(convention_family),
+                           .sequence = 0,
+                           .payload = ores::utility::codec::json::write(convention)});
+    int sequence = 0;
+    for (const auto& code : codes) {
+        Member m;
+        m.id = convention.id + "|" + code;
+        m.convention_id = convention.id;
+        m.calendar_code = code;
+        m.change_reason_code = "system.test";
+        bundle.rows.push_back({.family = std::string(member_family),
+                               .sequence = sequence++,
+                               .payload = ores::utility::codec::json::write(m)});
+    }
+    return bundle;
+}
+
+template <typename Repository>
+std::vector<std::string>
+live_codes(const ores::database::context& ctx, Repository repo, const std::string& convention_id) {
+    std::vector<std::string> codes;
+    for (const auto& row : repo.read_latest(ctx))
+        if (row.convention_id == convention_id)
+            codes.push_back(row.calendar_code);
+    std::ranges::sort(codes);
+    return codes;
+}
+
+}
+
+TEST_CASE("a later import closes the swap fixed calendar members it drops",
+          "[refdata][conventions][bundle][database]") {
+    using ores::refdata::domain::swap_convention_fixed_calendar;
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+    auto swap = ores::refdata::generators::generate_synthetic_swap_convention(gen);
+    swap.change_reason_code = "system.test";
+
+    // A second convention the later document does not carry keeps its members.
+    auto other = ores::refdata::generators::generate_synthetic_swap_convention(gen);
+    other.change_reason_code = "system.test";
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        swap, "swap", "swap_fixed_calendar", {"Australia", "Brazil"}));
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        other, "swap", "swap_fixed_calendar", {"Brazil"}));
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
+        swap, "swap", "swap_fixed_calendar", {"Australia"}));
+
+    ores::refdata::repository::swap_convention_fixed_calendar_repository members;
+    CHECK(live_codes(ctx, members, swap.id) == std::vector<std::string>{"Australia"});
+    CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
+
+    // The removal is bitemporal: the dropped member's history stays readable.
+    CHECK_FALSE(members.read_all(ctx, swap.id + "|Brazil").empty());
+
+    // A document that states the convention with no fixed calendar drops every
+    // member.
+    service.apply(
+        member_bundle<swap_convention_fixed_calendar>(swap, "swap", "swap_fixed_calendar", {}));
+    CHECK(live_codes(ctx, members, swap.id).empty());
+    CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
+}
+
+TEST_CASE("a later import closes the ibor fixing calendar members it drops",
+          "[refdata][conventions][bundle][database]") {
+    using ores::refdata::domain::ibor_index_convention_fixing_calendar;
+    ores::testing::scoped_database_helper h;
+    const auto ctx = party_context(h);
+    auto gen = ores::testing::make_generation_context(h);
+    auto ibor = ores::refdata::generators::generate_synthetic_ibor_index_convention(gen);
+    ibor.change_reason_code = "system.test";
+
+    ores::refdata::service::conventions_bundle_service service(ctx);
+    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
+        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Brazil"}));
+    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
+        ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia"}));
+
+    ores::refdata::repository::ibor_index_convention_fixing_calendar_repository members;
+    CHECK(live_codes(ctx, members, ibor.id) == std::vector<std::string>{"Australia"});
+    CHECK_FALSE(members.read_all(ctx, ibor.id + "|Brazil").empty());
 }
 
 TEST_CASE("applying a party's convention again replaces it",

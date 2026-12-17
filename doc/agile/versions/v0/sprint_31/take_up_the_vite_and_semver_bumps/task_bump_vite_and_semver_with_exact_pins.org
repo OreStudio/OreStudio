@@ -1,0 +1,107 @@
+:PROPERTIES:
+:ID: F8DFE222-2B51-4034-A9F5-F9F792B846B4
+:END:
+#+title: Task: Bump vite and semver with exact pins
+#+description: Apply both Dependabot bumps in one commit, pin vite exactly in the lock file, and run the web check.
+#+type: task
+#+level: s1
+#+filetags: :take_up_the_vite_and_semver_bumps:sprint_31:v0:
+#+owner: marco
+#+branch: feature/bump-vite-and-semver-with-exact-pins
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:73E486BD-3A96-4CB8-866B-F3112A95103C][Take up the vite and semver bumps]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Apply the vite 8.4.4 and semver 7.8.6 bumps to the web client in one commit with trailers, with the lock file stating the exact pins.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:73E486BD-3A96-4CB8-866B-F3112A95103C][Take up the vite and semver bumps]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- The lock file resolves vite 8.4.4 and semver 7.8.6 with exact pins for direct dependencies.
+- The gate passes on the branch.
+
+* Plan
+
+Dependabot raised two bumps against the web client: vite 8.3.4 to 8.4.4
+(PR 5712) and semver 7.8.5 to 7.8.6 (PR 5698). Neither can merge as it is.
+Both edit =package-lock.json=, so the second conflicts with the first. Their
+commits carry no Story-ID, Task-ID or Environment trailer, and the
+=commit_provenance= rule allows no exemption. The vite bump also wrote
+="vite": "^8.4.4"= into the lock file, while =packages/web/package.json= pins
+=8.4.4= exactly.
+
+1. Take the vite bump's =package.json= and lock file, merged with main.
+2. Pin vite to =8.4.4= in the lock file's =packages/web= entry, as
+   d26c4f8298 did for =@fastify/static=.
+3. Apply the semver bump's three lock file lines on top.
+4. Confirm that =npm install --package-lock-only= leaves the lock file
+   unchanged, then run the gate.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Both lock files also correct a drift that main carries: main's lock file
+states ="react-router": "^8.5.1"= for =packages/web=, while its
+=package.json= pins =8.5.1=. npm rewrites the entry when it touches the
+lock file, so this change takes the correction too.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The web client resolves vite 8.4.4 and semver 7.8.6. The lock file states
+the exact pins =package.json= declares for vite and react-router. One commit
+with trailers carries both bumps, so Dependabot can close PR 5712 and PR 5698
+when it finds the versions on main.

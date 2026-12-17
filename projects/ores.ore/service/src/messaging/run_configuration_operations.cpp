@@ -631,6 +631,9 @@ input_files export_run(nats_client& owners, const std::string& report_definition
                     an::get_pricing_engines_document_request{.configuration_id = configuration,
                                                              .party_id = run.party_id})
                     .document));
+        else
+            throw std::logic_error(std::format(
+                "The export knows the {} configuration but has no writer for its document.", code));
         for (const auto& name : names)
             files[name] = content;
     }

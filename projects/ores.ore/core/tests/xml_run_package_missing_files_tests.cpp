@@ -344,6 +344,20 @@ TEST_CASE("names_every_file_the_run_document_gives_a_configuration",
     CHECK(files_a_configuration_fills(document, types, "netting_set_definitions").empty());
 }
 
+TEST_CASE("names_a_file_once_when_the_setup_and_an_analytic_both_name_it",
+          run_package_missing_files_tags) {
+    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
+    ores::reporting::messaging::run_document document;
+    document.files = {{.parameter = "simulationFile", .name = "simulation.xml"}};
+    document.analytics = {run_analytic_of(
+        "sensitivity", "Y", {{.name = "marketConfigFile", .value = "simulation.xml"}})};
+    auto types = configuration_file_types();
+    types.push_back(file_type_of("", "simulationFile", "simulation"));
+
+    CHECK(ores::ore::xml::files_a_configuration_fills(document, types, "simulation") ==
+          std::vector<std::string>{"simulation.xml"});
+}
+
 TEST_CASE("names_no_file_for_an_analytic_that_is_off", run_package_missing_files_tags) {
     auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
     ores::reporting::messaging::run_document document;

@@ -185,7 +185,7 @@ namespace {
 
 // A convention and the members of its joint calendar, as one document states
 // them: the bundle the mapper emits for that document.
-template <typename Convention, typename Member>
+template <typename Member, typename Convention>
 ores::refdata::service::conventions_bundle member_bundle(const Convention& convention,
                                                          std::string_view convention_family,
                                                          std::string_view member_family,
@@ -235,11 +235,11 @@ TEST_CASE("a later import closes the swap fixed calendar members it drops",
     other.change_reason_code = "system.test";
 
     ores::refdata::service::conventions_bundle_service service(ctx);
-    service.apply(member_bundle<decltype(swap), swap_convention_fixed_calendar>(
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
         swap, "swap", "swap_fixed_calendar", {"Australia", "Brazil"}));
-    service.apply(member_bundle<decltype(other), swap_convention_fixed_calendar>(
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
         other, "swap", "swap_fixed_calendar", {"Brazil"}));
-    service.apply(member_bundle<decltype(swap), swap_convention_fixed_calendar>(
+    service.apply(member_bundle<swap_convention_fixed_calendar>(
         swap, "swap", "swap_fixed_calendar", {"Australia"}));
 
     ores::refdata::repository::swap_convention_fixed_calendar_repository members;
@@ -251,8 +251,8 @@ TEST_CASE("a later import closes the swap fixed calendar members it drops",
 
     // A document that states the convention with no fixed calendar drops every
     // member.
-    service.apply(member_bundle<decltype(swap), swap_convention_fixed_calendar>(
-        swap, "swap", "swap_fixed_calendar", {}));
+    service.apply(
+        member_bundle<swap_convention_fixed_calendar>(swap, "swap", "swap_fixed_calendar", {}));
     CHECK(live_codes(ctx, members, swap.id).empty());
     CHECK(live_codes(ctx, members, other.id) == std::vector<std::string>{"Brazil"});
 }
@@ -267,9 +267,9 @@ TEST_CASE("a later import closes the ibor fixing calendar members it drops",
     ibor.change_reason_code = "system.test";
 
     ores::refdata::service::conventions_bundle_service service(ctx);
-    service.apply(member_bundle<decltype(ibor), ibor_index_convention_fixing_calendar>(
+    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
         ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia", "Brazil"}));
-    service.apply(member_bundle<decltype(ibor), ibor_index_convention_fixing_calendar>(
+    service.apply(member_bundle<ibor_index_convention_fixing_calendar>(
         ibor, "ibor_index", "ibor_index_fixing_calendar", {"Australia"}));
 
     ores::refdata::repository::ibor_index_convention_fixing_calendar_repository members;

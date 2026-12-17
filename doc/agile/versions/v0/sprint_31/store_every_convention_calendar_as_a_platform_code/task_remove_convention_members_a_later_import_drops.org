@@ -102,6 +102,13 @@ via its "Verifies task" field.
 | 2 | Local review: the closure reads every live member of the family on each import | conventions_bundle_service.cpp | Declined | The same read replace_party_rows already makes per row; the tables hold hundreds of rows |
 | 3 | Local review: cross-currency settlement members are not closed | conventions_bundle_service.cpp | Deferred | A re-import of a cross-currency convention fails before it reaches them; owned by the new composite identity task |
 | 4 | misspell-fixer on the changed files | all | Clean | exit 0 |
+| 5 | Review 1: ids_in can throw after the writes; confirm apply is atomic or read the ids first | conventions_bundle_service.cpp | Accepted | apply runs in the import's unit of work, which rolls back on a throw; the member sets are now read before any write all the same |
+| 6 | Review 2: state the transaction boundary | conventions_bundle_service.cpp | Declined | The boundary belongs to bundle_import_operations_service, which states it; the apply's own comment now says the sets are read before the writes |
+| 7 | Review 3: the closure scans the whole member table | conventions_bundle_service.cpp | Declined | Hundreds of rows, the same read replace_party_rows makes |
+| 8 | Review 4: no test with another party's member of the same convention | conventions_bundle_service_tests.cpp | Declined | Party row-level security hides another party's rows from the test context, so such a case passes with or without the filter; the filter guards a party that sees parties below it |
+| 9 | Review 5: cross-currency members | conventions_bundle_service.cpp | Deferred | Owned by the composite identity task |
+| 10 | Review nit: reorder member_bundle's template parameters so the convention deduces | conventions_bundle_service_tests.cpp | Accepted | Call sites name only the member type |
+| 11 | Review nit: the closure comment is long | conventions_bundle_service.cpp | Declined | It states the rule the code enforces, which the code cannot show |
 
 * Result
 

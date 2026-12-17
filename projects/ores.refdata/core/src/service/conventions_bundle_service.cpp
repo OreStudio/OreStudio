@@ -216,6 +216,15 @@ conventions_bundle conventions_bundle_service::read() {
 conventions_apply_result conventions_bundle_service::apply(const conventions_bundle& bundle) {
     conventions_apply_result result;
 
+    // The member sets are read before any write, so a payload that does not
+    // decode refuses the bundle before the store changes.
+    const auto swaps = ids_in<domain::swap_convention>(bundle, "swap");
+    const auto swap_members =
+        ids_in<domain::swap_convention_fixed_calendar>(bundle, "swap_fixed_calendar");
+    const auto ibors = ids_in<domain::ibor_index_convention>(bundle, "ibor_index");
+    const auto ibor_members =
+        ids_in<domain::ibor_index_convention_fixing_calendar>(bundle, "ibor_index_fixing_calendar");
+
     auto central = decode_family<domain::convention>(bundle, central_family, ctx_);
     auto pay_receive =
         decode_family<domain::tenor_basis_swap_pay_receive>(bundle, pay_receive_family, ctx_);
@@ -242,16 +251,9 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
     }
 
     close_omitted_leg_forms(ctx_, forms);
+    close_dropped_members(ctx_, swap_convention_fixed_calendar_repository(), swaps, swap_members);
     close_dropped_members(
-        ctx_,
-        swap_convention_fixed_calendar_repository(),
-        ids_in<domain::swap_convention>(bundle, "swap"),
-        ids_in<domain::swap_convention_fixed_calendar>(bundle, "swap_fixed_calendar"));
-    close_dropped_members(ctx_,
-                          ibor_index_convention_fixing_calendar_repository(),
-                          ids_in<domain::ibor_index_convention>(bundle, "ibor_index"),
-                          ids_in<domain::ibor_index_convention_fixing_calendar>(
-                              bundle, "ibor_index_fixing_calendar"));
+        ctx_, ibor_index_convention_fixing_calendar_repository(), ibors, ibor_members);
     return result;
 }
 

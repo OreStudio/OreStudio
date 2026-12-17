@@ -8,7 +8,7 @@
 #+filetags: :answer_a_market_data_export_during_a_burst_of_series_reads:sprint_31:v0:
 #+owner: marco
 #+branch: feature/wait-for-a-slow-market-data-export
-#+pr:
+#+pr: 5726
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -101,7 +101,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5726][#5726]] | [reporting] Wait for a slow export; retry only an undelivered call |
 
 * Review
 

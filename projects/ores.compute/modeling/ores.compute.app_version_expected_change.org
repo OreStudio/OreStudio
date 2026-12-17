@@ -145,6 +145,7 @@ What changes and why, in the words of the release.
 | expression                                            |
 |-------------------------------------------------------|
 | "change_kind" in ('new', 'removed', 'moved')           |
+| "tolerance" is null or ("tolerance" >= 0 and "tolerance" <> 'NaN') |
 
 * C++
 

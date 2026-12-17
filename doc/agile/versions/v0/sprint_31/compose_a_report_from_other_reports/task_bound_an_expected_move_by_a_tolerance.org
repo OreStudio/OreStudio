@@ -97,7 +97,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Tolerance applies to every change kind | =reporting_run_comparison_functions_create.sql= | Accepted | The clause now bounds only a moved difference, and the comment says so. |
+| 2 | Negative or NaN tolerance accepted | model | Accepted | Table check: null, or at least 0 and not NaN; live probe refuses -1 and NaN and accepts 2.5. |
+| 3 | Shell argument may be mandatory | shell | Declined | The shell takes =-= for no value, as for =trade_type=; the generated scripts pass it. |
+| 4 | No migration for existing databases | SQL | Declined | The project rebuilds databases with =db recreate=; it keeps no migrations. |
+| 5 | Indentation and comment wrap | =reporting_run_comparison_functions_create.sql= | Accepted | Both fixed. |
+| 6 | No boundary test, no round-trip test | test | Declined | The test's T1 moves by exactly 10, so the tolerance-10 case is the boundary; the generated compute tests round-trip every field through the generator. |
 
 * Result
 

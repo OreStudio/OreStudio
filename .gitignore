@@ -82,11 +82,11 @@ projects/ores.utility/include/ores.utility/version/version.hpp
 
 # python codegen
 projects/ores.codegen/output/
-projects/ores.codegen/venv/
+projects/ores.codegen/venv
 __pycache__
 
 # python compass
-projects/ores.compass/venv/
+projects/ores.compass/venv
 
 # LEI source files (large, download via extract_subset.py --download)
 external/lei/*-golden-copy.csv

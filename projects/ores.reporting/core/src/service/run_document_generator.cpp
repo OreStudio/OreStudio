@@ -136,12 +136,19 @@ messaging::run_document generate_run_document(const run_document_inputs& in) {
         if (type == "risk_report_config" || type == "engine_settings")
             continue;
         const auto* t = domain::setup_file_type_of(in.file_types, type);
-        if (t == nullptr)
+        if (t != nullptr) {
+            r.files.push_back({t->ore_parameter, t->name_pattern});
+            continue;
+        }
+        // A document an analytic reads is named by that analytic's parameter,
+        // not by a Setup file.
+        if (std::ranges::none_of(in.file_types, [&](const auto& f) {
+                return f.analytic_type_code && f.configuration_type_code == type;
+            }))
             throw std::invalid_argument(
                 std::format("No file type names the document of the {} configuration the "
                             "definition binds.",
                             type));
-        r.files.push_back({t->ore_parameter, t->name_pattern});
     }
     // The run's own data files belong to no configuration, so the loop above never
     // names them.

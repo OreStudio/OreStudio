@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch: feature/remove-convention-members-a-later-import-drops
-#+pr:
+#+pr: 5728
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5728][#5728]] | [refdata] Close the convention members a later import drops |
 
 * Review
 

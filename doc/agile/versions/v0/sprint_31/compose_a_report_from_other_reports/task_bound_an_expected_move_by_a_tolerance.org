@@ -8,7 +8,7 @@
 #+filetags: :reporting:compute:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
 #+branch: feature/bound-an-expected-move-by-a-tolerance
-#+pr:
+#+pr: 5727
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5727][#5727]] | [compute] Bound an expected move by a tolerance |
 
 * Review
 

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/generate-the-sensitivity-and-simulation-documents
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ Every Greek reaches the engine: the sensitivity and simulation documents are gen
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

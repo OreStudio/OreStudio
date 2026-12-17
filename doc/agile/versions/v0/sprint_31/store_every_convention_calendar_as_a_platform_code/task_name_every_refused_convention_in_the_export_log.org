@@ -91,6 +91,11 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: payload_id parses the payload a second time | conventions_package.cpp | Declined | Only on a refusal, which is rare; decoding into the family's own type would need a branch per family |
 | 2 | misspell-fixer on the changed files | all | Clean | exit 0 |
+| 3 | Review 1: comment that payload_id runs only on the refusal path | conventions_package.cpp | Declined | The call site is the catch block, which says it |
+| 4 | Review 2: the test pins the shared phrase | conventions_package_tests.cpp | No change | Intended: the phrase is what a log search depends on |
+| 5 | Review 3: move captured_log to ores.testing | conventions_package_tests.cpp | Declined | One user; move it when a second test needs it |
+| 6 | Review 4: include <sstream> directly | conventions_package_tests.cpp | No change | Already included directly |
+| 7 | Review 5: test the "(no id)" fallback | conventions_package.cpp | Declined | Every family the trial write serves keys its rows by id; the fallback only keeps a malformed payload from hiding the refusal |
 
 * Result
 

@@ -98,8 +98,6 @@ via its "Verifies task" field.
 
 * Result
 
-* Result
-
 Two stories stay in sprint 31 because an environment works on them: /Show and
 drive the DQ pipeline in ores.web/ (swift_curie) and /Run every analytic a
 report configuration asks for/ (prime_origin). Every other story is settled.

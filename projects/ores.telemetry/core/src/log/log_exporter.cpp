@@ -70,7 +70,8 @@ log_exporter::log_exporter(publish_fn publish, std::string service_name, log_exp
         opts_.flush_interval = std::chrono::milliseconds(1);
 
     if (publish_)
-        thread_ = std::jthread([this](std::stop_token) { run(); });
+        thread_ = ores::platform::concurrency::jthread(
+            [this](ores::platform::concurrency::stop_token) { run(); });
 }
 
 log_exporter::~log_exporter() {

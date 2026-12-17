@@ -65,8 +65,7 @@ logging_configuration::make_options_description(const std::string& log_file) {
         "log-replica-index",
         value<int>(),
         "Replica index to embed in log filename (e.g., 0 → app.0.log).")(
-        "log-telemetry",
-        "Also publish every log record to the telemetry log store.");
+        "log-telemetry", "Also publish every log record to the telemetry log store.");
 
     return r;
 }

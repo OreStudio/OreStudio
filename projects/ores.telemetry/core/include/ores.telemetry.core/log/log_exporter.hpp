@@ -20,6 +20,7 @@
 #ifndef ORES_TELEMETRY_CORE_LOG_LOG_EXPORTER_HPP
 #define ORES_TELEMETRY_CORE_LOG_LOG_EXPORTER_HPP
 
+#include "ores.platform/concurrency/stoppable_thread.hpp"
 #include "ores.telemetry.core/domain/log_record.hpp"
 #include "ores.telemetry.core/export.hpp"
 #include <atomic>
@@ -31,7 +32,6 @@
 #include <mutex>
 #include <span>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace ores::telemetry::log {
@@ -131,7 +131,7 @@ private:
     std::deque<domain::log_record> queue_;
     bool stopping_ = false;
     std::atomic<std::size_t> dropped_{0};
-    std::jthread thread_;
+    ores::platform::concurrency::jthread thread_;
 };
 
 }

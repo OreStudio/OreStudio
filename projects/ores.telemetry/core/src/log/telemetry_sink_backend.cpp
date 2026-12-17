@@ -124,8 +124,8 @@ make_telemetry_sink(std::shared_ptr<domain::resource> resource,
     // line the service emits, which is a hundred times the volume the operator
     // asked the file to hold. Each filter is written as one expression because
     // these are lazy templates that hold references to their operands.
-    const auto not_skipped = !has_attr<bool>(skip_telemetry_attribute) ||
-                             attr<bool>(skip_telemetry_attribute) != true;
+    const auto not_skipped =
+        !has_attr<bool>(skip_telemetry_attribute) || attr<bool>(skip_telemetry_attribute) != true;
 
     if (min_severity.empty()) {
         sink->set_filter(not_skipped);

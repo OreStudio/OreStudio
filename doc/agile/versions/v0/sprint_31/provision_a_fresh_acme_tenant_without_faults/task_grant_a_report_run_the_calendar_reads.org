@@ -80,7 +80,11 @@ task and name that file in the Command column.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | #5721: the What section and description contradict the Findings | answer_a_market_data_export_during_a_burst_of_series_reads.org | Accepted | What and description now state a slow export, not a queue |
+| 2 | #5721: the What paragraph has an over-long line | same | Accepted | Paragraph reflowed |
+| 3 | #5721: the sentence on scheduled jobs is hard to parse | same | Accepted | Split into two sentences |
+| 4 | #5721: =#+pr:= moved from 5715 to 5721 | this task | Declined | =compass pr create= records the latest PR; the PR table keeps both |
+| 5 | #5721: the slow-statement counts cannot be traced | same | Accepted | The text says the sampler output was not kept and the sample came after the failures |
 
 * Result
 

@@ -165,7 +165,7 @@ TEST_CASE("a_call_no_service_takes_stops_at_the_deadline", "[nats_call]") {
 
     std::vector<std::chrono::milliseconds> waits;
     std::string error;
-    const auto deadline = std::chrono::steady_clock::now();
+    const auto deadline = std::chrono::steady_clock::now() - std::chrono::seconds{1};
     const auto answer = nats_call(
         client, export_market_data_to_storage_request{}, error, deadline, recorded_policy(waits));
 

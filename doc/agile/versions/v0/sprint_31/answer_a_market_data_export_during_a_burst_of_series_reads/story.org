@@ -61,6 +61,9 @@ request would only add load to a host that is already slow.
   of 900 s. The step's delivery is kept alive and its claim renewed while
   the handler runs, and step commands run on a worker pool, so a long wait
   is not delivered again and does not stop other runs' steps.
+- All calls of one gather step share one deadline, set when the step starts.
+  In =gather_market_data= a slow =resolve_market_data_requirements= leaves less
+  time for the export, so the step as a whole stays inside its budget.
 - The other steps keep the 30 s default, because their calls are small reads.
 
 * Out of scope

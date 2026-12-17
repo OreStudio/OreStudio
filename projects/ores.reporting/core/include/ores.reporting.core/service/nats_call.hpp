@@ -48,8 +48,8 @@ inline auto& nats_call_lg() {
  * Only a request no service took is sent again, with a growing and jittered
  * wait. A request that timed out is not: the service may still be doing the
  * work, and a repeat would start it a second time on a service that is
- * already slow. The deadline, not the attempt count, is what usually ends the
- * chain, so the count is generous.
+ * already slow. The attempt count bounds the retries of a missing responder to
+ * about 90 s of waits; the deadline bounds the wait for a reply.
  */
 inline ores::service::messaging::request_retry_policy patient_call_policy() {
     ores::service::messaging::request_retry_policy policy;

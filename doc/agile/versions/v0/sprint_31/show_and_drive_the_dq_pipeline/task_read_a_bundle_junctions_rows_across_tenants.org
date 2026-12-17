@@ -8,7 +8,7 @@
 #+filetags: :dq:sql:codegen:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/read-a-bundle-junctions-rows-across-tenants
-#+pr:
+#+pr: 5738
 #+blocked_on: the junction C++ repository archetype, which lives in the compass-ng binary and not in this tree
 #+blocked_since: 2026-12-05
 #+created: 2026-11-26
@@ -141,7 +141,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5738][#5738]] | [doc] Block the cross-tenant bundle read on the junction archetype |
 
 * Review
 

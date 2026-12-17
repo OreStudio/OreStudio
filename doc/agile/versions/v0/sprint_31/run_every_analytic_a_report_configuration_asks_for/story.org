@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: EFD8F1C5-9479-44BC-88A5-05ED1D35233E
+:END:
+#+title: Story: Run every analytic a report configuration asks for
+#+description: The export drops every analytic whose input files no configuration supplies, so sensitivity, stress, VaR and XVA reports complete with no results and no error; supply the files and fail loudly when one is missing.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A report run gives ORE every analytic its risk report configuration asks for, with every input file each analytic names. Today the export drops an analytic whose files it does not carry, such as sensitivity.xml and simulation.xml, and the run still records itself as completed. So no report computes deltas, gammas, vegas, rhos, stresses, VaR or XVA, and nobody is told.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-17                               |
+
+* Acceptance
+
+- Every analytic a seeded risk report configuration asks for reaches the run's ore.xml, with every input file it names in the package.
+- The sensitivity reports (Delta and Gamma, Bucketed DV01, the vega, rho and spot ladders, Spot Greeks, Triple Vol Spot Ladder, Vega) produce sensitivity.csv with rows for the factors they report.
+- A run that cannot give ORE an analytic it asks for fails, and its message names the analytic and the missing file.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:54AEB1E6-6203-42F2-854B-BC57F75FC4F5][Find what each dropped analytic needs]] | STARTED | 2026-12-17 | | For every analytic the export drops, list the input files it names, where each file's content would come from, and what must change to generate it. |
+
+* Decisions
+
+* Out of scope
+
+-

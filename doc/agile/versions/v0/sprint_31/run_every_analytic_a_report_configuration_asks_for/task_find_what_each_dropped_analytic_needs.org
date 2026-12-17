@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 54AEB1E6-6203-42F2-854B-BC57F75FC4F5
+:END:
+#+title: Task: Find what each dropped analytic needs
+#+description: For every analytic the export drops, list the input files it names, where each file's content would come from, and what must change to generate it.
+#+type: task
+#+level: s1
+#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+owner: marco
+#+branch: feature/run-every-analytic-a-report-configuration-asks-for
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Know, for every analytic a seeded configuration asks for and the export drops, which files it needs, which of them the system can already model or store, and what must change so the export generates them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- A table of every seeded configuration analytic, the files it names, and whether the export carries each one.
+- For each missing file: where its content comes from today (entity, seed, ORE example, nothing), and the change that would generate it.
+- A proposed task breakdown for the story, ordered so the sensitivity reports come first.
+
+* Plan
+
+1. Survey the latest completed run of every report in an environment that runs
+   them: the analytics its =ore.xml= asked for and the files its output holds.
+2. Join the configuration tables to list, per seeded analytic, the files its
+   parameters and its default file types name.
+3. Read the path from the definition to the engine's verdict, and mark the
+   hand that removes each analytic.
+4. Record the path, the causes and the recommendations in the investigation
+   [[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]].
+5. Write the knowledge page on how a Greek is computed, with the author
+   choosing its connections, and correct the stale report pages.
+6. Propose the story's task breakdown.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Reports whose latest completed run got =<Analytics/>= in =brave_hopper= | 16 | survey script; =evidence/brave_hopper_latest_completed_runs.txt= | 858e7c2653 |
+| Definitions whose configuration asks for =npv,sensitivity= | 20, of which 9 have a completed run, and all 9 ran =npv= alone | join of the configuration tables; survey script | 858e7c2653 |
+| Reports in =brave_hopper= that produced a =sensitivity.csv= | 0 | same | 858e7c2653 |
+| Analytic drops logged by the ORE service, all kinds | 336 (=sensitivity= 270) | =grep "dropped the analytic"= over the service log; =evidence/brave_hopper_dropped_analytics.txt= | 858e7c2653 |
+| Seeded configuration analytics that name =sensitivity.xml= and =simulation.xml= | 18 configurations | join of =ores_reporting_configuration_analytic_parameters_tbl= to =ores_ore_parameters_tbl= | 858e7c2653 |
+| Volatility surfaces built by the triple run of 09:00 | 30 FX, 2 swaption, 5 cap/floor | =todaysmarketcalibration.csv= of run =880909d4= | 858e7c2653 |
+
+* Notes
+
+The findings, the path and the recommendations are in [[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

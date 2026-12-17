@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: 12BD01BF-D948-4139-9A18-1C088165D092
+:END:
+#+title: Investigation: Analytics a report run drops before the engine sees them
+#+description: Traces an analytic from the report definition to ORE's output, and shows where sensitivity, stress, VaR and XVA analytics are lost without an error.
+#+type: investigation
+#+level: s1
+#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how an analytic travels from a report definition to the engine, and where it is lost on the way.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The Triple Vol Spot Ladder reports came out empty. The ACME tenant holds FX, swaption and cap/floor volatility surfaces, and no run recorded an error. The question widened from the triple to every volatility report, and then to every Greek: a delta, a gamma, a rho or a vega all come from ORE's =sensitivity= analytic, so a defect that empties one empties them all.
+
+The observation that started it, on environment =brave_hopper= on 2026-12-17: run =880909d4-19fe-4911-b428-5c7ca2b99c9d= of Triple Vol Spot Ladder completed at 09:35 with "Report execution completed.", and its output archive held no =sensitivity.csv= and no =scenario.csv=.
+
+* Methodology
+
+- *Environments.* Two environments ran the ACME reports on 2026-12-17: =brave_hopper= (runs complete) and =bright_faraday= (the triple fails). Both databases were read with =compass sql -u postgres -- -d <database>=, read-only.
+- *Run artefacts.* For each report's latest completed run, the ORE package (=ore/packages/<run>/ore_package.tar.gz=) and the output archive (=reporting/runs/<run>/output.tar.gz=) were read from the environment's storage directory. The script that walks them is recorded with its output in [[file:evidence/brave_hopper_latest_completed_runs.txt][evidence/brave_hopper_latest_completed_runs.txt]].
+- *Service log.* The ORE service log of =brave_hopper= was searched for the export's warning "The export dropped the analytic"; the counts are in [[file:evidence/brave_hopper_dropped_analytics.txt][evidence/brave_hopper_dropped_analytics.txt]].
+- *Configuration.* The tables =ores_reporting_report_configurations_tbl=, =ores_reporting_configuration_analytics_tbl=, =ores_reporting_configuration_analytic_parameters_tbl=, =ores_reporting_file_types_tbl= and =ores_reporting_configuration_types_tbl= were joined to show what each definition asks for.
+- *Code.* The path was read at commit =858e7c2653=.
+
+* Paths taken
+
+** The path an analytic takes
+
+An analytic passes through seven hands between the definition that names it and the figure the engine writes. Each hand is listed with what it does to the analytic.
+
+1. *The definition binds a risk report configuration.* =ores_reporting_report_configurations_tbl= binds each definition to one configuration per type; the type =risk_report_config= carries the analytics. Triple Vol Spot Ladder binds "Sensitivities - Global Portfolio".
+2. *The configuration lists its analytics and their parameters.* =ores_reporting_configuration_analytics_tbl= holds =sensitivity= for that configuration, and =ores_reporting_configuration_analytic_parameters_tbl= holds =sensitivityConfigFile= = =sensitivity.xml=, =marketConfigFile= = =simulation.xml=, =parSensitivity= = =Y=, =recalibrateModels= = =Y= and =outputSensitivityThreshold= = =0.000001=.
+3. *The reporting service generates the run document.* =run_document_generator.cpp:77= (=name_default_files=) adds, for each analytic, the file types the seed marks =is_default=, and the Setup block names the file of each bound configuration type. The document is complete: it names every file the analytic will read.
+4. *The workflow gathers the run's data.* =gather_trades= and =gather_market_data= store =trades.msgpack=, =market_data.txt= and =fixings.txt= under =reporting/runs/<run>/= ([[id:28438C94-4AE6-4455-8786-4CF02286944B][Report execution]] lists the steps).
+5. *The ORE service exports the run and prunes it.* =report_package_handler.cpp:167= calls =export_run= (=run_configuration_operations.cpp:567=). The export writes a file for each bound Setup configuration of four kinds — conventions, curve configuration, today's market and pricing engines — and for nothing else; a document named by an analytic parameter has no route (=run_configuration_operations.cpp:581=). It then calls =without_unloadable_analytics= (=run_package.cpp:190=, =run_configuration_operations.cpp:629=), which removes every analytic that names a file the export does not carry and logs one warning per analytic in the ORE service log.
+6. *The compute wrapper runs ORE on the package.* An =ore.xml= whose analytics were all removed reads =<Analytics/>=; ORE then runs its =MARKETDATA= analytic alone, builds the market and writes its calibration reports.
+7. *The verdict judges the run.* =judge_engine_run= (=engine_run_verdict.cpp:235=) counts any output file other than the log as an analytic (=is_analytics=, line 48). The calibration reports satisfy it, so the run is recorded as completed.
+
+Result collection then copies the output archive under the run's key. No reporting code reads =sensitivity.csv=; the result store that would hold the rows is not built.
+
+** What the export carries, and what each analytic needs
+
+The seeded configurations ask for fourteen analytics. Eight of them are dropped by the export's pruning, for three different reasons. The reports column is read from =ores_reporting_report_configurations_tbl= joined to =ores_reporting_configuration_analytics_tbl= in =brave_hopper=.
+
+| Analytic | Reports in =brave_hopper= | Drops logged | File it names | Kind of file | Why it is dropped |
+|----------+---------------------------+--------------+---------------+--------------+-------------------|
+| =sensitivity= | Delta and Gamma, Bucketed DV01, Vega, Triple Vol Spot Ladder, every vega and rho ladder, Spot Greeks, the EOD twins | 270 | =sensitivity.xml=, =simulation.xml= | input documents | No configuration of type =sensitivity= or =simulation= exists, and the export cannot write one. |
+| =portfolioDetails= | Spot Ladder, Option Map, Strike Map, Spike Map, Trades Since Last In, Audit Trail Summary, Data Quality Completeness, System Health, and the CFTC, HKMA and MIFID II reports | 33 | =marketObjects.csv=, =riskFactors.csv= | outputs | Wrongly: =names_an_input_file= (=run_package.cpp:154=) decides by the parameter's name, and =marketObjectFileName= neither starts with =output= nor ends with =OutputFile=. |
+| =saccr= | SA-CCR Exposure, Large Exposures, Leverage Ratio, Board Risk Dashboard, Cross-Entity Counterparty Concentration, Group Consolidated Exposure, Intercompany Exposure Matrix | 14 | =netting.xml=, =collateralbalances.xml= | input documents | No netting set or collateral document is bound. |
+| =simulation= | CVA/DVA/FVA, Exposure | 6 | =cube.csv.gz=, =scenariodata.csv.gz= | outputs | Wrongly, by the same name rule. It also needs =simulation.xml=, which the seed does not name, so ORE would refuse it next. |
+| =parametricVar= | Board Risk Dashboard, Intraday Risk Monitor | 4 | =sensitivity.csv=, =covariance.csv= | an intermediate and a data file | The intermediate is written by =sensitivity= in the same run, which the pruning cannot see; no covariance data exists. |
+| =historicalSimulationVar= | Stressed VaR | 3 | =scenarios.csv=, =simulation.xml= | a data file and an input document | Neither exists. |
+| =pfe=, =xva= | Exposure (=pfe=), CVA/DVA/FVA (=xva=) | 3 each | =cube.csv.gz=, =scenariodata.csv.gz=, =netting.xml= | intermediates and an input document | The intermediates come from =simulation=, which was dropped first. |
+
+The six analytics that are never dropped — =npv=, =cashflow=, =curves=, =creditcurves=, =calibration=, =pnlExplain= — name output files whose parameter names the rule recognises, or no file at all.
+
+** What the reports produce as a result
+
+From [[file:evidence/brave_hopper_latest_completed_runs.txt][the survey]]: sixteen report definitions received =<Analytics/>= and produced only the market build files. Twenty definitions ask for =npv,sensitivity=; nine of them have a completed run — the ATM, butterfly, risk-reversal and surface vega ladders, the rho ladder, Spot Greeks, Headline Position, Headline Position on ORE 1.8.17.0 and Intraday Risk Monitor — and all nine received =npv= alone and produced =npv.csv=. The delta, gamma, theta and cross-gamma ladders have no run in the environment. No report produced a Greek.
+
+** The market data is not the cause
+
+The triple's run built 30 FX volatility surfaces, the swaption surfaces =GBP_SW_N= and =USD_SW_N=, and five cap/floor surfaces (=GBP_LIBOR_3M_CF_N=, =GBP_SONIA_CF_N=, =USD_LIBOR_1M_CF_N=, =USD_LIBOR_6M_CF_N=, =USD_SOFR_CF_N=), from 2,275 FX option quotes, 108 swaption quotes and 405 cap/floor quotes on the run date. The log's only volatility warnings are cap/floor surfaces that found 66 to 69 of their 70 quotes.
+
+** The Volatility Surfaces report outputs no surface
+
+Its configuration asks for =curves=, which writes yield curves to =curves.csv= and builds the market lazily. Its calibration report holds 3,474 =yieldCurve= rows and no =fxVol= or =irVol= row, although its =todaysmarket.xml= lists every surface. The triple's run shows the surfaces only because ORE's =MARKETDATA= analytic forces a full market build.
+
+** The failing environment
+
+On =bright_faraday= every Triple Vol Spot Ladder run fails, with the same =<Analytics/>= document. The market build itself fails there: =GBP_SW_N= "did not find all required quotes to build ATM surface", and a cap/floor bootstrap stops with "root not bracketed". The setup parameter =continueOnError= is =false=, so one surface stops the run. Its message reads "The engine reported 20 errors; the last 5 are:." and lists none: =run_failure_message= keeps only the first line of the engine's verdict and points to the Errors rows, which do hold the errors.
+
+** Paths set aside
+
+- *A market data gap.* Set aside once the triple's run showed the surfaces built.
+- *A missing analytic in the seed.* Set aside once the configuration tables showed =sensitivity= on every sensitivity configuration.
+- *A compute failure hidden by the workflow.* Set aside once the package itself showed =<Analytics/>=: the engine ran what it was given.
+
+* Conclusions
+
+1. *No Greek is computed anywhere.* The =sensitivity= analytic never reaches the engine, because the documents it reads — =sensitivity.xml= and =simulation.xml= — exist neither as stored configurations nor as files the export can write. The defect is the same for deltas, gammas, vegas and rhos.
+2. *The loss is silent by design of two rules that do not know of each other.* The export removes what it cannot carry and logs a warning in a service log; the verdict accepts any output file as proof that an analytic ran. Neither compares the analytics the run asked for with the analytics the engine ran.
+3. *The pruning rule misreads outputs as inputs.* It decides a file's direction from the parameter's spelling, while =ores_reporting_file_types_tbl= already states the direction and the kind of every file. =portfolioDetails= and =simulation= are dropped for files the engine would write.
+4. *The pruning rule cannot see intermediates.* A file one analytic writes and another reads in the same run is never in the input set, so the second analytic is always dropped.
+5. *The export has no route for an analytic document.* It writes a file only for a configuration a Setup parameter names. =sensitivity.xml=, =simulation.xml=, =netting.xml=, =collateralbalances.xml= and =stresstest.xml= are named by analytic parameters.
+6. *The store has the types but not the documents.* =ores_reporting_configuration_types_tbl= already lists =sensitivity=, =simulation=, =netting_set_definitions= and =stress_test=. The generated XML bindings cover netting sets and stress tests; nothing reads or writes =SensitivityAnalysis= or the simulation document.
+7. *Several report pages are out of date.* [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]] and [[id:6E218159-C7FB-47AE-9779-B2645CE19B05][Reports]] state that the dataset holds no volatility market data, which is no longer true, and neither describes the pruning or the verdict.
+
+* Recommendations
+
+1. *Fail the run that loses an analytic.* Replace the silent pruning with a refusal that names the analytic and the file, recorded on the run, so a report cannot complete without the figures it exists for. This is the first change, because it makes every later gap visible.
+2. *Decide a file's direction from =file_types=, and count intermediates.* An output never blocks its analytic, and an intermediate is available when the analytic that writes it runs earlier in the same document.
+3. *Give the export a route for analytic documents.* A configuration bound to a definition is written to the file the analytic parameter names, as Setup configurations are today.
+4. *Generate the sensitivity and simulation documents.* Both are derivable from the run's =todays_market= configuration — its discount and index curves, FX pairs, swaption and cap/floor surfaces — together with a small table of shift sizes and grids per risk class, which [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]] already argues for (D2). The par conversion the seeds ask for (=parSensitivity= = =Y=) needs par instruments per curve, which the curve configuration's segments hold; a first cut may run zero sensitivities and add par conversion after.
+5. *Then the other families.* Netting and collateral documents unlock =saccr=, =xva= and =pfe=; a stress document unlocks the spot and vol ladders that are stresses rather than sensitivities; covariance and historical scenario data unlock the VaR analytics.
+6. *Rebuild the Volatility Surfaces report on an analytic that writes surfaces*, or force a full market build for it.
+7. *Correct the report knowledge pages* with the path above, drawn as a sequence diagram, and remove the stale claim about volatility market data.
+
+* See also
+
+- [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] — the story this investigation serves.
+- [[id:28438C94-4AE6-4455-8786-4CF02286944B][Report execution]] — the workflow whose package step drops the analytics.
+- [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]] — what each ladder needs from the sensitivity document.
+- [[id:F5288E4A-3F36-4FFB-992C-F1812E772232][Bump and Reprice Triple Vol Spot Ladder]] — the report that surfaced the defect.

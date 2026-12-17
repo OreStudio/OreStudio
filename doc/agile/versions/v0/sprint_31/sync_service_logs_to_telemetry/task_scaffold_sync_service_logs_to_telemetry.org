@@ -83,3 +83,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The story, its two tasks and its sprint row were scaffolded on 2026-12-09, with
+the plan at =doc/plans/2026-12-09-one-path-for-service-logs.org=.

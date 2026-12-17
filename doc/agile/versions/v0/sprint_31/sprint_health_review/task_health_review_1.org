@@ -35,13 +35,21 @@ A System 2 health review of sprint 31 at its close, written into this task's Res
 
 * Acceptance
 
--
+- Each of the five dimensions has a narrative, a table and a verdict.
+- Every count is in the Measurements table with its command and one commit.
+- Each in-flight story has a close, split, carry or backlog recommendation
+  tested against its own Acceptance.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Follow =compass-agile-review-sprint=: write the concerns first, gather the
+sprint table, the story and task files, the commits and the merged PRs at one
+commit, then judge each dimension against the skill's thresholds.
+
+A story belongs to a goal when its title or description names the act the
+goal asks for: a valuation compared with ORE for G1, a screen that reads
+market data or the grid for G2. A story that only supports such work, such as
+market data generation, is not counted.
 
 * Measurements
 
@@ -55,7 +63,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Commits since sprint start | 4,334 | =git log --oneline --since=2026-11-24 9f49af3d12 \| wc -l= | 9f49af3d12 |
+| Non-merge commits | 3,513 | =git log --oneline --no-merges --since=2026-11-24 9f49af3d12 \| wc -l= | 9f49af3d12 |
+| Commits in the planned week | 1,780 | =git log --oneline --since=2026-11-24 --until=2026-12-01 9f49af3d12 \| wc -l= | 9f49af3d12 |
+| PRs merged since sprint start | 633 | =git log --since=2026-11-24 --merges --first-parent 9f49af3d12 --format=%s \| grep -c "Merge pull request"= | 9f49af3d12 |
+| PRs merged in the planned week | 288 | the same, with =--until=2026-12-01= | 9f49af3d12 |
+| Stories by state in sprint.org | 44 DONE, 19 BACKLOG, 6 STARTED, 1 BLOCKED, 2 ABANDONED | count of the State column of the Stories tables | 9f49af3d12 |
+| Tasks by state | 492 DONE, 70 BACKLOG, 7 STARTED, 2 BLOCKED, 9 ABANDONED | =grep -l "^\| State *\| <state>" doc/agile/versions/v0/sprint_31/*/task_*.org \| wc -l= | 9f49af3d12 |
+| Open PRs | 1 (#5683) | =gh pr list --state open= | 2026-12-17 |
 
 * Notes
 
@@ -80,7 +95,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | #5730: 72 stories against 44 DONE and 26 open do not add up | this task | Accepted | The 2 ABANDONED are named |
+| 2 | #5730: say why a RED goal row leaves the dimension AMBER | this task | Accepted | Rationale under the goal table |
+| 3 | #5730: recommend syncing sprint.org with the story files | this task | Accepted | Added to balance and the verdict |
+| 4 | #5730: in-flight rows break the open/all format and leave Age empty | this task | Accepted | Format fixed; unknown ages marked n/a |
+| 5 | #5730: Measurements empty; counts need a command and one commit | this task | Accepted | All counts pinned to 9f49af3d12; PR and commit counts updated to that commit |
+| 6 | #5730: Acceptance, Plan and Out of scope left as placeholders | task, story.org | Accepted | Filled, with the goal-mapping method in the Plan |
+| 7 | #5730: story Status table alignment | story.org | Accepted | Aligned |
+| 8 | #5730: row order of the new story in sprint.org | sprint.org | Declined | New stories are appended after the latest story, as the table does elsewhere |
 
 * Result
 
@@ -124,34 +146,38 @@ but the mission did not ask for them.
 | G2 Screens that read the market | Direct | 6 / 1 / 0 / 1 | GREEN |
 | G2 Screens that read the grid | No story names it; two service screens without Acceptance | 0 / 2 / 0 / 0 | RED |
 
+The dimension is AMBER, not RED: one goal and half of the other have direct
+stories, most of them done. The RED row is a clause of the mission no story
+took up, which reads as a mission that named more than the sprint planned,
+rather than a sprint that worked against its goals.
+
 *** Sprint load
 
 1,780 commits landed in the seven planned days, against a target of 1,000. The
-sprint then ran on: 4,343 commits on main since 2026-11-24, of which 3,520 are
+sprint then ran on: 4,334 commits on main since 2026-11-24, of which 3,513 are
 not merges. That is 181 a day over 24 days. The rate fell after the first week
-(254 a day in week one, about 150 after), so the sprint did not stall; it
+(254 a day in week one, 150 after), so the sprint did not stall; it
 kept taking new work.
 
 | Metric | Value | Target | Status |
 |--------+-------+--------+--------|
 | Elapsed days | 24 | 7 | RED |
 | Commits in the planned 7 days | 1,780 | 1,000 | RED |
-| Commits to date | 4,343 (3,520 non-merge) | 1,000 | RED |
+| Commits to date | 4,334 (3,513 non-merge) | 1,000 | RED |
 | Commits a day | 181 | 143 | RED |
 
-Command: =git log --oneline --since=2026-11-24 origin/main=, at =da9589e838=
-and later main on 2026-12-17.
+The commands and the commit are in the Measurements table.
 
 *** PR velocity
 
-635 pull requests merged since 2026-11-24, 283 of them in the planned week.
+633 pull requests merged since 2026-11-24, 288 of them in the planned week.
 Merges ran every day except 2026-12-12. One PR is open: #5683, from
 2026-12-15, two days without a merge.
 
 | Metric | Value | Notes |
 |--------+-------+-------|
-| PRs merged in the planned 7 days | 283 | Target 100 to 120 |
-| PRs merged to date | 635 | 26 a day |
+| PRs merged in the planned 7 days | 288 | Target 100 to 120 |
+| PRs merged to date | 633 | 26 a day |
 | Days with no merge | 1 | 2026-12-12 |
 | Open PRs | 1 | #5683, open 2 days |
 
@@ -161,8 +187,9 @@ sprint never closed. Verdict RED on the total, per the threshold of about 150.
 *** Story and task balance
 
 72 stories in the sprint table and 580 tasks: 492 DONE, 70 BACKLOG, 7
-STARTED, 2 BLOCKED, 9 ABANDONED. By the sprint table, 44 stories are DONE
-against 26 open, a ratio of 1.7.
+STARTED, 2 BLOCKED, 9 ABANDONED. By the sprint table, 44 stories are DONE,
+26 are open (19 BACKLOG, 6 STARTED, 1 BLOCKED) and 2 are ABANDONED, a ratio
+of 1.7 DONE to open.
 
 The sprint table does not agree with the story files. Eight stories the table
 calls BACKLOG are STARTED in their own =story.org=, and /Publish every kind of
@@ -179,24 +206,25 @@ Each in-flight story, tested against its own Acceptance:
 | Story | State | Tasks open/all | Age (days) | Recommendation |
 |-------+-------+----------------+------------+----------------|
 | Value only the trades the market can answer | STARTED | 0/17 | 22 | Close DONE after an Acceptance check |
-| Publish every kind of derived market object | STARTED (DONE in table) | 0/9 | | Close the story file DONE |
+| Publish every kind of derived market object | STARTED (DONE in table) | 0/9 | n/a | Close the story file DONE |
 | Show and drive the DQ pipeline in ores.web | STARTED | 6/22 | 25 | Split: the six open tasks are extensions beyond the five journeys; close once the journeys are walked |
 | Derive volatility from a history | STARTED | 2/20 | 19 | Carry: the open tasks deliver the latent cube beside the vendor views |
 | Value the generated trades against ORE's own NPVs | BLOCKED | 6/10 | 8 | Carry: this is G1's core |
-| Value the generated population against ORE | STARTED | 0/1 done, most Acceptance open | | Carry or return to the backlog |
+| Value the generated population against ORE | STARTED | 0/1 | n/a | Carry or return to the backlog: its one task is done, most of its Acceptance is open |
 | Green the three platforms at once | STARTED | 3/5 | 22 | Carry |
 | Generate the set-based write function | STARTED | 2/2 | 11 | Carry |
 | Run one compass for every environment | STARTED | 2/3 | 12 | Carry |
-| A DQ dataset installs on its own | STARTED | 1/2 | | Carry: the open task is Acceptance item 3 |
-| Settle the assistant's inference server | STARTED | 1/7 | | Carry: the open task is Acceptance item 5 |
-| Withdraw a published set of any kind | STARTED | 1/3 | | Carry: the open task proves Acceptance item 2 |
-| Store every convention calendar as a platform code | STARTED | 3/8 | | Carry: refused conventions are Acceptance |
-| Value a trade with the party's fixing in force | STARTED | 1/2 | | Carry: the core export is open |
-| Describe a service and read its details | STARTED | 1/2 | | Return to the backlog: no Acceptance |
-| Read the telemetry logs by service | STARTED | 1/2 | | Return to the backlog: no Acceptance |
+| A DQ dataset installs on its own | STARTED | 1/2 | n/a | Carry: the open task is Acceptance item 3 |
+| Settle the assistant's inference server | STARTED | 1/7 | n/a | Carry: the open task is Acceptance item 5 |
+| Withdraw a published set of any kind | STARTED | 1/3 | n/a | Carry: the open task proves Acceptance item 2 |
+| Store every convention calendar as a platform code | STARTED | 3/8 | n/a | Carry: refused conventions are Acceptance |
+| Value a trade with the party's fixing in force | STARTED | 1/2 | n/a | Carry: the core export is open |
+| Describe a service and read its details | STARTED | 1/2 | n/a | Return to the backlog: no Acceptance |
+| Read the telemetry logs by service | STARTED | 1/2 | n/a | Return to the backlog: no Acceptance |
 
 Verdict AMBER: the ratio is good, but the tables disagree and two stories are
-undecomposed.
+undecomposed. Before the sprint closes, sync each row of the sprint table with
+its story file.
 
 *** Focus signal
 
@@ -239,5 +267,6 @@ boundary has stopped meaning anything: sprint 30 also closed RED at day 17,
 and new stories kept entering this one after its end date. The one change that
 would help most is to close sprint 31 now: close the two finished stories,
 split the DQ pipeline story, move the two service screens back to the
-backlog, carry the rest into sprint 32 under a mission that names the NPV
+backlog, sync the sprint table with the story files, carry the rest into
+sprint 32 under a mission that names the NPV
 comparison, and hold sprint 32 to its seven days.

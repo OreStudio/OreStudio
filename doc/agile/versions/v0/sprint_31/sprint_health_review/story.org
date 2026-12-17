@@ -27,7 +27,7 @@ velocity, story and task balance, and focus, with a verdict per dimension.
 | Now           | Complete.                              |
 | Waiting on    | Nothing.                               |
 | Next          | Act on the close recommendations in health review 1. |
-| Last touched  | 2026-12-17                               |
+| Last touched  | 2026-12-17                             |
 
 * Acceptance
 
@@ -43,4 +43,4 @@ velocity, story and task balance, and focus, with a verdict per dimension.
 
 * Out of scope
 
--
+- Acting on the recommendations; the sprint close does that.

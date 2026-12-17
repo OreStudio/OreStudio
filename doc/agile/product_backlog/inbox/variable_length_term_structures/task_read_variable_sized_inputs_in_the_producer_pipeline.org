@@ -8,7 +8,7 @@
 #+filetags: :marketdata:producer:acquisition:variable_length_term_structures:inbox:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5742
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5742][#5742]] | [agile] Plan term structures of variable length in the backlog |
 
 * Review
 

@@ -3298,6 +3298,8 @@ package "dq_staging" #F3E5F5 {
           applicable_jurisdiction : text
           regulatory_book_type : text
           cut_kind_code : text
+          engine_version : text
+          members : text
     }
 
     note right of ores_dq_report_definitions_artefact_tbl

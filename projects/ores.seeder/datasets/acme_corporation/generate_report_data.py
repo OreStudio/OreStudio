@@ -22,6 +22,14 @@ named by its number in that page so a reviewer can find the reason for it.
 The report texts, schedules, concurrency policies and cut selections come from
 report_catalogue.json, which holds the report definitions the platform seeds.
 
+London also holds an engine comparison of its Headline Position: the same
+report pinned to the engine before the platform's default, and a composite of
+type diff whose baseline is that pinned report and whose candidate is the
+Headline Position itself, which runs the default. The pinned report is
+configured as the Headline Position, so the two legs differ only in the
+engine. Both run on demand, and the composite selects the LIVE cut, which each
+leg retakes, so the two read one data body.
+
 A report the catalogue marks as running on both cycles is seeded as two
 definitions, because a definition states one cut selection and one selection is
 one kind of cut: the plain name selects the LIVE cut and runs during the day,
@@ -102,6 +110,47 @@ PREREQUISITES = {
 }
 
 
+# The engine comparison London holds: the engine the Headline Position ran
+# before the platform's default moved, the report pinned to it, and the
+# composite that compares the two.
+COMPARISON_COMPANY = "acme_uk"
+COMPARED_REPORT = "Headline Position"
+PREVIOUS_ENGINE = "1.8.17.0"
+PINNED_REPORT = f"{COMPARED_REPORT} on ORE {PREVIOUS_ENGINE}"
+COMPARISON_REPORT = f"{COMPARED_REPORT} engine comparison"
+ON_DEMAND = "0 0 31 2 *"
+
+
+def configured_as(record):
+    """The report whose configuration a definition binds: its own, or the one it
+    is a copy of."""
+    return record.get("configured_as", record["name"])
+
+
+def engine_comparison(records):
+    """The pinned copy of the compared report and the diff composite over it."""
+    compared = next(r for r in records
+                    if r["company_code"] == COMPARISON_COMPANY and r["name"] == COMPARED_REPORT)
+    pinned = {**compared,
+              "name": PINNED_REPORT,
+              "description": (f"The {COMPARED_REPORT} pinned to ORE {PREVIOUS_ENGINE}, the "
+                              "baseline of the engine comparison."),
+              "schedule_expression": ON_DEMAND,
+              "display_order": compared["display_order"] + 1,
+              "engine_version": PREVIOUS_ENGINE,
+              "configured_as": COMPARED_REPORT}
+    composite = {**compared,
+                 "name": COMPARISON_REPORT,
+                 "description": (f"Compares the {COMPARED_REPORT} on the default engine with "
+                                 f"the same report on ORE {PREVIOUS_ENGINE}, on one data body."),
+                 "report_type": "diff",
+                 "schedule_expression": ON_DEMAND,
+                 "display_order": compared["display_order"] + 2,
+                 "members": [{"name": PINNED_REPORT, "role": "baseline", "mode": "launch"},
+                             {"name": COMPARED_REPORT, "role": "candidate", "mode": "launch"}]}
+    return [pinned, composite]
+
+
 def load(name):
     with open(os.path.join(SCRIPT_DIR, f"{name}.json")) as f:
         return json.load(f)
@@ -160,12 +209,12 @@ def bindings(company, records):
         "report_name": r["name"],
         "configuration_type_code": type_code,
         "configuration_name": name,
-    } for r in records for type_code, name in (
+    } for r in records if r["report_type"] != "diff" for type_code, name in (
         [(t, documents.document_name(company, t)) for t in documents.DOCUMENT_NAMES]
-        + [("pricing_engines", documents.pricing_for_report(company, r["name"]))]
+        + [("pricing_engines", documents.pricing_for_report(company, configured_as(r)))]
         + [("risk_report_config",
-            risk.configuration_name(company, r["name"], risk.market_data_type_of(r))),
-           ("engine_settings", risk.engine_settings_name(company, r["name"]))])]
+            risk.configuration_name(company, configured_as(r), risk.market_data_type_of(r))),
+           ("engine_settings", risk.engine_settings_name(company, configured_as(r)))])]
 
 
 def report_definitions():
@@ -175,7 +224,7 @@ def report_definitions():
         chosen = [{"company_code": company, **r} for r in catalogue if runs(entity, r)]
         check_prerequisites(company, chosen)
         records.extend(chosen)
-    return records
+    return records + engine_comparison(records)
 
 
 def main():

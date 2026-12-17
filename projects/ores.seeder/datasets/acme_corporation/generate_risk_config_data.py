@@ -354,9 +354,16 @@ def analytic_rows(company, name, configuration_id, analytics, currency):
     return rows, values
 
 
+def configures_itself(definition):
+    """Whether a definition makes configurations of its own. A composite binds
+    none, and a copy of another report binds that report's."""
+    return definition["report_type"] != "diff" and "configured_as" not in definition
+
+
 def risk_report_configs(definitions, portfolios):
     """One configuration for each distinct (analytics, scope, market data) of an
     entity's reports, with its analytics and their parameters."""
+    definitions = [d for d in definitions if configures_itself(d)]
     configs, analytics_rows, parameter_rows, market_rows = [], [], [], []
     for company in documents.LABEL:
         used = {}
@@ -441,6 +448,7 @@ def engine_settings_name(company, report_name):
 def engine_settings(definitions):
     """One engine settings configuration for each distinct kind of run an entity has,
     as the central row and its three parts."""
+    definitions = [d for d in definitions if configures_itself(d)]
     central, fixings, building, execution = [], [], [], []
     for company in documents.LABEL:
         used = {}

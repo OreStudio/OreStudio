@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :reporting:acme:seed:compose_a_report_from_other_reports:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/seed-an-acme-engine-comparison
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ Seed the ACME tenant with a [[id:500AC7E3-E87C-4EC8-88A2-B46FB310F865][Headline 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -40,9 +40,30 @@ Seed the ACME tenant with a [[id:500AC7E3-E87C-4EC8-88A2-B46FB310F865][Headline 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The platform's default engine is already =1.8.18.0=, so a candidate pinned to
+it would compare the engine with itself. The seed therefore pins the other leg:
+the baseline is the Headline Position pinned to =1.8.17.0=, and the candidate is
+the Headline Position itself, which runs the default. That keeps the three
+definitions and compares the engine the report runs on with the one before it.
+The sorting of differences reads the candidate run's app version, which is the
+default's, so its expected changes apply.
+
+A catalogue cannot hold an app version's id or a definition's id, because both
+belong to one database. The definitions artefact therefore gains two columns,
+each named by something a catalogue can state:
+
+- =engine_version=: the engine the report pins. The publish resolves it to the
+  platform's app version of that engine with
+  =ores_reporting_pinned_app_version_fn=, and refuses a version the platform
+  does not hold.
+- =members=: for a composite, a JSON array of member report names, roles, modes
+  and maximum ages. The publish resolves each name for the party and writes the
+  member rows, which the member guard then checks.
+
+The ACME generator adds the pinned copy and the composite for London only. The
+pinned copy is configured as the Headline Position, so it binds the same
+documents and the two legs differ only in the engine. Both run on demand, and
+the composite selects the =LIVE= cut that each leg retakes.
 
 * Measurements
 
@@ -56,9 +77,21 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Engine comparison definitions on a fresh ACME tenant | 3, with 2 members | =db recreate=, Acme provisioning, then the queries in =evidence/t7_acme_engine_comparison_checks.txt= | branch head before the PR |
+| Sorted differences of the seeded composite's first run | 4370 unexpected, 4 expected but missing, 0 expected | =GET /api/reporting/runs/{id}/comparison?by=trade&tolerance=0.01&classify=true=, same file | branch head before the PR |
+| Publish and member pgTAP suites | 43 of 43 in 4 files | =pg_prove= over the four files named in the evidence | branch head before the PR |
 
 * Notes
+
+- The comparison sorts no difference as expected. The Headline Position reads
+  only the NPV report, and its swaptions price the same on both engines, so the
+  "moved" change seeded for them is expected but missing. The cashflow and XVA
+  changes are expected but missing because the report writes neither family.
+  The 4092 calibration cashflow differences and 278 NPV differences are the
+  engine's own movements, which no expected change states yet.
+- A fresh database failed on the service catalogue: the nightly format run of
+  7d598b743a had emptied its generated dependency lists. The branch carries the
+  regenerated catalogue as a separate commit.
 
 * Test Scenarios
 
@@ -84,3 +117,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The ACME tenant holds an engine comparison of London's Headline Position: the
+report pinned to ORE 1.8.17.0 as the baseline, the Headline Position on the
+default engine as the candidate, and a composite of type diff over the two. A
+catalogue now pins a report by its engine version and names a composite's
+members by report, and the definitions publish resolves both for the party. On
+a fresh tenant the composite ran both legs on one data body and the sorted
+comparison returned its unexpected and its expected but missing differences.

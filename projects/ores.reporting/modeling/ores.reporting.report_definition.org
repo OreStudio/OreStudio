@@ -482,6 +482,29 @@ kind and never a body, because a cut's identity belongs to one database and the
 catalogue is copied into many. Empty for a report the catalogue does not yet
 classify by cycle, which the publish leaves as the close it has always read.
 
+** engine_version
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+The engine version the report pins, such as =1.8.17.0=, or empty for a report
+that runs the default. A catalogue names the version and never the app version's
+id, because that id belongs to one database; the publish resolves the version to
+the platform's app version of that engine.
+
+** members
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+For a composite, its members as a JSON array of objects naming each member
+report, its role, its mode and its maximum age, such as
+=[{"name": "Headline Position", "role": "candidate", "mode": "launch"}]=, or
+empty for a report that is not a composite. A catalogue names a member by its
+report's name, which the publish resolves for the party it publishes to.
+
 * Artefact indexes
 
 ** name

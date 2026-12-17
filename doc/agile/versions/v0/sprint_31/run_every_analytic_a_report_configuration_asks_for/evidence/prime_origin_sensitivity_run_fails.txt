@@ -1,0 +1,17 @@
+prime_origin fleet, ores.ore.service and ores.reporting.service restarted on the
+branch build at 2026-12-17 16:53:08 GMT. Party ACCOUK, tenant Acme Corporation.
+
+Triggered with ./compass.sh shell -f, then read with ./compass.sh sql -u postgres
+(the instance's latest version, its FSM state and its output message):
+
+                  id                  |             name              |   state   | msg
+--------------------------------------+-------------------------------+-----------+----
+ 235bb856-83e8-4c8f-af4d-2dcff8371f3a | Option Map                    | completed | Report execution completed.
+ ebdb2066-7a11-4b8b-a6aa-bf4b13df5d8c | Bump and Reprice Delta Ladder | failed    | prepare_ore_package: the package does not hold the files its run document names: the analytic 'sensitivity' reads sensitivity.xml and simulation.xml, for run ebdb2066-7a11-4b8b-a6aa-bf4b13df5d8c
+
+ORE service journal since the restart:
+  journalctl --user -u ores.ore.service-prime_origin.service --since 16:50 | grep -c "dropped the analytic"
+  0
+
+Before this change, the same journal from 14:00 held 31 "dropped the analytic"
+lines: sensitivity for 16 definitions, parametricVar for one.

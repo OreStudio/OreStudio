@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/fail-a-run-that-loses-an-analytic
+#+pr: 5753
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -26,24 +26,40 @@ A report run cannot complete without the analytics its risk report configuration
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
 
 - A run whose export would remove an analytic fails, and its message names the analytic and the file it lacks.
-- The verdict compares the analytics the run document asks for with those the engine ran, and fails a run that ran fewer.
+- +The verdict compares the analytics the run document asks for with those the engine ran, and fails a run that ran fewer.+
+  Withdrawn: once the export removes nothing, every analytic reaches the engine with its files, and the engine either runs it or logs "Error in ORE analytics", which the verdict already fails on. See Plan.
 - The run failure message no longer ends on a dangling 'the last 5 are:'.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The export's pruning is the cause of every lost analytic, so the task deletes
+it rather than reporting on it. =without_unloadable_analytics= and
+=pruned_analytics= go; =export_run= returns the files it wrote. The packaging
+step's existing check, =missing_named_files=, then sees each analytic whose
+file the package lacks, and it now returns each file with the analytic that
+reads it (=missing_file=), so =describe_missing= can say "the analytic
+'sensitivity' reads sensitivity.xml and simulation.xml".
+
+The second acceptance bullet is withdrawn. A comparison in the verdict would
+need the file roles in the compute wrapper, which has none, or a second
+judgement in the reporting post-process. Neither is needed: with no pruning,
+an analytic the engine cannot run is one it reports as an error, and
+=judge_engine_run= already fails on "Error in ORE analytics".
+
+The failure message cut its first statement at the end of the verdict's first
+line, which ends "the last 5 are:" when the engine logged errors. A first line
+that ends in a colon is now cut at its last sentence, since the rows hold the
+list the colon introduces.
 
 * Measurements
 
@@ -57,9 +73,37 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Delta Ladder run on prime_origin | failed: "the analytic 'sensitivity' reads sensitivity.xml and simulation.xml" | =compass shell -f=, then =compass sql=; [[file:evidence/prime_origin_sensitivity_run_fails.txt][evidence]] | branch build on 533eae7ffa |
+| Option Map run on prime_origin (control) | completed | as above | branch build on 533eae7ffa |
+| Export drops logged after the restart | 0, against 31 from 14:00 | =journalctl --user -u ores.ore.service-prime_origin.service= | branch build on 533eae7ffa |
+| ores.ore.core.tests | passed | =compass test run -- -R ^ores.ore.core.tests$= | branch build on 533eae7ffa |
+| ores.reporting.core.tests | 332 of 333 passed; the failure is repository_run_result_repository_tests.cpp:99, red on main | =compass test run -- -R ^ores.reporting.core.tests$= | branch build on 533eae7ffa |
 
 * Notes
+
+The colon fix is proven by a unit test only. Every engine failure seen on this
+fleet came from a run that asks for =sensitivity=, and those runs now stop at
+packaging before the engine logs anything.
+
+The gate found three breaks on main that are not this task's. Two are fixed
+here because they blocked it; main fixed the third in 6240b09c77:
+
+- PR #5747 committed =projects/ores.codegen/venv= as a symlink into the
+  bright_faraday checkout, which loops there, so every check run through the
+  codegen Python failed. The link is untracked and both venv ignore patterns
+  now match a link.
+- PR #5687 added eleven pricing engine parameters to the vocabulary without
+  regenerating the ORE parameters seed; main regenerated it while this branch
+  was in review, so the branch carries no seed change.
+- PR #5719 moved the cross-currency settlement calendars into member rows that
+  the BFF did not absorb: they showed as families with no kind, the composite
+  pages lost the calendar, and seven swap route tests answered 500.
+
+Still red, as on main before this branch: ctest's =ores.iam.core=,
+=ores.http.refdata= and =ores.reporting.core=; answer-shapes on image-map, public-rates
+(504), the tenor pick-lists and the new trade route; and =ticks-smoke --fresh=,
+whose database recreate (11 min) and provisioning (25 min) leave no time of
+its 40 to watch a tick. The tick stage alone passes on the provisioned tenant.
 
 * Test Scenarios
 
@@ -76,12 +120,23 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5753][#5753]] | [ore] Fail a run that cannot give the engine an analytic |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The sequence diagram still shows the pruning | greek_computation_sequence.puml | Accepted | Redrawn: packaging checks, the verdict's analytics error; PNG re-rendered. |
+| 2 | rfind(". ") cuts a verdict at "e.g. " or a decimal | run_failure_message.cpp | Declined | judge_engine_run writes the verdict; its sentences hold neither. |
+| 3 | Doubled blank line before the namespace brace | run_package.hpp | Accepted | Removed. |
+| 4 | withMemberCalendar lists the whole member table | conventions.ts | Declined | The swap and IBOR families already read it so; the member tables hold one row per calendar of a convention. |
 
 * Result
+
+The export no longer removes analytics. A run whose analytic lacks a file fails
+at the packaging step, and its message names each analytic with the files it
+reads; on prime_origin the Delta Ladder fails naming =sensitivity= and its two
+documents, while the Option Map completes. A failure message whose verdict
+introduces the engine's errors with a colon now ends on the sentence before
+it. The verdict comparison was withdrawn as unnecessary once nothing is
+pruned.

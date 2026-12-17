@@ -18,8 +18,9 @@ reads. That delivery runs from the risk report configuration a report
 definition binds, through the run document and the run package, to the
 engine's verdict and the stored output. Delta, gamma, vega and rho share it:
 they are columns and factor groups of one analytic, not separate computations.
-Two points on the path can lose the analytic without the run failing, so a run
-that completed is no evidence that a Greek was computed.
+A run that cannot give the engine every document the analytic reads fails
+before the engine starts, and its message names the analytic and the documents
+it lacks.
 
 * Detail
 
@@ -75,11 +76,14 @@ Source: =doc/knowledge/reports/greek_computation_sequence.puml=; regenerate with
    document and writes one file for each bound configuration of the four
    Setup kinds the export knows: conventions, curve configuration, today's
    market and pricing engines.
-5. *The export prunes the analytics it cannot load.*
-   =without_unloadable_analytics= (=ores.ore.core=, =run_package.cpp=) removes
-   every analytic that names an input file the export does not carry, and logs
-   one warning per analytic in the ORE service log. The package is stored as
-   =ore/packages/<run>/ore_package.tar.gz=.
+5. *The packaging step refuses a package that lacks a file.* The export
+   keeps every analytic the run document states. =missing_named_files=
+   (=ores.ore.core=, =run_package.cpp=) lists each input the package does not
+   hold, and each intermediate no analytic of the document writes, reading
+   which parameters name files, and whether the run reads or writes each, from
+   =ores_reporting_file_types_tbl=. A list that is not empty fails the run with
+   a message that names each analytic and the files it reads. Otherwise the
+   package is stored as =ore/packages/<run>/ore_package.tar.gz=.
 6. *The compute wrapper runs the engine.* ORE runs every analytic the
    package's =ore.xml= lists. Given a document with an empty =Analytics= block,
    ORE ran its =MARKETDATA= analytic alone in every such run read for
@@ -120,24 +124,25 @@ those objects and no others.
 Two rules on the path decide, between them, whether a run that asked for a
 Greek reports one.
 
-- *The export removes an analytic it cannot load, and records it only in a
-  service log.* No configuration type the export writes supplies
-  =sensitivity.xml= or =simulation.xml=, although the configuration types
-  =sensitivity= and =simulation= exist in =ores_reporting_configuration_types_tbl=.
-  Every =sensitivity= analytic is therefore removed. The rule reads which
-  parameters name files, and whether the run reads or writes each, from
-  =ores_reporting_file_types_tbl=; an intermediate, a file one analytic writes
-  and another reads in the same run, counts as present when its writer stays.
+- *The packaging step fails a run whose analytic lacks a document.* No
+  configuration type the export writes supplies =sensitivity.xml= or
+  =simulation.xml=, although the configuration types =sensitivity= and
+  =simulation= exist in =ores_reporting_configuration_types_tbl=. Every run
+  whose document asks for =sensitivity= therefore fails, naming both
+  documents. An intermediate, a file one analytic writes and another reads in
+  the same run, is not owed when its writer is in the document.
 - *The verdict accepts any output as proof.* In every run the investigation
-  read, ORE wrote its calibration and timing reports whatever it was asked for,
-  so a run whose analytics were all removed completed.
+  read, ORE wrote its calibration and timing reports whatever it was asked
+  for. The verdict does not compare the analytics the document asked for with
+  those the engine ran. That comparison is not needed once every analytic
+  reaches the engine with its files: ORE then either runs the analytic or logs
+  "Error in ORE analytics", which the verdict fails on.
 
-Neither rule compares the analytics the configuration asked for with the
-analytics the engine ran. A report whose run completed with no
-=sensitivity.csv= in its archive has lost its analytic at the export. The
-evidence for every report seeded for the ACME tenant is in
-[[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]],
-and the work that closes the gap is
+Until the export removed nothing, a run could complete with no
+=sensitivity.csv=; the evidence for every report seeded for the ACME tenant is
+in
+[[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]].
+The work that supplies the documents is
 [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]].
 
 * See also

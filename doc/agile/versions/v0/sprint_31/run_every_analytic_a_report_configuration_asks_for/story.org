@@ -23,9 +23,9 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | File direction comes from the file types; portfolioDetails runs. |
+| Now           | A run that cannot give ORE an analytic fails and names it. |
 | Waiting on    | Nothing.                               |
-| Next          | Fail a run that loses an analytic.     |
+| Next          | Export the documents an analytic names. |
 | Last touched  | 2026-12-17                               |
 
 * Acceptance
@@ -39,7 +39,7 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:54AEB1E6-6203-42F2-854B-BC57F75FC4F5][Find what each dropped analytic needs]] | DONE | 2026-12-17 | 2026-12-17 | For every analytic the export drops, list the input files it names, where each file's content would come from, and what must change to generate it. |
-| [[id:D1CD83A0-5DEC-4167-8D46-1B19FEEE36F3][Fail a run that loses an analytic]] | BACKLOG | | | A run whose package or engine drops an analytic its configuration asks for fails, naming the analytic and the missing file. |
+| [[id:D1CD83A0-5DEC-4167-8D46-1B19FEEE36F3][Fail a run that loses an analytic]] | DONE | 2026-12-17 | 2026-12-17 | A run whose package or engine drops an analytic its configuration asks for fails, naming the analytic and the missing file. |
 | [[id:9C493AC6-3217-4655-BD23-0450715E79AE][Decide a file's direction from its file type]] | DONE | 2026-12-17 | 2026-12-17 | The pruning reads input, output and intermediate from ores_reporting_file_types_tbl, not from the parameter's spelling. |
 | [[id:696B07D6-EC2B-4F84-9C92-468440157B65][Export the documents an analytic names]] | BACKLOG | | | A configuration bound to a definition is written to the file an analytic parameter names, as Setup configurations are today. |
 | [[id:722A8340-414E-4490-89E1-CADE7D69E455][Generate the sensitivity and simulation documents]] | BACKLOG | | | Derive sensitivity.xml and simulation.xml from the run's today's market and a table of shift sizes per risk class. |
@@ -53,6 +53,10 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
   and the same export rule drops the stress, VaR and XVA analytics.
 - A run that loses an analytic fails first, before any document is generated, so
   each later gap shows on the run rather than in a service log.
+- The export keeps every analytic; the packaging step's check of the files a
+  document names is the one place a missing file fails a run. The verdict does
+  not compare analytics asked for with analytics run: an analytic that reaches
+  the engine with its files either runs or is logged as an engine error.
 
 * Out of scope
 

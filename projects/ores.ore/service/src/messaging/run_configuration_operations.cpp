@@ -627,18 +627,7 @@ input_files export_run(nats_client& owners, const std::string& report_definition
                     .document));
     }
 
-    /*
-     * The definition binds the configurations it has, and an analytic may name a
-     * file no configuration supplies. The run cannot execute such an analytic — the
-     * engine stops at the first input it cannot open — so it is dropped from the
-     * document here, where both the document and the files it was given are known.
-     */
-    auto pruned = ores::ore::xml::without_unloadable_analytics(files, file_roles_of(owners));
-    for (const auto& analytic : pruned.dropped)
-        ORES_LOG_SEV(run_configuration_operations_lg(), ores::logging::warn)
-            << "The export dropped the analytic '" << analytic << "' for definition "
-            << report_definition_id << ": its run document names a file the export does not carry.";
-    return pruned.files;
+    return files;
 }
 
 ores::marketdata::projection::ore_projection

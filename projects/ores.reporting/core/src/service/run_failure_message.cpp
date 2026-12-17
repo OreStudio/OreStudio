@@ -32,8 +32,15 @@ namespace {
  * verdict is repeated.
  */
 std::string first_statement_of(const std::string& reason) {
-    const auto line_end = reason.find('\n');
-    return line_end == std::string::npos ? reason : reason.substr(0, line_end);
+    auto line = reason.substr(0, reason.find('\n'));
+    // A line ending in a colon introduces the list below it, which the rows
+    // hold, so the statement is the sentence before the colon's clause.
+    if (line.ends_with(':')) {
+        const auto sentence = line.rfind(". ");
+        line = sentence == std::string::npos ? line.substr(0, line.size() - 1) :
+                                               line.substr(0, sentence);
+    }
+    return line;
 }
 
 /// A count in the words a reader counts in: @c 1 @c error, @c 24 @c errors.

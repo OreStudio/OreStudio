@@ -120,6 +120,18 @@ ORES_ORE_CORE_EXPORT file_roles
 file_roles_of(const std::vector<ores::reporting::domain::file_type>& types);
 
 /**
+ * @brief A file the run document names and the input set does not hold.
+ */
+struct missing_file {
+    /// The analytic type whose parameter names it, empty for the Setup block.
+    std::string analytic;
+    /// The file's name as the document gives it.
+    std::string file;
+
+    friend bool operator==(const missing_file&, const missing_file&) = default;
+};
+
+/**
  * @brief The files the run document names that the input set does not hold.
  *
  * The engine stops at the first input it cannot open, before it reads a trade, so
@@ -128,46 +140,22 @@ file_roles_of(const std::vector<ores::reporting::domain::file_type>& types);
  * intermediate is owed only when no analytic of the document writes it; an
  * output is never owed.
  *
- * @return The names, without repeats, in the order the document states them. Empty
- * when every file it owes is in the set, or when it owes none.
+ * @return Each file with the analytic that reads it, without repeats, in the order
+ * the document states them. Empty when every file it owes is in the set, or when it
+ * owes none.
  * @throws std::invalid_argument if the set holds no run document, or it is not XML.
  * @throws std::runtime_error if it is XML the model cannot read.
  */
-ORES_ORE_CORE_EXPORT std::vector<std::string> missing_named_files(const input_files& files,
-                                                                  const file_roles& roles);
-
-/**
- * @brief An input set, and the analytics its own documents could not show.
- */
-struct pruned_analytics {
-    /// The input set, with the run document rewritten when anything was dropped.
-    input_files files;
-    /// The analytics dropped, by the type the document gave them, in document order.
-    std::vector<std::string> dropped;
-};
-
-/**
- * @brief The input set without the analytics whose files it does not carry.
- *
- * An analytic may name a file of its own, such as the sensitivity analysis's
- * scenario market, and a report binds the configurations it has. An analytic whose
- * input no configuration supplies, or whose intermediate no analytic left in the
- * document writes, is one the run cannot execute: the engine stops at the first
- * input it cannot open, so keeping it turns a run that could price into a run that
- * states an exit code. A parameter left empty names no file.
- *
- * The analytic is dropped from the document rather than disabled in place, because
- * a block that stays states a file the package still does not hold. A document with
- * no analytics left is not pruned further: a run that prices nothing is a decision
- * its owner made, and the packaging step refuses a document it cannot load.
- *
- * @return The input set, with the run document rewritten when anything was dropped,
- * and the types dropped.
- * @throws std::invalid_argument if the set holds no run document, or it is not XML.
- * @throws std::runtime_error if it is XML the model cannot read.
- */
-ORES_ORE_CORE_EXPORT pruned_analytics without_unloadable_analytics(const input_files& files,
+ORES_ORE_CORE_EXPORT std::vector<missing_file> missing_named_files(const input_files& files,
                                                                    const file_roles& roles);
+
+/**
+ * @brief The missing files in a sentence, each analytic with the files it reads.
+ *
+ * For example: the analytic 'sensitivity' reads sensitivity.xml and
+ * simulation.xml.
+ */
+ORES_ORE_CORE_EXPORT std::string describe_missing(const std::vector<missing_file>& missing);
 
 }
 

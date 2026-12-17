@@ -421,12 +421,10 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         const auto missing = ores::ore::xml::missing_named_files(
             held, ores::ore::service::messaging::file_roles_of(owners));
         if (!missing.empty()) {
-            std::string names;
-            for (const auto& name : missing)
-                names += (names.empty() ? "" : ", ") + name;
-            wf->fail("prepare_ore_package: the run document names files the package does not "
-                     "hold: " +
-                     names + ", for run " + req.report_instance_id);
+            wf->fail("prepare_ore_package: the package does not hold the files its run document "
+                     "names: " +
+                     ores::ore::xml::describe_missing(missing) + ", for run " +
+                     req.report_instance_id);
             return;
         }
 

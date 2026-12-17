@@ -84,8 +84,12 @@ TEST_CASE("names_the_files_the_run_document_holds_and_the_input_does_not",
     const auto missing = ores::ore::xml::missing_named_files(pack, roles());
 
     REQUIRE(missing.size() == 2);
-    CHECK(missing[0] == "sensitivity.xml");
-    CHECK(missing[1] == "simulation.xml");
+    CHECK(missing[0].analytic == "sensitivity");
+    CHECK(missing[0].file == "sensitivity.xml");
+    CHECK(missing[1].analytic == "sensitivity");
+    CHECK(missing[1].file == "simulation.xml");
+    CHECK(ores::ore::xml::describe_missing(missing) ==
+          "the analytic 'sensitivity' reads sensitivity.xml and simulation.xml");
 }
 
 TEST_CASE("holds_nothing_missing_when_every_named_file_is_present",
@@ -108,14 +112,14 @@ TEST_CASE("holds_nothing_missing_when_every_named_file_is_present",
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
 }
 
-TEST_CASE("drops_the_analytic_whose_files_the_input_does_not_carry",
+TEST_CASE("names_each_analytic_and_the_setup_with_the_files_it_lacks",
           run_package_missing_files_tags) {
     auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
     std::map<std::string, std::string> pack;
     pack["ore.xml"] = R"(<ORE>
   <Setup>
-    <Parameter name="asofDate">2026-01-02</Parameter>
     <Parameter name="conventionsFile">conventions.xml</Parameter>
+    <Parameter name="marketDataFile">market.txt</Parameter>
   </Setup>
   <Analytics>
     <Analytic type="npv">
@@ -131,36 +135,12 @@ TEST_CASE("drops_the_analytic_whose_files_the_input_does_not_carry",
 </ORE>)";
     pack["conventions.xml"] = "<Conventions/>";
 
-    const auto pruned = ores::ore::xml::without_unloadable_analytics(pack, roles());
+    const auto missing = ores::ore::xml::missing_named_files(pack, roles());
 
-    // The analytic that cannot load is gone, and the run that could price stays.
-    REQUIRE(pruned.dropped.size() == 1);
-    CHECK(pruned.dropped[0] == "sensitivity");
-    CHECK(ores::ore::xml::missing_named_files(pruned.files, roles()).empty());
-    CHECK(pruned.files.at("ore.xml").find("sensitivity") == std::string::npos);
-    // A file the analytic writes is not a file it reads, so npv keeps its output
-    // name and stays in the document.
-    CHECK(pruned.files.at("ore.xml").find("npv") != std::string::npos);
-    CHECK(pruned.files.at("ore.xml").find("npv.csv") != std::string::npos);
-}
-
-TEST_CASE("hands_back_an_input_whose_analytics_all_load", run_package_missing_files_tags) {
-    auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
-    std::map<std::string, std::string> pack;
-    pack["ore.xml"] = R"(<ORE>
-  <Setup>
-    <Parameter name="conventionsFile">conventions.xml</Parameter>
-  </Setup>
-  <Analytics>
-    <Analytic type="npv"><Parameter name="active">Y</Parameter></Analytic>
-  </Analytics>
-</ORE>)";
-    pack["conventions.xml"] = "<Conventions/>";
-
-    const auto pruned = ores::ore::xml::without_unloadable_analytics(pack, roles());
-
-    CHECK(pruned.dropped.empty());
-    CHECK(pruned.files.at("ore.xml") == pack.at("ore.xml"));
+    // npv writes its file and owes nothing; the Setup and sensitivity each lack one.
+    REQUIRE(missing.size() == 2);
+    CHECK(ores::ore::xml::describe_missing(missing) ==
+          "the Setup block reads market.txt; the analytic 'sensitivity' reads simulation.xml");
 }
 
 TEST_CASE("reads_a_file_role_from_its_file_type", run_package_missing_files_tags) {
@@ -208,7 +188,6 @@ TEST_CASE("keeps_an_analytic_whose_files_it_writes_whatever_their_names",
     pack["conventions.xml"] = "<Conventions/>";
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
-    CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());
 }
 
 TEST_CASE("reads_no_file_in_a_parameter_the_file_types_do_not_list",
@@ -232,7 +211,6 @@ TEST_CASE("reads_no_file_in_a_parameter_the_file_types_do_not_list",
     pack["conventions.xml"] = "<Conventions/>";
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
-    CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());
 }
 
 TEST_CASE("finds_an_intermediate_another_analytic_of_the_run_writes",
@@ -257,13 +235,11 @@ TEST_CASE("finds_an_intermediate_another_analytic_of_the_run_writes",
     pack["simulation.xml"] = "the simulation document";
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
-    CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());
 }
 
-TEST_CASE("drops_the_reader_of_an_intermediate_whose_writer_is_dropped",
-          run_package_missing_files_tags) {
+TEST_CASE("owes_an_intermediate_only_its_writer_inputs_need", run_package_missing_files_tags) {
     auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
-    // The simulation lacks its configuration, so the cube xva reads is never written.
+    // The simulation lacks its configuration; xva reads the cube the simulation writes.
     std::map<std::string, std::string> pack;
     pack["ore.xml"] = R"(<ORE>
   <Setup><Parameter name="conventionsFile">conventions.xml</Parameter></Setup>
@@ -282,19 +258,15 @@ TEST_CASE("drops_the_reader_of_an_intermediate_whose_writer_is_dropped",
     pack["conventions.xml"] = "<Conventions/>";
 
     const auto missing = ores::ore::xml::missing_named_files(pack, roles());
+    // The cube's writer is in the document, so the run lacks only what the writer reads.
     REQUIRE(missing.size() == 1);
-    CHECK(missing[0] == "simulation.xml");
-
-    const auto pruned = ores::ore::xml::without_unloadable_analytics(pack, roles());
-    REQUIRE(pruned.dropped.size() == 2);
-    CHECK(pruned.dropped[0] == "simulation");
-    CHECK(pruned.dropped[1] == "xva");
+    CHECK(missing[0].analytic == "simulation");
+    CHECK(missing[0].file == "simulation.xml");
 }
 
 TEST_CASE("owes_no_file_for_a_parameter_left_empty", run_package_missing_files_tags) {
     auto lg(ores::logging::make_logger(run_package_missing_files_test_suite));
-    // A parameter the document states with no value names no file, so the check
-    // and the prune agree on it.
+    // A parameter the document states with no value names no file.
     std::map<std::string, std::string> pack;
     pack["ore.xml"] = R"(<ORE>
   <Setup><Parameter name="conventionsFile">conventions.xml</Parameter></Setup>
@@ -309,5 +281,4 @@ TEST_CASE("owes_no_file_for_a_parameter_left_empty", run_package_missing_files_t
     pack["conventions.xml"] = "<Conventions/>";
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
-    CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());
 }

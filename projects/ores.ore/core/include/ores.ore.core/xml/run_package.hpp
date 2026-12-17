@@ -22,6 +22,7 @@
 
 #include "ores.ore.core/export.hpp"
 #include "ores.reporting.api/domain/file_type.hpp"
+#include "ores.reporting.api/messaging/run_document_protocol.hpp"
 #include <map>
 #include <string>
 #include <string_view>
@@ -156,6 +157,25 @@ ORES_ORE_CORE_EXPORT std::vector<missing_file> missing_named_files(const input_f
  * simulation.xml.
  */
 ORES_ORE_CORE_EXPORT std::string describe_missing(const std::vector<missing_file>& missing);
+
+/**
+ * @brief The file names a run document gives one configuration's document.
+ *
+ * A configuration fills the file a Setup parameter names, and the file each
+ * active analytic's parameter names where the file types state the
+ * configuration type for that analytic and parameter: the sensitivity
+ * analytic reads the sensitivity configuration through sensitivityConfigFile
+ * and the simulation configuration through marketConfigFile. An analytic that
+ * is off reads nothing, so it names no file.
+ *
+ * @return The names, without repeats and without empty values, the Setup's
+ * first and then each analytic's in document order. Empty when the document
+ * names no file for the configuration.
+ */
+ORES_ORE_CORE_EXPORT std::vector<std::string>
+files_a_configuration_fills(const ores::reporting::messaging::run_document& document,
+                            const std::vector<ores::reporting::domain::file_type>& types,
+                            std::string_view configuration_type_code);
 
 }
 

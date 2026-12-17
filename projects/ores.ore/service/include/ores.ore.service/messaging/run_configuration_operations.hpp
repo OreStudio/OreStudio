@@ -82,12 +82,19 @@ void undo_import(ores::nats::service::nats_client& owners,
 ores::ore::domain::calendar_names calendar_names_of(ores::nats::service::nats_client& owners);
 
 /**
+ * @brief Every file type the reporting service states.
+ *
+ * @throws std::runtime_error when the reporting service states none, because
+ * then no parameter names a file and a package would be checked for nothing.
+ */
+std::vector<ores::reporting::domain::file_type>
+file_types_of(ores::nats::service::nats_client& owners);
+
+/**
  * @brief What a run does with each file its parameters name, as the reporting
  * file types state it.
  *
- * @throws std::runtime_error when the reporting service states no file types,
- * because then no parameter names a file and a package would be checked for
- * nothing.
+ * @throws std::runtime_error when the reporting service states no file types.
  */
 ores::ore::xml::file_roles file_roles_of(ores::nats::service::nats_client& owners);
 

@@ -169,6 +169,11 @@ bool available(file_role role,
     return role == file_role::intermediate && std::ranges::find(written, name) != written.end();
 }
 
+/// Whether the engine runs the analytic: one that is off reads and writes nothing.
+bool is_active(const ores::reporting::messaging::run_analytic& analytic) {
+    return analytic.analytic.active == "Y";
+}
+
 }
 
 std::vector<missing_file> missing_named_files(const input_files& files, const file_roles& roles) {
@@ -181,12 +186,15 @@ std::vector<missing_file> missing_named_files(const input_files& files, const fi
     const auto analytics = domain::run_document_projection::map_analytics(document);
 
     std::vector<std::string> written;
-    for (const auto& analytic : analytics)
+    for (const auto& analytic : analytics) {
+        if (!is_active(analytic))
+            continue;
         for (const auto& parameter : analytic.parameters) {
             const auto* role = role_of(roles, analytic.analytic.analytic_type_code, parameter.name);
             if (role != nullptr && *role == file_role::output && !parameter.value.empty())
                 written.push_back(parameter.value);
         }
+    }
 
     std::vector<missing_file> missing;
     const auto note =
@@ -203,12 +211,45 @@ std::vector<missing_file> missing_named_files(const input_files& files, const fi
 
     for (const auto& file : domain::run_document_projection::map_setup(document).files)
         note(std::string{}, file.parameter, file.name);
-    for (const auto& analytic : analytics)
+    for (const auto& analytic : analytics) {
+        if (!is_active(analytic))
+            continue;
         for (const auto& parameter : analytic.parameters)
             note(analytic.analytic.analytic_type_code, parameter.name, parameter.value);
+    }
     return missing;
 }
 
+
+std::vector<std::string>
+files_a_configuration_fills(const ores::reporting::messaging::run_document& document,
+                            const std::vector<ores::reporting::domain::file_type>& types,
+                            std::string_view configuration_type_code) {
+    const auto fills = [&](const std::string& analytic, const std::string& parameter) {
+        return std::ranges::any_of(types, [&](const auto& t) {
+            return t.analytic_type_code.value_or(std::string{}) == analytic &&
+                   t.ore_parameter == parameter &&
+                   t.configuration_type_code == configuration_type_code;
+        });
+    };
+
+    std::vector<std::string> names;
+    const auto add = [&](const std::string& name) {
+        if (!name.empty() && std::ranges::find(names, name) == names.end())
+            names.push_back(name);
+    };
+    for (const auto& file : document.files)
+        if (fills(std::string{}, file.parameter))
+            add(file.name);
+    for (const auto& analytic : document.analytics) {
+        if (!is_active(analytic))
+            continue;
+        for (const auto& parameter : analytic.parameters)
+            if (fills(analytic.analytic.analytic_type_code, parameter.name))
+                add(parameter.value);
+    }
+    return names;
+}
 
 std::string describe_missing(const std::vector<missing_file>& missing) {
     std::vector<std::pair<std::string, std::vector<std::string>>> by_reader;

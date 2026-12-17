@@ -55,7 +55,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:60CAAE0A-1261-4719-9142-EA96C47AD0A5][Scaffold story: Sync every service's logs to the telemetry store]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
-| [[id:05F4DCAC-0392-44A4-883B-03E020492566][Route service logs through the telemetry sink]] | STARTED | 2026-12-09 | | The sink, the switch and the guard. Open only for the compass half. |
+| [[id:05F4DCAC-0392-44A4-883B-03E020492566][Route service logs through the telemetry sink]] | DONE | 2026-12-09 | 2026-12-10 | The sink, the switch and the guard. Open only for the compass half. |
 
 * Decisions
 

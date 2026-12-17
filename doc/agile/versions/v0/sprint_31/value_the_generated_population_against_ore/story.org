@@ -132,11 +132,15 @@ The old list does not survive the change. Each gap now reads differently.
 | Prove the run end to end | BACKLOG | The predecessor's proof, re-run on the tree this story leaves: every generated type priced, each against ORE's own net present value, from a fresh database. |
 | [[id:D7B59D82-D2DB-430B-999B-C86C0D22BD97][Scaffold story: Value the generated population against ORE]] | DONE | | 2026-12-03 | Open the successor of the closed valuation arc as one story, re-read what its original intent now means on the current codebase, and name the tasks that close each remaining gap. |
 | [[id:6A461F51-BE0E-48AD-9CFF-F115BF7D18B4][Measure what the generated population answers today]] | DONE | 2026-12-03 | 2026-12-17 | On one provisioned demo of the current tree, count the market addresses the generated population names, answered and not, per asset class. Compare against the predecessor's 124 of 133 and name every class where the answer changed. |
+| [[id:A44246E1-25E6-4B00-919E-BA3D14FE0C08][Settle the fixing families and the feed state from the platform's own reports]] | BACKLOG | | 2026-12-03 | Answer the measurement's three open questions from the reports the platform already computes: the generation report states which of the population's addresses it can serve, both fixing families the swaption surface and its legs name are provisioned, and each feed's state is read from the adapter's own status. Where a feed is unhealthy, name whether the source cannot supply the series at all or the publisher fails on the day. |
 
-The five are ordered by dependency. The measurement comes first. The publisher
-and the demand are independent of each other. The entitlement follows both. The
-class decision is independent and can run in parallel. The proof needs all of
-them.
+The six are ordered by dependency. The measurement comes first. The reports
+follow it, because they answer the two questions the measurement raised and
+could not settle: what the platform expects to serve, and what each feed is
+doing. That task also carries the IR fixing families, beside the FX half the
+publisher task owns. The publisher and the demand are independent of each
+other. The entitlement follows both. The class decision is independent and can
+run in parallel. The proof needs all of them.
 
 * Decisions
 

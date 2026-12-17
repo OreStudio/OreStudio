@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/decide-a-files-direction-from-its-file-type
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ An analytic is never removed for a file it writes, nor for a file an earlier ana
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -41,9 +41,24 @@ An analytic is never removed for a file it writes, nor for a file an earlier ana
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The file types already state, for each (analytic, parameter), whether the run
+reads or writes the file and whether another analytic writes it
+(=direction= and =kind= in =ores_reporting_file_types_tbl=). The ORE service
+reads them and the package checks use them in place of the parameter's
+spelling.
+
+1. =ores.ore.core=: a =file_role= (input, intermediate, output) and a
+   =file_roles= map keyed by analytic type, empty for Setup, and parameter;
+   =file_roles_of= builds it from the reporting =file_type= rows.
+2. =missing_named_files= and =without_unloadable_analytics= take the roles. A
+   parameter the map does not list names no file. An input is owed by the
+   package; an intermediate is owed only when no analytic of the document
+   writes it; an output is never owed. Pruning repeats until nothing drops,
+   because dropping a writer strands its readers.
+3. =ores.ore.service=: =file_roles_of(owners)= pages through
+   =list_file_types_request=, and the export and the packaging step pass it.
+4. Prove it in this environment's fleet: the maps, Spot Ladder and Trades
+   Since Last In write =marketObjects.csv= and =riskFactors.csv=.
 
 * Measurements
 
@@ -57,9 +72,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Seeded analytic parameters whose value reads like a file name and that no file type lists | 7 (=quantiles= 0.99 ×2, =quantile= 0.95 ×2, =marginalAllocationLimit= 1.0, =simmVersion= 2.1, =outputSensitivityThreshold= 0.000001) | the query in =evidence/file_like_parameters.sql= against =ores_dev_brave_hopper= | fb6e430fb8 |
 
 * Notes
+
+The old rule read a value with a dot and no space as a file name, so besides
+reading outputs as inputs it read a quantile, a SIMM version and a threshold as
+missing files. The measurement above lists them; each dropped its analytic.
 
 * Test Scenarios
 

@@ -43,6 +43,7 @@
 #include "ores.refdata.api/messaging/currency_pair_protocol.hpp"
 #include "ores.refdata.api/messaging/currency_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_option_convention_protocol.hpp"
+#include "ores.reporting.api/messaging/file_type_protocol.hpp"
 #include "ores.reporting.api/messaging/run_document_protocol.hpp"
 #include "ores.utility/codec/json_document.hpp"
 #include "ores.utility/codec/json_document_wire.hpp"
@@ -329,6 +330,18 @@ domain::conventions_package read_conventions(nats_client& owners, const std::str
     return package;
 }
 
+}
+
+ores::ore::xml::file_roles file_roles_of(nats_client& owners) {
+    const auto types =
+        read_all(owners, rp::list_file_types_request{}, [](const rp::list_file_types_response& r) {
+            return r.types;
+        });
+    if (types.empty())
+        throw std::runtime_error(
+            "The reporting service states no file types, so no parameter of a run document "
+            "can be read as a file. Publish the file types first.");
+    return ores::ore::xml::file_roles_of(types);
 }
 
 domain::calendar_names calendar_names_of(nats_client& owners) {
@@ -621,7 +634,7 @@ input_files export_run(nats_client& owners, const std::string& report_definition
      * engine stops at the first input it cannot open — so it is dropped from the
      * document here, where both the document and the files it was given are known.
      */
-    auto pruned = ores::ore::xml::without_unloadable_analytics(files);
+    auto pruned = ores::ore::xml::without_unloadable_analytics(files, file_roles_of(owners));
     for (const auto& analytic : pruned.dropped)
         ORES_LOG_SEV(run_configuration_operations_lg(), ores::logging::warn)
             << "The export dropped the analytic '" << analytic << "' for definition "

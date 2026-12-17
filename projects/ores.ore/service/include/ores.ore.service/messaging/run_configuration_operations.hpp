@@ -24,6 +24,7 @@
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.ore.api/messaging/run_configuration_protocol.hpp"
 #include "ores.ore.core/domain/calendar_names.hpp"
+#include "ores.ore.core/xml/run_package.hpp"
 #include <functional>
 #include <map>
 #include <string>
@@ -79,6 +80,16 @@ void undo_import(ores::nats::service::nats_client& owners,
  * no calendar names, naming which.
  */
 ores::ore::domain::calendar_names calendar_names_of(ores::nats::service::nats_client& owners);
+
+/**
+ * @brief What a run does with each file its parameters name, as the reporting
+ * file types state it.
+ *
+ * @throws std::runtime_error when the reporting service states no file types,
+ * because then no parameter names a file and a package would be checked for
+ * nothing.
+ */
+ores::ore::xml::file_roles file_roles_of(ores::nats::service::nats_client& owners);
 
 /**
  * @brief Rebuilds a report definition's ORE input from its owners.

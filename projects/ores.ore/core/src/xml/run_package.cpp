@@ -135,59 +135,84 @@ run_data_files declared_data_files(const input_files& files) {
 }
 
 
+file_roles file_roles_of(const std::vector<ores::reporting::domain::file_type>& types) {
+    file_roles roles;
+    for (const auto& t : types) {
+        const auto role = t.direction == "output"           ? file_role::output
+                          : t.kind == "intermediate_file" ? file_role::intermediate
+                                                          : file_role::input;
+        roles[{t.analytic_type_code.value_or(std::string{}), t.ore_parameter}] = role;
+    }
+    return roles;
+}
+
 namespace {
 
-/// Whether a parameter's value names a file rather than a flag, a date or a count.
-bool names_a_file(std::string_view value) {
-    return value.find('.') != std::string_view::npos &&
-           value.find_first_of(" \t\r\n") == std::string_view::npos;
+const file_role* role_of(const file_roles& roles,
+                         const std::string& analytic,
+                         const std::string& parameter) {
+    const auto it = roles.find({analytic, parameter});
+    return it == roles.end() ? nullptr : &it->second;
 }
 
 /**
- * @brief Whether a parameter names a file the run reads.
+ * @brief Whether a file a run reads is one it can open.
  *
- * ORE states the files an analytic writes with @c output in the parameter's name,
- * such as @c outputFileName or @c scenarioOutputFile, and those are absent from an
- * input set by design. A parameter that names one is not a file the run must be
- * given, so it is left alone.
+ * An input must be in the set. An intermediate may also come from an analytic
+ * of the same run that writes it.
  */
-bool names_an_input_file(std::string_view parameter, std::string_view value) {
-    const auto writes_it = parameter.starts_with("output") || parameter.ends_with("OutputFile");
-    return !writes_it && names_a_file(value);
+bool available(file_role role,
+               const std::string& name,
+               const input_files& files,
+               const std::vector<std::string>& written) {
+    if (files.contains(name))
+        return true;
+    return role == file_role::intermediate && std::ranges::find(written, name) != written.end();
 }
 
 }
 
-std::vector<std::string> missing_named_files(const input_files& files) {
+std::vector<std::string> missing_named_files(const input_files& files, const file_roles& roles) {
     const auto run = files.find(std::string(run_document_file));
     if (run == files.end())
         throw std::invalid_argument(
             std::format("An ORE input holds its run document as {}.", run_document_file));
 
     const auto document = domain::run_document_projection::read(run->second);
-    std::vector<std::string> names;
-    const auto note = [&names](const std::string& parameter, const std::string& name) {
-        if (name.empty() || !names_an_input_file(parameter, name))
+    const auto analytics = domain::run_document_projection::map_analytics(document);
+
+    std::vector<std::string> written;
+    for (const auto& analytic : analytics)
+        for (const auto& parameter : analytic.parameters) {
+            const auto* role =
+                role_of(roles, analytic.analytic.analytic_type_code, parameter.name);
+            if (role != nullptr && *role == file_role::output && !parameter.value.empty())
+                written.push_back(parameter.value);
+        }
+
+    std::vector<std::string> missing;
+    const auto note = [&](const std::string& analytic,
+                          const std::string& parameter,
+                          const std::string& name) {
+        const auto* role = role_of(roles, analytic, parameter);
+        if (role == nullptr || *role == file_role::output || name.empty())
             return;
-        if (std::ranges::find(names, name) == names.end())
-            names.push_back(name);
+        if (available(*role, name, files, written))
+            return;
+        if (std::ranges::find(missing, name) == missing.end())
+            missing.push_back(name);
     };
 
     for (const auto& file : domain::run_document_projection::map_setup(document).files)
-        note(file.parameter, file.name);
-    for (const auto& analytic : domain::run_document_projection::map_analytics(document))
+        note(std::string{}, file.parameter, file.name);
+    for (const auto& analytic : analytics)
         for (const auto& parameter : analytic.parameters)
-            note(parameter.name, parameter.value);
-
-    std::vector<std::string> missing;
-    for (const auto& name : names)
-        if (!files.contains(name))
-            missing.push_back(name);
+            note(analytic.analytic.analytic_type_code, parameter.name, parameter.value);
     return missing;
 }
 
 
-pruned_analytics without_unloadable_analytics(const input_files& files) {
+pruned_analytics without_unloadable_analytics(const input_files& files, const file_roles& roles) {
     const auto run = files.find(std::string(run_document_file));
     if (run == files.end())
         throw std::invalid_argument(
@@ -196,23 +221,38 @@ pruned_analytics without_unloadable_analytics(const input_files& files) {
     auto document = domain::run_document_projection::read(run->second);
     auto& analytics = document.analytics.analytic;
 
-    // An analytic states the files it reads in its own parameters, so the ones it
-    // cannot show are the ones whose names the input set does not hold.
+    /*
+     * Dropping an analytic takes away the files it writes, which can strand an
+     * analytic that reads one of them, so the check runs until nothing more drops.
+     */
     std::vector<std::string> dropped;
-    const auto loadable = [&files](const auto& analytic) {
-        for (const auto& parameter : analytic.parameter)
-            if (names_an_input_file(parameter.name, parameter.value) &&
-                !files.contains(parameter.value))
-                return false;
-        return true;
-    };
-    for (auto it = analytics.begin(); it != analytics.end();) {
-        if (loadable(*it)) {
-            ++it;
-            continue;
+    for (bool changed = true; changed;) {
+        changed = false;
+        std::vector<std::string> written;
+        for (const auto& analytic : analytics)
+            for (const auto& parameter : analytic.parameter) {
+                const auto* role = role_of(roles, analytic.type, parameter.name);
+                if (role != nullptr && *role == file_role::output)
+                    written.push_back(parameter.value);
+            }
+        const auto loadable = [&](const auto& analytic) {
+            for (const auto& parameter : analytic.parameter) {
+                const auto* role = role_of(roles, analytic.type, parameter.name);
+                if (role != nullptr && *role != file_role::output &&
+                    !available(*role, parameter.value, files, written))
+                    return false;
+            }
+            return true;
+        };
+        for (auto it = analytics.begin(); it != analytics.end();) {
+            if (loadable(*it)) {
+                ++it;
+                continue;
+            }
+            dropped.push_back(it->type);
+            it = analytics.erase(it);
+            changed = true;
         }
-        dropped.push_back(it->type);
-        it = analytics.erase(it);
     }
     document.analytics.present = static_cast<int>(analytics.size());
 

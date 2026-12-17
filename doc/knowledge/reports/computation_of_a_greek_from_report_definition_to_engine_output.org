@@ -35,9 +35,9 @@ central finite differences of the value in the factor, whose bias and variance
 in the shift size are standard (Glasserman 2003, ch. 7).
 
 The factor groups decide which Greek a row is. A row on a discount or index
-curve pillar is a rate delta in the zero domain, which a rho ladder reads and
-which par conversion restates as the par-rate figures of a DV01 ladder; a row on an FX
-spot is an FX delta; a row on a point of an FX, swaption or cap/floor surface is
+curve pillar is a rate delta in the zero domain. A rho ladder reads it, and par
+conversion restates it as the par-rate figures of a DV01 ladder. A row on an FX
+spot is an FX delta. A row on a point of an FX, swaption or cap/floor surface is
 a vega. The =Delta= column holds a value change in money for the shift, not a
 derivative, as [[id:D9D59BD1-CAC0-4B4A-B32D-A734A4D79AB0][Greek ladder reports]]
 derives. A report that wants any of these Greeks therefore asks for the same
@@ -130,9 +130,9 @@ Greek reports one.
   analytics for files they would write, such as =portfolioDetails=; and it does
   not see intermediates, files one analytic writes and another reads in the
   same run.
-- *The verdict accepts any output as proof.* ORE writes its calibration and
-  timing reports whatever it was asked for, so a run whose analytics were all
-  removed completes.
+- *The verdict accepts any output as proof.* In every run the investigation
+  read, ORE wrote its calibration and timing reports whatever it was asked for,
+  so a run whose analytics were all removed completed.
 
 Neither rule compares the analytics the configuration asked for with the
 analytics the engine ran. A report whose run completed with no

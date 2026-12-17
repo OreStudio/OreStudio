@@ -33,7 +33,6 @@
 -- Report Definitions: reporting.v1.ops.publish_report_definitions_from_dq
 -- =============================================================================
 
--- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=predates the check
 /**
  * The platform's app version of an engine version, or null for no version.
  *
@@ -66,6 +65,7 @@ begin
 end;
 $$ language plpgsql stable security definer set search_path = public, pg_temp;
 
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=predates the check
 create or replace function ores_reporting_publish_report_definitions_from_dq_fn(
     p_dataset_id uuid,
     p_target_tenant_id uuid,

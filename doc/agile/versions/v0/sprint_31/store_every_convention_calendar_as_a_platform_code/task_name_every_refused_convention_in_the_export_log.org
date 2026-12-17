@@ -8,7 +8,7 @@
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
 #+branch: feature/name-every-refused-convention-in-the-export-log
-#+pr:
+#+pr: 5729
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -83,7 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5729][#5729]] | [ore] Name every refused convention in the export log |
 
 * Review
 

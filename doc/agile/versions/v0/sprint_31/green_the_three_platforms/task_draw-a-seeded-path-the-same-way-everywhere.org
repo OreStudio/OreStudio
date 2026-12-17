@@ -8,7 +8,7 @@
 #+filetags: :green_the_three_platforms:sprint_31:v0:
 #+owner: marco
 #+branch: feature/settle-a-stressed-surface
-#+pr:
+#+pr: 5744
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-16
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5744][#5744]] | [quant] Draw a seeded path the same way on every platform |
 
 * Review
 

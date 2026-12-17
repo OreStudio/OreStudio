@@ -788,7 +788,6 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
     "cmake-sources": ("component_files",),
     "component-drift": ("codegen",),
     "drift-sweep": ("codegen",),
-    "conventions-dataset": ("conventions_dataset",),
 }
 
 COMPASS_CHECK = Check(

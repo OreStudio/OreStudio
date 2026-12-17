@@ -75,6 +75,12 @@ struct logging_options final {
      * tag will be logged.
      */
     std::string tag;
+    /**
+     * @brief If true, the service's own log records are also published to the telemetry log
+     * store, through the sink the host installs. It is off by default: the store
+     * carries a volume and a retention cost that each deployment decides for itself.
+     */
+    bool telemetry{false};
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<logging_options>) {
@@ -86,6 +92,7 @@ struct logging_options final {
         ::ores::utility::codec::field{"include_pid", &logging_options::include_pid},
         ::ores::utility::codec::field{"replica_index", &logging_options::replica_index},
         ::ores::utility::codec::field{"tag", &logging_options::tag},
+        ::ores::utility::codec::field{"telemetry", &logging_options::telemetry},
     };
 }
 

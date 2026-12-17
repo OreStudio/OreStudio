@@ -48,8 +48,6 @@ using ores::logging::logging_options;
  */
 class ORES_TELEMETRY_CORE_EXPORT lifecycle_manager final : public ores::logging::lifecycle_manager {
 private:
-    using telemetry_sink_type = boost::log::sinks::asynchronous_sink<telemetry_sink_backend>;
-
 public:
     lifecycle_manager() = delete;
     lifecycle_manager(lifecycle_manager&&) = delete;
@@ -125,6 +123,7 @@ public:
                            const std::string& source_name = "unit-test");
 
 private:
+    using telemetry_sink_type = telemetry_sink;
     boost::shared_ptr<telemetry_sink_type> telemetry_sink_;
     using database_sink_type = boost::log::sinks::asynchronous_sink<database_sink_backend>;
     boost::shared_ptr<database_sink_type> database_sink_;

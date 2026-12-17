@@ -17,21 +17,35 @@
 '
 @startuml
 
-title Log Aggregation: every service's lines reach places that can be searched together
+title Log Aggregation: one sink carries every service's lines, and two publishers state their exception
 
 skinparam componentStyle rectangle
 component "service A" as a
 component "service B" as b
 component "service C" as c
+component "telemetry sink\n(the one path)" as s
+component "engine log publisher\n(exception: translates a file\nthe ORE binary wrote)" as e
+component "synthetic feed journal\n(exception: a node's stream,\nunder analysis)" as f
 database "systemd journal\n(per host)" as j
 database "telemetry log store" as t
 actor "operator" as op
+
 a --> j : console
 b --> j : console
 c --> j : console
-a --> t : log records (ingest)
-b --> t
-c --> t
+a --> s : log records
+b --> s : log records
+c --> s : log records
+s --> t : ingest, on when the option is set\n(off by default)
+e --> t : engine lines
+f --> t : feed node lines
 op --> j : compass tails a unit
 op --> t : the logs screen filters by time,\nlevel, source and correlation id
+
+note right of s
+  One way to publish a service's own
+  records. A publisher that bypasses it
+  translates another program's output,
+  which no log sink can produce.
+end note
 @enduml

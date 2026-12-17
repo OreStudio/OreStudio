@@ -39,9 +39,20 @@ How does a person search the logs of every service at once?
 * Solution
 
 Each service writes to standard output, and the host's supervisor collects it.
-Records also go to a central store with their time, level, source and identifiers.
-A person searches the store, and a [[id:4F11D22B-2830-4E8E-B752-552F0C59CD07][Correlation Identifier]] joins the lines
-of one request.
+Records also go to a central store with their time, level, source and
+identifiers, through one path: a sink in the logging layer that the service
+host installs, so every service reaches the store the same way and the store's
+provenance is one thing to reason about. The path is switched on by one option,
+off by default, because the store carries a volume and a retention cost that
+each deployment decides for itself. A person searches the store, and a
+[[id:4F11D22B-2830-4E8E-B752-552F0C59CD07][Correlation Identifier]] joins the
+lines of one request.
+
+A publisher may bypass the sink only when the record is not the service's own
+log, but a translation of another program's output or of a stream the service
+reads: an engine that writes its own file, or a feed whose lines a page reads.
+Such a publisher states why in its own documentation, so the exception is a
+decision on the record rather than a second habit.
 
 #+caption: Log Aggregation: services log to the console and to the telemetry log store, and an operator searches both.
 #+attr_html: :width 100%
@@ -59,6 +70,8 @@ Source: =[[./pattern_log_aggregation.puml][pattern_log_aggregation.puml]]=. Rege
 | Timeouts | Does not apply. |
 | Retries | Ingest retries; a record may be delivered twice. |
 | Idempotency | Duplicate records are tolerated, or keyed by their source and time. |
+| Off by default | The path is off unless the deployment sets the option, so a service that does not opt in costs the store nothing. |
+| A second path | A publisher that bypasses the sink states in its documentation why the record is not the service's own log. |
 | Observability | This is the pattern's purpose. |
 
 * Pitfalls
@@ -66,6 +79,7 @@ Source: =[[./pattern_log_aggregation.puml][pattern_log_aggregation.puml]]=. Rege
 - *No common key.* The lines of one request cannot be joined; see [[id:4F11D22B-2830-4E8E-B752-552F0C59CD07][Correlation Identifier]].
 - *Secrets in log lines.* A central store spreads them; never log tokens or passwords.
 - *A log file as a readiness signal.* Removing the file then breaks the start-up; the journal story removed this dependency.
+- *A second way to publish.* A service that hand-rolls a publish for its own lines splits the store's provenance and doubles the code. The sink is the one path; an exception is a translation of another program's output, never a convenience.
 
 * Security
 
@@ -78,7 +92,32 @@ The store holds every service's lines, so reading it is a privileged act: the lo
 
 * In ORE Studio
 
+- The one path is =ores::telemetry::log::log_sink=, installed by
+  =ores::service::service::run= once the service's client is connected and
+  stopped before that client drains. It carries
+  =telemetry_sink_backend=, batches through =log_exporter= so that logging
+  never waits on the network, and files each record under the service's
+  registry name. The switch is =--log-telemetry=, off unless the deployment
+  sets it, and it is read from the running logging configuration rather than
+  passed at each call site, so a new service inherits it.
+- The exception for an engine's own file is
+  =projects/ores.compute/wrapper/src/app/log_publisher.cpp=: the ORE binary
+  writes a log in its own shape, and the wrapper parses it and publishes
+  batches.
+- The exception under analysis is the synthetic service's feed journal
+  (=projects/ores.synthetic/service/src/app/application.cpp=), which publishes
+  each feed node's line as it happens so that node's page reads its own stream.
+  Whether that is a log at all, or an event stream that also lands as lines, is
+  the question the story
+  [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the
+  telemetry store]] decides.
 - [[id:57C4B9A6-DA79-403E-984E-50D2561352B3][Read the telemetry logs]] — the operator filters the telemetry log store by time, level, source and session.
+- Every compiled service reaches the store the same way. The telemetry
+  service refuses it, because its own ingestion writes through database threads
+  that the thread-scoped guard cannot mark; the reasoning is in
+  [[id:4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10][One Path for a Service's Own
+  Log Records]]. The switch reaches a deployed service through the generated
+  unit, which compass writes; that part is still open in the story above.
 
 * Related patterns
 

@@ -31,6 +31,29 @@
 namespace ores::logging {
 
 /**
+ * @brief Whether this process asked for its log records in the telemetry store.
+ *
+ * The answer travels with the logging configuration: the manager is built from
+ * the options and so knows the switch. The one piece of code that installs the
+ * telemetry sink asks this rather than being handed a flag at every call site,
+ * which is what makes exporting a property of running a service instead of a
+ * line each service has to remember.
+ *
+ * A process with no manager alive answers false.
+ */
+[[nodiscard]] ORES_LOGGING_EXPORT bool telemetry_logs_enabled() noexcept;
+
+/**
+ * @brief The level this process asked to log at, as the options name it.
+ *
+ * The level filter is set on each sink rather than on the log core, so a sink
+ * added later carries no threshold of its own. It asks for this one instead:
+ * the store holds what the operator asked the service to log, not the trace
+ * lines the file sink was told to drop. Empty when no manager is alive.
+ */
+[[nodiscard]] ORES_LOGGING_EXPORT std::string configured_log_severity();
+
+/**
  * @brief Manages the starting and stopping of logging for an application.
  *
  * This class handles the lifecycle of console and file logging sinks.
@@ -84,6 +107,20 @@ public:
 protected:
     boost::shared_ptr<file_sink_type> file_sink_;
     boost::shared_ptr<console_sink_type> console_sink_;
+
+private:
+    /**
+     * @brief The answer that was in force before this manager was built.
+     *
+     * Restored on destruction, so a test suite that builds one manager after
+     * another leaves the process as it found it.
+     */
+    bool telemetry_logs_previous_ = false;
+
+    /**
+     * @brief The level that was in force before this manager was built.
+     */
+    std::string configured_severity_previous_;
 };
 
 }

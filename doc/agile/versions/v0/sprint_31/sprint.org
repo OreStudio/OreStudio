@@ -122,6 +122,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:A93A8244-A64D-4EC4-ACEF-41F88C7C7F93][Price every generated trade, and the FX options]] | DONE | | | The Headline round values about nine trades in ten; every failure is a missing fixing, an index ORE is not set up for, or the ZAR calendar. Close those gaps, and add FX options to the books so the published FX surfaces are priced. |
 | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] | DONE | 2026-12-16 | 2026-12-17 | Convention calendars are stored in two vocabularies: the FX conventions hold platform codes, the other 19 columns hold ORE names as free text. Store platform codes everywhere and translate at the ORE boundary through a map derived from the calendar names data. |
 | [[id:73E486BD-3A96-4CB8-866B-F3112A95103C][Take up the vite and semver bumps]] | DONE | 2026-12-17 | 2026-12-17 | The web client moves to vite 8.4.4 and semver 7.8.6 in one commit with trailers, with vite pinned exactly in the lock file. |
+| [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the telemetry store]] | DONE | 2026-12-09 | 2026-12-10 | Every service's log records reach the telemetry store through one path, the telemetry sink, behind an option that is off by default. The engine-log publisher and the synthetic feed journal are the documented exceptions, and the synthetic one is analysed before it stays. |
 
 * Achievements
 

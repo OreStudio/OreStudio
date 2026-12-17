@@ -1,0 +1,124 @@
+:PROPERTIES:
+:ID: 30DC7CDF-0C89-454E-B66F-F31A0086EE0B
+:END:
+#+title: Story: Sync every service's logs to the telemetry store
+#+description: Every service's log records reach the telemetry store through one path, the telemetry sink, behind an option that is off by default. The engine-log publisher and the synthetic feed journal are the documented exceptions, and the synthetic one is analysed before it stays.
+#+type: story
+#+level: s2
+#+filetags: :operations:telemetry:logging:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Every compiled service sends its own records through one sink. The switch reaches a deployed run from =.env=, the store's ingest defect is fixed, and the telemetry stores are bounded by the housekeeping sweep. |
+| Waiting on    | Nothing. |
+| Next          | Restart the rest of the fleet so every unit picks up the switch; one service was restarted as proof. |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- [[id:EC792BCB-EB4B-47E8-B279-9929A83C8949][Log Aggregation]] and
+  [[id:57C4B9A6-DA79-403E-984E-50D2561352B3][Read the telemetry logs]] state the
+  target: one path, an option off by default, and the exceptions with the reason
+  each earns its place. Met, and the argument is in
+  [[id:4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10][One Path for a Service's Own Log
+  Records]].
+- Every compiled service publishes under its registry name through the sink the
+  runner installs, and the telemetry service is refused. Met.
+- The option reaches the units the way the file-logging option does, and is off by
+  default. Met: =ORES_SERVICE_LOG_TO_TELEMETRY= is read beside
+  =ORES_SERVICE_LOG_TO_FILE=, and a hand-started service and a deployed unit
+  both wrote to the store.
+- The synthetic exception is analysed. Met: it is a translation of a simulated
+  feed's output, tagged per node, and stays an exception with the criterion for
+  folding it in recorded.
+- Tests cover the record mapping, the option being off, and the loop guard. Met
+  for the first two and for the exclusion predicate, in C++ and in the
+  generator's own suite; the loop guard is proven by a live run that wrote no
+  self-ingested rows.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:60CAAE0A-1261-4719-9142-EA96C47AD0A5][Scaffold story: Sync every service's logs to the telemetry store]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:05F4DCAC-0392-44A4-883B-03E020492566][Route service logs through the telemetry sink]] | DONE | 2026-12-09 | 2026-12-10 | The sink, the switch and the guard. Open only for the compass half. |
+
+* Decisions
+
+- The sink is installed by the runner, not the host, because a sink publishes on
+  a connection and must not outlive it: the runner is the only frame that holds
+  the client, the service name and the drain in that order.
+- The switch is read from the running logging configuration instead of being
+  passed through the application, so that a new service cannot forget it and
+  nineteen application files stay untouched.
+- The telemetry service is refused, because ingestion writes through database
+  threads the thread-scoped guard cannot mark.
+
+* Out of scope
+
+- The console and the file keep the records the store cannot: anything written
+  before the client connects, and the "Shutdown complete" line after the drain.
+- Client-side records (=source = client=) still do not travel this path.
+
+* Result
+
+The story's target is reached in the library and not yet in a deployed run.
+
+- =ores.telemetry.core/log/log_exporter= batches a bounded queue of records on
+  one thread and publishes =publish_log_entries_request=; =log_sink= installs
+  the existing sink backend on a client and stops it before the drain.
+- =ores.service= installs it in all three runners, so every compiled service and
+  the signing service inherit it.
+- =ores.logging= answers whether the running configuration asked for telemetry
+  logs, which is how the installer learns the switch.
+- The ingest handler now stamps =recorded_at=, which it had been writing as the
+  epoch since it was written, and guards its own body.
+
+Measured in the running environment: a hand-started inbox instance wrote 234
+rows where the store had none; after the ingest fix every new row carries a real
+receipt time; and a telemetry instance running with the switch on wrote no rows
+about itself.
+
+The full fleet then ran from a clean build and a cold start. All 26 units came
+up with none failed, and twenty sources wrote to the store: every compiled
+service, with the telemetry service and ores.web the only two that do not, for
+the reasons the plan gives. No row carried the epoch a second time.
+
+That run also found the one defect the design missed. The level filter belongs
+to each sink, so a sink that states none receives every level, and the store
+took 5,775,285 rows in eleven minutes -- 95% trace and 4% debug, lines the file
+sink had been dropping and the operator had asked never to be logged. With the
+sink reading the configured level, the same window holds 7,274 rows, all info
+and above.
+
+Housekeeping was proven on the real store rather than argued from the
+configuration: a record planted forty days back, inside a chunk the sweep could
+drop, was gone after one sweep, its chunk with it, with 9.9 million rows inside
+the horizon untouched. The sweep declines to run again before its cadence, which
+is what the ledger is for.
+
+The switch reaches a deployed run from =.env=: the generator that writes the
+units is in this repository, and compass-ng owns codegen rather than the services
+or systemd pillar, so no other environment had to change. An inbox unit
+restarted through compass wrote 242 rows, every one of them with a correct
+receipt time.
+
+One gap the work exposed and closed: the telemetry hypertables set a thirty-day
+retention policy that only a Timescale licence installs, so on this Apache
+installation nothing bounded them, and the housekeeping registry did not know
+they existed. The four stores are registered now, and the sweep's policies are
+derived from them.

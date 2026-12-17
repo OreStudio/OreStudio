@@ -23,10 +23,13 @@
 #include "ores.telemetry.core/domain/log_record.hpp"
 #include "ores.telemetry.core/domain/resource.hpp"
 #include "ores.telemetry.core/export.hpp"
+#include <boost/log/sinks/async_frontend.hpp>
 #include <boost/log/sinks/basic_sink_backend.hpp>
 #include <boost/log/sinks/frontend_requirements.hpp>
+#include <boost/shared_ptr.hpp>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace ores::telemetry::log {
 
@@ -88,6 +91,29 @@ private:
     std::shared_ptr<domain::resource> resource_;
     log_record_handler handler_;
 };
+
+/**
+ * @brief The asynchronous sink that carries a telemetry_sink_backend.
+ */
+using telemetry_sink = boost::log::sinks::asynchronous_sink<telemetry_sink_backend>;
+
+/**
+ * @brief Creates a sink that converts records and feeds @p handler.
+ *
+ * The sink drops every record that a telemetry sink must not see, so a caller
+ * that installs it does not repeat the guard. The caller owns the sink, adds it
+ * to the log core, and removes it before the owner of @p handler goes away.
+ *
+ * @param min_severity The lowest level it accepts, named as the logging options
+ *        name it. The level filter is set on each sink rather than on the log
+ *        core, so a sink without one receives every level the loggers emit --
+ *        including the trace lines the file sink was told to drop. Empty means
+ *        no threshold.
+ */
+[[nodiscard]] ORES_TELEMETRY_CORE_EXPORT boost::shared_ptr<telemetry_sink>
+make_telemetry_sink(std::shared_ptr<domain::resource> resource,
+                    telemetry_sink_backend::log_record_handler handler,
+                    const std::string& min_severity = {});
 
 }
 

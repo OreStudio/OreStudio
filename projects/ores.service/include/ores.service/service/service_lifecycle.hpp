@@ -25,6 +25,7 @@
 #include "ores.nats/service/subscription.hpp"
 #include "ores.platform/process/signals.hpp"
 #include "ores.service/service/systemd_notify.hpp"
+#include "ores.telemetry.core/log/log_sink.hpp"
 #include <boost/asio/bind_cancellation_slot.hpp>
 #include <boost/asio/cancellation_signal.hpp>
 #include <boost/asio/co_spawn.hpp>
@@ -141,6 +142,7 @@ inline boost::asio::awaitable<void> announce_ready_and_drain(
     std::function<std::vector<ores::nats::service::subscription>()> register_fn,
     std::function<void(boost::asio::io_context&)> on_started,
     std::function<void()> on_shutdown,
+    ores::telemetry::log::log_sink* log_sink,
     ores::logging::logger_t& lg) {
     using namespace ores::logging;
 
@@ -164,6 +166,13 @@ inline boost::asio::awaitable<void> announce_ready_and_drain(
     // be written while a handler still runs, and a service has died that way
     // with one more delivery arriving after the line.
     subs.clear();
+
+    // A sink publishes on the connection, so it stops while the connection can
+    // still carry its last batch. "Shutdown complete" below therefore reaches
+    // the console and the file but not the store.
+    if (log_sink != nullptr)
+        log_sink->stop_and_flush();
+
     nats.drain();
     ORES_LOG_SEV(lg, info) << "Shutdown complete: " << name;
     co_return;

@@ -255,10 +255,16 @@ describe('convention routes', () => {
                     {
                         id: 'EUR-6M-SWAP',
                         version: 3,
-                        fixed_calendar: 'TARGET',
                         fixed_frequency: 'A',
                         index: 'EUR-EURIBOR-6M',
                     },
+                ],
+            },
+            'refdata.v1.swap_convention_fixed_calendars.list': {
+                result: ok,
+                swap_convention_fixed_calendars: [
+                    { convention_id: 'EUR-6M-SWAP', calendar_code: 'TARGET' },
+                    { convention_id: 'GBP-6M-SWAP', calendar_code: 'UK' },
                 ],
             },
             'refdata.v1.convention_kinds.list': {
@@ -286,8 +292,8 @@ describe('convention routes', () => {
                     },
                     {
                         kind_code: 'SWAP',
-                        entity_name: 'swap_convention',
-                        column_name: 'fixed_calendar',
+                        entity_name: 'swap_convention_fixed_calendar',
+                        column_name: 'calendar_code',
                         schema_name: 'conventions.xsd',
                         xpath: '/Conventions/Swap/FixedCalendar',
                         position: 0,
@@ -371,7 +377,7 @@ describe('convention routes', () => {
         expect(body.version).toBe(3);
         // The kind's own terms only, in the position order the data states.
         expect(body.terms.map((term: { column: string }) => term.column)).toEqual([
-            'fixed_calendar',
+            'calendar_code',
             'fixed_frequency',
         ]);
         const [calendar, frequency] = body.terms;
@@ -413,6 +419,10 @@ describe('convention routes', () => {
                         index: 'EUR-EURIBOR-3M',
                     },
                 ],
+            },
+            'refdata.v1.swap_convention_fixed_calendars.list': {
+                result: ok,
+                swap_convention_fixed_calendars: [],
             },
             'refdata.v1.convention_kinds.list': { result: ok, kinds: [] },
             'refdata.v1.convention_kind_terms.list': { result: ok, terms: [] },
@@ -508,6 +518,90 @@ describe('convention routes', () => {
         // The part's term reaches the page; the part's own key and link to the centre do not.
         expect(body.terms).toMatchObject([
             { column: 'long_index', value: 'GBP-LIBOR-12M', documented: false },
+        ]);
+    });
+
+    it('answers a composite convention with the calendars its member rows hold', async () => {
+        const id = '44444444-4444-4444-8444-444444444444';
+        const replies: Record<string, unknown> = {
+            'refdata.v1.conventions.list': {
+                result: ok,
+                conventions: [
+                    centralRowOf({
+                        id,
+                        version: 1,
+                        name: 'EUR-USD-XCCY-BASIS',
+                        kind_code: 'CROSS_CURRENCY_BASIS',
+                    }),
+                ],
+            },
+            'refdata.v1.cross_currency_basis_conventions.get_many': {
+                result: ok,
+                items: [{ key: { id } }],
+            },
+            'refdata.v1.cross_currency_basis_calendars.list': {
+                result: ok,
+                cross_currency_basis_calendars: [
+                    {
+                        convention_id: id,
+                        tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                        party_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                        calendar_code: 'US',
+                    },
+                    {
+                        convention_id: id,
+                        tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                        party_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                        calendar_code: 'TARGET',
+                    },
+                    {
+                        convention_id: id,
+                        tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                        party_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+                        calendar_code: 'UK',
+                    },
+                    {
+                        convention_id: 'another',
+                        tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                        party_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                        calendar_code: 'JP',
+                    },
+                ],
+            },
+            'refdata.v1.convention_kinds.list': { result: ok, kinds: [] },
+            'refdata.v1.convention_kind_terms.list': {
+                result: ok,
+                terms: [
+                    {
+                        kind_code: 'CROSS_CURRENCY_BASIS',
+                        entity_name: 'cross_currency_basis_calendar',
+                        column_name: 'calendar_code',
+                        schema_name: 'conventions.xsd',
+                        xpath: '/Conventions/CrossCurrencyBasis/SettlementCalendar',
+                        position: 0,
+                    },
+                ],
+            },
+            'ore.v1.ore_parameters.list': { result: ok, parameters: [] },
+            'ore.v1.ore_parameter_value_sets.list': { result: ok, sets: [] },
+            'ore.v1.ore_parameter_value_set_values.list': { result: ok, values: [] },
+            'ore.v1.ore_parameter_value_set_catalogues.list': { result: ok, catalogues: [] },
+            'ore.v1.ore_parameter_setting_value_sets.list': {
+                result: ok,
+                setting_value_sets: [],
+            },
+        };
+        const { server, sessionId } = buildTestServer(replies);
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            `/api/conventions/cross-currency-basis/documents/${id}`,
+        );
+        expect(response.statusCode).toBe(200);
+        // The row's own members, in code order; another party's and another convention's stay out.
+        expect(response.json().terms).toMatchObject([
+            { column: 'calendar_code', value: 'TARGET,US' },
         ]);
     });
 
@@ -783,6 +877,10 @@ describe('convention routes', () => {
                 swap_conventions: [
                     { id: 'EUR-6M-SWAP', version: 3, fixed_frequency: 'A', eom: false },
                 ],
+            },
+            'refdata.v1.swap_convention_fixed_calendars.list': {
+                result: ok,
+                swap_convention_fixed_calendars: [],
             },
             'refdata.v1.convention_kind_terms.list': {
                 result: ok,

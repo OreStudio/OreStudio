@@ -183,6 +183,14 @@ const MEMBER_CALENDARS: Readonly<Record<string, MemberCalendar>> = {
         registryKey: 'ibor_index_fixing_calendar',
         prefix: 'ibor_index_convention_fixing_calendars',
     },
+    'cross-currency-basis': {
+        registryKey: 'cross_currency_basis_calendar',
+        prefix: 'cross_currency_basis_calendars',
+    },
+    'cross-currency-fix-float': {
+        registryKey: 'cross_currency_fix_float_calendar',
+        prefix: 'cross_currency_fix_float_calendars',
+    },
 };
 
 /** The column the kind terms name a member calendar under. */
@@ -349,22 +357,7 @@ async function readConvention(
         });
         const row = oneOf(rows, party);
         if (row === undefined) return undefined;
-        const member = MEMBER_CALENDARS[family.key];
-        if (member === undefined) return { row, held: new Set() };
-        const members = await readAll(session, `refdata.v1.${member.prefix}.list`, member.prefix, {
-            filter: null,
-            as_of: null,
-        });
-        const codes = members
-            .filter(
-                (m) =>
-                    text(m['convention_id']) === id &&
-                    text(m['tenant_id']) === text(row['tenant_id']) &&
-                    text(m['party_id']) === text(row['party_id']),
-            )
-            .map((m) => text(m['calendar_code']))
-            .sort();
-        return { row: { ...row, [MEMBER_CALENDAR_COLUMN]: codes.join(',') }, held: new Set() };
+        return { row: await withMemberCalendar(session, family, id, row), held: new Set() };
     }
     const rows = await readAll(
         session,
@@ -396,7 +389,7 @@ async function readConvention(
     }
     const item = parts.items[0];
     if (item === undefined) {
-        return { row: central, held: new Set() };
+        return { row: await withMemberCalendar(session, family, id, central), held: new Set() };
     }
     /*
      * A part is populated exactly when its array holds a row. An entity that
@@ -412,7 +405,37 @@ async function readConvention(
             return part === undefined || (part[1] as unknown[]).length > 0;
         }),
     );
-    return { row: zipParts(central, item), held };
+    const member = MEMBER_CALENDARS[family.key];
+    if (member !== undefined) held.add(member.registryKey);
+    return { row: await withMemberCalendar(session, family, id, zipParts(central, item)), held };
+}
+
+/**
+ * The row with its member calendars joined under the calendar column, for a
+ * family whose calendar the store holds as member rows; any other row as read.
+ */
+async function withMemberCalendar(
+    session: LiveSession,
+    family: ConventionFamily,
+    id: string,
+    row: Readonly<Record<string, unknown>>,
+): Promise<Readonly<Record<string, unknown>>> {
+    const member = MEMBER_CALENDARS[family.key];
+    if (member === undefined) return row;
+    const members = await readAll(session, `refdata.v1.${member.prefix}.list`, member.prefix, {
+        filter: null,
+        as_of: null,
+    });
+    const codes = members
+        .filter(
+            (m) =>
+                text(m['convention_id']) === id &&
+                text(m['tenant_id']) === text(row['tenant_id']) &&
+                text(m['party_id']) === text(row['party_id']),
+        )
+        .map((m) => text(m['calendar_code']))
+        .sort();
+    return { ...row, [MEMBER_CALENDAR_COLUMN]: codes.join(',') };
 }
 
 /**

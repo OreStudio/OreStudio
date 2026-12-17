@@ -8,7 +8,7 @@
 #+filetags: :attribute_a_break_on_main_to_its_owner:sprint_31:v0:
 #+owner: marco
 #+branch: fix/the-tick-scheduler-timing-ratio
-#+pr: 5447
+#+pr: 5735
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -141,13 +141,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5735][#5735]] | [agile] Close the tick scheduler blame |
 | [[https://github.com/OreStudio/OreStudio/pull/5447][#5447]] | [analytics] Judge the tick scheduler case by the least of five samples |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The Measurements table names a commit the measured binary was not built from | =task=:76-80 | Deferred | The pre-fix runs used the environment's 2026-12-03 binary, which predates the commit named. The numbers stand; the provenance needs restating or re-measuring. |
+| 2 | No A/B under identical conditions | =task=:76, =blame=:223 | Deferred | The before and after were taken under different conditions. A follow-up builds both binaries and runs them on the same starved core. |
+| 3 | The loop repeats the two sizes and special-cases the first sample | =tick_scheduler_tests.cpp=:201-207 | Deferred | Seed both from the first pair over =numeric_limits<double>::max()= and keep one loop body. |
+| 4 | Seven lines of comment above a five-line loop | =tick_scheduler_tests.cpp=:195-200 | Deferred | Two lines carry the argument: a single sample judges the host, so take the least and sample in turn. |
+| 5 | The story row has an empty Start column | =story.org=:47 | Deferred | The task started and closed on 2026-12-05. |
+| 6 | 21.50 should be 21.51 | =task=:76-77, =blame=:181, =blame=:223 | Deferred | 8.21979e-06 / 3.82086e-07 = 21.5129. |
+
+The review ran in place of the on-demand =@claude= review, which fails in its own
+checkout on this pull request: =git hash-object= on an added page fails there and
+succeeds against the pushed branch. Its findings are on the pull request as a
+comment, it found nothing critical, and its verdict was ready with fixes. The
+branch merged before the six findings were addressed, so all six stay open.
 
 * Result
 
@@ -157,5 +169,5 @@ at load 73. The case now takes the least of five samples on each side, with the
 bound unchanged and the assertion still in the gate, and it held at 2.96 to 5.83
 times on the fleet's load and at 2.85 to 5.01 times with one core starved.
 
-The blame page carries the same answer in its =* Response=, and it closes when
-this branch merges.
+The blame page carries the same answer in its =* Response=. The branch merged as
+PR #5447 into =d962bd433f=, and the page is closed with it.

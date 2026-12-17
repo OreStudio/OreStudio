@@ -26,11 +26,11 @@ An analytic is never removed for a file it writes, nor for a file an earlier ana
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -73,6 +73,8 @@ task and name that file in the Command column.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | Seeded analytic parameters whose value reads like a file name and that no file type lists | 7 (=quantiles= 0.99 ×2, =quantile= 0.95 ×2, =marginalAllocationLimit= 1.0, =simmVersion= 2.1, =outputSensitivityThreshold= 0.000001) | the query in =evidence/file_like_parameters.sql= against =ores_dev_brave_hopper= | fb6e430fb8 |
+| Analytics the export dropped in prime_origin from the fleet's start (14:04) to 14:20 | sensitivity 12, parametricVar 1; no portfolioDetails, saccr or simulation | =grep -o "dropped the analytic '[^']*'"= over =ores.ore.service.0.log= | c9ec14f8b6 |
+| portfolioDetails reports that wrote marketObjects.csv and riskFactors.csv | 5 of 5 (Spot Ladder, Option Map, Strike Map, Spike Map, Trades Since Last In) | =evidence/prime_origin_portfolio_details_runs.txt= | c9ec14f8b6 |
 
 * Notes
 
@@ -104,3 +106,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The package checks read a file's direction from the reporting file types. In
+this environment's fleet the five portfolioDetails reports, the Option, Strike
+and Spike Maps, the Spot Ladder and Trades Since Last In, now run the analytic
+and write =marketObjects.csv= and =riskFactors.csv=; before, the export removed
+it from all of them. The export now removes only =sensitivity=, whose documents
+no configuration supplies, and =parametricVar=, which reads the sensitivity
+report that analytic would write. The quantile, SIMM version and threshold
+parameters no longer read as files.
+
+The Triple Vol Spot Ladder run failed in the engine's market build with 14
+errors, the market data cause bright_faraday showed in the investigation. It is
+outside this task.

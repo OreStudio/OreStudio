@@ -1,0 +1,7 @@
+# prime_origin, branch feature/decide-a-files-direction-from-its-file-type at c9ec14f8b6, 2026-12-17
+# run | report | analytics in ore.xml | portfolioDetails outputs (rows)
+10472d5b-0405-4000-bb39-f597d99911ca | Spot Ladder | portfolioDetails, | marketObjects.csv (9), riskFactors.csv (8)
+19a44502-155c-4954-9171-bed9e306fcf2 | Option Map | portfolioDetails, | marketObjects.csv (9), riskFactors.csv (8)
+2cd1415b-d017-4b54-af66-4c960745146a | Strike Map | portfolioDetails, | marketObjects.csv (9), riskFactors.csv (8)
+301b6bcf-cafe-4888-89f7-6b176cd70159 | Spike Map | portfolioDetails, | marketObjects.csv (9), riskFactors.csv (8)
+4ae8cf3c-283c-4f99-bed4-3a1ad317d77f | Trades Since Last In | portfolioDetails, | marketObjects.csv (9), riskFactors.csv (8)

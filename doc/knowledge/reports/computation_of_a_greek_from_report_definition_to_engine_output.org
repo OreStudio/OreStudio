@@ -124,12 +124,10 @@ Greek reports one.
   service log.* No configuration type the export writes supplies
   =sensitivity.xml= or =simulation.xml=, although the configuration types
   =sensitivity= and =simulation= exist in =ores_reporting_configuration_types_tbl=.
-  Every =sensitivity= analytic is therefore removed. The same rule decides a
-  file's direction from the spelling of its parameter rather than from
-  =ores_reporting_file_types_tbl=, which already states it, so it also removes
-  analytics for files they would write, such as =portfolioDetails=; and it does
-  not see intermediates, files one analytic writes and another reads in the
-  same run.
+  Every =sensitivity= analytic is therefore removed. The rule reads which
+  parameters name files, and whether the run reads or writes each, from
+  =ores_reporting_file_types_tbl=; an intermediate, a file one analytic writes
+  and another reads in the same run, counts as present when its writer stays.
 - *The verdict accepts any output as proof.* In every run the investigation
   read, ORE wrote its calibration and timing reports whatever it was asked for,
   so a run whose analytics were all removed completed.

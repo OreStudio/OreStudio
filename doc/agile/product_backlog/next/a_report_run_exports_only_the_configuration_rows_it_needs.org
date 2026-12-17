@@ -9,7 +9,7 @@
 #+created: 2026-12-17
 #+updated: 2026-12-17
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *next* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
 
@@ -19,7 +19,7 @@ Design an on-demand export for a report run. Today =export_run= in =projects/ore
 2. Today's market and the curve configuration name the curves the run builds, and each curve segment names its conventions.
 3. Each convention names its index, its calendars and, for a composite convention, its parts.
 
-The closure of those references is the export set. The relational store already holds every one of these references as columns, so the closure is a query, not a scan of documents.
+The closure of those references is the export set. The premise is that the relational store holds every one of these references as columns, so the closure is a query, not a scan of documents. This is not yet verified table by table. The design must confirm it first, and a reference held only inside a document payload changes where the closure can be computed.
 
 Questions for the design:
 

@@ -9,7 +9,7 @@
 #+created: 2026-12-17
 #+updated: 2026-12-17
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *next* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
 
@@ -27,7 +27,7 @@ No report is affected. SKK-BRIBOR appears only in =conventions.tsv=, the generat
 2. *Drop SKK-BRIBOR from the curation.* The Slovak crown was replaced by the euro in 2009, so BRIBOR has no current use. Leave the index out of =conventions.tsv=, or make the generator refuse a convention whose calendar has no ORE name. This removes the noise for this index only, and the next such calendar brings it back.
 3. *Export only the conventions the run needs.* Compute the export set from the run's trades, curves and indices, and write only those rows. A convention no run uses is never translated, so it is never refused, and every refusal left in the log names a row a run needed. This is the larger design and it fixes the class of problem, not this index. See [[id:5531AE2D-55C0-4DC4-88F6-FE1698309487][A report run exports only the configuration rows it needs]].
 
-Option 3 makes option 1 unnecessary, since an unused convention is then never refused. Option 2 stays a curation decision either way.
+Option 3 makes option 1 unnecessary for unused conventions, since those are then never refused. A convention a run does use but cannot export still needs a clear refusal, which the on-demand capture covers under how a missing reference shows. Option 2 stays a curation decision either way.
 
 * References
 

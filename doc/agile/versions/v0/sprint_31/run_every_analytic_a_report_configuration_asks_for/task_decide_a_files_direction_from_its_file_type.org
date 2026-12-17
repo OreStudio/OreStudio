@@ -8,7 +8,7 @@
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
 #+branch: feature/decide-a-files-direction-from-its-file-type
-#+pr:
+#+pr: 5748
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5748][#5748]] | [ore] Decide a file's direction from its file type |
 
 * Review
 

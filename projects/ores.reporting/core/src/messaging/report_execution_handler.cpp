@@ -56,6 +56,7 @@
 #include "ores.storage.core/net/storage_transfer.hpp"
 #include "ores.trading.api/messaging/trade_operations_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
+#include "ores.workflow.api/service/workflow_definition.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -92,6 +93,19 @@ using run_token_step_scope = ores::service::service::cache::run_token_step_scope
 
 /// The compute result outcome that says the job ran: 1=Success.
 constexpr int compute_outcome_success = 1;
+
+/**
+ * @brief The instant past which a gather step's calls stop waiting.
+ *
+ * An export under load can take minutes, so the calls wait as long as the
+ * step may run rather than the default request timeout. The margin leaves the
+ * step time to record its failure, so the call gives up before the engine
+ * does and the run's error names the call that was slow.
+ */
+std::chrono::steady_clock::time_point gather_call_deadline() {
+    constexpr auto margin = std::chrono::seconds{60};
+    return std::chrono::steady_clock::now() + ores::workflow::service::data_step_timeout - margin;
+}
 
 } // namespace
 
@@ -436,6 +450,7 @@ void report_execution_handler::gather_trades(ores::nats::delivery delivery) {
 
     ORES_LOG_SEV(lg(), info) << "gather_trades starting | instance=" << req.report_instance_id
                              << " definition=" << req.definition_id;
+    const auto deadline = gather_call_deadline();
 
     try {
         // The readiness step resolved the scope and decided which of its trades the market
@@ -467,13 +482,13 @@ void report_execution_handler::gather_trades(ores::nats::delivery delivery) {
         auto owner = run_token_client(req.tenant_id, req.report_instance_id, false, err);
         std::optional<decltype(exp_req)::response_type> exp_resp;
         if (owner)
-            exp_resp = nats_call(*owner, exp_req, err);
+            exp_resp = nats_call(*owner, exp_req, err, deadline);
         // An expired token costs one exchange and one repeat of the request.
         if (!exp_resp && err.find("token_expired") != std::string::npos) {
             err.clear();
             owner = run_token_client(req.tenant_id, req.report_instance_id, true, err);
             if (owner)
-                exp_resp = nats_call(*owner, exp_req, err);
+                exp_resp = nats_call(*owner, exp_req, err, deadline);
         }
         if (!exp_resp || !exp_resp->success) {
             const auto failure =
@@ -535,6 +550,7 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
     run_token_step_scope step_tokens(run_tokens_, req.report_instance_id);
 
     ORES_LOG_SEV(lg(), info) << "gather_market_data starting | instance=" << req.report_instance_id;
+    const auto deadline = gather_call_deadline();
 
     try {
         // Ask marketdata service to export all series to storage.
@@ -573,7 +589,7 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
             res_req.as_of = md_req.valuation_date;
             std::optional<decltype(res_req)::response_type> res_resp;
             if (owner_for_trading)
-                res_resp = nats_call(*owner_for_trading, res_req, resolution_error);
+                res_resp = nats_call(*owner_for_trading, res_req, resolution_error, deadline);
             if (!res_resp || !res_resp->success) {
                 const auto failure =
                     "resolve_market_data_requirements failed: " +
@@ -600,13 +616,13 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         auto owner = run_token_client(req.tenant_id, req.report_instance_id, false, err);
         std::optional<decltype(md_req)::response_type> md_resp;
         if (owner)
-            md_resp = nats_call(*owner, md_req, err);
+            md_resp = nats_call(*owner, md_req, err, deadline);
         // An expired token costs one exchange and one repeat of the request.
         if (!md_resp && err.find("token_expired") != std::string::npos) {
             err.clear();
             owner = run_token_client(req.tenant_id, req.report_instance_id, true, err);
             if (owner)
-                md_resp = nats_call(*owner, md_req, err);
+                md_resp = nats_call(*owner, md_req, err, deadline);
         }
         if (!md_resp || !md_resp->success) {
             const auto failure =

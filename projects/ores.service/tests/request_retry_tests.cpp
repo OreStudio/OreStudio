@@ -234,6 +234,39 @@ TEST_CASE("an_attempt_waits_no_longer_than_the_budget_left", "[request_retry]") 
     CHECK(client.timeouts.front() >= std::chrono::milliseconds{1});
 }
 
+TEST_CASE("a_timeout_is_not_retried_when_the_policy_forbids_it", "[request_retry]") {
+    scripted_client client;
+    client.script.push_back(
+        []() -> int { throw nats_connect_error(nats_error_kind::request_timeout, "late"); });
+    client.script.push_back([] { return 7; });
+
+    wait_recorder waits;
+    auto policy = waits.policy();
+    policy.retry_timeouts = false;
+    auto options = options_after(std::chrono::seconds{30}, std::move(policy), "an export");
+
+    CHECK_THROWS_WITH(request_with_retry(client, test_request{}, options),
+                      Catch::Matchers::ContainsSubstring("failed after 1 attempt"));
+    CHECK(client.calls == 1);
+    CHECK(waits.waits.empty());
+}
+
+TEST_CASE("a_missing_responder_is_retried_when_timeouts_are_not", "[request_retry]") {
+    scripted_client client;
+    client.script.push_back(
+        []() -> int { throw nats_connect_error(nats_error_kind::services_unavailable, "nobody"); });
+    client.script.push_back([] { return 7; });
+
+    wait_recorder waits;
+    auto policy = waits.policy();
+    policy.retry_timeouts = false;
+    auto options = options_after(std::chrono::seconds{30}, std::move(policy), "an export");
+
+    CHECK(request_with_retry(client, test_request{}, options) == 7);
+    CHECK(client.calls == 2);
+    CHECK(waits.waits.size() == 1);
+}
+
 TEST_CASE("a_repeat_takes_the_result_an_earlier_attempt_already_produced", "[request_retry]") {
     wait_recorder waits;
     int publishes = 0;

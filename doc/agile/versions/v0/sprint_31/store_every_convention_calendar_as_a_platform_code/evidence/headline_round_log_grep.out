@@ -1,0 +1,4 @@
+out of the conventions import: 0
+out of the conventions export: 52
+out of the portfolio:: 0
+     52 Left the ibor_index convention SKK-BRIBOR out of the conventions export: The calendar in FixingCalendar does not cross the ORE boundary: ORE reads no name for the platform calendar 'Slovakia'.

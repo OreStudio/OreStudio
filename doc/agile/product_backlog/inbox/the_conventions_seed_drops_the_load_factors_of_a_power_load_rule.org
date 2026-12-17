@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 10AE0427-58A3-4BED-9EAA-D40BCB9DFFCA
+:END:
+#+title: The conventions seed drops the load factors of a power load rule
+#+description: generate_sql.py's decode_intraday_power_load matches only the Calendar and Date of each LoadProfileBusinessDayRule and stages empty factor fields, so LOAD_PROFILE_1_RULEBASED loses its sixteen business day load factors of 50; the ORE mapper reads and writes them, so a provisioned tenant exports the rule with no factors. Capture BusinessDayLoadFactors and NonBusinessDayLoadFactors into the third and fourth fields, as conventions_family_intraday_power_load.cpp packs them.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The conventions seed generator stages each power load business day rule without its load factors. =decode_intraday_power_load= in =projects/ores.seeder/datasets/conventions/generate_sql.py= matches only the calendar and the date of each =LoadProfileBusinessDayRule=, so =LOAD_PROFILE_1_RULEBASED= is stored with empty factor fields in place of its sixteen business day factors of 50.
+
+* Why
+
+The ORE mapper in =conventions_family_intraday_power_load.cpp= packs and writes both factor lists, so the loss happens only in the seed. Every provisioned tenant exports the rule with no factors, and ORE then reads a load profile that differs from the one in ORE's own conventions. Seen while proving the Headline round of the story Store every convention calendar as a platform code.
+
+* References
+
+-
+
+* See also
+
+-

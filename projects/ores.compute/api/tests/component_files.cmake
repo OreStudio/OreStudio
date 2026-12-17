@@ -25,6 +25,8 @@ set(files
     "app_default_protocol_codec_roundtrip_tests.cpp"
     "app_protocol_codec_roundtrip_tests.cpp"
     "app_version_codec_roundtrip_tests.cpp"
+    "app_version_expected_change_codec_roundtrip_tests.cpp"
+    "app_version_expected_change_protocol_codec_roundtrip_tests.cpp"
     "app_version_platform_codec_roundtrip_tests.cpp"
     "app_version_platform_protocol_codec_roundtrip_tests.cpp"
     "app_version_protocol_codec_roundtrip_tests.cpp"

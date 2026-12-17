@@ -785,6 +785,14 @@ export {
 export type { Timeline, TimelineEvent, TimelineField, TimelineGap } from './timeline.js';
 
 export {
+    comparisonLevelSchema,
+    runComparisonRowViewSchema,
+    runComparisonViewSchema,
+    classifiedDifferenceViewSchema,
+    comparisonSignoffViewSchema,
+    comparisonSignoffListSchema,
+    comparisonSignoffRaisedSchema,
+    runInputDifferenceViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     oreFileParameterViewSchema,
@@ -821,5 +829,12 @@ export type {
     MarketReadinessBookView,
     MarketReadinessBreakView,
     MarketReadinessView,
+    ComparisonLevel,
+    RunComparisonRowView,
+    RunComparisonView,
+    ClassifiedDifferenceView,
+    ComparisonSignoffView,
+    ComparisonSignoffRaised,
+    RunInputDifferenceView,
 } from './report-runs.js';
 export { reportHealthWordSchema } from './reporting.js';

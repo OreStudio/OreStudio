@@ -31,6 +31,7 @@
 #include "ores.compute.api/messaging/workunit_protocol.hpp"
 #include "ores.compute.core/messaging/app_default_registrar.hpp"
 #include "ores.compute.core/messaging/app_registrar.hpp"
+#include "ores.compute.core/messaging/app_version_expected_change_registrar.hpp"
 #include "ores.compute.core/messaging/app_version_platform_registrar.hpp"
 #include "ores.compute.core/messaging/app_version_registrar.hpp"
 #include "ores.compute.core/messaging/app_version_resolution_handler.hpp"
@@ -73,6 +74,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_app_version_handlers(nats, ctx, verifier));
     fold(register_app_version_platform_handlers(nats, ctx, verifier));
     fold(register_app_default_handlers(nats, ctx, verifier));
+    fold(register_app_version_expected_change_handlers(nats, ctx, verifier));
     fold(register_platform_handlers(nats, ctx, verifier));
     fold(register_batch_handlers(nats, ctx, verifier));
     fold(register_workunit_handlers(nats, ctx, verifier));

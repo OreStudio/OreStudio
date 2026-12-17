@@ -1304,6 +1304,8 @@ BEGIN
     -- The subject a cut's approval request names. The take writes it and the
     -- apply stamps it, so the read is the only code a client may hold.
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::cut_approval_details:read', 'View the cut an approval request names, and the counts of its body');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::comparison_signoffs:read', 'View the comparison an engine sign-off request names, with its counts');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::comparison_signoffs:raise', 'Ask for the comparison of a diff composite one started to be signed off');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::cut_gaps:write', 'Record the parts of a cut body the assembly could not fill');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::cut_gaps:delete', 'Delete the recorded gaps of a cut body');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'reporting::report_metrics:read', 'View the metrics a run produced');
@@ -1988,6 +1990,9 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:read',   'View the app version a tenant runs for each compute application');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:write',  'Set the app version a tenant runs for each compute application');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_defaults:delete', 'Remove a tenant default app version');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_expected_changes:read',   'View the changes an app version is expected to make to a run''s figures');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_expected_changes:write',  'State a change an app version is expected to make');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_expected_changes:delete', 'Remove an expected change of an app version');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:read',   'View Bind compute application versions to platforms');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:write',  'Bind compute application versions to platforms');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'compute::app_version_platforms:delete', 'Unbind compute application versions from platforms');

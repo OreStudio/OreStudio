@@ -277,7 +277,10 @@ derived_ir_vol_adapter::explain(const std::string& ccy,
         return std::unexpected("the source has not read its universe yet");
     const feed::derived_ir_readers readers{
         .terms = [this](const std::string& c) { return explained_terms_of(c); },
-        .model = [this](const std::string& c) { return model_of(c); }};
+        .model =
+            [this](const std::string& c) {
+                return model_of(c);
+            }};
     return feed_.explain(ccy, as_of, &readers);
 }
 
@@ -307,7 +310,10 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
     return {.terms = [this](const std::string& ccy) { return terms_of(ccy); },
-            .model = [this](const std::string& ccy) { return model_of(ccy); }};
+            .model =
+                [this](const std::string& ccy) {
+                    return model_of(ccy);
+                }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

@@ -30,6 +30,8 @@
 \ir ./compute_app_versions_notify_trigger_create.sql
 \ir ./compute_app_defaults_create.sql
 \ir ./compute_app_defaults_notify_trigger_create.sql
+\ir ./compute_app_version_expected_changes_create.sql
+\ir ./compute_app_version_expected_changes_notify_trigger_create.sql
 \ir ./compute_platforms_create.sql
 \ir ./compute_platforms_notify_trigger_create.sql
 \ir ./compute_app_version_platform_create.sql

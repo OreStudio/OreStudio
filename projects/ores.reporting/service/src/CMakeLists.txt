@@ -58,6 +58,7 @@ target_link_libraries(${lib_target_name}
         ores.reporting.core.lib
         ores.inbox.api.lib
         ores.inbox.core.lib
+        ores.workflow.core.lib
         ores.eventing.core.lib
         ores.nats.lib
         ores.iam.client.lib

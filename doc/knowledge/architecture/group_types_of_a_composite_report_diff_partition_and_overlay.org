@@ -56,15 +56,16 @@ The data body is checked twice, at two grains. The cuts state whether the two
 runs could have read the same data: the same cut, or a cut and its retake under
 another engine, share the references of their data parts. The input bundles
 state what each run did read: the trade versions it exported and the series it
-resolved. The bundle records the trade versions today (=trade_versions= on
-=ores_reporting_report_input_bundles_tbl=) and only the count of series
-(=series_count=); a comparison needs the series identities, which the bundle
-gains. A
-difference at either grain refuses the comparison, and the refusal names each
-input that differs: the cut, a trade and its two versions, or a series present
-in one run only.
+resolved. The bundle records both: the trade versions (=trade_versions= on
+=ores_reporting_report_input_bundles_tbl=) and the identities of the series the
+market data export wrote (=series_ids=). A run whose bundle predates the series
+identities cannot show that it read the same series, and the check says so
+rather than assume it. A difference at either grain refuses the comparison, and
+the refusal names each input that differs: the cut, a part of its data body, a
+trade and its two versions, or a series present in one run only. The combine
+step of a diff makes this check and fails the composite when it refuses.
 
-#+caption: The combination of a diff: the data bodies and the input bundles are compared first and a difference refuses the comparison; then each result store is joined on its full key, each key is classified, and the comparison is written under the composite instance.
+#+caption: The combination of a diff: the combine step compares the data bodies and the input bundles, and a difference fails the composite; a reader's request then joins each result store on its full key, classifies each key and sums each group at the level asked.
 [[proj:doc/knowledge/architecture/composite_report_diff_combination.png]]
 
 Source: [[./composite_report_diff_combination.puml][=composite_report_diff_combination.puml=]]. Regenerate with
@@ -73,11 +74,14 @@ Source: [[./composite_report_diff_combination.puml][=composite_report_diff_combi
 The comparison then joins the two runs' results store by store, on each store's
 full key, with null compared equal to null. A metric is keyed by its measure,
 family, subject, currency, scenario, factor and qualifiers; a cashflow by its
-family, subject, scenario, cashflow number, leg, part and measure; a text value
-by its family, subject and name. Because the rows of a run number trades times
-measures times scenarios, the join runs in the database, where the result
-stores are, and not in a service that would first read both runs whole. Each
-key is classified once.
+family, subject, scenario, cashflow number, leg, part, measure and the instant
+it is stated as of, which is the cashflow store's own natural key less the run;
+a text value by its family, subject and name. Because the rows of a run number
+trades times measures times scenarios, the join runs in the database, where the
+result stores are, and not in a service that would first read both runs whole.
+The join is not stored: the two runs' results do not change once written, so it
+is computed each time a reader asks, at the level and tolerance the reader
+chooses. Each key is classified once.
 
 #+ATTR_HTML: :class hug-leading
 | Class | What it means |
@@ -87,13 +91,17 @@ key is classified once.
 | in one run only | One run holds the key and the other does not: a new column of the engine, or a measure it no longer produces |
 | failed in one run only | A trade, not a key: one run valued it and the other excluded or failed it, as [[id:DFC5F290-B8B6-4DEC-970C-D93C98FD39F8][Error Attribution in a Report Run]] records it |
 
-A tolerance is a property of the reading and not of the comparison: the
-comparison stores every difference, and a reader chooses the size below which a
+A tolerance is a property of the reading and not of the comparison: every
+difference is classified, and a reader chooses the size at or below which a
 movement is noise. The same rows aggregate to the book, the counterparty and the
-measure, because the subject of a trade's row resolves to its book and its
-counterparty. The comparison of a run with an earlier run of the same
-definition, which the results page offers as a baseline today and computes from
-totals, becomes a caller of the same join.
+measure, because the subject of a trade's row resolves to the book each run's
+readiness recorded for it and to the counterparty its =npv_report= row names. A
+group's figure is each run's whole figure for it, the keys in one run only
+included, so a total read at the measure level is the run's total. The
+comparison of a run with an earlier run of the same definition, which the
+results page offers as a baseline, is a caller of the same join: its totals and
+their change are the join's at the measure level, without the input check,
+because two runs of one report on two days read two data bodies.
 
 An app version may state the changes it is expected to make, by measure, family,
 trade type or column, as new, removed or moved. A comparison then sorts each
@@ -116,7 +124,7 @@ result stores or to the market state that [[id:F2FA516C-1F86-43EF-80D4-E92F640B6
 | Cashflows | 2: =cashflow_report= and =todays_market_calibration_cashflows= | Yes |
 | Text values | 6, among them =additional_results_report= and =calibration_report= | Yes, as equal or not equal |
 | Market state | 5: =market_data_report=, =fixings_report=, =dividends_report=, =scenario_dump= and =scenario_statistics= | No: they state the market a run read, which the input check already compares |
-| Not modelled | Any file whose name matches no family; post-processing records it by name | No: it exists only in the run's output archive, and the comparison lists it by name |
+| Not modelled | Any file whose name matches no family; post-processing records it by name | No: it exists only in the run's output archive, and the comparison does not see it |
 
 Two of the metric families state how a run executed rather than what it valued:
 =runtimes= and =pricing_stats=. They differ between any two runs, so the

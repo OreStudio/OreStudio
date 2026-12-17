@@ -28,6 +28,7 @@
 #include "ores.shell/app/commands/compute/app_commands.hpp"
 #include "ores.shell/app/commands/compute/app_default_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_commands.hpp"
+#include "ores.shell/app/commands/compute/app_version_expected_change_commands.hpp"
 #include "ores.shell/app/commands/compute/app_version_platform_commands.hpp"
 #include "ores.shell/app/commands/compute/batch_commands.hpp"
 #include "ores.shell/app/commands/compute/host_commands.hpp"
@@ -87,6 +88,7 @@
 #include "ores.shell/app/commands/rbac_commands.hpp"
 #include "ores.shell/app/commands/refdata/refdata_commands.hpp"
 #include "ores.shell/app/commands/reporting/analytic_type_commands.hpp"
+#include "ores.shell/app/commands/reporting/comparison_signoff_commands.hpp"
 #include "ores.shell/app/commands/reporting/concurrency_policy_commands.hpp"
 #include "ores.shell/app/commands/reporting/configuration_analytic_parameter_commands.hpp"
 #include "ores.shell/app/commands/reporting/configuration_commands.hpp"
@@ -119,6 +121,7 @@
 #include "ores.shell/app/commands/reporting/report_trigger_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_commands.hpp"
 #include "ores.shell/app/commands/reporting/report_type_configuration_type_commands.hpp"
+#include "ores.shell/app/commands/reporting/run_comparison_operations_commands.hpp"
 #include "ores.shell/app/commands/scheduler_commands.hpp"
 #include "ores.shell/app/commands/script_commands.hpp"
 #include "ores.shell/app/commands/storage/storage_commands.hpp"
@@ -222,11 +225,13 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     configuration_market_binding_commands::register_commands(*root, session_);
     report_type_commands::register_commands(*root, session_);
     report_operations_operations_commands::register_commands(*root, session_);
+    run_comparison_operations_commands::register_commands(*root, session_);
     cut_family_commands::register_commands(*root, session_);
     cut_resolution_rule_commands::register_commands(*root, session_);
     cut_kind_commands::register_commands(*root, session_);
     cut_commands::register_commands(*root, session_);
     cut_approval_detail_commands::register_commands(*root, session_);
+    comparison_signoff_commands::register_commands(*root, session_);
     cut_gap_commands::register_commands(*root, session_);
     event_channel_commands::register_commands(*root, session_);
     rbac_commands::register_commands(*root, session_, pagination_);
@@ -266,6 +271,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     app_commands::register_commands(*root, session_);
     app_version_commands::register_commands(*root, session_);
     app_default_commands::register_commands(*root, session_);
+    app_version_expected_change_commands::register_commands(*root, session_);
     app_version_platform_commands::register_commands(*root, session_);
     batch_commands::register_commands(*root, session_);
     host_commands::register_commands(*root, session_);

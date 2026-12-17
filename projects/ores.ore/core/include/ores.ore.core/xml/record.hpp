@@ -165,8 +165,9 @@ public:
     auto residuals() const -> std::vector<residual_element>;
 
 private:
-    auto descend(const record_type& type, const void* record, const void* columns = nullptr) const
-        -> record_reader;
+    auto descend(const record_type& type,
+                 const void* record,
+                 const void* columns = nullptr) const -> record_reader;
 
     const record_type* type_;
     const void* record_;
@@ -302,8 +303,8 @@ public:
 private:
     const field& field_of(std::string_view name) const;
     void* slot_of(const field& f) const;
-    auto descend(const record_type& type, void* record, void* columns = nullptr) const
-        -> record_writer;
+    auto
+    descend(const record_type& type, void* record, void* columns = nullptr) const -> record_writer;
 
     const record_type* type_;
     void* record_;

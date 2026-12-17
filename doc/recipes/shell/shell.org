@@ -2430,6 +2430,18 @@ tangled into the runnable script library
 
 - [[id:28E6B664-BABE-5C5D-9222-DB85EAE364F7][How do I run the report_members commands from the shell?]]
 
+* Run Comparison
+
+- [[id:9C632783-D827-59A9-9535-669206DF1D69][How do I run the run_comparison commands from the shell?]]
+
+* App Version Expected Changes
+
+- [[id:C8CC6B71-B75F-513B-AD58-4306ABC62EB5][How do I run the app_version_expected_changes commands from the shell?]]
+
+* Comparison Signoffs
+
+- [[id:F0D3540E-E802-5C2E-82B7-5DAAA36CDC90][How do I run the comparison_signoffs commands from the shell?]]
+
 * Cross Currency Basis Calendars
 
 - [[id:41117CEF-AE39-56DD-8693-50A01AD7EE5A][How do I run the cross_currency_basis_calendars commands from the shell?]]

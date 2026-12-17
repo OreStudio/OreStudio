@@ -38,6 +38,12 @@ import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
  * `duration_ms` is the time from start to completion, `null` until both are known.
  * `output_storage_key` is where the run's output archive is, empty until the
  * results are collected.
+ *
+ * `report_type` is the definition's type, `diff` for a composite that compares
+ * two runs, and `null` when the definition cannot be read. A member a composite
+ * launched names its composite in `parent_id` and its part in `member_role`.
+ * `engine_version` is the engine the run was pinned to, and the cut fields name
+ * the data body it read; each is `null` when the run states none.
  */
 export const reportRunDetailViewSchema = z.object({
     id: z.string(),
@@ -60,6 +66,13 @@ export const reportRunDetailViewSchema = z.object({
     batch_id: z.string().nullable(),
     modified_by: z.string(),
     recorded_at: wireTimestampSchema,
+    report_type: z.string().nullable().default(null),
+    parent_id: z.string().nullable().default(null),
+    member_role: z.string().nullable().default(null),
+    engine_version: z.string().nullable().default(null),
+    cut_id: z.string().nullable().default(null),
+    cut_label: z.string().nullable().default(null),
+    cut_timepoint: nullableWireTimestampSchema.default(null),
 });
 export type ReportRunDetailView = z.infer<typeof reportRunDetailViewSchema>;
 
@@ -340,3 +353,118 @@ export const reportRunFileInfoViewSchema = z.object({
         .nullable(),
 });
 export type ReportRunFileInfoView = z.infer<typeof reportRunFileInfoViewSchema>;
+
+/** The levels a comparison of two runs answers at. */
+export const comparisonLevelSchema = z.enum(['trade', 'book', 'counterparty', 'measure']);
+export type ComparisonLevel = z.infer<typeof comparisonLevelSchema>;
+
+/**
+ * One row of a comparison of two runs.
+ *
+ * `section` says which part of the comparison the row belongs to: `result` and
+ * `execution` for keys both runs hold, `baseline_only` and `candidate_only` for
+ * keys one run holds, `family_one_run_only` for a family only one run stored,
+ * and `failed_baseline_only` and `failed_candidate_only` for a trade only one
+ * run failed. At the trade level a row is one key; at an aggregate level it is
+ * the sum over the keys of `group_key`, with the counts of how many moved.
+ */
+export const runComparisonRowViewSchema = z.object({
+    section: z.string(),
+    group_key: z.string().default(''),
+    store: z.string().default(''),
+    family: z.string().default(''),
+    measure: z.string().default(''),
+    currency: z.string().default(''),
+    scenario: z.string().default(''),
+    factor: z.string().default(''),
+    detail: z.string().default(''),
+    baseline_value: z.number().nullable().default(null),
+    candidate_value: z.number().nullable().default(null),
+    baseline_text: z.string().nullable().default(null),
+    candidate_text: z.string().nullable().default(null),
+    change: z.number().nullable().default(null),
+    change_pct: z.number().nullable().default(null),
+    moved: z.number().default(0),
+    unchanged: z.number().default(0),
+    baseline_only: z.number().default(0),
+    candidate_only: z.number().default(0),
+});
+export type RunComparisonRowView = z.infer<typeof runComparisonRowViewSchema>;
+
+/** One input two runs read differently: the cut, a trade's version or a series. */
+export const runInputDifferenceViewSchema = z.object({
+    input: z.string(),
+    subject: z.string().default(''),
+    baseline: z.string().nullable().default(null),
+    candidate: z.string().nullable().default(null),
+});
+export type RunInputDifferenceView = z.infer<typeof runInputDifferenceViewSchema>;
+
+/**
+ * The comparison of two runs. When the runs read different inputs the result
+ * carries the code `inputs_differ`, `differences` names each one and there are
+ * no rows. `names` maps a book or a counterparty id to its name at those levels.
+ */
+/**
+ * One difference sorted against the changes the candidate's engine is expected
+ * to make, or one expected change no difference shows.
+ */
+export const classifiedDifferenceViewSchema = z.object({
+    class_code: z.enum(['expected', 'unexpected', 'expected_missing']),
+    expected_change_id: z.string().nullable().default(null),
+    difference: z.string(),
+    family: z.string().default(''),
+    measure: z.string().default(''),
+    trade_type: z.string().default(''),
+    subject_id: z.string().default(''),
+    currency: z.string().default(''),
+    scenario: z.string().default(''),
+    factor: z.string().default(''),
+    detail: z.string().default(''),
+    baseline_value: z.number().nullable().default(null),
+    candidate_value: z.number().nullable().default(null),
+    change: z.number().nullable().default(null),
+    description: z.string().default(''),
+});
+export type ClassifiedDifferenceView = z.infer<typeof classifiedDifferenceViewSchema>;
+
+/** One sign-off request raised for a diff composite's comparison. */
+export const comparisonSignoffViewSchema = z.object({
+    request_id: z.string(),
+    expected: z.number(),
+    unexpected: z.number(),
+    missing: z.number(),
+    raised_by: z.string().default(''),
+    raised_at: z.string().nullable().default(null),
+    state: z.string().nullable().default(null),
+    reason: z.string().nullable().default(null),
+});
+export type ComparisonSignoffView = z.infer<typeof comparisonSignoffViewSchema>;
+
+export const comparisonSignoffListSchema = z.object({
+    signoffs: z.array(comparisonSignoffViewSchema),
+});
+
+/** The answer to a sign-off raise: the request and the counts it carries. */
+export const comparisonSignoffRaisedSchema = z.object({
+    request_id: z.string(),
+    expected: z.number(),
+    unexpected: z.number(),
+    missing: z.number(),
+});
+export type ComparisonSignoffRaised = z.infer<typeof comparisonSignoffRaisedSchema>;
+
+export const runComparisonViewSchema = z.object({
+    result: z.object({
+        outcome: z.string(),
+        code: z.string().default(''),
+        message: z.string().default(''),
+    }),
+    baseline_id: z.string().default(''),
+    candidate_id: z.string().default(''),
+    differences: z.array(runInputDifferenceViewSchema).default([]),
+    rows: z.array(runComparisonRowViewSchema).default([]),
+    names: z.record(z.string(), z.string()).default({}),
+    classified: z.array(classifiedDifferenceViewSchema).default([]),
+});
+export type RunComparisonView = z.infer<typeof runComparisonViewSchema>;

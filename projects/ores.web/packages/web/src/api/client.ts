@@ -157,7 +157,14 @@ import {
     reportingTreeSchema,
     type ReportNameChoice,
     reportNameChoicesSchema,
+    type ComparisonLevel,
     type ReportRunDetailView,
+    type RunComparisonView,
+    runComparisonViewSchema,
+    type ComparisonSignoffView,
+    comparisonSignoffListSchema,
+    type ComparisonSignoffRaised,
+    comparisonSignoffRaisedSchema,
     reportRunDetailViewSchema,
     type ReportRunErrorView,
     reportRunErrorViewSchema,
@@ -5921,6 +5928,60 @@ export const api = {
             recordsComplete: reply.recordsComplete !== false,
             baseline: reply.baseline ?? null,
         };
+    },
+
+    /**
+     * The comparison of a diff composite's baseline and candidate, at a level.
+     * Two runs that read different inputs are an answer, naming each input.
+     */
+    async reportRunComparison(
+        id: string,
+        by: ComparisonLevel,
+        tolerance: number,
+        onlyMoved: boolean,
+        classify = false,
+    ): Promise<RunComparisonView> {
+        const query = new URLSearchParams({
+            by,
+            tolerance: String(tolerance),
+            only_moved: String(onlyMoved),
+        });
+        if (classify) query.set('classify', 'true');
+        return runComparisonViewSchema.parse(
+            await request(
+                `/api/reporting/runs/${encodeURIComponent(id)}/comparison?${query.toString()}`,
+                { method: 'GET' },
+            ),
+        );
+    },
+
+    /** The sign-off requests raised for a diff composite's comparison, newest first. */
+    async reportRunComparisonSignoffs(id: string): Promise<ComparisonSignoffView[]> {
+        const payload = await request(
+            `/api/reporting/runs/${encodeURIComponent(id)}/comparison/signoffs`,
+            { method: 'GET' },
+        );
+        return comparisonSignoffListSchema.parse(payload).signoffs;
+    },
+
+    /**
+     * Asks for a diff composite's comparison to be signed off. Only the person
+     * who started the composite may ask, and that person cannot decide it.
+     */
+    async raiseComparisonSignoff(
+        id: string,
+        reason: string,
+        tolerance: number,
+    ): Promise<ComparisonSignoffRaised> {
+        const payload = await request(
+            `/api/reporting/runs/${encodeURIComponent(id)}/comparison/signoff`,
+            {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ reason, tolerance }),
+            },
+        );
+        return comparisonSignoffRaisedSchema.parse(payload);
     },
 
     /** Every file a report run read and wrote, inputs first. */

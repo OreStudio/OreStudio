@@ -61,6 +61,8 @@
 -- the counts of the body's parts.
 \ir ./reporting_cut_approval_details_create.sql
 \ir ./reporting_cut_approval_details_notify_trigger_create.sql
+\ir ./reporting_comparison_signoffs_create.sql
+\ir ./reporting_comparison_signoffs_notify_trigger_create.sql
 -- The read the apply makes into the inbox: the decided cut authorisations whose
 -- decision has not reached the cut yet.
 \ir ./reporting_cut_authorisation_functions_create.sql
@@ -148,6 +150,9 @@
 \ir ./reporting_run_results_create.sql
 
 \ir ./reporting_resolve_book_ids_fn_create.sql
+-- The comparison of two runs reads every result store, the readiness rows, the
+-- error events, the cuts and the input bundles, so it loads after all of them.
+\ir ./reporting_run_comparison_functions_create.sql
 \ir ./reporting_configuration_analytics_fn_create.sql
 \ir ./reporting_publish_from_dq_create.sql
 

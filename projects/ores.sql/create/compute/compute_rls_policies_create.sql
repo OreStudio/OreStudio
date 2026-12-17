@@ -131,6 +131,26 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
+-- App Version Expected Changes (the platform states those of its own versions)
+-- -----------------------------------------------------------------------------
+-- A tenant reads the platform's expected changes beside its own, and writes only
+-- its own, as it reads the platform's app versions.
+alter table ores_compute_app_version_expected_changes_tbl enable row level security;
+
+drop policy if exists app_version_expected_changes_tenant_isolation_policy
+    on ores_compute_app_version_expected_changes_tbl;
+
+create policy app_version_expected_changes_tenant_isolation_policy
+on ores_compute_app_version_expected_changes_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
 -- App Defaults (the system tenant's rows are the platform defaults)
 -- -----------------------------------------------------------------------------
 -- A tenant reads its own defaults and the platform's, and writes only its own,

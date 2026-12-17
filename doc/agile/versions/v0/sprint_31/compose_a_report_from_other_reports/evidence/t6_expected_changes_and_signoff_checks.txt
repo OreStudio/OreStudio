@@ -1,0 +1,59 @@
+T6 live checks: expected changes and the sign-off of an engine comparison
+Environment brave_hopper, ores.http on port 20401, signed in as the Acme tenant
+administrator with the UK party chosen. Composite run 8024e2b5 (baseline child
+3d6c7515 on ORE 1.8.17.0, candidate child 14b1a914 on ORE 1.8.18.0).
+
+1. The v18 expected changes, seeded on the system tenant (a second run of the
+   seed adds nothing; the count stays 4):
+
+     family          | measure      | trade_type | change_kind
+     npv_report      |              | Swaption   | moved
+     cashflow_report |              | Swaption   | new
+     xva_report      | AllocatedFBA |            | new
+     xva_report      | AllocatedFCA |            | new
+
+2. GET /api/reporting/runs/8024e2b5.../comparison?by=trade&tolerance=0.01&classify=true
+   result ok; the classified differences, counted by class:
+
+     4   expected_missing (npv_report Swaption moved, cashflow_report Swaption new,
+         xva_report AllocatedFBA new, xva_report AllocatedFCA new)
+     281 unexpected moved npv_report
+     576 unexpected moved todays_market_calibration_cashflows
+
+   The reporting service read the four expected changes from compute over NATS:
+   each shows as expected but missing, because this portfolio's swaptions did
+   not move in npv_report and the definition writes no cashflow or XVA report.
+   Runtimes and pricing statistics are not sorted, as they state how a run
+   executed.
+
+3. POST .../comparison/signoff with an empty reason
+   400 "Say why the comparison is ready, in at most 2000 characters."
+
+4. POST .../comparison/signoff {"reason":"Moves are the FX vol surface rebuild in v18","tolerance":0.01}
+   200 {"request_id":"01a28135-...","expected":0,"unexpected":857,"missing":4}
+
+5. GET .../comparison/signoffs
+   {"signoffs":[{"request_id":"01a28135-...","expected":0,"unexpected":857,
+   "missing":4,"raised_by":"tenant_admin","state":"waiting",
+   "reason":"Moves are the FX vol surface rebuild in v18"}]}
+
+6. POST /api/requests/01a28135-.../decision {"version":1,"decisionCode":"approve"}
+   as the person who raised it:
+   409 "You asked for this request, so someone else decides it."
+
+7. POST /api/reporting/runs/3d6c7515.../comparison/signoff (a child, not a diff)
+   400 "The run 3d6c7515-... is not a diff composite."
+
+8. With the composite's first version marked as started by risk_analyst (set for
+   this one request and restored after it):
+   403 "Only risk_analyst, who started the run 8024e2b5-..., may ask for its
+   comparison to be signed off."
+
+Classification function on the same pair with a stated FX option move of
+tolerance 100000 (ad hoc JSON, not seeded): 10 npv_report FxOption moves become
+expected, the rest stay unexpected, and the swaption move is expected but missing.
+
+9. After the review of PR 5722, a second POST .../comparison/signoff while
+   request 01a28135 waits:
+   409 "The request 01a28135-982a-73bb-a71c-772278fb389d already asks for this
+   comparison to be signed off, and it is waiting."

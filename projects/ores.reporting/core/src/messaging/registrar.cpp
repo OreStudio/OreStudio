@@ -32,10 +32,13 @@
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
 #include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include "ores.reporting.api/messaging/report_type_protocol.hpp"
+#include "ores.reporting.api/messaging/run_comparison_protocol.hpp"
 #include "ores.reporting.api/messaging/run_document_protocol.hpp"
 #include "ores.reporting.core/messaging/analytic_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/analytic_type_registrar.hpp"
 #include "ores.reporting.core/messaging/book_readiness_handler.hpp"
+#include "ores.reporting.core/messaging/comparison_signoff_history_provider_registrar.hpp"
+#include "ores.reporting.core/messaging/comparison_signoff_registrar.hpp"
 #include "ores.reporting.core/messaging/composite_run_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_history_provider_registrar.hpp"
@@ -112,6 +115,7 @@
 #include "ores.reporting.core/messaging/report_trigger_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/report_type_handler.hpp"
 #include "ores.reporting.core/messaging/report_type_history_provider_registrar.hpp"
+#include "ores.reporting.core/messaging/run_comparison_handler.hpp"
 #include "ores.reporting.core/messaging/run_document_handler.hpp"
 #include "ores.reporting.core/messaging/run_result_registrar.hpp"
 #include "ores.reporting.core/service/composite_await_service.hpp"
@@ -697,6 +701,17 @@ registrar::register_handlers(ores::nats::service::client& nats,
         }));
 
     // ----------------------------------------------------------------
+    // The comparison of two runs. It joins two runs' results in the database,
+    // so it is a handler of its own and not a method of any one result store.
+    // ----------------------------------------------------------------
+    auto rch =
+        std::make_shared<run_comparison_handler>(nats, ctx, verifier, instance_states, svc_nats);
+    subs.push_back(nats.queue_subscribe(
+        compare_runs_request::nats_subject, group, [rch](ores::nats::message msg) {
+            rch->compare_runs(std::move(msg));
+        }));
+
+    // ----------------------------------------------------------------
     // What the market makes of a book set's trades. The question is asked
     // before a run exists and again after any publication, so it is a read
     // and it writes nothing.
@@ -783,6 +798,14 @@ registrar::register_handlers(ores::nats::service::client& nats,
     // a run.
     // ----------------------------------------------------------------
     for (auto& sub : register_file_type_handlers(nats, ctx, verifier))
+        subs.push_back(std::move(sub));
+
+    // ----------------------------------------------------------------
+    // Comparison sign-offs (generated read handlers). A composite's
+    // comparison page reads the sign-off requests raised for it; the
+    // raise is the only write.
+    // ----------------------------------------------------------------
+    for (auto& sub : register_comparison_signoff_handlers(nats, ctx, verifier))
         subs.push_back(std::move(sub));
 
 
@@ -884,6 +907,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_report_trigger_type_history_provider(hist_registry);
         register_report_type_history_provider(hist_registry);
         register_cut_approval_detail_history_provider(hist_registry);
+        register_comparison_signoff_history_provider(hist_registry);
 
         subs.push_back(ores::history::messaging::register_history_handlers(
             nats, hist_registry, "reporting", group, ctx, verifier));

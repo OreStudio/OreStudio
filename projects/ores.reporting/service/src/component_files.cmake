@@ -27,6 +27,8 @@ set(files
     "config/parser.cpp"
     "main.cpp"
     "messaging/analytic_type_event_registrar.cpp"
+    "messaging/comparison_signoff_event_registrar.cpp"
+    "messaging/comparison_signoff_raise_registrar.cpp"
     "messaging/concurrency_policy_event_registrar.cpp"
     "messaging/configuration_analytic_event_registrar.cpp"
     "messaging/configuration_analytic_parameter_event_registrar.cpp"
@@ -65,6 +67,7 @@ set(files
     "messaging/report_trade_market_readiness_event_registrar.cpp"
     "messaging/report_trigger_type_event_registrar.cpp"
     "messaging/report_type_event_registrar.cpp"
+    "service/comparison_signoff_raise.cpp"
     "service/cut_take.cpp"
     "service/engine_settings_proposal.cpp"
 )
@@ -79,6 +82,8 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/config/parser_exception.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/export.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/analytic_type_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/comparison_signoff_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/comparison_signoff_raise_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/concurrency_policy_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/configuration_analytic_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/configuration_analytic_parameter_event_registrar.hpp"
@@ -122,6 +127,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/report_trigger_type_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/messaging/report_type_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/ores.reporting.service.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/service/comparison_signoff_raise.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/service/cut_take.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.reporting.service/service/engine_settings_proposal.hpp"
 )

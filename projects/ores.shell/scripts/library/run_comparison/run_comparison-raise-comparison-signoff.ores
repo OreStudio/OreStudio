@@ -1,0 +1,6 @@
+# =raise-comparison-signoff=
+#
+# GENERATED from doc/recipes/shell/run_comparison/run_comparison.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+run_comparison raise-comparison-signoff __none__ __none__

@@ -530,6 +530,9 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
 
     ore_export_result result;
     result.series_count = exported_series;
+    result.series_ids.reserve(exported.size());
+    for (const auto* sp : exported)
+        result.series_ids.push_back(boost::uuids::to_string(sp->id));
     result.observation_count = static_cast<int>(data.size());
     result.fixing_count = static_cast<int>(fixings.size());
     result.filled_fixing_count = filled;

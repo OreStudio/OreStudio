@@ -1,0 +1,50 @@
+# T4 live checks, on a database recreated from the T4 tree (ef61d71c98 + T4) and Acme provisioned 2026-12-16.
+# A diff composite over Headline Position (ACME Corporation UK plc) on 1.8.17.0 and 1.8.18.0.
+
+    id    |   role    |  engine  |   state   |       output_message        
+----------+-----------+----------+-----------+-----------------------------
+ 8024e2b5 |           | 1.8.18.0 | completed | Report execution completed.
+ 3d6c7515 | baseline  | 1.8.17.0 | completed | Report execution completed.
+ 14b1a914 | candidate | 1.8.18.0 | completed | Report execution completed.
+(3 rows)
+
+# Both bundles record the series they read; the combine step's input check found no difference.
+   run    | trade_count | series_count | series_ids 
+----------+-------------+--------------+------------
+ 3d6c7515 |         258 |          265 |        265
+ 14b1a914 |         258 |          265 |        265
+(2 rows)
+
+ input_differences 
+-------------------
+                 0
+(1 row)
+
+# The comparison at the measure level, tolerance 0.01, npv_report rows (also read through run_comparison compare-runs).
+Timing is on.
+ section |   family   |    measure     | currency |    baseline    |   candidate    |   change    |   pct   | moved | unchanged 
+---------+------------+----------------+----------+----------------+----------------+-------------+---------+-------+-----------
+ result  | npv_report | Notional(Base) |          | 25876366152.55 | 25871555145.03 | -4811007.52 | -0.0186 |    79 |       163
+ result  | npv_report | NPV(Base)      |          |  -167899068.58 |  -168368128.62 |  -469060.04 | -0.2794 |   102 |       148
+ result  | npv_report | NPV            | CHF      |    -7509593.33 |    -7919830.65 |  -410237.32 | -5.4628 |     2 |         1
+ result  | npv_report | NPV            | CAD      |   -12738747.23 |   -12858135.57 |  -119388.34 | -0.9372 |     3 |         0
+ result  | npv_report | NPV            | USD      |   -83109408.30 |   -83184785.41 |   -75377.11 | -0.0907 |    52 |        20
+ result  | npv_report | NPV            | GBP      |   -94814122.65 |   -94810215.37 |     3907.28 |  0.0041 |    41 |       120
+ result  | npv_report | NPV            | CZK      |    98519119.22 |    98518684.91 |     -434.31 | -0.0004 |     2 |         2
+(7 rows)
+
+Time: 1049.837 ms (00:01.050)
+# Row counts by section at each level, tolerance 0.01.
+trade|execution|392
+trade|result|857
+book|execution|12
+book|result|19
+counterparty|execution|332
+counterparty|result|271
+measure|execution|6
+measure|result|11
+
+# Baseline compare totals: the old per-currency NPV sum against the function at the measure level, two Headline runs on the previous database (runs e51c0844 and c1b87f3a).
+# 5 of 7 currencies were bit-identical; GBP and USD differed by 5.96e-08 and -2.98e-08 on totals near 1e8, from summation order.
+
+# Timing on two Bucketed DV01 runs of the previous database: 74,632 keys joined, about 1.1 s at the trade and the book level.

@@ -87,8 +87,8 @@ public:
      * it stands for, joined by commas in the same order. A member that stands for
      * no calendar the platform defines is refused, naming it.
      */
-    auto to_platform(std::string_view ore_calendar) const
-        -> std::expected<std::string, std::string>;
+    auto
+    to_platform(std::string_view ore_calendar) const -> std::expected<std::string, std::string>;
 
 private:
     std::map<std::string, std::string, std::less<>> ore_name_of_;

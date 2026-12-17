@@ -265,6 +265,14 @@ export interface GatherMarketDataResult {
     success: boolean;
     message: string;
     series_count: number;
+    /**
+     * @brief The series the export wrote, as a JSON array of their ids. Empty when
+     * it wrote none.
+     *
+     * A comparison of two runs checks that both read the same series, so the run
+     * carries their identities to the bundle and not only their count.
+     */
+    series_ids: string;
     storage_key: string;
     /**
      * @brief Where the gather step put the fixings body.
@@ -301,6 +309,14 @@ export interface AssembleBundleRequest {
      */
     trade_versions: string;
     series_count: number;
+    /**
+     * @brief The series the run read, as the JSON array the gather step returned.
+     * Empty when the run read none.
+     *
+     * The bundle stores it so a comparison can name a series one run read and the
+     * other did not.
+     */
+    series_ids: string;
 }
 
 export interface AssembleBundleResult {

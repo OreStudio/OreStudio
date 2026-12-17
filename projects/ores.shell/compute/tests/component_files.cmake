@@ -23,6 +23,7 @@ set(files
     "app_commands_tests.cpp"
     "app_default_commands_tests.cpp"
     "app_version_commands_tests.cpp"
+    "app_version_expected_change_commands_tests.cpp"
     "app_version_platform_commands_tests.cpp"
     "batch_commands_tests.cpp"
     "host_commands_tests.cpp"

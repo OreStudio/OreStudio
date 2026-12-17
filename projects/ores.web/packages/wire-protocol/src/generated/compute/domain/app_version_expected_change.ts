@@ -39,6 +39,7 @@ export interface AppVersionExpectedChange {
     measure: string | null;
     trade_type: string | null;
     change_kind: string;
+    tolerance: number | null;
     description: string;
     modified_by: string;
     performed_by: string;

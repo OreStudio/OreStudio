@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: B0EF3F79-D8C3-45EF-9E60-FEE8E753241B
+:END:
+#+title: Task: Bound an expected move by a tolerance
+#+description: An expected change of kind moved may state the largest absolute change that is still the expected one, so a move far beyond the release's statement is unexpected.
+#+type: task
+#+level: s1
+#+filetags: :reporting:compute:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch: feature/bound-an-expected-move-by-a-tolerance
+#+pr: 5727
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Restore the tolerance column on an app version's expected change, under an approved wide type exception, and sort a moved difference larger than it as unexpected.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-17                               |
+
+* Acceptance
+
+- An expected change holds an optional tolerance.
+- A moved difference whose absolute change exceeds the matching expected change's tolerance sorts as unexpected; one within it, or with no tolerance, sorts as expected.
+
+* Plan
+
+The column was dropped in [[id:244771B0-F883-40EC-9989-CFA32B577458][State an app version's expected changes and sign off a comparison]]
+to keep the entity within the wide type ceiling of fifteen fields. The product
+owner approved the exception on 2026-12-17, so the model carries a
+=:wide_type_exception:= with =approver=marco=, which the generated entity header
+renders.
+
+- =tolerance= is an optional =double precision= on the expected change: for a
+  moved change, the largest absolute change that is still the expected one.
+- The reporting reader passes it in the expected changes JSON.
+- =ores_reporting_classify_run_differences_fn= matches an expected change to a
+  difference only when the change has no tolerance, the difference has no size
+  (a new, removed or text move), or its absolute change is within it. The same
+  condition decides expected but missing, so an expected move whose every
+  difference exceeds its tolerance is reported missing.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Seeded comparison NPV moves sorted against one expected NPV move | none: 278 expected; 1.0: 278 unexpected and 1 missing; 1e9: 278 expected | =evidence/t8_expected_move_tolerance_checks.txt= | branch head before the PR |
+| Run comparison suite | 76 of 76 assertions in 13 cases | =ores.reporting.core.tests [run_comparison]= | branch head before the PR |
+
+* Notes
+
+- The nightly generate emptied the service catalogue again (2a2a8f2805). The
+  branch restores it and records the cause as the capture "Nightly generate
+  empties the service catalogue".
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5727][#5727]] | [compute] Bound an expected move by a tolerance |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Tolerance applies to every change kind | =reporting_run_comparison_functions_create.sql= | Accepted | The clause now bounds only a moved difference, and the comment says so. |
+| 2 | Negative or NaN tolerance accepted | model | Accepted | Table check: null, or at least 0 and not NaN; live probe refuses -1 and NaN and accepts 2.5. |
+| 3 | Shell argument may be mandatory | shell | Declined | The shell takes =-= for no value, as for =trade_type=; the generated scripts pass it. |
+| 4 | No migration for existing databases | SQL | Declined | The project rebuilds databases with =db recreate=; it keeps no migrations. |
+| 5 | Indentation and comment wrap | =reporting_run_comparison_functions_create.sql= | Accepted | Both fixed. |
+| 6 | No boundary test, no round-trip test | test | Declined | The test's T1 moves by exactly 10, so the tolerance-10 case is the boundary; the generated compute tests round-trip every field through the generator. |
+
+* Result
+
+An expected change of kind moved now states, optionally, the largest absolute
+change that is still the one the release describes. A comparison sorts a move
+beyond it as unexpected, and reports the expected change as missing when no
+move falls within it. On the seeded ACME comparison, a tolerance of 1.0 turned
+all 278 NPV moves unexpected, while no tolerance or a wide one left them
+expected.

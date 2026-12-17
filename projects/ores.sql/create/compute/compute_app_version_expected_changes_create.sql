@@ -46,6 +46,7 @@ create table if not exists "ores_compute_app_version_expected_changes_tbl" (
     "measure" text null,
     "trade_type" text null,
     "change_kind" text not null,
+    "tolerance" double precision null,
     "description" text not null,
     "modified_by" text not null,
     "performed_by" text not null,
@@ -62,7 +63,8 @@ create table if not exists "ores_compute_app_version_expected_changes_tbl" (
     ),
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
-    check ("change_kind" in ('new', 'removed', 'moved'))
+    check ("change_kind" in ('new', 'removed', 'moved')),
+    check ("tolerance" is null or ("tolerance" >= 0 and "tolerance" <> 'NaN'))
 );
 
 -- Version uniqueness for optimistic concurrency

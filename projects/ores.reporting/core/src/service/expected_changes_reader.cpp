@@ -71,6 +71,8 @@ std::string read_expected_changes_json(ores::nats::service::nats_client session,
             o["measure"] = optional_text(change.measure);
             o["trade_type"] = optional_text(change.trade_type);
             o["change_kind"] = change.change_kind;
+            if (change.tolerance)
+                o["tolerance"] = *change.tolerance;
             o["description"] = change.description;
             out.push_back(std::move(o));
         }

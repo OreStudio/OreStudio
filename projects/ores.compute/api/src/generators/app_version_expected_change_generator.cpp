@@ -47,6 +47,7 @@ generate_synthetic_app_version_expected_change(utility::generation::generation_c
     r.id = ctx.generate_uuid();
     r.app_version_id = ctx.generate_uuid();
     r.change_kind = std::string("moved");
+    r.tolerance = std::nullopt;
     r.description = std::string(faker::word::noun());
     r.modified_by = modified_by;
     r.performed_by = modified_by;

@@ -110,7 +110,7 @@ std::string("Monthly")
 Calendar the contract's expiry rolls on.
 
 #+begin_src cpp :name generator
-std::string("ICE_FuturesUS")
+std::string("ICE.FuturesUS")
 #+end_src
 
 ** expiry_calendar

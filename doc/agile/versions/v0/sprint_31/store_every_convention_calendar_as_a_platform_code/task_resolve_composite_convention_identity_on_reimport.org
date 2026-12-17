@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :store_every_convention_calendar_as_a_platform_code:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/resolve-composite-convention-identity-on-reimport
+#+pr: 5734
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -26,11 +26,11 @@ A party can import a conventions document again, or import one over conventions 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:79F87C3E-0A35-464F-94BB-0E4B47710F9F][Store every convention calendar as a platform code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -42,9 +42,18 @@ A party can import a conventions document again, or import one over conventions 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The bundle apply resolved only the tenor basis swap: its central row by party,
+kind and name, and its two leg forms by convention. Every other composite kind
+kept the mapper's provisional keys, so a second import collided with the unique
+indexes on the central row and on each single part. The fix replaces the
+tenor-only helpers with one resolver, =apply_composite_conventions=, over a
+typed table of the fifteen part families. It resolves every central row, relinks
+each part to its resolved convention and gives it the held part's key (the one
+live row of a single part, or the member with the same calendar code), writes
+the central rows and then the parts, and closes each live part of a carried
+convention that the bundle omits. A static assertion ties the table to the
+registry: every by_id family but the central one must be listed. The tenor leg
+form closure becomes one case of the general closure.
 
 * Measurements
 
@@ -58,7 +67,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Bundle tests | 15 cases, 75 assertions pass | =ores.refdata.core.tests "[bundle]"= | d5de43d456 plus this change |
+| Cross-currency re-import on the base tree | the second apply throws on =conventions_party_id_kind_code_name_uniq_idx= | throwaway probe of task 5 | bf58967c77 |
+| refdata core suite | 658 cases, 6784 assertions pass | =ores.refdata.core.tests= | d5de43d456 plus this change |
 
 * Notes
 
@@ -77,12 +88,32 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5734][#5734]] | [refdata] Resolve every composite convention to the one the party holds |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the commodity contract terms generator emitted ICE_FuturesUS, an ORE name | ores.refdata.commodity_future_contract_terms.org | Accepted | The model now states the platform code ICE.FuturesUS; regenerated |
+| 2 | Local review: relink reads the held parts once per row | conventions_identity.cpp | Declined | A document holds a few hundred composite rows; the read is by convention id |
+| 3 | Seen while testing: two order-dependent refdata core cases | service_tenor_resolution, service_calendar_materialisation tests | Deferred | Filed as captures; both fail on the base tree too |
+| 4 | Review 1: single parts take the held row; confirm one live row per convention | conventions_identity.cpp | Confirmed | Every single-part table has a unique index on tenant and convention for live rows; the mapper drops a repeated calendar code before it emits members |
+| 5 | Review 2: test the orphan-part refusal | conventions_bundle_service_tests.cpp | Accepted | New case: a part naming no carried convention refuses the bundle and nothing is written |
+| 6 | Review 3: about 15 reads per carried convention | conventions_identity.cpp | Declined | A few hundred rows per document; each read is by convention id |
+| 7 | Review 4: no transaction around the writes | conventions_identity.cpp | Confirmed | apply runs inside the import's unit of work, which rolls back on a throw |
+| 8 | Review 5: comment that repositories are stateless; check tenor_basis_swap_kind is used | conventions_identity.cpp | Declined, confirmed | Repositories are built per use across the service layer; the kind is used by the bundle read |
+| 9 | Review: a fix-float case | conventions_bundle_service_tests.cpp | Declined | The fix-float families run through the same table-driven code, and the static assertion keeps them listed |
 
 * Result
+
+A conventions document can be imported again, or over conventions the seed
+published, for every composite kind. The bundle apply resolves each central row
+to the convention the party holds, relinks each part to it with the held part's
+key, and closes the parts a later document omits, so a dropped cross-currency
+settlement calendar member is closed bitemporally. Two tests prove it: a
+cross-currency basis convention imported twice under new keys leaves one
+convention, one swap terms row with its first key and a higher version, and only
+the member the second document names, with the dropped member's history
+readable; a commodity future imported twice leaves one convention and one
+contract terms row. The tenor basis swap tests pass unchanged. The import page
+states the rule for every composite kind and no longer lists the gap.

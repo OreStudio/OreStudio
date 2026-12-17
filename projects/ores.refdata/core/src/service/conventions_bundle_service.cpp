@@ -27,14 +27,10 @@
 #include "ores.refdata.api/domain/swap_convention_fixed_calendar_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_long_short_codec.hpp"
 #include "ores.refdata.api/domain/tenor_basis_swap_pay_receive_codec.hpp"
-#include "ores.refdata.core/repository/convention_repository.hpp"
 #include "ores.refdata.core/repository/ibor_index_convention_fixing_calendar_repository.hpp"
 #include "ores.refdata.core/repository/ibor_index_convention_repository.hpp"
 #include "ores.refdata.core/repository/swap_convention_fixed_calendar_repository.hpp"
-#include "ores.refdata.core/repository/tenor_basis_swap_long_short_repository.hpp"
-#include "ores.refdata.core/repository/tenor_basis_swap_pay_receive_repository.hpp"
 #include "ores.refdata.core/service/conventions_bundle.hpp"
-#include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <optional>
@@ -85,35 +81,6 @@ static_assert(conventions_bundle_service_family_position(central_family) <
 static_assert(conventions_bundle_service_family_position(central_family) <
                   conventions_bundle_service_family_position(long_short_family),
               "The read needs the shared family before its long short part.");
-
-bool belongs_to_the_tenor_bundle(const std::string& family) {
-    return family == central_family || family == pay_receive_family || family == long_short_family;
-}
-
-/**
- * @brief Decodes every payload a family carries into its own type.
- */
-template <typename Row>
-std::vector<Row> decode_family(const conventions_bundle& bundle,
-                               std::string_view family,
-                               const ores::database::context& ctx) {
-    std::vector<Row> rows;
-    for (const auto& row : bundle.rows) {
-        if (row.family != family)
-            continue;
-        const auto decoded = ores::utility::codec::json::try_read<Row>(row.payload);
-        if (!decoded)
-            throw std::runtime_error("Bundle payload for family \"" + std::string(family) +
-                                     "\" does not decode.");
-        auto value = std::move(*decoded);
-        // A grouped row keeps its security fields in a member, so the stamp
-        // has to walk into it; stamp_document does, and does nothing extra
-        // to a flat row.
-        ores::service::messaging::stamp_document(value, ctx);
-        rows.push_back(std::move(value));
-    }
-    return rows;
-}
 
 /**
  * @brief The ids of the rows one family of the bundle carries.
@@ -259,25 +226,10 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
         ids_in<domain::swap_convention_fixed_calendar>(bundle, "swap_fixed_calendar");
     const auto held_ibors = held_ibor_conventions(ctx_);
 
-    auto central = decode_family<domain::convention>(bundle, central_family, ctx_);
-    auto pay_receive =
-        decode_family<domain::tenor_basis_swap_pay_receive>(bundle, pay_receive_family, ctx_);
-    auto long_short =
-        decode_family<domain::tenor_basis_swap_long_short>(bundle, long_short_family, ctx_);
-
-    resolve_tenor_basis_swap_identity(ctx_, central, pay_receive, long_short);
-    const auto forms = tenor_basis_swap_forms_of(central, pay_receive, long_short);
-
-    // The central row is written before its parts, because a part names it.
-    // These writes go through the repositories, not the family put, so the
-    // family's part cardinality is not checked here: the rows come from ORE
-    // documents, which state exactly one leg form for each convention.
-    replace_rows_by_id(ctx_, convention_repository(), std::move(central));
-    replace_rows_by_id(ctx_, tenor_basis_swap_pay_receive_repository(), std::move(pay_receive));
-    replace_rows_by_id(ctx_, tenor_basis_swap_long_short_repository(), std::move(long_short));
+    apply_composite_conventions(ctx_, bundle);
 
     for (const auto& row : bundle.rows) {
-        if (belongs_to_the_tenor_bundle(row.family))
+        if (is_composite_family(row.family))
             continue;
         if (const auto kept = member_of_held_ibor(row, held_ibors)) {
             result.world_kept.push_back(*kept);
@@ -288,7 +240,6 @@ conventions_apply_result conventions_bundle_service::apply(const conventions_bun
                                      row.family + "'.");
     }
 
-    close_omitted_leg_forms(ctx_, forms);
     close_dropped_members(ctx_, swap_convention_fixed_calendar_repository(), swaps, swap_members);
     return result;
 }

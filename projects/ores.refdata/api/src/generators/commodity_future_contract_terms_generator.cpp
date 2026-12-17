@@ -48,7 +48,7 @@ generate_synthetic_commodity_future_contract_terms(utility::generation::generati
     r.convention_id = ctx.generate_uuid();
     r.party_id = ctx.generate_uuid();
     r.contract_frequency = std::string("Monthly");
-    r.calendar = std::string("ICE_FuturesUS");
+    r.calendar = std::string("ICE.FuturesUS");
     r.expiry_calendar = std::nullopt;
     r.expiry_month_lag = std::nullopt;
     r.one_contract_month = std::nullopt;

@@ -333,10 +333,9 @@ domain::conventions_package read_conventions(nats_client& owners, const std::str
 }
 
 ores::ore::xml::file_roles file_roles_of(nats_client& owners) {
-    const auto types =
-        read_all(owners, rp::list_file_types_request{}, [](const rp::list_file_types_response& r) {
-            return r.types;
-        });
+    const auto types = read_all(owners,
+                                rp::list_file_types_request{},
+                                [](const rp::list_file_types_response& r) { return r.types; });
     if (types.empty())
         throw std::runtime_error(
             "The reporting service states no file types, so no parameter of a run document "

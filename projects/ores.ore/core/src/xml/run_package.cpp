@@ -138,9 +138,9 @@ run_data_files declared_data_files(const input_files& files) {
 file_roles file_roles_of(const std::vector<ores::reporting::domain::file_type>& types) {
     file_roles roles;
     for (const auto& t : types) {
-        const auto role = t.direction == "output"           ? file_role::output
-                          : t.kind == "intermediate_file" ? file_role::intermediate
-                                                          : file_role::input;
+        const auto role = t.direction == "output"       ? file_role::output :
+                          t.kind == "intermediate_file" ? file_role::intermediate :
+                                                          file_role::input;
         roles[{t.analytic_type_code.value_or(std::string{}), t.ore_parameter}] = role;
     }
     return roles;
@@ -148,9 +148,8 @@ file_roles file_roles_of(const std::vector<ores::reporting::domain::file_type>& 
 
 namespace {
 
-const file_role* role_of(const file_roles& roles,
-                         const std::string& analytic,
-                         const std::string& parameter) {
+const file_role*
+role_of(const file_roles& roles, const std::string& analytic, const std::string& parameter) {
     const auto it = roles.find({analytic, parameter});
     return it == roles.end() ? nullptr : &it->second;
 }
@@ -184,24 +183,22 @@ std::vector<std::string> missing_named_files(const input_files& files, const fil
     std::vector<std::string> written;
     for (const auto& analytic : analytics)
         for (const auto& parameter : analytic.parameters) {
-            const auto* role =
-                role_of(roles, analytic.analytic.analytic_type_code, parameter.name);
+            const auto* role = role_of(roles, analytic.analytic.analytic_type_code, parameter.name);
             if (role != nullptr && *role == file_role::output && !parameter.value.empty())
                 written.push_back(parameter.value);
         }
 
     std::vector<std::string> missing;
-    const auto note = [&](const std::string& analytic,
-                          const std::string& parameter,
-                          const std::string& name) {
-        const auto* role = role_of(roles, analytic, parameter);
-        if (role == nullptr || *role == file_role::output || name.empty())
-            return;
-        if (available(*role, name, files, written))
-            return;
-        if (std::ranges::find(missing, name) == missing.end())
-            missing.push_back(name);
-    };
+    const auto note =
+        [&](const std::string& analytic, const std::string& parameter, const std::string& name) {
+            const auto* role = role_of(roles, analytic, parameter);
+            if (role == nullptr || *role == file_role::output || name.empty())
+                return;
+            if (available(*role, name, files, written))
+                return;
+            if (std::ranges::find(missing, name) == missing.end())
+                missing.push_back(name);
+        };
 
     for (const auto& file : domain::run_document_projection::map_setup(document).files)
         note(std::string{}, file.parameter, file.name);

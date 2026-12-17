@@ -167,7 +167,7 @@ struct pruned_analytics {
  * @throws std::runtime_error if it is XML the model cannot read.
  */
 ORES_ORE_CORE_EXPORT pruned_analytics without_unloadable_analytics(const input_files& files,
-                                                                  const file_roles& roles);
+                                                                   const file_roles& roles);
 
 }
 

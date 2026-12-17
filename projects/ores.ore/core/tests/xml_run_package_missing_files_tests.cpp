@@ -254,7 +254,7 @@ TEST_CASE("finds_an_intermediate_another_analytic_of_the_run_writes",
   </Analytics>
 </ORE>)";
     pack["conventions.xml"] = "<Conventions/>";
-    pack["simulation.xml"] = "<Simulation/>";
+    pack["simulation.xml"] = "the simulation document";
 
     CHECK(ores::ore::xml::missing_named_files(pack, roles()).empty());
     CHECK(ores::ore::xml::without_unloadable_analytics(pack, roles()).dropped.empty());

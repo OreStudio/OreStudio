@@ -24,7 +24,7 @@
 #+HTML: </div>
 #+HTML: </figure>
 #+HTML: <figure class="carousel-slide">
-#+HTML: <img src="./assets/images/ore_studio-v0.0.30.png" alt="Report Run Results">
+#+HTML: <img src="./assets/images/ore_studio-v0.0.31.png" alt="Published FX Volatility Surface">
 #+HTML: <figcaption class="carousel-caption"><strong>Report Results</strong><span>Read what a report run priced: one row per trade, or the same run rolled up to its book or its counterparty.</span></figcaption>
 #+HTML: </figure>
 #+HTML: <figure class="carousel-slide">

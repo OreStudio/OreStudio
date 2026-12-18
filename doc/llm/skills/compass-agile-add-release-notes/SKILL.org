@@ -156,11 +156,11 @@ list is the only guard against a repeat.
 | v0.0.28 | Tômbwa |
 | v0.0.29 | Moçâmedes |
 | v0.0.30 | Bibala |
+| v0.0.31 | Camucuio |
 
 Namibe's municipalities are Moçâmedes, Bibala, Camucuio, Virei and Tômbwa.
-=Bibala= is the first release named after its own town; =Camucuio=, =Virei=,
-and Bibala's communes =Caitou=, =Lola= and =Kapagombe= are unused and next in
-line.
+=Bibala= is the first release named after its own town. =Virei= and Bibala's
+communes =Caitou=, =Lola= and =Kapagombe= are unused and next in line.
 
 * Reference
 

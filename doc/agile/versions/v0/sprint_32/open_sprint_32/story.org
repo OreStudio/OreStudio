@@ -39,6 +39,7 @@ Sprint 32 is open: it is the current sprint in the version manifest and the agil
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:E8694F0A-D4D0-4F32-B4D9-5DEBE52CD865][Open sprint 32]] | DONE | 2026-12-18 | 2026-12-18 | Scaffold and wire sprint 32, and bump the version. |
+| [[id:E27C9B8A-B47F-442B-BB45-847373F4321C][Finish the sprint 32 opening]] | DONE | 2026-12-18 | 2026-12-18 | Update the vcpkg submodule, the headline screenshot, the downloads table and the codename table, which the first opening PR missed. |
 
 * Decisions
 
@@ -48,4 +49,4 @@ Sprint 32 is open: it is the current sprint in the version manifest and the agil
 
 * Result
 
-Sprint 32 is the current sprint, with its mission and its previous sprint stated, and the project on 0.0.32. Sprint 31 closed every story, so nothing carried in.
+Sprint 32 is the current sprint, with its mission and its previous sprint stated, and the project on 0.0.32, its vcpkg submodule at the latest commit. The readme, the site homepage and the downloads page show the v0.0.31 release. Sprint 31 closed every story, so nothing carried in.

@@ -87,7 +87,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | ORES_WEB_DOC_ROOT has no reader | compass/checks/env_format.org | deferred | The fleet task removes it with the other BFF variables in one format version |
+| 2 | Shell tests name the removed kind | notification_operations_commands_tests.cpp | declined | The tests run signed out and pass the text through; none reads the seeded kinds |
+| 3 | A populated database keeps the old row | inbox_notification_kinds_populate.sql | no change | The result states it; a recreate removes the row |
+| 4 | Run the full suite before the merge | projects/ores.web | no change | It passed on this content, and the rebase changed no file of it |
 
 * Result
 

@@ -40,8 +40,9 @@ The story that retires the BFF exists, with one task for each piece of work that
 
 * Plan
 
-Compare the routes of the two servers, find every reader of the BFF in the fleet,
-the gates and the documentation, and give each finding to one task.
+The story records a survey made before it. The survey compares the routes of the
+two servers, finds every reader of the BFF in the fleet,
+the gates and the documentation, and gives each finding to one task.
 
 * Measurements
 
@@ -80,7 +81,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The PR line must match the merged PR | this task | no change | The PR is recorded as 5769 |
+| 2 | The route counts go stale | story.org | declined | They are a dated snapshot; the parity task records the new count |
+| 3 | Show that the screens wait for the product owner | story.org | declined | The decision is made, and the next pull request records it |
+| 4 | The plan reads like survey work | this task | accepted | The plan says that the story records a survey |
 
 * Result
 

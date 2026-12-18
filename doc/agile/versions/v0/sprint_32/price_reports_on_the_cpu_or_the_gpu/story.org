@@ -1,0 +1,67 @@
+:PROPERTIES:
+:ID: 78AD071C-921A-438D-9943-0C0A6102C6C4
+:END:
+#+title: Story: Price reports on the CPU or the GPU, as the party chooses
+#+description: Add the GPU builds of ORE, compare every report on the CPU and on the GPU, and let a party choose the CPU, the GPU in double precision or the GPU in single precision for all its reports.
+#+type: story
+#+level: s2
+#+filetags: :compute:ore:gpu:performance:sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Follows [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]], which opted Acme's scripted Monte Carlo products into ORE's CPU device.
+
+* Goal
+
+A party chooses, with one setting, the device that prices all its reports: the CPU, the GPU in double precision or the GPU in single precision. The choice rests on a measured comparison of every report on each device.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Add the GPU packages.             |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- The gpu and intraday-gpu builds of ORE 1.8.18.0 are available to ORE Studio as compute packages.
+- Every report that completes on the CPU runs on the GPU in double and in single precision, on one data body, and the differences are recorded for each report.
+- A report that fails on the CPU, or that gives the GPU no work, is listed with its reason.
+- One setting on the party chooses CPU, GPU double or GPU single for all its reports, and a run records the device it used.
+- A run that needs a GPU reaches only a node that has one.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]] | BACKLOG | | | Add the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release to the compute packages, seed them as app versions, and send their work only to a node that has the device. |
+| [[id:4326118F-77A1-4537-B0B1-007C7D4B3E46][Scaffold the GPU and the same-day expiry stories]] | STARTED | 2026-12-18 | | Move the GPU story from the backlog into sprint 32, promote the same-day expiry capture to a story, and write the tasks of both. |
+| [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]] | BACKLOG | | | Run each Acme report on the CPU, on the GPU in double precision and on the GPU in single precision, on one data body, and record how far the figures move. |
+| [[id:597D9576-4EB8-42C9-A1F3-97D6D9D46EB7][Let a party choose the device of its reports]] | BACKLOG | | | One setting on the party prices all its reports on the CPU, on the GPU in double precision or on the GPU in single precision. |
+
+* Decisions
+
+- The packages are the locally built ones on release ore-packages-1.8.18.0, because
+  GitHub blocked the CI build.
+- Only the OpenCL device is used; the CUDA device prices wrongly without an error.
+- The comparison comes before the party setting, so that the differences are known
+  before a user can choose the GPU. Settled with the product owner on 2026-12-18.
+- The setting has three values: CPU, GPU double precision and GPU single precision.
+  Settled with the product owner on 2026-12-18.
+- The comparison uses the regular GPU build only. The intraday build waits for
+  [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
+
+* Out of scope
+
+- Running reports on the intraday builds: see
+  [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
+- A device choice per report. The setting belongs to the party.
+

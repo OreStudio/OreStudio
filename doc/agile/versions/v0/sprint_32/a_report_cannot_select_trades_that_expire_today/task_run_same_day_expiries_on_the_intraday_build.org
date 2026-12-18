@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 6E313600-371C-4244-83D5-E094670DDA91
+:END:
+#+title: Task: Run same-day expiries on the intraday build
+#+description: Seed an Acme report that selects the trades that expire today and prices them on the intraday build of ORE.
+#+type: task
+#+level: s1
+#+filetags: :reporting:intraday:acme:a_report_cannot_select_trades_that_expire_today:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A fresh Acme tenant holds a report that prices its same-day expiries on the intraday build.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The report runs on the ORE-intraday app and holds only trades that expire on its date.
+- The figures are compared with the regular build's figures for the same trades, and the differences are recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

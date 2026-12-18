@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 208599E9-1F45-4125-8847-7ACFD6625382
+:END:
+#+title: Task: Compare every report on the CPU and the GPU
+#+description: Run each Acme report on the CPU, on the GPU in double precision and on the GPU in single precision, on one data body, and record how far the figures move.
+#+type: task
+#+level: s1
+#+filetags: :reporting:gpu:comparison:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+We know, for every report, how far its figures move when the GPU prices it, in double and in single precision.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- Each candidate leg binds a pricing configuration that names the OpenCL device; an engine pin alone leaves the CPU device in force.
+- The comparison holds sensitivity rows as well as NPV rows, proven by a count against the archived sensitivity.csv of the same run.
+- Each report has a recorded result: its largest and its summed difference per measure, or the reason it has none.
+- The trades priced on the GPU device are counted, so a zero difference is not taken for agreement when the GPU did no work.
+- Scripted products in the HK, US and group books that are not on the opt-in list are named.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -235,6 +235,13 @@ Steady upward slope is healthy; plateauing signals a stall.
 
 ** What went well
 
+- *Volatility surfaces reach a party, for FX and interest rates.* A party
+  reads its published FX surfaces and its swaption cube, drawn as surfaces with
+  the health of each fit. One engine derives volatility from a history, and
+  the swaption and cap books price from the published cube.
+- *The Greeks run.* A sensitivity report reaches ORE with documents generated
+  from the run's own market configuration, so the delta, gamma, vega and rho
+  ladders write their sensitivities.
 - *Valuation came into the product.* A run names its engine, a composite
   report compares two engines, a report excludes each trade its market cannot
   answer, and every analytic a configuration asks for runs. ORE 1.8.18 came in

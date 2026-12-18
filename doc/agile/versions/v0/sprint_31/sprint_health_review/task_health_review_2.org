@@ -8,7 +8,7 @@
 #+filetags: :sprint_health_review:sprint_31:v0:
 #+owner: marco
 #+branch: chore/close-sprint-31
-#+pr: 5762
+#+pr: 5763
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -88,6 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5763][#5763]] | [agile] Add six more screens to the sprint 31 release notes |
 | [[https://github.com/OreStudio/OreStudio/pull/5762][#5762]] | [agile] Retake the sprint 31 release screenshots in the dark theme |
 | [[https://github.com/OreStudio/OreStudio/pull/5761][#5761]] | [agile] Put the surface and Greek screens in the sprint 31 release notes |
 | [[https://github.com/OreStudio/OreStudio/pull/5760][#5760]] | [agile] Close sprint 31 with its health review and release notes |

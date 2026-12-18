@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: 7CE1CE89-E92D-4C1D-B64C-B40AE2B5E833
+:END:
+#+title: Story: Open sprint 32
+#+description: Scaffold sprint 32, wire the version manifest and the agile index, and move the project to 0.0.32.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Sprint 32 is open: it is the current sprint in the version manifest and the agile index, its mission is stated, and the project is on 0.0.32.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Nothing.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- Sprint 32 is the current sprint in the version manifest and the agile index.
+- The sprint states its mission and its previous sprint.
+- The project version reads 0.0.32.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:E8694F0A-D4D0-4F32-B4D9-5DEBE52CD865][Open sprint 32]] | DONE | 2026-12-18 | 2026-12-18 | Scaffold and wire sprint 32, and bump the version. |
+
+* Decisions
+
+* Out of scope
+
+-
+
+* Result
+
+Sprint 32 is the current sprint, with its mission and its previous sprint stated, and the project on 0.0.32. Sprint 31 closed every story, so nothing carried in.

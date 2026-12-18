@@ -25,7 +25,7 @@ A party chooses, with one setting, the device that prices all its reports: the C
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | Not yet started.                       |
+| Now           | The scaffold is done; the package task is next. |
 | Waiting on    | Nothing.                               |
 | Next          | Add the GPU packages.             |
 | Last touched  | 2026-12-18                               |

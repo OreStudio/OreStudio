@@ -6,6 +6,6 @@
 #
 connect $ORES_NATS_URL
 login tenant_admin@acme_corporation Secure-Password-123
-compute set-default ORE 1.8.18.0-gpu
+compute set-default ORE 1.8.18.0
 app_defaults list
 logout

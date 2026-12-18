@@ -25,13 +25,14 @@ Log in as an account of the tenant, then run =compute set-default= with the app
 name and the engine version. The version must already be published under that
 app with =compute publish-package=. The wrapper version defaults to =1.0.0=;
 pass =--wrapper-version= for another. Running the command again replaces the
-tenant's own default. The platform's default is never changed.
+tenant's own default. The platform's default is never changed. The script uses
+=1.8.18.0= as its example; any published version of the app works.
 
 #+name: set-compute-app-default
 #+begin_src ores-shell :exports none
 connect $ORES_NATS_URL
 login tenant_admin@acme_corporation Secure-Password-123
-compute set-default ORE 1.8.18.0-gpu
+compute set-default ORE 1.8.18.0
 app_defaults list
 logout
 exit
@@ -51,8 +52,8 @@ edit the =.ores= by hand).
 
 * Tested by
 
-The Acme provisioning recipe runs =compute set-default= for the GPU builds, so
-every Acme provisioning exercises it.
+Manual: =compass shell -f= on the script against a live environment. It was run on
+prime_origin to create, replace and refuse defaults.
 
 * See also
 

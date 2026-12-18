@@ -81,6 +81,9 @@ task and name that file in the Command column.
 - CI run https://github.com/OreStudio/Engine/actions/runs/50186991494 was stopped by
   GitHub with "repository invocation blocked" on both GPU jobs. Whether to wait for CI or
   vendor a local build is the user's decision.
+- The opt-in list was measured on the Acme UK book only. Scripted products the HK, US or
+  group books hold beyond it stay on the classic engine and gain nothing until a run
+  shows they price on the device.
 - The opt-in list is =DEVICE_QUALIFIERS= in
   =projects/ores.seeder/datasets/acme_corporation/generate_configuration_data.py=;
   moving to the GPU changes only =ExternalComputeDevice= (and, for double precision,

@@ -118,7 +118,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Validate qualifier names, since ORE ignores an unknown one | generate_configuration_data.py | Declined | Only an ORE run shows a qualifier applies; the full-book run showed all 12 do (device products equal the all-device run). |
+| 2 | Two first-time set-default callers could add two rows | compute_commands.cpp | Accepted | Comment points to the shared-row capture, which holds the fix. |
+| 3 | Recipe sets a version that does not exist yet | set-default recipe | Accepted | Uses 1.8.18.0 and says it is an example; Tested by states the manual run. |
+| 4 | Large generated diff is hard to review | generated SQL and JSON | Declined | Each generated file names its generator in its header; re-running it reproduces the files. |
+| 5 | Device string is a literal | generate_configuration_data.py | Accepted | Named constant DEVICE beside DEVICE_QUALIFIERS; output unchanged. |
+| 6 | HK and US books may hold other scripted products | follow-up task | Accepted | Line added to the GPU follow-up task. |
 
 * Result
 

@@ -66,6 +66,8 @@ LABEL = {
 # seen to price on it, and every other scripted trade keeps the classic engine. Every ORE
 # build carries this device, so any node can take the run. ORE turns the device off by
 # itself for a run that asks for additional results.
+# The device the listed products price on: ORE's own CPU device, which every build carries.
+DEVICE = "BasicCpu/Default/Default"
 DEVICE_QUALIFIERS = [
     "FxBasketOption",
     "FxBasketVarianceSwap",
@@ -103,7 +105,7 @@ PRODUCTS = {
     # qualifier is listed in DEVICE_QUALIFIERS.
     "ScriptedTrade": ("Generic", {}, "Generic", {
         **{f"UseExternalComputeDevice_{q}": "true" for q in DEVICE_QUALIFIERS},
-        "ExternalComputeDevice": "BasicCpu/Default/Default",
+        "ExternalComputeDevice": DEVICE,
     }),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),

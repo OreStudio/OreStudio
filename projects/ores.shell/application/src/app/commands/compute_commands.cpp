@@ -449,6 +449,8 @@ void compute_commands::process_set_default(std::ostream& out,
     req.intent.commentary = "Set via compute set-default";
     // The service's existence check also sees the platform's row, so a stated
     // claim is refused; the store checks the tenant's own row on an open claim.
+    // Two first-time callers at once could each add a row; the capture "A tenant
+    // cannot add its own row beside a shared one" holds the fix.
     req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
 
     auto resp = do_request(out, session, req, std::chrono::seconds(30), true);

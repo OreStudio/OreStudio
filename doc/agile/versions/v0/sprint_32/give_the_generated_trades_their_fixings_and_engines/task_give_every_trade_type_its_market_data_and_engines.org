@@ -9,11 +9,11 @@
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: 03554F8C-7FFF-4735-BC5B-2CA45E58C621
-#+blocked_since: 2026-11-21
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-09
-#+updated: 2026-11-21
-#+environment: prime_origin
+#+updated: 2026-12-18
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,24 +26,33 @@ Every generated trade type can be priced: its market data and its pricing engine
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | BACKLOG |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | The gap is measured per generated trade type, and the FX and IR half is diagnosed against the architecture. The fix for that half moved to [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] on 2026-11-21, with the evidence and this task's records. |
-| Waiting on   | [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]]: this task's acceptance names the market data errors of a provisioned Acme, and the FX and IR errors cannot go until a party is entitled to a supplier that serves the convention its trade names. |
+| Now          | Unblocked and narrowed on 2026-12-18: the FX and IR trades value; the class decision, the soft foreign keys and the ORE names remain. |
+| Waiting on   | Nothing. |
 | Next         | Decide, per class, whether equity, commodity, credit, inflation and security get a market data source or leave the generator, which is independent of the connection. |
-| Last touched | 2026-11-21                               |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 
 - Each row of the review's table has its market data, the market configuration that names it, and its pricing engine configuration, or the type leaves the generator with the reason stated. The equity, commodity, inflation and credit configuration moved here on 2026-11-17 from [[id:EB839A7A-0EB6-4FD2-85E8-9847CA0D8634][Name every market object the generated trades use in the party's market configuration]].
-- FX volatilities and the pricing engines for FX options and bonds are in place, the gap the first Acme run found.
-- A provisioned Acme's reports record no market data errors for the generated trades, unless a known list asserted exactly names each with its reason.
-
 - Each trade column that holds an oresmd address is checked by a soft foreign key against the party's series catalogue, by kind, as =ores_marketdata_validate_curve_series_fn= checks a curve today.
 
 - No stored trade reference holds an ORE name when the key lands, so readers handle one form. A name the address cannot write back, such as =UK RPI=, is resolved here.
 
 - An imported curve name becomes an address when the series catalogue or market configuration resolves it, and stays as written otherwise. Credit curve series are in the catalogue.
+
+** Reconciled on 2026-12-18
+
+Two acceptance points are met and removed. The FX volatilities and the engines
+for FX options are in place ([[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]]). The Headline round of 2026-12-16 03:00
+on a fresh Acme provision failed no trade of 990 ([[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]]), so the reports record
+no market data error for the generated trades. The wait on [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] is lifted
+for the same reason. The planner now refuses a type whose market data no routed
+generator serves ([[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Measure what the generated population answers today]]), and a type the market cannot value goes to a
+manual valuation book ([[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]]). What remains is the decision per class, the
+soft foreign keys on the address columns, and the ORE names in stored trade
+references.
 
 * Plan
 

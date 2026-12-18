@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-03
-#+updated: 2026-11-08
+#+updated: 2026-12-18
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ A new environment gets years of public fixings without calling the publishers' A
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Superseded: [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] delivered this task in sprint 31. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-03                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 
@@ -105,3 +105,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Abandoned at the sprint 32 reconciliation on 2026-12-18, because no work remains.
+Sprint 31's story [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] delivered every point of this task's acceptance: the
+inventory of the sources and their terms, a static DQ snapshot every
+environment loads, an adapter that fetches only the days after the snapshot's
+horizon, and a load that stores no row twice.

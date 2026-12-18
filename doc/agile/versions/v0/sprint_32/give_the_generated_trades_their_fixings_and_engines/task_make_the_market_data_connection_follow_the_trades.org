@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -49,10 +49,10 @@ repeating it. Both live in this story's =evidence/= directory:
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Taken over on 2026-11-25 in =jolly_knuth=. The chain is stated and measured, the six decisions of step 1 are written, and the tree stands where * Where the tree stands when this task was taken over records. No code changed. |
+| Now          | Open: send_demand still calls compute_demand with no policy on fa4b299891. Reconciled on 2026-12-18. |
 | Waiting on   | Nothing.                               |
 | Next         | Step 2: wire the requirements policy into =send_demand=. |
-| Last touched | 2026-11-25                               |
+| Last touched | 2026-12-18 |
 
 * The model
 
@@ -174,9 +174,6 @@ market for that supplier by name.
   market data configuration, and the choice is recorded with the run.
 - A party that consumes a derived curve, surface or composite holds derived
   rights on the suppliers of its inputs, and a run records which.
-- The number of market data errors a provisioned Acme's reports record for the
-  generated trades falls to zero, or to a list this task asserts by name with a
-  reason for each.
 
 * Plan
 
@@ -325,6 +322,17 @@ The open links are therefore steps 2, 4, 6 and 7, and step 2 is the first that
 changes code: =adapter_supervisor::send_demand= calls =compute_demand= with no
 policy, so a party demands its provider's whole scoped catalogue rather than the
 items its own trades name.
+
+** Reconciled on 2026-12-18
+
+Steps 2, 4, 6 and 7 are still open. On =fa4b299891=,
+=adapter_supervisor::send_demand= calls =compute_demand= with no requirements
+policy (=adapter_supervisor.cpp:253=), so a party still demands its provider's
+whole scoped catalogue. Sprint 31's story [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] delivered the subscriptions,
+the single stored fixing, the read checks, the charges and the history grant,
+which are the entitlement side of this task. The acceptance point on market data
+errors is met and removed: the Headline round of 2026-12-16 03:00 failed no
+trade of 990 ([[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]]). This task is not on the path to the NPV comparison.
 
 * Out of scope
 

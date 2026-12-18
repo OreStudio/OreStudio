@@ -24,11 +24,11 @@ A person who runs a report over the trades the generator books for Acme sees eve
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG |
+| State         | STARTED |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | Pulled into sprint 32 at planning; two tasks still STARTED from sprint 31. |
+| Now           | Reconciled on 2026-12-18: two tasks closed, two narrowed, two kept; the rates option books and the NPV comparison remain. |
 | Waiting on    | Nothing.                               |
-| Next          | Reconcile the tasks with what sprint 31 delivered. |
+| Next          | Generate the rates option and exotic books, and build the NPV comparison. |
 | Last touched  | 2026-12-18 |
 
 * Acceptance
@@ -36,18 +36,19 @@ A person who runs a report over the trades the generator books for Acme sees eve
 - Every IR and FX type an Acme book permits is generated, or the planner names the market data that stops it.
 - No generated IR or FX trade fails to value for market data the platform publishes: an overnight or WM/R fixing, a discount curve, or a volatility.
 - A run that market readiness calls complete fails for no missing fixing.
+- Each generated type's NPV matches ORE's own NPV for the type's sample, within the tolerance the value task states.
 
 * Tasks
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:06886D23-1A52-4BBC-B305-4609D606EEA7][Generate the historical fixings the generated trades need]] | STARTED | 2026-11-19 | | A floating leg that has already reset needs the fixing of its index on each past reset date, and ores.synthetic generates only FX spot and IR curves. Generate the index fixings back from the as-of for the indices the population uses, derived from the generated curve of that index and tenor, deterministic for a seed, in the series the conventions' oresmd URIs name. |
-| [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] | BACKLOG | | | Each Acme generation entry scopes one book, and no entry names an options or exotics book, so 6 rates types and 23 FX types plan none. |
-| [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]] | BLOCKED | 2026-11-21 |  | Every type can be priced, or leaves the generator with a stated reason. Measured and diagnosed; the FX and IR fix moved to the connection task. |
-| [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] | BACKLOG | | | A party demands, is entitled to, and reads exactly the market data its trades name: every convention a trade references has a supplier, the supplier is chosen by a stated rank, and a booking that names a convention no entitled supplier covers is refused. |
-| [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]] | BACKLOG | | | A static DQ snapshot holds five years of daily public fixings and seeds every environment, it is refreshed only now and then, and the public sources adapter fills the gap from the latest stored fixing to today. |
+| [[id:06886D23-1A52-4BBC-B305-4609D606EEA7][Generate the historical fixings the generated trades need]] | DONE | 2026-11-19 | 2026-12-18 | A floating leg that has already reset needs the fixing of its index on each past reset date, and ores.synthetic generates only FX spot and IR curves. Generate the index fixings back from the as-of for the indices the population uses, derived from the generated curve of that index and tenor, deterministic for a seed, in the series the conventions' oresmd URIs name. |
+| [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] | BACKLOG | | | The FX option books are generated since sprint 31. Generate the rates option and exotic books, and take CapFloor and Swaption out of the vanilla swaps books. |
+| [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]] | BACKLOG | 2026-11-21 |  | Every type can be priced, or leaves the generator with a stated reason. Measured and diagnosed; the FX and IR fix moved to the connection task. |
+| [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] | STARTED | | | A party demands, is entitled to, and reads exactly the market data its trades name: every convention a trade references has a supplier, the supplier is chosen by a stated rank, and a booking that names a convention no entitled supplier covers is refused. |
+| [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]] | ABANDONED | | | A static DQ snapshot holds five years of daily public fixings and seeds every environment, it is refreshed only now and then, and the public sources adapter fills the gap from the latest stored fixing to today. |
 | [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]] | BACKLOG | |  | A report values every type, and each matches ORE's own NPV for its sample. |
-| [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]] | BACKLOG | | | Sprint 31 seeded the public fixings from a DQ snapshot, priced most generated trades and kept the unvaluable ones in a manual valuation book. Check each task of this story against that work, close or narrow what it covers, and leave only open work. |
+| [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]] | DONE | 2026-12-18 | 2026-12-18 | Sprint 31 seeded the public fixings from a DQ snapshot, priced most generated trades and kept the unvaluable ones in a manual valuation book. Check each task of this story against that work, close or narrow what it covers, and leave only open work. |
 
 * Decisions
 
@@ -55,6 +56,16 @@ A person who runs a report over the trades the generator books for Acme sees eve
   =evidence/= files that the predecessor's tasks share, so the files stay in
   =doc/agile/versions/v0/sprint_31/value_the_generated_trades_against_ore/evidence/= and are not copied. Where a task says "this story's evidence", read
   that folder.
+
+** The sprint 31 work is reconciled before any new work starts
+
+2026-12-18. The story was carried out of sprint 31 with six tasks written in
+November, and sprint 31 delivered much of them under other stories. The
+reconciliation closed [[id:06886D23-1A52-4BBC-B305-4609D606EEA7][Generate the historical fixings the generated trades need]] and abandoned [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]], narrowed [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] to the
+rates books, unblocked [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]], and kept [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] and [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]]. The evidence
+is recorded on each task and on [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]].
+The story gained the NPV match as an acceptance point, which the goal states and
+the acceptance did not.
 
 * Out of scope
 

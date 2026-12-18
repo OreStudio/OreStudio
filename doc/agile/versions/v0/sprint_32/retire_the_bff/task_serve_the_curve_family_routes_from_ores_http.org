@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :http:marketdata:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-the-curve-family-routes
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ ores.http answers POST /api/curves/families and its build, check-member, add-mem
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The five routes are served and their tests pass. |
+| Waiting on   | A database that matches the checkout, for the live check. |
+| Next         | Walk the curve families screen on the gateway. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -42,9 +42,12 @@ ores.http answers POST /api/curves/families and its build, check-member, add-mem
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The five routes join the curves' unit in =ores.http.marketdata=, and each checks
+its body as the BFF's strict schema does. Four forward one operation. The
+removal is the exception: it reads the blueprints first, so that it can name the
+member that still discounts off the one to remove. That rule is a function of
+its own, =curve_blueprint_removal_refusal=, so a test can state the blueprints
+without a service.
 
 * Measurements
 
@@ -61,6 +64,12 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+=POST /api/curves/series= was served but refused every valid body: the route
+allowed a member named =identity=, and the screen sends =series_identity=. The
+inventory pairs a route by its address, so it could not see this. The route is
+corrected here, with a test that a well-formed identity reaches the service. The
+parity task must replay bodies and not only compare addresses.
 
 * Test Scenarios
 

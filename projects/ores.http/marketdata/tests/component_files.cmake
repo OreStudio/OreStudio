@@ -23,6 +23,7 @@ set(files
     "adapter_routes_tests.cpp"
     "catalogue_routes_tests.cpp"
     "connectivity_routes_tests.cpp"
+    "curve_blueprint_removal_tests.cpp"
     "curve_routes_tests.cpp"
     "fixing_series_routes_tests.cpp"
     "main.cpp"

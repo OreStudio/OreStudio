@@ -8,7 +8,7 @@
 #+filetags: :compute:gpu:agile:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
 #+branch: feature/scaffold-the-gpu-and-same-day-expiry-stories
-#+pr:
+#+pr: 5771
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5771][#5771]] | [agile] Plan the GPU comparison and the same-day expiry stories |
 
 * Review
 

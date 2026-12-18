@@ -1,0 +1,30 @@
+# Absolute cash amounts of the CPU and GPU comparison, brave_hopper, 2026-12-18
+# Each amount is in the currency of its report. dp = double precision, sp = single precision.
+London Headline Position | GBP | dp Delta | gross 24,145,667.44 | net 1,792,942.26 | gross change 0.00 | net change 0.00 | largest 0.00 FxBasketVarianceSwap DiscountCurve/AUD/4/2Y
+London Headline Position | GBP | dp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 FxBasketVarianceSwap DiscountCurve/AUD/4/2Y
+   dp base NPV in the sensitivity run: gross 1,080,911,860.76 | gross change 0.00 | net change 0.00 | largest 0.00 CapFloor
+London Headline Position | GBP | sp Delta | gross 24,145,667.44 | net 1,792,942.26 | gross change 10,284.84 | net change -6,257.98 | largest 1,062.56 FxWorstOfBasketSwap FXSpot/AUDGBP/0/spot
+London Headline Position | GBP | sp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 FxBasketVarianceSwap DiscountCurve/AUD/4/2Y
+   sp base NPV in the sensitivity run: gross 1,080,911,860.76 | gross change 1,215.44 | net change 925.74 | largest 1,065.91 FxWorstOfBasketSwap
+New York Headline Position | USD | dp Delta | gross 15,005,609.57 | net 7,346,343.05 | gross change 0.00 | net change 0.00 | largest 0.00 CapFloor IndexCurve/USD-SOFR/2/6M
+New York Headline Position | USD | dp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 CapFloor IndexCurve/USD-SOFR/2/6M
+   dp base NPV in the sensitivity run: gross 1,483,573,295.82 | gross change 0.00 | net change 0.00 | largest 0.00 CrossCurrencySwap
+New York Headline Position | USD | sp Delta | gross 15,005,609.57 | net 7,346,343.05 | gross change 45.94 | net change -8.70 | largest 6.11 FxBestEntryOption FXVolatility/EURUSD/1/3M/ATM
+New York Headline Position | USD | sp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 CapFloor IndexCurve/USD-SOFR/2/6M
+   sp base NPV in the sensitivity run: gross 1,483,573,295.82 | gross change 12.31 | net change 3.25 | largest 5.86 FxEuropeanBarrierOption
+Hong Kong Headline Position | HKD | dp Delta | gross 216,221,224.31 | net -34,485,716.11 | gross change 0.00 | net change 0.00 | largest 0.00 FxAverageForward DiscountCurve/USD/0/1M
+Hong Kong Headline Position | HKD | dp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 FxAverageForward DiscountCurve/USD/0/1M
+   dp base NPV in the sensitivity run: gross 10,189,614,034.13 | gross change 0.00 | net change 0.00 | largest 0.00 CrossCurrencySwap
+Hong Kong Headline Position | HKD | sp Delta | gross 216,221,224.31 | net -34,485,716.11 | gross change 4,392.91 | net change -3,549.77 | largest 1,071.82 FxTaRF DiscountCurve/USD/2/6M
+Hong Kong Headline Position | HKD | sp Gamma | gross 0.00 | net 0.00 | gross change 0.00 | net change 0.00 | largest 0.00 FxAverageForward DiscountCurve/USD/0/1M
+   sp base NPV in the sensitivity run: gross 10,189,614,034.13 | gross change 1,092.35 | net change 922.95 | largest 980.99 FxTaRF
+London Delta and Gamma | GBP | dp Delta | gross 27,372,010.06 | net 3,724,123.28 | gross change 0.00 | net change 0.00 | largest 0.00 FxBasketVarianceSwap DiscountCurve/AUD/4/2Y
+London Delta and Gamma | GBP | dp Gamma | gross 6,761,894.31 | net 4,084,893.15 | gross change 0.00 | net change 0.00 | largest 0.00 FxBasketVarianceSwap DiscountCurve/AUD/4/2Y
+   dp base NPV in the sensitivity run: gross 1,082,877,437.19 | gross change 0.00 | net change 0.00 | largest 0.00 CapFloor
+London Delta and Gamma | GBP | sp Delta | gross 27,372,010.06 | net 3,724,123.28 | gross change 1,408.75 | net change 1,180.15 | largest 915.38 FxWorstOfBasketSwap DiscountCurve/AUD/3/1Y
+London Delta and Gamma | GBP | sp Gamma | gross 6,761,894.31 | net 4,084,893.15 | gross change 2,989.28 | net change 2,563.08 | largest 916.58 FxWorstOfBasketSwap DiscountCurve/USD/3/1Y
+   sp base NPV in the sensitivity run: gross 1,082,877,437.19 | gross change 127.62 | net change -15.86 | largest 53.44 FxBestEntryOption
+
+London SA-CCR: no capital figure on any device. ORE logs "SA-CCR trade data not yet implemented" for
+FX exotics such as FxTaRF and FxWorstOfBasketSwap, writes no saccr.csv and exits with 0. The files it
+does write, such as npv.csv and cashflow.csv, are identical on the CPU and on the GPU.

@@ -5,7 +5,7 @@
 #+description: The trace prototype as a screen: a published value to the dataset and artefact that wrote it, with the used-by question stated as the trading change it needs.
 #+type: task
 #+level: s1
-#+filetags: :dq:web:tracing:sprint_31:v0:show_and_drive_the_dq_pipeline:
+#+filetags: :dq:web:tracing:inbox:product_backlog:trace_a_published_value_and_show_a_datasets_lineage:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,7 +16,7 @@
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -37,7 +37,7 @@ a fact a screen can read and a fact the model should not have left as text.
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
 | State        | BACKLOG                                                                                 |
-| Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
+| Parent story | [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] |
 | Now          | Specified on 2026-11-29 against the publish provenance and the signed-off prototype.    |
 | Waiting on   | Nothing.                                                                                |
 | Next         | Read one published row with its provenance, then draw the two cards.                    |

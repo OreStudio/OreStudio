@@ -1,0 +1,254 @@
+:PROPERTIES:
+:ID: F80CEC03-606D-40EB-8653-79D37D73CE9D
+:END:
+#+title: Task: Health review 2 — sprint 31 final close analysis
+#+description: System 2 health review 2 of sprint 31, at its close, after the split.
+#+type: task
+#+level: s1
+#+filetags: :sprint_health_review:sprint_31:v0:
+#+owner: marco
+#+branch: chore/close-sprint-31
+#+pr: 5760
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A System 2 health review of sprint 31 at its final close, after every story
+is closed or carried, written into this task's Result, with a summary row in
+the sprint's Health Review table. It checks what
+[[id:5A3C9F23-3DAE-4C49-81EF-3EE13A503249][Health review 1]] recommended
+against what the close did.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- Each of the five dimensions has a narrative, a table and a verdict.
+- Every count is in the Measurements table with its command and one commit.
+- Each recommendation of health review 1 is stated as done or not done.
+
+* Plan
+
+Follow =compass-agile-review-sprint= as health review 1 did, with the same
+goal-mapping method, and measure at the commit the close branched from. Then
+compare the close against health review 1's recommendations.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Commits since sprint start | 4,510 | =git log --oneline --since=2026-11-24 305bd8021e=, counted in lines | 305bd8021e |
+| Non-merge commits | 3,653 | =git log --oneline --no-merges --since=2026-11-24 305bd8021e=, counted in lines | 305bd8021e |
+| Commits in the planned week | 1,781 | =git log --oneline --since=2026-11-24 --until=2026-12-01 305bd8021e=, counted in lines | 305bd8021e |
+| Commits since health review 1 | 178 | =git log --oneline 9f49af3d12..305bd8021e=, counted in lines | 305bd8021e |
+| PRs merged since sprint start | 663 | =git log --since=2026-11-24 --merges --first-parent 305bd8021e --format=%s=, lines starting "Merge pull request" | 305bd8021e |
+| PRs merged in the planned week | 288 | the same, with =--until=2026-12-01= | 305bd8021e |
+| PRs merged since health review 1 | 31 | the same, over =9f49af3d12..305bd8021e= | 305bd8021e |
+| Days with no merge | 1 (2026-12-12) | the merged PRs grouped by =%ad --date=short= | 305bd8021e |
+| Stories in sprint.org | 64: 62 DONE, 2 ABANDONED | count of the State column of the Stories tables, after this branch's close | this branch |
+| Sprint rows since health review 1 | 72, plus 7 added, less 15 moved to the inbox | row ids at =9f49af3d12= compared with this branch | this branch |
+| Tasks in the sprint | 511: 503 DONE, 8 ABANDONED | files under =doc/agile/versions/v0/sprint_31/*/task_*.org= whose Status table names the state | this branch |
+| Stories carried to the inbox | 25 | inbox stories whose Now says "carried out of sprint 31" | this branch |
+| Tasks carried with them | 83: 66 BACKLOG, 8 STARTED, 3 BLOCKED, 5 DONE, 1 ABANDONED | the task files of those 25 stories | this branch |
+| Open PRs | 1 apart from this PR (#5758, the nightly format bot) | =gh pr list --state open= | 2026-12-18 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5760][#5760]] | [agile] Close sprint 31 with its health review and release notes |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the release notes generator dropped every sprint row titled "Story: ..." | build/scripts/generate_release_notes.py | Accepted | Fixed, with a test that fails on the old code |
+| 2 | Local review: three DONE stories still held the template Goal, which printed into the notes | three story.org files | Accepted | Goals written from their sprint rows |
+| 3 | Local review: misspell check | changed docs | Accepted | Clean |
+| 4 | #5760: a row titled exactly "Story:" is kept with an empty title | build/scripts/generate_release_notes.py | Accepted | The empty-title check runs after the prefix strip |
+| 5 | #5760: the header check is case-sensitive while the prefix strip is not | build/scripts/generate_release_notes.py | Declined | The template fixes the header text as Story |
+| 6 | #5760: version.org calls the highest sprint folder the current sprint | version.org | Declined | The sentence is the file's general rule. Status already says sprint 32 is not yet open, and the rule holds again when it opens |
+| 7 | #5760: the inbox successor is ABANDONED, not BACKLOG | inbox story | Declined | The sprint 30 close set every carried story ABANDONED, and the other 24 carried stories follow it |
+| 8 | #5760: the release notes give the sprint start as 2026-11-22 | release_notes.org, .md | Accepted | Set to 2026-11-24; the generator takes the earliest story Start |
+| 9 | #5760: 665 merged PRs is unexplained beside 663 | release_notes.org, .md | Accepted | The line says which count each is |
+| 10 | #5760: the open-PR count ignores this PR | this task | Accepted | Says 1 apart from this PR |
+| 11 | #5760: 9 and 15 do not make 25 carried stories | this task | Accepted | Names the tenth successor, for the housekeeping story |
+| 12 | #5760: the health review row ends on 2026-12-17 | sprint.org | Accepted | Ends on 2026-12-18 |
+
+* Result
+
+** Review on 2026-12-18 (day 25 of 7)
+
+Concerns written down before the evidence was gathered: a close that moves
+open work out can make every story read DONE without the sprint delivering
+more; nine stories closed on a narrowed Acceptance; health review 1 named the
+NPV comparison as the sprint's central promise; and swift_curie holds
+unmerged work for a task this close moves to the inbox.
+
+*** Goal alignment
+
+G1, value the portfolio against ORE's own numbers, closed with its supporting
+work done and its core comparison not made. The story that stated it,
+/Value the generated trades against ORE's own NPVs/, closed as
+/Gather the curves and fixings the generated swaps and FX averages need/, and
+the valuation itself is in the inbox as
+/Give the generated trades their fixings, books and engines, and value them in a report/.
+The engine per app, the composite report that compares two engines, and
+/Run every analytic a report configuration asks for/ did ship.
+
+G2, the screens that read the market, is covered: the published surfaces,
+the latent market page, the curve shape view and the DQ screens shipped. The
+DQ story closed with four of its five journeys on screens; the trace journey
+moved to the inbox. The grid half of G2 is still uncovered: its three stories
+stayed in the inbox for the whole sprint.
+
+| Goal | Coverage | Verdict |
+|------+----------+---------|
+| G1 Value the portfolio against ORE | Supporting work DONE; the comparison with ORE's NPVs carried to the inbox | AMBER |
+| G2 Screens that read the market | DONE; the DQ trace journey carried | GREEN |
+| G2 Screens that read the grid | No story taken up | RED |
+
+The dimension is AMBER, for the reason health review 1 gave: the RED row is
+mission scope the sprint did not plan, not work done against the goals.
+
+*** Sprint load
+
+4,510 commits landed in 25 days, 1,781 of them in the planned seven. The
+close itself took 178 commits and 31 PRs since health review 1. That is
+bookkeeping, not delivery.
+
+| Metric | Value | Target | Status |
+|--------+-------+--------+--------|
+| Elapsed days | 25 | 7 | RED |
+| Commits in the planned 7 days | 1,781 | 1,000 | RED |
+| Commits to close | 4,510 (3,653 non-merge) | 1,000 | RED |
+| Commits a day | 180 | 143 | RED |
+
+*** PR velocity
+
+663 PRs merged, 288 in the planned week, about 27 a day. Merges ran every day
+but 2026-12-12. Apart from this PR, the one open PR is the nightly format bot's, from today.
+
+| Metric | Value | Notes |
+|--------+-------+-------|
+| PRs merged in the planned 7 days | 288 | Target 100 to 120 |
+| PRs merged to close | 663 | About 27 a day |
+| Days with no merge | 1 | 2026-12-12 |
+| Open PRs | 1 | #5758, the nightly format bot; this PR aside |
+
+The merge rate stayed healthy. The total is RED by the threshold of about
+150, because the sprint ran 25 days.
+
+*** Story and task balance
+
+Every story in the sprint is closed: 62 DONE and 2 ABANDONED. All 511 tasks
+left in the sprint are DONE or ABANDONED. The sprint table now matches the
+story files, which health review 1 named as its main defect.
+
+The DONE count needs care. Nine stories closed on what they shipped, with a
+narrowed Acceptance, and 15 moved whole to the inbox. The nine got a
+successor each, and a tenth successor took the open tasks of the housekeeping
+story, which was already DONE. Ten successors and the 15 moved whole carried
+25 stories and 83 tasks out of the sprint, eight of them STARTED and three
+BLOCKED. The DONE ratio is therefore a statement about what the close
+recorded, not about what the sprint planned.
+
+Rows still lack dates: 20 rows have no Start or no End, mostly DONE stories
+that other sessions closed without dating the row.
+
+| Measure | Value | Verdict |
+|---------+-------+---------|
+| Stories closed | 64 of 64 | GREEN |
+| Stories closed on a narrowed Acceptance | 9 | AMBER |
+| Stories and tasks carried to the inbox | 25 and 83 | AMBER |
+| Rows without a Start or an End | 20 | AMBER |
+
+Verdict AMBER.
+
+*** Focus signal
+
+No story is in flight at the close. During the sprint, 16 stories were in
+flight across nine or more themes, which health review 1 judged RED. The close
+does not change how the sprint ran.
+
+| Metric | Value | Verdict |
+|--------+-------+---------|
+| Stories in flight at close | 0 | GREEN |
+| Stories in flight at health review 1 | 16 | RED |
+| Distinct themes in flight at health review 1 | 9 or more | RED |
+
+Verdict RED, for the sprint as it ran.
+
+*** Velocity
+
+| Metric | Value | Notes |
+|--------+-------+-------|
+| Stories DONE | 62 | Of 64; nine on a narrowed Acceptance |
+| Tasks DONE | 503 | Of 511 left in the sprint |
+| Tasks carried | 83 | In 25 inbox stories |
+| PRs merged a day | About 27 | |
+
+*** Health review 1's recommendations
+
+| Recommendation | Done |
+|----------------+------|
+| Close the two finished stories | Yes |
+| Split the DQ pipeline story | Yes, at this close; four of five journeys shipped |
+| Move the two service screens to the backlog | Yes |
+| Sync the sprint table with the story files | Yes |
+| Carry the rest into sprint 32 under a mission that names the NPV comparison | Carried to the inbox; sprint 32 is not yet open |
+| Hold sprint 32 to its seven days | For sprint 32 |
+
+*** Overall verdict
+
+| Dimension | Verdict |
+|-----------+---------|
+| Goal alignment | AMBER |
+| Sprint load | RED |
+| PR velocity | RED |
+| Story and task balance | AMBER |
+| Focus signal | RED |
+| Overall | RED |
+
+Sprint 31 closes RED. It ran 25 days against 7, it carried 16 stories in
+flight across nine or more themes, and it closed without the comparison
+against ORE's own NPVs that its mission put first. The close itself is
+clean: every story is closed or carried, and the sprint table matches the
+story files. The most important concern is that a clean close records the
+sprint's scope after the fact. 25 stories left it, and nine closed on less
+than they promised. The one change that would help most is a sprint 32 that
+opens with the NPV comparison story as its first goal, holds to seven days,
+and limits the stories in flight.
+

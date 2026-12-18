@@ -5,7 +5,7 @@
 #+description: A read of the dependency edges over the bus, and the dataset page's Lineage tab drawn from it: what has to publish before a dataset, and what waits on it.
 #+type: task
 #+level: s1
-#+filetags: :dq:sql:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
+#+filetags: :dq:sql:web:coverage:inbox:product_backlog:trace_a_published_value_and_show_a_datasets_lineage:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,7 +16,7 @@
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -31,7 +31,7 @@ has to read =ores_dq_dataset_dependencies_tbl= in psql.
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
+| Parent story | [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] |
 | Now          | The prototype draws the tab; it awaits sign-off. |
 | Waiting on   | Marco's sign-off of the Dependencies tab.   |
 | Next         | Read what a dataset depends on, over the bus, and draw it. |

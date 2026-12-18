@@ -8,8 +8,8 @@
 #+filetags: :v0:
 #+created: 2026-11-24
 #+start_date: 2026-11-24
-#+end_date: 2026-12-01
-#+updated: 2026-11-24
+#+end_date: 2026-12-18
+#+updated: 2026-12-18
 #+todo: STARTED | DONE
 
 This page documents a [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]] (*Sprint 31*) of ORE Studio. It captures the sprint's mission, current status, and the stories that compose it. For the surrounding context — version goals, sprint order, and product identity — see [[id:E6FD30ED-963E-4705-B414-91BF471C23D0][Version 0]].
@@ -22,16 +22,17 @@ Value the portfolio against ORE's own numbers, and finish the screens that read 
 
 | Field          | Value                                  |
 |----------------+----------------------------------------|
-| State          | STARTED                              |
+| State          | DONE |
 | Parent version | [[id:E6FD30ED-963E-4705-B414-91BF471C23D0][Version 0]] |
 | Previous       | [[id:9F7C5484-E2D1-40E0-B24D-AD1B69A057F5][Sprint 30]] |
 | Start          | 2026-11-24                               |
 | End (expected) | 2026-12-01                           |
-| Now            | Sprint in flight.                      |
+| End            | 2026-12-18                           |
+| Now            | Nothing. |
 | Waiting on     | Nothing.                               |
-| Next           | Decide how an external identity signs a person up and in. |
-| Release Notes  | Added at end of sprint.                |
-| Last touched   | 2026-11-28                               |
+| Next           | Nothing. |
+| Release Notes  | [[file:doc/agile/versions/v0/sprint_31/release_notes.org][Sprint 31 release notes]] |
+| Last touched   | 2026-12-18 |
 
 * Stories
 
@@ -44,7 +45,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 |-------+-------+-------+-----+-------|
 | [[id:C664D147-7520-4C4E-A421-51AE184DBF3D][Story: Open sprint 31]] | DONE | 2026-11-24 | 2026-11-24 | Scaffold and wire sprint 31, and carry the leftovers. |
 | [[id:70D7AC45-8FD9-4C82-939B-6150605EAF84][Pick up the v0.0.30 release across the fleet]] | DONE | | 2026-11-24 | Take the release the v0.0.30 tag names onto this environment before any other: the newest vcpkg ports, the compiler the dist-upgrade installed, and PostgreSQL 19. |
-| [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Story: Show and drive the DQ pipeline in ores.web]] | STARTED | 2026-11-22 | | The publishing model and its design are settled; what is missing is the place to see and drive it. ores.web shows each dataset, its artefacts and whether it is published, and offers the publish action. Carried from the DQ pipeline story at sprint 30 close. |
+| [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Story: Show and drive the DQ pipeline in ores.web]] | DONE | 2026-11-22 | 2026-12-18 | The publishing model and its design are settled; what is missing is the place to see and drive it. ores.web shows each dataset, its artefacts and whether it is published, and offers the publish action. Carried from the DQ pipeline story at sprint 30 close. |
 | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] | DONE | | 2026-12-03 | A party's surfaces get the published-curve pattern: a list, a record page with its grid and smiles, a comparison as of and its history. |
 | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] | DONE | | 2026-12-06 | USD swaptions derive nothing because the Treasury retired its CSV export and nothing supplies USD term fixings. Read the par yield curve from the Fed's public series under the same item addresses, and give a party the quotes its surface calibrates from. |
 | [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Story: Measure what the generated population answers today]] | DONE | 2026-12-03 | 2026-12-17 | The predecessor's intent is restated on the current tree, and one provisioned demo measures which addresses the generated population answers, per class. |
@@ -59,7 +60,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] | DONE | 2026-12-06 | 2026-12-06 | Every writer of a temporal entity, from an edit to a DQ publication, an ingest and a trade population, stores a set through one generated write function that does the row triggers' work once for the set under the replica role, keeping every constraint and tenancy rule. |
 | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] | DONE | 2026-12-06 | 2026-12-16 | A fresh database, the vault, the services and the Acme provisioning end with every step complete, no warning and every report able to run. |
 | [[id:0B5F31AB-E16D-472B-BEB0-4AB936A00DD1][Wait for a slow market data export]] | DONE | 2026-12-17 | 2026-12-17 | A report run waits for a slow market data export within its step budget, and sends a request again only when it did not arrive. |
-| [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] | DONE | 2026-12-17 | 2026-12-17 | System 2 health reviews of sprint 31: goal alignment, load, PR velocity, balance and focus. |
+| [[id:CAB2225E-2018-4BEB-8808-9521FD4DC3BB][Sprint health review]] | DONE | 2026-12-17 | 2026-12-18 | System 2 health reviews of sprint 31: goal alignment, load, PR velocity, balance and focus. |
 | [[id:EB2C528B-2A54-4B51-811D-8F611AA453E0][Store the IBOR indices each party's market configuration needs]] | DONE | 2026-12-16 | 2026-12-16 | Each party's stored market configuration maps every IBOR index and reference curve its objects name, so a run's market no longer depends on its trades or its analytic. |
 | [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] | DONE | 2026-12-06 | 2026-12-06 | DQ holds each publisher's answers as the API sent them, and the official adapter replays them through the same parser and ingest as a live read, so one path writes every fixing. |
 | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] | DONE | | 2026-12-04 | A dataset names the licences of the values it carries, and an install refuses when any of them has no current acceptance, so compliance rests on a check rather than on a claim. |
@@ -119,6 +120,52 @@ Milestones worth capturing as they happen, so the release notes at
 sprint close have the evidence to hand. Add a dated =** subheading=
 per milestone, with any screenshot via =[[proj:assets/images/<file>.png]]=.
 
+** 2026-11-28 — a term index takes its fixings from its overnight curve
+
+=Derive term indices from their overnight curves= closed. A currency with only
+an overnight index can price a trade that floats on its term index, and the
+fixings screen shows both series.
+
+** 2026-12-06 — one path writes every fixing, and one function writes every set
+
+The public history comes from a DQ snapshot whose horizon moves forward on each
+release, and the official adapter replays the publishers' stored answers
+through the same parser and ingest as a live read. In the same days, every
+writer of a temporal entity started to store a set through one generated write
+function, and USD swaptions started to derive from the Fed's par yield series.
+
+** 2026-12-07 — a person signs up and in through an external identity provider
+
+=Sign a person up and in through an external identity provider= closed. A
+person signs up and signs in with a Google account or another provider through
+ORE's own pages, and the same identity layer makes ORE an OAuth 2.1
+authorization server for its API.
+
+** 2026-12-16 — a fresh Acme tenant provisions without faults, on ORE 1.8.18
+
+A fresh database, the vault, the services and the Acme provisioning end with
+every step complete and every report able to run. A run names its engine by an
+app and a default or a pin, ORE 1.8.18.0 is integrated on three platforms, and
+each party's stored market configuration maps every IBOR index its objects
+name. ORE Studio installs as a CMake package that a downstream project links
+with =find_package=.
+
+** 2026-12-17 — a report compares two engines
+
+=Compose a report from other reports, and compare two engines with it= closed.
+A composite report combines the runs of its member reports, and its first group
+type compares two engines on one cut, so a new ORE version is signed off in the
+product. =Value only the trades the market can answer= closed the same day: a
+report excludes each trade the market cannot answer and names the cause against
+its book.
+
+** 2026-12-18 — every analytic a report asks for runs, and the sprint closes
+
+=Run every analytic a report configuration asks for= closed: the sensitivity,
+stress, VaR and XVA reports get their input files or fail loudly. The sprint
+closed with every story DONE or carried: 62 delivered, 2 abandoned, and 25
+carried to the product backlog under titles that name the work that remains.
+
 * Captures
 
 Real captures filed during this sprint that have *not* been pulled into a
@@ -143,6 +190,7 @@ Two blame reports were filed on 1 December 2026, one per environment, for the br
 | # | Date       | Day    | Overall | Task |
 |---+------------+--------+---------+------|
 | 1 | 2026-12-17 | day 24 | RED     | [[id:5A3C9F23-3DAE-4C49-81EF-3EE13A503249][Health review 1 — sprint 31 close analysis]] |
+| 2 | 2026-12-18 | day 25 | RED     | [[id:F80CEC03-606D-40EB-8653-79D37D73CE9D][Health review 2 — sprint 31 final close analysis]] |
 
 * Charts
 
@@ -185,4 +233,54 @@ Steady upward slope is healthy; plateauing signals a stall.
 
 * Retrospective
 
-(Filled at sprint close.)
+** What went well
+
+- *Valuation came into the product.* A run names its engine, a composite
+  report compares two engines, a report excludes each trade its market cannot
+  answer, and every analytic a configuration asks for runs. ORE 1.8.18 came in
+  on three platforms.
+- *The writers converged.* One generated write function stores every set of a
+  temporal entity, one writer per platform states every instant, and one path
+  writes every fixing. Each removed a class of private copies.
+- *A fresh environment comes up clean.* The Acme provisioning ends with no
+  fault and every report able to run, so a new environment is a known state.
+- *The merge flow stayed fast.* 663 PRs merged, with a median of 7 minutes
+  from open to merge over the 672 PRs GitHub reports merged since 2026-11-24.
+  Merges ran on every day but one.
+
+** What did not go well
+
+- *The sprint boundary did not bind, again.* A seven-day sprint ran 25 days,
+  after sprint 30 ran 17. The planned week alone passed the commit ceiling
+  1.8 times.
+- *The mission's first promise was not kept.* The comparison of the generated
+  trades against ORE's own NPVs was the story health review 1 called the
+  sprint's core. It closed on its supporting work, and the valuation is in the
+  inbox.
+- *The grid screens were never taken up.* The mission named them and three
+  inbox stories hold them, but planning did not pull them in.
+- *Too much was in flight.* 16 stories across nine or more themes at health
+  review 1. Market data and volatility took a large share of the sprint
+  without a goal that named them.
+- *The close was large.* Nine stories closed on a narrowed Acceptance and 25
+  stories with 83 tasks left the sprint. The split makes the backlog honest,
+  but it was needed because the plan was too big.
+
+** What to change
+
+1. *Open sprint 32 with the NPV comparison as its first goal.* The successor
+   /Give the generated trades their fixings, books and engines, and value them
+   in a report/ is the place to start.
+2. *Plan to the rate, not to the backlog.* At about 2.5 stories closed a day,
+   a seven-day sprint delivers about 18 stories. Sprint 31 ended with 64 in
+   its table and 25 carried out.
+3. *Make the in-flight limit a number the tool enforces.* Sprint 30's
+   retrospective asked for it, and sprint 31 did not get it.
+4. *Pull a mission's named work in at planning.* A goal with no story in the
+   sprint cannot be met, and the health review only finds it at the close.
+
+** One number to carry
+
+25 days against 7. The next sprint closes on its seventh day, with whatever it
+has delivered.
+

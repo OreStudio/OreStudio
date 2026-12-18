@@ -1,41 +1,41 @@
 :PROPERTIES:
-:ID: E5BA2329-88DA-4F53-8CEA-401FED622229
+:ID: 423381A0-316E-4895-9B79-5B30030EB7AE
 :END:
-#+title: Task: Make the Volatility Surfaces report output surfaces
-#+description: The report runs the curves analytic, which writes yield curves only; give it an analytic or a market build that writes the surfaces.
+#+title: Task: Supply a stress document to the stress ladders
+#+description: The stress ladders reach the engine with a stress scenario document built from the report's shocks.
 #+type: task
 #+level: s1
-#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+filetags: :make_the_surface_exposure_stress_and_var_reports_produce_figures:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr:
 #+blocked_on:
 #+blocked_since:
-#+created: 2026-12-17
-#+updated: 2026-12-17
+#+created: 2026-12-18
+#+updated: 2026-12-18
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-The Volatility Surfaces report writes the FX, swaption and cap/floor surfaces the run builds.
+The stress ladders reach the engine with a stress scenario document, so the stress analytic writes its output.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Parent story | [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
-| Last touched | 2026-12-17                               |
+| Last touched | 2026-12-18                               |
 
 * Acceptance
 
-- A run of the report writes fxVol and irVol rows, or a surface file, for every surface today's market lists.
+- Each seeded stress report reaches the engine with stresstest.xml and writes stresstest.csv.
 
 * Plan
 

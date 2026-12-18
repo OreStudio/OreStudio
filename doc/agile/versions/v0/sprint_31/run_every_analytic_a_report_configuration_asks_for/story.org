@@ -21,12 +21,12 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                                |
+| State         | DONE                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The export writes a configuration under every name an analytic gives it. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Generate the sensitivity and simulation documents. |
-| Last touched  | 2026-12-17                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-18                               |
 
 * Acceptance
 
@@ -43,10 +43,7 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 | [[id:9C493AC6-3217-4655-BD23-0450715E79AE][Decide a file's direction from its file type]] | DONE | 2026-12-17 | 2026-12-17 | The pruning reads input, output and intermediate from ores_reporting_file_types_tbl, not from the parameter's spelling. |
 | [[id:696B07D6-EC2B-4F84-9C92-468440157B65][Export the documents an analytic names]] | DONE | 2026-12-17 | 2026-12-17 | A configuration bound to a definition is written to the file an analytic parameter names, as Setup configurations are today. |
 | [[id:CD6CBFB0-4213-436B-B3EB-0CC4579C0565][Price Acme's Monte Carlo trades on ORE's computation graph]] | DONE | 2026-12-17 | 2026-12-18 | Opt Acme's scripted Monte Carlo products into ORE's CPU device per product: the Acme UK delta ladder runs in 206 s against 1201 s, with every trade priced; add compute set-default. |
-| [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Run Acme's sensitivity on the GPU builds]] | BACKLOG | | | Vendor the gpu and intraday-gpu builds once CI produces them, point Acme at them, and move the opted-in products to the OpenCL device. |
 | [[id:722A8340-414E-4490-89E1-CADE7D69E455][Generate the sensitivity and simulation documents]] | DONE | 2026-12-17 | 2026-12-18 | Derive sensitivity.xml and simulation.xml from the run's today's market and a table of shift sizes per risk class. |
-| [[id:E5BA2329-88DA-4F53-8CEA-401FED622229][Make the Volatility Surfaces report output surfaces]] | BACKLOG | | | The report runs the curves analytic, which writes yield curves only; give it an analytic or a market build that writes the surfaces. |
-| [[id:2C15C4C4-EA7B-4ED1-8E16-8F09B012645F][Supply netting, collateral, stress and VaR inputs]] | BACKLOG | | | The documents and data saccr, xva, pfe, stress and the VaR analytics read: netting, collateral, stress, covariance and scenarios. |
 
 * Decisions
 
@@ -79,5 +76,26 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 
 * Out of scope
 
+- Running Acme's sensitivity on GPU builds of ORE: moved to [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]].
+- The surface, exposure, stress and VaR reports: moved to [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]].
+
 - The result store that would hold the rows of =sensitivity.csv=.
 - The shift-size vocabulary the Greek ladder page leaves to the product owner.
+
+* Result
+
+A report run now keeps every analytic its configuration asks for, and a run that
+cannot give one its files fails before the engine, naming the analytic and the
+files. The sensitivity reports reach the engine with documents written for the
+run, shifting only the factors each definition targets: on a recreated
+prime_origin, ATM vega, Spot Greeks, the rho ladder and Headline Position
+completed with rows for exactly their families. Acme's scripted Monte Carlo
+products price on ORE's CPU device, which took the Acme UK delta ladder from
+1201 s to 206 s.
+
+The first acceptance line holds for the sensitivity analytics only. The surface,
+exposure, stress and VaR analytics still lack their documents and now fail at
+packaging; they continue in
+[[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]].
+The GPU builds continue in their own backlog story, for the next sprint.
+

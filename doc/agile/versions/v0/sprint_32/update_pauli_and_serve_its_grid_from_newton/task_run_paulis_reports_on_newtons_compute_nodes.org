@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: B14319A2-0BCF-4D2E-8B5C-ECE6B97F8E8C
+:END:
+#+title: Task: Run pauli's reports on newton's compute nodes
+#+description: Give newton a compute profile that serves pauli over the tailnet, so its nodes reach pauli's broker and storage and complete pauli's report runs.
+#+type: task
+#+level: s1
+#+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Newton's compute nodes serve pauli. Newton is on pauli's tailnet, so a
+compute profile on newton points =ORES_COMPUTE_NATS_URL= and
+=ORES_COMPUTE_HTTP_BASE_URL= at pauli's tailnet address, and the nodes run
+pauli's report work beside pauli's own node. The compute role is described
+in [[id:98D8986A-3EF0-4BE3-AFB7-441B81ACA94C][How do I deploy the service runtime to a remote WSL host?]].
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- ssh to newton works from this machine, and newton reaches pauli's broker port and HTTP port over the tailnet.
+- Pauli's broker certificate names pauli's tailnet address, so a node on newton passes the TLS check.
+- =compass env deploy newton --role compute= with the pauli-serving profile starts the nodes, and the grid screen on pauli shows them online.
+- At least one of pauli's report runs is claimed and completed by a node on newton, and its host is recorded here.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- On 2026-12-18 newton answered ping at 192.168.1.22 but its ssh port timed
+  out. Newton is a WSL host, so the distro or its sshd may be stopped.
+- A node on newton was once refused by pauli's broker certificate, which
+  named the addresses of the machine that generated it. The fix is
+  =compass nats certs --server-only --hostname <pauli tailnet address>=,
+  which rotates the broker pair alone ([[id:A5B29E87-1163-4DAD-A36E-B2EDD9740F2B][The Acme provision leaves warnings that retry cannot fix]]).
+- Newton profiles in other worktrees point at other environments. A
+  profile serves one environment, so this one is a separate profile, not an
+  edit of theirs.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

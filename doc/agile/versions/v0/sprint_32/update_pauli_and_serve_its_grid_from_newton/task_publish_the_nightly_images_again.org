@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID: 4233C423-A602-4E49-9624-6FA33E3C56E2
+:END:
+#+title: Task: Publish the nightly images again
+#+description: The nightly has published no image since 2026-11-21, because the clang-release leg stages the images only when its tests pass. Make the nightly publish the images of main again.
+#+type: task
+#+level: s1
+#+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The nightly build publishes the images of main to GitHub Container
+Registry again, so =compass env deploy <host> --pull --image-tag main= takes
+the newest build. Today every image in =ghcr.io/orestudio= was last pushed
+on 2026-11-21, which is the build pauli already runs.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- A nightly run on main ends with =publish-images= pushing a new tag for every image.
+- The registry's update time for every image is later than the start of this task.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- =nightly-linux.yml=, job =publish-images=, publishes only when the
+  =linux-clang-release= leg uploaded the =image-stage= artifact. The leg
+  stages only after its tests pass. Run 50220649962 (2026-12-18) logged:
+  "The clang-release build did not stage the images, so nothing is
+  published."
+- The nightly failed on 2026-12-14, 15, 16, 17 and 18. The run on
+  2026-12-13 passed in 48 s because main had not changed, so it built
+  nothing.
+- Failing suites in the release leg of run 50220649962:
+  =ores.telemetry.core.tests=, =ores.iam.core.tests=,
+  =ores.http.refdata.tests=, =ores.reporting.core.tests=. The
+  =validate-sql-schema= job also failed.
+- Two ways to close it: make the four suites pass, or stage the images
+  before the tests so a red suite does not stop a publish. The second
+  publishes a build whose tests failed, so it is a decision for the user.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

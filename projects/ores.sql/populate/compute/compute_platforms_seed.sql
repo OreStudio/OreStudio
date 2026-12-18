@@ -63,6 +63,38 @@ where not exists (
       and valid_to = ores_utility_infinity_timestamp_fn()
 );
 
+-- Linux x86-64 with an OpenCL device: no build targets this code. A package names it
+-- when it prices on a GPU, and only a node that was given a device asks for its work.
+insert into ores_compute_platforms_tbl (
+    id, tenant_id, version, code, display_name, description,
+    os_family, cpu_arch, abi, is_active,
+    modified_by, performed_by, change_reason_code, change_commentary,
+    valid_from, valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    'x64-linux-opencl',
+    'Linux x86-64 with OpenCL',
+    '64-bit x86 Linux on a computer with an OpenCL device, such as a GPU. A package '
+    'for it prices on the device, so only a node with one takes its work.',
+    'linux',
+    'x86_64',
+    'gnu',
+    true,
+    current_user,
+    current_user,
+    'system.initial_load',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_platforms_tbl
+    where code = 'x64-linux-opencl'
+      and valid_to = ores_utility_infinity_timestamp_fn()
+);
+
 -- Linux ARM64
 insert into ores_compute_platforms_tbl (
     id, tenant_id, version, code, display_name, description,

@@ -70,6 +70,15 @@ struct options final {
      */
     std::string package_dir;
     /**
+     * @brief The OpenCL device this node prices on, as ORE names it, or empty when it has none.
+     *
+     * ORE names a device platform/vendor/card, such as OpenCL/NVIDIA CUDA/NVIDIA
+     * GeForce RTX 2080 Ti, and fails on a name it does not find. Only one node on a
+     * computer should be given a card, because each job loads its own program and data
+     * onto it.
+     */
+    std::string opencl_device;
+    /**
      * @brief Interval in seconds between heartbeat messages while a job is running.
      */
     std::uint32_t heartbeat_interval_seconds{30};
@@ -103,6 +112,7 @@ struct options final {
         ::ores::utility::codec::field{"tenant_id", &options::tenant_id},
         ::ores::utility::codec::field{"work_dir", &options::work_dir},
         ::ores::utility::codec::field{"package_dir", &options::package_dir},
+        ::ores::utility::codec::field{"opencl_device", &options::opencl_device},
         ::ores::utility::codec::field{"heartbeat_interval_seconds",
                                       &options::heartbeat_interval_seconds},
         ::ores::utility::codec::field{"claim_poll_seconds", &options::claim_poll_seconds},

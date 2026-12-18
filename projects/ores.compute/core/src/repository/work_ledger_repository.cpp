@@ -75,10 +75,11 @@ void work_ledger_repository::enqueue(const context& ctx, const ledger_entry& ent
         "queueing a result");
 }
 
-std::optional<claimed_entry> work_ledger_repository::claim(const context& ctx,
-                                                           const boost::uuids::uuid& host_id,
-                                                           const std::string& platform,
-                                                           std::chrono::seconds lease) {
+std::optional<claimed_entry>
+work_ledger_repository::claim(const context& ctx,
+                              const boost::uuids::uuid& host_id,
+                              const std::vector<std::string>& platforms,
+                              std::chrono::seconds lease) {
     // The load of a tenant is the entries it holds claimed. The tenant with the
     // fewest goes first, so claims alternate between tenants that both have work
     // waiting. The lock is on the ledger row only.
@@ -92,8 +93,9 @@ std::optional<claimed_entry> work_ledger_repository::claim(const context& ctx,
             SELECT q.result_id
             FROM ores_compute_work_ledger_tbl q
             LEFT JOIN loads l ON l.work_tenant_id = q.work_tenant_id
-            WHERE q.state = 'queued' AND $2::text = ANY (q.platforms)
-            ORDER BY coalesce(l.claimed, 0), q.priority DESC, q.queued_at
+            WHERE q.state = 'queued' AND q.platforms && $2::text[]
+            ORDER BY (SELECT min(array_position($2::text[], p)) FROM unnest(q.platforms) AS p),
+                     coalesce(l.claimed, 0), q.priority DESC, q.queued_at
             LIMIT 1
             FOR UPDATE OF q SKIP LOCKED
         )
@@ -110,7 +112,7 @@ std::optional<claimed_entry> work_ledger_repository::claim(const context& ctx,
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
         sql,
-        {boost::uuids::to_string(host_id), platform, std::to_string(lease.count())},
+        {boost::uuids::to_string(host_id), array_literal(platforms), std::to_string(lease.count())},
         lg(),
         "claiming the next job");
     if (rows.empty() || rows.front().size() < 4)

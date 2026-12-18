@@ -23,6 +23,7 @@ End-to-end and per-stage provisioning flows. Each is tangled into the
 runnable script library (=projects/ores.shell/scripts/library/=).
 
 - [[id:BAADE064-43A3-4620-92CF-B8AF7F732C9B][How do I bootstrap a smoke-test system?]]
+- [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]]
 - [[id:93C23A49-CC87-4DE0-82DA-932B3CF9E8A5][How do I provision a minimal Acme Corporation for development?]]
 - [[id:463F1441-0A6B-4F7D-B85C-985001B67A3B][How do I provision a party?]]
 - [[id:5C1D6A20-4B7E-4F31-9C2D-8A6E5B4F1D07][How do I provision a second tenant with Northwind Traders?]]

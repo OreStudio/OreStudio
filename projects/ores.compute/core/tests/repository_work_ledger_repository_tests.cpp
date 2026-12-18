@@ -104,7 +104,7 @@ TEST_CASE("claim_takes_a_queued_entry_for_the_platform_and_counts_the_attempt",
     const auto host = repository_work_ledger_repository_random_uuid();
 
     work_ledger_repository ledger;
-    const auto claimed = ledger.claim(cleanup.system(), host, platform, seconds(300));
+    const auto claimed = ledger.claim(cleanup.system(), host, {platform}, seconds(300));
 
     REQUIRE(claimed.has_value());
     CHECK(claimed->result_id == queued.result_id);
@@ -122,10 +122,54 @@ TEST_CASE("claim_takes_nothing_for_a_platform_with_no_waiting_entry", "[reposito
     const auto claimed =
         work_ledger_repository().claim(cleanup.system(),
                                        repository_work_ledger_repository_random_uuid(),
-                                       unique_platform(),
+                                       {unique_platform()},
                                        seconds(300));
 
     CHECK(!claimed.has_value());
+}
+
+TEST_CASE("a_node_without_the_device_platform_never_takes_its_work", "[repository][work_ledger]") {
+    database_helper h;
+    ledger_cleanup cleanup(h);
+    const auto device = unique_platform();
+    const auto plain = unique_platform();
+    const auto device_work =
+        cleanup.add(entry_for(device, repository_work_ledger_repository_random_uuid()));
+
+    work_ledger_repository ledger;
+    const auto refused = ledger.claim(
+        cleanup.system(), repository_work_ledger_repository_random_uuid(), {plain}, seconds(300));
+    const auto taken = ledger.claim(cleanup.system(),
+                                    repository_work_ledger_repository_random_uuid(),
+                                    {device, plain},
+                                    seconds(300));
+
+    CHECK(!refused.has_value());
+    REQUIRE(taken.has_value());
+    CHECK(taken->result_id == device_work.result_id);
+}
+
+TEST_CASE("a_node_with_a_device_takes_its_work_before_older_and_more_urgent_work",
+          "[repository][work_ledger]") {
+    database_helper h;
+    ledger_cleanup cleanup(h);
+    const auto device = unique_platform();
+    const auto plain = unique_platform();
+    const auto tenant = repository_work_ledger_repository_random_uuid();
+    const auto urgent = cleanup.add(entry_for(plain, tenant, 10));
+    const auto device_work = cleanup.add(entry_for(device, tenant));
+    const std::vector<std::string> platforms{device, plain};
+
+    work_ledger_repository ledger;
+    const auto first = ledger.claim(
+        cleanup.system(), repository_work_ledger_repository_random_uuid(), platforms, seconds(300));
+    const auto second = ledger.claim(
+        cleanup.system(), repository_work_ledger_repository_random_uuid(), platforms, seconds(300));
+
+    REQUIRE(first.has_value());
+    CHECK(first->result_id == device_work.result_id);
+    REQUIRE(second.has_value());
+    CHECK(second->result_id == urgent.result_id);
 }
 
 TEST_CASE("two_claims_never_take_one_entry", "[repository][work_ledger]") {
@@ -138,12 +182,18 @@ TEST_CASE("two_claims_never_take_one_entry", "[repository][work_ledger]") {
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
 
     work_ledger_repository ledger;
-    const auto a = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
-    const auto b = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
-    const auto c = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
+    const auto a = ledger.claim(cleanup.system(),
+                                repository_work_ledger_repository_random_uuid(),
+                                {platform},
+                                seconds(300));
+    const auto b = ledger.claim(cleanup.system(),
+                                repository_work_ledger_repository_random_uuid(),
+                                {platform},
+                                seconds(300));
+    const auto c = ledger.claim(cleanup.system(),
+                                repository_work_ledger_repository_random_uuid(),
+                                {platform},
+                                seconds(300));
 
     REQUIRE(a.has_value());
     REQUIRE(b.has_value());
@@ -165,12 +215,18 @@ TEST_CASE("claim_prefers_the_tenant_with_the_fewest_entries_claimed", "[reposito
     cleanup.add(entry_for(platform, shallow));
 
     work_ledger_repository ledger;
-    const auto first = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
-    const auto second = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
-    const auto third = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
+    const auto first = ledger.claim(cleanup.system(),
+                                    repository_work_ledger_repository_random_uuid(),
+                                    {platform},
+                                    seconds(300));
+    const auto second = ledger.claim(cleanup.system(),
+                                     repository_work_ledger_repository_random_uuid(),
+                                     {platform},
+                                     seconds(300));
+    const auto third = ledger.claim(cleanup.system(),
+                                    repository_work_ledger_repository_random_uuid(),
+                                    {platform},
+                                    seconds(300));
 
     REQUIRE(first.has_value());
     REQUIRE(second.has_value());
@@ -192,8 +248,11 @@ TEST_CASE("claim_prefers_the_higher_priority_among_tenants_with_equal_load",
     cleanup.add(entry_for(platform, tenant, 0));
     const auto urgent = cleanup.add(entry_for(platform, tenant, 5));
 
-    const auto claimed = work_ledger_repository().claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
+    const auto claimed =
+        work_ledger_repository().claim(cleanup.system(),
+                                       repository_work_ledger_repository_random_uuid(),
+                                       {platform},
+                                       seconds(300));
 
     REQUIRE(claimed.has_value());
     CHECK(claimed->result_id == urgent.result_id);
@@ -208,12 +267,12 @@ TEST_CASE("release_returns_a_claimed_entry_to_the_queue_and_gives_the_attempt_ba
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
 
     ledger.release(cleanup.system(), queued.result_id);
 
     CHECK(!ledger.holder(cleanup.system(), queued.result_id).has_value());
-    const auto again = ledger.claim(cleanup.system(), host, platform, seconds(300));
+    const auto again = ledger.claim(cleanup.system(), host, {platform}, seconds(300));
     REQUIRE(again.has_value());
     CHECK(again->result_id == queued.result_id);
     // The claim that was given back never ran, so it does not count as an attempt.
@@ -234,7 +293,7 @@ TEST_CASE("concurrent_claims_never_take_the_same_entry", "[repository][work_ledg
         claims.push_back(std::async(std::launch::async, [&cleanup, &platform] {
             return work_ledger_repository().claim(cleanup.system(),
                                                   repository_work_ledger_repository_random_uuid(),
-                                                  platform,
+                                                  {platform},
                                                   seconds(300));
         }));
     }
@@ -267,8 +326,10 @@ TEST_CASE("requeue_expired_returns_an_expired_claim_that_has_attempts_left",
     CHECK(ledger.requeue_expired(cleanup.system()) >= 1);
 
     CHECK(!ledger.holder(cleanup.system(), queued.result_id).has_value());
-    const auto again = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
+    const auto again = ledger.claim(cleanup.system(),
+                                    repository_work_ledger_repository_random_uuid(),
+                                    {platform},
+                                    seconds(300));
     REQUIRE(again.has_value());
     CHECK(again->result_id == queued.result_id);
     CHECK(again->attempts == 2);
@@ -282,7 +343,7 @@ TEST_CASE("requeue_expired_leaves_a_live_lease_alone", "[repository][work_ledger
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
     const auto host = repository_work_ledger_repository_random_uuid();
     work_ledger_repository ledger;
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
 
     ledger.requeue_expired(cleanup.system());
 
@@ -299,7 +360,7 @@ TEST_CASE("an_expired_claim_with_no_attempts_left_is_exhausted_and_not_requeued"
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
     // One attempt is allowed, and the claim uses it.
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(0)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(0)).has_value());
 
     ledger.requeue_expired(cleanup.system(), 1);
 
@@ -321,7 +382,7 @@ TEST_CASE("remove_expired_keeps_an_entry_whose_lease_was_renewed", "[repository]
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
     const auto host = repository_work_ledger_repository_random_uuid();
     work_ledger_repository ledger;
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(0)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(0)).has_value());
     ledger.extend_lease(cleanup.system(), host, queued.result_id, seconds(300));
 
     CHECK(!ledger.remove_expired(cleanup.system(), queued.result_id));
@@ -392,8 +453,8 @@ TEST_CASE("extend_lease_extends_only_the_job_the_host_names", "[repository][work
     const auto host = repository_work_ledger_repository_random_uuid();
     const auto stranger = repository_work_ledger_repository_random_uuid();
     // The host holds two entries, as it does when the reply to a claim was lost.
-    const auto first = ledger.claim(cleanup.system(), host, platform, seconds(0));
-    const auto second = ledger.claim(cleanup.system(), host, platform, seconds(0));
+    const auto first = ledger.claim(cleanup.system(), host, {platform}, seconds(0));
+    const auto second = ledger.claim(cleanup.system(), host, {platform}, seconds(0));
     REQUIRE(first.has_value());
     REQUIRE(second.has_value());
 
@@ -415,13 +476,15 @@ TEST_CASE("requeue_held_returns_what_a_host_abandoned_and_keeps_the_attempts",
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
 
     CHECK(ledger.requeue_held(cleanup.system(), host) == 1);
     CHECK(!ledger.holder(cleanup.system(), queued.result_id).has_value());
     // The next claim counts a second attempt, so the first one was kept.
-    const auto again = ledger.claim(
-        cleanup.system(), repository_work_ledger_repository_random_uuid(), platform, seconds(300));
+    const auto again = ledger.claim(cleanup.system(),
+                                    repository_work_ledger_repository_random_uuid(),
+                                    {platform},
+                                    seconds(300));
     REQUIRE(again.has_value());
     CHECK(again->attempts == 2);
 }
@@ -438,8 +501,8 @@ TEST_CASE("requeue_held_leaves_an_entry_with_no_attempts_left_and_another_hosts_
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
     const auto other = repository_work_ledger_repository_random_uuid();
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
-    REQUIRE(ledger.claim(cleanup.system(), other, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), other, {platform}, seconds(300)).has_value());
 
     // With one attempt allowed, the entry the host holds has none left.
     CHECK(ledger.requeue_held(cleanup.system(), host, 1) == 0);
@@ -459,7 +522,7 @@ TEST_CASE("enqueue_leaves_an_entry_already_in_the_ledger_as_it_is", "[repository
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid(), 3));
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
 
     // The dispatcher may queue a result again on a repeated event. A claimed entry is not reset.
     ledger.enqueue(cleanup.system(), queued);
@@ -476,7 +539,7 @@ TEST_CASE("a_tenant_session_reads_none_of_the_ledger_and_writes_none_of_it",
         cleanup.add(entry_for(platform, repository_work_ledger_repository_random_uuid()));
     work_ledger_repository ledger;
     const auto host = repository_work_ledger_repository_random_uuid();
-    REQUIRE(ledger.claim(cleanup.system(), host, platform, seconds(300)).has_value());
+    REQUIRE(ledger.claim(cleanup.system(), host, {platform}, seconds(300)).has_value());
 
     // The test tenant is not the system tenant, so the policy admits it to no row.
     CHECK(ledger.count(h.context(), "claimed") == 0);

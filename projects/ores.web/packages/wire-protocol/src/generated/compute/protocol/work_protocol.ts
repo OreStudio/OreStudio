@@ -118,6 +118,10 @@ export interface HeartbeatMessage {
      */
     ram_mb: number;
     /**
+     * @brief The OpenCL device the node prices on, as ORE names it, or empty when it has none.
+     */
+    gpu_type: string;
+    /**
      * @brief The result the node is running, or empty when it runs none.
      *
      * The service extends the lease of this one job and no other the host holds. A node runs one
@@ -138,9 +142,9 @@ export interface ReapWorkMessage {}
  * @brief A free node asks the service for its next job.
  *
  * The node sends it when it has no job to run. The service takes the next
- * waiting job for the node's platform from the work ledger, marks it as taken
- * under a lease, and replies with everything the node needs to run it. A node
- * therefore never holds a job it is not running. Like the heartbeat and the
+ * waiting job for one of the node's platforms from the work ledger, marks it as
+ * taken under a lease, and replies with everything the node needs to run it. A
+ * node therefore never holds a job it is not running. Like the heartbeat and the
  * submit, the channel is trusted at the transport layer, because a node holds
  * no user JWT.
  */
@@ -150,9 +154,12 @@ export interface ClaimWorkRequest {
      */
     host_id: string;
     /**
-     * @brief The platform triplet of the node, such as x64-linux. The job named in the reply has a package for it.
+     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl then x64-linux.
+     *
+     * The job named in the reply has a package for one of them. A job for an earlier
+     * platform goes first, because fewer nodes can take it.
      */
-    platform: string;
+    platforms: string[];
 }
 
 /**

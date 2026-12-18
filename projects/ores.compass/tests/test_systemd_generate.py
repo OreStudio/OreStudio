@@ -381,6 +381,20 @@ class TestServiceLogFile:
         assert "--log-replica-index 1" in units[0]
         assert "--log-replica-index 2" in units[1]
 
+    def test_only_the_first_wrapper_replica_is_given_the_opencl_device(self):
+        device = "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti"
+        units = [u for _, u in systemd_generate.render_wrapper_units(
+            _native_def("ores.compute.wrapper", replicas=2), [], "/checkout",
+            "eager_maxwell", TARGET, opencl_device=device)]
+        assert f'--opencl-device "{device}"' in units[0]
+        assert "--opencl-device" not in units[1]
+
+    def test_no_wrapper_replica_names_a_device_when_none_is_set(self):
+        for _, unit in systemd_generate.render_wrapper_units(
+                _native_def("ores.compute.wrapper", replicas=2), [], "/checkout",
+                "eager_maxwell", TARGET):
+            assert "--opencl-device" not in unit
+
     def test_no_file_sink_when_it_is_off(self):
         unit = systemd_generate.render_singleton_unit(
             _native_def(), [], "/checkout", "eager_maxwell", TARGET)

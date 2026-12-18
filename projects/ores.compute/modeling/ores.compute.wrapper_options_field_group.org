@@ -75,6 +75,18 @@ Empty means the packages directory under the work directory. Wrappers on
 one host point this at one directory, so that one of them downloads each
 package and the rest wait for it.
 
+** opencl_device
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The OpenCL device this node prices on, as ORE names it, or empty when it has none.
+
+ORE names a device platform/vendor/card, such as OpenCL/NVIDIA CUDA/NVIDIA
+GeForce RTX 2080 Ti, and fails on a name it does not find. Only one node on a
+computer should be given a card, because each job loads its own program and data
+onto it.
+
 ** heartbeat_interval_seconds
 :PROPERTIES:
 :cpp_type: std::uint32_t

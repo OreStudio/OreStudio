@@ -47,12 +47,12 @@ double unit_random() {
 
 claim_loop::claim_loop(ores::nats::service::client& nats,
                        std::string host_id,
-                       std::string platform,
+                       std::vector<std::string> platforms,
                        std::chrono::milliseconds poll_interval,
                        handler on_job)
     : nats_(nats)
     , host_id_(std::move(host_id))
-    , platform_(std::move(platform))
+    , platforms_(std::move(platforms))
     , poll_interval_(poll_interval)
     , on_job_(std::move(on_job)) {}
 
@@ -96,11 +96,11 @@ void claim_loop::run() {
     const auto& codec = ores::nats::default_wire_codec();
     int failures = 0;
 
-    ORES_LOG_SEV(lg(), info) << "Claim loop started for platform " << platform_
+    ORES_LOG_SEV(lg(), info) << "Claim loop started for platform " << platforms_.front()
                              << ", polling every " << poll_interval_.count() << " ms";
     while (!stopping_) {
         try {
-            const claim_work_request request{.host_id = host_id_, .platform = platform_};
+            const claim_work_request request{.host_id = host_id_, .platforms = platforms_};
             const auto reply =
                 nats_.request_sync(claim_work_request::nats_subject, codec.encode(request));
             const auto response = codec.decode<claim_work_response>(reply.data);

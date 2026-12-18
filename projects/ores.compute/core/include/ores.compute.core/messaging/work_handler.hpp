@@ -156,6 +156,7 @@ public:
                     h.display_name = make_display_name(h.id);
                     h.cpu_count = req->cpu_count;
                     h.ram_mb = req->ram_mb;
+                    h.gpu_type = req->gpu_type;
                     h.change_reason_code = ores::dq::domain::change_reasons::system_new_record;
                     h.change_commentary = "Auto-registered on first heartbeat";
                     ORES_LOG_SEV(work_handler_lg(), info)
@@ -163,13 +164,15 @@ public:
                     stamp(h, ctx_);
                     svc.save_host(h);
                 } else if ((req->cpu_count > 0 && existing->cpu_count != req->cpu_count) ||
-                           (req->ram_mb > 0 && existing->ram_mb != req->ram_mb)) {
+                           (req->ram_mb > 0 && existing->ram_mb != req->ram_mb) ||
+                           existing->gpu_type != req->gpu_type) {
                     // The row holds the facts the computer gave, and they change only when
-                    // the node moves to other hardware, so this writes once per change
-                    // and not once per heartbeat.
+                    // the node moves to other hardware or is given another device, so this writes
+                    // once per change and not once per heartbeat.
                     auto h = *existing;
                     h.cpu_count = req->cpu_count;
                     h.ram_mb = req->ram_mb;
+                    h.gpu_type = req->gpu_type;
                     h.change_reason_code = ores::dq::domain::change_reasons::system_new_record;
                     h.change_commentary = "Machine facts reported by the node";
                     stamp(h, ctx_);

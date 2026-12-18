@@ -1133,7 +1133,7 @@ app_version_id as (
     limit 1
 )
 -- -------------------------------------------------------------------------
--- ORE-gpu App Version Platform Package (x64-linux)
+-- ORE-gpu App Version Platform Package (x64-linux-opencl)
 -- -------------------------------------------------------------------------
 insert into ores_compute_app_version_platforms_tbl (
     tenant_id,
@@ -1152,7 +1152,7 @@ select
     ores_utility_system_tenant_id_fn(),
     app_version_id.id,
     p.id,
-    '/api/v1/storage/ores/compute/packages/ORE-gpu-1.8.18.0-gpu/ORE-gpu-1.8.18.0-gpu-x64-linux.tar.gz',
+    '/api/v1/storage/ores/compute/packages/ORE-gpu-1.8.18.0-gpu/ORE-gpu-1.8.18.0-gpu-x64-linux-opencl.tar.gz',
     '6b04323197244bfbcb05d63fd6054689fa73f2781535eebdaef0c99ec6e639d3',
     current_user,
     current_user,
@@ -1162,13 +1162,13 @@ select
     ores_utility_infinity_timestamp_fn()
 from app_version_id
 join ores_compute_platforms_tbl p
-    on p.code = 'x64-linux'
+    on p.code = 'x64-linux-opencl'
    and p.valid_to = ores_utility_infinity_timestamp_fn()
 where not exists (
     select 1 from ores_compute_app_version_platforms_tbl avp
     join ores_compute_platforms_tbl pl
         on pl.id = avp.platform_id
-       and pl.code = 'x64-linux'
+       and pl.code = 'x64-linux-opencl'
        and pl.valid_to = ores_utility_infinity_timestamp_fn()
     where avp.app_version_id = app_version_id.id
       and avp.tenant_id = ores_utility_system_tenant_id_fn()
@@ -1391,7 +1391,7 @@ app_version_id as (
     limit 1
 )
 -- -------------------------------------------------------------------------
--- ORE-intraday-gpu App Version Platform Package (x64-linux)
+-- ORE-intraday-gpu App Version Platform Package (x64-linux-opencl)
 -- -------------------------------------------------------------------------
 insert into ores_compute_app_version_platforms_tbl (
     tenant_id,
@@ -1410,7 +1410,7 @@ select
     ores_utility_system_tenant_id_fn(),
     app_version_id.id,
     p.id,
-    '/api/v1/storage/ores/compute/packages/ORE-intraday-gpu-1.8.18.0-intraday-gpu/ORE-intraday-gpu-1.8.18.0-intraday-gpu-x64-linux.tar.gz',
+    '/api/v1/storage/ores/compute/packages/ORE-intraday-gpu-1.8.18.0-intraday-gpu/ORE-intraday-gpu-1.8.18.0-intraday-gpu-x64-linux-opencl.tar.gz',
     '01f8017fca52657ca43e7c5b36e1e5b61f2c8c1cfd5df673bf9a1fc6b696f2f6',
     current_user,
     current_user,
@@ -1420,13 +1420,13 @@ select
     ores_utility_infinity_timestamp_fn()
 from app_version_id
 join ores_compute_platforms_tbl p
-    on p.code = 'x64-linux'
+    on p.code = 'x64-linux-opencl'
    and p.valid_to = ores_utility_infinity_timestamp_fn()
 where not exists (
     select 1 from ores_compute_app_version_platforms_tbl avp
     join ores_compute_platforms_tbl pl
         on pl.id = avp.platform_id
-       and pl.code = 'x64-linux'
+       and pl.code = 'x64-linux-opencl'
        and pl.valid_to = ores_utility_infinity_timestamp_fn()
     where avp.app_version_id = app_version_id.id
       and avp.tenant_id = ores_utility_system_tenant_id_fn()

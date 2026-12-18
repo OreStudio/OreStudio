@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: 682D2ED7-277B-406F-ADCA-181A5FF661CB
+:END:
+#+title: Story: Fix the snags the v0.0.31 screenshots found
+#+description: Taking the v0.0.31 release screenshots found two snags in ores.web: an FX trade's terms show a raw label key, and housekeeping states a one-day period as 1 days.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The screens the v0.0.31 screenshots passed over read correctly: every FX trade's terms show their labels, and a period of one day reads as one day.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- An FX trade's terms show the bought and sold labels in every locale, and no raw translation key.
+- Housekeeping states a one-day period in the singular, in every locale.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:373FD10D-E4A9-49AF-B6BE-B2C00E9464E8][An FX trade's terms show a raw label key]] | BACKLOG | | | The Instrument tab of an FX trade shows TRADING.PAGE.BOUGHTSOLD instead of 'Bought / sold', because TradePage.tsx asks for trading.page.boughtSold while the locales define boughtSold only under trading.booking. |
+| [[id:FD9E6F67-E837-4BCF-A5FE-0A02E3C5E03F][Housekeeping states a one-day period as 1 days]] | BACKLOG | | | The housekeeping screens show '1 days' for a one-day retention period, because the period text is '{days} days' with no singular form. |
+
+* Decisions
+
+* Out of scope
+
+-

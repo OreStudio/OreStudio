@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: D85DDFBD-056B-4857-8C91-6E8D2828B0B7
+:END:
+#+title: Story: Project each analytic's file into canonical rows
+#+description: The compute wrapper projects only npv.csv. Every other analytic writes its own file into the run's archive and none has a projection, so a run of that analytic loads no rows. Add one projection per output file, name each measure from the file's own headings, and prove each with a run.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The compute wrapper projects only npv.csv. Every other analytic writes its own file into the run's archive and none has a projection, so a run of that analytic loads no rows. Add one projection per output file, name each measure from the file's own headings, and prove each with a run.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- A Greeks run loads its sensitivity report as canonical rows: one per trade, factor and bucket, each measure named from the file's own headings.
+- Every other output file the samples ship is listed on the story with its projection state: projected and proven with a run, or left with a reason.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:0305EDD5-66D3-46F1-83E8-939D86281572][Project the sensitivity report into canonical rows]] | BACKLOG | | | A sensitivity run archives its sensitivity report and loads no row. Project the file into one canonical row per trade, factor and bucket, name each measure from the file's own headings, and prove it with a Greeks run. |
+
+* Decisions
+
+* Out of scope
+
+-

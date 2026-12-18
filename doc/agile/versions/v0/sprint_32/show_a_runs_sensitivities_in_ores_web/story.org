@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 31532E9C-7101-4DB3-9178-20B0460AA643
+:END:
+#+title: Story: Show a run's sensitivities in ores.web
+#+description: A sensitivity run writes its report and the web lists the file but draws nothing. The run page shows the delta, gamma, vega and rho ladders from the run's canonical rows, through journeys, a prototype and a screen.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person who opens a finished Greeks run in ores.web reads its delta, gamma, vega and rho ladders on the run page: one figure per factor and bucket, with the trade or the book it belongs to, read from the run's canonical rows and not from the archived file.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- The run page of a delta, gamma, vega or rho ladder run shows its ladder as a grid: factors down, buckets across, one figure per cell.
+- The figures are the rows the projection loaded for the run, and each grid total matches the sensitivity report for the same run.
+- The screen follows the screen pipeline: journeys, a prototype the owner accepts, then the screen and its harness test.
+- A run with no sensitivity rows states why, and does not show an empty grid.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:1DF6FDA4-62E2-4E8B-975A-A8F788DB28A2][Write the journeys of reading a run's sensitivities]] | BACKLOG | | | State how a person finds a Greeks run, reads its ladder, narrows it to a trade or a book, and exports it, as user journeys the prototype and the screen follow. |
+| [[id:B5CE8A08-4706-4AEC-8CD0-B3A004145C68][Prototype the sensitivity ladder on the run page]] | BACKLOG | | | A prototype of the ladder grid on the run page, built from a real run's rows, for the owner to accept or change before the screen is built. |
+| [[id:52E1ECBB-E4C2-4F89-831C-F2ED469A56F1][Build the sensitivity ladder screen]] | BACKLOG | | | Build the accepted ladder grid on the run page: the bff read over the canonical rows, the screen, and its harness test. |
+
+* Decisions
+
+* Out of scope
+
+-

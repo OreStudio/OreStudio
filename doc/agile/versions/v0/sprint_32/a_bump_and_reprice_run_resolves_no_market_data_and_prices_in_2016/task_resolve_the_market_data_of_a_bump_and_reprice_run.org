@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 676350D8-8C55-4F25-8B9D-8C52CE39351C
+:END:
+#+title: Task: Resolve the market data of a bump and reprice run
+#+description: A bump and reprice run resolves zero requirements, so it prices at the ORE sample date and fails. Find why the resolution answers nothing for this report type, fix it, and refuse a run whose requirements resolve to nothing.
+#+type: task
+#+level: s1
+#+filetags: :a_bump_and_reprice_run_resolves_no_market_data_and_prices_in_2016:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B5B77E06-57FA-4014-B0FD-3FA4A168F9F3][A bump and reprice run resolves no market data and prices in 2016]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A Bump and Reprice DV01 Ladder run resolves its trades' market data requirements as a pricing run does, and prices at the date it asked for.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:B5B77E06-57FA-4014-B0FD-3FA4A168F9F3][A bump and reprice run resolves no market data and prices in 2016]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The run resolves a non-zero requirement count for its trades and completes at its own valuation date.
+- A run whose requirements resolve to nothing fails with that cause, and never prices at the data's older date.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

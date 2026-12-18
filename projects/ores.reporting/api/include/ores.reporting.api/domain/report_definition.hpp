@@ -148,6 +148,16 @@ struct report_definition final {
     std::string skipped_families;
 
     /**
+     * @brief The market factors a run of this definition shifts when its run document asks for the
+     * sensitivity analytic, as ORE's SensitivityAnalysis sections name them, separated by commas:
+     * DiscountCurves, IndexCurves, FxSpots, FxVolatilities, SwaptionVolatilities and
+     * CapFloorVolatilities, and Gamma for the second order. Each shifted bucket costs one repricing
+     * of the book, so a report states only the factors it reports. Empty shifts nothing, and a run
+     * that asks for the analytic with nothing to shift is refused before the engine runs.
+     */
+    std::string sensitivity_targets;
+
+    /**
      * @brief Whether the report is an official one.
      *
      * An official report never reads a [[id:4AB0BC63-D73A-4FC3-B9AF-16C1BB90653F][sandbox]]: its

@@ -123,6 +123,42 @@ COMPARISON_REPORT = f"{COMPARED_REPORT} engine comparison"
 ON_DEMAND = "0 0 31 2 *"
 
 
+# The market factors each report shifts when its run asks for the sensitivity
+# analytic, as ORE's SensitivityAnalysis sections name them. Each shifted bucket
+# reprices the whole book, so a report shifts only what it reports: the delta
+# ladder reads the FX spots, a vega ladder the volatility surfaces, a DV01 the
+# curves. Gamma asks for the second order. The close-of-day twin of a report,
+# named with " (EOD)", shifts what the report does. A report not listed shifts
+# nothing; one that still asks for the analytic is refused before the engine
+# runs, which is the Theta Ladder's case until the theta period is generated.
+CURVES = "DiscountCurves,IndexCurves"
+SURFACES = "FxVolatilities,SwaptionVolatilities,CapFloorVolatilities"
+SENSITIVITY_TARGETS = {
+    "Bump and Reprice Delta Ladder": "FxSpots",
+    "Bump and Reprice Gamma Ladder": "FxSpots,Gamma",
+    "Bump and Reprice Cross-gamma Ladder": "FxSpots,Gamma",
+    "Bump and Reprice DV01 Ladder": CURVES,
+    "Bucketed DV01": CURVES,
+    "Bump and Reprice Rho Ladder": CURVES,
+    "Bump and Reprice ATM Vega Ladder": "FxVolatilities",
+    "Bump and Reprice Butterfly Vega Ladder": "FxVolatilities",
+    "Bump and Reprice Risk-reversal Vega Ladder": "FxVolatilities",
+    "Bump and Reprice Surface Vega Ladder": "FxVolatilities",
+    "Vega": SURFACES,
+    "Spot Greeks": "FxSpots,FxVolatilities,Gamma",
+    "Delta and Gamma": f"{CURVES},FxSpots,Gamma",
+    "Triple Vol Spot Ladder": "FxSpots,FxVolatilities",
+    "Headline Position": f"{CURVES},FxSpots,FxVolatilities",
+    "FRTB SA Capital": f"{CURVES},FxSpots,{SURFACES}",
+    "Intraday Risk Monitor": f"{CURVES},FxSpots",
+}
+
+
+def sensitivity_targets(name):
+    """The factors a report shifts, by its name or its live twin's."""
+    return SENSITIVITY_TARGETS.get(name.removesuffix(" (EOD)"))
+
+
 def configured_as(record):
     """The report whose configuration a definition binds: its own, or the one it
     is a copy of."""
@@ -224,7 +260,9 @@ def report_definitions():
     catalogue = load("report_catalogue")
     records = []
     for company, entity in ENTITIES.items():
-        chosen = [{"company_code": company, **r} for r in catalogue if runs(entity, r)]
+        chosen = [{"company_code": company, **r,
+                   "sensitivity_targets": sensitivity_targets(r["name"])}
+                  for r in catalogue if runs(entity, r)]
         check_prerequisites(company, chosen)
         records.extend(chosen)
     return records + engine_comparison(records)

@@ -243,6 +243,26 @@ here can be read later.
 std::string{}
 #+end_src
 
+** sensitivity_targets
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:default:  ''
+:END:
+
+The market factors a run of this definition shifts when its run document asks
+for the sensitivity analytic, as ORE's SensitivityAnalysis sections name them,
+separated by commas: DiscountCurves, IndexCurves, FxSpots, FxVolatilities,
+SwaptionVolatilities and CapFloorVolatilities, and Gamma for the second order.
+Each shifted bucket costs one repricing of the book, so a report states only
+the factors it reports. Empty shifts nothing, and a run that asks for the
+analytic with nothing to shift is refused before the engine runs.
+
+#+begin_src cpp :name generator
+std::string{}
+#+end_src
+
 ** is_official
 :PROPERTIES:
 :type:          boolean
@@ -481,6 +501,15 @@ The kind of cut the catalogue says the report prices from. A catalogue states a
 kind and never a body, because a cut's identity belongs to one database and the
 catalogue is copied into many. Empty for a report the catalogue does not yet
 classify by cycle, which the publish leaves as the close it has always read.
+
+** sensitivity_targets
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+The market factors the report shifts, as the definition states them. Empty for
+a report that runs no sensitivity analytic.
 
 ** engine_version
 :PROPERTIES:

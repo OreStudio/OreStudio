@@ -224,6 +224,8 @@ struct get_run_document_response {
     std::vector<domain::report_configuration> bindings;
     /** The party that owns the definition, whose configuration documents the run reads. */
     std::string party_id;
+    /** The market factors the definition's sensitivity analytic shifts, comma-separated. */
+    std::string sensitivity_targets;
 
     friend bool operator==(const get_run_document_response&,
                            const get_run_document_response&) = default;
@@ -439,6 +441,8 @@ struct delete_run_document_response {
         ::ores::utility::codec::field{"document", &get_run_document_response::document},
         ::ores::utility::codec::field{"bindings", &get_run_document_response::bindings},
         ::ores::utility::codec::field{"party_id", &get_run_document_response::party_id},
+        ::ores::utility::codec::field{"sensitivity_targets",
+                                      &get_run_document_response::sensitivity_targets},
     };
 }
 

@@ -336,6 +336,15 @@ that owns the definition; a session that acts for no party may only read.
 /** The party that owns the definition, whose configuration documents the run reads. */
 #+end_src
 
+*** sensitivity_targets
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/** The market factors the definition's sensitivity analytic shifts, comma-separated. */
+#+end_src
+
 ** delete_run_document_request
 :PROPERTIES:
 :subject: reporting.v1.run_documents.delete

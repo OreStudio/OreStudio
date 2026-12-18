@@ -47,6 +47,7 @@ export interface ReportDefinition {
     prepared_input_key: string;
     post_processing: string;
     skipped_families: string;
+    sensitivity_targets: string;
     is_official: boolean;
     regulatory_book_type: string | null;
     cut_kind_code: string | null;

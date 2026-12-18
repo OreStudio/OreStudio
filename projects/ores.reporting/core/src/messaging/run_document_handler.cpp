@@ -39,13 +39,22 @@ using namespace ores::service::messaging;
 namespace {
 
 /**
- * @brief The context to act in for a definition, and the definition's id.
+ * @brief The context to act in for a definition, and the definition.
+ */
+struct owned_definition {
+    ores::database::context scope;
+    boost::uuids::uuid id;
+    std::string sensitivity_targets;
+};
+
+/**
+ * @brief The context to act in for a definition, and the definition.
  *
  * Throws when the session cannot see the definition, or acts for a party that
  * does not own it.
  */
-std::pair<ores::database::context, boost::uuids::uuid>
-owner_scope(const ores::database::context& ctx, const std::string& report_definition_id) {
+owned_definition owner_scope(const ores::database::context& ctx,
+                             const std::string& report_definition_id) {
     boost::uuids::uuid id;
     try {
         id = boost::uuids::string_generator()(report_definition_id);
@@ -58,14 +67,15 @@ owner_scope(const ores::database::context& ctx, const std::string& report_defini
         throw std::invalid_argument("No report definition " + report_definition_id +
                                     " is visible to the session.");
     const auto owner = found.front().party_id;
+    const auto& targets = found.front().sensitivity_targets;
     if (const auto party = ctx.party_id()) {
         if (*party != owner)
             throw std::invalid_argument(
                 "The report definition belongs to another party; act for that party to change "
                 "its run.");
-        return {ctx, id};
+        return {ctx, id, targets};
     }
-    return {ctx.with_party(ctx.tenant_id(), owner, {owner}, ctx.actor()), id};
+    return {ctx.with_party(ctx.tenant_id(), owner, {owner}, ctx.actor()), id, targets};
 }
 
 }
@@ -102,7 +112,7 @@ void run_document_handler::save_run_document(ores::nats::message msg) {
     }
     try {
         require_party(*ctx);
-        const auto [scope, definition] = owner_scope(*ctx, req->report_definition_id);
+        const auto [scope, definition, targets] = owner_scope(*ctx, req->report_definition_id);
         service::run_document_service runs(scope, analytic_parameters());
         runs.save(definition, req->document);
         reply(nats_, msg, save_run_document_response{.success = true});
@@ -123,7 +133,7 @@ void run_document_handler::bind_configuration(ores::nats::message msg) {
     }
     try {
         require_party(*ctx);
-        const auto [scope, definition] = owner_scope(*ctx, req->report_definition_id);
+        const auto [scope, definition, targets] = owner_scope(*ctx, req->report_definition_id);
         service::run_document_service runs(scope, {});
         const auto c = runs.bind(definition, req->configuration_type_code, req->name);
         reply(nats_,
@@ -146,7 +156,7 @@ void run_document_handler::get_run_document(ores::nats::message msg) {
         return;
     }
     try {
-        const auto [scope, definition] = owner_scope(*ctx, req->report_definition_id);
+        const auto [scope, definition, targets] = owner_scope(*ctx, req->report_definition_id);
         service::run_document_service runs(scope, analytic_parameters());
         const auto document = runs.get(definition);
         if (!document) {
@@ -161,7 +171,8 @@ void run_document_handler::get_run_document(ores::nats::message msg) {
               get_run_document_response{.success = true,
                                         .document = *document,
                                         .bindings = runs.bindings(definition),
-                                        .party_id = boost::uuids::to_string(*scope.party_id())});
+                                        .party_id = boost::uuids::to_string(*scope.party_id()),
+                                        .sensitivity_targets = targets});
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << msg.subject << " refused: " << e.what();
         reply(nats_, msg, get_run_document_response{.message = e.what()});
@@ -179,7 +190,7 @@ void run_document_handler::delete_run_document(ores::nats::message msg) {
     }
     try {
         require_party(*ctx);
-        const auto [scope, definition] = owner_scope(*ctx, req->report_definition_id);
+        const auto [scope, definition, targets] = owner_scope(*ctx, req->report_definition_id);
         service::run_document_service runs(scope, {});
         runs.remove(definition);
         reply(nats_, msg, delete_run_document_response{.success = true});

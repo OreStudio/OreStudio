@@ -8,7 +8,7 @@
 #+filetags: :make_the_surface_exposure_stress_and_var_reports_produce_figures:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/move-the-report-input-tasks-to-the-backlog
-#+pr:
+#+pr: 5759
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5759][#5759]] | [agile] Move the surface, exposure, stress and VaR work to the backlog |
 
 * Review
 

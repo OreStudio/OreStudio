@@ -15,7 +15,9 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-(Describe the user-visible outcome this story delivers.)
+Every provisioning path leaves the well-known administrator with the project's
+standard password, so a recreated environment answers to the credentials the
+recipes state.
 
 * Status
 

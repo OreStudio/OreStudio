@@ -57,6 +57,34 @@ LABEL = {
     "acme_hk": "HK",
 }
 
+# The scripted trades priced with the computation graph on ORE's own CPU device, named as
+# ORE qualifies an engine parameter: by trade type, or by product tag and trade type for a
+# product ORE converts to a plain scripted trade. On the Acme UK book these took 206 s of
+# sensitivity against 1201 s on the classic engine. The graph cannot build every script: a
+# forward volatility agreement calls black(), which the graph does not support, and ORE
+# drops a trade it cannot build. So the device is opted into per product, only for products
+# seen to price on it, and every other scripted trade keeps the classic engine. Every ORE
+# build carries this device, so any node can take the run. ORE turns the device off by
+# itself for a run that asks for additional results.
+# The device the listed products price on: ORE's own CPU device, which every build carries.
+DEVICE = "BasicCpu/Default/Default"
+DEVICE_QUALIFIERS = [
+    "FxBasketOption",
+    "FxBasketVarianceSwap",
+    "FxBestEntryOption",
+    "FxGenericBarrierOption",
+    "FxPairwiseVarianceSwap",
+    "FxRainbowOption",
+    "FxStrikeResettableOption",
+    "FxTaRF",
+    "FxWindowBarrierOption",
+    "FxWorstOfBasketSwap",
+    # FxAsianOption, which Acme prices with a script.
+    "SingleAssetOptionBwd(FX)_ScriptedTrade",
+    # FxEuropeanBarrierOption, which Acme prices with a script.
+    "MultiAssetOption(FX)_ScriptedTrade",
+]
+
 # Every product an Acme entity prices, with the model and engine that price it.
 # (product type, model, model parameters, engine, engine parameters). The choices
 # follow the ORE examples: discounted cash flows for linear products, a
@@ -73,6 +101,12 @@ PRODUCTS = {
     # Turnbull-Wakeman engine refuses an option whose averaging has begun. The script prices
     # both, as the ORE MarketRisk example configuration prices this product.
     "FxAsianOptionArithmeticPrice": ("ScriptedTrade", {}, "ScriptedTrade", {}),
+    # Every scripted trade prices through this block, on the classic engine unless its
+    # qualifier is listed in DEVICE_QUALIFIERS.
+    "ScriptedTrade": ("Generic", {}, "Generic", {
+        **{f"UseExternalComputeDevice_{q}": "true" for q in DEVICE_QUALIFIERS},
+        "ExternalComputeDevice": DEVICE,
+    }),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),
 }

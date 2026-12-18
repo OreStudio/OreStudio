@@ -1,0 +1,11 @@
+# How do I set a tenant's default compute app version from the shell?
+# Make one app version the tenant's default for its app, by app name and engine version, from the shell.
+#
+# GENERATED from doc/recipes/shell/compute/how_do_i_set_a_tenants_default_compute_app_version_from_the_shell.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+connect $ORES_NATS_URL
+login tenant_admin@acme_corporation Secure-Password-123
+compute set-default ORE 1.8.18.0
+app_defaults list
+logout

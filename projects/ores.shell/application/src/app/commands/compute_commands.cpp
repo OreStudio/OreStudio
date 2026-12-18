@@ -20,6 +20,7 @@
 #include "ores.shell/app/commands/compute_commands.hpp"
 #include "ores.compute.api/domain/app.hpp"
 #include "ores.compute.api/domain/app_version.hpp"
+#include "ores.compute.api/messaging/app_default_protocol.hpp"
 #include "ores.compute.api/messaging/app_protocol.hpp"
 #include "ores.compute.api/messaging/app_version_platform_protocol.hpp"
 #include "ores.compute.api/messaging/app_version_protocol.hpp"
@@ -188,6 +189,13 @@ void compute_commands::register_commands(cli::Menu& root_menu, nats_client& sess
                          "Publish a compute engine package (app/version/platform/binary)",
                          {"app_name engine_version platform_code [--file <path>] "
                           "[--wrapper-version <v>] [--min-ram-mb <n>] [--http-base-url <url>]"});
+
+    compute_menu->Insert("set-default",
+                         [&session](std::ostream& out, std::vector<std::string> args) {
+                             process_set_default(std::ref(out), std::ref(session), args);
+                         },
+                         "Make an app version the tenant's default for its app",
+                         {"app_name engine_version [--wrapper-version <v>]"});
 
     compute_menu->Insert("dispatch-batch",
                          [&session](std::ostream& out, std::vector<std::string> args) {
@@ -384,6 +392,75 @@ void compute_commands::process_publish_package(std::ostream& out,
 
     out << "Published " << app_name << " " << engine_version << " (" << platform_code
         << ") successfully." << std::endl;
+}
+
+void compute_commands::process_set_default(std::ostream& out,
+                                           nats_client& session,
+                                           const std::vector<std::string>& args) {
+    auto parsed = parse_args(
+        args, {{.name = "wrapper-version", .requires_value = true, .default_value = "1.0.0"}});
+    if (!parsed) {
+        fail(out) << parsed.error() << std::endl;
+        return;
+    }
+    if (parsed->positionals.size() != 2) {
+        fail(out) << "Usage: compute set-default <app_name> <engine_version> "
+                     "[--wrapper-version <v>]"
+                  << std::endl;
+        return;
+    }
+    if (!session.is_logged_in()) {
+        fail(out) << "Not logged in." << std::endl;
+        return;
+    }
+
+    const auto& app_name = parsed->positionals[0];
+    const auto& engine_version = parsed->positionals[1];
+    const auto wrapper_version = parsed->flag("wrapper-version");
+
+    const auto app = find_app_by_name(out, session, app_name);
+    if (!app) {
+        fail(out) << "Unknown app: " << app_name << std::endl;
+        return;
+    }
+    const auto version = find_app_version(out, session, app->id, engine_version, wrapper_version);
+    if (!version) {
+        fail(out) << "App " << app_name << " has no version " << engine_version << " (wrapper "
+                  << wrapper_version << ")." << std::endl;
+        return;
+    }
+
+    compute::messaging::list_app_defaults_request list_req;
+    list_req.filter = compute::messaging::app_defaults_filter{.app_id = app->id};
+    auto list_resp = do_request(out, session, list_req, std::chrono::seconds(30), true);
+    if (!list_resp)
+        return;
+    // The platform's default is visible to every tenant; only the tenant's own row is replaced.
+    const auto own = std::ranges::find_if(list_resp->app_defaults, [&](const auto& d) {
+        return !d.tenant_id.is_system() && d.tenant_id.to_string() == session.auth().tenant_id;
+    });
+
+    compute::messaging::put_app_default_request req;
+    req.change.write.id =
+        own != list_resp->app_defaults.end() ? own->id : boost::uuids::random_generator()();
+    req.change.write.app_id = app->id;
+    req.change.write.app_version_id = version->id;
+    req.intent.reason_code = std::string(default_reason_code);
+    req.intent.commentary = "Set via compute set-default";
+    // The service's existence check also sees the platform's row, so a stated
+    // claim is refused; the store checks the tenant's own row on an open claim.
+    // Two first-time callers at once could each add a row; the capture "A tenant
+    // cannot add its own row beside a shared one" holds the fix.
+    req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
+
+    auto resp = do_request(out, session, req, std::chrono::seconds(30), true);
+    if (!resp || resp->result.outcome != ores::utility::domain::outcome::ok) {
+        fail(out) << "Failed to save the default: " << (resp ? resp->result.message : "no response")
+                  << std::endl;
+        return;
+    }
+    out << "The tenant's default for " << app_name << " is now " << engine_version << "."
+        << std::endl;
 }
 
 void compute_commands::process_dispatch_batch(std::ostream& out,

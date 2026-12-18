@@ -1,0 +1,44 @@
+# Device timings, machine: 8 cores, RTX 2080 Ti (1.4 GB free), sequential runs, 2026-12-18
+# Two FX Monte Carlo trades (run_g1: FxBasketVarianceSwap 41e0cb17, 8b5fcecf), 37 delta rows, 1 thread
+rel_classic    exit 0, 1151.373508225 s wall
+rel_basiccpu   exit 0, 248.067457379 s wall
+classic        exit 0, 1268.150748323 s wall
+cpu            exit 0, 1024.360402448 s wall
+sp             exit 0, 58.056286211 s wall
+dp             exit 0, 186.591554093 s wall
+# rel_* = released ore-1.8.18.0-x64-linux; others = local ore-1.8.18.0-gpu-x64-linux test build (GCC 16)
+# classic = no CG; cpu = UseCG, no device; basiccpu = BasicCpu/Default/Default; sp/dp = OpenCL single/double precision
+
+## dp vs rel_basiccpu
+NPV 41e0cb17: ref -2,951,382.71 cand -2,951,382.71 rel 0.00e+00
+NPV 8b5fcecf: ref -1,592,961.50 cand -1,592,961.50 rel 0.00e+00
+delta: sum|ref| 933.08 sum|diff| 0.0000 (0.0000%)
+worst delta: 41e0cb17 DiscountCurve/AUD/0/1M ref 0.93 cand 0.93
+largest relative error among 2 deltas of at least 100: 0.000%
+## sp vs rel_basiccpu
+NPV 41e0cb17: ref -2,951,382.71 cand -2,951,388.91 rel 2.10e-06
+NPV 8b5fcecf: ref -1,592,961.50 cand -1,592,964.90 rel 2.13e-06
+delta: sum|ref| 933.08 sum|diff| 1.7400 (0.1865%)
+worst delta: 41e0cb17 DiscountCurve/GBP/0/1M ref 4.17 cand 4.46
+largest relative error among 2 deltas of at least 100: 0.010%
+## rel_basiccpu vs rel_classic
+NPV 41e0cb17: ref -2,952,427.81 cand -2,951,382.71 rel 3.54e-04
+NPV 8b5fcecf: ref -1,593,525.57 cand -1,592,961.50 rel 3.54e-04
+delta: sum|ref| 932.86 sum|diff| 1.0600 (0.1136%)
+worst delta: 41e0cb17 DiscountCurve/USD/3/1Y ref 0.05 cand -0.1
+largest relative error among 2 deltas of at least 100: 0.014%
+
+# Acme UK delta ladder prototype: 223 trades, 541 scenarios, released build, 8 threads
+s2_classic     exit 0, 1201.026927229 s wall, rows 1886
+s2_basiccpu    exit 0, 208.143132695 s wall, rows 1870
+s2_allow       exit 0, 507.050413446 s wall, rows 1886
+s2_allow2      exit 0, 205.975777681 s wall, rows 1886
+# s2_basiccpu = device on for every scripted trade: 2 FxForwardVolatilityAgreement trades dropped,
+#   'BLACK not yet supported by ComputationGraphBuilder'
+# s2_allow = allow list by trade type only (FxAsianOption, FxEuropeanBarrierOption missed: ORE converts them to ScriptedTrade)
+# s2_allow2 = the seeded allow list: rows equal classic's key set; device types equal s2_basiccpu; all others equal classic
+
+# prime_origin after db recreate and Acme provisioning, ACCOUK
+NPV report run 18222abe: completed; its package's pricingengine.xml holds 12 UseExternalComputeDevice_ qualifiers
+Same package re-run locally with the qualifiers removed: 250 trades both, same trade set, 0 NPVs differing by more than 0.005
+Headline Position a8517181 and Headline Position on ORE 1.8.17.0 1c6a04a5: failed before ORE ran, no sensitivity.xml/simulation.xml (task 4's gap, on main too)

@@ -76,6 +76,20 @@ public:
                                         const std::vector<std::string>& args);
 
     /**
+     * @brief Make an app version the tenant's default for its app: compute
+     * set-default <app_name> <engine_version> [--wrapper-version <v>]
+     *
+     * A run executes the version its run or report pins, or else its
+     * tenant's default for the app, or else the platform's. The names are
+     * resolved here so a provisioning recipe can set the default without
+     * knowing the generated ids. Running it again replaces the tenant's own
+     * default and never touches the platform's.
+     */
+    static void process_set_default(std::ostream& out,
+                                    ores::nats::service::nats_client& session,
+                                    const std::vector<std::string>& args);
+
+    /**
      * @brief Dispatch a batch's jobs: compute dispatch-batch
      * <external_ref> <job_count> <app_version_id> <input_dir>
      *

@@ -73,6 +73,7 @@ tangled into the runnable script library
 - [[id:9CF4FA67-3F04-4F02-B135-4B5966C4CE35][How do I list compute platforms from the shell?]]
 - [[id:A5E76D14-5E3D-482D-9E2C-10DE2B28539C][How do I list compute results from the shell?]]
 - [[id:95D4148C-45C3-4DAE-B672-F910E47FEF54][How do I list compute workunits from the shell?]]
+- [[id:1B79CFA5-F0F2-46B4-B6E9-365F5E70B852][How do I set a tenant's default compute app version from the shell?]]
 - [[id:64816867-0D2E-4A9D-A90C-ADD70F3C9B3B][How do I smoke test the compute grid from the shell?]]
 - [[id:E75065F1-5B56-4027-8454-9226E102E725][How do I view compute grid stats from the shell?]]
 

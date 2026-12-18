@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: A986DC5C-51F6-4EF3-B8DB-3D503ED3E884
+:END:
+#+title: A tenant cannot add its own row beside a shared one
+#+description: The generated service's existence check reads the system tenant's rows with the caller's, so a stated create of a tenant row is refused when the platform holds a row with the same key.
+#+type: capture
+#+level: cross
+#+filetags: :codegen:compute:tenancy:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+An entity the system tenant shares (=:system_tenant_visible: true= in its model)
+is read with the caller's rows and the system tenant's together, as the model
+intends. The generated service also uses that read for the existence check of a
+write. A tenant that creates its own row with a =must_not_exist= claim is then
+refused with =already_exists= whenever the platform holds a row with the same
+key, and a =must_match_version= claim may compare against the platform row's
+version. The generated repository already filters to the caller's own rows when
+it states the replaced version for an =any= claim, so the service and the
+repository disagree on what "the current row" is.
+
+Observed on =ores.compute= =app_defaults=: =compute set-default ORE 1.8.18.0=,
+logged in as =tenant_admin@acme_corporation= with the platform's ORE default in
+place, returned "The app_default already exists for that id". The shell command
+now sends an =any= claim to work around it.
+
+* Why
+
+The model of a shared entity says a tenant's own row overrides the platform's
+and that mutations stay own-tenant scoped. The generated check breaks the first
+half for every such entity: a tenant cannot override a platform default with a
+stated claim, which is the claim callers are told to use for a safe create.
+The fix belongs in the service template, filtering the current rows to the
+caller's tenant before the claim is checked, as the repository already does.
+
+* References
+
+- =projects/ores.compute/core/src/service/app_default_service.cpp=, =prepare_change= and =app_default_read_one=.
+- =projects/ores.compute/core/src/repository/app_default_repository.cpp=, the own-rows filter used for an =any= claim.
+- =projects/ores.compute/modeling/ores.compute.app_default.org=, the shared-read and own-tenant mutation rules.
+
+* See also
+
+- [[id:1B79CFA5-F0F2-46B4-B6E9-365F5E70B852][How do I set a tenant's default compute app version from the shell?]]

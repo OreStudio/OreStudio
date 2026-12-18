@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 9EBB0650-B920-4B12-80D0-B28684E2BB94
+:END:
+#+title: Task: Run Acme's sensitivity on the GPU builds
+#+description: Vendor the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release, seed them under ORE and ORE-intraday, point Acme at them with compute set-default, and move the opted-in products from BasicCpu to the OpenCL device.
+#+type: task
+#+level: s1
+#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Acme's opted-in scripted products price on the GPU's OpenCL device, faster than on ORE's CPU device, with figures equal to it within the chosen precision.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- Both packages come from CI release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
+- Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe; only GPU nodes take their work.
+- The precision is chosen on measurement: double precision equals BasicCpu exactly; single precision is 3.2 times faster again with a 0.29 error on a 4.17 delta.
+- Never a CUDA device: it gives wrong figures with no error.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- Device string: =OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti=. The gpu build lists
+  it beside =BasicCpu/Default/Default= and =CUDA/DEFAULT/NVIDIA GeForce RTX 2080 Ti=; the
+  CUDA one prices run_g1 at about 2% of the right value, with the wrong sign, and logs
+  nothing (a candidate cause is an assignment for a comparison near line 1559 of
+  =cudaenvironment.cpp=).
+- A device ORE cannot find crashes the run (OpenSourceRisk/Engine#392), so a version
+  whose seed names the OpenCL device must only reach a node that has it.
+- Measured on run_g1, one thread: BasicCpu 248 s, OpenCL double precision 187 s with the
+  same figures, OpenCL single precision 58 s
+  (=evidence/device_timings.txt=). The card had 1.4 GB free beside another process's
+  9.8 GB, and OpenCL ran.
+- The gpu package is 1.1 GB compressed and 1.6 GB extracted, mostly cuBLAS and cuSOLVER;
+  GitHub refuses a file over 100 MB, so it cannot sit in =external/ore/packages= as the
+  others do. A fetch into a shared cache, checked against the manifest's sha256, then
+  copied by the =vendor_compute_packages= target, keeps the existing flow. One
+  environment holds about 17 GB of it across cache, vendor copy, storage and five nodes.
+- CI run https://github.com/OreStudio/Engine/actions/runs/50186991494 was stopped by
+  GitHub with "repository invocation blocked" on both GPU jobs. Whether to wait for CI or
+  vendor a local build is the user's decision.
+- The opt-in list was measured on the Acme UK book only. Scripted products the HK, US or
+  group books hold beyond it stay on the classic engine and gain nothing until a run
+  shows they price on the device.
+- The opt-in list is =DEVICE_QUALIFIERS= in
+  =projects/ores.seeder/datasets/acme_corporation/generate_configuration_data.py=;
+  moving to the GPU changes only =ExternalComputeDevice= (and, for double precision,
+  adds =UseDoublePrecisionForExternalCalculation=).
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

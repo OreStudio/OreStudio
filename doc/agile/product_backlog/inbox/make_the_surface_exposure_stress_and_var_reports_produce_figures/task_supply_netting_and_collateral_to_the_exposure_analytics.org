@@ -1,41 +1,41 @@
 :PROPERTIES:
 :ID: 2C15C4C4-EA7B-4ED1-8E16-8F09B012645F
 :END:
-#+title: Task: Supply netting, collateral, stress and VaR inputs
-#+description: The documents and data saccr, xva, pfe, stress and the VaR analytics read: netting, collateral, stress, covariance and scenarios.
+#+title: Task: Supply netting and collateral to the exposure analytics
+#+description: saccr, xva and pfe reach the engine with the netting set and collateral documents they read.
 #+type: task
 #+level: s1
-#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+filetags: :make_the_surface_exposure_stress_and_var_reports_produce_figures:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-The remaining dropped analytics reach the engine with their inputs: saccr, xva and pfe with netting and collateral documents, the stress ladders with a stress document, and the VaR analytics with covariance and historical scenario data.
+saccr, xva and pfe reach the engine with the netting set definitions and collateral balances they read, so the exposure reports write their output.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Parent story | [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
-| Last touched | 2026-12-17                               |
+| Last touched | 2026-12-18                             |
 
 * Acceptance
 
-- Each of saccr, xva, pfe, parametricVar and historicalSimulationVar reaches the engine on at least one seeded report and writes its output.
+- saccr, xva and pfe each reach the engine on at least one seeded report, with netting.xml and the collateral balances, and write their output.
 
 * Plan
 

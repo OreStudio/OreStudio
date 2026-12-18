@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: C99283CC-3DF3-40AE-98FC-FC176976C17B
+:END:
+#+title: Story: Make the surface, exposure, stress and VaR reports produce figures
+#+description: The Volatility Surfaces, SA-CCR, XVA, PFE, stress and VaR reports write no figures, because their analytics lack an output or an input document.
+#+type: story
+#+level: s2
+#+filetags: :reporting:ore:analytics:inbox:product_backlog:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Follows [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]], which made a run fail when an analytic lacks a file and gave the sensitivity reports their documents.
+
+* Goal
+
+Every seeded report outside the sensitivity family writes the figures it is named for. Today the Volatility Surfaces report runs an analytic that writes yield curves only, and the exposure, stress and VaR analytics have no netting, collateral, stress or scenario inputs, so their runs fail at packaging.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Pull into a sprint.                    |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- The Volatility Surfaces report writes a row or a surface file for every surface today's market lists.
+- saccr, xva, pfe, the stress analytics, parametricVar and historicalSimulationVar each reach the engine on at least one seeded report and write their output.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:E5BA2329-88DA-4F53-8CEA-401FED622229][Make the Volatility Surfaces report output surfaces]] | BACKLOG | | | The report runs the curves analytic, which writes yield curves only; give it an analytic or a market build that writes the surfaces. |
+| [[id:2C15C4C4-EA7B-4ED1-8E16-8F09B012645F][Supply netting and collateral to the exposure analytics]] | BACKLOG | | | saccr, xva and pfe reach the engine with the netting set and collateral documents they read. |
+| [[id:423381A0-316E-4895-9B79-5B30030EB7AE][Supply a stress document to the stress ladders]] | BACKLOG | | | The stress ladders reach the engine with a stress scenario document built from the report's shocks. |
+| [[id:56AD37D1-1249-43B1-84E7-515A18E5332F][Supply covariances and scenarios to the VaR analytics]] | BACKLOG | | | parametricVar reaches the engine with a covariance file and historicalSimulationVar with historical scenario data. |
+
+* Decisions
+
+- Each analytic family is its own task, because each reads different documents and
+  data and each can land alone.
+- A document is generated for the run, as the sensitivity documents are, unless the
+  data it holds is a fact the system must store, such as collateral balances.
+
+* Out of scope
+
+- The sensitivity reports, which run since the predecessor story.
+- Running analytics on GPU builds of ORE, planned for the next sprint.
+- The result store that would hold the figures.

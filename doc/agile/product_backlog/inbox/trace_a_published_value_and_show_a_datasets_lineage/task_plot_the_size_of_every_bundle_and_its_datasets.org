@@ -5,7 +5,7 @@
 #+description: A pie of how the staged data divides between bundles on the coverage page, and, for the bundle a person selects, its total size and a bar chart of the datasets in it, measured the way housekeeping already measures a store.
 #+type: task
 #+level: s1
-#+filetags: :dq:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
+#+filetags: :dq:web:coverage:inbox:product_backlog:trace_a_published_value_and_show_a_datasets_lineage:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,7 +16,7 @@
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -35,7 +35,7 @@ invented; the method is reused and generalised from a store to a dataset.
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
+| Parent story | [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] |
 | Now          | Not started. The prototype is the next step, then the size read. |
 | Waiting on   | A prototype to sign off, as the area requires. |
 | Next         | Draw the two plots in the coverage prototype. |

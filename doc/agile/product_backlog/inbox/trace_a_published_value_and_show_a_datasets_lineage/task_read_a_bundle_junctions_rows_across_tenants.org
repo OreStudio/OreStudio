@@ -5,7 +5,7 @@
 #+description: The generated read of the dataset_bundle_members junction states an app-level tenant_id predicate, so a tenant session answers no members for a world or platform bundle, whose rows live in the system tenant. The codegen junction meta-model does not read :tenant_read_scope:, so the read cannot be widened from the model.
 #+type: task
 #+level: s1
-#+filetags: :dq:sql:codegen:sprint_31:v0:show_and_drive_the_dq_pipeline:
+#+filetags: :dq:sql:codegen:inbox:product_backlog:trace_a_published_value_and_show_a_datasets_lineage:
 #+owner: marco
 #+branch: feature/read-a-bundle-junctions-rows-across-tenants
 #+pr: 5738
@@ -16,7 +16,7 @@
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -31,7 +31,7 @@ dataset" for every shared bundle it holds.
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BLOCKED                              |
-| Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
+| Parent story | [[id:E36FCDC1-A9F7-4E76-AC01-1022CA26B6D9][Trace a published value, and show a dataset's lineage, party and size]] |
 | Now          | Investigated 2026-12-05: the premise holds, and the archetype that must change is in the compass-ng binary, not in this tree. |
 | Waiting on   | a compass-ng change, or a decision to serve the read from the service instead. |
 | Next         | Decide which of the two remedies to take; see Notes. |

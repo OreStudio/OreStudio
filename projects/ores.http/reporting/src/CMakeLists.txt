@@ -49,7 +49,8 @@ target_link_libraries(${lib_target_name}
         ores.http.nats.lib
         ores.ore.api.lib
         ores.ore.core.lib
-        ores.utility.lib)
+        ores.utility.lib
+        ores.variability.api.lib)
 
 if(NOT WIN32)
     install(TARGETS ${lib_target_name} ARCHIVE DESTINATION lib)

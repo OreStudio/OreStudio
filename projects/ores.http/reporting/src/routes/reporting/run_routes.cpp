@@ -101,7 +101,8 @@ std::string run_json(const run_view& run) {
            ",\"started_at\":" + json::write(run.started_at) +
            ",\"completed_at\":" + json::write(run.completed_at) +
            ",\"duration_ms\":" + json::write(elapsed_ms(run.started_at, run.completed_at)) +
-           ",\"priced_at\":" + json::write(run.priced_at) + "}";
+           ",\"priced_at\":" + json::write(run.priced_at) +
+           ",\"device\":" + json::write(run.device) + "}";
 }
 
 /// The runs of one definition, newest first, with the state each reached.
@@ -127,7 +128,8 @@ std::vector<run_view> runs_of_definition(const http_request& req,
                         std::nullopt,
                         instance.started_at,
                         instance.completed_at,
-                        instance.priced_at});
+                        instance.priced_at,
+                        instance.device});
     std::ranges::stable_sort(runs, [](const auto& left, const auto& right) {
         if (!left.started_at || !right.started_at)
             return left.started_at.has_value() && !right.started_at.has_value();
@@ -310,6 +312,7 @@ std::string run_detail_json(const run_detail& detail) {
            ",\"parent_id\":" + json::write(optional_uuid_text(run.parent_instance_id)) +
            ",\"member_role\":" + json::write(run.member_role) +
            ",\"engine_version\":" + json::write(detail.engine_version) +
+           ",\"device\":" + json::write(run.device) +
            ",\"cut_id\":" + json::write(optional_uuid_text(run.cut_id)) +
            ",\"cut_label\":" + json::write(run.cut_label) +
            ",\"cut_timepoint\":" + json::write(run.cut_timepoint) +

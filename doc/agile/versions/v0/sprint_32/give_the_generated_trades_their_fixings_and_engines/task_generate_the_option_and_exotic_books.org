@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-18
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
 | Now          | Narrowed on 2026-12-18 to the rates books; the FX option books are generated. |
 | Waiting on   | Nothing.                               |
@@ -41,9 +41,22 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Add three generation entries to Acme's =generate_trades= step in
+   =iam_seed_profiles_populate.sql=, all for ACME Corporation UK plc and the
+   =interest_rates= class: GBP Rates Options, USD Rates Options and EUR Exotic
+   Rates. Each states no trade types, so each books every rates type its book
+   permits. The stated counts, 44, 44 and 33, hold the eleven rates codes the
+   planner cycles; the default run of 1100 trades replaces them with its own
+   share, 462 rates trades across six configs, 77 each.
+2. Remove CapFloor and Swaption from every book that permits exactly the five
+   vanilla rates types, in =books.json=, and regenerate the books SQL with
+   =generate_sql.py=. That is eight books: the seven vanilla swaps books and
+   CAD Swaps, which permits the same five types.
+3. Add no options book to New York or Hong Kong. Design rule D8 in
+   =generate_data.py= keeps rates option books in London, so the US and HK
+   entities book no caps or swaptions after this change.
+4. Prove it on a fresh Acme provision: read the planned by type lines of the
+   provisioning log for the three books and the vanilla books.
 
 * Measurements
 

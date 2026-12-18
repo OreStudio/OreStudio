@@ -430,8 +430,8 @@ cross join (values
     -- hundred. The planner draws these from the shares, so they are what the
     -- weights come to, not what a config states:
     --   bonds           11 x 4 entities               44    4%
-    --   interest rates  154 x 3 entities             462   42%
-    --   FX              69 + 69 + 69 + 68            275   25%
+    --   interest rates  77 x 6 configs               462   42%
+    --   FX              35 x 3 + 34 x 5 configs      275   25%
     --   equity          132                            132   12%
     --   credit          66                              66   6%
     --   commodity       55                              55    5%
@@ -497,6 +497,21 @@ cross join (values
          "asset_class_code": "interest_rates", "book": "GBP Vanilla Swaps",
          "min_tenor_code": "1Y", "max_tenor_code": "10Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 46, "trades_per_book": 140, "structures_per_book": 2},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK sterling rates options",
+         "description": "The caps, swaptions and other interest rate options the UK entity books, in its sterling rates options book.",
+         "asset_class_code": "interest_rates", "book": "GBP Rates Options",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 82, "trades_per_book": 44, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK dollar rates options",
+         "description": "The caps, swaptions and other interest rate options the UK entity books, in its dollar rates options book.",
+         "asset_class_code": "interest_rates", "book": "USD Rates Options",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 83, "trades_per_book": 44, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK euro exotic rates",
+         "description": "The callable, flexi and knock-out swaps the UK entity books, in its euro exotic rates book.",
+         "asset_class_code": "interest_rates", "book": "EUR Exotic Rates",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 84, "trades_per_book": 33, "structures_per_book": 0},
         {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK inflation",
          "description": "The inflation swaps the UK entity books, in its sterling inflation book.",
          "asset_class_code": "inflation", "book": "GBP Inflation Swaps",

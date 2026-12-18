@@ -74,21 +74,27 @@ def settings_of(repo: pathlib.Path) -> dict:
     return values
 
 
+class UnreadableInventory(Exception):
+    """A row of the inventory this check cannot read, which it must not drop."""
+
+
 def inventory_rows(text: str) -> list:
-    """Every route the inventory lists: kind, area, method, path, server."""
+    """Every route the inventory lists: kind, area, method, path, server.
+
+    A row the check cannot read would leave the comparison without a word, so a
+    row with a missing cell, or with no kind or area, is an error.
+    """
     start = text.index("* The inventory")
     rows = []
     for line in text[start:].splitlines():
         if not line.startswith("| "):
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) < 5:
+        cells = [cell.strip() for cell in line.strip()[1:-1].split("|")]
+        if cells[0] == "Kind":
             continue
-        if cells[0] in ("Kind",) or set(cells[0]) <= set("-+"):
-            continue
-        path = cells[3].strip("=")
-        if not path.startswith("/"):
-            continue
+        path = cells[3].strip("=") if len(cells) >= 5 else ""
+        if not path or not all(cells[index] for index in (0, 1, 2, 4)):
+            raise UnreadableInventory(f"the inventory row states no whole route: {line.strip()}")
         rows.append(
             {
                 "kind": cells[0],

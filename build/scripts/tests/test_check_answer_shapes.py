@@ -13,6 +13,8 @@ are not tested here.
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "build/scripts"))
 
@@ -138,3 +140,27 @@ def test_a_pair_with_a_path_parameter_or_a_write_is_skipped_with_its_reason():
     assert "path parameter" in check.skip_reason(parameterised)
     assert "writes" in check.skip_reason(writing)
     assert check.skip_reason(readable) is None
+
+
+INVENTORY_HEAD = (
+    "* The inventory\n\n"
+    "| Kind | Area | Method | Path | Server | File | Note |\n"
+    "|------+------+--------+------+--------+------+------|\n"
+)
+
+
+def test_an_inventory_row_is_read_whole():
+    rows = check.inventory_rows(
+        INVENTORY_HEAD + "| resource | access | get | =/api/accounts= | bff | server.ts:1 | |\n")
+    assert rows == [{"kind": "resource", "area": "access", "method": "get",
+                     "path": "/api/accounts", "server": "bff"}]
+
+
+@pytest.mark.parametrize("row", [
+    "|  |  | get | =/api/operations/housekeeping/stores= | bff | housekeeping.ts:125 |  |",
+    "| resource |  | get | =/api/accounts= | bff | server.ts:1 | |",
+    "| resource | access | get |",
+])
+def test_an_inventory_row_the_check_cannot_read_is_an_error_not_a_gap(row):
+    with pytest.raises(check.UnreadableInventory):
+        check.inventory_rows(INVENTORY_HEAD + row + "\n")

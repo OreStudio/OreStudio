@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :http:testing:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prove-the-parity-of-ores-http
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ The evidence that ores.http replaces the BFF is complete before the BFF goes, be
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

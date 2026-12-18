@@ -8,7 +8,7 @@
 #+filetags: :open_sprint_32:sprint_32:v0:
 #+owner: marco
 #+branch: feature/open-sprint-32
-#+pr:
+#+pr: 5764
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5764][#5764]] | [agile] Open sprint 32 |
 
 * Review
 

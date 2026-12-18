@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: 33C22E93-7612-4093-9123-994E7C14387F
+:END:
+#+title: Task: Prove the parity while the BFF still runs
+#+description: The inventory and the shape check both understate the parity: 13 served routes are listed as gaps, and 19 BFF routes are skipped. Correct both and record a last comparison.
+#+type: task
+#+level: s1
+#+filetags: :http:testing:retire_the_bff:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The evidence that ores.http replaces the BFF is complete before the BFF goes, because its answers cannot be recorded afterwards. The route inventory lists 30 gaps, and ores.http already registers 13 of them. The answer-shapes check drops every inventory row with an empty Kind, 87 rows of which 19 are the BFF's, so those routes were never compared or excused.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The 13 routes ores.http already serves are paired, so the only gaps left are the curve family, agile and QA routes, each owned by a task of this story.
+- Every inventory row has a kind and an area, and check_answer_shapes.py fails on a row it cannot read instead of dropping it; a test covers this.
+- The BFF's shapes are captured for every paired route that a replay can read, from a fresh database and a build of main, and the gateway passes or each difference has its reason.
+- The two differences in capture 27688699 (the 504 of the public rates coverage, and credit_curve_id of a new trade's issues) are explained, and a defect is fixed.
+- Each paired write route, which the replay skips, is exercised on the gateway by a test or a live check, and the list is recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| BFF routes, paired, gaps | 362, 332, 30 | The coverage table of =doc/knowledge/architecture/http_route_inventory.org= | 899054d2f2 |
+| Gaps whose method and address ores.http registers | 13 of 30 | The =none= rows of the pairing table, matched to the =ores.http= rows of the inventory table | 899054d2f2 |
+| Inventory rows with an empty Kind | 87: 68 ores.http, 19 BFF | Count of the inventory table's rows by server | 899054d2f2 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

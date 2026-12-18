@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 374CDB9C-E645-4086-A9A3-CA4B2BAA5182
+:END:
+#+title: Task: Settle the agile and QA screens without the BFF
+#+description: Twelve routes read the checkout's doc tree and only the BFF answers them. Decide whether compass serves the screens or they are removed, then do it.
+#+type: task
+#+level: s1
+#+filetags: :web:compass:qa:retire_the_bff:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The six /api/agile and the six /api/qa routes are answered only by the BFF, from the org files of the checkout. The product owner decides where the two screens go: forwarded to compass, or removed from ores.web because compass shows the same documents. The task then carries out the decision, so that no screen depends on the BFF.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The decision is recorded in the story, with what happens to a scenario run, which writes its outcomes into the scenario page.
+- The web client calls no /api/agile or /api/qa route that ores.http does not answer.
+- If the screens are removed, their pages, menu entries, translations, client modules and the @ores/org package go with them.
+- Tasks F8172A06 (Serve the doc-backed agile and QA routes) and 7C83579B (Write an org page back through the service) are closed or pointed at the decision.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

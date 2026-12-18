@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: D2B03C86-B18B-4D0C-831A-C42FECD6F371
+:END:
+#+title: Task: Remove the BFF from the documentation
+#+description: Make the knowledge pages, models, recipes, memories and backlog describe ores.http as the one server.
+#+type: task
+#+level: s1
+#+filetags: :doc:retire_the_bff:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A reader of the current documentation meets one server, ores.http. The 113 pages under doc/knowledge, doc/recipes, doc/manual, doc/meta and doc/llm that name the BFF are corrected, and the records of past sprints stay as they are.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The ores.web README, component overview, specification and diagrams show the browser, the gateway and the services.
+- The journey, security and architecture pages that name the BFF name the gateway, and their sequence diagrams are rendered again.
+- The memory Change the BFF and ores.http together (B36F92CC) is deleted.
+- The BFF captures are closed: 0EC36793, 025784A4, E5CBCBA4 and task 0BFCA44C are discarded, or rewritten where the need also exists on the gateway.
+- The story Close the route parity between ores.http and the BFF (FBF532B1) is closed, and its two tasks that do not concern the BFF (60BBB3B1, CCB1D9D1) have an owner outside it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

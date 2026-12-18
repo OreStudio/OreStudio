@@ -15,7 +15,9 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-(Describe the user-visible outcome this story delivers.)
+Every service's log records reach the telemetry store through one path, the
+telemetry sink, behind an option that is off by default. The engine-log
+publisher and the synthetic feed journal are the documented exceptions.
 
 * Status
 

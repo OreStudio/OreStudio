@@ -26,11 +26,11 @@ Every Greek reaches the engine: the sensitivity and simulation documents are gen
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -103,6 +103,28 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: three generated report_definition types are one member over their width ceilings | report_definition.hpp | Declined | A warning only; the new column belongs on the definition, and splitting the generated type is a codegen change of its own |
+| 2 | Local review: the publish upsert drops skipped_families | reporting_publish_from_dq_create.sql | Declined | Pre-existing, not touched here; noted for the story |
 
 * Result
+
+A Greek report's run now reaches the engine with the documents ORE's
+=sensitivity= analytic reads. The packaging step writes =sensitivity.xml= and
+=simulation.xml= from the run's today's market, its portfolio and the
+definition's new =sensitivity_targets= field, which the catalogue states for
+the 17 Acme Greek reports and the publish copies. =SensitivityAnalysis= binds
+through the generated codec; =Simulation= is written as text until compass
+fixes the duplicate =index= member.
+
+On the Acme UK book the generated documents give the reference prototype's
+1886 rows, identical, in 208 s against 304 s without the book filter. On a
+recreated prime_origin, ATM vega, Spot Greeks and Headline Position completed
+with rows for exactly the families each targets
+([[file:evidence/greek_reports_on_prime_origin.txt][evidence]]); before the
+change every such run was refused at packaging. The two EOD reports failed for
+want of EOD market data in a fresh database, not for their documents. Run
+times are long because Acme gives a sensitivity run one thread, filed as
+[[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]].
+
+Not done: theta, cross-gamma filters and smile strikes, which the Greek
+knowledge page lists as limits.

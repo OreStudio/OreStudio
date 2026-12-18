@@ -37,6 +37,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 - *Store the IBOR indices each party's market configuration needs*: Each party's stored market configuration is closed over its IBOR data: every cap surface finds its index, every index finds its projection curve, and every curve a trade references is a curve the market builds.
 - *Generate a trade's schedule in bulk*: A trade's stated rules become the dates it fixes and pays on, for many trades at once, computed by the store's own code.
 - *Show the terms of every instrument type*: A person opens any trade in ores.web and reads its instrument terms, whatever its type, as long as a table holds that type.
+
+[[proj:assets/images/ore_studio-v0.0.31-scripted-trade.png]]
+
+/A scripted variance swap's terms: its event schedule and each parameter of its script, with its declared type and value./
 - *Keep unvaluable trades in a manual valuation book*: Every type a table holds exists in a tenant, so its lifecycle (amend, cancel, expiry, history) can be tested, and report runs stay clean.
 - *Store every convention calendar as a platform code*: A convention in the reference data names its calendars in one vocabulary, the platform's calendar codes, and every one of them is a calendar the platform defines.
 
@@ -57,6 +61,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 - *Provision a fresh Acme tenant without faults*: A fresh database, the vault, the services and the Acme provisioning end with every step complete and no warning, and the reports that provisioning schedules can export their market data.
 - *Wait for a slow market data export*: A report run waits for a slow market data export for as long as its step allows, instead of failing after the 30 second default request timeout.
 - *Value only the trades the market can answer*: A report values the trades whose market data the system can answer, and states plainly why it left the others out.
+
+[[proj:assets/images/ore_studio-v0.0.31-left-out.png]]
+
+/A run's Left out tab states, book by book, the trades in scope, the trades valued and the trades the market could not answer./
 - *Every market data item has one owner*: A person can tell who owns a market data item, and the store refuses an item that two sources both claim.
 - *Clear the market data snags the derivation arc left*: The market data path carries no known defect that the product backlog still holds.
 - *Gather the curves and fixings the generated swaps and FX averages need*: A person who runs a report over the trades the generator books for Acme sees every interest rate and FX trade valued by ORE, or sees it left out of the population or the run with its cause named.
@@ -94,6 +102,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 
 - *Attribute a break on main to its owner*: A session that meets a break on main names its owner in one pass, proves the mechanism, and decides whether the fix belongs inline or with the environment that made it.
 - *Sign a person up and in through an external identity provider*: A person who has never used ORE Studio opens the sign-in screen, chooses Continue with Google, approves ORE at Google, and arrives in ORE Studio with an account the deployment's registration policy allows: in its tenant, with its party and role, or on the screen that says the account waits for an approval.
+
+[[proj:assets/images/ore_studio-v0.0.31-sign-in.png]]
+
+/The sign-in screen offers each configured identity provider, here Google and a test provider, above the username and password./
 - *Keep a secret encrypted, with its key outside the system*: ORE already needs one secret it cannot do without: the client secret that a provider's token exchange presents.
 - *A fresh database comes up in one run*: A freshly recreated database reaches a running fleet inside the start limits, and a tenant provision finishes without a step timing out.
 
@@ -107,6 +119,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 /A Rho Ladder run and the 24.3 KiB sensitivity report it wrote. The web lists and serves the file; it does not yet draw the sensitivities./
 
 - *Housekeeping: bound every store the system keeps*: No store the system keeps grows without bound: each one has a declared policy, held as data and visible on a screen, and a mechanism that applies it.
+
+[[proj:assets/images/ore_studio-v0.0.31-housekeeping.png]]
+
+/Housekeeping lists every store with its bound, the action that keeps it, its size and its last sweep; two stores are still unbounded./
 - *Sync every service's logs to the telemetry store*: Every service's log records reach the telemetry store through one path, the telemetry sink, behind an option that is off by default.
 
 ** Web & Journeys
@@ -114,6 +130,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 - *Settle the assistant's inference server and its conversations*: A person signed in to ores.web asks the assistant, in a panel of ores.web, about what ORE can do and, later, to do it.
 - *Manage the product approval matrix*: A risk or reference data administrator reads and changes the product approval matrix from the web, at the party and at the book.
 - *Manage books and portfolios in reference data*: A reference data administrator finds every book and every portfolio of the party from the Reference data menu, opens the page of one, and reaches from it the acts the system has: the product types a book carries, the correction of a book or a portfolio, and the history of each.
+
+[[proj:assets/images/ore_studio-v0.0.31-books.png]]
+
+/The party's books, each with its portfolio, status, purpose and functional currency, the manual valuation books among them./
 - *Give a party a fixings manager*: A party's operations open one screen and see every day its live trades fix on, marked with the days no series holds, and enter the fixing those days need with the reason for it and an explanation.
 - *Take up the vite and semver bumps*: Bring the web client onto vite 8.4.4 and semver 7.8.6, which Dependabot proposed in PR 5712 and PR 5698, through one commit the commit provenance rule accepts.
 
@@ -126,6 +146,10 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 
 - *Pick up the v0.0.30 release across the fleet*: This environment runs the released toolchain and the released ports, and the database move to PostgreSQL 19 is proven here and waits on the one package that blocks it.
 - *Show and drive the DQ pipeline in ores.web*: The publishing model is settled, documented and implemented, and the design of what a person sees is signed off.
+
+[[proj:assets/images/ore_studio-v0.0.31-dq-publications.png]]
+
+/The publications log: each DQ run, who ran it, how many datasets it dispatched, and the rows it inserted, updated and skipped./
 - *Seed the public history from a DQ snapshot with a moving horizon*: Every environment reaches the same years of daily public history without asking the publishers for it again.
 - *Replay the public history through the official adapter*: Every fixing the store holds reaches it by one path, whether the publisher sent it today or years ago.
 - *A DQ dataset installs only under accepted terms*: A dataset cannot put values into a system whose administrator has not accepted the terms those values come under.

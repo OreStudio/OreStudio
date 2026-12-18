@@ -31,7 +31,7 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 
 ![ore_studio-v0.0.31-scripted-trade.png](https://raw.githubusercontent.com/OreStudio/OreStudio/main/assets/images/ore_studio-v0.0.31-scripted-trade.png)
 
-*A scripted variance swap's terms: its event schedule and each parameter of its script, with its declared type and value.*
+*A scripted variance swap's terms: its event schedule and the parameters of its script, each with its declared type and value.*
 
 -   **Keep unvaluable trades in a manual valuation book**: Every type a table holds exists in a tenant, so its lifecycle (amend, cancel, expiry, history) can be tested, and report runs stay clean.
 -   **Store every convention calendar as a platform code**: A convention in the reference data names its calendars in one vocabulary, the platform's calendar codes, and every one of them is a calendar the platform defines.
@@ -57,7 +57,7 @@ Sprint 31 set out to value the portfolio against ORE's own numbers and to finish
 
 ![ore_studio-v0.0.31-left-out.png](https://raw.githubusercontent.com/OreStudio/OreStudio/main/assets/images/ore_studio-v0.0.31-left-out.png)
 
-*A run's Left out tab states, book by book, the trades in scope, the trades valued and the trades the market could not answer.*
+*A run's Left out tab, here for a book the market answered in full: 35 trades in scope, 35 valued, none left out. A book with trades left out states why.*
 
 -   **Every market data item has one owner**: A person can tell who owns a market data item, and the store refuses an item that two sources both claim.
 -   **Clear the market data snags the derivation arc left**: The market data path carries no known defect that the product backlog still holds.

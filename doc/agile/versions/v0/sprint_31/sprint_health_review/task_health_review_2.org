@@ -117,6 +117,9 @@ via its "Verifies task" field.
 | 18 | #5761: scope the 1,201 s to 206 s figure | release_notes.org | Accepted | Names the allow-listed products and the classic engine |
 | 19 | #5761: Resolve findings beside the health claim | release_notes.org | Declined | The highlight says each fit shows its health, and amber is that health |
 | 20 | #5761: the hero sits above the date | release_notes.org | Declined | The sprint 30 notes place the hero the same way |
+| 21 | #5763: the left-out image shows nothing left out | release_notes.org | Accepted | The caption states the image is a book answered in full |
+| 22 | #5763: each parameter overstates a cut-off table | release_notes.org | Accepted | Reads the parameters of its script |
+| 23 | #5763: housekeeping shows 1 days | release_notes.org | Declined | A product UI wording issue, not a release notes defect |
 
 * Result
 

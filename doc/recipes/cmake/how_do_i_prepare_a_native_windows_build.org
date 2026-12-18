@@ -76,7 +76,7 @@ from pathlib import Path
 sys.path.insert(0, 'projects/ores.compass/src')
 from systemd_generate import load_service_registry
 for service in load_service_registry(Path.cwd()):
-    if service['enabled'] and service.get('runtime', 'native') != 'node':
+    if service['enabled']:
         print(service['name'] + '.exe')
 '@)
 $targets += @('ores.shell.exe', 'ores_web', 'vendor_compute_packages')

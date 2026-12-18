@@ -106,6 +106,17 @@ else
          "containers will report an unknown commit" >&2
 fi
 
+# The gateway serves the browser bundle and its site configuration, which the
+# build publishes beside the binaries. Source maps are for a debugger, so the
+# image leaves them out.
+if [[ -d "$publish/web" ]]; then
+    cp -a "$publish/web" "$stage/web"
+    find "$stage/web" -name '*.map' -delete
+else
+    echo "Warning: $publish/web not found -- the gateway's image will" \
+         "serve no application" >&2
+fi
+
 # Strip on the host BEFORE podman ever sees the files, so the build
 # context itself carries stripped files and the Dockerfiles only COPY
 # them. --strip-all drops .symtab and .strtab, which are about a third of

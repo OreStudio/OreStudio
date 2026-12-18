@@ -58,7 +58,7 @@ function row(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow {
 const roster: readonly ServiceRosterRow[] = [
     row({ service_name: 'ores.iam.service' }),
     row({ service_name: 'ores.dq.service' }),
-    row({ service_name: 'ores.web.service', version: '0.0.27' }),
+    row({ service_name: 'ores.refdata.service', version: '0.0.27' }),
     row({ service_name: 'ores.telemetry.service', state: 'lost', age_seconds: 900 }),
     row({
         service_name: 'ores.inbox.service',

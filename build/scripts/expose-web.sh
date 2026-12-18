@@ -18,7 +18,7 @@
 # through the host's own address.
 #
 # The host terminates TLS with Caddy, which obtains and renews a Let's Encrypt
-# certificate for the name it is given and reverse-proxies to the BFF bound to
+# certificate for the name it is given and reverse-proxies to the gateway on
 # loopback. While closed the machine accepts no traffic at all from the
 # internet: closing deletes the one rule that opens 443 and stops Caddy, so
 # nothing is left listening and the host's other rules are untouched.
@@ -35,7 +35,7 @@
 #   build/scripts/expose-web.sh <ssh-host> status
 #
 # Environment:
-#   WEB_PORT   port the BFF listens on locally. Unset, it is read from the
+#   WEB_PORT   port the gateway listens on locally. Unset, it is read from the
 #              host profile (.env.<ssh-host>), then from .env, so the proxy
 #              follows the environment instead of a port written twice.
 set -euo pipefail

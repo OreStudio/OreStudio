@@ -1172,9 +1172,6 @@ const fr: SourceCatalogue = {
             'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
         providerRefused:
             'Cette connexion n’a pas abouti. Réessayez ou demandez à un administrateur.',
-        server: 'Serveur',
-        serverCpp: 'serveur C++',
-        serverBff: 'BFF',
     },
 
     signUp: {

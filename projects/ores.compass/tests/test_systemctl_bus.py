@@ -41,8 +41,8 @@ def _list_units_text(units):
 
 class TestParsers:
     def test_unit_name_escaping_matches_systemd(self):
-        assert systemctl_bus._unit_path("ores.web.service-x") == (
-            "/org/freedesktop/systemd1/unit/ores_2eweb_2eservice_2dx")
+        assert systemctl_bus._unit_path("ores.refdata.service-x") == (
+            "/org/freedesktop/systemd1/unit/ores_2erefdata_2eservice_2dx")
 
     def test_bare_fields_survive_the_tokenizer(self):
         text = ('a(ssssssouso) 1 "a.service" "desc" "loaded" "active" '
@@ -66,7 +66,7 @@ class TestIsActive:
     def test_active_unit_reports_the_state(self, monkeypatch):
         monkeypatch.setattr(systemctl_bus, "_get_property",
                             lambda *args: "active")
-        result = systemctl_bus._is_active("ores.web.service")
+        result = systemctl_bus._is_active("ores.refdata.service")
         assert result.returncode == 0
         assert result.stdout == "active\n"
 
@@ -74,7 +74,7 @@ class TestIsActive:
         values = iter(["loaded", "inactive"])
         monkeypatch.setattr(systemctl_bus, "_get_property",
                             lambda *args: next(values))
-        result = systemctl_bus._is_active("ores.web.service")
+        result = systemctl_bus._is_active("ores.refdata.service")
         assert result.returncode == 3
         assert result.stdout == "inactive\n"
 
@@ -142,12 +142,12 @@ class TestListings:
         assert entries[0]["active"] == "active"
 
     def test_list_unit_files_filters_by_pattern(self, monkeypatch):
-        text = ('a(ss) 2 "/x/ores.web.service-eager.service" "disabled" '
+        text = ('a(ss) 2 "/x/ores.refdata.service-eager.service" "disabled" '
                 '"/x/other.service" "enabled"\n')
         monkeypatch.setattr(systemctl_bus, "_method",
                             lambda *a, **k: (0, text, ""))
-        result = systemctl_bus._list_unit_files(["ores.web.service*"])
-        assert "ores.web.service-eager.service" in result.stdout
+        result = systemctl_bus._list_unit_files(["ores.refdata.service*"])
+        assert "ores.refdata.service-eager.service" in result.stdout
         assert "other.service" not in result.stdout
 
     def test_unsupported_verb_says_so_rather_than_failing_silently(

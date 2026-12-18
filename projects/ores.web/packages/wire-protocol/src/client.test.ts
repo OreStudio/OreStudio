@@ -1224,7 +1224,7 @@ describe('the service heartbeat', () => {
             },
         };
         const message = {
-            service_name: 'ores.web.service',
+            service_name: 'ores.refdata.service',
             instance_id: '0197d2a1-0000-7000-8000-000000000001',
             host_id: '',
             version: '0.0.27',
@@ -1247,7 +1247,7 @@ describe('the service heartbeat', () => {
 
         expect(() =>
             new OresClient({ transport }).publishServiceHeartbeat({
-                service_name: 'ores.web.service',
+                service_name: 'ores.refdata.service',
                 instance_id: 'x',
                 host_id: '',
                 version: '0.0.27',

@@ -200,7 +200,7 @@ export function apply(ctx) {
 
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(unit)) {
         return json(res, failure('bad-unit',
-          'name a unit, for example ores.web.service-brave_hopper'), 400)
+          'name a unit, for example ores.refdata.service-brave_hopper'), 400)
       }
       const resolved = await resolveRoot(sessionId, cwd)
       if (!resolved) return json(res, describeMiss(sessionId))

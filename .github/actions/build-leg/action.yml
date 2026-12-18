@@ -272,7 +272,7 @@ runs:
       # from it.
       #
       # The web bundle is part of the fleet, so a stage without it would silently
-      # publish every image but ores-web. The build wires npm into CMake, so its
+      # publish a gateway that serves no application. The build wires npm into CMake, so its
       # absence means the TypeScript build broke and the run should say so rather
       # than ship a fleet without the browser.
       #
@@ -286,8 +286,8 @@ runs:
       shell: bash
       run: |
         ./compass.sh image stage --preset ${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja
-        if [[ ! -d build/docker-stage/web ]]; then
-          echo "::error::the web bundle was not staged, so ores-web would not be published"
+        if [[ ! -d build/docker-stage/services/ores.http.server/web ]]; then
+          echo "::error::the web bundle was not staged, so the gateway would serve no application"
           exit 1
         fi
 
@@ -303,7 +303,6 @@ runs:
         path: |
           build/docker-stage/libs
           build/docker-stage/services
-          build/docker-stage/web
           build/docker-stage/log
           build/docker-stage/run
           build/docker-stage/storage

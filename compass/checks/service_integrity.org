@@ -57,13 +57,11 @@ in a row make a list of the services.
 * Runtimes
 
 The runtimes a registry entry may have. An entry of a runtime with a part is
-built from the service part of its name; =ores.web.service= runs on Node from
-=projects/ores.web= and has none.
+built from the service part of its name.
 
 | runtime  | has part |
 |----------+----------|
 | =native= | yes      |
-| =node=   | no       |
 | =script= | no       |
 
 A runtime with no compiled binary names an =entry_point= instead, and neither this

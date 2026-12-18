@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :compass:services:env:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/take-the-bff-out-of-the-fleet
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ An environment starts with ores.http.server as the one process that serves the b
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -44,9 +44,18 @@ An environment starts with ores.http.server as the one process that serves the b
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Remove the =ores.web.service= entry from the service registry, and the code
+   that only a Node service used: the unit renderer, the readiness poll of the
+   journal, the web image and its transfer.
+2. Give the environment format a new version. It drops the four variables that only
+   the BFF read, and states the gateway's bundle directory and site configuration.
+3. Put the browser bundle in the runtime image, because the gateway serves it.
+4. Remove the server switch from the sign-in page and the shell, and the BFF proxy
+   from the Vite development server.
+5. Prove it on a fresh environment with no BFF process: the first-run setup, the
+   sign-in and the browser harness.
+
+The package itself stays. The next task deletes it.
 
 * Measurements
 

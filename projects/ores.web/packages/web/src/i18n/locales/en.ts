@@ -1163,9 +1163,6 @@ export const en: SourceCatalogue = {
         providersUnreadable:
             'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
         providerRefused: 'That sign-in did not finish. Try again, or ask an administrator.',
-        server: 'Server',
-        serverCpp: 'C++ server',
-        serverBff: 'BFF',
     },
 
     signUp: {

@@ -304,11 +304,6 @@ def _resolve_units(ctx, selector):
     return [unit for unit, _log in _service_units(ctx, only=name)]
 
 
-def _journal_contains(unit, pattern: str) -> bool:
-    """Whether the unit's recent journal output carries PATTERN."""
-    return any(pattern in line for line in _journal_lines(unit))
-
-
 def _journal_last_line(unit) -> str:
     """The unit's last journal line, trimmed to the message.
 
@@ -321,8 +316,8 @@ def _journal_last_line(unit) -> str:
 
 
 def _short_name(service_name):
-    """The name a person uses for a registry service: `ores.web.service`
-    reads as `web`, and `ores.http.server` as `http.server`."""
+    """The name a person uses for a registry service: `ores.iam.service`
+    reads as `iam`, and `ores.http.server` as `http.server`."""
     name = service_name
     if name.startswith("ores."):
         name = name[len("ores."):]
@@ -390,9 +385,9 @@ def _registry_names(ctx):
 def _resolve_service(ctx, selector):
     """Map what the user typed onto a registry service name.
 
-    Accepts the registry name (ores.web.service), a component short name
-    (web, ores.web, http.server), or a unit name already carrying this
-    environment's suffix (ores.web.service-eager_maxwell)."""
+    Accepts the registry name (ores.iam.service), a component short name
+    (iam, ores.iam, http.server), or a unit name already carrying this
+    environment's suffix (ores.iam.service-eager_maxwell)."""
     names = _registry_names(ctx)
     suffix = f"-{ctx.env_name}"
     stem = selector[: -len(suffix)] if selector.endswith(suffix) else selector
@@ -570,26 +565,20 @@ def _unit_active_state(unit) -> str:
 SERVICE_STATES = ("running", "starting", "stopped", "failed", "missing")
 
 
-def classify_unit(ctx, unit, runtime="native"):
+def classify_unit(unit):
     """(state, detail) for one unit.
 
-    `running` means the unit is active. For the compiled services that is
-    the whole rule, because they are Type=notify: systemd reports the unit
-    active only after the service called sd_notify(READY=1). `ores.web` is
-    Type=simple and cannot declare itself, so its readiness line is read
-    from the journal. nats-server is reported on ActiveState alone, as it
-    always was; its unit's port check is what the start path waits on."""
+    `running` means the unit is active. The compiled services are
+    Type=notify, so systemd reports the unit active only after the service
+    called sd_notify(READY=1). nats-server's unit has a port check, which is
+    what the start path waits on."""
     active = _unit_active_state(unit)
     if active == "missing":
         return "missing", "unit not loaded"
     if active == "failed":
         return "failed", _journal_last_line(unit) or "failed"
     if active == "active":
-        if runtime != "node":
-            return "running", "active"
-        if _journal_contains(unit, "Service ready"):
-            return "running", "active"
-        return "starting", _journal_last_line(unit)
+        return "running", "active"
     if active == "activating":
         return "starting", _journal_last_line(unit) or active
     return "stopped", active
@@ -617,13 +606,13 @@ def gather_units(ctx):
     # nats-server's systemd unit has no -l logfile flag (unlike the old
     # native-process launch), so readiness is ActiveState alone.
     nats_unit = _nats_unit(ctx)
-    state, detail = classify_unit(ctx, nats_unit)
+    state, detail = classify_unit(nats_unit)
     nats = {"unit": nats_unit, "service": "", "replica": 0,
             "label": "nats-server", "log": "", "runtime": "native",
             "state": state, "detail": detail}
 
     for row in _unit_rows(ctx):
-        state, detail = classify_unit(ctx, row["unit"], row["runtime"])
+        state, detail = classify_unit(row["unit"])
         counts[state] += 1
         rows.append({**row, "state": state, "detail": detail})
 
@@ -887,8 +876,8 @@ def cmd_status(ctx, args):
 
     counts = {state: 0 for state in SERVICE_STATES}
 
-    def _check(unit, log_basename=None):
-        state, detail = classify_unit(ctx, unit, log_basename)
+    def _check(unit):
+        state, detail = classify_unit(unit)
         print(f"  {state:<10} {unit:<40} {f'({detail})' if detail else ''}")
         counts[state] += 1
 
@@ -897,14 +886,12 @@ def cmd_status(ctx, args):
         name, units = _resolve_service_or_report(ctx, args.service)
         if name is None:
             return 1
-        for unit, log_basename in units:
-            _check(unit, log_basename)
+        for unit, _ in units:
+            _check(unit)
     else:
-        # nats-server is reported on its own line below, because it has no
-        # readiness log and so is not classified the way a service is.
-        nats, _ = classify_unit(ctx, _nats_unit(ctx))
-        for unit, log_basename in _service_units(ctx):
-            _check(unit, log_basename)
+        nats, _ = classify_unit(_nats_unit(ctx))
+        for unit, _ in _service_units(ctx):
+            _check(unit)
 
     print("\nservices: " + "  ".join(f"{s}={counts[s]}"
                                      for s in SERVICE_STATES))
@@ -1052,8 +1039,8 @@ def _service_argument(parser):
     parser.add_argument(
         "service", nargs="?", default=None,
         help="Act on one registry service instead of the whole fleet. "
-             "Accepts the registry name (ores.web.service), a short name "
-             "(web), or the full unit name (ores.web.service-<env>).")
+             "Accepts the registry name (ores.iam.service), a short name "
+             "(iam), or the full unit name (ores.iam.service-<env>).")
 
 
 def run(argv, project_root: Path, env_file: Path | None = None) -> int:

@@ -90,37 +90,32 @@ def launch_plan(root, env, services):
         svc = enabled[name]
         for index in range(1, svc["replicas"] + 1):
             label = name if svc["replicas"] == 1 else f"{name}-{index}"
-            if svc.get("runtime") == "node":
-                argv = [shutil.which("node") or "node", svc["entry_point"]]
-                cwd = root / "projects/ores.web"
-            else:
-                values = {
-                    "tenant_id": registry.SYSTEM_TENANT_UUID,
-                    "replica_index": str(index),
-                    "host_id": str(uuid.uuid5(registry.HOST_ID_NAMESPACE,
-                                             f"{socket.gethostname()}:{index}")),
-                    "http_port": env["ORES_HTTP_PORT"],
-                    "work_dir": str(publish / f"run/wrappers/node_{index}"),
-                    "log_dir": str(publish / "log"),
-                }
-                argv = [str(publish / "bin" / f"{name}.exe"),
-                        "--log-enabled", "--log-to-console", "--log-level",
-                        registry.service_log_level(env),
-                        "--nats-tls-ca", str(keys / "ca.crt"),
-                        "--nats-tls-cert", str(keys / f"{name}.crt"),
-                        "--nats-tls-key", str(keys / f"{name}.key")]
-                for extra in svc.get("extra_args", []):
-                    for token in shlex.split(extra):
-                        token = re.sub(r"\$\{([^}]+)\}",
-                                       lambda match: env[match[1]], token)
-                        argv.append(token.format_map(values))
-                cwd = publish / "bin"
+            values = {
+                "tenant_id": registry.SYSTEM_TENANT_UUID,
+                "replica_index": str(index),
+                "host_id": str(uuid.uuid5(registry.HOST_ID_NAMESPACE,
+                                         f"{socket.gethostname()}:{index}")),
+                "http_port": env["ORES_HTTP_PORT"],
+                "work_dir": str(publish / f"run/wrappers/node_{index}"),
+                "log_dir": str(publish / "log"),
+            }
+            argv = [str(publish / "bin" / f"{name}.exe"),
+                    "--log-enabled", "--log-to-console", "--log-level",
+                    registry.service_log_level(env),
+                    "--nats-tls-ca", str(keys / "ca.crt"),
+                    "--nats-tls-cert", str(keys / f"{name}.crt"),
+                    "--nats-tls-key", str(keys / f"{name}.key")]
+            for extra in svc.get("extra_args", []):
+                for token in shlex.split(extra):
+                    token = re.sub(r"\$\{([^}]+)\}",
+                                   lambda match: env[match[1]], token)
+                    argv.append(token.format_map(values))
+            cwd = publish / "bin"
             plan.append((label, name, argv, cwd))
     return plan
 
 
-def write_site_config(root, env, destination):
-    keys = root / "build/keys/nats"
+def write_site_config(env, destination):
     label = env["ORES_CHECKOUT_LABEL"]
     configuration = {
         "active": label,
@@ -129,9 +124,6 @@ def write_site_config(root, env, destination):
                           "subjectPrefix": env["ORES_NATS_SUBJECT_PREFIX"],
                           "httpBaseUrl": f"http://localhost:{env['ORES_HTTP_PORT']}",
                           "nonProduction": True}],
-        "tls": {"ca": str(keys / "ca.crt"),
-                "cert": str(keys / "ores.web.service.crt"),
-                "key": str(keys / "ores.web.service.key")},
         "developerTools": False, "developerAccounts": [],
     }
     destination.write_text(json.dumps(configuration, indent=2) + "\n",
@@ -163,13 +155,15 @@ def main(argv=None):
     logs = publish / "log/windows"
     logs.mkdir(parents=True, exist_ok=True)
     site = logs / "site.json"
-    write_site_config(ROOT, env, site)
+    write_site_config(env, site)
+    for _, _, command, _ in plan:
+        if "--site-config" in command:
+            command[command.index("--site-config") + 1] = str(site)
     child_env = os.environ.copy()
     child_env.update(env)
     child_env["PATH"] = os.pathsep.join([
         str(publish / "bin"), str(publish / "lib"),
         str(publish.parent / "vcpkg_installed/x64-windows/bin"), child_env["PATH"]])
-    child_env["ORES_WEB_SITE_CONFIG"] = str(site)
     child_env["ORES_WEB_ENV"] = env["ORES_CHECKOUT_LABEL"]
     children = []
     job = WindowsJob()

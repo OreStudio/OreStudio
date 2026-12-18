@@ -409,28 +409,6 @@ on conflict (service_name) do update set
 insert into ores_telemetry_services_tbl
     (service_name, display_name, description, summary, email, replicas, enabled,
      runtime, entry_point, service_account, vault_consumer, password_secret)
-values ('ores.web.service', 'Web Service', 'TypeScript web interface. One process serves the browser bundle and the HTTP API on ORES_WEB_PORT, and reaches the services over NATS.', 'Serves the web interface and its API, and reaches the services over the message bus on the browser''s behalf.',
-        '', 1, true,
-        'node', 'packages/bff/dist/main.js',
-        null,
-        null,
-        null)
-on conflict (service_name) do update set
-    display_name = excluded.display_name,
-    description = excluded.description,
-    summary = excluded.summary,
-    email = excluded.email,
-    replicas = excluded.replicas,
-    enabled = excluded.enabled,
-    runtime = excluded.runtime,
-    entry_point = excluded.entry_point,
-    service_account = excluded.service_account,
-    vault_consumer = excluded.vault_consumer,
-    password_secret = excluded.password_secret;
-
-insert into ores_telemetry_services_tbl
-    (service_name, display_name, description, summary, email, replicas, enabled,
-     runtime, entry_point, service_account, vault_consumer, password_secret)
 values ('ores.storage.service', 'Storage Service', 'Object Storage', 'Stores and serves files as objects over the message bus.',
         'storage_service@system.ores', 1, true,
         '', '',
@@ -679,14 +657,6 @@ select 'ores.test.provider', v.depends_on
 from (values (null)) as v(depends_on)
 where v.depends_on is not null
   and v.depends_on <> 'ores.test.provider'
-on conflict do nothing;
-
-insert into ores_telemetry_service_dependencies_tbl
-    (service_name, depends_on_service_name)
-select 'ores.web.service', v.depends_on
-from (values ('ores.iam.service'),(null)) as v(depends_on)
-where v.depends_on is not null
-  and v.depends_on <> 'ores.web.service'
 on conflict do nothing;
 
 insert into ores_telemetry_service_dependencies_tbl
@@ -1089,27 +1059,6 @@ on conflict (service_name, grant_kind, prefix) do update set comment = excluded.
 insert into ores_telemetry_service_grants_tbl
     (service_name, grant_kind, prefix, comment)
 select 'ores.test.provider', 'execute', v.prefix, v.comment
-from (values (null, null)) as v(prefix, comment)
-where v.prefix is not null
-on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
-
-insert into ores_telemetry_service_grants_tbl
-    (service_name, grant_kind, prefix, comment)
-select 'ores.web.service', 'dml', v.prefix, v.comment
-from (values (null, null)) as v(prefix, comment)
-where v.prefix is not null
-on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
-
-insert into ores_telemetry_service_grants_tbl
-    (service_name, grant_kind, prefix, comment)
-select 'ores.web.service', 'select', v.prefix, v.comment
-from (values (null, null)) as v(prefix, comment)
-where v.prefix is not null
-on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
-
-insert into ores_telemetry_service_grants_tbl
-    (service_name, grant_kind, prefix, comment)
-select 'ores.web.service', 'execute', v.prefix, v.comment
 from (values (null, null)) as v(prefix, comment)
 where v.prefix is not null
 on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
@@ -1647,20 +1596,6 @@ on conflict do nothing;
 insert into ores_telemetry_service_secret_refs_tbl
     (service_name, ref_kind, name)
 select 'ores.test.provider', 'placed_secret', v.secret
-from (values (null)) as v(secret)
-where v.secret is not null
-on conflict do nothing;
-
-insert into ores_telemetry_service_secret_refs_tbl
-    (service_name, ref_kind, name)
-select 'ores.web.service', 'publisher_key', v.key
-from (values (null)) as v(key)
-where v.key is not null
-on conflict do nothing;
-
-insert into ores_telemetry_service_secret_refs_tbl
-    (service_name, ref_kind, name)
-select 'ores.web.service', 'placed_secret', v.secret
 from (values (null)) as v(secret)
 where v.secret is not null
 on conflict do nothing;

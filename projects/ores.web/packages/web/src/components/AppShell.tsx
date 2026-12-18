@@ -47,7 +47,6 @@ import { SetupReportNotice } from '../shell/SetupReport.js';
 import { MENU, modeKey, offered } from '../shell/areas.js';
 import { LanguageMenu } from '../shell/LanguageMenu.js';
 import { ThemeToggle } from '../shell/ThemeToggle.js';
-import { ServerSwitch } from '../shell/ServerSwitch.js';
 import { apiReaderUrl } from '../shell/apiReader.js';
 import { useTheme } from '../theme/useTheme.js';
 import { SHELL_WIDTHS, type ShellWidth } from '../shell/layout.js';
@@ -148,7 +147,6 @@ export function AppShell({
     const { t } = useTranslation();
     const holds = useHeld();
     const { theme } = useTheme();
-    const page = typeof window === 'undefined' ? undefined : window.location;
     const menu = MENU.filter((item) => offered(item, holds));
     const assistant = useAssistant(`${username}\u0000${partyId ?? ''}`);
     const header = useRef<HTMLElement>(null);
@@ -191,7 +189,7 @@ export function AppShell({
                             item.external === true ? (
                                 <a
                                     key={item.to}
-                                    href={apiReaderUrl(item.to, page, theme)}
+                                    href={apiReaderUrl(item.to, theme)}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="rounded-md px-2 py-1 text-xs text-ink-muted hover:text-ink"
@@ -224,7 +222,6 @@ export function AppShell({
                      * language behind their own picture.
                      */}
                     <div className="ml-auto flex items-center gap-2">
-                        <ServerSwitch compact />
                         <ThemeToggle />
                         <LanguageMenu />
                         <button

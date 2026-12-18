@@ -31,6 +31,8 @@ ARG SERVICE_NAME=ores.iam.service
 #   version.manifest         the build record the binary reads
 #   entrypoint -> ./<SERVICE_NAME>   relative symlink
 # COPY into a directory (trailing /) preserves the symlink as-is.
-COPY build/docker-stage/services/${SERVICE_NAME}/bin/ /app/bin/
+#
+# The gateway's directory also holds web/, the browser bundle it serves.
+COPY build/docker-stage/services/${SERVICE_NAME}/ /app/
 
 ENTRYPOINT ["./entrypoint"]

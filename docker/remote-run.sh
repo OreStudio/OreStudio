@@ -290,9 +290,6 @@ fi
 for svc in $SERVICES; do
     required_images+=("localhost/${svc}:${IMAGE_TAG}")
 done
-if [[ "${WEB_ENABLED:-0}" == "1" ]]; then
-    required_images+=("localhost/ores-web:${IMAGE_TAG}")
-fi
 missing_images=()
 for img in "${required_images[@]}"; do
     podman image exists "$img" || missing_images+=("$img")
@@ -411,30 +408,6 @@ for svc in $SERVICES; do
     fi
 done
 
-# The web service is Node, so it takes no service arguments: its entrypoint
-# reads the same environment the compiled services read. The document root in
-# the profile points at the checkout, which the container does not have, so it
-# is dropped and the agile and scenario runners stay off.
-if [[ "${WEB_ENABLED:-0}" == "1" ]]; then
-    web_image="localhost/ores-web:${IMAGE_TAG}"
-    web_container="ores-web-${label}"
-    web_env="$REMOTE_ROOT/docker/.env.web"
-    grep -v '^ORES_WEB_DOC_ROOT=' "$env_file" > "$web_env"
-    echo -n "  ores.web.service ... "
-    if web_cid=$(podman run -d --network=host "${userns_args[@]}" \
-        --name "$web_container" \
-        --user "${ORES_REMOTE_USER:-$(id -u)}:${ORES_REMOTE_GROUP:-$(id -g)}" \
-        --env-file "$web_env" \
-        -v "$certs_volume:$keys_dir:ro" \
-        "$web_image" 2>/dev/null); then
-        echo "running ($web_cid)"
-        ((running += 1))
-    else
-        echo "FAILED"
-        ((failed += 1))
-    fi
-fi
-
 echo
 echo "=== ${ROLE} containers started: ${running} running, ${failed} failed ==="
 echo "  Logs (NATS) : podman logs -f $nats_container"
@@ -466,15 +439,6 @@ for svc in $SERVICES; do
         not_running+=("$svc")
     fi
 done
-if [[ "${WEB_ENABLED:-0}" == "1" ]]; then
-    web_status=$(podman ps --filter "name=ores-web-${label}" --format '{{.Status}}' 2>/dev/null | head -1)
-    if [[ -n "$web_status" ]]; then
-        printf '  %-32s %s\n' "ores.web.service" "$web_status"
-    else
-        printf '  %-32s %s\n' "ores.web.service" "MISSING"
-        not_running+=("ores.web.service")
-    fi
-fi
 
 echo
 if (( ${#not_running[@]} > 0 )); then

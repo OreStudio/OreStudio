@@ -26,8 +26,8 @@ export const READ_TIMEOUT_MS = 30000
 const TAIL_LIMIT = 400
 
 /* A service selector reaches a process argument list, so it is constrained
- * to what compass itself accepts: a registry name (ores.web.service), a unit
- * name (ores.web.service-brave_hopper) or a short name (web). */
+ * to what compass itself accepts: a registry name (ores.refdata.service), a unit
+ * name (ores.refdata.service-brave_hopper) or a short name (refdata). */
 const SELECTOR = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 /* Every action is a sequence of compass argument lists. `database-restore`
@@ -315,7 +315,7 @@ export function startAction(root, request, expectedName, onSettled) {
       return {
         ok: false,
         reason: 'bad-service',
-        message: 'name a service, for example `web` or `ores.web.service`',
+        message: 'name a service, for example `refdata` or `ores.refdata.service`',
       }
     }
   }

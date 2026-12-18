@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import compass_services
 import systemctl_bus
 
-REGISTRY = ["ores.iam.service", "ores.web.service", "ores.http.server",
+REGISTRY = ["ores.iam.service", "ores.refdata.service", "ores.http.server",
             "ores.compute.wrapper"]
 
 
@@ -44,10 +44,10 @@ def _definitions(monkeypatch, service_name, replicas):
 
 class TestSelector:
     @pytest.mark.parametrize("selector,expected", [
-        ("web", "ores.web.service"),
-        ("ores.web", "ores.web.service"),
-        ("ores.web.service", "ores.web.service"),
-        ("ores.web.service-eager_maxwell", "ores.web.service"),
+        ("refdata", "ores.refdata.service"),
+        ("ores.refdata", "ores.refdata.service"),
+        ("ores.refdata.service", "ores.refdata.service"),
+        ("ores.refdata.service-eager_maxwell", "ores.refdata.service"),
         ("iam", "ores.iam.service"),
         ("http.server", "ores.http.server"),
         ("ores.http.server", "ores.http.server"),
@@ -65,15 +65,15 @@ class TestSelector:
         assert (name, units) == (None, None)
         captured = capsys.readouterr()
         assert "no service 'nope'" in captured.err
-        assert "ores.web.service" in captured.err
+        assert "ores.refdata.service" in captured.err
 
 
 class TestUnitSelection:
     def test_one_service_selects_only_its_units(self, ctx, monkeypatch):
-        _definitions(monkeypatch, "ores.web.service", 1)
+        _definitions(monkeypatch, "ores.refdata.service", 1)
         assert compass_services._service_units(
-            ctx, only="ores.web.service") == [
-            ("ores.web.service-eager_maxwell", "ores.web.service.0.log")]
+            ctx, only="ores.refdata.service") == [
+            ("ores.refdata.service-eager_maxwell", "ores.refdata.service.0.log")]
 
     def test_a_replicated_service_selects_every_replica(self, ctx,
                                                         monkeypatch):
@@ -96,7 +96,7 @@ class TestUnitSelection:
         monkeypatch.setattr(
             compass_services.systemd_generate, "fetch_service_definitions",
             lambda services: [
-                {"service_name": "ores.web.service", "enabled": True,
+                {"service_name": "ores.refdata.service", "enabled": True,
                  "desired_replicas": 1},
                 {"service_name": "ores.test.provider", "enabled": False,
                  "desired_replicas": 1, "runtime": "script"}])
@@ -107,7 +107,7 @@ class TestUnitSelection:
 
         fleet = [unit for unit, _ in compass_services._service_units(ctx)]
         assert "ores.test.provider-eager_maxwell" not in fleet
-        assert "ores.web.service-eager_maxwell" in fleet
+        assert "ores.refdata.service-eager_maxwell" in fleet
 
 
 class TestStopOne:
@@ -121,11 +121,11 @@ class TestStopOne:
         monkeypatch.setattr(compass_services, "_systemctl", fake_systemctl)
         monkeypatch.setattr(compass_services, "_unit_active_state",
                             lambda unit: "inactive")
-        _definitions(monkeypatch, "ores.web.service", 1)
+        _definitions(monkeypatch, "ores.refdata.service", 1)
 
         assert compass_services._stop_one(
-            ctx, SimpleNamespace(service="web")) == 0
-        assert seen == [["stop", "ores.web.service-eager_maxwell.service"]]
+            ctx, SimpleNamespace(service="refdata")) == 0
+        assert seen == [["stop", "ores.refdata.service-eager_maxwell.service"]]
 
     def test_an_unknown_service_stops_nothing(self, ctx, monkeypatch):
         seen = []
@@ -184,12 +184,12 @@ class TestStartOne:
                             lambda *a: 0)
         monkeypatch.setattr(compass_services.systemd_generate, "cmd_deploy",
                             lambda *a: 0)
-        _definitions(monkeypatch, "ores.web.service", 1)
+        _definitions(monkeypatch, "ores.refdata.service", 1)
 
         rc = compass_services._start_one(
-            ctx, SimpleNamespace(service="web"), start_ts=0.0)
+            ctx, SimpleNamespace(service="refdata"), start_ts=0.0)
         assert rc == 0
-        assert seen == [["start", "ores.web.service-eager_maxwell.service"]]
+        assert seen == [["start", "ores.refdata.service-eager_maxwell.service"]]
 
     def test_an_unknown_service_starts_nothing(self, ctx, monkeypatch):
         monkeypatch.setattr(compass_services.systemd_generate, "cmd_generate",
@@ -298,9 +298,9 @@ class TestLogs:
             ["nats-server-eager_maxwell"]
 
     def test_a_short_name_resolves_to_its_units(self, ctx, monkeypatch):
-        _definitions(monkeypatch, "ores.web.service", 1)
-        assert compass_services._resolve_units(ctx, "web") == \
-            ["ores.web.service-eager_maxwell"]
+        _definitions(monkeypatch, "ores.refdata.service", 1)
+        assert compass_services._resolve_units(ctx, "refdata") == \
+            ["ores.refdata.service-eager_maxwell"]
 
     def test_an_unresolvable_selector_names_nothing(self, ctx, monkeypatch):
         monkeypatch.setattr(compass_services.systemd_generate,
@@ -376,7 +376,7 @@ class TestStopWaitsForItsUnits:
             lambda services: [
                 {"service_name": "ores.iam.service", "enabled": True,
                  "desired_replicas": 1},
-                {"service_name": "ores.web.service", "enabled": True,
+                {"service_name": "ores.refdata.service", "enabled": True,
                  "desired_replicas": 1}])
         stopped = []
         monkeypatch.setattr(
@@ -390,7 +390,7 @@ class TestStopWaitsForItsUnits:
             fleet, SimpleNamespace(service="iam")) == 0
         out = capsys.readouterr().out
         assert ("Also stopped, because they require it: 1 unit(s): "
-                "ores.web.service-eager_maxwell.") in out
+                "ores.refdata.service-eager_maxwell.") in out
 
     def test_a_stop_of_one_service_waits_for_it(self, fleet, monkeypatch):
         states = iter(["deactivating", "inactive"])

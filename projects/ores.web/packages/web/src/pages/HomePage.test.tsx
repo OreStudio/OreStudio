@@ -244,7 +244,7 @@ const unboundedStore = storeBound({
 function seedHealthy(client: QueryClient): void {
     client.setQueryData(SERVICES_QUERY_KEY, [
         serviceRow('ores.iam.service', 'running'),
-        serviceRow('ores.web.service', 'running'),
+        serviceRow('ores.refdata.service', 'running'),
     ]);
     client.setQueryData(logCountKey('error', DEFAULT_HEALTH_RANGE), 0);
     client.setQueryData(logCountKey('warn', DEFAULT_HEALTH_RANGE), 0);

@@ -64,12 +64,12 @@ def test_no_stale_controller_entry(services):
 
 
 def test_the_fleet_processes_are_the_enabled_rows(services):
-    # Twenty-two rows are enabled and one is not. The test provider the suites
+    # Twenty-one rows are enabled and one is not. The test provider the suites
     # prove a sign-in through is in the registry and is not one of the fleet's
     # processes: it admits anyone who asks, so it is disabled and only an
     # environment that starts it runs it.
     enabled = [name for name, row in services.items() if row.get("enabled", True)]
-    assert len(enabled) == 22
+    assert len(enabled) == 21
     assert "ores.test.provider" in services
     assert services["ores.test.provider"]["enabled"] is False
 
@@ -81,10 +81,10 @@ def test_storage_service_shares_the_http_server_storage_root(services):
     assert "--storage-dir ../storage" in services["ores.http.server"]["extra_args"]
 
 
-def test_node_service_carries_its_entry_point(services):
-    node = services["ores.web.service"]
-    assert node["runtime"] == "node"
-    assert node["entry_point"] == "packages/bff/dist/main.js"
+def test_script_service_carries_its_entry_point(services):
+    provider = services["ores.test.provider"]
+    assert provider["runtime"] == "script"
+    assert provider["entry_point"] == "build/scripts/test_oidc_provider.py"
 
 
 def test_db_grant_prefixes_still_round_trip(services):

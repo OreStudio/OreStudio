@@ -107,17 +107,16 @@ the certificates. It never holds the bearer token.
 ## Running the stack
 
 `compass services start` is the way to run this component, as it is for every
-other one. The fleet includes `ores.web.service`. The BFF serves the built
-browser bundle and the `/api` routes from one process on `ORES_WEB_PORT`. In
-this checkout that port is 21402.
+other one. The gateway, `ores.http.server`, serves the built browser bundle and
+the `/api` routes from one process on `ORES_HTTP_PORT`, which is also
+`ORES_WEB_PORT`.
 
-Build the component before you start the fleet. From `projects/ores.web`, run
-`npm ci` and `npm run build`. The service runs the built BFF from
-`packages/bff/dist`.
+Build the component before you start the fleet: the CMake target
+`ores_web_bundle` builds it and publishes it where the gateway reads it.
 
 For hot reload while working on the client, start the fleet and then the Vite
-development server, which proxies `/api` to the BFF. It reads the checkout's
-`.env`, so it needs no arguments and it cannot disagree with the BFF about
+development server, which proxies `/api` to the gateway. It reads the checkout's
+`.env`, so it needs no arguments and it cannot disagree with the gateway about
 which port it is proxying to:
 
 ```sh

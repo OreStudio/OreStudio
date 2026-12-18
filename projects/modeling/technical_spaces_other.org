@@ -97,8 +97,8 @@ projections cannot drift:
 The generated tree is committed and covered by the codegen drift gate.
 
 The component has no C++ parts, so it is not a compiled target.
-=projects/ores.web/CMakeLists.txt= only wires its npm build into the build,
-and =compass services start= launches the built BFF as =ores.web.service=.
+=projects/ores.web/CMakeLists.txt= only wires its npm build into the build
+and publishes the browser bundle, which =ores.http.server= serves.
 
 * Manually-authored technical spaces
 

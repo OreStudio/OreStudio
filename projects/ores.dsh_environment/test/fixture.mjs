@@ -44,11 +44,11 @@ export const COMPASS_PAYLOAD = {
     nats: { unit: 'nats-server-brave_hopper', label: 'nats-server', state: 'stopped', detail: 'inactive' },
     units: [
       {
-        unit: 'ores.web.service-brave_hopper',
-        service: 'ores.web.service',
+        unit: 'ores.refdata.service-brave_hopper',
+        service: 'ores.refdata.service',
         replica: 0,
-        label: 'web',
-        log: 'ores.web.service.0.log',
+        label: 'refdata',
+        log: 'ores.refdata.service.0.log',
         state: 'stopped',
         detail: 'inactive',
       },

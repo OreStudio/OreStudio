@@ -76,7 +76,7 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 
 * Out of scope
 
-- Running Acme's sensitivity on GPU builds of ORE: moved to [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]].
+- Running Acme's sensitivity on GPU builds of ORE: moved to [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]].
 - The surface, exposure, stress and VaR reports: moved to [[id:C99283CC-3DF3-40AE-98FC-FC176976C17B][Make the surface, exposure, stress and VaR reports produce figures]].
 
 - The result store that would hold the rows of =sensitivity.csv=.

@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 597D9576-4EB8-42C9-A1F3-97D6D9D46EB7
+:END:
+#+title: Task: Let a party choose the device of its reports
+#+description: One setting on the party prices all its reports on the CPU, on the GPU in double precision or on the GPU in single precision.
+#+type: task
+#+level: s1
+#+filetags: :reporting:gpu:party:web:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A user changes one setting on the party, and every later report run of that party uses the chosen device.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The setting has three values: CPU, GPU double precision and GPU single precision; CPU is the default.
+- The setting decides both the ORE build and the device parameters of the pricing configuration, so the two cannot disagree.
+- A pin on a run or on a definition still decides the engine, as it does today.
+- A run records the device and the precision it used, and the run page shows them.
+- A run that needs a GPU is refused with a stated cause when no node has one.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: 4326118F-77A1-4537-B0B1-007C7D4B3E46
+:END:
+#+title: Task: Scaffold the GPU and the same-day expiry stories
+#+description: Move the GPU story from the backlog into sprint 32, promote the same-day expiry capture to a story, and write the tasks of both.
+#+type: task
+#+level: s1
+#+filetags: :compute:gpu:agile:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
+#+owner: marco
+#+branch: feature/scaffold-the-gpu-and-same-day-expiry-stories
+#+pr: 5771
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Sprint 32 holds both stories, each with its goal, acceptance and tasks.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- Both stories are in the sprint's table and have left the backlog.
+- Each story lists its tasks.
+
+* Plan
+
+Move the GPU story and its package task from the backlog, promote the same-day expiry
+capture to a story, and write the remaining tasks of both. Documents only.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5771][#5771]] | [agile] Plan the GPU comparison and the same-day expiry stories |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The story is STARTED but its Now row says not yet started. | story.org | Accepted | Now names the finished scaffold and the next task. |
+| 2 | Move the expiry story to STARTED when its work begins. | sprint.org | No change | It is BACKLOG until then. |
+| 3 | The sprint 31 wording still reads correctly. | sprint_31 story.org | No change | Confirmation only. |
+
+* Result
+
+Sprint 32 holds both stories. The GPU story has the package, comparison and party setting
+tasks; the same-day expiry story has the trade selection and intraday build tasks. The
+backlog story and the capture they replace are gone, and no product code changed.

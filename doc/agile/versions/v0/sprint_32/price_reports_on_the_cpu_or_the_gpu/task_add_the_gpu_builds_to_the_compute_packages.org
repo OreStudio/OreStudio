@@ -1,11 +1,11 @@
 :PROPERTIES:
 :ID: 9EBB0650-B920-4B12-80D0-B28684E2BB94
 :END:
-#+title: Task: Run Acme's sensitivity on the GPU builds
-#+description: Vendor the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release, seed them under ORE and ORE-intraday, point Acme at them with compute set-default, and move the opted-in products from BasicCpu to the OpenCL device.
+#+title: Task: Add the GPU builds to the compute packages
+#+description: Add the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release to the compute packages, seed them as app versions, and send their work only to a node that has the device.
 #+type: task
 #+level: s1
-#+filetags: :price_acmes_sensitivity_on_gpu_builds_of_ore:inbox:product_backlog:
+#+filetags: :price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
 #+branch:
 #+pr:
@@ -13,21 +13,21 @@
 #+blocked_since:
 #+created: 2026-12-18
 #+updated: 2026-12-18
-#+environment: prime_origin
+#+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-Acme's opted-in scripted products price on the GPU's OpenCL device, faster than on ORE's CPU device, with figures equal to it within the chosen precision.
+Both GPU builds of ORE 1.8.18.0, the regular one and the intraday one, are compute packages that a run can be pinned to.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]] |
+| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
@@ -36,8 +36,9 @@ Acme's opted-in scripted products price on the GPU's OpenCL device, faster than 
 * Acceptance
 
 - Both packages come from the ore-packages-1.8.18.0 release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
-- Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe; only GPU nodes take their work.
-- The precision is chosen on measurement: double precision equals BasicCpu exactly; single precision is 3.2 times faster again with a 0.29 error on a 4.17 delta.
+- Both are seeded, and neither becomes a platform default.
+- Only a node that has the OpenCL device takes their work.
+- A run pinned to the regular GPU build completes with the OpenCL device.
 - Never a CUDA device: it gives wrong figures with no error.
 
 * Plan
@@ -71,7 +72,7 @@ task and name that file in the Command column.
   whose seed names the OpenCL device must only reach a node that has it.
 - Measured on run_g1, one thread: BasicCpu 248 s, OpenCL double precision 187 s with the
   same figures, OpenCL single precision 58 s
-  ([[file:../../../versions/v0/sprint_31/run_every_analytic_a_report_configuration_asks_for/evidence/device_timings.txt][device timings]]). The card had 1.4 GB free beside another process's
+  ([[file:../../sprint_31/run_every_analytic_a_report_configuration_asks_for/evidence/device_timings.txt][device timings]]). The card had 1.4 GB free beside another process's
   9.8 GB, and OpenCL ran.
 - The gpu package is 1.1 GB compressed and 1.6 GB extracted, mostly cuBLAS and cuSOLVER;
   GitHub refuses a file over 100 MB, so it cannot sit in =external/ore/packages= as the

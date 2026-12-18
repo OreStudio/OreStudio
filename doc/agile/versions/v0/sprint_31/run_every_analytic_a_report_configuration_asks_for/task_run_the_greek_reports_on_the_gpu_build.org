@@ -38,7 +38,7 @@ device, which needs no new build, and left the GPU builds to a follow-up task.
 
 * Acceptance
 
-- +ore-1.8.18.0-gpu-x64-linux and ore-1.8.18.0-intraday-gpu-x64-linux are vendored with their provenance and diff reports, and seeded as versions of ORE and ORE-intraday.+ Moved to [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Run Acme's sensitivity on the GPU builds]]: CI is blocked by GitHub, no intraday-gpu build exists, and the 1.1 GB package cannot be committed.
+- +ore-1.8.18.0-gpu-x64-linux and ore-1.8.18.0-intraday-gpu-x64-linux are vendored with their provenance and diff reports, and seeded as versions of ORE and ORE-intraday.+ Moved to [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]]: CI is blocked by GitHub, no intraday-gpu build exists, and the 1.1 GB package cannot be committed.
 - +Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe.+ The command that sets a default by name ships here (=compute set-default=); pointing Acme at the GPU versions moves with them.
 - A scripted Monte Carlo product priced on the device gives the classic engine's figures within Monte Carlo noise, and the run is faster; the times are recorded. Met on the CPU device: see Measurements.
 - No trade is lost: a product the computation graph cannot build keeps the classic engine.

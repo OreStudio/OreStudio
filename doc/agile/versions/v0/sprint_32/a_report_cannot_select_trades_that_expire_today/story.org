@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID: 0BA5289D-8AE8-4512-984E-B83298482C14
+:END:
+#+title: Story: Report on same-day expiries with the intraday build
+#+description: Let a report select the trades that expire on its own date, and price them on the intraday build of ORE, so the intraday build serves the trades it exists for.
+#+type: story
+#+level: s2
+#+filetags: :reporting:intraday:ore:sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A report selects the trades that expire on its own date, and the intraday build of ORE prices them. Today a report definition binds a portfolio, so its trades are fixed by book membership and an intraday report prices the whole book.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Start the trade selection task.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- A report definition can select trades by trade type and by expiry on the run's own date.
+- The complement of a selection can be stated, so two reports can split a book with no trade in both and none missing.
+- An Acme report of same-day expiries runs on the intraday build and holds only those trades.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:FF7251A5-FB93-42A4-92AA-ED2EE7AF2D1F][Select a report's trades by type and expiry]] | BACKLOG | | | A report definition states which trades of its portfolio it takes, by trade type and by expiry on the run's own date. |
+| [[id:6E313600-371C-4244-83D5-E094670DDA91][Run same-day expiries on the intraday build]] | BACKLOG | | | Seed an Acme report that selects the trades that expire today and prices them on the intraday build of ORE. |
+
+* Decisions
+
+- The story follows the GPU comparison in
+  [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]], which uses the regular build only. Settled with the product owner on 2026-12-18.
+
+* Out of scope
+
+- Adding the two parts of a split book into one headline: see
+  [[id:9BB77286-3F53-45C3-9975-1779F57180ED][Partition a report across two engines and add the parts]].
+
+* Promoted from capture
+
+Captured 2026-12-18 in the product backlog; promoted preserving the UUID.
+
+** What
+
+Let a report select its trades by trade type and by expiry on the run's own
+date. A report definition binds a portfolio, so the population is fixed by
+book membership; nothing selects "the FX options that expire today".
+
+** Why
+
+The intraday build of ORE exists to price same-day expiries: its dates carry a
+time of day. A report pinned to that build still prices the whole portfolio, so
+the intraday flavour cannot be aimed at the trades it was built for. The
+product owner raised the gap while the GPU builds were added beside the
+intraday ones; until it is closed, routing every Acme report to one build is the
+simpler arrangement.
+
+** References
+
+- [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]]
+  — the task whose intraday-gpu build would serve such a report.
+
+** See also
+
+- [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]]

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/reconcile-the-tasks-with-what-sprint-31-delivered
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Every task of the story states work that is still open on main, measured on a fr
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -56,7 +56,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Trades the Headline round failed on a fresh Acme provision | 0 of 990 | the Result of task Build the ZAR curve on a calendar ORE reads, round of 2026-12-16 03:00 | sprint 31 branch, before =fa4b299891= |
+| FX option books with a generation entry | 5 | =grep '"book"' projects/ores.sql/populate/iam/iam_seed_profiles_populate.sql= | =fa4b299891= |
+| Rates option and exotic books with a generation entry | 0 of 3 | the same grep, against =books.json= | =fa4b299891= |
+| Vanilla swaps books that still permit CapFloor and Swaption | 7 of 7 | =books.json=, =product_types= | =fa4b299891= |
+| Calls of =compute_demand= with a requirements policy | 0 of 1 | =grep -rn compute_demand projects --include=*.cpp= | =fa4b299891= |
 
 * Notes
 
@@ -84,3 +88,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The six carried tasks are reconciled against sprint 31's delivery and the tree
+at =fa4b299891=.
+
+| Task | Decision | Delivered by, or what remains |
+|------+----------+-------------------------------|
+| Generate the historical fixings the generated trades need | DONE | Derive term indices from their overnight curves; Seed the public history from a DQ snapshot; Name the FX fixings a trade averages over; the overnight gap fill |
+| Seed five years of public fixings from a DQ dataset | ABANDONED | Seed the public history from a DQ snapshot with a moving horizon delivered all of it |
+| Generate the option and exotic books | Narrowed | The FX option books are generated. The three rates option and exotic books and the vanilla book clean-up remain |
+| Give every generated trade type its market data and pricing engines | Unblocked, narrowed | The FX and IR trades value. The class decision, the soft foreign keys and the ORE names remain |
+| Make the market data connection follow the trades | Kept | Demand still ignores the trades. Not on the path to the NPV comparison |
+| Value the generated trades in a report and make them correct | Kept | Not started. This is the NPV comparison |
+
+The story's acceptance now carries the NPV match, which its goal stated and its
+acceptance did not. The path to the sprint goal is the rates option books, then
+the comparison.
+
+Limitation. No new provision was run: this worktree has no build. The
+valuation evidence is the sprint 31 round of 2026-12-16 03:00 on a fresh Acme
+provision, and the tree facts are read from =fa4b299891=. The value task's first
+run on a fresh provision confirms or corrects them.

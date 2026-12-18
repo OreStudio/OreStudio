@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-09
-#+updated: 2026-11-17
+#+updated: 2026-12-18
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,10 +28,10 @@ A report run over the generated trades shows they value correctly according to O
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Kept at the 2026-12-18 reconciliation: the population values, and the comparison against ORE is not started. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-17                               |
+| Next         | Build the comparison for the types the population holds, in parallel with the rates option books. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 

@@ -2,7 +2,7 @@
 :ID: 4F5C6118-7B79-4E25-ABC7-32579FBD66A1
 :END:
 #+title: Task: Generate the option and exotic books
-#+description: Each Acme generation entry scopes one book, and no entry names an options or exotics book, so 6 rates types and 23 FX types plan none.
+#+description: The FX option books are generated since sprint 31. Generate the rates option and exotic books, GBP Rates Options, USD Rates Options and EUR Exotic Rates, and take CapFloor and Swaption out of the vanilla swaps books.
 #+type: task
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
-#+updated: 2026-12-09
+#+updated: 2026-12-18
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Every Acme book that permits an IR or FX option or exotic type receives a generated population, or the planner names the market data that stops it.
+Every Acme book that permits an interest rate option or exotic type receives a generated population, or the planner names the market data that stops it. The FX option books were done in sprint 31.
 
 * Status
 
@@ -28,14 +28,15 @@ Every Acme book that permits an IR or FX option or exotic type receives a genera
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Narrowed on 2026-12-18 to the rates books; the FX option books are generated. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-09                               |
+| Next         | Add the generation entries for the three rates books. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 
-- The provisioning log plans each IR and FX type in at least one book, or names a market data reason for it, and never no book of the config permits the product type.
+- The provisioning log plans each interest rate type in at least one book, or names a market data reason for it, and never no book of the config permits the product type.
+- GBP Rates Options, USD Rates Options and EUR Exotic Rates each have a generation entry in the seed profile.
 - The vanilla swaps books permit only vanilla types, and the options books hold the options.
 
 * Plan
@@ -61,6 +62,19 @@ task and name that file in the Command column.
 | NZD FX volatility curves failing for no convention | 3 pairs | =evidence/inv18.sql= | 298db841cf |
 
 * Notes
+
+** Reconciled on 2026-12-18
+
+Sprint 31's task [[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]] gave the US and HK desks an options book and booked FX
+options into all four FX option books, on the pairs each party builds a
+volatility surface for. The seed profile on =fa4b299891= names GBP FX Options
+Book, G10 Majors Options, Cable Options, G10 Americas Options and G10 APAC
+Options. It names no rates option or exotic book: GBP Rates Options, USD Rates
+Options and EUR Exotic Rates have no generation entry, and every vanilla swaps
+book still permits CapFloor and Swaption (=books.json=). The task is narrowed to
+that remainder. Cross Asset Solutions has an entry, and its unvaluable types
+go to its manual valuation book ([[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]]).
+
 
 ** What fails
 

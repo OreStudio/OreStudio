@@ -12,8 +12,8 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-17
-#+updated: 2026-11-17
-#+environment: prime_origin
+#+updated: 2026-12-18
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ Every index a generated floating leg uses has fixings back to its earliest reset
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | A curve states its own index's fixings over 520 business days and the service writes them into the system tenant's series for that index. A fresh provision then holds 41 interest rate fixing series and 21,320 fixings, and 6 of the 21 interest rate fixing addresses the population names answer where none did. The 15 that do not name indices no generated curve covers, which is the curve's gap and not the fixing's. |
+| Now          | Complete: closed at the sprint 32 reconciliation. |
 | Waiting on   | Nothing.                               |
-| Next         | The FX fixing addresses, then the curve configs the 15 name. |
-| Last touched | 2026-11-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 
@@ -181,3 +181,21 @@ What is not met, and why:
   provision, so the path is untested live.
 - No unit test covers =fixing_history_writer=: it needs a database and a live
   market data service, and the proof it has is the provision above.
+
+** Closed at the sprint 32 reconciliation
+
+Closed on 2026-12-18. This task's PR #4914 made a
+curve state its own index's fixings. Sprint 31 delivered the rest of the
+acceptance in other stories:
+
+- The term indices take fixings derived from their overnight curves:
+  [[id:F2F266AE-8B43-41DD-89AF-7A22D52D1C74][Derive term indices from their overnight curves]].
+- The public fixings load from a DQ snapshot and the adapter fills the days
+  after it: [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]].
+- The FX fixing addresses became requirements: [[id:17107265-FE0F-4293-A54F-7B3C4ED25A19][Name the FX fixings a trade averages over]].
+- The overnight fixings of the day before are filled within seven days until a
+  released ORE fixes =enrichIndexFixings=: [[id:A6CF8A8B-F734-4353-A9BE-C2D7D6DE270C][Find why the overnight fixings of the day before are missing]].
+
+The evidence is the Headline round of 2026-12-16 03:00 on a fresh Acme
+provision, which failed no trade of 990 ([[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]]). A trade with a missing fixing
+fails that round, so no index the population uses lacks the fixings it needs.

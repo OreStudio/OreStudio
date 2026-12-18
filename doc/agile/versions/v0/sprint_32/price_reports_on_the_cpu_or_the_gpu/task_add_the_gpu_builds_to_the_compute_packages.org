@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/add-the-gpu-builds-to-the-compute-packages
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ Both GPU builds of ORE 1.8.18.0, the regular one and the intraday one, are compu
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -36,7 +36,7 @@ Both GPU builds of ORE 1.8.18.0, the regular one and the intraday one, are compu
 * Acceptance
 
 - Both packages come from the ore-packages-1.8.18.0 release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
-- Both are seeded, and neither becomes a platform default.
+- Both are seeded as compute apps of their own, =ORE-gpu= and =ORE-intraday-gpu=, so the default of =ORE= does not change and no run moves to a GPU unless it asks.
 - Only a node that has the OpenCL device takes their work.
 - A run pinned to the regular GPU build completes with the OpenCL device.
 - Never a CUDA device: it gives wrong figures with no error.

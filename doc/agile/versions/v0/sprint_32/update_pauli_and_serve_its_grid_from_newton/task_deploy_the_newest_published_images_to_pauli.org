@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: 4F1811E1-0FF6-4116-890F-62D284ED7AA6
+:END:
+#+title: Task: Deploy the newest published images to pauli
+#+description: Pull the newest nightly images onto pauli, recreate its database, provision Acme and run a report end to end.
+#+type: task
+#+level: s1
+#+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Pauli runs the images of the newest nightly build. The deploy follows
+[[id:98D8986A-3EF0-4BE3-AFB7-441B81ACA94C][How do I deploy the service runtime to a remote WSL host?]], section /Deploying from the published images/, with the pauli
+profile =.env.pauli=.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- =compass env deploy pauli --pull --image-tag main= completes, and the tag it pulled is recorded here.
+- Pauli's database is recreated, and every service is up.
+- An Acme provision completes on pauli. Each warning it leaves is matched to a known capture or filed as a new one.
+- One report run on pauli completes on pauli's own compute node.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- Pauli is reached with =ProxyJump newton= (=~/.ssh/config=), because this
+  machine left the tailnet pauli is on. Its public address (=pauli-public=)
+  also timed out on 2026-12-18. Both paths need newton or pauli's firewall.
+- The current pauli profile is in the merry_newton worktree. It names the
+  remote root =/root/ores-deploy=, Postgres on port 5432, and a compute node
+  on loopback.
+- The sprint 30 work that last deployed pauli: [[id:A75C3063-896F-4DD5-A9BC-893A59EDFF7E][Pool the fleet's connections]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

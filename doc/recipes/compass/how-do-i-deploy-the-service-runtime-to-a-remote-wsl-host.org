@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :compass:env:deploy:wsl:devops:
 #+created: 2026-08-08
-#+updated: 2026-10-11
+#+updated: 2026-12-18
 
 This is the first-class replacement for the manual podman
 build / save / ssh ... load / run-pod.sh sequence used to deploy to
@@ -197,8 +197,11 @@ podman keeps working after logout) and starts the user dbus socket
 
 * Published images
 
-The nightly build publishes the release image set to GitHub Container
-Registry, so a host can pull the images instead of receiving a transfer:
+The nightly build publishes the images of main under the alias =main=,
+and the build of every git tag publishes the images of that release under
+the tag. Both publish once the clang-release build has compiled, even when a
+suite failed, so a host can always take the newest build. A host can pull
+the images instead of receiving a transfer:
 
 #+begin_src sh :results verbatim
 # Inside the nightly build job, which has no container engine: stage the
@@ -238,7 +241,7 @@ compass env deploy pauli --pull --registry ghcr.io/orestudio
 Without =--image-tag= the deploy pulls the tag this checkout would
 publish — the version and the short commit — so the host runs the exact
 build of the working tree. =--image-tag main= takes the newest nightly
-instead. The pulled images are tagged under the local names
+instead, and =--image-tag <git tag>= takes a release. The pulled images are tagged under the local names
 =docker/remote-run.sh= resolves, so the rest of the deploy, including
 =--stop=, is the same as a transfer.
 

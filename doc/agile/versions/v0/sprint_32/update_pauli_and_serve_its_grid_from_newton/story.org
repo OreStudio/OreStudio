@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID: 6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A
+:END:
+#+title: Story: Update pauli and serve its grid from newton
+#+description: Pauli runs a v0.0.30 build. Deploy the newest published images to it, and let newton's compute nodes reach pauli's broker and storage so they run pauli's work.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Pauli runs the shared environment on the newest build, and newton's
+compute nodes run pauli's report work. The last recorded deploy to pauli
+used image tag =0.0.30-c5a68a85a9= ([[id:A5B29E87-1163-4DAD-A36E-B2EDD9740F2B][The Acme provision leaves warnings that retry cannot fix]]); the project is now at 0.0.32.
+Pauli's own compute node runs on pauli and reaches the broker on loopback,
+so the grid has one machine. Newton has served pauli before, as four nodes
+on the tailnet, but its profile now points at other environments.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Newton's ssh port times out on the LAN, and pauli is reached through newton. |
+| Next          | Make the nightly publish images, restore ssh to newton, then deploy to pauli. |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- Every git tag and every nightly build of main publish the podman images to GitHub Container Registry.
+- Pauli's services run the images of the newest nightly, and =compass services status --env pauli= shows every service up.
+- A fresh Acme provision on pauli completes, and a report run on pauli completes.
+- Newton's compute nodes connect to pauli's broker over the tailnet, and the grid screen on pauli shows them online.
+- At least one of pauli's report runs is claimed and completed by a node on newton.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:4233C423-A602-4E49-9624-6FA33E3C56E2][Publish images from every tag and every night]] | DONE | 2026-12-18 | 2026-12-18 | Every git tag and every nightly build of main publish the podman images, even when a suite fails. None has been published since 2026-11-21. |
+| [[id:4F1811E1-0FF6-4116-890F-62D284ED7AA6][Deploy the newest published images to pauli]] | BACKLOG | | | Pull the newest nightly images onto pauli, recreate its database, provision Acme and run a report end to end. |
+| [[id:B14319A2-0BCF-4D2E-8B5C-ECE6B97F8E8C][Run pauli's reports on newton's compute nodes]] | BACKLOG | | | Give newton a compute profile that serves pauli over the tailnet, so its nodes reach pauli's broker and storage and complete pauli's report runs. |
+
+* Decisions
+
+- Publish the images first: a pull deploy of =main= takes the newest published build, and none has been published since 2026-11-21.
+- Every tag and every nightly publish images, and a failed suite does not stop the publish (the user, 2026-12-18). A host can always deploy the newest main; the run stays red, so the failure is still seen.
+- Deploy from the published images (=compass env deploy pauli --pull --image-tag main=), not from a transfer. Pauli is remote, and the recipe states a pull needs no local image build.
+
+* Out of scope
+
+- The GPU builds of ORE. Newton's GPU work is its own backlog story.
+- The provisioning warnings in [[id:A5B29E87-1163-4DAD-A36E-B2EDD9740F2B][The Acme provision leaves warnings that retry cannot fix]], except where they block the acceptance above.

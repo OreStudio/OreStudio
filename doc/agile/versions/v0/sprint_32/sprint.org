@@ -50,6 +50,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]] | BACKLOG | 2026-12-18 | | Give the sensitivity runs a measured thread count, as the exposure simulations have. |
 | [[id:682D2ED7-277B-406F-ADCA-181A5FF661CB][Fix the snags the v0.0.31 screenshots found]] | BACKLOG | 2026-12-18 | | An FX trade's terms show a raw label key, and housekeeping states a one-day period as 1 days. |
 | [[id:CDD317B2-65AA-4133-8B0E-E52C4229BBBB][Review the wide types from their data]] | BACKLOG | 2026-12-18 | | Carried from sprint 31. Resume the change-audit prototype and decide the four types the approval flag crossed. |
+| [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] | BACKLOG | 2026-12-18 | | Deploy the newest published images to pauli, and let newton's compute nodes run pauli's report work. |
 
 ** Hotfixes
 

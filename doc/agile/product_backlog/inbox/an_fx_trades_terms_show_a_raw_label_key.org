@@ -1,0 +1,29 @@
+:PROPERTIES:
+:ID: 373FD10D-E4A9-49AF-B6BE-B2C00E9464E8
+:END:
+#+title: An FX trade's terms show a raw label key
+#+description: The Instrument tab of an FX trade shows TRADING.PAGE.BOUGHTSOLD instead of 'Bought / sold', because TradePage.tsx asks for trading.page.boughtSold while the locales define boughtSold only under trading.booking.
+#+type: capture
+#+level: cross
+#+filetags: :web:i18n:trading:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The Instrument tab of an FX trade, such as a generated FxOption, labels its amounts TRADING.PAGE.BOUGHTSOLD instead of "Bought / sold". =projects/ores.web/packages/web/src/trading/TradePage.tsx= asks for the key =trading.page.boughtSold=, but the English, French and Portuguese locales define =boughtSold= only under =trading.booking=. Either the page asks for =trading.booking.boughtSold=, or the key moves to =trading.page=; a test on the Instrument tab of an FX trade then checks that no label renders as a key.
+
+* Why
+
+A person reading a trade sees an internal key where the label should be, on every trade type that has bought and sold amounts. It was found while capturing the sprint 31 release screenshots, which left the FX trade out for this reason.
+
+* References
+
+- =projects/ores.web/packages/web/src/trading/TradePage.tsx=, the =labelKey= for bought and sold amounts.
+- =projects/ores.web/packages/web/src/i18n/locales/en.ts=, =trading.booking.boughtSold=.
+
+* See also
+
+- [[id:F80CEC03-606D-40EB-8653-79D37D73CE9D][Health review 2, sprint 31]], whose screenshot work found it.

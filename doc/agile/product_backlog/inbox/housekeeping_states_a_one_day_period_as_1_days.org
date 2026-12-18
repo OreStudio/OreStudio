@@ -1,0 +1,29 @@
+:PROPERTIES:
+:ID: FD9E6F67-E837-4BCF-A5FE-0A02E3C5E03F
+:END:
+#+title: Housekeeping states a one-day period as 1 days
+#+description: The housekeeping screens show '1 days' for a one-day retention period, because the period text is '{days} days' with no singular form.
+#+type: capture
+#+level: cross
+#+filetags: :web:i18n:housekeeping:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The housekeeping list and a store's page state a one-day retention period as "1 days", for example on the latent grades and compute node scratch stores. The English locale's =period= text is ='{days} days'=, with no singular form. The text needs a singular form for a count of one, in each of the three locales.
+
+* Why
+
+A small wording defect on a screen an operator reads to judge what each store keeps. It was seen in the sprint 31 release screenshot of the housekeeping screen.
+
+* References
+
+- =projects/ores.web/packages/web/src/operations/HousekeepingPage.tsx= and =HousekeepingStorePage.tsx=, which render =retention_days=.
+- =projects/ores.web/packages/web/src/i18n/locales/en.ts=, the housekeeping =period= text.
+
+* See also
+
+- [[id:F80CEC03-606D-40EB-8653-79D37D73CE9D][Health review 2, sprint 31]], whose screenshot work found it.

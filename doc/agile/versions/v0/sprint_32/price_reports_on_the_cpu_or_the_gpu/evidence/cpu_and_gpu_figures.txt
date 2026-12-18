@@ -1,0 +1,56 @@
+# CPU and GPU comparison, brave_hopper, 2026-12-18, live market data
+# CPU figures: the platform run, ORE 1.8.18.0, BasicCpu/Default/Default
+# GPU figures: ORE 1.8.18.0-gpu on the same input package, OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti
+# dp = double precision, sp = single precision. Only the device and precision settings differ.
+# Produced with device_compare.py in this folder.
+
+## London Headline Position: 250 NPVs, 2360 sensitivity rows
+dp: NPVs moved 0; deltas moved 0; summed |difference| 0.00 of 24145667.44 (0.0000%); rows only in dp 0, only on the CPU 0
+sp: NPVs moved 0; deltas moved 182; summed |difference| 10265.77 of 24145667.44 (0.0425%); rows only in sp 5, only on the CPU 0
+    largest: FxWorstOfBasketSwap ec37a888-ac47-5bd7-b9dc-860bbff503ef FXSpot/AUDGBP/0/spot 474398.30 -> 473335.74
+    trades moved: 18
+    ad741b2c-1593-5bb2-94f7-11468dfd186d FxEuropeanBarrierOption: deltas 2.7200%, base NPV -41857.22 -> -41874.05
+    ec37a888-ac47-5bd7-b9dc-860bbff503ef FxWorstOfBasketSwap: deltas 0.7728%, base NPV -152271.07 -> -151205.16
+    88240dbe-cdfa-5a10-a6cb-1a763da48628 FxBestEntryOption: deltas 0.3164%, base NPV 320419.14 -> 320323.56
+    03e181d1-ac69-57c9-baa6-761cddb6ce49 FxWorstOfBasketSwap: deltas 0.1600%, base NPV -5981616.50 -> -5981614.10
+    22ba7691-8ff0-547c-a8f6-7749ca6bebf4 FxBestEntryOption: deltas 0.0971%, base NPV 63746.11 -> 63743.59
+    26f2e401-f452-59a1-9cfb-33a788ab2351 FxStrikeResettableOption: deltas 0.0398%, base NPV 5263035.22 -> 5263032.19
+    7b09d7aa-2b4c-575a-a475-10a6fd98d4a6 FxAsianOption: deltas 0.0346%, base NPV 2.43 -> 2.43
+    fd379f4c-85fa-51cb-852f-fd167c2ed17f FxGenericBarrierOption: deltas 0.0290%, base NPV 394663.38 -> 394657.66
+    e74b06a6-5d2b-539e-acfd-26fe5eb07630 FxGenericBarrierOption: deltas 0.0178%, base NPV -80775.21 -> -80781.59
+    9bcae862-6c6e-549a-9880-f9ad910b0003 FxEuropeanBarrierOption: deltas 0.0062%, base NPV 2704.53 -> 2704.53
+    e0291d79-d7ac-53ce-9810-8c202a21ebef FxBasketVarianceSwap: deltas 0.0029%, base NPV -1533400.54 -> -1533403.66
+    4c3573fd-20b5-5cfe-8ae3-ab56ea1854e0 FxBasketVarianceSwap: deltas 0.0028%, base NPV -4193928.62 -> -4193937.24
+    fed25f55-d503-5d97-b599-82742ef7bc61 FxTaRF: deltas 0.0026%, base NPV -12417503.01 -> -12417501.59
+    9421490a-8dea-5ea0-9b65-eac3c6f42ec2 FxEuropeanBarrierOption: deltas 0.0019%, base NPV -41638.89 -> -41638.27
+    28d3f218-1f9f-5a9f-ab56-c3a97b4ea374 FxEuropeanBarrierOption: deltas 0.0012%, base NPV 656339.96 -> 656339.09
+    7ff05ecd-3511-5d50-8d80-da39253a3da3 FxRainbowOption: deltas 0.0008%, base NPV 596802.21 -> 596800.04
+    66994dac-9304-5ff6-ac04-abc06a53742f FxRainbowOption: deltas 0.0007%, base NPV 18447239.42 -> 18447239.66
+    0243ddad-b0be-5edf-97d6-c5be463c005d FxBasketOption: deltas 0.0000%, base NPV 134.53 -> 134.52
+
+## New York Headline Position: 211 NPVs, 1980 sensitivity rows
+dp: NPVs moved 0; deltas moved 0; summed |difference| 0.00 of 15005609.57 (0.0000%); rows only in dp 0, only on the CPU 0
+sp: NPVs moved 0; deltas moved 83; summed |difference| 45.13 of 15005609.57 (0.0003%); rows only in sp 2, only on the CPU 0
+    largest: FxBestEntryOption 1397060b-020d-518d-8651-15bd23383f22 FXVolatility/EURUSD/1/3M/ATM -6.37 -> -12.48
+    trades moved: 8
+    32f06b1a-f422-525d-9f40-0d513cdeac3d FxWorstOfBasketSwap: deltas 0.2327%, base NPV 1001154.30 -> 1001154.31
+    1397060b-020d-518d-8651-15bd23383f22 FxBestEntryOption: deltas 0.1557%, base NPV 26867.64 -> 26867.53
+    1521f46c-2863-5f8b-b1c7-f02d08e6f11c FxAsianOption: deltas 0.1413%, base NPV 1168446.15 -> 1168447.88
+    ca938d35-d4db-54d9-8ada-2e9a2c3796bf FxStrikeResettableOption: deltas 0.0066%, base NPV 27200.11 -> 27199.44
+    c7deda83-568b-5f81-a470-0a01dd3af67e FxWindowBarrierOption: deltas 0.0059%, base NPV 5495988.91 -> 5495988.83
+    ff03a296-ad7c-5d43-afbe-d86449ca67c0 FxEuropeanBarrierOption: deltas 0.0023%, base NPV -1160283.02 -> -1160277.16
+    3037c03b-ff29-5b66-b4ce-d3265a094eb8 FxBasketOption: deltas 0.0016%, base NPV 2385086.20 -> 2385086.38
+    b1122681-84b1-5bc5-a639-99e9ca1b0d8d FxBasketVarianceSwap: deltas 0.0011%, base NPV -3604813.21 -> -3604816.88
+
+## Hong Kong Headline Position: 214 NPVs, 2327 sensitivity rows
+dp: NPVs moved 0; deltas moved 0; summed |difference| 0.00 of 216221224.31 (0.0000%); rows only in dp 0, only on the CPU 0
+sp: NPVs moved 0; deltas moved 99; summed |difference| 4362.74 of 216221224.31 (0.0020%); rows only in sp 5, only on the CPU 0
+    largest: FxTaRF e6409b58-c5b6-5bdc-abe8-b83fa7e5f88e DiscountCurve/USD/2/6M 71168.51 -> 70096.69
+    trades moved: 6
+    8f63fb51-6cac-5b29-91e3-a5e91d5d4f13 FxGenericBarrierOption: deltas 0.0354%, base NPV 619185.31 -> 619147.47
+    6049db64-f84f-5108-89a5-35765b746290 FxBestEntryOption: deltas 0.0085%, base NPV 109492.52 -> 109492.41
+    e6409b58-c5b6-5bdc-abe8-b83fa7e5f88e FxTaRF: deltas 0.0036%, base NPV -3686259789.59 -> -3686258808.60
+    27c8c1fc-c9d1-58b9-94cc-0cde8b09cb74 FxWorstOfBasketSwap: deltas 0.0018%, base NPV -47284284.38 -> -47284281.37
+    f95138f6-f5a5-55be-9986-d76942d9ac6e FxBasketVarianceSwap: deltas 0.0008%, base NPV -20668250.24 -> -20668296.99
+    4bcfc80c-3b00-5503-b919-08f46c9087dd FxRainbowOption: deltas 0.0007%, base NPV 186646483.19 -> 186646506.84
+

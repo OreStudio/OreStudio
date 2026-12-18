@@ -35,7 +35,8 @@ A party chooses, with one setting, the device that prices all its reports: the C
 - The gpu and intraday-gpu builds of ORE 1.8.18.0 are available to ORE Studio as compute packages.
 - Every report that completes on the CPU runs on the GPU in double and in single precision, on one data body, and the differences are recorded for each report.
 - A report that fails on the CPU, or that gives the GPU no work, is listed with its reason.
-- One setting on the party chooses CPU, GPU double or GPU single for all its reports, and a run records the device it used.
+- One setting on the party chooses CPU, GPU double or GPU single for all its reports, and one action switches it.
+- The run list and the run page show the device, the precision and the engine version of each run.
 - A run that needs a GPU reaches only a node that has one.
 
 * Tasks
@@ -56,6 +57,10 @@ A party chooses, with one setting, the device that prices all its reports: the C
   before a user can choose the GPU. Settled with the product owner on 2026-12-18.
 - The setting has three values: CPU, GPU double precision and GPU single precision.
   Settled with the product owner on 2026-12-18.
+- GPU single precision is the usual setting. Development and end-to-end tests need the
+  fastest run that gives Greeks, and do not need precise figures. Integration and
+  production probably need the CPU or GPU double precision. Settled with the product owner
+  on 2026-12-18.
 - The comparison uses the regular GPU build only. The intraday build waits for
   [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
 

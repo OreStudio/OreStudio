@@ -35,17 +35,39 @@ A user changes one setting on the party, and every later report run of that part
 
 * Acceptance
 
-- The setting has three values: CPU, GPU double precision and GPU single precision; CPU is the default.
+- The setting has three values: CPU, GPU double precision and GPU single precision.
+- A development environment on a host with a GPU starts on GPU single precision. A platform with no setting uses the CPU, which every node has.
+- One action switches the setting, from the web client and from the shell, and the next run uses it.
 - The setting decides both the ORE build and the device parameters of the pricing configuration, so the two cannot disagree.
 - A pin on a run or on a definition still decides the engine, as it does today.
-- A run records the device and the precision it used, and the run page shows them.
+- A run records the device and the precision it used when it starts, so a later change of the setting does not change what an old run shows.
+- The run list and the run page show the device, the precision and the engine version without opening a file.
+- A comparison of two runs names the device of each leg.
 - A run that needs a GPU is refused with a stated cause when no node has one.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The device is decided once, when the run starts, and everything after reads the run.
+
+1. *Setting.* =reporting.device= in =system_setting=, scoped to the party, with the values
+   =cpu=, =gpu_double= and =gpu_single=. The table already holds one value per party with
+   its history, so no new table is needed. A run may name another device for itself.
+2. *Run start.* The trigger resolves the device beside the engine: the run's own choice,
+   then the party's setting, then =cpu=. With no pin, a GPU value takes the default of the
+   =ORE-gpu= app and =cpu= takes the default of =ORE=. A pinned build that cannot price on
+   the chosen device is refused with the cause, because ORE crashes on a device it does not
+   have.
+3. *Run record.* =report_instance= gains the device. The run list, the run page and the
+   comparison show it beside the engine version.
+4. *Package.* =prepare_ore_package= writes the device and the precision of the run into
+   =pricingengine.xml=. The pricing configurations stay as they are, so nobody keeps a CPU
+   and a GPU copy of each.
+5. *Node.* The OpenCL device name differs for each host, so it cannot be a constant in the
+   package builder. The node must state the name of its device, and a GPU run must go only
+   to a node that states one.
+
+The engine choice is in =run_engine.cpp= and =app_version_resolution.cpp=; the package is
+built in =report_package_handler.cpp=.
 
 * Measurements
 

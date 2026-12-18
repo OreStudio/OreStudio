@@ -51,6 +51,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:682D2ED7-277B-406F-ADCA-181A5FF661CB][Fix the snags the v0.0.31 screenshots found]] | BACKLOG | 2026-12-18 | | An FX trade's terms show a raw label key, and housekeeping states a one-day period as 1 days. |
 | [[id:CDD317B2-65AA-4133-8B0E-E52C4229BBBB][Review the wide types from their data]] | BACKLOG | 2026-12-18 | | Carried from sprint 31. Resume the change-audit prototype and decide the four types the approval flag crossed. |
 | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] | BACKLOG | 2026-12-18 | | Deploy the newest published images to pauli, and let newton's compute nodes run pauli's report work. |
+| [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] | STARTED | 2026-12-18 | | Close the last gaps between ores.http and the BFF, prove the parity while the BFF still runs, then take the BFF out of the fleet and delete its code. |
 
 ** Hotfixes
 

@@ -9,14 +9,10 @@
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: 3EB24EE2-82E5-4F11-AB20-4EEB16167FB3
-
-The branch was named before the task was found to be blocked. It owns no work on
-=feature/switch-ores-web-to-the-cpp-server=, and naming it there made that branch
-report a blocked task of its own.
-#+blocked_since: 2026-11-22
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-12-18
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -42,12 +38,12 @@ it was given and nothing about steps.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | ABANDONED |
 | Parent story | [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] |
-| Now          | Waiting on the service that will hold the page. |
-| Waiting on   | [[id:3EB24EE2-82E5-4F11-AB20-4EEB16167FB3][Search and read the knowledge pages through ores.http]]: the service, its protocols and the raw pages table. |
-| Next         | State the write operation beside the read, and forward it from a route. |
-| Last touched | 2026-11-21                               |
+| Now          | Superseded on 2026-12-18 by [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]]: the write existed for a QA run, and no screen of ores.web records one any more. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 

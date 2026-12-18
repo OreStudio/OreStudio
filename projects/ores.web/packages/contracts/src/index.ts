@@ -22,12 +22,9 @@
 /**
  * `@ores/contracts` holds the HTTP shapes the BFF serves.
  *
- * The BFF imports this package. The browser imports only the QA shapes in
- * `qa.ts`, which it parses with the schema the server serialised them from, so
- * a shape change fails loudly on whichever side is stale. The other shapes are
- * the BFF's alone, because the browser parses those with
- * `@ores/wire-protocol/browser`. Sharing one schema for all of them is the
- * intent.
+ * The BFF and the browser both import this package. A shape that is not here is
+ * the BFF's alone, and the browser parses it with `@ores/wire-protocol/browser`.
+ * Sharing one schema for all of them is the intent.
  *
  * It carries no Node dependency, so the browser can load it when the split is
  * finished. The one package it depends on is `@ores/wire-protocol`, and only
@@ -38,8 +35,6 @@
 export * from './site.js';
 export * from './session.js';
 export * from './ids.js';
-export * from './qa.js';
-export * from './agile.js';
 export * from './curves.js';
 export * from './oresmd.js';
 export * from './series.js';

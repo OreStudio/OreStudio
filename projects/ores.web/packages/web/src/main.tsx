@@ -40,8 +40,7 @@ import './styles.css';
  *
  * The router is a data router with one route that takes every address and
  * renders `ConnectedApp`, which keeps its own route table. A data router is what
- * lets a page ask before it is left, as the scenario runner does when a tester
- * has marks that are not saved.
+ * lets a page ask before it is left.
  */
 const queryClient = createQueryClient();
 const router = createBrowserRouter([{ path: '*', element: <ConnectedApp /> }]);

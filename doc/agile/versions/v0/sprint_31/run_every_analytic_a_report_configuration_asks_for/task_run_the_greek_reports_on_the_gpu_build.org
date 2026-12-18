@@ -8,7 +8,7 @@
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
 #+branch: feature/run-the-greek-reports-on-the-gpu-build
-#+pr:
+#+pr: 5756
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -112,7 +112,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5756][#5756]] | [seeder] Price Acme's Monte Carlo trades on ORE's CPU device |
 
 * Review
 

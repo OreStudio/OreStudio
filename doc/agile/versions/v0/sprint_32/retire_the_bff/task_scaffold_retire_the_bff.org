@@ -8,7 +8,7 @@
 #+filetags: :retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/retire-the-bff
-#+pr:
+#+pr: 5769
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5769][#5769]] | [agile] Scaffold the story that retires the BFF |
 
 * Review
 

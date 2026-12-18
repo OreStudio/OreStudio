@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-11-09
 #+updated: 2026-12-18
-#+environment: prime_origin
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -36,7 +36,6 @@ Every generated trade type can be priced: its market data and its pricing engine
 * Acceptance
 
 - Each row of the review's table has its market data, the market configuration that names it, and its pricing engine configuration, or the type leaves the generator with the reason stated. The equity, commodity, inflation and credit configuration moved here on 2026-11-17 from [[id:EB839A7A-0EB6-4FD2-85E8-9847CA0D8634][Name every market object the generated trades use in the party's market configuration]].
-
 - Each trade column that holds an oresmd address is checked by a soft foreign key against the party's series catalogue, by kind, as =ores_marketdata_validate_curve_series_fn= checks a curve today.
 
 - No stored trade reference holds an ORE name when the key lands, so readers handle one form. A name the address cannot write back, such as =UK RPI=, is resolved here.

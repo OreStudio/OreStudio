@@ -26,7 +26,7 @@ A person who runs a report over the trades the generator books for Acme sees eve
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | Reconciled on 2026-12-18: two tasks closed, three narrowed; the rates option books and the NPV comparison remain. |
+| Now           | Reconciled on 2026-12-18: two tasks closed, two narrowed, two kept; the rates option books and the NPV comparison remain. |
 | Waiting on    | Nothing.                               |
 | Next          | Generate the rates option and exotic books, and build the NPV comparison. |
 | Last touched  | 2026-12-18 |
@@ -52,6 +52,11 @@ A person who runs a report over the trades the generator books for Acme sees eve
 
 * Decisions
 
+- *The evidence stays with the story that measured it.* The tasks here name
+  =evidence/= files that the predecessor's tasks share, so the files stay in
+  =doc/agile/versions/v0/sprint_31/value_the_generated_trades_against_ore/evidence/= and are not copied. Where a task says "this story's evidence", read
+  that folder.
+
 ** The sprint 31 work is reconciled before any new work starts
 
 2026-12-18. The story was carried out of sprint 31 with six tasks written in
@@ -61,11 +66,6 @@ rates books, unblocked [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every gen
 is recorded on each task and on [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]].
 The story gained the NPV match as an acceptance point, which the goal states and
 the acceptance did not.
-
-- *The evidence stays with the story that measured it.* The tasks here name
-  =evidence/= files that the predecessor's tasks share, so the files stay in
-  =doc/agile/versions/v0/sprint_31/value_the_generated_trades_against_ore/evidence/= and are not copied. Where a task says "this story's evidence", read
-  that folder.
 
 * Out of scope
 

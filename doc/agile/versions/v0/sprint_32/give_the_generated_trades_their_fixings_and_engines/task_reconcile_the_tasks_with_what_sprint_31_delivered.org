@@ -56,7 +56,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Trades the Headline round failed on a fresh Acme provision | 0 of 990 | the Result of task Build the ZAR curve on a calendar ORE reads, round of 2026-12-16 03:00 | sprint 31 branch, before =fa4b299891= |
+| Trades the Headline round failed on a fresh Acme provision | 0 of 990 | the Result of task Build the ZAR curve on a calendar ORE reads, round of 2026-12-16 03:00 | =4dbbd3cc03= (PR #5686), with the FX options branch of PR #5687 applied for the round |
 | FX option books with a generation entry | 5 | =grep '"book"' projects/ores.sql/populate/iam/iam_seed_profiles_populate.sql= | =fa4b299891= |
 | Rates option and exotic books with a generation entry | 0 of 3 | the same grep, against =books.json= | =fa4b299891= |
 | Vanilla swaps books that still permit CapFloor and Swaption | 7 of 7 | =books.json=, =product_types= | =fa4b299891= |
@@ -85,7 +85,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The new decision heading swallows the evidence bullet | story.org | Accepted | The bullet stays first under Decisions; the new subsection follows it. |
+| 2 | "Four" FX option books, then five listed | task_generate_the_option_and_exotic_books.org | Accepted | The note says five, and names GBP FX Options Book as the one with an earlier entry. |
+| 3 | The status line, the decision and the Result use different words | story.org | Accepted | Two closed, two narrowed, two kept, in all three places. |
+| 4 | Reconciled section is a top-level heading in the connection task | task_make_the_market_data_connection_follow_the_trades.org | Accepted | Now a second-level heading. |
+| 5 | Double blank line before What fails | task_generate_the_option_and_exotic_books.org | Accepted | |
+| 6 | The market data task still names prime_origin | task_give_every_trade_type_its_market_data_and_engines.org | Accepted | |
+| 7 | Stray blank line between acceptance bullets | task_give_every_trade_type_its_market_data_and_engines.org | Accepted | |
+| 8 | The 0 of 990 row names no commit | this task | Accepted | Names merge =4dbbd3cc03= and PR #5687, which the round also carried. |
+| 9 | The fixings closure is an inference | task_generate_the_historical_fixings_the_trades_need.org | Accepted | Says so, and names the value task's first run as the check. |
 
 * Result
 

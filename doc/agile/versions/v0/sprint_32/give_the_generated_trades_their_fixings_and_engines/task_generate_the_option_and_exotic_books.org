@@ -67,14 +67,14 @@ task and name that file in the Command column.
 
 Sprint 31's task [[id:6FFDB331-074A-4CED-B741-3F737979A7FB][Generate FX options and price them]] gave the US and HK desks an options book and booked FX
 options into all four FX option books, on the pairs each party builds a
-volatility surface for. The seed profile on =fa4b299891= names GBP FX Options
+volatility surface for. With the GBP FX Options Book, which already had an
+entry, the seed profile on =fa4b299891= names five FX option books: GBP FX Options
 Book, G10 Majors Options, Cable Options, G10 Americas Options and G10 APAC
 Options. It names no rates option or exotic book: GBP Rates Options, USD Rates
 Options and EUR Exotic Rates have no generation entry, and every vanilla swaps
 book still permits CapFloor and Swaption (=books.json=). The task is narrowed to
 that remainder. Cross Asset Solutions has an entry, and its unvaluable types
 go to its manual valuation book ([[id:28E4D091-37A2-4BBF-A212-2EEC7CC73ECB][Keep unvaluable trades in a manual valuation book]]).
-
 
 ** What fails
 

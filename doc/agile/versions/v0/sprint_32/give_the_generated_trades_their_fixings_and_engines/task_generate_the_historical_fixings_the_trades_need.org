@@ -199,3 +199,5 @@ acceptance in other stories:
 The evidence is the Headline round of 2026-12-16 03:00 on a fresh Acme
 provision, which failed no trade of 990 ([[id:799FD791-F146-4EE6-B3FD-CA3AF8F25313][Build the ZAR curve on a calendar ORE reads]]). A trade with a missing fixing
 fails that round, so no index the population uses lacks the fixings it needs.
+That is an inference from the round, not a count of series; the first run of
+the value task on a fresh provision confirms or corrects it.

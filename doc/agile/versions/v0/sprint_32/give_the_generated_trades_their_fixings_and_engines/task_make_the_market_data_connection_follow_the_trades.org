@@ -323,7 +323,7 @@ changes code: =adapter_supervisor::send_demand= calls =compute_demand= with no
 policy, so a party demands its provider's whole scoped catalogue rather than the
 items its own trades name.
 
-* Reconciled on 2026-12-18
+** Reconciled on 2026-12-18
 
 Steps 2, 4, 6 and 7 are still open. On =fa4b299891=,
 =adapter_supervisor::send_demand= calls =compute_demand= with no requirements

@@ -120,6 +120,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 
 | path | type | ceiling |
 |------+------+---------|
+| projects/ores.ore/core/include/ores.ore.core/xml/generated/sensitivity_analysis.hpp | sensitivityanalysis | 34 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | trade_kind_columns | 149 |
 | projects/ores.trading/api/include/ores.trading.api/domain/instrument_batch.hpp | instrument_batch | 113 |
 | projects/ores.trading/core/include/ores.trading.core/repository/swap_leg_entity.hpp | swap_leg_entity | 75 |

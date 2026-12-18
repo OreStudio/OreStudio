@@ -99,10 +99,40 @@ file_types_of(ores::nats::service::nats_client& owners);
 ores::ore::xml::file_roles file_roles_of(ores::nats::service::nats_client& owners);
 
 /**
+ * @brief What a run needs to have its sensitivity documents written.
+ *
+ * No configuration supplies the sensitivity and simulation documents: they are
+ * written per run from its today's market, its portfolio and the factors its
+ * definition shifts.
+ */
+struct sensitivity_request {
+    /// The names the run document gives the SensitivityAnalysis document.
+    std::vector<std::string> sensitivity_files;
+    /// The names the run document gives the Simulation document.
+    std::vector<std::string> simulation_files;
+    /// The name of the run's today's market document.
+    std::string todays_market_file;
+    /// The factors the definition shifts, as it states them.
+    std::string targets;
+    /// The currency the run reports in.
+    std::string base_currency;
+    /// The today's market configuration the analytic prices on.
+    std::string market_configuration;
+};
+
+/**
+ * @brief A report definition's ORE input, and what its sensitivity documents need.
+ */
+struct exported_run {
+    input_files files;
+    sensitivity_request sensitivity;
+};
+
+/**
  * @brief Rebuilds a report definition's ORE input from its owners.
  */
-input_files export_run(ores::nats::service::nats_client& owners,
-                       const std::string& report_definition_id);
+exported_run export_run(ores::nats::service::nats_client& owners,
+                        const std::string& report_definition_id);
 
 /**
  * @brief The ORE name of every curve the run's own market configuration

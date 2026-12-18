@@ -94,6 +94,7 @@ set(files
     "xml_run_document_files_tests.cpp"
     "xml_run_package_missing_files_tests.cpp"
     "xml_scanner_tests.cpp"
+    "xml_sensitivity_documents_tests.cpp"
     "xml_todays_market_projection_tests.cpp"
     "xml_trade_import_tests.cpp"
     "xml_value_differ_tests.cpp"

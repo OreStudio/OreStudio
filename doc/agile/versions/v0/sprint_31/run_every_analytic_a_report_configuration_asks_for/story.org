@@ -44,7 +44,7 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
 | [[id:696B07D6-EC2B-4F84-9C92-468440157B65][Export the documents an analytic names]] | DONE | 2026-12-17 | 2026-12-17 | A configuration bound to a definition is written to the file an analytic parameter names, as Setup configurations are today. |
 | [[id:CD6CBFB0-4213-436B-B3EB-0CC4579C0565][Price Acme's Monte Carlo trades on ORE's computation graph]] | DONE | 2026-12-17 | 2026-12-18 | Opt Acme's scripted Monte Carlo products into ORE's CPU device per product: the Acme UK delta ladder runs in 206 s against 1201 s, with every trade priced; add compute set-default. |
 | [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Run Acme's sensitivity on the GPU builds]] | BACKLOG | | | Vendor the gpu and intraday-gpu builds once CI produces them, point Acme at them, and move the opted-in products to the OpenCL device. |
-| [[id:722A8340-414E-4490-89E1-CADE7D69E455][Generate the sensitivity and simulation documents]] | BACKLOG | | | Derive sensitivity.xml and simulation.xml from the run's today's market and a table of shift sizes per risk class. |
+| [[id:722A8340-414E-4490-89E1-CADE7D69E455][Generate the sensitivity and simulation documents]] | DONE | 2026-12-17 | 2026-12-18 | Derive sensitivity.xml and simulation.xml from the run's today's market and a table of shift sizes per risk class. |
 | [[id:E5BA2329-88DA-4F53-8CEA-401FED622229][Make the Volatility Surfaces report output surfaces]] | BACKLOG | | | The report runs the curves analytic, which writes yield curves only; give it an analytic or a market build that writes the surfaces. |
 | [[id:2C15C4C4-EA7B-4ED1-8E16-8F09B012645F][Supply netting, collateral, stress and VaR inputs]] | BACKLOG | | | The documents and data saccr, xva, pfe, stress and the VaR analytics read: netting, collateral, stress, covariance and scenarios. |
 
@@ -68,6 +68,14 @@ A report run gives ORE every analytic its risk report configuration asks for, wi
   computation graph cannot build every script, and ORE drops a trade it cannot build.
   The device is ORE's own CPU device, present in every build, until GPU builds can be
   vendored and only GPU nodes take their work.
+- The run writes =sensitivity.xml= and =simulation.xml= itself, from its today's
+  market, its portfolio and its definition's =sensitivity_targets=; no
+  configuration supplies them. A definition shifts only the families it targets,
+  and of those only the curves and spots its book names: each bucket costs one
+  repricing of the book. Par conversion is off until a run can state a
+  convention for every pillar. The simulation document is written as text
+  until the =Simulation= family binds (a compass codec bug on =index= against
+  =Index=).
 
 * Out of scope
 

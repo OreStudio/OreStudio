@@ -28,6 +28,7 @@
 #include "ores.ore.core/xml/generated/netting_set_definitions.hpp"
 #include "ores.ore.core/xml/generated/ore.hpp"
 #include "ores.ore.core/xml/generated/pricing_engines.hpp"
+#include "ores.ore.core/xml/generated/sensitivity_analysis.hpp"
 #include "ores.ore.core/xml/generated/stress_testing.hpp"
 #include "ores.ore.core/xml/generated/todays_market.hpp"
 #include "ores.reporting.core/repository/configuration_type_repository.hpp"
@@ -71,6 +72,8 @@ const std::map<std::string, std::string>& roots_written() {
         {"engine_settings", std::string(xg::ore::ore_document().root_name)},
         {"todays_market", std::string(xg::todays_market::todays_market_document().root_name)},
         {"stress_test", std::string(xg::stress_testing::stress_testing_document().root_name)},
+        {"sensitivity",
+         std::string(xg::sensitivity_analysis::sensitivity_analysis_document().root_name)},
         {"credit_simulation",
          std::string(xg::credit_simulation::credit_simulation_document().root_name)},
         {"curve_configuration",
@@ -130,7 +133,6 @@ std::set<std::string> run_document_parameters() {
 const std::set<std::string> run_document_kinds = {"risk_report_config", "engine_settings"};
 
 const std::set<std::string> unbound = {"simulation",
-                                       "sensitivity",
                                        "simm_calibration",
                                        "historical_return",
                                        "basel_traffic_light",

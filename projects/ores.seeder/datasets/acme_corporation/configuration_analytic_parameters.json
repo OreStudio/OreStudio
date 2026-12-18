@@ -76,7 +76,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "81346f7b-f504-579e-8a4b-cff06c299137",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -156,7 +156,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "75c12fc7-cf6a-55cf-b307-840e3dcc4c42",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -216,7 +216,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "cf3fa689-32ef-582f-ad3f-e214116b4ec5",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -446,7 +446,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "ac0406ac-0806-57e2-aa93-1230cbcc3bd0",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -546,7 +546,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "635f5f5b-620b-596d-9abe-407ff7806359",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -596,7 +596,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "eb1f845d-f1a0-5b99-8371-99d78c52cb55",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -886,7 +886,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "9bcbd707-14aa-545a-8f4d-dfeef92fd3fd",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -946,7 +946,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "9b3293e5-1cfe-5732-b374-5a39f6dc50c6",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1176,7 +1176,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "9868af59-ed07-594e-a99d-29c52c23361c",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1276,7 +1276,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "3af88df5-b824-545e-9048-5ef35f80d12b",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1326,7 +1326,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "e1003844-b2a2-5b4a-99a8-8c81106620a6",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1616,7 +1616,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "9a4cdeac-22e3-5e4b-a34b-68478411eaaf",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1676,7 +1676,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "f9e6757e-c622-5494-a1b2-156b89ea8ad3",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -1906,7 +1906,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "723a8be0-203f-5533-ad6d-47a6349eb594",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -2006,7 +2006,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "f28e689d-8bb7-5274-8411-918c9e7b7a0c",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -2056,7 +2056,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "66814c4b-2ce5-52f0-8835-3538057e7554",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -2346,7 +2346,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "eb20d04c-a4f7-5bdb-9372-e64b126b451e",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {
@@ -2406,7 +2406,7 @@
     "party_id": "00000000-0000-0000-0000-000000000000",
     "configuration_analytic_id": "2ed20792-6c41-5976-8bce-ce42b65d1677",
     "parameter_name": "parSensitivity",
-    "value": "Y",
+    "value": "N",
     "position": 3
   },
   {

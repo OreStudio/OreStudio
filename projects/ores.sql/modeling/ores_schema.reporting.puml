@@ -1043,6 +1043,7 @@ package "reporting" #E0F7FA {
           prepared_input_key : text
         * post_processing : text
         * skipped_families : text
+        * sensitivity_targets : text
         * is_official : boolean
           regulatory_book_type : text <<FK>>
           cut_kind_code : text <<FK>>

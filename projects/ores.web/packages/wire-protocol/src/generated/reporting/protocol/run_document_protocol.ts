@@ -156,6 +156,8 @@ export interface GetRunDocumentResponse {
     bindings: string[];
     /** The party that owns the definition, whose configuration documents the run reads. */
     party_id: string;
+    /** The market factors the definition's sensitivity analytic shifts, comma-separated. */
+    sensitivity_targets: string;
 }
 
 /**

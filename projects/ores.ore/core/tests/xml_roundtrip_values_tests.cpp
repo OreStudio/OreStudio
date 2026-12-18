@@ -30,6 +30,7 @@
 #include "ores.ore.core/xml/generated/netting_set_definitions.hpp"
 #include "ores.ore.core/xml/generated/ore.hpp"
 #include "ores.ore.core/xml/generated/portfolio.hpp"
+#include "ores.ore.core/xml/generated/sensitivity_analysis.hpp"
 #include "ores.ore.core/xml/generated/stress_testing.hpp"
 #include "ores.ore.core/xml/generated/todays_market.hpp"
 #include "ores.ore.core/xml/record_diff.hpp"
@@ -67,6 +68,7 @@ namespace nsd = ores::ore::xml::generated::netting_set_definitions;
 namespace tm = ores::ore::xml::generated::todays_market;
 namespace rd = ores::ore::xml::generated::ore;
 namespace pf = ores::ore::xml::generated::portfolio;
+namespace sa = ores::ore::xml::generated::sensitivity_analysis;
 namespace st = ores::ore::xml::generated::stress_testing;
 using tm::todays_market_document;
 using tm::todaysmarket;
@@ -84,9 +86,8 @@ auto xml_roundtrip_values_read_file(const fs::path& path) -> std::string {
  * is allowed to order and spell things its own way; the records are.
  */
 template <typename Record>
-auto round_trip_values(const document_type& doc,
-                       std::string_view text,
-                       std::string& report) -> bool {
+auto round_trip_values(const document_type& doc, std::string_view text, std::string& report)
+    -> bool {
     Record first{};
     const auto bound = binder::bind(doc, text, &first);
     if (!bound) {
@@ -297,6 +298,17 @@ TEST_CASE("every_generated_family_keeps_its_values_across_the_writing",
                                                 "StressTesting");
     INFO("stress tests: " << stress_tests);
     CHECK(stress_tests == 19);
+    std::size_t sensitivity_analyses = 0;
+    failures += sweep_values<sa::sensitivityanalysis>(root,
+                                                      "sensitivity_analysis",
+                                                      sa::sensitivity_analysis_document(),
+                                                      {},
+                                                      documents,
+                                                      report,
+                                                      &sensitivity_analyses,
+                                                      "SensitivityAnalysis");
+    INFO("sensitivity analyses: " << sensitivity_analyses);
+    CHECK(sensitivity_analyses == 51);
     std::size_t portfolios = 0;
     failures += sweep_values<pf::portfolio>(root,
                                             "portfolio",

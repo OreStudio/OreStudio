@@ -1,0 +1,26 @@
+Greek reports on prime_origin with generated sensitivity documents
+==================================================================
+
+Environment: prime_origin after services stop, db recreate -y -k, vault
+provision, services start and the Acme holding-group provisioning (13
+commands). ACCOUK party. Engine: ORE 1.8.18.0, nThreads 1 (Acme seed).
+Each run's package holds sensitivity.xml and simulation.xml written by the
+packaging step.
+
+Report                        Cut   Target                                     State      Seconds  sensitivity.csv rows
+Bump and Reprice ATM Vega     LIVE  FxVolatilities                             completed  265      103 FXVolatility, no gamma
+Spot Greeks                   LIVE  FxSpots,FxVolatilities,Gamma               completed  829      120 FXSpot + 103 FXVolatility, gamma on all 223
+Headline Position             LIVE  DiscountCurves,IndexCurves,FxSpots,FxVols  completed  1396     1181 DiscountCurve + 578 IndexCurve + 118 FXSpot + 103 FXVolatility, no gamma
+Bump and Reprice Delta Ladder EOD   FxSpots                                    failed     28       -
+Bump and Reprice DV01 Ladder  EOD   DiscountCurves,IndexCurves                 failed     38       -
+
+The two EOD runs failed with 379 errors, every one a curve that could not
+build for missing quotes: the run's market data held 339 lines against 4229
+for a LIVE run. A freshly recreated database holds almost no EOD cut, so any
+EOD report fails the same way; the documents played no part.
+
+Before this change every one of these runs was refused at packaging, naming
+sensitivity.xml and simulation.xml as missing.
+
+The run times reflect one thread per run, with four runs sharing the machine:
+see the capture "A sensitivity run prices on one thread".

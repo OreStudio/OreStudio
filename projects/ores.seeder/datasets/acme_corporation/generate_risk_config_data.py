@@ -173,7 +173,10 @@ PARAMETERS = {
     "sensitivity": [
         ("recalibrateModels", "Y"),
         ("outputSensitivityThreshold", "0.000001"),
-        ("parSensitivity", "Y"),
+        # The generated sensitivity document states no par conversion: a par
+        # shift needs a convention for each pillar instrument, which no run
+        # states. The figures are zero-rate shifts.
+        ("parSensitivity", "N"),
         ("sensitivityConfigFile", "sensitivity.xml"),
         ("marketConfigFile", "simulation.xml"),
     ],

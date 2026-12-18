@@ -575,7 +575,7 @@ void undo_import(nats_client& owners,
             owners, rp::delete_run_document_request{.report_definition_id = report_definition_id});
 }
 
-input_files export_run(nats_client& owners, const std::string& report_definition_id) {
+exported_run export_run(nats_client& owners, const std::string& report_definition_id) {
     using namespace ores::ore::domain;
     const auto run = run_configuration_operations_call(
         owners, rp::get_run_document_request{.report_definition_id = report_definition_id});
@@ -638,7 +638,25 @@ input_files export_run(nats_client& owners, const std::string& report_definition
             files[name] = content;
     }
 
-    return files;
+    sensitivity_request sensitivity{
+        .sensitivity_files =
+            ores::ore::xml::files_a_configuration_fills(run.document, types, "sensitivity"),
+        .simulation_files =
+            ores::ore::xml::files_a_configuration_fills(run.document, types, "simulation"),
+        .targets = run.sensitivity_targets,
+        .base_currency = run.document.settings.base_currency.value_or(""),
+        .market_configuration = "default"};
+    if (const auto names =
+            ores::ore::xml::files_a_configuration_fills(run.document, types, "todays_market");
+        !names.empty())
+        sensitivity.todays_market_file = names.front();
+    // The sensitivity analytic prices on the market its own role names, and on
+    // the pricing market where the run binds none.
+    for (const auto role : {"pricing", "sensitivity"})
+        for (const auto& b : run.document.market_bindings)
+            if (b.role == role)
+                sensitivity.market_configuration = b.market_configuration_name;
+    return {.files = std::move(files), .sensitivity = std::move(sensitivity)};
 }
 
 ores::marketdata::projection::ore_projection

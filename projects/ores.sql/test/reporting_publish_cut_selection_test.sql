@@ -34,7 +34,7 @@
 
 begin;
 
-select plan(8);
+select plan(10);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 select set_config('app.visible_party_ids',
@@ -62,11 +62,13 @@ where code = 'test.cut_selection' and valid_to = ores_utility_infinity_timestamp
 -- classify, which is the pair the Acme dataset states today.
 insert into ores_dq_report_definitions_artefact_tbl (
     dataset_id, tenant_id, id, version, name, description, report_type, schedule_expression,
-    concurrency_policy, display_order, tier, applicable_jurisdiction, cut_kind_code)
+    concurrency_policy, display_order, tier, applicable_jurisdiction, cut_kind_code,
+    sensitivity_targets)
 select d.id, ores_utility_system_tenant_id_fn(), gen_random_uuid(), 1, n.name, 'A report',
-    'risk', '0 6 * * 1-5', 'skip', n.ord, 'trading', null, n.cut
-from t_dataset d, (values ('Live cut report', 1, 'LIVE'), ('Unclassified report', 2, null))
-    n(name, ord, cut);
+    'risk', '0 6 * * 1-5', 'skip', n.ord, 'trading', null, n.cut, n.targets
+from t_dataset d, (values ('Live cut report', 1, 'LIVE', 'FxSpots'),
+                          ('Unclassified report', 2, null, null))
+    n(name, ord, cut, targets);
 
 select results_eq(
     $$select p.action, p.record_count
@@ -94,9 +96,18 @@ select is(
     null::text,
     'a report the catalogue does not classify by cycle states no selection');
 
+select is(
+    (select string_agg(d.name || '=' || d.sensitivity_targets, ';' order by d.name)
+     from ores_reporting_report_definitions_tbl d
+     where d.tenant_id = ores_utility_system_tenant_id_fn()
+       and d.party_id = (select party_id from t_ctx)
+       and d.valid_to = ores_utility_infinity_timestamp_fn()),
+    'Live cut report=FxSpots;Unclassified report=',
+    'the definition carries the factors its catalogue entry shifts, and none where it states none');
+
 -- The catalogue moves: the report that read the close now reads the live cut.
 update ores_dq_report_definitions_artefact_tbl
-set cut_kind_code = 'EOD'
+set cut_kind_code = 'EOD', sensitivity_targets = 'FxSpots,Gamma'
 where dataset_id = (select id from t_dataset)
   and name = 'Live cut report';
 
@@ -124,6 +135,15 @@ select is(
        and d.valid_to = ores_utility_infinity_timestamp_fn()),
     'EOD',
     'the definition now states the kind the later catalogue states');
+
+select is(
+    (select d.sensitivity_targets from ores_reporting_report_definitions_tbl d
+     where d.tenant_id = ores_utility_system_tenant_id_fn()
+       and d.party_id = (select party_id from t_ctx)
+       and d.name = 'Live cut report'
+       and d.valid_to = ores_utility_infinity_timestamp_fn()),
+    'FxSpots,Gamma',
+    'the definition now shifts what the later catalogue states');
 
 select is(
     (select d.version from ores_reporting_report_definitions_tbl d

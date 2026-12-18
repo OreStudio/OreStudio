@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:reporting:risk:greeks:sensitivity:ore:
 #+created: 2026-12-17
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 
 * Summary
 
@@ -61,8 +61,10 @@ Source: =doc/knowledge/reports/greek_computation_sequence.puml=; regenerate with
    carries the analytics: =ores_reporting_configuration_analytics_tbl= lists
    them, and =ores_reporting_configuration_analytic_parameters_tbl= holds their
    parameters. For =sensitivity= the seeds set =sensitivityConfigFile= to
-   =sensitivity.xml=, =marketConfigFile= to =simulation.xml=, and
-   =parSensitivity=, =recalibrateModels= and =outputSensitivityThreshold=.
+   =sensitivity.xml=, =marketConfigFile= to =simulation.xml=,
+   =parSensitivity= to =N=, and =recalibrateModels= and
+   =outputSensitivityThreshold=. The definition itself states, in
+   =sensitivity_targets=, the market factors its run shifts.
 2. *The reporting service generates the run document.* The generator
    (=ores.reporting.core=, =run_document_generator.cpp=) writes the Setup block,
    naming the file of each bound configuration a Setup parameter holds, and the
@@ -85,8 +87,13 @@ Source: =doc/knowledge/reports/greek_computation_sequence.puml=; regenerate with
    configuration types: conventions, curve configuration, today's market and
    pricing engines. A binding of any other type fails the run, with a message
    that names the type.
-5. *The packaging step refuses a package that lacks a file.* The export
-   keeps every analytic the run document states. =missing_named_files=
+5. *The packaging step writes the sensitivity documents, then refuses a
+   package that lacks a file.* No configuration supplies =sensitivity.xml= or
+   =simulation.xml=: =write_sensitivity_documents= (=ores.ore.core=,
+   =sensitivity_documents.cpp=) writes both for the run, from its today's
+   market, its portfolio and its definition's targets, under the names the run
+   document gives them. A definition that states no target fails the run here.
+   The export keeps every analytic the run document states. =missing_named_files=
    (=ores.ore.core=, =run_package.cpp=) lists each input the package does not
    hold, and each intermediate no analytic of the document writes, reading
    which parameters name files, and whether the run reads or writes each, from
@@ -128,31 +135,35 @@ computes for a portfolio, read from the other end: the dependency closure says
 which objects a run must build, and the two documents must address exactly
 those objects and no others.
 
+The run writes both documents itself. The simulation market holds every
+currency, index, swap index and surface the run's market configuration builds,
+because every trade is repriced on it. The sensitivity document shifts only the
+families the definition targets, and of those only the curves and spots the
+portfolio names. Each shifted bucket costs one repricing of the book, so a
+factor no trade names is pure cost: on the Acme UK book, 22 such curves added
+96 seconds to a 208-second run and changed no figure
+([[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]]).
+The grids are fixed per family and par conversion is off, because a par shift
+needs a convention for every pillar instrument and no run states one.
+
 ** The limits of the path as it stands
 
-Two rules on the path decide, between them, whether a run that asked for a
-Greek reports one.
+Three limits decide what a sensitivity report can state.
 
-- *The packaging step fails a run whose analytic lacks a document.* No
-  configuration type the export writes supplies =sensitivity.xml= or
-  =simulation.xml=, although the configuration types =sensitivity= and
-  =simulation= exist in =ores_reporting_configuration_types_tbl=. Every run
-  whose document asks for =sensitivity= therefore fails, naming both
-  documents. An intermediate, a file one analytic writes and another reads in
-  the same run, is not owed when its writer is in the document.
+- *The figures are zero-rate shifts.* Par conversion is off, so a DV01 is the
+  value of one basis point on the zero curve, not on the par instruments the
+  DV01 page describes.
+- *Smile, theta and cross-gamma are not generated.* An FX surface is shifted at
+  the at-the-money point only, so the butterfly, risk-reversal and surface vega
+  ladders read ATM figures. No theta period is written, so the theta ladder
+  states no target and its run fails before the engine. No cross-gamma filter
+  is written, so the cross-gamma ladder reports gamma without cross terms.
 - *The verdict accepts any output as proof.* In every run the investigation
   read, ORE wrote its calibration and timing reports whatever it was asked
   for. The verdict does not compare the analytics the document asked for with
   those the engine ran. That comparison is not needed once every analytic
   reaches the engine with its files: ORE then either runs the analytic or logs
   "Error in ORE analytics", which the verdict fails on.
-
-Until the export removed nothing, a run could complete with no
-=sensitivity.csv=; the evidence for every report seeded for the ACME tenant is
-in
-[[id:12BD01BF-D948-4139-9A18-1C088165D092][Analytics a report run drops before the engine sees them]].
-The work that supplies the documents is
-[[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]].
 
 * See also
 

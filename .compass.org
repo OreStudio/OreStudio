@@ -46,7 +46,7 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
 | translation_unit_budget | yes | |
 | unique_type_names | yes | |
 | unity_collisions | yes | |
-| xml_family_census | yes | |
+| xml_family_census | yes | families=CalendarAdjustments=supported,Conventions=supported,CounterpartyInformation=supported,CurrencyConfig=supported,IborFallbackConfig=supported,NettingSetDefinitions=supported,TodaysMarket=supported,CreditSimulation=supported,PricingEngines=supported,ORE=supported,Portfolio=supported,CurveConfiguration=supported,StressTesting=supported,Simulation=unused,SensitivityAnalysis=supported,ReferenceData=unused,ScriptLibrary=unused,CollateralBalances=unused,SIMMCalibrationData=unused,CrossAssetModel=unused |
 | curve_parameter_paths | yes | artefact=projects/ores.sql/populate/ore/ore_ore_parameters_artefact_populate.sql |
 | handler_permissions | yes | |
 | populate_refs | yes | |

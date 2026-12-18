@@ -133,7 +133,7 @@ begin
         description, report_type, schedule_expression, concurrency_policy,
         fsm_state_id, scheduler_job_id,
         pre_processing, prepared_input_key, post_processing, regulatory_book_type,
-        cut_kind_code, app_version_id,
+        cut_kind_code, app_version_id, sensitivity_targets,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
@@ -143,6 +143,7 @@ begin
         null, null,
         'execute', null, 'execute', a.regulatory_book_type,
         a.cut_kind_code, ores_reporting_pinned_app_version_fn(a.engine_version),
+        coalesce(a.sensitivity_targets, ''),
         coalesce(ores_iam_current_service_fn(), current_user), current_user,
         'system.external_data_import', 'Published from DQ dataset'
     from ores_dq_report_definitions_artefact_tbl a
@@ -178,6 +179,7 @@ begin
             fsm_state_id, scheduler_job_id,
             pre_processing, prepared_input_key, post_processing, is_official,
             regulatory_book_type, cut_kind_code, cut_id, app_version_id, app_id,
+            sensitivity_targets,
             modified_by, performed_by, change_reason_code, change_commentary
         )
         select
@@ -190,6 +192,7 @@ begin
             a.regulatory_book_type, a.cut_kind_code, d.cut_id,
             coalesce(ores_reporting_pinned_app_version_fn(a.engine_version), d.app_version_id),
             d.app_id,
+            coalesce(a.sensitivity_targets, ''),
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import', 'Republished from DQ dataset'
         from ores_dq_report_definitions_artefact_tbl a
@@ -209,6 +212,7 @@ begin
                or d.concurrency_policy is distinct from a.concurrency_policy
                or d.regulatory_book_type is distinct from a.regulatory_book_type
                or d.report_type is distinct from a.report_type
+               or d.sensitivity_targets is distinct from coalesce(a.sensitivity_targets, '')
                or (a.engine_version is not null
                    and d.app_version_id is distinct from
                        ores_reporting_pinned_app_version_fn(a.engine_version))

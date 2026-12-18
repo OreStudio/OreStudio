@@ -89,8 +89,9 @@ public:
     /**
      * @brief add <name> <party_id> <description> <report_type> <fsm_state_id> <schedule_expression>
      * <concurrency_policy> <scheduler_job_id> <run_grant_id> <pre_processing> <prepared_input_key>
-     * <post_processing> <skipped_families> <is_official> <regulatory_book_type> <cut_kind_code>
-     * <cut_id> <app_version_id> <app_id> <reason> <commentary>
+     * <post_processing> <skipped_families> <sensitivity_targets> <is_official>
+     * <regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason>
+     * <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -99,7 +100,7 @@ public:
     /**
      * @brief set <id> <name> <party_id> <description> <report_type> <fsm_state_id>
      * <schedule_expression> <concurrency_policy> <scheduler_job_id> <run_grant_id> <pre_processing>
-     * <prepared_input_key> <post_processing> <skipped_families> <is_official>
+     * <prepared_input_key> <post_processing> <skipped_families> <sensitivity_targets> <is_official>
      * <regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason>
      * <commentary> [--version <n>]
      */
@@ -110,7 +111,7 @@ public:
     /**
      * @brief put-many --count <n> <id> <name> <party_id> <description> <report_type> <fsm_state_id>
      * <schedule_expression> <concurrency_policy> <scheduler_job_id> <run_grant_id> <pre_processing>
-     * <prepared_input_key> <post_processing> <skipped_families> <is_official>
+     * <prepared_input_key> <post_processing> <skipped_families> <sensitivity_targets> <is_official>
      * <regulatory_book_type> <cut_kind_code> <cut_id> <app_version_id> <app_id> <reason>
      * <commentary>
      */

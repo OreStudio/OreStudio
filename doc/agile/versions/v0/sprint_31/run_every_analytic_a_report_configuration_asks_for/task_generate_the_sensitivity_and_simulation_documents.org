@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/generate-the-sensitivity-and-simulation-documents
+#+pr: 5757
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -26,11 +26,11 @@ Every Greek reaches the engine: the sensitivity and simulation documents are gen
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-17                               |
 
 * Acceptance
@@ -41,11 +41,32 @@ Every Greek reaches the engine: the sensitivity and simulation documents are gen
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Bind ORE's =SensitivityAnalysis= family (compass xml_bindings), so the
+   corpus proves the binding and tests can bind what we write. The
+   =Simulation= family waits on a compass fix: its schema gives
+   =jarrowYildrim= an =index= attribute and an =Index= element, which the
+   generator folds into one member (reported to the compass session).
+2. Port the prototype that produced the measured 206 s Acme UK delta run to
+   a pure function, =write_sensitivity_documents=: today's market, the
+   portfolio, the configuration and the targets in, both documents out.
+   - The simulation market holds everything the configuration builds, since
+     every trade is repriced on it.
+   - The sensitivity document shifts the targeted families only, and of
+     those only the currencies and indices the portfolio names. Each bucket
+     costs a full repricing, so a factor no trade names is pure cost.
+   - Fixed grids, one per family, and par conversion off: a par shift needs
+     a convention for each pillar instrument, which no run states.
+3. Each report definition states its targets, the packaging step writes the
+   two documents when the run document names them, and the Acme seed sets
+   =parSensitivity= to N. Validate on prime_origin.
 
 * Measurements
+
+| Measurement | Value | Source | Commit |
+|-------------+-------+--------+--------|
+| Acme UK delta run, generated documents, every built curve | 304.1 s, 1886 rows, identical to reference | [[file:evidence/generated_sensitivity_documents.txt][evidence]] | |
+| Acme UK delta run, generated documents, book filter | 207.8 s, 1886 rows, identical to reference | [[file:evidence/generated_sensitivity_documents.txt][evidence]] | |
+| Corpus sensitivity documents bound and written back | 51 of 51 | =every_generated_family_keeps_its_values_across_the_writing= | |
 
 Every number this task claims about a tree, with the command that produced it
 and the commit it was measured at. A number without both is not a measurement,
@@ -76,12 +97,42 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5757][#5757]] | [ore] Generate the sensitivity and simulation documents |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: three generated report_definition types are one member over their width ceilings | report_definition.hpp | Declined | A warning only; the new column belongs on the definition, and splitting the generated type is a codegen change of its own |
+| 2 | Local review: the publish upsert drops skipped_families | reporting_publish_from_dq_create.sql | Declined | Pre-existing, not touched here; noted for the story |
+| 3 | Empty base currency is not refused | sensitivity_documents.cpp | Accepted | The writer throws, so packaging refuses the run; test added |
+| 4 | Cap/floor Index is set to the volatility key | sensitivity_documents.cpp | Declined | Every key in every stored package is an index name (GBP-SONIA, USD-SOFR, HKD-HONIA...); a test now pins Index = key |
+| 5 | Definitions without targets fail hard on upgrade | report_package_handler.cpp | Accepted | The refusal names the field and gives examples; the seed sets targets and databases are recreated, so no migration |
+| 6 | Vol surfaces are not filtered by the book | sensitivity_documents.cpp | Declined | A surface key does not map to a trade token; stated as a limit on the Greek page |
+| 7 | Name match over raw portfolio text over-includes | sensitivity_documents.cpp | Declined | Over-inclusion only adds buckets and changes no figure |
+| 8 | Last market configuration binding wins silently | run_configuration_operations.cpp | Declined | A definition binds one configuration per type, so a role has one binding |
+| 9 | Unused targets in structured bindings | run_document_handler.cpp | Declined | Cosmetic; the binding names keep the three callers uniform |
+| 10 | Width ceilings exceeded | wide_types.org | Declined | Left as a warning, as the PR states |
 
 * Result
+
+A Greek report's run now reaches the engine with the documents ORE's
+=sensitivity= analytic reads. The packaging step writes =sensitivity.xml= and
+=simulation.xml= from the run's today's market, its portfolio and the
+definition's new =sensitivity_targets= field, which the catalogue states for
+the 17 Acme Greek reports and the publish copies. =SensitivityAnalysis= binds
+through the generated codec; =Simulation= is written as text until compass
+fixes the duplicate =index= member.
+
+On the Acme UK book the generated documents give the reference prototype's
+1886 rows, identical, in 208 s against 304 s without the book filter. On a
+recreated prime_origin, ATM vega, Spot Greeks and Headline Position completed
+with rows for exactly the families each targets
+([[file:evidence/greek_reports_on_prime_origin.txt][evidence]]); before the
+change every such run was refused at packaging. The two EOD reports failed for
+want of EOD market data in a fresh database, not for their documents. Run
+times are long because Acme gives a sensitivity run one thread, filed as
+[[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]].
+
+Not done: theta, cross-gamma filters and smile strikes, which the Greek
+knowledge page lists as limits.

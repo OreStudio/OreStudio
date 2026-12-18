@@ -75,8 +75,8 @@ std::string root_element_of(const std::filesystem::path& file) {
 
 } // namespace
 
-const std::array<document_family, 13>& document_families() {
-    static const std::array<document_family, 13> families{{
+const std::array<document_family, 14>& document_families() {
+    static const std::array<document_family, 14> families{{
         {document_kind::portfolio,
          "Portfolio",
          true,
@@ -124,6 +124,7 @@ const std::array<document_family, 13>& document_families() {
         {document_kind::ibor_fallback_config, "IborFallbackConfig", false, false, false, {}},
         {document_kind::netting_set_definitions, "NettingSetDefinitions", false, false, false, {}},
         {document_kind::stress_testing, "StressTesting", false, false, false, {}},
+        {document_kind::sensitivity_analysis, "SensitivityAnalysis", false, false, false, {}},
         {document_kind::run_document, "ORE", true, true, false, "the run document projection"},
     }};
     return families;

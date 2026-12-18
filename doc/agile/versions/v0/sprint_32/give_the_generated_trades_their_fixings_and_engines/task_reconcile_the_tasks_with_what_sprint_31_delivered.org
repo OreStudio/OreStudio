@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/reconcile-the-tasks-with-what-sprint-31-delivered
-#+pr:
+#+pr: 5767
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -79,7 +79,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5767][#5767]] | [agile] Reconcile the NPV story's tasks with sprint 31's delivery |
 
 * Review
 

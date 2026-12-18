@@ -97,6 +97,9 @@ via its "Verifies task" field.
 | 1 | Local review: the release notes generator dropped every sprint row titled "Story: ..." | build/scripts/generate_release_notes.py | Accepted | Fixed, with a test that fails on the old code |
 | 2 | Local review: three DONE stories still held the template Goal, which printed into the notes | three story.org files | Accepted | Goals written from their sprint rows |
 | 3 | Local review: misspell check | changed docs | Accepted | Clean |
+| 4 | #5760: a row titled exactly "Story:" is kept with an empty title | build/scripts/generate_release_notes.py | Accepted | The empty-title check runs after the prefix strip |
+| 5 | #5760: the header check is case-sensitive while the prefix strip is not | build/scripts/generate_release_notes.py | Declined | The template fixes the header text as Story |
+| 6 | #5760: version.org calls the highest sprint folder the current sprint | version.org | Declined | The sentence is the file's general rule. Status already says sprint 32 is not yet open, and the rule holds again when it opens |
 
 * Result
 

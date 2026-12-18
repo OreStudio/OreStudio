@@ -209,10 +209,12 @@ def parse_sprint(sprint_dir: Path) -> dict:
         if len(cells) < 5:
             continue
         title_cell = _strip_org_links(cells[0]).strip()
-        if not title_cell or title_cell == "Story":
+        if title_cell == "Story":
             continue
         if title_cell.lower().startswith("story:"):
             title_cell = title_cell[len("story:"):].strip()
+        if not title_cell:
+            continue
         stories_raw.append({
             "title": title_cell,
             "state": cells[1].strip(),

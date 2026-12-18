@@ -105,6 +105,14 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: three generated report_definition types are one member over their width ceilings | report_definition.hpp | Declined | A warning only; the new column belongs on the definition, and splitting the generated type is a codegen change of its own |
 | 2 | Local review: the publish upsert drops skipped_families | reporting_publish_from_dq_create.sql | Declined | Pre-existing, not touched here; noted for the story |
+| 3 | Empty base currency is not refused | sensitivity_documents.cpp | Accepted | The writer throws, so packaging refuses the run; test added |
+| 4 | Cap/floor Index is set to the volatility key | sensitivity_documents.cpp | Declined | Every key in every stored package is an index name (GBP-SONIA, USD-SOFR, HKD-HONIA...); a test now pins Index = key |
+| 5 | Definitions without targets fail hard on upgrade | report_package_handler.cpp | Accepted | The refusal names the field and gives examples; the seed sets targets and databases are recreated, so no migration |
+| 6 | Vol surfaces are not filtered by the book | sensitivity_documents.cpp | Declined | A surface key does not map to a trade token; stated as a limit on the Greek page |
+| 7 | Name match over raw portfolio text over-includes | sensitivity_documents.cpp | Declined | Over-inclusion only adds buckets and changes no figure |
+| 8 | Last market configuration binding wins silently | run_configuration_operations.cpp | Declined | A definition binds one configuration per type, so a role has one binding |
+| 9 | Unused targets in structured bindings | run_document_handler.cpp | Declined | Cosmetic; the binding names keep the three callers uniform |
+| 10 | Width ceilings exceeded | wide_types.org | Declined | Left as a warning, as the PR states |
 
 * Result
 

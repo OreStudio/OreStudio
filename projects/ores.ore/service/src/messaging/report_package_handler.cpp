@@ -412,7 +412,8 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
             try {
                 const auto targets = ores::ore::xml::parse_sensitivity_targets(sensitivity.targets);
                 if (targets.families.empty()) {
-                    refuse("the report definition states no market factor to shift.");
+                    refuse("the report definition states no market factor to shift: set its "
+                           "sensitivity_targets, such as FxSpots or DiscountCurves,IndexCurves.");
                     return;
                 }
                 documents =

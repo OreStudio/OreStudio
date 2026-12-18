@@ -369,6 +369,9 @@ sensitivity_documents write_sensitivity_documents(std::string_view todays_market
                                                   std::string_view configuration,
                                                   std::string_view base_currency,
                                                   const sensitivity_targets& targets) {
+    if (base_currency.empty())
+        throw std::invalid_argument(
+            "the run states no base currency, so no FX spot can be quoted against it.");
     const auto doc = domain::todays_market_projection::read(todays_market, "todaysmarket.xml");
     const auto built = read_built(doc, configuration);
     return {.sensitivity = write_sensitivity(built, names_in(portfolio), base_currency, targets),

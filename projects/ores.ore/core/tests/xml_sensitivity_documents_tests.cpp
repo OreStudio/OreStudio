@@ -46,13 +46,14 @@ namespace sa = ores::ore::xml::generated::sensitivity_analysis;
 
 const std::string sensitivity_documents_tags("[ore][xml][sensitivity_documents]");
 
-// Two currencies, one index, one FX surface; the second configuration builds
+// Two currencies, one index, one FX surface, one cap/floor surface; the second configuration builds
 // only the GBP curve, so a run on it must not reach the others.
 constexpr std::string_view todays_market = R"(<TodaysMarket>
   <Configuration id="default">
     <DiscountingCurvesId>default</DiscountingCurvesId>
     <IndexForwardingCurvesId>default</IndexForwardingCurvesId>
     <FxVolatilitiesId>default</FxVolatilitiesId>
+    <CapFloorVolatilitiesId>default</CapFloorVolatilitiesId>
   </Configuration>
   <Configuration id="narrow">
     <DiscountingCurvesId>narrow</DiscountingCurvesId>
@@ -70,6 +71,9 @@ constexpr std::string_view todays_market = R"(<TodaysMarket>
   <FxVolatilities id="default">
     <FxVolatility pair="EURUSD">FXVolatility/EUR/USD/EURUSD</FxVolatility>
   </FxVolatilities>
+  <CapFloorVolatilities id="default">
+    <CapFloorVolatility key="GBP-SONIA">CapFloorVolatility/GBP/GBP_SONIA_CF_N</CapFloorVolatility>
+  </CapFloorVolatilities>
 </TodaysMarket>)";
 
 // A book of one GBP swap on SONIA and one USD cash flow.
@@ -189,6 +193,33 @@ TEST_CASE("a_configuration_today's_market_lacks_is_refused", sensitivity_documen
     auto lg(make_logger(test_suite));
     CHECK_THROWS_AS(write_sensitivity_documents(todays_market, portfolio, "intraday", "GBP", {}),
                     std::invalid_argument);
+}
+
+TEST_CASE("a_cap_floor_surface_is_shifted_on_the_index_it_is_keyed_by",
+          sensitivity_documents_tags) {
+    auto lg(make_logger(test_suite));
+    const auto docs = write_sensitivity_documents(
+        todays_market,
+        portfolio,
+        "default",
+        "GBP",
+        sensitivity_targets{.families = {factor_family::cap_floor_volatility}});
+    const auto doc = bound_sensitivity(docs.sensitivity);
+
+    REQUIRE(doc.cap_floor_volatilities.cap_floor_volatility.size() == 1);
+    CHECK(doc.cap_floor_volatilities.cap_floor_volatility[0].key == "GBP-SONIA");
+    CHECK(doc.cap_floor_volatilities.cap_floor_volatility[0].index == "GBP-SONIA");
+}
+
+TEST_CASE("a_run_without_a_base_currency_is_refused", sensitivity_documents_tags) {
+    auto lg(make_logger(test_suite));
+    CHECK_THROWS_AS(
+        write_sensitivity_documents(todays_market,
+                                    portfolio,
+                                    "default",
+                                    "",
+                                    sensitivity_targets{.families = {factor_family::fx_spot}}),
+        std::invalid_argument);
 }
 
 TEST_CASE("a_definition's_targets_are_read_by_section_name", sensitivity_documents_tags) {

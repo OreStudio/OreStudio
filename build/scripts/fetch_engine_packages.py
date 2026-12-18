@@ -35,8 +35,9 @@ def fetch(package, cache):
     # never write one file and the rename is atomic.
     handle, partial = tempfile.mkstemp(dir=cache, prefix=package["file"] + ".")
     try:
-        with os.fdopen(handle, "wb") as out, urllib.request.urlopen(package["url"]) as reply:
-            shutil.copyfileobj(reply, out, 1 << 20)
+        with os.fdopen(handle, "wb") as out:
+            with urllib.request.urlopen(package["url"], timeout=60) as reply:
+                shutil.copyfileobj(reply, out, 1 << 20)
         found = sha256_of(partial)
         if found != package["sha256"]:
             raise SystemExit(f"{package['url']}: sha256 is {found}, not {package['sha256']}")

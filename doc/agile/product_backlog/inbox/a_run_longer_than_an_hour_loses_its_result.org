@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID: 73762A95-1B73-4990-A00E-73A277935074
+:END:
+#+title: A run longer than an hour loses its result
+#+description: The storage token a compute node gets with its job lasts one hour, so a longer job cannot upload its output.
+#+type: capture
+#+level: cross
+#+filetags: :compute:storage:token:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A compute node gets one storage token with its job. The token covers the download
+of the inputs and the upload of the output, and it stops working one hour after it
+was issued. A job that runs longer completes its pricing and then cannot store the
+result. The run shows as failed, and the node deletes the output with the job
+folder.
+
+The token must stay valid until the upload. The heartbeat already extends the lease
+of a long job, so it is the natural place to renew the token as well. A longer fixed
+lifetime only moves the limit.
+
+* Why
+
+On 2026-12-18 the London Delta and Gamma run took 68 minutes on a busy computer. ORE
+completed all 291,750 steps. The upload then returned HTTP 401, and the run had no
+result.
+
+* References
+
+- =projects/ores.iam/core/include/ores.iam.core/messaging/storage_capability_handler.hpp=,
+  =capability_lifetime=
+- =projects/ores.compute/core/include/ores.compute.core/messaging/claim_handler.hpp=,
+  which requests the token when it assigns the job
+
+* See also
+
+- [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]]

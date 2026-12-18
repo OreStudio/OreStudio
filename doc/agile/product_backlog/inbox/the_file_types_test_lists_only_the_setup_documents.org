@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: DAA68CB6-7B10-4EB0-AD44-0C4ECB2B8201
+:END:
+#+title: The file types test lists only the Setup documents
+#+description: Two sensitivity documents now name a configuration type, and the pgTAP suite for file types still expects only the four Setup documents.
+#+type: capture
+#+level: cross
+#+filetags: :sql:pgtap:reporting:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Test 5 of =projects/ores.sql/test/reporting_file_types_test.sql= fails on =main=. It
+lists every file type that names a configuration type, and it expects the four Setup
+documents only. Commit =aeea577ceb= gave a configuration type to two more rows:
+=sensitivity.marketConfigFile= (=simulation=) and
+=sensitivity.sensitivityConfigFile= (=sensitivity=).
+
+That change is deliberate, so the test must list the two new rows, and its title must
+stop naming the Setup documents alone.
+
+* Why
+
+The pgTAP guard fails for every branch that changes SQL, so it cannot show a new
+fault.
+
+* References
+
+- =projects/ores.sql/test/reporting_file_types_test.sql=
+- =projects/ores.sql/populate/reporting/reporting_file_types_populate.sql=
+
+* See also
+
+- [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][The story of the commit]]

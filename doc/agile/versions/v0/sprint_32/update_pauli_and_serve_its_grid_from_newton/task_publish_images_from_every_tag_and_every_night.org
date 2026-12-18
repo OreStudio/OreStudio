@@ -1,13 +1,13 @@
 :PROPERTIES:
 :ID: 4233C423-A602-4E49-9624-6FA33E3C56E2
 :END:
-#+title: Task: Publish the nightly images again
-#+description: The nightly has published no image since 2026-11-21, because the clang-release leg stages the images only when its tests pass. Make the nightly publish the images of main again.
+#+title: Task: Publish images from every tag and every night
+#+description: Every git tag and every nightly build of main publish the podman images to GitHub Container Registry, even when a suite fails, so a host can deploy a release or the newest main.
 #+type: task
 #+level: s1
 #+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/update-pauli-and-serve-its-grid-from-newton
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,32 +20,44 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The nightly build publishes the images of main to GitHub Container
-Registry again, so =compass env deploy <host> --pull --image-tag main= takes
-the newest build. Today every image in =ghcr.io/orestudio= was last pushed
-on 2026-11-21, which is the build pauli already runs.
+Every git tag publishes the podman images of its release, and the nightly
+build publishes the images of main, so a host such as pauli can deploy a
+named release or the newest main with =compass env deploy <host> --pull=.
+Today every image in =ghcr.io/orestudio= was last pushed on 2026-11-21, which
+is the build pauli already runs.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
 
-- A nightly run on main ends with =publish-images= pushing a new tag for every image.
-- The registry's update time for every image is later than the start of this task.
+- The continuous build of a git tag publishes every image under =<version>-<commit>= and under the tag.
+- The nightly build of main publishes every image under =<version>-<commit>= and under =main=.
+- A failed suite in the clang-release leg does not stop either publish. A leg that did not compile publishes nothing.
+- The first nightly after the merge pushes images newer than 2026-11-21.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The user's decision (2026-12-18): all tags must generate podman images, and
+  once a night an image is generated too, so the newest main can be deployed
+  to pauli. A red suite therefore does not hold an image back.
+- Move the publish job out of =nightly-linux.yml= into a reusable
+  =publish-images.yml= with an =alias= input, the way =attach-package.yml= is
+  shared. The nightly calls it with =main=, and =continuous-linux.yml= calls
+  it on a tag with the tag name.
+- In the =build-leg= action, stage the images under =!cancelled()= rather
+  than the default =success()=, on the clang-release leg of the nightly and of
+  a tag build. Upload the staged tree only when the stage step succeeded, so a
+  partial tree is never published. =docker/stage-runtime.sh= exits when a
+  service binary is missing, so a build that did not compile stages nothing.
 
 * Measurements
 
@@ -94,7 +106,6 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
 
 * Review
 
@@ -103,3 +114,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The nightly and every tag build now publish the images. The publish job is
+the shared =.github/workflows/publish-images.yml=; =nightly-linux.yml= calls it
+with the alias =main=, and =continuous-linux.yml= calls it on a tag with the
+tag name. The clang-release leg stages the tree after a failed suite, and the
+upload runs only after a successful stage.
+
+The workflows pass =yamllint=. GitHub runs no workflow before the merge, and
+the nightly checks out =main=, so the first real proof is the first nightly
+after the merge; the next task records it before it deploys.

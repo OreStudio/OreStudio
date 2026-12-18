@@ -48,6 +48,22 @@ jobs:
       packages: write
       actions: read
     steps:
+      - name: Check the alias
+        # An image tag cannot hold a slash, and an alias named main or latest
+        # would overwrite the nightly's. Refuse both before any image is built.
+        env:
+          ALIAS: ${{ inputs.alias }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [[ "${ALIAS}" == */* ]]; then
+            echo "::error::'${ALIAS}' holds a slash, so it is not a valid image tag."
+            exit 1
+          fi
+          if [[ "${REF_TYPE}" == "tag" && ( "${ALIAS}" == "main" || "${ALIAS}" == "latest" ) ]]; then
+            echo "::error::a git tag named '${ALIAS}' would overwrite the '${ALIAS}' image alias."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
@@ -56,16 +72,23 @@ jobs:
         # The clang-release leg stages the tree once it has compiled, whether or
         # not its suites pass, so a red suite does not hold a host back from the
         # newest build. A missing artifact means that leg did not compile, and
-        # the run says so without publishing a fleet nobody built.
+        # the run says so without publishing a fleet nobody built. A release
+        # without images is a failure of its own, so a tag run goes red here;
+        # the nightly's red build already says it.
         id: staged
         env:
           GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
           if gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
                --jq '.artifacts[].name' | grep -qx image-stage; then
             echo "found=true" >> "${GITHUB_OUTPUT}"
           else
             echo "found=false" >> "${GITHUB_OUTPUT}"
+            if [[ "${REF_TYPE}" == "tag" ]]; then
+              echo "::error::The clang-release build did not stage the images, so this release has none."
+              exit 1
+            fi
             echo "::warning::The clang-release build did not stage the images, so nothing is published."
           fi
 

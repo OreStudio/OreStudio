@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:compass:qa:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/remove-the-agile-and-qa-screens
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The six /api/agile and the six /api/qa routes are answered only by the BFF, from
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -42,9 +42,13 @@ The six /api/agile and the six /api/qa routes are answered only by the BFF, from
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The product owner chose removal, because compass shows these documents. The
+order is the web pages and their menu entries, the client modules and the
+translations, the twelve BFF routes and their stores, the shared shapes, the
+org package, and last the notice that linked to a scenario's page. The
+environment variable =ORES_WEB_DOC_ROOT= has no reader left; its removal is a
+new version of the environment format, which the fleet task makes once for
+every BFF variable.
 
 * Measurements
 
@@ -86,3 +90,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The screens, the twelve routes and =@ores/org= are gone, with 51 npm packages
+that only the org parser used. The scenario notice, =compass notify= and its
+notification kind are gone too. Tasks F8172A06 and 7C83579B are abandoned and
+point at the decision. The type check, the tests, the build and the format check
+of ores.web pass, and so do the tests of the Python compass.
+
+A database that was populated before this change keeps its =scenario.to_run= row
+until it is recreated. Nothing raises that kind any more.

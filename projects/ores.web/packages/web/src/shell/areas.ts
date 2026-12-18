@@ -111,7 +111,6 @@ export const MENU: readonly MenuItem[] = [
         to: PATHS.dataQuality,
         permission: ['dq::datasets:read', 'dq::publications:read', 'dq::datasets:write'],
     },
-    { nameKey: 'shell.menu.development', to: '/development' },
     { nameKey: 'shell.menu.api', to: '/swagger', external: true },
     { nameKey: 'shell.menu.tenants', to: '/tenants', permission: DEPLOYMENT_READ },
 ];

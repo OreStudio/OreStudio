@@ -53,7 +53,6 @@ describe('the menu', () => {
             '/reporting',
         ];
         expect(paths.filter((path) => order.includes(path))).toEqual(order);
-        expect(paths.indexOf('/development')).toBeGreaterThan(paths.indexOf('/reporting'));
         expect(paths.indexOf('/tenants')).toBeGreaterThan(paths.indexOf('/operations'));
     });
 

@@ -223,7 +223,6 @@ describe('walking every screen', () => {
 
     it('gives the screens that have no card the trail of their area', () => {
         expect(trailAt('/tenants/new')).toBe(trail(en('shell.menu.tenants'), en('tenants.add')));
-        expect(trailAt('/development')).toBe(trail(en('shell.menu.development')));
     });
 
     it('lists every area card on an area page of the menu', () => {
@@ -276,7 +275,6 @@ describe('the routes of the application', () => {
         // Opened from the structures list and the blotter, both by their own
         // button: grouping starts from the trades a person picks, not from a card.
         PATHS.groupStructures,
-        '/development',
         PATHS.reporting,
         // Opened from the cuts list's own Take button, so no card leads to it.
         takeCutPath(),

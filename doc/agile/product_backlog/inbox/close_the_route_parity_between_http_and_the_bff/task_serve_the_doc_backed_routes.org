@@ -9,10 +9,10 @@
 #+owner: marco
 #+branch: feature/switch-ores-web-to-the-cpp-server
 #+pr:
-#+blocked_on: 7C83579B-4DA3-4EF8-BF5B-33E97C2E3874
-#+blocked_since: 2026-11-22
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-12-18
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -40,12 +40,12 @@ same service. The addresses and shapes stay the BFF's.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | ABANDONED |
 | Parent story | [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] |
-| Now          | Delayed: the docs are moving into the database, so a port of the BFF's file reading would be thrown away. |
-| Waiting on   | [[id:05FE6068-3CBD-4B93-B6AE-47A5689F1FCB][Search the knowledge base from ores.web]], which loads the whole doc tree and serves a page by its id, and [[id:7C83579B-4DA3-4EF8-BF5B-33E97C2E3874][Write an org page back through the service]], which the run needs. |
-| Next         | Serve the scenario reads over the page read, then the run write, then the six agile reads. |
-| Last touched | 2026-11-21                               |
+| Now          | Superseded on 2026-12-18 by [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]]: the agile and QA screens left ores.web, because compass shows these documents. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-18 |
 
 * Acceptance
 

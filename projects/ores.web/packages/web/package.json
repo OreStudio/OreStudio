@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@ores/contracts": "*",
-    "@ores/org": "*",
     "@ores/wire-protocol": "*",
     "@tanstack/react-query": "5.103.1",
     "cronstrue": "3.27.0",

@@ -142,6 +142,7 @@ std::string convert(const std::filesystem::path& file,
         case document_kind::ibor_fallback_config:
         case document_kind::netting_set_definitions:
         case document_kind::stress_testing:
+        case document_kind::sensitivity_analysis:
         case document_kind::run_document:
             break;
     }

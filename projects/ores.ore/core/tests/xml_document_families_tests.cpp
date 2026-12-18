@@ -81,6 +81,7 @@ const std::vector<document_kind>& every_kind() {
         document_kind::ibor_fallback_config,
         document_kind::netting_set_definitions,
         document_kind::stress_testing,
+        document_kind::sensitivity_analysis,
         document_kind::run_document,
     };
     return kinds;
@@ -144,6 +145,7 @@ TEST_CASE("every_schema_in_the_ore_xsd_tree_is_recorded", family_tags) {
         {"nettingsetdefinitions", document_kind::netting_set_definitions},
         {"ore", document_kind::run_document},
         {"pricingengines", document_kind::pricing_engines},
+        {"sensitivity", document_kind::sensitivity_analysis},
         {"stress", document_kind::stress_testing},
         {"todaysmarket", document_kind::todays_market},
     };
@@ -157,7 +159,6 @@ TEST_CASE("every_schema_in_the_ore_xsd_tree_is_recorded", family_tags) {
         "ore_types",
         "referencedata",
         "scriptlibrary",
-        "sensitivity",
         "simmcalibration",
         "simulation",
     };

@@ -46,6 +46,7 @@ enum class document_kind {
     ibor_fallback_config,
     netting_set_definitions,
     stress_testing,
+    sensitivity_analysis,
     run_document,
 };
 
@@ -79,7 +80,7 @@ struct document_family {
 /**
  * @brief Every family the generator emits, in one table.
  */
-ORES_ORE_CORE_EXPORT const std::array<document_family, 13>& document_families();
+ORES_ORE_CORE_EXPORT const std::array<document_family, 14>& document_families();
 
 /**
  * @brief The family of a kind, which is in the table.

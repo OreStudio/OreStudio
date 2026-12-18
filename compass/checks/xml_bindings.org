@@ -66,6 +66,7 @@ resolve what the first reaches.
 | =ore=                      | =ORE=                     | =ore=                     | ore.xsd                                                                                                                                                                              |
 | =stress_testing=           | =StressTesting=           | =stresstesting=           | stress.xsd sensitivity.xsd ore_types.xsd                                                                                                                                             |
 | =credit_simulation=        | =CreditSimulation=        | =creditsimulation=        | creditsimulation.xsd ore_types.xsd                                                                                                                                                   |
+| =sensitivity_analysis=     | =SensitivityAnalysis=     | =sensitivityanalysis=     | sensitivity.xsd ore_types.xsd                                                                                                                                                        |
 
 Why a family reads more than its first schema, or reads as it does:
 

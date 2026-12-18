@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 0BA5289D-8AE8-4512-984E-B83298482C14
+:END:
+#+title: A report cannot select trades that expire today
+#+description: The intraday build prices same-day expiries, but no report can select its trades by trade type and expiry date, so an intraday report runs the whole book.
+#+type: capture
+#+level: cross
+#+filetags: :capture:reporting:intraday:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Let a report select its trades by trade type and by expiry on the run's own
+date. A report definition binds a portfolio, so the population is fixed by
+book membership; nothing selects "the FX options that expire today".
+
+* Why
+
+The intraday build of ORE exists to price same-day expiries: its dates carry a
+time of day. A report pinned to that build still prices the whole portfolio, so
+the intraday flavour cannot be aimed at the trades it was built for. The
+product owner raised the gap while the GPU builds were added beside the
+intraday ones; until it is closed, routing every Acme report to one build is the
+simpler arrangement.
+
+* References
+
+- [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Run Acme's sensitivity on the GPU builds]]
+  — the task whose intraday-gpu build would serve such a report.
+
+* See also
+
+- [[id:CD77B063-3CA4-4EB6-B916-05916E2AC0BE][Computation of a Greek: from report definition to engine output]]

@@ -5,7 +5,7 @@
 #+description: Vendor the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release, seed them under ORE and ORE-intraday, point Acme at them with compute set-default, and move the opted-in products from BasicCpu to the OpenCL device.
 #+type: task
 #+level: s1
-#+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
+#+filetags: :price_acmes_sensitivity_on_gpu_builds_of_ore:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,7 +16,7 @@
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -27,7 +27,7 @@ Acme's opted-in scripted products price on the GPU's OpenCL device, faster than 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
-| Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
+| Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price Acme's sensitivity on GPU builds of ORE]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
 | Next         | Begin implementation.                  |
@@ -35,7 +35,7 @@ Acme's opted-in scripted products price on the GPU's OpenCL device, faster than 
 
 * Acceptance
 
-- Both packages come from CI release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
+- Both packages come from the ore-packages-1.8.18.0 release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
 - Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe; only GPU nodes take their work.
 - The precision is chosen on measurement: double precision equals BasicCpu exactly; single precision is 3.2 times faster again with a 0.29 error on a 4.17 delta.
 - Never a CUDA device: it gives wrong figures with no error.
@@ -71,7 +71,7 @@ task and name that file in the Command column.
   whose seed names the OpenCL device must only reach a node that has it.
 - Measured on run_g1, one thread: BasicCpu 248 s, OpenCL double precision 187 s with the
   same figures, OpenCL single precision 58 s
-  (=evidence/device_timings.txt=). The card had 1.4 GB free beside another process's
+  ([[file:../../../versions/v0/sprint_31/run_every_analytic_a_report_configuration_asks_for/evidence/device_timings.txt][device timings]]). The card had 1.4 GB free beside another process's
   9.8 GB, and OpenCL ran.
 - The gpu package is 1.1 GB compressed and 1.6 GB extracted, mostly cuBLAS and cuSOLVER;
   GitHub refuses a file over 100 MB, so it cannot sit in =external/ore/packages= as the
@@ -79,8 +79,8 @@ task and name that file in the Command column.
   copied by the =vendor_compute_packages= target, keeps the existing flow. One
   environment holds about 17 GB of it across cache, vendor copy, storage and five nodes.
 - CI run https://github.com/OreStudio/Engine/actions/runs/50186991494 was stopped by
-  GitHub with "repository invocation blocked" on both GPU jobs. Whether to wait for CI or
-  vendor a local build is the user's decision.
+  GitHub with "repository invocation blocked" on both GPU jobs, so the packages were
+  built locally (Debian, GCC 16, CUDA 13.5) and published to the release.
 - The opt-in list was measured on the Acme UK book only. Scripted products the HK, US or
   group books hold beyond it stay on the classic engine and gain nothing until a run
   shows they price on the device.
@@ -88,6 +88,31 @@ task and name that file in the Command column.
   =projects/ores.seeder/datasets/acme_corporation/generate_configuration_data.py=;
   moving to the GPU changes only =ExternalComputeDevice= (and, for double precision,
   adds =UseDoublePrecisionForExternalCalculation=).
+
+- The packages, on release ore-packages-1.8.18.0 of OreStudio/Engine
+  (https://github.com/OreStudio/Engine/releases/tag/ore-packages-1.8.18.0), each with a
+  provenance file, a diff report and a release note; SHA256SUMS lists them beside the
+  six CPU sums, which are unchanged:
+
+  | Package | sha256 | Size | Engine version | Source commit | High-resolution dates |
+  |---------+--------+------+----------------+---------------+-----------------------|
+  | =ore-1.8.18.0-gpu-x64-linux.tar.gz= | =6b04323197244bfbcb05d63fd6054689fa73f2781535eebdaef0c99ec6e639d3= | 1.1 GB | 1.8.18.0-gpu | =9453346261be= (v1.8.18.0) | no |
+  | =ore-1.8.18.0-intraday-gpu-x64-linux.tar.gz= | =01f8017fca52657ca43e7c5b36e1e5b61f2c8c1cfd5df673bf9a1fc6b696f2f6= | 1.08 GB | 1.8.18.0-intraday-gpu | =c04c6c31ed70= (v1.8.18.0-intraday) | yes |
+
+- Both are built with OpenCL and CUDA. The glibc floor is 2.38, as for the CPU package.
+  libcuda and libOpenCL are not bundled, so a node needs the NVIDIA driver and an OpenCL
+  ICD; cudart, nvrtc, curand, cusolver, cublas, cusparse and nvJitLink are bundled.
+- Acceptance reported by the packaging session on run_g1 with the OpenCL device: the gpu
+  build gave NPVs -2951388.91 and -1592964.90 and 36 sensitivity rows with no device
+  error; intraday-gpu gave a bit-identical sensitivity.csv in 68 s. Against BasicCpu in
+  single precision, the largest relative NPV difference is 2.1e-6 and the summed delta
+  differs by 0.19%. The two cap/floor curve alerts (GBP-SONIA, USD-LIBOR-1M) appear in
+  the CPU run too, so they come from the input.
+- Seed only the OpenCL device. The CUDA device returned +60863.65 and +32850.18 with no
+  error, and its release note says so. A misnamed device segfaults 1.8.18.0 on a book of
+  two or more trades (OpenSourceRisk/Engine#392, fixed upstream by PR 393), so a seeded
+  device string must match exactly.
+- Model gpu and intraday-gpu as their own packages, as ORE-intraday is.
 
 * Test Scenarios
 

@@ -107,6 +107,14 @@ via its "Verifies task" field.
 | 10 | #5760: the open-PR count ignores this PR | this task | Accepted | Says 1 apart from this PR |
 | 11 | #5760: 9 and 15 do not make 25 carried stories | this task | Accepted | Names the tenth successor, for the housekeeping story |
 | 12 | #5760: the health review row ends on 2026-12-17 | sprint.org | Accepted | Ends on 2026-12-18 |
+| 13 | #5761: the FX images carry a Stale tag | release_notes.org | Accepted in part | All 35 FX surfaces in prime_origin are stale; the hero's caption says what the tag means |
+| 14 | #5761: SSVI in the caption against the eSSVI move | release_notes.org | Accepted | The model name is out of the caption |
+| 15 | #5761: the IR surface plane shows no unit | release_notes.org | Accepted | The caption says the height and colour are the volatility; the unit sits on the ladder caption |
+| 16 | #5761: the ladder dots have no stated meaning | release_notes.org | Accepted | The caption says each amber dot is a cell a health measure names, as cellMarks.tsx draws it |
+| 17 | #5761: scheduled is not visible in the rho image | release_notes.org | Accepted | Removed; the size is stated |
+| 18 | #5761: scope the 1,201 s to 206 s figure | release_notes.org | Accepted | Names the allow-listed products and the classic engine |
+| 19 | #5761: Resolve findings beside the health claim | release_notes.org | Declined | The highlight says each fit shows its health, and amber is that health |
+| 20 | #5761: the hero sits above the date | release_notes.org | Declined | The sprint 30 notes place the hero the same way |
 
 * Result
 

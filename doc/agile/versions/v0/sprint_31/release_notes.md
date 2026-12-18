@@ -162,8 +162,8 @@ Line chart tracking stories marked DONE during the sprint. Steady upward slope i
 # 📊 Time Summary
 
 -   **Total effort**: not tracked
--   **PRs merged**: 665 (since v0.0.30, 2026-11-24 to 2026-12-18)
--   **Sprint duration**: 2026-11-22 → 2026-12-18
+-   **PRs merged**: 665 (since v0.0.30, 2026-11-24 to 2026-12-18). GitHub counts by merge time since the v0.0.30 tag's commit; main's first-parent history holds 663 merges since 2026-11-24.
+-   **Sprint duration**: 2026-11-24 → 2026-12-18
 
 ---
 

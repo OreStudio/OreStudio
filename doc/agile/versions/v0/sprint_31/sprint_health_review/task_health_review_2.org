@@ -69,7 +69,7 @@ and the commit it was measured at.
 | Tasks in the sprint | 511: 503 DONE, 8 ABANDONED | files under =doc/agile/versions/v0/sprint_31/*/task_*.org= whose Status table names the state | this branch |
 | Stories carried to the inbox | 25 | inbox stories whose Now says "carried out of sprint 31" | this branch |
 | Tasks carried with them | 83: 66 BACKLOG, 8 STARTED, 3 BLOCKED, 5 DONE, 1 ABANDONED | the task files of those 25 stories | this branch |
-| Open PRs | 1 (#5758, the nightly format bot) | =gh pr list --state open= | 2026-12-18 |
+| Open PRs | 1 apart from this PR (#5758, the nightly format bot) | =gh pr list --state open= | 2026-12-18 |
 
 * Notes
 
@@ -100,6 +100,12 @@ via its "Verifies task" field.
 | 4 | #5760: a row titled exactly "Story:" is kept with an empty title | build/scripts/generate_release_notes.py | Accepted | The empty-title check runs after the prefix strip |
 | 5 | #5760: the header check is case-sensitive while the prefix strip is not | build/scripts/generate_release_notes.py | Declined | The template fixes the header text as Story |
 | 6 | #5760: version.org calls the highest sprint folder the current sprint | version.org | Declined | The sentence is the file's general rule. Status already says sprint 32 is not yet open, and the rule holds again when it opens |
+| 7 | #5760: the inbox successor is ABANDONED, not BACKLOG | inbox story | Declined | The sprint 30 close set every carried story ABANDONED, and the other 24 carried stories follow it |
+| 8 | #5760: the release notes give the sprint start as 2026-11-22 | release_notes.org, .md | Accepted | Set to 2026-11-24; the generator takes the earliest story Start |
+| 9 | #5760: 665 merged PRs is unexplained beside 663 | release_notes.org, .md | Accepted | The line says which count each is |
+| 10 | #5760: the open-PR count ignores this PR | this task | Accepted | Says 1 apart from this PR |
+| 11 | #5760: 9 and 15 do not make 25 carried stories | this task | Accepted | Names the tenth successor, for the housekeeping story |
+| 12 | #5760: the health review row ends on 2026-12-17 | sprint.org | Accepted | Ends on 2026-12-18 |
 
 * Result
 
@@ -153,14 +159,14 @@ bookkeeping, not delivery.
 *** PR velocity
 
 663 PRs merged, 288 in the planned week, about 27 a day. Merges ran every day
-but 2026-12-12. The one open PR is the nightly format bot's, from today.
+but 2026-12-12. Apart from this PR, the one open PR is the nightly format bot's, from today.
 
 | Metric | Value | Notes |
 |--------+-------+-------|
 | PRs merged in the planned 7 days | 288 | Target 100 to 120 |
 | PRs merged to close | 663 | About 27 a day |
 | Days with no merge | 1 | 2026-12-12 |
-| Open PRs | 1 | #5758, the nightly format bot |
+| Open PRs | 1 | #5758, the nightly format bot; this PR aside |
 
 The merge rate stayed healthy. The total is RED by the threshold of about
 150, because the sprint ran 25 days.
@@ -172,7 +178,9 @@ left in the sprint are DONE or ABANDONED. The sprint table now matches the
 story files, which health review 1 named as its main defect.
 
 The DONE count needs care. Nine stories closed on what they shipped, with a
-narrowed Acceptance, and 15 moved whole to the inbox. Together they carried
+narrowed Acceptance, and 15 moved whole to the inbox. The nine got a
+successor each, and a tenth successor took the open tasks of the housekeeping
+story, which was already DONE. Ten successors and the 15 moved whole carried
 25 stories and 83 tasks out of the sprint, eight of them STARTED and three
 BLOCKED. The DONE ratio is therefore a statement about what the close
 recorded, not about what the sprint planned.

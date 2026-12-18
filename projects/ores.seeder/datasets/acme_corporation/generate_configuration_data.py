@@ -73,14 +73,14 @@ PRODUCTS = {
     # Turnbull-Wakeman engine refuses an option whose averaging has begun. The script prices
     # both, as the ORE MarketRisk example configuration prices this product.
     "FxAsianOptionArithmeticPrice": ("ScriptedTrade", {}, "ScriptedTrade", {}),
-    # Every scripted trade prices through this block. Acme's tenant defaults run the GPU
-    # builds of ORE, so the Monte Carlo is evaluated on the device; ORE turns the device off
-    # by itself for a run that asks for additional results. A build without the device fails
-    # the run, which is why only the GPU builds may receive this document.
+    # Every scripted trade prices through this block. The computation graph on ORE's own
+    # CPU device prices the book's Monte Carlo trades several times faster than the
+    # classic engine, and every ORE build carries that device, so any node can take the
+    # run. ORE turns the device off by itself for a run that asks for additional results.
     "ScriptedTrade": ("Generic", {}, "Generic", {
         "UseCG": "true",
         "UseExternalComputeDevice": "true",
-        "ExternalComputeDevice": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+        "ExternalComputeDevice": "BasicCpu/Default/Default",
     }),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),

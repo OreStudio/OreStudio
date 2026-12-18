@@ -3836,7 +3836,7 @@
     "pricing_model_product_id": "ea55cdd1-7c48-580a-937f-5b241ba429de",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -7784,7 +7784,7 @@
     "pricing_model_product_id": "c12eb2a8-85a6-5fd8-a5f0-713b6614870a",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -11732,7 +11732,7 @@
     "pricing_model_product_id": "e40d227c-0b98-5c67-adf1-c2c7d8fb6fbf",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -15584,7 +15584,7 @@
     "pricing_model_product_id": "3e1d84fb-dfec-598d-a793-96aa97e46b8a",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -19436,7 +19436,7 @@
     "pricing_model_product_id": "46f94e1c-742d-57fc-afa9-8905a676facb",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -23288,7 +23288,7 @@
     "pricing_model_product_id": "88901361-98a5-5485-b35c-4bdcd1b7c8f5",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -27248,7 +27248,7 @@
     "pricing_model_product_id": "79d93636-9075-5dad-81de-4df966eb33f2",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -31196,7 +31196,7 @@
     "pricing_model_product_id": "f989dc0c-e516-50ed-9965-8512b786d0af",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -35060,7 +35060,7 @@
     "pricing_model_product_id": "50f10872-741e-551e-8c61-f971148d29be",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -38924,7 +38924,7 @@
     "pricing_model_product_id": "98a1de00-c3e2-55be-86d9-27816401cb60",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -42776,7 +42776,7 @@
     "pricing_model_product_id": "12eb06b4-779e-51d4-89ee-c787769cdb52",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -46724,7 +46724,7 @@
     "pricing_model_product_id": "a28959ce-481b-53a6-86e4-71d097e569db",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -50576,7 +50576,7 @@
     "pricing_model_product_id": "997800e3-0a84-52b8-b95d-9f012d8acd7e",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -54428,7 +54428,7 @@
     "pricing_model_product_id": "20a7fe57-eb15-579d-84c9-41c88cc90c00",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -58376,7 +58376,7 @@
     "pricing_model_product_id": "36b837ee-2e83-547c-868d-c42b66828899",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -62324,7 +62324,7 @@
     "pricing_model_product_id": "3d69ff37-8756-5797-a042-0305b1e9a29d",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -66188,7 +66188,7 @@
     "pricing_model_product_id": "eb0a793f-5d29-5782-8825-2dd3a4cdbe9b",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -70040,7 +70040,7 @@
     "pricing_model_product_id": "f93ec9b7-010e-54e2-a955-53a61c37324e",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -73892,7 +73892,7 @@
     "pricing_model_product_id": "27bddd0f-ff24-503b-a0b1-dc963bb3bae3",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -77744,7 +77744,7 @@
     "pricing_model_product_id": "72bab7c4-51f2-5c74-9bba-4ed86c08d8a0",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -81692,7 +81692,7 @@
     "pricing_model_product_id": "2dbe8318-172a-53b8-844a-ab76198e65ca",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -85640,7 +85640,7 @@
     "pricing_model_product_id": "de8a0319-93c4-5400-be7f-079b2d3fada1",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {
@@ -89504,7 +89504,7 @@
     "pricing_model_product_id": "55080f8e-2886-5778-9b63-2d2eeb9033aa",
     "parameter_scope": "engine",
     "parameter_name": "ExternalComputeDevice",
-    "parameter_value": "OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti",
+    "parameter_value": "BasicCpu/Default/Default",
     "position": 7
   },
   {

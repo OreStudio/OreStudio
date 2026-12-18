@@ -41,11 +41,32 @@ Every Greek reaches the engine: the sensitivity and simulation documents are gen
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Bind ORE's =SensitivityAnalysis= family (compass xml_bindings), so the
+   corpus proves the binding and tests can bind what we write. The
+   =Simulation= family waits on a compass fix: its schema gives
+   =jarrowYildrim= an =index= attribute and an =Index= element, which the
+   generator folds into one member (reported to the compass session).
+2. Port the prototype that produced the measured 206 s Acme UK delta run to
+   a pure function, =write_sensitivity_documents=: today's market, the
+   portfolio, the configuration and the targets in, both documents out.
+   - The simulation market holds everything the configuration builds, since
+     every trade is repriced on it.
+   - The sensitivity document shifts the targeted families only, and of
+     those only the currencies and indices the portfolio names. Each bucket
+     costs a full repricing, so a factor no trade names is pure cost.
+   - Fixed grids, one per family, and par conversion off: a par shift needs
+     a convention for each pillar instrument, which no run states.
+3. Each report definition states its targets, the packaging step writes the
+   two documents when the run document names them, and the Acme seed sets
+   =parSensitivity= to N. Validate on prime_origin.
 
 * Measurements
+
+| Measurement | Value | Source | Commit |
+|-------------+-------+--------+--------|
+| Acme UK delta run, generated documents, every built curve | 304.1 s, 1886 rows, identical to reference | [[file:evidence/generated_sensitivity_documents.txt][evidence]] | |
+| Acme UK delta run, generated documents, book filter | 207.8 s, 1886 rows, identical to reference | [[file:evidence/generated_sensitivity_documents.txt][evidence]] | |
+| Corpus sensitivity documents bound and written back | 51 of 51 | =every_generated_family_keeps_its_values_across_the_writing= | |
 
 Every number this task claims about a tree, with the command that produced it
 and the commit it was measured at. A number without both is not a measurement,

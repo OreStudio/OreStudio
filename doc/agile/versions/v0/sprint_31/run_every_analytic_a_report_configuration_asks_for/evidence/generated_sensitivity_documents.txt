@@ -1,0 +1,23 @@
+Generated sensitivity and simulation documents on the Acme UK book
+==================================================================
+
+Input: the Acme UK run package of the delta ladder timing runs (223 trades,
+pricing engines with the device allow list), ORE 1.8.18.0 released build,
+8 threads. Only sensitivity.xml and simulation.xml change between runs.
+Targets: discount curves and index curves; gamma off.
+
+Run                                           Wall time   Rows   Differing rows
+reference (prototype documents, hand-pruned)    206.0 s   1886   -
+generated, every curve today's market builds    304.1 s   1886   0 against reference
+generated, curves the portfolio names           207.8 s   1886   0 against both above
+
+Curves shifted: 67 without the book filter, 45 with it. The 45 are the same
+set the prototype kept. The 22 dropped (SEK, NOK, HUF, ILS, INR discount
+curves; NZD-OCR, SEK-SIOR, NOK-NOWA, HUF-HUFONIA, ILS-SHIR, INR-MIBOROIS,
+USD-LIBOR-6M, GBP-LIBOR-1M, CHF-LIBOR-6M, EUR-EURIBOR-1M/6M/12M/1W,
+HKD-HIBOR-2W/1M/3M, KRW-KOFR index curves) carry no sensitivity on this book:
+the output is identical with and without them, and they cost 96 s of
+repricing.
+
+The simulation documents the generator writes equal the prototype's,
+line for line.

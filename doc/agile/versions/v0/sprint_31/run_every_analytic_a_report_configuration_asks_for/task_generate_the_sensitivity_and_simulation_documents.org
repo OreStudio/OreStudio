@@ -8,7 +8,7 @@
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
 #+owner: marco
 #+branch: feature/generate-the-sensitivity-and-simulation-documents
-#+pr:
+#+pr: 5757
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5757][#5757]] | [ore] Generate the sensitivity and simulation documents |
 
 * Review
 

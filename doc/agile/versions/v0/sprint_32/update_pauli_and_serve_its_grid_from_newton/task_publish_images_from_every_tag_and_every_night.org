@@ -8,7 +8,7 @@
 #+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
 #+owner: marco
 #+branch: feature/update-pauli-and-serve-its-grid-from-newton
-#+pr:
+#+pr: 5768
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -106,6 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5768][#5768]] | [ci] Publish the podman images from every tag and every nightly |
 
 * Review
 

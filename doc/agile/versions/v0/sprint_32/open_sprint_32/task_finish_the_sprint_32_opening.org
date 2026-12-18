@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: E27C9B8A-B47F-442B-BB45-847373F4321C
+:END:
+#+title: Task: Finish the sprint 32 opening
+#+description: Update the vcpkg submodule, the headline screenshot, the downloads table and the codename table, which the first opening PR missed.
+#+type: task
+#+level: s1
+#+filetags: :open_sprint_32:sprint_32:v0:
+#+owner: marco
+#+branch: feature/finish-opening-sprint-32
+#+pr: 5765
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:7CE1CE89-E92D-4C1D-B64C-B40AE2B5E833][Open sprint 32]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The sprint 32 opening is complete against the open-a-new-sprint runbook: the vcpkg submodule is at its latest commit, the readme and the site homepage show the v0.0.31 headline image, the downloads page lists every published release, and the codename table names Camucuio.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:7CE1CE89-E92D-4C1D-B64C-B40AE2B5E833][Open sprint 32]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The vcpkg submodule points at the newest vcpkg master commit.
+- =readme.org= and =index.org= show =assets/images/ore_studio-v0.0.31.png=, and no file the bump recipe names mentions 0.0.30.
+- =doc/downloads.org= lists v0.0.28 to v0.0.31 as published releases.
+- The release notes skill's codename table lists v0.0.31 as Camucuio.
+
+* Plan
+
+The first opening PR, #5764, copied the sprint 31 opening, which itself skipped the runbook's vcpkg update and the bump recipe's screenshot steps. This task walks the runbook =Open a new sprint= and the bump recipe step by step and adds what was missing.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| vcpkg submodule commit | 97085b00ef | =git -C vcpkg log --oneline -1= | 519318911f |
+| Mentions of 0.0.30 in the bump recipe's files | 0 | =grep -rn "0\.0\.30" CMakeLists.txt vcpkg.json readme.org index.org projects/ores.dsh_environment/package.json= | 5a68d1d6c2 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5765][#5765]] | [agile] Finish the sprint 32 opening |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | #5765: the homepage caption still describes the report results | index.org | Accepted | The caption describes the volatility surface |
+| 2 | #5765: fill the Measurements table | task | Accepted | vcpkg commit and the 0.0.30 grep |
+| 3 | #5765: check the release tags exist | doc/downloads.org | No change needed | gh release view shows v0.0.28 to v0.0.31 published |
+
+* Result
+
+The vcpkg submodule moves from 2f8bf7a5ba to 97085b00ef, the newest vcpkg
+master commit. The readme and the site homepage now show the published EUR/USD
+volatility surface as the v0.0.31 headline image, in place of the v0.0.30 one.
+The downloads page had stopped at v0.0.28, which it still called a draft; it
+now lists v0.0.28 to v0.0.31 as published releases with their source archives.
+None of the four releases has build files attached, so each row says so. The
+release notes skill's codename table lists v0.0.31 as Camucuio.
+
+The vcpkg update was not built locally, because this worktree has no build
+folder; the nightly builds are the first to build the new ports.

@@ -212,17 +212,16 @@ public:
             return;
         }
         try {
-            repository::system_setting_repository repo;
-            const auto found = repo.read_latest_by_name(ctx, req->name);
+            const auto found = setting_in_scope(ctx, *req);
             get_setting_response resp;
-            if (found.empty()) {
+            if (!found) {
                 resp.result.outcome = ores::utility::domain::outcome::missing;
                 resp.result.code = "no_such_setting";
                 resp.result.message = "No setting is named " + req->name + ".";
             } else {
                 resp.result.outcome = ores::utility::domain::outcome::ok;
-                resp.value = found.front().value;
-                resp.data_type = found.front().data_type;
+                resp.value = found->value;
+                resp.data_type = found->data_type;
             }
             ores::service::messaging::reply(nats_, msg, resp);
         } catch (const std::exception& e) {
@@ -236,6 +235,22 @@ public:
     }
 
 private:
+    static std::optional<domain::system_setting>
+    setting_in_scope(const ores::database::context& ctx, const get_setting_request& req) {
+        if (req.party_id.empty()) {
+            repository::system_setting_repository repo;
+            auto rows = repo.read_latest_by_name(ctx, req.name);
+            return rows.empty() ? std::nullopt : std::optional{std::move(rows.front())};
+        }
+        for (const auto& scope : {req.party_id, std::string{}}) {
+            service::system_settings_service settings(ctx, ctx.tenant_id().to_string(), scope);
+            for (auto& row : settings.get_all())
+                if (row.name == req.name)
+                    return std::move(row);
+        }
+        return std::nullopt;
+    }
+
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;

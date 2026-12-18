@@ -31,6 +31,7 @@
 #include "ores.ore.core/log/engine_log.hpp"
 #include "ores.ore.core/log/engine_run_verdict.hpp"
 #include "ores.ore.core/results/output_manifest.hpp"
+#include "ores.ore.core/xml/compute_device.hpp"
 #include "ores.platform/net/network_info.hpp"
 #include "ores.platform/system/system_info.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
@@ -721,6 +722,20 @@ void ensure_package(const fs::path& pkg_cache_dir,
 }
 
 /**
+ * @brief Writes this node's device into the documents that keep a place for it.
+ */
+void name_node_device(const fs::path& job_dir, const std::string& device) {
+    for (const auto& entry : fs::recursive_directory_iterator(job_dir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".xml")
+            continue;
+        const auto document = read_file_text(entry.path());
+        const auto named = ores::ore::xml::with_node_device(document, device);
+        if (named != document)
+            std::ofstream(entry.path(), std::ios::binary | std::ios::trunc) << named;
+    }
+}
+
+/**
  * @brief Process one work assignment.
  *
  * 1. Download and cache the engine package (if not already cached).
@@ -805,6 +820,8 @@ void process_assignment(ores::nats::service::client& nats,
         ORES_LOG_SEV(lg, debug) << "Extracting input (" << input_bytes << " bytes)"
                                 << " to: " << job_dir.string();
         ores::storage::filesystem::archiver::extract(input_archive, job_dir);
+        if (!cfg.opencl_device.empty())
+            name_node_device(job_dir, cfg.opencl_device);
 
         // 3. Spawn engine using Boost.Process to avoid shell injection.
         //    Args in the manifest are passed verbatim; no placeholder substitution

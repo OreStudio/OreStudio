@@ -57,6 +57,11 @@ export interface GetSettingRequest {
      * by looking it up in a list first.
      */
     name: string;
+    /**
+     * @brief The party whose value is read, empty for the tenant's. A party with no
+     * value of its own answers with the tenant's.
+     */
+    party_id: string;
 }
 
 export interface GetSettingResponse {

@@ -1049,6 +1049,7 @@ package "reporting" #E0F7FA {
           cut_kind_code : text <<FK>>
           cut_id : uuid <<FK>>
           app_version_id : uuid <<FK>>
+          device : text
           app_id : uuid <<FK>>
         * modified_by : text
         * performed_by : text
@@ -1295,6 +1296,7 @@ package "reporting" #E0F7FA {
           cut_kind_code : text
           cut_timepoint : timestamptz
           app_version_id : uuid <<FK>>
+          device : text
           parent_instance_id : uuid <<FK>>
           member_role : text
         * modified_by : text

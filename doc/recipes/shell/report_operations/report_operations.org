@@ -23,7 +23,7 @@ Sends =trigger_report_instance_request= and prints =trigger_report_instance_resp
 The command is shaped like this:
 
 #+begin_example
-report_operations trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] [--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] [--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]
+report_operations trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] [--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] [--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>] [--device <v>]
 #+end_example
 
 It is addressed at =reporting.v1.ops.trigger_report_instance=.
@@ -212,7 +212,7 @@ Sends =prepare_ore_package_request= and prints =prepare_ore_package_result=, so 
 The command is shaped like this:
 
 #+begin_example
-report_operations prepare-ore-package <report_instance_id> <definition_id> <bundle_id> <tenant_id> <party_id> <run_grant_id> <correlation_id> <trades_storage_key> <market_data_storage_key> <fixings_storage_key>
+report_operations prepare-ore-package <report_instance_id> <definition_id> <bundle_id> <tenant_id> <party_id> <run_grant_id> <correlation_id> <trades_storage_key> <market_data_storage_key> <fixings_storage_key> [--device <v>]
 #+end_example
 
 It is addressed at =ore.v1.ops.prepare_ore_package=.

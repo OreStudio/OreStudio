@@ -69,6 +69,7 @@ struct report_definition_write {
     std::optional<std::string> cut_kind_code;
     std::optional<boost::uuids::uuid> cut_id;
     std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<std::string> device;
     std::optional<boost::uuids::uuid> app_id;
 
     friend bool operator==(const report_definition_write&,
@@ -427,6 +428,7 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_definiti
         utility::codec::field{"cut_kind_code", &report_definition_write::cut_kind_code},
         utility::codec::field{"cut_id", &report_definition_write::cut_id},
         utility::codec::field{"app_version_id", &report_definition_write::app_version_id},
+        utility::codec::field{"device", &report_definition_write::device},
         utility::codec::field{"app_id", &report_definition_write::app_id},
     };
 }

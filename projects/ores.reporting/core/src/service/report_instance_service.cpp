@@ -163,6 +163,7 @@ domain::report_instance report_instance_to_domain(const messaging::report_instan
     v.cut_kind_code = write.cut_kind_code;
     v.cut_timepoint = write.cut_timepoint;
     v.app_version_id = write.app_version_id;
+    v.device = write.device;
     v.parent_instance_id = write.parent_instance_id;
     v.member_role = write.member_role;
     return v;

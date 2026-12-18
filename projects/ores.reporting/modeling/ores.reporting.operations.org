@@ -183,6 +183,16 @@ A composite states the cut it resolved, or that cut retaken under this run's
 engine, so every member reads one body. The engine rule still applies: a cut
 whose engine is not the run's refuses the run.
 
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The device this run prices on: =cpu=, =gpu_double= or =gpu_single=, or empty to
+take the report's own, or else the party's setting. A build or a grid that cannot
+serve the device refuses the run.
+
 ** trigger_report_instance_response
 
 *** result
@@ -968,6 +978,16 @@ id is not a credential.
  */
 #+end_src
 
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The device the run resolved when it was admitted. The package states it, with its
+precision, in the run's pricing configuration. Empty leaves the configuration as it
+is, for a run admitted before the device existed.
+
 
 ** prepare_ore_package_result
 
@@ -1345,6 +1365,16 @@ chain it had.
 
 The app version the run resolved when it was admitted, which the compute step
 submits. Empty only for a run admitted before the resolution existed.
+
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The device the run resolved when it was admitted, which the packaging step states
+in the run's pricing configuration. Empty only for a run admitted before the device
+existed.
 
 *** await_budget_seconds
 :PROPERTIES:

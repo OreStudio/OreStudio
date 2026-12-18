@@ -66,6 +66,7 @@ public:
      * @brief trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>]
      * [--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>]
      * [--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]
+     * [--device <v>]
      */
     static void process_trigger_report_instance(std::ostream& out,
                                                 ores::nats::service::nats_client& session,
@@ -135,7 +136,7 @@ public:
     /**
      * @brief prepare-ore-package <report_instance_id> <definition_id> <bundle_id> <tenant_id>
      * <party_id> <run_grant_id> <correlation_id> <trades_storage_key> <market_data_storage_key>
-     * <fixings_storage_key>
+     * <fixings_storage_key> [--device <v>]
      */
     static void process_prepare_ore_package(std::ostream& out,
                                             ores::nats::service::nats_client& session,

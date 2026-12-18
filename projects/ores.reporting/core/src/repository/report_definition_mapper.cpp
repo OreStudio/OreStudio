@@ -64,6 +64,7 @@ domain::report_definition report_definition_mapper::map(const report_definition_
     r.cut_kind_code = v.cut_kind_code;
     r.cut_id = v.cut_id;
     r.app_version_id = v.app_version_id;
+    r.device = v.device;
     r.app_id = v.app_id;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
@@ -102,6 +103,7 @@ report_definition_entity report_definition_mapper::map(const domain::report_defi
     r.cut_kind_code = v.cut_kind_code;
     r.cut_id = v.cut_id;
     r.app_version_id = v.app_version_id;
+    r.device = v.device;
     r.app_id = v.app_id;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;

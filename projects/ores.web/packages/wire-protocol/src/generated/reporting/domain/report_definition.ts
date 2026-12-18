@@ -53,6 +53,7 @@ export interface ReportDefinition {
     cut_kind_code: string | null;
     cut_id: string | null;
     app_version_id: string | null;
+    device: string | null;
     app_id: string | null;
     modified_by: string;
     performed_by: string;

@@ -128,6 +128,11 @@ struct get_setting_request {
      * by looking it up in a list first.
      */
     std::string name;
+    /**
+     * @brief The party whose value is read, empty for the tenant's. A party with no
+     * value of its own answers with the tenant's.
+     */
+    std::string party_id = "";
 
     friend bool operator==(const get_setting_request&, const get_setting_request&) = default;
 };
@@ -240,6 +245,7 @@ struct get_setting_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_setting_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"name", &get_setting_request::name},
+        ::ores::utility::codec::field{"party_id", &get_setting_request::party_id},
     };
 }
 

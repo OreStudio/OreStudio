@@ -19,12 +19,16 @@
  */
 #include "ores.compute.core/messaging/app_version_resolution_handler.hpp"
 #include "ores.compute.api/messaging/app_version_resolution_protocol.hpp"
+#include "ores.compute.core/repository/host_repository.hpp"
 #include "ores.compute.core/service/app_version_resolution.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
+#include <format>
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 namespace ores::compute::messaging {
@@ -43,6 +47,16 @@ std::optional<boost::uuids::uuid> id_of(const std::string& text) {
     if (text.empty())
         return std::nullopt;
     return boost::uuids::string_generator()(text);
+}
+
+/// The device a request states, or nothing when it states none. An unknown code throws.
+std::optional<ores::reporting::domain::run_device> device_of(const std::string& code) {
+    if (code.empty())
+        return std::nullopt;
+    const auto device = ores::reporting::domain::run_device_of(code);
+    if (!device)
+        throw std::invalid_argument(std::format("No device is named {}.", code));
+    return device;
 }
 
 }
@@ -70,11 +84,20 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
 
     resolve_app_version_response resp;
     try {
+        // The nodes serve every tenant and belong to the system, so they are read as the service.
+        const auto hosts = repository::host_repository{}.read_latest(ctx_);
+        const auto gpu_node =
+            std::ranges::any_of(hosts, [](const auto& host) { return !host.gpu_type.empty(); });
         const auto resolved = service::resolve_app_version(
             ctx,
-            service::app_version_request{.app_id = id_of(req->app_id),
-                                         .run_pin = id_of(req->run_pin_id),
-                                         .definition_pin = id_of(req->definition_pin_id)});
+            service::app_version_request{
+                .app_id = id_of(req->app_id),
+                .run_pin = id_of(req->run_pin_id),
+                .definition_pin = id_of(req->definition_pin_id),
+                .device = device_of(req->device),
+                .preferred_device = device_of(req->preferred_device)
+                                        .value_or(ores::reporting::domain::run_device::cpu),
+                .gpu_node = gpu_node});
         if (!resolved) {
             resp.message = resolved.error();
         } else {
@@ -84,6 +107,7 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
             resp.engine_version = resolved->version.engine_version;
             resp.wrapper_version = resolved->version.wrapper_version;
             resp.source = std::string(service::to_code(resolved->source));
+            resp.device = std::string(ores::reporting::domain::to_code(resolved->device));
         }
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), error) << "resolve_app_version failed: " << e.what();

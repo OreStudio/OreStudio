@@ -26,11 +26,11 @@ Sprint 32 holds both stories, each with its goal, acceptance and tasks.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -40,9 +40,8 @@ Sprint 32 holds both stories, each with its goal, acceptance and tasks.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Move the GPU story and its package task from the backlog, promote the same-day expiry
+capture to a story, and write the remaining tasks of both. Documents only.
 
 * Measurements
 
@@ -84,3 +83,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Sprint 32 holds both stories. The GPU story has the package, comparison and party setting
+tasks; the same-day expiry story has the trade selection and intraday build tasks. The
+backlog story and the capture they replace are gone, and no product code changed.

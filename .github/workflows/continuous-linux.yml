@@ -197,3 +197,18 @@ jobs:
     uses: ./.github/workflows/attach-package.yml
     with:
       pattern: linux-*-release-ninja
+
+  publish_images:
+    name: publish-images
+    needs: build
+    # Every tag publishes the images of its release, under the tag as alias, so
+    # a host can deploy a release by name. Like the packages, a failure in the
+    # debug leg does not hold them back.
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result != 'skipped' }}
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    uses: ./.github/workflows/publish-images.yml
+    with:
+      alias: ${{ github.ref_name }}

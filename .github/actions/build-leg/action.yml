@@ -275,7 +275,14 @@ runs:
       # publish every image but ores-web. The build wires npm into CMake, so its
       # absence means the TypeScript build broke and the run should say so rather
       # than ship a fleet without the browser.
-      if: runner.os == 'Linux' && inputs.tier == 'nightly' && inputs.buildtype == 'release' && inputs.compiler == 'clang'
+      #
+      # The nightly stages main and the continuous build of a tag stages that
+      # release. Both stage after a failed suite, because a host deploys the
+      # newest build and the run stays red either way; a build that did not
+      # compile has no binaries to stage, so this step fails and nothing is
+      # published.
+      id: stage_images
+      if: ${{ !cancelled() && runner.os == 'Linux' && inputs.buildtype == 'release' && inputs.compiler == 'clang' && (inputs.tier == 'nightly' || github.ref_type == 'tag') }}
       shell: bash
       run: |
         ./compass.sh image stage --preset ${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja
@@ -285,7 +292,7 @@ runs:
         fi
 
     - name: Upload the staged images
-      if: runner.os == 'Linux' && inputs.tier == 'nightly' && inputs.buildtype == 'release' && inputs.compiler == 'clang'
+      if: ${{ !cancelled() && steps.stage_images.outcome == 'success' }}
       uses: actions/upload-artifact@v7
       with:
         # The shared libraries are most of the payload. The service binaries are

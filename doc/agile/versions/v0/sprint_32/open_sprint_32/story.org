@@ -40,6 +40,7 @@ Sprint 32 is open: it is the current sprint in the version manifest and the agil
 |------+-------+-------+-----+-------------|
 | [[id:E8694F0A-D4D0-4F32-B4D9-5DEBE52CD865][Open sprint 32]] | DONE | 2026-12-18 | 2026-12-18 | Scaffold and wire sprint 32, and bump the version. |
 | [[id:E27C9B8A-B47F-442B-BB45-847373F4321C][Finish the sprint 32 opening]] | DONE | 2026-12-18 | 2026-12-18 | Update the vcpkg submodule, the headline screenshot, the downloads table and the codename table, which the first opening PR missed. |
+| [[id:22E1DA41-E6D3-4648-9CE6-31A7E4CD8170][Plan sprint 32]] | DONE | | 2026-12-18 | Pull the NPV comparison and the Greek display work into sprint 32, with the screenshot snags and the change-audit prototype. |
 
 * Decisions
 

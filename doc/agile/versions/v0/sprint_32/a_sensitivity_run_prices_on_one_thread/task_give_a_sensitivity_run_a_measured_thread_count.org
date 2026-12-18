@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: FE833EA7-DED6-4E55-B43E-900E0A0640D1
+:END:
+#+title: Task: Give a sensitivity run a measured thread count
+#+description: The Acme seed gives nThreads above one only to runs of the simulation analytic. Give the sensitivity runs a thread count measured on the shared machine, and record the timings.
+#+type: task
+#+level: s1
+#+filetags: :a_sensitivity_run_prices_on_one_thread:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A sensitivity run reprices its buckets on more than one thread, with a count chosen from a measurement.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-18                               |
+
+* Acceptance
+
+- The Acme seed sets nThreads for every report whose configuration runs the sensitivity analytic.
+- The Headline Position run time is measured before and after, on the same machine, and recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

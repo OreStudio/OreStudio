@@ -5,14 +5,14 @@
 #+description: The generated trades get the historical fixings, the option and exotic books, the market data and the pricing engines they need, the market data connection follows them, and a report values them against ORE.
 #+type: story
 #+level: s2
-#+filetags: :synthetic:trading:ore:marketdata:inbox:product_backlog:
+#+filetags: :synthetic:trading:ore:marketdata:sprint_32:v0:
 #+created: 2026-12-17
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 #+environment: bright_faraday
 #+todo: BACKLOG STARTED | DONE ABANDONED
 #+predecessor: B1234477-CF4C-4358-AB45-67998AF91CDB
 
-This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
 Continued from: [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Gather the curves and fixings the generated swaps and FX averages need]], which closed at the sprint 31 close with this work open.
 
@@ -24,12 +24,12 @@ A person who runs a report over the trades the generator books for Acme sees eve
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | ABANDONED                              |
-| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
-| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| State         | BACKLOG |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Pulled into sprint 32 at planning; two tasks still STARTED from sprint 31. |
 | Waiting on    | Nothing.                               |
-| Next          | Nothing until a sprint takes it up. |
-| Last touched  | 2026-12-17                               |
+| Next          | Reconcile the tasks with what sprint 31 delivered. |
+| Last touched  | 2026-12-18 |
 
 * Acceptance
 
@@ -47,6 +47,7 @@ A person who runs a report over the trades the generator books for Acme sees eve
 | [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] | BACKLOG | | | A party demands, is entitled to, and reads exactly the market data its trades name: every convention a trade references has a supplier, the supplier is chosen by a stated rank, and a booking that names a convention no entitled supplier covers is refused. |
 | [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]] | BACKLOG | | | A static DQ snapshot holds five years of daily public fixings and seeds every environment, it is refreshed only now and then, and the public sources adapter fills the gap from the latest stored fixing to today. |
 | [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]] | BACKLOG | |  | A report values every type, and each matches ORE's own NPV for its sample. |
+| [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]] | BACKLOG | | | Sprint 31 seeded the public fixings from a DQ snapshot, priced most generated trades and kept the unvaluable ones in a manual valuation book. Check each task of this story against that work, close or narrow what it covers, and leave only open work. |
 
 * Decisions
 

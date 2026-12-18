@@ -5,13 +5,13 @@
 #+description: Every type over the fifteen-field ceiling gets a decision backed by the data: what it holds, which columns the data never fills, and which of them belong together.
 #+type: story
 #+level: s2
-#+filetags: :refdata:codegen:design:data:product_backlog:inbox:v0:
+#+filetags: :refdata:codegen:design:data:sprint_32:v0:
 #+created: 2026-11-28
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 #+environment: jolly_knuth
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
-This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]], carried out of [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] at its close. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
 * Goal
 
@@ -27,12 +27,12 @@ The outcome is a ceiling list that is either lowered to what each type really ho
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | ABANDONED                              |
-| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | In the product backlog, carried out of sprint 31 at its close. |
+| State         | BACKLOG |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Pulled into sprint 32 at planning, for the four crossed types. |
 | Waiting on    | Nothing.                               |
-| Next          | Nothing until a sprint takes it up. |
-| Last touched  | 2026-12-17 |
+| Next          | Resume the change-audit prototype and decide the four crossed types. |
+| Last touched  | 2026-12-18 |
 
 * Acceptance
 
@@ -46,7 +46,7 @@ The outcome is a ceiling list that is either lowered to what each type really ho
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-|      |       |       |     |             |
+| [[id:DF2FF4BB-D445-4F66-ABFE-55003DEDACE9][Resume the change-audit prototype and decide the four crossed types]] | BACKLOG | | | Take the parked prototype on feature/group-the-change-audit, which groups the change audit in the row struct, onto main, and use it to decide party, party_entity, business_unit and business_unit_entity. |
 
 * Decisions
 

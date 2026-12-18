@@ -5,7 +5,7 @@
 #+description: Every generated trade type has the market data and the pricing engine configuration ORE needs to value it, or is left out of the generator with the reason stated.
 #+type: task
 #+level: s1
-#+filetags: :give_the_generated_trades_their_fixings_and_engines:inbox:product_backlog:
+#+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch:
 #+pr:

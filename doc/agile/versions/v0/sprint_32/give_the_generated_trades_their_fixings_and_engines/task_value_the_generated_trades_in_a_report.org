@@ -5,7 +5,7 @@
 #+description: A report over every generated trade type completes, and each trade values correctly: a trade built on an ORE sample's terms reproduces ORE's own NPV for that sample.
 #+type: task
 #+level: s1
-#+filetags: :give_the_generated_trades_their_fixings_and_engines:inbox:product_backlog:
+#+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch:
 #+pr: 4708

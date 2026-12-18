@@ -1,17 +1,19 @@
 :PROPERTIES:
 :ID: B5B77E06-57FA-4014-B0FD-3FA4A168F9F3
 :END:
-#+title: A bump and reprice run resolves no market data and prices in 2016
+#+title: Story: A bump and reprice run resolves no market data and prices in 2016
 #+description: A Bump and Reprice DV01 Ladder run resolves no market data requirements, so its gathered data ends on the ORE sample date 2016-12-30 and the engine fails to build every curve, on 1.8.17.0 and 1.8.18.0 alike.
-#+type: capture
-#+level: cross
-#+filetags: :capture:reporting:marketdata:bump_and_reprice:grid:
-#+created: 2026-12-16
-#+updated: 2026-12-16
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
-* What
+* Goal
 
 A run of the Acme Corporation Plc definition /Bump and Reprice DV01 Ladder/
 resolves no market data requirements for its 35 trades. Its gathered data
@@ -22,7 +24,51 @@ market data step resolve the requirements of a bump and reprice run as it does
 for a pricing run, or to refuse a run whose requirements resolve to nothing
 rather than price it at an old date.
 
-* Why
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-18                               |
+
+* Acceptance
+
+- A Bump and Reprice DV01 Ladder run resolves its trades' market data requirements and completes at the valuation date it asked for.
+- The other bump and reprice ladders are run once and their requirement counts recorded.
+- A run whose requirements resolve to nothing fails with that cause, and never prices at an older data date.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:676350D8-8C55-4F25-8B9D-8C52CE39351C][Resolve the market data of a bump and reprice run]] | BACKLOG | | | A bump and reprice run resolves zero requirements, so it prices at the ORE sample date and fails. Find why the resolution answers nothing for this report type, fix it, and refuse a run whose requirements resolve to nothing. |
+
+* Decisions
+
+* Out of scope
+
+-
+
+* Promoted from capture
+
+Captured 2026-12-16 in the product backlog; promoted preserving the UUID.
+
+** What
+
+A run of the Acme Corporation Plc definition /Bump and Reprice DV01 Ladder/
+resolves no market data requirements for its 35 trades. Its gathered data
+therefore ends on 2016-12-30, the date of the ORE sample data, and the ORE
+service prices the run at that date instead of the date the run asked for.
+The engine builds almost no curve and the run fails. The fix is to make the
+market data step resolve the requirements of a bump and reprice run as it does
+for a pricing run, or to refuse a run whose requirements resolve to nothing
+rather than price it at an old date.
+
+** Why
 
 Observed 2026-12-16 on a database recreated at =b4a91fb9ea= in =brave_hopper=,
 while checking that reports run on ORE 1.8.18:
@@ -54,14 +100,14 @@ nothing for this report type, and whether the other bump and reprice ladders
 share it, was not checked; that they share it is a guess from the shared
 analytic.
 
-* References
+** References
 
 - Instances =33f30083-01c9-40f0-936c-7c5da7e78399= and
   =57e2fb49-1f14-4804-879b-b6101fd97804=, definition
   =7ebafc6a-2395-42a9-a6b1-192fd253caef= (only valid in that database).
 - The ORE service warning comes from =report_package_handler= in =ores.ore.service=.
 
-* See also
+** See also
 
 - [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]] — the recipe the runs followed.
 - [[id:1A4E53C2-148C-437B-896B-74D19A7CAB32][Task: Integrate ORE 1.8.18.0 and its intraday build]] — the check that found it.

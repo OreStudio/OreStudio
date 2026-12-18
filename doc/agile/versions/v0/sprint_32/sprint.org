@@ -29,7 +29,7 @@ Value the generated trades against ORE's own NPVs, and show a run's Greeks in or
 | End (expected) | 2026-12-25                           |
 | Now            | Sprint in flight.                      |
 | Waiting on     | Nothing.                               |
-| Next           | Plan the sprint: pull in the NPV comparison and the Greek display stories. |
+| Next           | Start the stories: reconcile the NPV story's tasks first, and project the sensitivity report. |
 | Release Notes  | Added at end of sprint.                |
 | Last touched   | 2026-12-18                               |
 
@@ -43,6 +43,13 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | Story | State | Start | End | Description |
 |-------+-------+-------+-----+-------|
 | [[id:7CE1CE89-E92D-4C1D-B64C-B40AE2B5E833][Open sprint 32]] | DONE | 2026-12-18 | 2026-12-18 | Scaffold sprint 32, wire the version manifest and the agile index, and move the project to 0.0.32. |
+| [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] | BACKLOG | 2026-12-18 | | Carried from sprint 31. A report values every generated IR and FX trade, and each matches ORE's own NPV for its sample. |
+| [[id:D85DDFBD-056B-4857-8C91-6E8D2828B0B7][Project each analytic's file into canonical rows]] | BACKLOG | 2026-12-18 | | The compute wrapper projects only npv.csv. Project the sensitivity report first, so a Greeks run loads rows. |
+| [[id:31532E9C-7101-4DB3-9178-20B0460AA643][Show a run's sensitivities in ores.web]] | BACKLOG | 2026-12-18 | | The run page shows the delta, gamma, vega and rho ladders from the run's canonical rows, through journeys, a prototype and a screen. |
+| [[id:B5B77E06-57FA-4014-B0FD-3FA4A168F9F3][A bump and reprice run resolves no market data and prices in 2016]] | BACKLOG | 2026-12-18 | | A Bump and Reprice DV01 Ladder run resolves no requirements, prices at the ORE sample date and fails. |
+| [[id:CE2153F4-99DD-4796-9C22-9A2067A5A365][A sensitivity run prices on one thread]] | BACKLOG | 2026-12-18 | | Give the sensitivity runs a measured thread count, as the exposure simulations have. |
+| [[id:682D2ED7-277B-406F-ADCA-181A5FF661CB][Fix the snags the v0.0.31 screenshots found]] | BACKLOG | 2026-12-18 | | An FX trade's terms show a raw label key, and housekeeping states a one-day period as 1 days. |
+| [[id:CDD317B2-65AA-4133-8B0E-E52C4229BBBB][Review the wide types from their data]] | BACKLOG | 2026-12-18 | | Carried from sprint 31. Resume the change-audit prototype and decide the four types the approval flag crossed. |
 
 ** Hotfixes
 

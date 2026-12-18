@@ -5,7 +5,7 @@
 #+description: Each Acme generation entry scopes one book, and no entry names an options or exotics book, so 6 rates types and 23 FX types plan none.
 #+type: task
 #+level: s1
-#+filetags: :give_the_generated_trades_their_fixings_and_engines:inbox:product_backlog:
+#+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/generate-the-option-and-exotic-books
 #+pr:

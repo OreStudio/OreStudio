@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: CD6CBFB0-4213-436B-B3EB-0CC4579C0565
 :END:
-#+title: Task: Run the Greek reports on the GPU build
-#+description: Vendor the GPU and intraday GPU builds of ORE 1.8.18.0, seed them as versions of ORE and ORE-intraday, and point Acme at them, so scripted Monte Carlo trades price on the GPU.
+#+title: Task: Price Acme's Monte Carlo trades on ORE's computation graph
+#+description: Opt Acme's scripted Monte Carlo products into the computation graph on ORE's own CPU device, which every build carries, and add a shell command that sets a tenant's default app version by name, ready for the GPU builds.
 #+type: task
 #+level: s1
 #+filetags: :run_every_analytic_a_report_configuration_asks_for:sprint_31:v0:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-17
-#+updated: 2026-12-17
+#+updated: 2026-12-18
 #+environment: prime_origin
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,47 +20,82 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Acme's report runs price their scripted Monte Carlo trades on the GPU, and are measurably faster than on the CPU build.
+Acme's sensitivity runs price their scripted Monte Carlo trades several times faster,
+on any compute node, with every trade still priced. The task began as "run the Greek
+reports on the GPU build"; the measurements below moved the speed-up to ORE's CPU
+device, which needs no new build, and left the GPU builds to a follow-up task.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                   |
 | Parent story | [[id:EFD8F1C5-9479-44BC-88A5-05ED1D35233E][Run every analytic a report configuration asks for]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-17                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-18                             |
 
 * Acceptance
 
-- ore-1.8.18.0-gpu-x64-linux and ore-1.8.18.0-intraday-gpu-x64-linux are vendored with their provenance and diff reports, and seeded as versions of ORE and ORE-intraday.
-- Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe.
-- A report with scripted Monte Carlo trades runs on the GPU build, gives the same figures within Monte Carlo noise, and is faster than on the CPU build; the times are recorded.
-- The node-specific device string and the crash on a node without the device (ORE issue 392) are recorded as limits.
+- +ore-1.8.18.0-gpu-x64-linux and ore-1.8.18.0-intraday-gpu-x64-linux are vendored with their provenance and diff reports, and seeded as versions of ORE and ORE-intraday.+ Moved to [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Run Acme's sensitivity on the GPU builds]]: CI is blocked by GitHub, no intraday-gpu build exists, and the 1.1 GB package cannot be committed.
+- +Acme's tenant defaults name the GPU versions, set by name from the provisioning recipe.+ The command that sets a default by name ships here (=compute set-default=); pointing Acme at the GPU versions moves with them.
+- A scripted Monte Carlo product priced on the device gives the classic engine's figures within Monte Carlo noise, and the run is faster; the times are recorded. Met on the CPU device: see Measurements.
+- No trade is lost: a product the computation graph cannot build keeps the classic engine.
+- The device limits are recorded: the CUDA backend's wrong figures, the crash on a node without a named device (OpenSourceRisk/Engine#392), and the single precision default. See Notes.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Add =compute set-default <app> <version>= to the shell, so a provisioning recipe can
+   point a tenant at an app version without knowing its id.
+2. Time the external compute device on the two FX trades that cost most (run_g1), on
+   the released CPU build and on the ORE session's local GPU test build.
+3. Seed the device into Acme's ScriptedTrade engine block, regenerate, recreate the
+   database, and run reports.
+
+Step 2 changed step 3. ORE's own CPU device, =BasicCpu/Default/Default=, gave 4.6 times
+the classic engine's speed and the GPU's double precision figures exactly, on every
+build. Turning it on for every scripted trade then dropped two forward volatility
+agreements of the Acme UK book, whose script calls =black()=, which the graph builder
+does not support. The seed therefore opts products in one by one through ORE's
+qualified engine parameters (=UseExternalComputeDevice_<qualifier>=), listing only the
+products seen to price on the device. Two Acme products, =FxAsianOption= and
+=FxEuropeanBarrierOption=, reach the builder as trade type =ScriptedTrade= and are
+named by product tag and trade type.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| run_g1 sensitivity, classic engine, released build, 1 thread | 1151 s | =evidence/device_timings.txt= | 9d12edde0c |
+| run_g1, BasicCpu device, released build | 248 s; NPVs and deltas equal GPU double precision | =evidence/device_timings.txt= | 9d12edde0c |
+| run_g1, GPU OpenCL double precision, local test build | 187 s | =evidence/device_timings.txt= | 9d12edde0c |
+| run_g1, GPU OpenCL single precision, local test build | 58 s; largest delta error 0.29 on 4.17 | =evidence/device_timings.txt= | 9d12edde0c |
+| run_g1, device vs classic engine | NPV 3.5e-4 relative, summed deltas 0.11% (path order) | =evidence/device_timings.txt= | 9d12edde0c |
+| Acme UK delta ladder, 223 trades, 541 scenarios, 8 threads, classic | 1201 s, 1886 rows | =evidence/device_timings.txt= | 9d12edde0c |
+| Same, device on for every scripted trade | 208 s, 1870 rows (2 trades, 16 rows dropped) | =evidence/device_timings.txt= | 9d12edde0c |
+| Same, the seeded allow list | 206 s, 1886 rows | =evidence/device_timings.txt= | 9d12edde0c |
+| prime_origin NPV report, ACCOUK, after recreate | 250 trades; NPVs equal the old engine set-up | =evidence/device_timings.txt= | 9d12edde0c |
 
 * Notes
+
+- ORE turns the device off for a run that asks for additional results, which an NPV run
+  does, so NPV reports neither gain nor change; only sensitivity runs speed up.
+- The computation graph on the CPU with no device reproduces the classic engine exactly
+  and gains little (1024 s against 1268 s on the test build); the speed comes from the
+  device (248 s).
+- The GPU's CUDA backend gives wrong figures with no error (ORE packaging session); its
+  OpenCL backend is correct. A device ORE cannot find crashes the run
+  (OpenSourceRisk/Engine#392), which is why only BasicCpu, present in every build, is
+  seeded here.
+- The allow list was measured on the Acme UK book only. Equity and commodity scripted
+  products keep the classic engine until a run shows they price on the device.
+- The generated compute service refuses a tenant's own app default beside the platform's
+  under a stated claim; =compute set-default= sends an open claim, and the capture
+  [[id:A986DC5C-51F6-4EF3-B8DB-3D503ED3E884][A tenant cannot add its own row beside a shared one]] records the defect.
+- The pinned "Headline Position on ORE 1.8.17.0" report could not be run: its
+  configuration activates sensitivity, which fails before ORE runs until task 4 writes the
+  sensitivity documents. BasicCpu is present in 1.8.17.0.
 
 * Test Scenarios
 
@@ -86,3 +121,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Shipped: =compute set-default=, with its recipe and capture; and Acme's ScriptedTrade
+engine block opting twelve FX scripted products into the computation graph on ORE's CPU
+device. On the Acme UK delta ladder the sensitivity run takes 206 s against 1201 s, with
+every row present, the opted-in products moving only by Monte Carlo path order and every
+other trade unchanged. NPV reports are unchanged. The GPU builds, which would add a
+further 1.3 times (double precision) or 4.3 times (single precision), wait on CI and on
+the choice of precision, in the follow-up task.

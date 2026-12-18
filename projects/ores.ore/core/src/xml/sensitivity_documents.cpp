@@ -20,6 +20,7 @@
 #include "ores.ore.core/xml/sensitivity_documents.hpp"
 #include "ores.ore.core/domain/todays_market_projection.hpp"
 #include <algorithm>
+#include <array>
 #include <format>
 #include <ranges>
 #include <set>
@@ -327,6 +328,40 @@ std::string write_sensitivity(const built_market& built,
     return out;
 }
 
+}
+
+sensitivity_targets parse_sensitivity_targets(std::string_view text) {
+    static constexpr std::array<std::pair<std::string_view, factor_family>, 6> sections{{
+        {"DiscountCurves", factor_family::discount_curve},
+        {"IndexCurves", factor_family::index_curve},
+        {"FxSpots", factor_family::fx_spot},
+        {"FxVolatilities", factor_family::fx_volatility},
+        {"SwaptionVolatilities", factor_family::swaption_volatility},
+        {"CapFloorVolatilities", factor_family::cap_floor_volatility},
+    }};
+    sensitivity_targets targets;
+    for (const auto part : text | std::views::split(',')) {
+        std::string_view word(part.begin(), part.end());
+        while (!word.empty() && word.front() == ' ')
+            word.remove_prefix(1);
+        while (!word.empty() && word.back() == ' ')
+            word.remove_suffix(1);
+        if (word.empty())
+            continue;
+        if (word == "Gamma") {
+            targets.gamma = true;
+            continue;
+        }
+        const auto found =
+            std::ranges::find(sections, word, &decltype(sections)::value_type::first);
+        if (found == sections.end())
+            throw std::invalid_argument(std::format(
+                "'{}' is not a sensitivity target; the targets are DiscountCurves, IndexCurves, "
+                "FxSpots, FxVolatilities, SwaptionVolatilities, CapFloorVolatilities and Gamma",
+                word));
+        targets.families.insert(found->second);
+    }
+    return targets;
 }
 
 sensitivity_documents write_sensitivity_documents(std::string_view todays_market,

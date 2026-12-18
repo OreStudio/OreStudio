@@ -54,6 +54,18 @@ struct sensitivity_targets {
 };
 
 /**
+ * @brief Reads the targets a report definition states.
+ *
+ * The text names ORE's SensitivityAnalysis sections, separated by commas:
+ * DiscountCurves, IndexCurves, FxSpots, FxVolatilities, SwaptionVolatilities
+ * and CapFloorVolatilities, and Gamma for the second order. Spaces around a
+ * name are ignored.
+ *
+ * @throws std::invalid_argument naming a word that is none of these.
+ */
+ORES_ORE_CORE_EXPORT sensitivity_targets parse_sensitivity_targets(std::string_view text);
+
+/**
  * @brief The two documents the sensitivity analytic reads beyond the Setup.
  */
 struct sensitivity_documents {

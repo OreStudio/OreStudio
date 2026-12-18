@@ -39,6 +39,7 @@ namespace {
 
 using namespace ores::logging;
 using ores::ore::xml::factor_family;
+using ores::ore::xml::parse_sensitivity_targets;
 using ores::ore::xml::sensitivity_targets;
 using ores::ore::xml::write_sensitivity_documents;
 namespace sa = ores::ore::xml::generated::sensitivity_analysis;
@@ -188,4 +189,14 @@ TEST_CASE("a_configuration_today's_market_lacks_is_refused", sensitivity_documen
     auto lg(make_logger(test_suite));
     CHECK_THROWS_AS(write_sensitivity_documents(todays_market, portfolio, "intraday", "GBP", {}),
                     std::invalid_argument);
+}
+
+TEST_CASE("a_definition's_targets_are_read_by_section_name", sensitivity_documents_tags) {
+    auto lg(make_logger(test_suite));
+    const auto targets = parse_sensitivity_targets("DiscountCurves, FxSpots,Gamma");
+    CHECK(targets.families ==
+          std::set<factor_family>{factor_family::discount_curve, factor_family::fx_spot});
+    CHECK(targets.gamma);
+    CHECK(parse_sensitivity_targets("").families.empty());
+    CHECK_THROWS_AS(parse_sensitivity_targets("DiscountCurves,Theta"), std::invalid_argument);
 }

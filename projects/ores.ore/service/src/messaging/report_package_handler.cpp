@@ -29,6 +29,7 @@
 #include "ores.ore.core/xml/forwarding_curves.hpp"
 #include "ores.ore.core/xml/ibor_fallbacks.hpp"
 #include "ores.ore.core/xml/run_package.hpp"
+#include "ores.ore.core/xml/sensitivity_documents.hpp"
 #include "ores.ore.service/messaging/nats_call.hpp"
 #include "ores.ore.service/messaging/run_configuration_operations.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
@@ -164,7 +165,8 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // not under a name of the packaging step's own. The run document comes
         // from its owner through the owner's operation, carrying the run token.
         auto owners = service_nats_.with_delegation(run_token);
-        auto run_input = ores::ore::service::messaging::export_run(owners, req.definition_id);
+        auto exported = ores::ore::service::messaging::export_run(owners, req.definition_id);
+        auto run_input = std::move(exported.files);
         const auto places = ores::ore::xml::declared_data_files(run_input);
 
         ORES_LOG_SEV(lg(), debug) << "Downloading market data: " << req.market_data_storage_key;
@@ -386,10 +388,48 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // names, and the overnight curve of each currency a trade holds, is added
         // to the configuration before it is laid out.
         const std::string_view published{market_data.data(), market_data.size()};
-        const auto configured = ores::ore::xml::name_discounting_curves(
+        auto configured = ores::ore::xml::name_discounting_curves(
             ores::ore::xml::name_forwarding_curves(run_input, published, portfolio),
             published,
             portfolio);
+        // No configuration supplies the sensitivity documents: they are written
+        // for this run, from the today's market it prices on, the trades it holds
+        // and the factors its definition shifts.
+        const auto& sensitivity = exported.sensitivity;
+        if (!sensitivity.sensitivity_files.empty() || !sensitivity.simulation_files.empty()) {
+            const auto refuse = [&](const std::string& why) {
+                wf->fail("prepare_ore_package: the run's sensitivity documents cannot be "
+                         "written: " +
+                         why + " Run " + req.report_instance_id);
+                std::move(delivery).commit();
+            };
+            const auto market = configured.find(sensitivity.todays_market_file);
+            if (market == configured.end()) {
+                refuse("the run document names no today's market.");
+                return;
+            }
+            ores::ore::xml::sensitivity_documents documents;
+            try {
+                const auto targets = ores::ore::xml::parse_sensitivity_targets(sensitivity.targets);
+                if (targets.families.empty()) {
+                    refuse("the report definition states no market factor to shift.");
+                    return;
+                }
+                documents =
+                    ores::ore::xml::write_sensitivity_documents(market->second,
+                                                                portfolio,
+                                                                sensitivity.market_configuration,
+                                                                sensitivity.base_currency,
+                                                                targets);
+            } catch (const std::invalid_argument& e) {
+                refuse(e.what());
+                return;
+            }
+            for (const auto& name : sensitivity.sensitivity_files)
+                configured[name] = run_input[name] = documents.sensitivity;
+            for (const auto& name : sensitivity.simulation_files)
+                configured[name] = run_input[name] = documents.simulation;
+        }
         // ORE builds only what an analytic asks for, so a gap in the configuration
         // fails one run and passes another; it is reported here, whatever the
         // trades and the analytic.

@@ -155,7 +155,7 @@ void run_configuration_handler::export_run_configuration(ores::nats::message msg
         auto owners = outbound_nats_.with_delegation(ores::nats::service::extract_bearer(msg))
                           .with_correlation_id(correlation_id);
         export_run_configuration_response response;
-        for (const auto& [name, content] : export_run(owners, req->report_definition_id))
+        for (const auto& [name, content] : export_run(owners, req->report_definition_id).files)
             response.files.push_back({name, content});
         response.success = true;
         response.message = std::format("Exported {} files.", response.files.size());

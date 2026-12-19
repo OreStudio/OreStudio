@@ -1,0 +1,137 @@
+DELETE /api/accounts/{accountId}/roles/{roleId}: role_write_routes_tests.cpp
+DELETE /api/analytics/sensitivity-templates/{code}: sensitivity_template_routes_tests.cpp
+DELETE /api/marketdata/routes/{publisher}: subscription_routes_tests.cpp
+DELETE /api/marketdata/subscriptions/{provider}: subscription_routes_tests.cpp
+DELETE /api/me/requests/{id}: request_routes_tests.cpp
+DELETE /api/reporting/cut-kinds/{code}: cut_kind_routes_tests.cpp
+DELETE /api/reporting/engine-settings/{id}: engine_settings_routes_tests.cpp
+DELETE /api/reporting/pricing-engines/{id}: pricing_engine_import_tests.cpp, pricing_engine_routes_tests.cpp, pricing_engine_writes_tests.cpp
+DELETE /api/roles/{name}: access_read_routes_tests.cpp, role_write_routes_tests.cpp
+DELETE /api/session: browser_session_routes_tests.cpp
+DELETE /api/structures/{key}/legs/{tradeId}: structure_routes_tests.cpp
+DELETE /api/synthetic/calibration/feeds/{id}/pin: calibration_routes_tests.cpp
+DELETE /api/synthetic/calibration/{assetClass}/policy: calibration_routes_tests.cpp
+DELETE /api/tenants/{code}: tenant_roster_routes_tests.cpp
+DELETE /api/tenors/conventions/{code}/resolutions/{tenor}: tenor_screen_routes_tests.cpp
+POST /api/account/password: browser_session_routes_tests.cpp
+POST /api/accounts/{accountId}/lock: role_write_routes_tests.cpp
+POST /api/accounts/{accountId}/roles: role_write_routes_tests.cpp
+POST /api/accounts/{accountId}/unlock: role_write_routes_tests.cpp
+POST /api/analytics/sensitivity-templates: sensitivity_template_routes_tests.cpp
+POST /api/book-changes: book_routes_tests.cpp
+POST /api/book-changes/preview: book_routes_tests.cpp
+POST /api/bootstrap/administrator: bootstrap_screen_routes_tests.cpp
+POST /api/bootstrap/complete: bootstrap_screen_routes_tests.cpp
+POST /api/client-log: site_routes_tests.cpp
+POST /api/curves/compute: curve_routes_tests.cpp
+POST /api/curves/evolution: curve_routes_tests.cpp
+POST /api/curves/fx-forward-ladder: curve_routes_tests.cpp
+POST /api/curves/manual-point: curve_routes_tests.cpp
+POST /api/curves/manual-point/clear: curve_routes_tests.cpp
+POST /api/curves/published: curve_routes_tests.cpp
+POST /api/curves/published-sets: curve_routes_tests.cpp
+POST /api/curves/published/withdraw: curve_routes_tests.cpp
+POST /api/curves/series: curve_routes_tests.cpp
+POST /api/curves/series-by-id: curve_routes_tests.cpp
+POST /api/curves/series-list: curve_routes_tests.cpp
+POST /api/curves/slice: curve_routes_tests.cpp
+POST /api/curves/snapshot: curve_routes_tests.cpp
+POST /api/events/watch: change_watch_tests.cpp
+POST /api/images: image_screen_routes_tests.cpp
+POST /api/market/curve-analytics: market_reads_routes_tests.cpp
+POST /api/market/fx-montage: market_reads_routes_tests.cpp
+POST /api/market/instruments: market_reads_routes_tests.cpp
+POST /api/market/rate-ladder: market_reads_routes_tests.cpp
+POST /api/marketdata/produced-objects: produced_object_routes_tests.cpp
+POST /api/marketdata/public-rates/accept-terms: public_rate_routes_tests.cpp
+POST /api/marketdata/public-rates/{code}/accept-terms: public_rate_routes_tests.cpp
+POST /api/marketdata/public-rates/{code}/withdraw-terms: public_rate_routes_tests.cpp
+POST /api/marketdata/quotes/vols-by-delta: quote_routes_tests.cpp
+POST /api/marketdata/routes: subscription_routes_tests.cpp
+POST /api/marketdata/subscriptions: subscription_routes_tests.cpp
+POST /api/me/default-party: account_screen_routes_tests.cpp
+POST /api/me/notifications/clear: notification_routes_tests.cpp
+POST /api/me/notifications/read: notification_routes_tests.cpp
+POST /api/me/requests: request_routes_tests.cpp
+POST /api/oresmd/compose: oresmd_routes_tests.cpp
+POST /api/oresmd/parse: oresmd_routes_tests.cpp
+POST /api/oresmd/parse-many: oresmd_routes_tests.cpp
+POST /api/provision-party: provisioning_routes_tests.cpp
+POST /api/provision-tenant: provisioning_routes_tests.cpp
+POST /api/refdata/calendars/{code}/rebuild: calendar_screen_routes_tests.cpp
+POST /api/refdata/currencies/ore-import: currency_ore_document_routes_tests.cpp
+POST /api/refdata/currencies/ore-import/preview: currency_ore_document_routes_tests.cpp
+POST /api/reporting/cuts/take: cut_routes_tests.cpp
+POST /api/reporting/engine-settings: engine_settings_routes_tests.cpp
+POST /api/reporting/pricing-engines: pricing_engine_routes_tests.cpp, pricing_engine_writes_tests.cpp
+POST /api/reporting/pricing-engines/ore-import: pricing_engine_import_tests.cpp
+POST /api/reporting/pricing-engines/ore-import/preview: pricing_engine_import_tests.cpp
+POST /api/reporting/reports/schedule: schedule_routes_tests.cpp
+POST /api/reporting/reports/unschedule: schedule_routes_tests.cpp
+POST /api/reporting/reports/{id}/run: run_routes_tests.cpp
+POST /api/requests/{id}/decision: request_routes_tests.cpp
+POST /api/roles: role_write_routes_tests.cpp
+POST /api/roles/{roleId}/permissions/changes: role_write_routes_tests.cpp
+POST /api/session: browser_session_routes_tests.cpp
+POST /api/session/party: browser_session_routes_tests.cpp
+POST /api/session/switch-party: browser_session_routes_tests.cpp
+POST /api/sessions/{sessionId}/end: audit_routes_tests.cpp
+POST /api/signup: account_door_routes_tests.cpp
+POST /api/structures: structure_routes_tests.cpp
+POST /api/structures/{key}/legs: structure_routes_tests.cpp
+POST /api/synthetic/calibration/variance/{id}/review: calibration_routes_tests.cpp
+POST /api/synthetic/calibration/{assetClass}/run: calibration_routes_tests.cpp
+POST /api/synthetic/convert/fx: process_preview_routes_tests.cpp
+POST /api/synthetic/convert/fx-simple: process_preview_routes_tests.cpp
+POST /api/synthetic/convert/ir: process_preview_routes_tests.cpp
+POST /api/synthetic/feed-nodes/{name}/start: no test names this address
+POST /api/synthetic/feed-nodes/{name}/stop: no test names this address
+POST /api/synthetic/feed-selection/start: no test names this address
+POST /api/synthetic/feed-selection/stop: no test names this address
+POST /api/synthetic/feeds/{id}/start: no test names this address
+POST /api/synthetic/feeds/{id}/stop: no test names this address
+POST /api/synthetic/folders/{id}/start: no test names this address
+POST /api/synthetic/folders/{id}/stop: no test names this address
+POST /api/synthetic/market-regime: market_regime_routes_tests.cpp
+POST /api/synthetic/preview/ir-shape: process_preview_routes_tests.cpp
+POST /api/synthetic/simulate/fx: process_preview_routes_tests.cpp
+POST /api/synthetic/simulate/ir: process_preview_routes_tests.cpp
+POST /api/tenors/preview-resolution: tenor_screen_routes_tests.cpp
+POST /api/tenors/resolve: tenor_screen_routes_tests.cpp
+POST /api/tenors/resolve-convention: tenor_screen_routes_tests.cpp
+POST /api/trades: booking_routes_tests.cpp, trade_read_routes_tests.cpp
+POST /api/trades/{id}/links: booking_routes_tests.cpp
+POST /api/trading/booking/product: booking_routes_tests.cpp
+POST /api/trading/booking/scripted: booking_routes_tests.cpp
+POST /api/trading/booking/validate-script: booking_routes_tests.cpp
+POST /api/workflow/{instanceId}/retry: retry_routes_tests.cpp
+PUT /api/accounts/{accountId}/contact-information: profile_routes_tests.cpp
+PUT /api/accounts/{accountId}/reporting-line: account_screen_routes_tests.cpp
+PUT /api/accounts/{username}/profile: profile_routes_tests.cpp
+PUT /api/analytics/sensitivity-templates/{code}: sensitivity_template_routes_tests.cpp
+PUT /api/books/books: book_routes_tests.cpp
+PUT /api/books/portfolios: book_routes_tests.cpp
+PUT /api/conventions/{family}: convention_screen_routes_tests.cpp
+PUT /api/conventions/{family}/documents/{id}/terms: convention_document_routes_tests.cpp
+PUT /api/counterparties/composite: counterparty_screen_routes_tests.cpp
+PUT /api/counterparties/{id}/business-centres: counterparty_screen_routes_tests.cpp
+PUT /api/counterparties/{id}/visibility: counterparty_screen_routes_tests.cpp
+PUT /api/me/contact-information: profile_routes_tests.cpp
+PUT /api/me/profile: profile_routes_tests.cpp
+PUT /api/operations/grid/app-versions/{id}/release-note: app_version_routes_tests.cpp
+PUT /api/operations/housekeeping/stores/{code}/policy: housekeeping_routes_tests.cpp
+PUT /api/refdata/curve-configurations/{id}: curve_configuration_screen_routes_tests.cpp
+PUT /api/reporting/cut-kinds/{code}: cut_kind_routes_tests.cpp
+PUT /api/reporting/engine-settings/{id}: engine_settings_routes_tests.cpp
+PUT /api/reporting/engine-settings/{id}/groups/{group}: engine_settings_routes_tests.cpp
+PUT /api/reporting/pricing-engines/{id}: pricing_engine_import_tests.cpp, pricing_engine_routes_tests.cpp, pricing_engine_writes_tests.cpp
+PUT /api/reporting/reports/{id}: report_routes_tests.cpp, schedule_routes_tests.cpp
+PUT /api/roles/{roleId}: access_read_routes_tests.cpp, role_write_routes_tests.cpp
+PUT /api/roles/{roleId}/permissions: access_read_routes_tests.cpp
+PUT /api/synthetic/calibration/feeds/{id}/pin: calibration_routes_tests.cpp
+PUT /api/synthetic/calibration/{assetClass}/policy: calibration_routes_tests.cpp
+PUT /api/synthetic/market-regime/settings: market_regime_routes_tests.cpp
+PUT /api/tenors/conventions: tenor_screen_routes_tests.cpp
+PUT /api/tenors/conventions/{code}/resolutions/{tenor}: tenor_screen_routes_tests.cpp
+PUT /api/tenors/tenors: tenor_screen_routes_tests.cpp
+136 paired write routes, 128 named by a test, 8 not

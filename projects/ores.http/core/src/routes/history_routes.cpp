@@ -51,6 +51,8 @@ constexpr std::string_view history_types[]{
     "ores.analytics.sensitivity_template",
     "ores.iam.tenant",
     "ores.marketdata.curve_publish",
+    "ores.marketdata.series_identity_shape",
+    "ores.marketdata.series_identity_shape_entry",
     "ores.refdata.asset_class_code",
     "ores.refdata.book",
     "ores.refdata.book_purpose_type",

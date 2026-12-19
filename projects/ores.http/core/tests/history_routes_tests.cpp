@@ -66,6 +66,8 @@ TEST_CASE("history_routes_serves_the_types_the_screens_read", "[history_routes]"
     CHECK(history_routes::serves("ores.iam.tenant"));
     CHECK(history_routes::serves("ores.synthetic.fx_spot_generation_config"));
     CHECK(history_routes::serves("ores.refdata.monetary_nature"));
+    CHECK(history_routes::serves("ores.marketdata.series_identity_shape"));
+    CHECK(history_routes::serves("ores.marketdata.series_identity_shape_entry"));
     CHECK_FALSE(history_routes::serves("ores.refdata.currency_country"));
     CHECK_FALSE(history_routes::serves("ores.nothing.thing"));
 }
@@ -100,5 +102,5 @@ TEST_CASE("history_routes_reaches_a_known_owner_for_every_type_it_serves", "[his
         CHECK(owners.contains(owner));
         CHECK(subject == owner + ".v1.history.get");
     }
-    CHECK(history_routes::served_types().size() == 96);
+    CHECK(history_routes::served_types().size() == 98);
 }

@@ -34,18 +34,22 @@
 #include "ores.refdata.api/messaging/commodity_future_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/convention_kind_protocol.hpp"
 #include "ores.refdata.api/messaging/convention_protocol.hpp"
+#include "ores.refdata.api/messaging/cross_currency_basis_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/cross_currency_basis_convention_protocol.hpp"
+#include "ores.refdata.api/messaging/cross_currency_fix_float_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/cross_currency_fix_float_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/currency_pair_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/deposit_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/fra_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/future_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_option_convention_protocol.hpp"
+#include "ores.refdata.api/messaging/ibor_index_convention_fixing_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/inflation_swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/intraday_power_load_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/ois_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/overnight_index_convention_protocol.hpp"
+#include "ores.refdata.api/messaging/swap_convention_fixed_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/swap_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/swap_index_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/tenor_basis_swap_convention_protocol.hpp"
@@ -411,6 +415,21 @@ const unit units[] = {
     plain<messaging::list_currency_pair_conventions_request,
           &messaging::list_currency_pair_conventions_response::conventions>(
         "currency-pair", "currency_pair_convention"),
+    plain<messaging::list_cross_currency_basis_calendars_request,
+          &messaging::list_cross_currency_basis_calendars_response::cross_currency_basis_calendars>(
+        "cross-currency-basis-calendar", "cross_currency_basis_calendar"),
+    plain<messaging::list_cross_currency_fix_float_calendars_request,
+          &messaging::list_cross_currency_fix_float_calendars_response::
+              cross_currency_fix_float_calendars>("cross-currency-fix-float-calendar",
+                                                  "cross_currency_fix_float_calendar"),
+    plain<messaging::list_ibor_index_convention_fixing_calendars_request,
+          &messaging::list_ibor_index_convention_fixing_calendars_response::
+              ibor_index_convention_fixing_calendars>("ibor-index-fixing-calendar",
+                                                      "ibor_index_convention_fixing_calendar"),
+    plain<
+        messaging::list_swap_convention_fixed_calendars_request,
+        &messaging::list_swap_convention_fixed_calendars_response::swap_convention_fixed_calendars>(
+        "swap-fixed-calendar", "swap_convention_fixed_calendar"),
 };
 
 /**

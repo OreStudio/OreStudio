@@ -109,6 +109,29 @@ log::log_export_options options(const std::size_t capacity,
     return opts;
 }
 
+/**
+ * @brief Restores the log core's switch when the guard leaves its scope.
+ */
+class logging_switch_guard final {
+public:
+    logging_switch_guard(boost::log::core& core, const bool enabled)
+        : core_(core)
+        , previous_(core.get_logging_enabled()) {
+        core_.set_logging_enabled(enabled);
+    }
+
+    ~logging_switch_guard() {
+        core_.set_logging_enabled(previous_);
+    }
+
+    logging_switch_guard(const logging_switch_guard&) = delete;
+    logging_switch_guard& operator=(const logging_switch_guard&) = delete;
+
+private:
+    boost::log::core& core_;
+    bool previous_;
+};
+
 }
 
 TEST_CASE("log_exporter_holds_a_partial_batch_until_the_stop", "[log_exporter]") {
@@ -246,10 +269,9 @@ TEST_CASE("a_sink_with_a_threshold_drops_the_levels_below_it", "[log_sink]") {
     // The listener disables logging for the run when ORES_TEST_LOG_ENABLED is
     // unset, and a case that installs its own lifecycle manager leaves the core
     // enabled. This case has to see records whatever order it runs in, so it
-    // states the switch and puts it back.
+    // states the switch and puts it back when its scope ends.
     auto& core(*boost::log::core::get());
-    const bool was_enabled = core.get_logging_enabled();
-    core.set_logging_enabled(true);
+    logging_switch_guard const logging_switch(core, true);
 
     auto resource(
         std::make_shared<domain::resource>(domain::resource::from_environment("ores.test", "")));
@@ -274,5 +296,4 @@ TEST_CASE("a_sink_with_a_threshold_drops_the_levels_below_it", "[log_sink]") {
     // The level filter belongs to the sink, so a sink that states none keeps the
     // trace and debug lines the file was told to drop.
     REQUIRE(delivered == std::vector<std::string>{"an info line"});
-    core.set_logging_enabled(was_enabled);
 }

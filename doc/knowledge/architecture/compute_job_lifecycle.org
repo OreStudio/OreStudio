@@ -264,7 +264,9 @@ precision on a GPU therefore waits under a platform of its own,
 package has this platform: work in either precision runs the same package. The node
 asks its OpenCL driver for both facts when it starts, and reports them in its
 heartbeat. A node whose stated device is missing logs the devices it found, and
-takes no GPU work:
+takes no GPU work until it is restarted. A run is admitted to a GPU only when a live
+node can serve it. If every such node then stops, the work waits in the queue until one
+returns:
 
 #+begin_example
 request:  host_id, platforms

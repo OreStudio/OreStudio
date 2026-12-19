@@ -1062,7 +1062,8 @@ opencl_device device_of_node(const std::string& name) {
     const auto device = list_opencl_devices().and_then(
         [&](const auto& devices) { return find_opencl_device(devices, name); });
     if (!device) {
-        ORES_LOG_SEV(lg, error) << "This node takes no GPU work. " << device.error();
+        ORES_LOG_SEV(lg, error) << "This node takes no GPU work until it is restarted. "
+                                << device.error();
         return {};
     }
     ORES_LOG_SEV(lg, info) << "GPU       : " << device->name << " ("

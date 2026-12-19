@@ -45,7 +45,7 @@ Any host of the grid can price on its GPU through OpenCL, whatever its maker and
 | [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]] | BACKLOG | | | Find out whether the NVIDIA card of newton under WSL and the AMD card of goedel can price through OpenCL, and with which driver. |
 | [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages of ORE without CUDA]] | BACKLOG | | | Build ORE-gpu and ORE-intraday-gpu with OpenCL only, so they start on a host of any maker and no longer carry the CUDA libraries. |
 | [[id:29A6B222-2F91-4724-B808-C8B6496E544C][Put OpenCL in the compute wrapper image]] | BACKLOG | | | Give the wrapper image the OpenCL loader and a way to take the driver of each maker, because it holds neither today. |
-| [[id:739F4C62-0BAB-4992-A847-0F37B5F0E27B][Give a remote compute node its GPU]] | BACKLOG | | | Carry the OpenCL device of a host through compass env deploy, and pass the card into the container of its first wrapper. |
+| [[id:739F4C62-0BAB-4992-A847-0F37B5F0E27B][Give a remote compute node its GPU]] | DONE | 2026-12-19 | 2026-12-19 | Carry the OpenCL device of a host through compass env deploy, and pass the card into the container of its first wrapper. |
 | [[id:26FCB6DD-C60B-474F-9871-0A41955A86AC][Let a compute node state what its GPU can do]] | BACKLOG | | | A node reports whether its GPU prices in single precision only or in both, and the grid sends it only work it can do. |
 | [[id:C5A71F3E-D5C2-42BC-8812-E7BF89C094BB][Choose the device of reports once for the system]] | BACKLOG | | | Replace the device switch of each party with one setting of the system, and state when a GPU run may fall back to the CPU. |
 

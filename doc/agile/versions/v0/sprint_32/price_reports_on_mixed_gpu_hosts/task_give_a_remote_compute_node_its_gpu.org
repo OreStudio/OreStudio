@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :compute:gpu:deploy:wsl:compass:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/give-a-remote-compute-node-its-gpu
+#+pr: 5783
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -26,11 +26,11 @@ compass env deploy gives a remote host a compute node that prices on its GPU, on
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -41,9 +41,11 @@ compass env deploy gives a remote host a compute node that prices on its GPU, on
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Carry =ORES_COMPUTE_OPENCL_DEVICE= from the profile of the host into its
+   =compute.env=, and leave it out of a profile made from the local =.env=.
+2. Find the devices of the card on the host, and check them before the running
+   wrappers are removed.
+3. Give the devices, the groups of the user and the device name to the first wrapper.
 
 * Measurements
 
@@ -57,7 +59,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Deployment tests, with the real remote script against stubbed tools | 73 of 73 pass | =python3 -m pytest projects/ores.compass/tests/test_env_deploy.py= | the commit of this task |
+| Units that Quadlet accepts, for WSL and for a render device | 4 of 4 | =quadlet -user -dryrun= | the commit of this task |
+| Devices a rootless container opens with these flags, on a local NVIDIA host | 4 of 4 | =podman run --device ... --group-add keep-groups --userns keep-id= | the commit of this task |
 
 * Notes
 
@@ -67,6 +71,11 @@ task and name that file in the Command column.
   =systemd_generate.py= does not carry it either. Only the local systemd units do.
 - Only the first wrapper of a host takes the device, because each job loads its own
   program and data onto the card.
+- Not proved on newton or goedel: that needs an image with OpenCL in it
+  ([[id:29A6B222-2F91-4724-B808-C8B6496E544C][Put OpenCL in the compute wrapper image]]) and a driver for each card
+  ([[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]]).
+- The local Quadlet units of =systemd_generate.py= still carry no device. Nothing runs
+  GPU work through them.
 
 * Test Scenarios
 
@@ -83,12 +92,22 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5783][#5783]] | [compass] Give a remote compute node its GPU |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A missing NVIDIA node is reported as one the user may not open | =docker/remote-run.sh= | Accepted | It has a message of its own, and a test |
+| 2 | systemd expands =%=, =$= and a backslash in the device name | =docker/remote-run.sh= | Accepted | Escaped, with a test |
+| 3 | Wrappers with no card have a blank line in their unit | =docker/remote-run.sh= | No change | Quadlet accepts it |
+| 4 | The removal of the group argument depends on the order of the lines | =docker/remote-run.sh= | Accepted | The argument is built after the rootless check |
+| 5 | The profile filter misses an =export= or an indent | =env_deploy.py= | No change | The generator of =.env= writes neither |
 
 * Result
+
+=compass env deploy= gives the card of a remote host to the first wrapper of that
+host. The profile of the host names the card in =ORES_COMPUTE_OPENCL_DEVICE=. The
+container gets =/dev/dxg= and the driver libraries on WSL, the NVIDIA devices, or the
+render devices. A host that names a card it does not have, or that its user may not
+open, stops the deploy and keeps its running wrappers.

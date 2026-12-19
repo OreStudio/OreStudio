@@ -44,6 +44,10 @@ of free memory on the card.
    Use the OpenCL device and never the CUDA one: ORE's CUDA device returns wrong
    figures with no error.
 
+   For a remote host, set it in the profile of that host, =.env.<host>=, and deploy
+   the compute role. See
+   [[id:98D8986A-3EF0-4BE3-AFB7-441B81ACA94C][How do I deploy the service runtime to a remote WSL host?]]
+
 3. Deploy the services and start them. Only the first wrapper gets the device,
    because each job loads its own program and data onto the card.
 

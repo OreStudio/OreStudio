@@ -457,6 +457,9 @@ TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][
     CHECK(xml.contains("<SwapData>"));
     CHECK(xml.contains("GBP-SONIA"));
     CHECK(xml.find("<LegData>") != std::string::npos);
+    // The legs state ActAct(ISDA), which ORE spells ACT/ACT.ISDA, not the default A360.
+    CHECK(xml.contains("<DayCounter>ACT/ACT.ISDA</DayCounter>"));
+    CHECK(!xml.contains("<DayCounter>A360</DayCounter>"));
 }
 
 TEST_CASE("a_forward_rate_agreement_exports_the_index_its_fact_row_states",

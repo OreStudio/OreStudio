@@ -25,7 +25,6 @@
 #include "ores.reporting.api/domain/run_device.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.variability.api/messaging/operations_protocol.hpp"
-#include "ores.variability.api/messaging/system_setting_protocol.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <string>
 
@@ -104,22 +103,17 @@ void device_routes::register_routes(
             .description("The next run uses the new device. A run already started keeps the one it "
                          "recorded.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return guarded<variability_messaging::put_system_setting_request>([&] {
+                co_return guarded<variability_messaging::set_party_setting_request>([&] {
                     rr::refuse_unknown_params(req, {});
                     const auto party = party_of(req);
                     const auto body =
                         rr::body_of<device_body>(req, {"device"}, "A switch names the device.");
                     if (!run_device_of(body.device))
                         rr::invalid("A device is cpu, gpu_double or gpu_single.");
-                    variability_messaging::put_system_setting_request msg;
-                    auto& write = msg.change.write;
-                    write.name = std::string(run_device_setting);
-                    write.party_id = boost::uuids::string_generator()(party);
-                    write.value = body.device;
-                    write.data_type = "string";
-                    write.description =
-                        "The device the party's reports price on: cpu, gpu_double or gpu_single.";
-                    msg.change.precondition.kind = ores::utility::domain::precondition_kind::any;
+                    variability_messaging::set_party_setting_request msg;
+                    msg.name = std::string(run_device_setting);
+                    msg.party_id = boost::uuids::string_generator()(party);
+                    msg.value = body.device;
                     const auto reply = forwarding::forward(req, session, msg);
                     rr::require_done(reply.result);
                     return device_answer(body.device);

@@ -30,6 +30,12 @@ import type { StatusTone } from './dashboardStatus.js';
  * two read as one family.
  */
 
+/** The names Home's tabs were once addressed by, so an old link opens the modules. */
+export const HOME_TAB_ALIASES: Readonly<Record<string, string>> = {
+    active: 'modules',
+    upcoming: 'modules',
+};
+
 /** How a panel states its status: the tone paints the mark, the words are the panel's. */
 export interface PanelStatus {
     readonly tone: StatusTone;

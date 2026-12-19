@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID: D0CAA77A-B344-40A5-898E-518E16C81155
+:END:
+#+title: Task: Add the reports card and tidy the Home tabs
+#+description: Add the Reports panel to Home, remove the Upcoming modules tab and rename Active modules to Modules.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_home_dashboard:sprint_32:v0:
+#+owner: marco
+#+branch: feature/fix-the-home-dashboard
+#+pr: 5792
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:386FE68C-C028-40B3-A183-6ECA8EF4EA92][Show reports on Home and tidy its tabs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Home shows how the reports are doing, and its tabs are Dashboard and Modules.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:386FE68C-C028-40B3-A183-6ECA8EF4EA92][Show reports on Home and tidy its tabs]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The Reports panel states the total, the clean reports, the reports with errors and the
+  failed ones, and draws their shares.
+- The panel asks for attention when a report failed or has errors.
+- A person without the reads of report definitions and of report instances does not see the
+  panel, and the browser does not send the read.
+- An old link to =?tab=active= or =?tab=upcoming= opens Modules.
+- The full web check passes.
+
+* Plan
+
+1. Read =GET /api/reporting/report-health=, which the list of reports already uses.
+2. Draw the panel with the shared =Panel=, =Metric= and =SharePie= parts.
+3. Remove the Upcoming modules tab, its texts and the tile style that only it used.
+4. Rename the tab, and keep the old addresses as aliases.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Web tests | 3186 pass | =npx vitest run= in packages/web | the commit of this change |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5792][#5792]] | [web] Show reports on Home and tidy its tabs |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A pure status module imports a component module. | dashboardStatus.ts | Accept | The health key and the count are now in =reporting/health.ts=. |
+| 2 | A tenant whose reports never ran shows no problem. | dashboardStatus.ts | Accept | Intended, because a report on demand waits for a person. A comment says so. |
+| 3 | Check the colour of the slice with no word. | ApplicationHome.tsx | No change | Other plots use the same colour, and the slice is rare. |
+| 4 | The pie's label and caption are the same text. | ApplicationHome.tsx | No change | One is read aloud and the other is seen, and both state the same fact. |
+| 5 | Home and the list of reports read the count apart. | ApplicationHome.tsx | No change | The list reads it for its own party and search. |
+| 6 | Confirm that the count has no party filter by default. | report_instance_service.cpp | No change | Read in the code: with no party, the service counts every definition the session can list. |
+| 7 | Found while checking 6: the count needs the read of report instances too. | ApplicationHome.tsx | Fixed | The panel now asks for both permissions, and a test holds it. |
+
+* Result
+
+Home of a tenant has a Reports panel. It states the total, the reports without errors, the
+reports with errors and the failed ones, and a pie draws the share of each health word. The
+Upcoming modules tab is gone, and Active modules is Modules, in the three languages.
+
+The panel was checked with sample data only: in the tests, and in screenshots at two widths.
+It was not opened against a running server that holds reports.

@@ -90,11 +90,11 @@ export function AreaCards({ area }: { readonly area: CardArea }): ReactNode {
 }
 
 /**
- * Home's Active modules: the folder card of each area the person is offered, in
+ * Home's Modules tab: the folder card of each area the person is offered, in
  * the order of the menu, then the cards of their own account. A folder card
  * opens its area, whose page draws the file cards of the screens in it.
  */
-export function ActiveCards(): ReactNode {
+export function ModuleCards(): ReactNode {
     const { t } = useTranslation();
     const holds = useHeld();
     const { theme } = useTheme();

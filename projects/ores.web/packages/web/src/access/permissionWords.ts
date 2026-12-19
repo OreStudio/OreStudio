@@ -57,6 +57,7 @@ const WORDS = {
     [PERMISSION.feedsRun]: 'permissionWords.feedsRun',
     [PERMISSION.reportDefinitionsRead]: 'permissionWords.reportDefinitionsRead',
     [PERMISSION.reportDefinitionsWrite]: 'permissionWords.reportDefinitionsWrite',
+    [PERMISSION.reportInstancesRead]: 'permissionWords.reportInstancesRead',
     [PERMISSION.reportInstancesWrite]: 'permissionWords.reportInstancesWrite',
     [PERMISSION.reportDefinitionsDelete]: 'permissionWords.reportDefinitionsDelete',
     [PERMISSION.systemSettingsWrite]: 'permissionWords.systemSettingsWrite',

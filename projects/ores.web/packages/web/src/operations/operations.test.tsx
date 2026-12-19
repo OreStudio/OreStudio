@@ -623,7 +623,7 @@ describe('the route to the versions screen', () => {
     });
 
     it('is reached from home through the Operations folder card, in every mode', () => {
-        const tenant = renderRoute('/?tab=active', sessionWith({ mode: 'tenant-administration' }));
+        const tenant = renderRoute('/?tab=modules', sessionWith({ mode: 'tenant-administration' }));
         const party = renderRoute('/', sessionWith({ mode: 'application' }));
 
         expect(tenant).toContain('href="/operations"');

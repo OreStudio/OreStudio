@@ -1600,8 +1600,6 @@ const pt: SourceCatalogue = {
     },
 
     home: {
-        activeModules: 'Módulos ativos',
-        upcomingModules: 'Módulos futuros / Pré-visualização do roteiro',
         welcome: 'Bem-vindo, {name}',
         system: {
             inService: 'Em serviço',
@@ -1623,15 +1621,6 @@ const pt: SourceCatalogue = {
             tenants: 'Inquilinos',
             tenantsLead: 'As organizações que esta instalação serve, e o estado de cada uma.',
             accountsBody: 'Quem pode entrar nesta instalação, e as funções de cada um.',
-            feeds: 'Fluxos de dados de mercado',
-            feedsBody:
-                'Que fluxos estão a correr, quando cada um emitiu pela última vez, e iniciar ou parar um.',
-            processTypes: 'Tipos de processo de curva',
-            processTypesBody:
-                'Os modelos de taxa curta que o editor de curvas oferece, e os seus parâmetros.',
-            catalogue: 'O que a grelha executa',
-            catalogueBody:
-                'As aplicações, versões e pacotes que a grelha de cálculo pode executar.',
             showing: {
                 one: '{shown} de {count} inquilino',
                 other: '{shown} de {count} inquilinos',
@@ -1652,8 +1641,7 @@ const pt: SourceCatalogue = {
             tabs: {
                 label: 'Vistas da página inicial',
                 dashboard: 'Painel',
-                active: 'Módulos ativos',
-                upcoming: 'Módulos futuros',
+                modules: 'Módulos',
             },
             panels: {
                 open: 'Abrir',
@@ -1773,6 +1761,19 @@ const pt: SourceCatalogue = {
                 count: 'Entidades',
                 none: 'Ainda sem entidades',
             },
+            reports: {
+                title: 'Relatórios',
+                total: 'Total',
+                clean: 'Sem erros',
+                withErrors: 'Com erros',
+                failed: 'Falhados',
+                none: 'Ainda sem relatórios',
+                other: 'Outros',
+                needAttention: {
+                    one: '{count} relatório precisa de atenção',
+                    other: '{count} relatórios precisam de atenção',
+                },
+            },
         },
         tenant: {
             organisation: 'Organização',
@@ -1807,13 +1808,9 @@ const pt: SourceCatalogue = {
         },
         party: {
             lead: 'A trabalhar para {party}',
-            comingLater: 'Mais tarde',
             refdata: 'Dados de referência',
             refdataBody: 'Moedas, calendários, convenções e as contrapartes com quem negoceia.',
-            marketdata: 'Dados de mercado',
             marketdataBody: 'Curvas, superfícies e fixings, e a sua origem.',
-            trading: 'Trading',
-            tradingBody: 'Registar, alterar e rever operações.',
             reporting: 'Relatórios',
             reportingBody: 'Relatórios de risco e de P&L para as suas carteiras.',
             security: 'Segurança',
@@ -11103,6 +11100,7 @@ const pt: SourceCatalogue = {
         feedsRun: 'iniciar e parar os feeds sintéticos',
         reportDefinitionsRead: 'ver as definições de relatório das suas partes',
         reportDefinitionsWrite: 'alterar definições de relatório',
+        reportInstancesRead: 'ver as execuções dos seus relatórios',
         reportDefinitionsDelete: 'remover definições de relatório, e retirar-lhes o agendamento',
         pricingEnginesRead: 'ver as configurações de motor de avaliação',
         pricingEnginesWrite: 'alterar as configurações de motor de avaliação',

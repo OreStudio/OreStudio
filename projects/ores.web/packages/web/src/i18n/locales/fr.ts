@@ -1609,8 +1609,6 @@ const fr: SourceCatalogue = {
     },
 
     home: {
-        activeModules: 'Modules actifs',
-        upcomingModules: 'Modules à venir / Aperçu de la feuille de route',
         welcome: 'Bienvenue, {name}',
         system: {
             inService: 'En service',
@@ -1632,14 +1630,6 @@ const fr: SourceCatalogue = {
             tenants: 'Locataires',
             tenantsLead: 'Les organisations que sert ce déploiement, et l’état de chacune.',
             accountsBody: 'Qui peut se connecter à ce déploiement, et les rôles de chacun.',
-            feeds: 'Flux de données de marché',
-            feedsBody: 'Quels flux tournent, quand chacun a émis, et démarrer ou arrêter un flux.',
-            processTypes: 'Types de processus de courbe',
-            processTypesBody:
-                'Les modèles de taux courts que propose l’éditeur de courbes, et leurs paramètres.',
-            catalogue: 'Ce que la grille exécute',
-            catalogueBody:
-                'Les applications, versions et paquets que la grille de calcul peut exécuter.',
             showing: {
                 one: '{shown} sur {count} locataire',
                 other: '{shown} sur {count} locataires',
@@ -1661,8 +1651,7 @@ const fr: SourceCatalogue = {
             tabs: {
                 label: 'Vues de l’accueil',
                 dashboard: 'Tableau de bord',
-                active: 'Modules actifs',
-                upcoming: 'Modules à venir',
+                modules: 'Modules',
             },
             panels: {
                 open: 'Ouvrir',
@@ -1782,6 +1771,19 @@ const fr: SourceCatalogue = {
                 count: 'Entités',
                 none: 'Aucune entité pour l’instant',
             },
+            reports: {
+                title: 'Rapports',
+                total: 'Total',
+                clean: 'Sans erreur',
+                withErrors: 'Avec erreurs',
+                failed: 'En échec',
+                none: 'Aucun rapport pour l’instant',
+                other: 'Autres',
+                needAttention: {
+                    one: '{count} rapport demande votre attention',
+                    other: '{count} rapports demandent votre attention',
+                },
+            },
         },
         tenant: {
             organisation: 'Organisation',
@@ -1816,14 +1818,10 @@ const fr: SourceCatalogue = {
         },
         party: {
             lead: 'Vous travaillez pour {party}',
-            comingLater: 'À venir',
             refdata: 'Données de référence',
             refdataBody:
                 'Devises, calendriers, conventions et les contreparties avec qui vous traitez.',
-            marketdata: 'Données de marché',
             marketdataBody: 'Courbes, surfaces et fixings, et leur provenance.',
-            trading: 'Trading',
-            tradingBody: 'Saisir, modifier et consulter les opérations.',
             reporting: 'Rapports',
             reportingBody: 'Rapports de risque et de P&L pour vos portefeuilles.',
             security: 'Sécurité',
@@ -11193,6 +11191,7 @@ const fr: SourceCatalogue = {
         feedsRun: 'démarrer et arrêter les flux synthétiques',
         reportDefinitionsRead: 'voir les définitions de rapport de vos parties',
         reportDefinitionsWrite: 'changer les définitions de rapport',
+        reportInstancesRead: 'voir les exécutions de vos rapports',
         reportDefinitionsDelete:
             'retirer les définitions de rapport, et leur retirer leur planification',
         pricingEnginesRead: 'voir les configurations de moteur de valorisation',

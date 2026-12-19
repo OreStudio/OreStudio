@@ -18,7 +18,7 @@
  *
  */
 
-import { ActiveCards } from '../shell/AreaCards.js';
+import { ModuleCards } from '../shell/AreaCards.js';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -53,7 +53,6 @@ import {
 import { Metric } from '../ui/Metric.js';
 import { LinkButton, Notice, PageHeader } from '../ui/Primitives.js';
 import { Sparkline } from '../ui/Sparkline.js';
-import { Tiles, type Tile } from '../ui/Tiles.js';
 import { useTabs } from '../ui/Tabs.js';
 import {
     nodesNotOnline,
@@ -62,7 +61,7 @@ import {
     throughputSeries,
     type StatusTone,
 } from './dashboardStatus.js';
-import { Panel, StatusChip, type PanelStatus } from './DashboardParts.js';
+import { HOME_TAB_ALIASES, Panel, StatusChip, type PanelStatus } from './DashboardParts.js';
 import { PaintedValue } from './TenantParts.js';
 
 /** What the translation hook answers, passed to the pure status functions. */
@@ -71,10 +70,9 @@ type Translator = ReturnType<typeof useTranslation>;
 /**
  * The system administrator's home.
  *
- * Three tabs. The Dashboard answers how the installation is doing, in four
- * panels that all state their status in the same words. The Active modules tab
- * holds the places the person works in. The Upcoming modules tab holds the
- * journeys that are designed and have a backend but no screen yet.
+ * Two tabs. The Dashboard answers how the installation is doing, in panels that
+ * all state their status in the same words. The Modules tab holds the places the
+ * person works in.
  */
 
 /** The range the bus is read over on the dashboard. */
@@ -83,7 +81,7 @@ const BUS_DASHBOARD_RANGE = '15m';
 /** The horizon the capacity panel reads the installation's size over. */
 const CAPACITY_RANGE = '24h' as const;
 
-const TABS = ['dashboard', 'active', 'upcoming'] as const;
+const TABS = ['dashboard', 'modules'] as const;
 
 /**
  * Every read the dashboard stands on, made once.
@@ -298,6 +296,7 @@ export function SystemHome({ name }: { readonly name: string }): ReactNode {
         label: t('home.system.tabs.label'),
         tabs: TABS,
         titleOf: (candidate) => t(`home.system.tabs.${candidate}`),
+        aliases: HOME_TAB_ALIASES,
     });
 
     const statuses = [
@@ -334,8 +333,7 @@ export function SystemHome({ name }: { readonly name: string }): ReactNode {
             />
             {bar}
             {tab === 'dashboard' && <Dashboard data={data} translator={translator} />}
-            {tab === 'active' && <ActiveModules />}
-            {tab === 'upcoming' && <UpcomingModules />}
+            {tab === 'modules' && <ModuleCards />}
         </div>
     );
 }
@@ -940,31 +938,4 @@ function TenantTable({
             </div>
         </div>
     );
-}
-
-function ActiveModules(): ReactNode {
-    return <ActiveCards />;
-}
-
-function UpcomingModules(): ReactNode {
-    const { t } = useTranslation();
-    const coming: Tile[] = [
-        {
-            title: t('home.system.feeds'),
-            body: t('home.system.feedsBody'),
-            icon: 'chart',
-        },
-        {
-            title: t('home.system.processTypes'),
-            body: t('home.system.processTypesBody'),
-            icon: 'trend',
-        },
-        {
-            title: t('home.system.catalogue'),
-            body: t('home.system.catalogueBody'),
-            icon: 'database',
-        },
-    ];
-
-    return <Tiles tiles={coming} later={t('home.party.comingLater')} />;
 }

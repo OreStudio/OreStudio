@@ -31,6 +31,7 @@ import { useBadge } from '../ui/AccountLockBadge.js';
 import { Label } from '../ui/Label.js';
 import { Button } from '../ui/Primitives.js';
 import { parseTimestamp } from '../ui/Time.js';
+import { HEALTH_KEY, healthCount } from './health.js';
 
 /**
  * What the two reporting screens share: the health word as a badge, the
@@ -97,15 +98,6 @@ export function HealthTag({
     return <HealthBadge word={health} text={t(HEALTH_KEY[health])} />;
 }
 
-/** The translation key of each health word. */
-const HEALTH_KEY: Readonly<Record<ReportHealthWord, string>> = {
-    failed: 'reporting.health.failed',
-    'completed with errors': 'reporting.health.completedWithErrors',
-    running: 'reporting.health.running',
-    'never run': 'reporting.health.neverRun',
-    'completed clean': 'reporting.health.completedClean',
-};
-
 /** One health word in the badge the catalogue gives it, or the unmapped badge when it has none. */
 function HealthBadge({
     word,
@@ -129,9 +121,7 @@ function HealthBadge({
  */
 export function HealthSummary({ tally }: { readonly tally: ReportHealthTally }): ReactNode {
     const { t, language } = useTranslation();
-    const countOf = (word: string): number =>
-        tally.counts.find((entry) => entry.health === word)?.count ?? 0;
-    const unstated = countOf('');
+    const unstated = healthCount(tally, '');
     return (
         <ul
             aria-label={t('reporting.tally.label')}
@@ -141,7 +131,7 @@ export function HealthSummary({ tally }: { readonly tally: ReportHealthTally }):
                 <li key={word} className="flex items-center gap-2">
                     <HealthBadge word={word} text={t(HEALTH_KEY[word])} />
                     <span className="font-mono tabular-nums">
-                        {formatCount(countOf(word), language)}
+                        {formatCount(healthCount(tally, word), language)}
                     </span>
                 </li>
             ))}

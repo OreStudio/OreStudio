@@ -8,7 +8,7 @@
 #+filetags: :reporting:gpu:party:web:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
 #+branch: feature/let-a-party-choose-the-device-of-its-reports
-#+pr:
+#+pr: 5779
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -119,7 +119,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5779][#5779]] | [reporting] Let a party choose the device of its reports |
 
 * Review
 

@@ -133,11 +133,17 @@ if [[ "$ROLE" == "compute" ]]; then
     opencl_device="${ORES_COMPUTE_OPENCL_DEVICE:-}"
     dev_root="${DEV_ROOT:-/dev}"
     gpu_nodes=()
+    driver_units=()
+    gpu_image="$image"
     if [[ -n "$opencl_device" ]]; then
+        # Mesa names its OpenCL platform rusticl, and its driver is in an image of its own.
+        if [[ "$opencl_device" == OpenCL/rusticl/* ]]; then
+            gpu_image="localhost/ores-compute-wrapper-mesa:${IMAGE_TAG}"
+        fi
         shopt -s nullglob
         if [[ -e "$dev_root/dxg" ]]; then
             gpu_nodes=("$dev_root/dxg")
-        elif [[ -e "$dev_root/nvidiactl" ]]; then
+        elif [[ -e "$dev_root/nvidiactl" && "$opencl_device" != OpenCL/rusticl/* ]]; then
             gpu_nodes=("$dev_root"/nvidia[0-9]* "$dev_root/nvidiactl" "$dev_root/nvidia-uvm")
         else
             gpu_nodes=("$dev_root"/dri/renderD*)
@@ -160,6 +166,20 @@ if [[ "$ROLE" == "compute" ]]; then
                 exit 1
             fi
         done
+        # The driver of an NVIDIA card must match the kernel module of the host, so the
+        # container takes the files of the host and never a copy of its own.
+        if [[ "${gpu_nodes[0]}" == */nvidia[0-9]* ]]; then
+            while read -r name path; do
+                driver_units+=("Volume=$(readlink -f "$path"):/app/driver/$name:ro")
+            done < <(PATH="$PATH:/usr/sbin:/sbin" ldconfig -p | awk '/x86-64/ &&
+                $1 ~ /^lib(nvidia-opencl|cuda|nvidia-nvvm[0-9]*|nvidia-ptxjitcompiler|nvidia-gpucomp)\.so\.[0-9.]+$/ &&
+                !seen[$1]++ {print $1, $NF}')
+            if [[ "${driver_units[*]}" != *"/libnvidia-opencl.so.1:ro"* ]]; then
+                echo "Error: the NVIDIA driver of this host has no OpenCL library, which the OpenCL device '$opencl_device' needs." >&2
+                echo "  Install it, for example with: sudo apt install nvidia-opencl-icd" >&2
+                exit 1
+            fi
+        fi
     fi
 
     echo "=== Replacing $replicas compute node unit(s) '$container-N' ==="
@@ -197,7 +217,12 @@ if [[ "$ROLE" == "compute" ]]; then
         if [[ "${gpu_nodes[0]}" == */dxg ]]; then
             # WSL keeps the driver's libraries here, and the loader does not look there.
             gpu_unit+=$'\n'"Volume=/usr/lib/wsl:/usr/lib/wsl:ro"
-            gpu_unit+=$'\n'"Environment=LD_LIBRARY_PATH=/app/lib:/usr/lib/wsl/lib"
+            gpu_unit+=$'\n'"Environment=LD_LIBRARY_PATH=/app/lib:/app/opencl:/usr/lib/wsl/lib"
+        fi
+        if (( ${#driver_units[@]} > 0 )); then
+            gpu_unit+=$'\n'"$(printf '%s\n' "${driver_units[@]}")"
+            gpu_unit+=$'\n'"Volume=/etc/OpenCL/vendors:/etc/OpenCL/vendors:ro"
+            gpu_unit+=$'\n'"Environment=LD_LIBRARY_PATH=/app/lib:/app/driver"
         fi
     fi
     # systemd expands these characters inside the quotes of Exec=.
@@ -215,8 +240,10 @@ if [[ "$ROLE" == "compute" ]]; then
         mkdir -p "$replica_dir"
         replica_gpu_unit=""
         replica_gpu_args=""
+        replica_image="$image"
         if (( replica == 1 )) && [[ -n "$gpu_unit" ]]; then
             replica_gpu_unit="$gpu_unit"
+            replica_image="$gpu_image"
             replica_gpu_args=" --opencl-device \"$opencl_arg\""
         fi
         cat > "$unit_dir/$container-$replica.container" <<UNIT
@@ -225,7 +252,7 @@ Description=ORE Studio compute wrapper $replica ($label)
 StartLimitIntervalSec=0
 
 [Container]
-Image=$image
+Image=$replica_image
 ContainerName=$container-$replica
 Network=host
 $userns_unit

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :compute:gpu:opencl:container:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/put-opencl-in-the-compute-wrapper-image
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ ORE finds the GPU of the host from inside the compute wrapper container.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -41,9 +41,13 @@ ORE finds the GPU of the host from inside the compute wrapper container.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Find by experiment what the GPU engine needs in the base image, before any design.
+- Put the OpenCL loader in the wrapper image of every node.
+- Take the NVIDIA driver from the host, as read-only files that the deploy finds with
+  =ldconfig=.
+- Put Mesa's driver in an image of its own, built from the wrapper image.
+- Let the name of the device choose between them, so the profile of a host gets no new key.
+- Price a captured job in each container and compare it with the figures of the host.
 
 * Measurements
 
@@ -55,9 +59,18 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+The engine is the regular one built without CUDA, from the branch of
+[[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages without CUDA]]. The job is a captured one of 140 trades. The images are built from this
+branch, on main at =8a1b725f95=.
+
+| What                                                                 | Value                                  | Command                                                             |
+|----------------------------------------------------------------------+----------------------------------------+---------------------------------------------------------------------|
+| Engine in the wrapper image, no GPU, before the loader               | fails: cannot open =libOpenCL.so.1=     | =podman run --entrypoint <engine>=                                  |
+| The same, with the loader                                            | =ORE version 1.8.18.0=                 | =podman run --entrypoint <engine> … --version=                       |
+| OpenCL files in the wrapper image                                    | =app/lib/libOpenCL.so.1= alone          | =podman export= and =tar -t=                                         |
+| 140 trades on an RTX 2080 Ti, with the mounts of the generated unit  | sensitivities and NPVs equal byte for byte to those of the host | =cmp= on =sensitivity.csv= and =npv.csv= |
+| Two trades through Mesa on the CPU, single precision                 | 27273463.38 and 83305432.16; NVIDIA gives 27273465.46 and 83305441.93 | =RUSTICL_ENABLE=llvmpipe= |
+| Size of the wrapper image and of the one with Mesa                   | 814 MB and 1.15 GB                     | =podman images=                                                     |
 
 * Notes
 
@@ -68,6 +81,21 @@ task and name that file in the Command column.
   kernel driver of the host, so it comes from the host, with the
   =libcuda.so.1= and =libnvidia-nvvm= files that Debian's =nvidia-opencl-icd=
   depends on. Mesa and PoCL can be installed in an image.
+- The choice per maker, and its reason:
+  - /NVIDIA/: from the host. The user libraries and the kernel module are one version, and
+    an image cannot know which. The deploy mounts six files and =/etc/OpenCL/vendors=. It
+    does not need the NVIDIA container toolkit, which no host of ours has.
+  - /AMD and Intel/: Mesa's rusticl, in the image =ores-compute-wrapper-mesa=. Mesa talks to
+    the kernel through a stable interface, so its version does not follow the host.
+  - /No GPU/: the wrapper image, with the loader and no driver.
+- The name of the device is the one key. A =rusticl= device takes the image of Mesa and the
+  render nodes, also on a host that has an NVIDIA card too.
+- =ldd= does not name all that rusticl needs. It opens the driver of the card from
+  =gallium-pipe= and reads files of clang and libclc at fixed paths. Without them it lists
+  no device and gives no error.
+- WSL gives a container =/dev/dxg=. The image of Mesa holds no =d3d12= driver, so it does not
+  serve a WSL host. That host waits for
+  [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]].
 
 * Test Scenarios
 
@@ -93,3 +121,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The wrapper image holds the OpenCL loader, so a GPU build of ORE starts in it on any host.
+The container of an NVIDIA card gets the driver files of its host. The container of an AMD
+or an Intel card runs from =ores-compute-wrapper-mesa=, which adds Mesa's driver. The deploy
+reads the choice from the name of the device, and a node with no GPU keeps an image with no
+driver.
+
+The NVIDIA path priced a job with the figures of the host. Mesa priced trades through its
+CPU device only.
+
+Not proved:
+
+- Mesa on a real AMD or Intel card.
+- A WSL host.
+- A deploy to a remote host with a GPU. The unit file that the script writes was used for the
+  NVIDIA run, but =podman= started it and not systemd.

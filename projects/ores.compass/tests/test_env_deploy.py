@@ -750,7 +750,11 @@ class TestRemoteGpu:
 
     CARD = "OpenCL/Some Maker/Card 1 (x, y)"
 
-    def _run(self, tmp_path, nodes=(), card=CARD, rootless="true", mode=0o600):
+    DRIVER = ("libnvidia-opencl.so.1", "libcuda.so.1", "libnvidia-nvvm.so.4",
+              "libnvidia-gpucomp.so.620.70", "libcuda.so", "libnvidia-ml.so.1")
+    NVIDIA = ("nvidia0", "nvidiactl", "nvidia-uvm")
+
+    def _run(self, tmp_path, nodes=(), card=CARD, rootless="true", mode=0o600, driver=DRIVER):
         keys = tmp_path / "serving"
         for name in ("ca.crt", "client.crt", "client.key"):
             _write(keys / name, "K")
@@ -792,6 +796,10 @@ echo "systemctl $*" >> {calls}
 [ "$2" = is-system-running ] && echo running
 exit 0
 """).chmod(0o755)
+        listing = "".join(f"\t{name} (libc6,x86-64) => {tmp_path}/lib/{name}\n" for name in driver)
+        for name in driver:
+            _write(tmp_path / "lib" / name, "")
+        _write(tmp_path / "bin" / "ldconfig", f"#!/bin/sh\ncat <<'L'\n{listing}L\n").chmod(0o755)
         script = Path(__file__).resolve().parents[3] / "docker" / "remote-run.sh"
         result = subprocess.run(
             ["bash", str(script)], capture_output=True, text=True, check=False,
@@ -816,7 +824,7 @@ exit 0
         assert f"AddDevice={tmp_path}/dev/dxg\n" in first
         assert "renderD128" not in first
         assert "Volume=/usr/lib/wsl:/usr/lib/wsl:ro\n" in first
-        assert "Environment=LD_LIBRARY_PATH=/app/lib:/usr/lib/wsl/lib\n" in first
+        assert "Environment=LD_LIBRARY_PATH=/app/lib:/app/opencl:/usr/lib/wsl/lib\n" in first
 
     def test_an_nvidia_card_gets_its_own_devices(self, tmp_path):
         _, (first, _), _ = self._run(
@@ -824,6 +832,42 @@ exit 0
         for node in ("nvidia0", "nvidiactl", "nvidia-uvm"):
             assert f"AddDevice={tmp_path}/dev/{node}\n" in first
         assert "renderD128" not in first
+
+    def test_an_nvidia_card_gets_the_driver_of_the_host(self, tmp_path):
+        result, (first, second), _ = self._run(tmp_path, self.NVIDIA)
+        assert result.returncode == 0, result.stderr
+        for name in self.DRIVER[:4]:
+            assert f"Volume={tmp_path}/lib/{name}:/app/driver/{name}:ro\n" in first
+        assert "libcuda.so:" not in first and "libnvidia-ml" not in first
+        assert "Volume=/etc/OpenCL/vendors:/etc/OpenCL/vendors:ro\n" in first
+        assert "Environment=LD_LIBRARY_PATH=/app/lib:/app/driver\n" in first
+        assert "/app/driver" not in second
+
+    def test_an_nvidia_driver_with_no_opencl_stops_the_deploy_first(self, tmp_path):
+        result, units, calls = self._run(tmp_path, self.NVIDIA, driver=("libcuda.so.1",))
+        assert result.returncode == 1
+        assert "no OpenCL library" in result.stderr
+        assert units == []
+        assert "systemctl --user stop" not in calls
+
+    def test_only_the_wrapper_with_a_mesa_card_takes_the_image_of_mesa(self, tmp_path):
+        result, (first, second), _ = self._run(
+            tmp_path, ["dri/renderD128"], card="OpenCL/rusticl/Card 1 (x, y)")
+        assert result.returncode == 0, result.stderr
+        assert "Image=localhost/ores-compute-wrapper-mesa:" in first
+        assert "Image=localhost/ores-compute-wrapper:" in second
+        assert "/app/driver" not in first
+
+    def test_a_mesa_card_beside_an_nvidia_one_gets_its_own_device(self, tmp_path):
+        result, (first, _), _ = self._run(
+            tmp_path, [*self.NVIDIA, "dri/renderD128"], card="OpenCL/rusticl/Card")
+        assert result.returncode == 0, result.stderr
+        assert f"AddDevice={tmp_path}/dev/dri/renderD128\n" in first
+        assert "nvidia" not in first
+
+    def test_another_card_keeps_the_image_with_no_driver(self, tmp_path):
+        _, units, _ = self._run(tmp_path, self.NVIDIA)
+        assert all("Image=localhost/ores-compute-wrapper:" in u for u in units)
 
     def test_an_nvidia_node_that_is_not_there_is_named_as_missing(self, tmp_path):
         result, units, _ = self._run(tmp_path, ["nvidia0", "nvidiactl"])
@@ -914,7 +958,7 @@ class TestComputeDeployEndToEnd:
         monkeypatch.setattr(env_deploy, "_version_tag",
                             lambda r: "0.0.25-abc")
         monkeypatch.setattr(image_build, "check_images_exist",
-                            lambda pr, role, tag=None: True)
+                            lambda pr, role, tag=None, mesa=False: True)
         monkeypatch.setattr(
             env_deploy, "_ssh",
             lambda host, cmd, check=False, input_text=None, **kw:
@@ -935,6 +979,37 @@ class TestComputeDeployEndToEnd:
         # ...and the remote is told which environment it is replacing,
         # rather than reading that back from the host.
         assert any("LABEL=brave_hopper" in c for c in commands)
+
+    @pytest.mark.parametrize("card, sent", [
+        (None, ["localhost/ores-compute-wrapper:t"]),
+        ("OpenCL/NVIDIA CUDA/Card", ["localhost/ores-compute-wrapper:t"]),
+        ("OpenCL/rusticl/Card", ["localhost/ores-compute-wrapper:t",
+                                 "localhost/ores-compute-wrapper-mesa:t"]),
+    ])
+    def test_sends_the_image_of_mesa_only_to_a_card_that_takes_it(
+            self, tmp_path, monkeypatch, card, sent):
+        import image_build
+
+        root = self._project(tmp_path)
+        if card:
+            with (root / ".env.newton").open("a", encoding="utf-8") as profile:
+                profile.write(f"ORES_COMPUTE_OPENCL_DEVICE={card}\n")
+        images = []
+        monkeypatch.setattr(env_deploy, "_require_podman", lambda host: None)
+        monkeypatch.setattr(env_deploy, "_version_tag", lambda r: "t")
+        monkeypatch.setattr(env_deploy, "_stream_images",
+                            lambda pr, host, refs: images.extend(refs))
+        monkeypatch.setattr(image_build, "_image_exists", lambda ref: True)
+        monkeypatch.setattr(
+            env_deploy, "_ssh",
+            lambda host, cmd, check=False, input_text=None, **kw:
+                subprocess.CompletedProcess([], 0))
+        monkeypatch.setattr(env_deploy, "_scp",
+                            lambda pr, host, local, remote, recursive=False: None)
+
+        assert env_deploy._cmd_deploy(
+            ["newton", "--role", "compute"], root) == 0
+        assert images == sent
 
 
 class TestRequirePodman:

@@ -215,8 +215,10 @@ public:
             return;
         }
         try {
-            const auto found = setting_in_scope(ctx, *req);
             get_setting_response resp;
+            // A service reads the setting of a party it does not act for, such as the device of
+            // a report it starts, so the reach of the session does not limit a read.
+            const auto found = setting_in_scope(ctx, *req);
             if (!found) {
                 resp.result.outcome = ores::utility::domain::outcome::missing;
                 resp.result.code = "no_such_setting";
@@ -272,21 +274,22 @@ public:
             return;
         }
         // Row security refuses the write as well, but its message quotes the statement.
-        const auto& reach = ctx.visible_party_ids();
-        if (!reach.empty() && std::ranges::find(reach, req->party_id) == reach.end()) {
-            resp.result.outcome = ores::utility::domain::outcome::denied;
-            resp.result.code = "party_out_of_reach";
-            resp.result.message = "The session does not act for the party of the setting.";
+        if (!in_reach(ctx, req->party_id)) {
+            resp.result = out_of_reach();
             ores::service::messaging::reply(nats_, msg, resp);
             return;
         }
         try {
             service::system_settings_service svc(
                 ctx, ctx.tenant_id().to_string(), boost::uuids::to_string(req->party_id));
+            namespace codes = ores::dq::domain::change_reason_constants::codes;
+            const auto rows = svc.get_all();
+            const bool replaces =
+                std::ranges::any_of(rows, [&](const auto& row) { return row.name == req->name; });
             svc.set_value(req->name,
                           req->value,
                           ctx.actor().empty() ? ctx.service_account() : ctx.actor(),
-                          std::string(ores::dq::domain::change_reason_constants::codes::new_record),
+                          replaces ? codes::non_material_update : codes::new_record,
                           "Setting of the party changed");
         } catch (const std::exception& e) {
             ORES_LOG_SEV(operations_handler_lg(), error) << msg.subject << " failed: " << e.what();
@@ -298,6 +301,20 @@ public:
     }
 
 private:
+    /// A session with no list of parties is not limited to any.
+    static bool in_reach(const ores::database::context& ctx, const boost::uuids::uuid& party) {
+        const auto& reach = ctx.visible_party_ids();
+        return reach.empty() || std::ranges::find(reach, party) != reach.end();
+    }
+
+    static ores::utility::domain::result out_of_reach() {
+        ores::utility::domain::result r;
+        r.outcome = ores::utility::domain::outcome::denied;
+        r.code = "party_out_of_reach";
+        r.message = "The session does not act for the party of the setting.";
+        return r;
+    }
+
     static std::optional<domain::system_setting>
     setting_in_scope(const ores::database::context& ctx, const get_setting_request& req) {
         if (req.party_id.empty()) {

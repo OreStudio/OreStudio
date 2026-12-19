@@ -30,6 +30,11 @@ A party with no setting takes the one of its tenant, and then the one of the pla
 Without any of them it prices on the CPU. The recipe
 [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]] sets =gpu_single= on the platform.
 
+A pinned engine outranks the settings of the party, the tenant and the platform. A pin to
+a build with no GPU support prices on the CPU. A pin to a GPU build prices in double
+precision when the setting is =cpu=. A run or a report definition that states a device
+itself is refused when its engine cannot use that device. The run shows the device it used.
+
 In the web, open Reporting and choose the device. The next run of each report of the
 party uses it. A run that has started keeps the device it recorded.
 

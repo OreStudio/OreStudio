@@ -22,6 +22,7 @@
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include "ores.variability.core/messaging/operations_handler.hpp"
+#include "ores.variability.core/repository/system_setting_repository.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -96,6 +97,14 @@ struct fixture {
         REQUIRE(reply);
         return reply->value;
     }
+
+    std::string reason_of(const boost::uuids::uuid& target) {
+        ores::variability::repository::system_setting_repository repo;
+        for (const auto& row : repo.read_latest_by_name(db.context(), device))
+            if (row.party_id == target)
+                return row.change_reason_code;
+        return {};
+    }
 };
 
 }
@@ -104,8 +113,10 @@ TEST_CASE("a_second_switch_replaces_the_first", "[variability][party_setting]") 
     fixture f;
     CHECK(f.set(device, f.party, "gpu_single", may_write) == outcome::ok);
     CHECK(f.value_of(f.party) == "gpu_single");
+    CHECK(f.reason_of(f.party) == "system.new_record");
     CHECK(f.set(device, f.party, "gpu_double", may_write) == outcome::ok);
     CHECK(f.value_of(f.party) == "gpu_double");
+    CHECK(f.reason_of(f.party) == "common.non_material_update");
 
     ores::variability::service::system_settings_service settings(
         f.db.context(), f.db.tenant_id().to_string(), boost::uuids::to_string(f.party));

@@ -39,6 +39,7 @@ namespace variability_messaging = ores::variability::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
+using ores::http::domain::http_status;
 using ores::nats::service::nats_client;
 using ores::reporting::domain::run_device;
 using ores::reporting::domain::run_device_of;
@@ -92,6 +93,11 @@ void device_routes::register_routes(
                     if (reply.result.outcome == ores::utility::domain::outcome::missing)
                         return device_answer(std::string(to_code(run_device::cpu)));
                     rr::require_done(reply.result);
+                    if (!run_device_of(reply.value))
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   "The stored device is " + reply.value +
+                                       ", and it must be cpu, gpu_double or gpu_single.");
                     return device_answer(reply.value);
                 });
             }));

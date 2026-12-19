@@ -565,7 +565,8 @@ portfolio_projection::reverse(const std::vector<trading::messaging::trade_export
             if (item.envelope)
                 write_envelope(trade, *item.envelope);
             write_instrument(trade, item);
-            if (const auto* e = embedding_of(item.anchor.trade_type); e != nullptr && !role.empty())
+            if (const auto* e = embedding_of(item.anchor.trade_type);
+                e != nullptr && is_parent_role(role))
                 write_embedded(trade, item, *e);
         };
         // A trade is written into a scratch document first when the caller

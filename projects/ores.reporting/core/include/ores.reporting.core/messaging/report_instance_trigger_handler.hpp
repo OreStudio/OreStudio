@@ -619,30 +619,39 @@ private:
     /**
      * @brief Records a scheduled run that was refused, as failed and with the reason.
      *
-     * @return the id of the run.
+     * A failure to record is logged and not thrown, so the caller still answers with the
+     * reason of the refusal.
+     *
+     * @return the id of the run, empty when it could not be recorded.
      */
     std::string record_refused_run(const ores::database::context& tenant_ctx,
                                    const ores::reporting::domain::report_definition& def,
                                    const trigger_report_instance_request& req,
                                    const std::string& kind,
                                    const std::string& reason) {
-        service::report_run_admission_service::plan plan;
-        plan.definition_id = def.id;
-        plan.tenant_id = def.tenant_id;
-        plan.party_id = def.party_id;
-        plan.name = std::format(
-            "{} {}",
-            def.name,
-            ores::platform::time::datetime::to_db_string(std::chrono::system_clock::now()));
-        plan.description = def.description;
-        plan.trigger_type = "scheduled";
-        plan.scheduler_job_id = def.scheduler_job_id;
-        plan.schedule_job_run_id = req.job_instance_id;
-        plan.kind = kind;
-        plan.output_message = reason;
-        plan.fsm_state_id = instance_states_.require("failed");
-        return boost::uuids::to_string(
-            service::report_run_admission_service(tenant_ctx).admit(plan).instance_id);
+        try {
+            service::report_run_admission_service::plan plan;
+            plan.definition_id = def.id;
+            plan.tenant_id = def.tenant_id;
+            plan.party_id = def.party_id;
+            plan.name = std::format(
+                "{} {}",
+                def.name,
+                ores::platform::time::datetime::to_db_string(std::chrono::system_clock::now()));
+            plan.description = def.description;
+            plan.trigger_type = "scheduled";
+            plan.scheduler_job_id = def.scheduler_job_id;
+            plan.schedule_job_run_id = req.job_instance_id;
+            plan.kind = kind;
+            plan.output_message = reason;
+            plan.fsm_state_id = instance_states_.require("failed");
+            return boost::uuids::to_string(
+                service::report_run_admission_service(tenant_ctx).admit(plan).instance_id);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(report_instance_trigger_handler_lg(), error)
+                << "Could not record the refused run of " << def.name << ": " << e.what();
+            return {};
+        }
     }
 
     /**

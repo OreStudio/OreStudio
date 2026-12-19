@@ -8,7 +8,7 @@
 #+filetags: :compute:gpu:opencl:wsl:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
 #+branch: feature/try-the-opencl-drivers-of-newton-and-goedel
-#+pr:
+#+pr: 5790
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -122,7 +122,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5790][#5790]] | [compute] Record which GPU hosts can price reports |
 
 * Review
 

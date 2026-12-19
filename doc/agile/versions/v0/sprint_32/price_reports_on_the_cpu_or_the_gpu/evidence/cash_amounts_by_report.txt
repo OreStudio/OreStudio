@@ -1,47 +1,83 @@
 # Cash amounts by report, CPU against GPU, brave_hopper, 2026-12-19, live market data
 # dp = double precision, sp = single precision, amounts in the currency of the report, rows CPU/GPU
 # Party, report | currency | precision | npv.csv | measure and rows | gross | changed | net | largest | share
+ACCOHK Bump and Reprice ATM Vega Ladder | HKD | dp | same | All columns: rows 58/58 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK Bump and Reprice ATM Vega Ladder | HKD | dp | same | Delta: rows 58/58 | gross 374,151 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK Bump and Reprice ATM Vega Ladder | HKD | sp | same | All columns: rows 58/58 | rows that differ 43 | rows with a figure on one side only 0
 ACCOHK Bump and Reprice ATM Vega Ladder | HKD | sp | same | Delta: rows 58/58 | gross 374,151 | changed 1,605.92 | net 1,560.98 | largest 702.68 FxAsianOption FXVolatility/USDJPY/2/6M/ATM | 0.4292%
+ACCOHK Bump and Reprice Surface Vega Ladder | HKD | dp | same | All columns: rows 58/58 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK Bump and Reprice Surface Vega Ladder | HKD | dp | same | Delta: rows 58/58 | gross 373,555 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK Bump and Reprice Surface Vega Ladder | HKD | sp | same | All columns: rows 58/58 | rows that differ 43 | rows with a figure on one side only 0
 ACCOHK Bump and Reprice Surface Vega Ladder | HKD | sp | same | Delta: rows 58/58 | gross 373,555 | changed 1,216.07 | net 922.69 | largest 674.46 FxAsianOption FXVolatility/USDJPY/2/6M/ATM | 0.3255%
+ACCOHK Delta and Gamma | HKD | dp | absent | All columns: rows 2323/2323 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK Delta and Gamma | HKD | dp | absent | Delta: rows 2323/2323 | gross 148,994,569 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
 ACCOHK Delta and Gamma | HKD | dp | absent | Gamma: rows 2323/2323 | gross 1,663,613 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK Delta and Gamma | HKD | sp | absent | All columns: rows 2323/2325 | rows that differ 109 | rows with a figure on one side only 0
 ACCOHK Delta and Gamma | HKD | sp | absent | Delta: rows 2323/2325 | gross 148,994,569 | changed 2,238.73 | net 834.93 | largest 388.15 FxAsianOption DiscountCurve/USD/0/1M | 0.0015%
 ACCOHK Delta and Gamma | HKD | sp | absent | Gamma: rows 2323/2325 | gross 1,663,613 | changed 3,818.65 | net 1,552.25 | largest 672.43 FxAsianOption DiscountCurve/USD/0/1M | 0.2295%
+ACCOHK FRTB SA Capital | HKD | dp | absent | All columns: rows 2699/2699 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK FRTB SA Capital | HKD | dp | absent | Delta: rows 2699/2699 | gross 149,691,378 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK FRTB SA Capital | HKD | sp | absent | All columns: rows 2699/2701 | rows that differ 152 | rows with a figure on one side only 0
 ACCOHK FRTB SA Capital | HKD | sp | absent | Delta: rows 2699/2701 | gross 149,691,378 | changed 2,907.95 | net 1,279.79 | largest 388.41 FxAsianOption DiscountCurve/USD/0/1M | 0.0019%
+ACCOHK Headline Position | HKD | dp | same | All columns: rows 2373/2373 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK Headline Position | HKD | dp | same | Delta: rows 2373/2373 | gross 150,640,546 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK Headline Position | HKD | sp | same | All columns: rows 2373/2375 | rows that differ 152 | rows with a figure on one side only 0
 ACCOHK Headline Position | HKD | sp | same | Delta: rows 2373/2375 | gross 150,640,546 | changed 4,461.23 | net 2,278.55 | largest 756.88 FxAsianOption FXVolatility/USDJPY/1/3M/ATM | 0.0030%
+ACCOHK Intraday Risk Monitor | HKD | dp | same | All columns: rows 2323/2323 | rows that differ 0 | rows with a figure on one side only 0
 ACCOHK Intraday Risk Monitor | HKD | dp | same | Delta: rows 2323/2323 | gross 149,081,092 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOHK Intraday Risk Monitor | HKD | sp | same | All columns: rows 2323/2325 | rows that differ 109 | rows with a figure on one side only 0
 ACCOHK Intraday Risk Monitor | HKD | sp | same | Delta: rows 2323/2325 | gross 149,081,092 | changed 3,145.50 | net 1,810.44 | largest 760.07 FxAsianOption DiscountCurve/USD/0/1M | 0.0021%
+ACCOUK Bump and Reprice ATM Vega Ladder | GBP | dp | same | All columns: rows 108/108 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK Bump and Reprice ATM Vega Ladder | GBP | dp | same | Delta: rows 108/108 | gross 1,605,780 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK Bump and Reprice ATM Vega Ladder | GBP | sp | same | All columns: rows 108/108 | rows that differ 78 | rows with a figure on one side only 0
 ACCOUK Bump and Reprice ATM Vega Ladder | GBP | sp | same | Delta: rows 108/108 | gross 1,605,780 | changed 999.98 | net 501.48 | largest 483.51 FxWorstOfBasketSwap FXVolatility/AUDUSD/4/2Y/ATM | 0.0623%
+ACCOUK Bump and Reprice Surface Vega Ladder | GBP | dp | same | All columns: rows 108/108 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK Bump and Reprice Surface Vega Ladder | GBP | dp | same | Delta: rows 108/108 | gross 1,660,718 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK Bump and Reprice Surface Vega Ladder | GBP | sp | same | All columns: rows 108/108 | rows that differ 78 | rows with a figure on one side only 0
 ACCOUK Bump and Reprice Surface Vega Ladder | GBP | sp | same | Delta: rows 108/108 | gross 1,660,718 | changed 806.70 | net 537.44 | largest 490.94 FxWorstOfBasketSwap FXVolatility/AUDUSD/3/1Y/ATM | 0.0486%
+ACCOUK FRTB SA Capital | GBP | dp | absent | All columns: rows 2730/2730 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK FRTB SA Capital | GBP | dp | absent | Delta: rows 2730/2730 | gross 22,010,183 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK FRTB SA Capital | GBP | sp | absent | All columns: rows 2730/2734 | rows that differ 286 | rows with a figure on one side only 0
 ACCOUK FRTB SA Capital | GBP | sp | absent | Delta: rows 2730/2734 | gross 22,010,183 | changed 3,168.38 | net -560.16 | largest 574.36 FxWorstOfBasketSwap FXSpot/USDGBP/0/spot | 0.0144%
+ACCOUK Headline Position | GBP | dp | same | All columns: rows 2435/2435 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK Headline Position | GBP | dp | same | Delta: rows 2435/2435 | gross 25,861,070 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK Headline Position | GBP | sp | same | All columns: rows 2435/2439 | rows that differ 286 | rows with a figure on one side only 0
 ACCOUK Headline Position | GBP | sp | same | Delta: rows 2435/2439 | gross 25,861,070 | changed 1,177.81 | net 168.83 | largest 85.88 FxWorstOfBasketSwap FXSpot/USDGBP/0/spot | 0.0046%
 ACCOUK Intraday Change | GBP | dp | same | no sensitivity.csv on any device
 ACCOUK Intraday Change | GBP | sp | same | no sensitivity.csv on any device
+ACCOUK Intraday Risk Monitor | GBP | dp | same | All columns: rows 2329/2329 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK Intraday Risk Monitor | GBP | dp | same | Delta: rows 2329/2329 | gross 19,896,384 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK Intraday Risk Monitor | GBP | sp | same | All columns: rows 2329/2333 | rows that differ 205 | rows with a figure on one side only 0
 ACCOUK Intraday Risk Monitor | GBP | sp | same | Delta: rows 2329/2333 | gross 19,896,384 | changed 510.17 | net 261.93 | largest 86.00 FxWorstOfBasketSwap DiscountCurve/USD/1/3M | 0.0026%
+ACCOUK Triple Vol Spot Ladder | GBP | dp | absent | All columns: rows 233/233 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUK Triple Vol Spot Ladder | GBP | dp | absent | Delta: rows 233/233 | gross 21,011,571 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUK Triple Vol Spot Ladder | GBP | sp | absent | All columns: rows 233/233 | rows that differ 110 | rows with a figure on one side only 0
 ACCOUK Triple Vol Spot Ladder | GBP | sp | absent | Delta: rows 233/233 | gross 21,011,571 | changed 1,456.31 | net 926.89 | largest 483.91 FxWorstOfBasketSwap FXVolatility/AUDUSD/3/1Y/ATM | 0.0069%
+ACCOUS Bump and Reprice ATM Vega Ladder | USD | dp | same | All columns: rows 45/45 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS Bump and Reprice ATM Vega Ladder | USD | dp | same | Delta: rows 45/45 | gross 387,516 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS Bump and Reprice ATM Vega Ladder | USD | sp | same | All columns: rows 45/45 | rows that differ 31 | rows with a figure on one side only 0
 ACCOUS Bump and Reprice ATM Vega Ladder | USD | sp | same | Delta: rows 45/45 | gross 387,516 | changed 151.04 | net -149.80 | largest 148.05 FxBestEntryOption FXVolatility/EURUSD/0/1M/ATM | 0.0390%
+ACCOUS Bump and Reprice Surface Vega Ladder | USD | dp | same | All columns: rows 45/45 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS Bump and Reprice Surface Vega Ladder | USD | dp | same | Delta: rows 45/45 | gross 380,861 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS Bump and Reprice Surface Vega Ladder | USD | sp | same | All columns: rows 45/45 | rows that differ 35 | rows with a figure on one side only 0
 ACCOUS Bump and Reprice Surface Vega Ladder | USD | sp | same | Delta: rows 45/45 | gross 380,861 | changed 2.84 | net -1.28 | largest 0.63 FxStrikeResettableOption FXVolatility/GBPUSD/3/1Y/ATM | 0.0007%
+ACCOUS Delta and Gamma | USD | dp | absent | All columns: rows 1991/1991 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS Delta and Gamma | USD | dp | absent | Delta: rows 1991/1991 | gross 7,601,773 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
 ACCOUS Delta and Gamma | USD | dp | absent | Gamma: rows 1991/1991 | gross 650,151 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS Delta and Gamma | USD | sp | absent | All columns: rows 1991/1993 | rows that differ 75 | rows with a figure on one side only 0
 ACCOUS Delta and Gamma | USD | sp | absent | Delta: rows 1991/1993 | gross 7,601,773 | changed 514.47 | net 506.17 | largest 139.15 FxBestEntryOption FXSpot/EURUSD/0/spot | 0.0068%
 ACCOUS Delta and Gamma | USD | sp | absent | Gamma: rows 1991/1993 | gross 650,151 | changed 1,023.88 | net 1,019.76 | largest 278.73 FxBestEntryOption FXSpot/EURUSD/0/spot | 0.1575%
+ACCOUS FRTB SA Capital | USD | dp | absent | All columns: rows 2334/2334 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS FRTB SA Capital | USD | dp | absent | Delta: rows 2334/2334 | gross 8,213,304 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS FRTB SA Capital | USD | sp | absent | All columns: rows 2334/2336 | rows that differ 105 | rows with a figure on one side only 0
 ACCOUS FRTB SA Capital | USD | sp | absent | Delta: rows 2334/2336 | gross 8,213,304 | changed 235.90 | net -162.78 | largest 94.31 FxBestEntryOption FXVolatility/EURUSD/0/1M/ATM | 0.0029%
+ACCOUS Headline Position | USD | dp | same | All columns: rows 2038/2038 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS Headline Position | USD | dp | same | Delta: rows 2038/2038 | gross 8,721,891 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS Headline Position | USD | sp | same | All columns: rows 2038/2040 | rows that differ 118 | rows with a figure on one side only 0
 ACCOUS Headline Position | USD | sp | same | Delta: rows 2038/2040 | gross 8,721,891 | changed 90.15 | net -29.27 | largest 47.57 FxBestEntryOption FXSpot/EURUSD/0/spot | 0.0010%
+ACCOUS Intraday Risk Monitor | USD | dp | same | All columns: rows 1991/1991 | rows that differ 0 | rows with a figure on one side only 0
 ACCOUS Intraday Risk Monitor | USD | dp | same | Delta: rows 1991/1991 | gross 7,865,831 | changed 0.00 | net 0.00 | largest 0.00 - | 0.0000%
+ACCOUS Intraday Risk Monitor | USD | sp | same | All columns: rows 1991/1993 | rows that differ 74 | rows with a figure on one side only 0
 ACCOUS Intraday Risk Monitor | USD | sp | same | Delta: rows 1991/1993 | gross 7,865,831 | changed 83.39 | net 52.45 | largest 47.22 FxBestEntryOption FXSpot/EURUSD/0/spot | 0.0011%
 ACMCOR Board Risk Dashboard | GBP | dp | same | no sensitivity.csv on any device
 ACMCOR Board Risk Dashboard | GBP | sp | same | no sensitivity.csv on any device

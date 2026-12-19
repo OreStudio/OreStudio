@@ -59,6 +59,8 @@ We know, for every report, how far its figures move when the GPU prices it, in d
 
 The amounts are in the currency of each report. Single precision is compared with the
 CPU. Double precision is identical to the CPU on every row of every report.
+The share is the sum of the absolute changes divided by the sum of the absolute deltas, so
+it is not a limit on one sensitivity.
 
 | Report | Summed deltas | Summed change | Net change | Largest change | Share |
 |--------+---------------+---------------+------------+----------------+-------|
@@ -91,7 +93,8 @@ CPU. Double precision is identical to the CPU on every row of every report.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | Distinct inputs compared in the second round | 23 | =evidence/device_cash_by_report.py= into =evidence/cash_amounts_by_report.txt= | 76144dc5e8 |
-| Rows that move in double precision | 0 | The same | 76144dc5e8 |
+| Sensitivity rows that differ in any column in double precision | 0 | The same | 76144dc5e8 |
+| CPU inputs that name a device other than =BasicCpu= | 0 | =grep= for =ExternalComputeDevice= in each pricingengine.xml | 76144dc5e8 |
 | London Headline Position rows, archived sensitivity.csv and compared | 2,435 and 2,435 | The same | 76144dc5e8 |
 | Trades that the card priced, at least: London, New York, Hong Kong, group | 20, 10, 8, 0 | The same | 76144dc5e8 |
 | First inputs and London Delta and Gamma | See the files | =evidence/device_compare.py= into =evidence/cpu_and_gpu_figures.txt= and =evidence/cpu_and_gpu_cash_amounts.txt= | 8e2dd8c6d1 |
@@ -127,8 +130,8 @@ scripts. The group book has no scripted product. =FxPairwiseVarianceSwap= is on 
 but no figure of it moves, so nothing here shows that the card prices it.
 
 *How the trades were counted.* A trade is counted when its single precision figures
-differ from the CPU. A trade that the card priced to the same printed figure is not
-counted, so the number is a lower limit.
+differ from the CPU. The card can also price a trade to the same printed figure. Such a
+trade is not counted, so the number is a lower limit.
 
 *The lost sensitivities.* The first double precision run of the second London Headline
 Position lost 54 rows of two basket variance swaps, because the card had no memory left.
@@ -159,7 +162,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | State which script backs the claim on every row | =device_cash_by_report.py= | Fixed | The script now compares every column. No row differs in double precision. |
+| 2 | A repeated key hides a row | =device_cash_by_report.py= | Fixed | The key has a counter. No amount changed, so no key repeats. |
+| 3 | Missing figures, unknown trades and the main guard | =device_cash_by_report.py= | Fixed | A figure on one side only is counted apart; there is none. |
+| 4 | The CPU run does not check its device | =device_compare.py= | Fixed | It stops when the input names a GPU. All 23 CPU inputs name =BasicCpu=. |
+| 5 | Say that the share is a ratio of sums | Task | Fixed | |
+| 6 | Table widths look off | Task | Declined | The lint guard passes. |
+| 7 | One long sentence | Task | Fixed | |
 
 * Result
 

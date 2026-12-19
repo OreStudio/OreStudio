@@ -30,6 +30,8 @@ FILES = ("npv.csv", "sensitivity.csv", "scenario.csv", "xva.csv", "stresstest.cs
 def set_device(path, variant):
     text = path.read_text()
     if variant == "cpu":
+        if "OpenCL/" in text or "CUDA/" in text:
+            raise SystemExit(f"{path} names a GPU, so the CPU run would price on it")
         return len(DEVICE_RE.findall(text))
     if DOUBLE in text:
         raise SystemExit(f"{path} states a precision already")

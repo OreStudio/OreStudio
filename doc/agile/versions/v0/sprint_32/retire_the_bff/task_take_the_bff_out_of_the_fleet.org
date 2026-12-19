@@ -8,7 +8,7 @@
 #+filetags: :compass:services:env:retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/take-the-bff-out-of-the-fleet
-#+pr:
+#+pr: 5778
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -168,7 +168,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5778][#5778]] | [compass] Take the BFF out of the fleet |
 
 * Review
 

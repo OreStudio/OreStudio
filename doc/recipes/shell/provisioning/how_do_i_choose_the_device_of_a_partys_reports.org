@@ -22,9 +22,13 @@ How do I make the reports of a party price on the CPU or on the GPU?
 
 | Value | Prices on | Use it for |
 |-------+-----------+------------|
-| =cpu= | The CPU | A computer with no GPU. This is the default. |
+| =cpu= | The CPU | A computer with no GPU. |
 | =gpu_double= | The GPU in double precision | Integration and production, where the figures must be exact. |
 | =gpu_single= | The GPU in single precision | Development, where the time of a run matters more than its last digits. |
+
+A party with no setting takes the one of its tenant, and then the one of the platform.
+Without any of them it prices on the CPU. The recipe
+[[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]] sets =gpu_single= on the platform.
 
 In the web, open Reporting and choose the device. The next run of each report of the
 party uses it. A run that has started keeps the device it recorded.

@@ -20,18 +20,13 @@
  */
 
 import { z } from 'zod';
-import {
-    activePartySchema,
-    partySummarySchema,
-    tenantStatusSchema,
-    tenantTypeSchema,
-} from './domain.js';
+import { partySummarySchema, tenantStatusSchema, tenantTypeSchema } from './domain.js';
 
 /**
- * The HTTP contract between the BFF and the browser.
+ * The HTTP contract between the gateway and the browser.
  *
- * Both sides import these schemas, so the browser parses what the BFF sent
- * with the same definition the BFF serialised it from. That removes the usual
+ * Both sides import these schemas, so the browser parses what the gateway sent
+ * with the same definition the gateway serialised it from. That removes the usual
  * hand-written mirror of an API shape, which cannot be checked by the
  * compiler across a network boundary.
  *
@@ -68,19 +63,17 @@ export type SessionMode = z.infer<typeof sessionModeSchema>;
 export const tenantStatusesResponseSchema = z.object({
     statuses: z.array(tenantStatusSchema),
 });
-export type TenantStatusesResponse = z.infer<typeof tenantStatusesResponseSchema>;
 
 /** The tenant types, with the badge each one is painted with. */
 export const tenantTypesResponseSchema = z.object({
     types: z.array(tenantTypeSchema),
 });
-export type TenantTypesResponse = z.infer<typeof tenantTypesResponseSchema>;
 
 /**
  * The database the deployment stores into, as the login answer stated it.
  *
  * The row travels with the build the answer already states: one reader of
- * =ores_database_info_tbl= fills it at login, the BFF keeps it on the session,
+ * =ores_database_info_tbl= fills it at login, the gateway keeps it on the session,
  * and the versions panel reads it from the answer that opened the session
  * rather than asking again. An empty row is a database whose record could not
  * be read, which the screen states as unknown.
@@ -95,7 +88,6 @@ export const databaseInfoSchema = z.object({
     /** When the database was created or recreated. */
     created: z.string(),
 });
-export type DatabaseInfo = z.infer<typeof databaseInfoSchema>;
 
 /** The signed-in session as the browser sees it. */
 export const sessionViewSchema = z.object({
@@ -172,13 +164,11 @@ export const partyChoiceSchema = z.object({
      */
     accessLifetimeSeconds: z.int().positive(),
 });
-export type PartyChoice = z.infer<typeof partyChoiceSchema>;
 
 export const loginSuccessSchema = z.object({
     outcome: z.literal('active'),
     session: sessionViewSchema,
 });
-export type LoginSuccess = z.infer<typeof loginSuccessSchema>;
 
 /**
  * A sign-in that established an identity somebody has still to authorise.
@@ -192,7 +182,6 @@ export const loginAwaitingSchema = z.object({
     outcome: z.literal('awaiting'),
     session: sessionViewSchema,
 });
-export type LoginAwaiting = z.infer<typeof loginAwaitingSchema>;
 
 /** The union a login attempt resolves to. */
 export const loginResultSchema = z.discriminatedUnion('outcome', [
@@ -287,32 +276,6 @@ export const initialAdministratorSchema = z.object({
 export type InitialAdministrator = z.infer<typeof initialAdministratorSchema>;
 
 /**
- * Where to connect, and who to connect as.
- *
- * The endpoint comes from the connections store rather than from this server's
- * configuration, because a person chooses an environment on the sign-in screen.
- * The password is omitted when a saved connection is used, in which case the
- * server resolves the stored credential and the browser never handles it.
- */
-export const loginRequestSchema = z.object({
-    username: z.string().min(1),
-    password: z.string().default(''),
-    /** The NATS server to sign in to. */
-    server: z.string().min(1),
-    port: z.int().min(1).max(65535),
-    /** The subject namespace, which isolates one environment on a shared broker. */
-    subjectPrefix: z.string().default(''),
-    /** The saved connection being used, when one was chosen. */
-    connectionId: z.string().default(''),
-});
-export type LoginRequest = z.infer<typeof loginRequestSchema>;
-
-export const selectPartyRequestSchema = z.object({
-    partyId: z.string().min(1),
-});
-export type SelectPartyRequest = z.infer<typeof selectPartyRequestSchema>;
-
-/**
  * A failure the browser can show.
  *
  * `code` is the stable part a caller branches on; `message` is for a human and
@@ -375,7 +338,7 @@ export type RegistrationPolicyView = z.infer<typeof registrationPolicyViewSchema
 /**
  * A registration.
  *
- * The address the person arrived at is not a field here: the BFF forwards the
+ * The address the person arrived at is not a field here: the gateway forwards the
  * hostname the request was served at, because the tenant is resolved from the
  * address rather than typed into the form.
  */
@@ -398,12 +361,3 @@ export const signupResultSchema = z.object({
     roleId: z.string(),
 });
 export type SignupResult = z.infer<typeof signupResultSchema>;
-
-/** The account's active party, as the handover carries it. */
-export { activePartySchema };
-
-export const sseEnvelopeSchema = z.object({
-    event: z.enum(['connected', 'party-changed', 'session-expired', 'account-changed']),
-    data: z.unknown(),
-});
-export type SseEnvelope = z.infer<typeof sseEnvelopeSchema>;

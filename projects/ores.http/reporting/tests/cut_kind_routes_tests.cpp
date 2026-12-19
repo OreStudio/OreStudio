@@ -68,7 +68,7 @@ TEST_CASE("the_kinds_of_cut_refuse_a_page_they_do_not_read", "[cut_kind]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing the kind list's page and order";
 
-    // A page states a limit, as the BFF's own schema required.
+    // A page states a limit.
     CHECK(answer_at<cut_kind_routes>(http_method::get, kinds_address, http_request{}, kinds_address)
               .status == http_status::bad_request);
 

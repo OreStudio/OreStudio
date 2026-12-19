@@ -25,7 +25,7 @@ import { z } from 'zod';
 /**
  * The HTTP contract of the curve reads.
  *
- * The BFF forwards the identity of a composite object to the server and returns
+ * The gateway forwards the identity of a composite object to the server and returns
  * the server's answer without its success and message fields. These shapes are
  * what the browser parses, so a change on either side fails loudly on the side
  * that is stale. A value is text, as the server holds it. A node no point
@@ -38,14 +38,12 @@ export const curveNodeSchema = z.object({
     coordinates: z.array(z.string()),
     status: z.string(),
 });
-export type CurveNode = z.infer<typeof curveNodeSchema>;
 
 /** One market instant of an evolution: a value for every node, empty where none stands. */
 export const curveInstantSchema = z.object({
     as_of: wireTimestampSchema,
     values: z.array(z.string()),
 });
-export type CurveInstant = z.infer<typeof curveInstantSchema>;
 
 export const curveEvolutionSchema = z.object({
     coordinate_fields: z.array(z.string()),

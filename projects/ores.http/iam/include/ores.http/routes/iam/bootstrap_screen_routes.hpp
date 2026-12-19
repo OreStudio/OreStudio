@@ -85,7 +85,7 @@ public:
                             ores::http::domain::cookie_settings cookie);
 
     /**
-     * @brief The host a request arrived at, without its port, as the BFF read it.
+     * @brief The host a request arrived at, without its port.
      */
     [[nodiscard]] static std::string hostname_of(const std::string& host);
 

@@ -35,7 +35,7 @@ component that must answer each one after the port.
 
 =compass check= fails when this page differs from what the tables of
 =compass/checks/route_inventory.org= and the code that registers the routes
-generate: a route either server adds, or a decision, pair or family that changes, is
+generate: a route the gateway adds, or a decision that changes, is
 a finding until =./compass.sh generate= writes the page again.
 
 * What it reads, and what it cannot

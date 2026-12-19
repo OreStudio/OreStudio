@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:codegen:compass:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/delete-the-bff-package-and-its-gates
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,12 +26,12 @@ The repository holds no BFF code. The package goes first, and everything that on
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Now          | The deletion is ready on the branch. |
+| Waiting on   | A compass-ng release that neither reads nor writes =packages/bff=. |
+| Next         | Raise the compass-ng pin, then raise the pull request. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -46,9 +46,13 @@ The repository holds no BFF code. The package goes first, and everything that on
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Delete the package and the gates that compare the two servers.
+2. Delete the exports of =wire-protocol= and =contracts= that only the package
+   imported, with the NATS client.
+3. Cut the route inventory to the gateway.
+4. Reword the comments that explain the gateway by the BFF, and regenerate.
+5. Raise =build/scripts/compass_ng.pin= to the release that stops reading and writing
+   the package's files.
 
 * Measurements
 
@@ -65,6 +69,18 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+- =check_answer_shapes.py= and its corpus are deleted. The check compared the answers
+  of two servers, and one is left.
+- The curation file =engine-settings-groups.json= of =ores.seeder= keeps its
+  =source_ref= lines. They state where the data came from, and the history of the
+  repository holds that file.
+- The history table of the environment format keeps the variables that the BFF read,
+  because an older =.env= can still hold them.
+- compass-ng v0.0.18 names two files of the package in its own code.
+  =curve_sections_wiring.cpp= writes =curve-sections.generated.ts= on every generate,
+  and =value_sets.cpp= reads =pricing-engines.ts=. The ratchet fails on this branch
+  until a release stops both.
 
 * Test Scenarios
 

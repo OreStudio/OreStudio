@@ -471,8 +471,8 @@ std::vector<std::string> coordinates_of(const std::vector<std::string>& in) {
     return out;
 }
 
-/// The answer an operation's reply states: its payload alone, or the server's
-/// refusal at the status the BFF answered it with.
+/// The answer an operation's reply states: its payload alone, or the service's
+/// refusal.
 template <typename Reply>
 http_response payload_of(const Reply& reply) {
     if (!reply.success)

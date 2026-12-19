@@ -57,7 +57,7 @@ inline auto& provider_terms_handler_lg() {
  */
 class provider_terms_handler {
 public:
-    // A list accept writes one version a provider; the BFF caps its body the same way.
+    // A list accept writes one version a provider; the gateway caps its body the same way.
     static constexpr std::size_t max_providers_per_accept = 100;
 
     provider_terms_handler(ores::nats::service::client& nats,

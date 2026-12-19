@@ -85,7 +85,7 @@ using ores::http::net::shape::object;
 
 namespace {
 
-/// The most rows one page of a family may hold, as the BFF allowed.
+/// The most rows one page of a family may hold.
 constexpr std::int64_t convention_screen_most_rows = 500;
 
 /// A page of a family's rows as JSON, and how many rows the family holds.
@@ -765,8 +765,8 @@ terms_body parse_terms_body(std::string_view body_text) {
  *
  * The write lays the changes over the row it reads here, so a row that moved on
  * since the page read it is refused rather than written with columns the person
- * never saw. The service's result is answered whatever its outcome, as the BFF
- * did, so the screen shows the term it refused.
+ * never saw. The service's result is answered whatever its
+ * outcome, so the screen shows the term it refused.
  */
 template <typename List, auto Rows, typename Put, auto Written>
 std::string terms_write_of(const http_request& req,
@@ -905,7 +905,6 @@ std::string convention_screen_routes::zip_parts(std::string_view central, std::s
          * A part array holds one row for each central row it is part of, and
          * none for a form the row does not hold, so the first row is the
          * part's. A term two parts both name takes the later part's value.
-         * The BFF zipped the same way.
          */
         yyjson_val* part = nullptr;
         std::size_t r = 0, rn = 0;

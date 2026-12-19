@@ -118,7 +118,7 @@ void require_preview(bool success, const std::string& message) {
 
 /**
  * The engines an FX feed runs, which a conversion reads between. The service
- * publishes no list of them, so they are stated here, as the BFF stated them;
+ * publishes no list of them, so they are stated here;
  * an engine the service adds is refused here until it is named.
  */
 bool is_fx_engine(const std::string& engine) {

@@ -357,7 +357,7 @@ resolve_structure(const http_request& req, nats_client& session, const std::stri
     return rows.front();
 }
 
-/// A leg a body states, checked as the BFF checked it.
+/// A leg a body states.
 trading_messaging::put_structure_member_request member_of(const http_request& req) {
     const std::string sentence =
         "A leg states a trade, a role of 1 to 64 characters and a reason of 1 to 500 characters.";
@@ -380,7 +380,7 @@ trading_messaging::put_structure_member_request member_of(const http_request& re
     return msg;
 }
 
-/// Why a leg is taken out, checked as the BFF checked it.
+/// Why a leg is taken out.
 std::string unlink_reason_of(const http_request& req) {
     const std::string sentence =
         "A removal states why the leg is taken out, in 1 to 500 characters.";

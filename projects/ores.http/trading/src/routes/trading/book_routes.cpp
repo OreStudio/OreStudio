@@ -439,7 +439,7 @@ std::string raise_of(const std::vector<Outcome>& lines,
            ",\"refusalMessage\":" + json::write(raised ? std::string() : refusal_message) + "}";
 }
 
-/// The lines a proposal states, checked as the BFF's schema checked them.
+/// The lines a proposal states.
 template <typename Body>
 Body proposal_of(const http_request& req, const std::string& sentence) {
     auto body = body_of<Body>(req, sentence);

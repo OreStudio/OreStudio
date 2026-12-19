@@ -21,15 +21,6 @@
 
 import { wireTimestampSchema } from '@ores/wire-protocol/time';
 import { z } from 'zod';
-
-/**
- * The values of one series over time, as the series page reads them: the
- * latest observations, oldest first. The BFF reads them through the server's
- * observation list and keeps only what a chart and a table need.
- */
-
-/** The most observations one read returns. A request for more is clamped to it. */
-export const MAX_OBSERVATIONS = 1000;
 /** The number of observations a read returns when it names none. */
 export const DEFAULT_OBSERVATIONS = 500;
 
@@ -42,7 +33,6 @@ export const DEFAULT_OBSERVATIONS = 500;
 export const SERIES_WINDOWS = ['hour', 'day', 'month', 'year', 'all'] as const;
 export type SeriesWindow = (typeof SERIES_WINDOWS)[number];
 export const DEFAULT_SERIES_WINDOW: SeriesWindow = 'all';
-export const seriesWindowSchema = z.enum(SERIES_WINDOWS);
 
 export const observationSchema = z.object({
     /** When the observation was made, in the one wire spelling. */

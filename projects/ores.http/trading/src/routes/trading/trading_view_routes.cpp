@@ -317,7 +317,7 @@ std::string instrument_node(const std::string& code) {
     return "instrument:" + code;
 }
 
-/// The blotter's query, each member checked as the BFF checked it.
+/// The blotter's query.
 struct query final {
     std::string view = "portfolio";
     std::string node;
@@ -799,7 +799,7 @@ void trading_view_routes::register_routes(
                                 books_under[portfolio].push_back(&book);
                         }
                         /* The rail is drawn in the order the portfolios and books
-                         * were read, as the BFF drew it, so a screen shows the
+                         * were read, so a screen shows the
                          * catalogue's order and not a uuid sort. */
                         std::set<std::string> shown;
                         std::vector<std::string> shown_order;

@@ -176,7 +176,7 @@ export function reportError(error: unknown): void {
  *
  * "You do not have access to this." says nothing about which of a dozen requests
  * was refused. The operation and the request id name it, and the id is on the
- * BFF's log lines for that request.
+ * gateway's log lines for that request.
  */
 export function describeFailure(error: unknown): string {
     const message = errorMessage(error);

@@ -59,7 +59,7 @@ bool is_service_role(const ores::iam::domain::role& role) {
     return role.name.ends_with("Service");
 }
 
-/// The most a catalogue read holds, as the BFF read it.
+/// The most a catalogue read holds.
 constexpr std::uint32_t catalogue_page = 1000;
 
 bool codes_fit(const std::vector<std::string>& codes) {
@@ -88,7 +88,7 @@ std::optional<role_body> read_role(const std::string& body, bool edited) {
     return std::move(*role);
 }
 
-/// A role write's answer: the BFF answered a refused write as a conflict.
+/// A role write's answer: a refused write is a conflict.
 http_response written(const ores::utility::domain::result& result, std::string ok_body = {}) {
     if (result.outcome != ores::utility::domain::outcome::ok)
         return refused(http_status::conflict, "conflict", result.message);
@@ -112,7 +112,7 @@ messaging::put_role_request put_role_of(const boost::uuids::uuid& id,
     return out;
 }
 
-/// Lock or unlock one account, refusing as the BFF did when the service would not.
+/// Lock or unlock one account, refusing when the service would not.
 template <typename Request>
 http_response set_locked(const http_request& req, nats_client& session) {
     const auto account = req.get_path_param("accountId");
@@ -383,7 +383,7 @@ void role_write_routes::register_routes(
             const auto id = boost::uuids::random_generator()();
             return guarded<messaging::put_role_request>([&] {
                 // A new role is requestable and not given at registration, whatever
-                // the body says: the BFF made every new role this way, and the
+                // the body says: the
                 // editor sets the flags once the role exists.
                 const auto reply = ores::http::forwarding::forward(
                     req, session, put_role_of(id, *role, std::nullopt, false, true));
@@ -458,7 +458,7 @@ void role_write_routes::register_routes(
                                "Send the permissions to add or remove, and why.");
             return guarded<messaging::put_role_permissions_request>([&] {
                 // The read and the write are two calls with no version between
-                // them, as the BFF made them, so two changes to one role at the
+                // them, so two changes to one role at the
                 // same moment can each drop the other's.
                 return save_permissions(req,
                                         session,
@@ -473,7 +473,7 @@ void role_write_routes::register_routes(
             .description("A composed view owned by the IAM service: the roles of the catalogue "
                          "that grant the permission and the caller does not hold yet. Two "
                          "reads, the caller's roles and the catalogue with what each grants. A "
-                         "failed read answers no ways, as the BFF did. The answer carries an "
+                         "failed read answers no ways. The answer carries an "
                          "ETag and is revalidated at each read, because a role granted to the "
                          "caller changes it.")
             .response<ways_to_hold_view>(),
@@ -486,7 +486,7 @@ void role_write_routes::register_routes(
                                "invalid-request",
                                "The permission asked about is not one.");
             // No way being known is an answer the screen states, so a failure
-            // to read the roles answers with none, as the BFF did.
+            // to read the roles answers with none.
             try {
                 const auto mine = ores::http::forwarding::forward(
                     req, session, messaging::get_my_roles_request{});

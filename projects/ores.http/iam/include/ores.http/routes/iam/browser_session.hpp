@@ -32,7 +32,7 @@
 #include <vector>
 
 /**
- * @brief The session a browser holds, as the BFF's session stated it.
+ * @brief The session a browser holds.
  *
  * The gateway's session store keeps the token and its claims; these are what
  * the login answered beside them, which the browser reads back as its session.

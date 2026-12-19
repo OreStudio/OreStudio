@@ -80,7 +80,7 @@ bool is_own_account(const http_request& req, const std::string& username) {
 
 /// One account by username: the caller's own by the self read, which needs no
 /// account permission, any other by the account read. A failed self read is
-/// refused as the BFF refused a failed operation.
+/// refused as a failed operation.
 std::optional<ores::iam::domain::account>
 account_or_own(const http_request& req, nats_client& session, const std::string& username) {
     if (is_own_account(req, username)) {

@@ -122,11 +122,6 @@
       "nonProduction": true
     }
   ],
-  "tls": {
-    "ca": "../../build/keys/nats/ca.crt",
-    "cert": "../../build/keys/nats/ores.web.service.crt",
-    "key": "../../build/keys/nats/ores.web.service.key"
-  },
   "developerTools": true,
   "developerAccounts": []
 }

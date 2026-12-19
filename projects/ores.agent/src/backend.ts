@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Deliberately independent of the moving web/BFF source tree.
+// Deliberately independent of the web client's source tree.
 import { connect, headers, type NatsConnection } from 'nats';
 import { encode, decode } from '@msgpack/msgpack';
 import { readFile } from 'node:fs/promises';

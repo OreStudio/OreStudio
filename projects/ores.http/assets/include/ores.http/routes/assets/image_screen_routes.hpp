@@ -93,7 +93,7 @@ public:
                  const std::vector<ores::assets::domain::image>& placeholders);
 
     /**
-     * @brief The most an upload body may hold, as the BFF allowed.
+     * @brief The most an upload body may hold.
      *
      * The body carries the image base64-encoded, which grows it by a third, so
      * this clears the largest image the validator accepts with room for the

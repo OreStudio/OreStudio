@@ -95,7 +95,7 @@ TEST_CASE("access_read_routes_register_the_screen_addresses", "[access]") {
     CHECK(has("/api/roles/{roleId}/holders"));
 }
 
-TEST_CASE("access_read_routes_read_a_permission_page_within_the_bff_limits", "[access]") {
+TEST_CASE("access_read_routes_read_a_permission_page_within_its_limits", "[access]") {
     const auto defaults = access_read_routes::read_permission_query(access_request());
     REQUIRE(defaults);
     CHECK(defaults->offset == 0);
@@ -109,7 +109,7 @@ TEST_CASE("access_read_routes_read_a_permission_page_within_the_bff_limits", "[a
         access_request({{"area", std::string(101, 'a')}})));
 }
 
-TEST_CASE("access_read_routes_read_a_role_page_within_the_bff_limits", "[access]") {
+TEST_CASE("access_read_routes_read_a_role_page_within_its_limits", "[access]") {
     const auto page = access_read_routes::read_roles_query(
         access_request({{"roleId", some_id}, {"includeService", "true"}}));
     REQUIRE(page);

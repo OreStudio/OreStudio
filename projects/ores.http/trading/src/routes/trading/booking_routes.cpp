@@ -251,7 +251,7 @@ states_of(const http_request& req, nats_client& session, const boost::uuids::uui
         req, session, msg, &trading_messaging::list_trade_states_response::trade_states);
 }
 
-/// The link a body states, checked as the BFF checked it.
+/// The link a body states.
 trading_messaging::put_trade_link_request link_of(const http_request& req) {
     const std::string sentence =
         "A link states a link type of 1 to 80 characters and another trade by its id.";
@@ -461,7 +461,7 @@ struct stated_booking final {
     ores::utility::decimal::decimal notional;
 };
 
-/// The booking a body states, checked as the BFF checked it.
+/// The booking a body states.
 stated_booking
 booking_of(const http_request& req, const boost::uuids::uuid& trade_id, const std::string& party) {
     const std::string sentence =

@@ -35,7 +35,7 @@ import { Stat, clock } from './TicksPanel.js';
 /** The most curves the plot overlays, as the Qt market simulator allows. */
 const MAX_HISTORY = 20;
 
-/** The newest ticks the BFF keeps for a feed. */
+/** The newest ticks the gateway keeps for a feed. */
 const TICKS_KEPT = 500;
 
 /** How often a running feed's ticks are read again. */

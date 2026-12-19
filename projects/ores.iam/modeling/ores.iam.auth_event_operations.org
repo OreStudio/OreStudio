@@ -5,7 +5,7 @@
 :ores.cpp.wire-codec.enabled: true
 :END:
 #+title: ores.iam.auth_event_operations
-#+description: Codegen operation model for the authentication event log read, rendered to C++ and the BFF route from one source.
+#+description: Codegen operation model for the authentication event log read, rendered to C++ from one source.
 #+type: ores.codegen.operation
 #+component: iam
 #+subcomponent: api

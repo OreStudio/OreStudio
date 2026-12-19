@@ -22,7 +22,7 @@
  * Refuses a stored parameter value outside its setting's value set.
  *
  * The check lives on the row every writer reaches, so the analytics service,
- * the BFF and psql all get the same answer. The function resolves the set by
+ * the gateway and psql all get the same answer. The function resolves the set by
  * (scope, name) and is in the reporting component.
  */
 

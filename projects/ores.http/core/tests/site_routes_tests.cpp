@@ -42,9 +42,8 @@ const std::string two_environments = R"({
      "subjectPrefix": "ores.local", "nonProduction": true},
     {"id": "prod", "displayName": "Production", "description": "Live",
      "host": "nats.prod", "port": 4223, "subjectPrefix": "ores.prod",
-     "nonProduction": false, "tls": {"ca": "/etc/ca.pem"}}
+     "nonProduction": false}
   ],
-  "tls": {},
   "developerTools": true,
   "developerAccounts": [{"username": "alice", "label": "Trader"}]
 })";
@@ -89,26 +88,24 @@ TEST_CASE("site_configuration_fills_the_defaults_the_schema_states", "[site]") {
     REQUIRE(site.environments.size() == 2);
     CHECK(site.environments[0].description.empty());
     CHECK(site.environments[0].httpBaseUrl.empty());
-    CHECK_FALSE(site.environments[0].tls.ca);
-    CHECK(site.environments[1].tls.ca == "/etc/ca.pem");
     CHECK(site.developerAccounts[0].description.empty());
 }
 
 TEST_CASE("site_configuration_refuses_a_file_it_cannot_serve", "[site]") {
     CHECK(refused("not json"));
-    CHECK(refused(R"({"environments": [], "tls": {}})"));
+    CHECK(refused(R"({"environments": []})"));
     CHECK(refused(R"({"environments": [{"id": "Bad", "displayName": "x", "host": "h",
-        "port": 1, "subjectPrefix": "p"}], "tls": {}})"));
+        "port": 1, "subjectPrefix": "p"}]})"));
     CHECK(refused(R"({"environments": [{"id": "a", "displayName": "x", "host": "h",
-        "port": 70000, "subjectPrefix": "p"}], "tls": {}})"));
+        "port": 70000, "subjectPrefix": "p"}]})"));
     CHECK(refused(R"({"environments": [{"id": "a", "displayName": "x", "host": "h",
         "port": 1, "subjectPrefix": "p"}, {"id": "a", "displayName": "y", "host": "h",
-        "port": 1, "subjectPrefix": "p"}], "tls": {}})"));
+        "port": 1, "subjectPrefix": "p"}]})"));
     CHECK(refused(R"({"active": "b", "environments": [{"id": "a", "displayName": "x",
-        "host": "h", "port": 1, "subjectPrefix": "p"}], "tls": {}})"));
+        "host": "h", "port": 1, "subjectPrefix": "p"}]})"));
 }
 
-TEST_CASE("site_configuration_chooses_the_environment_in_the_bff_order", "[site]") {
+TEST_CASE("site_configuration_chooses_the_environment_in_the_stated_order", "[site]") {
     const auto path = site_file(two_environments);
     CHECK(load_site(path, "", variables({})).served.id == "local");
     CHECK(load_site(path, "prod", variables({{"ORES_WEB_ENV", "local"}})).served.id == "prod");
@@ -160,7 +157,6 @@ TEST_CASE("site_routes_deployment_is_absent_without_the_developer_surface", "[si
     const auto shown = site_routes::deployment(load_site(path, "local", variables({})));
     CHECK(shown.status == http_status::ok);
     CHECK(shown.body.find(R"("host":"localhost")") != std::string::npos);
-    CHECK(shown.body.find(R"("tls":{"ca":null,"cert":null,"key":null})") != std::string::npos);
     CHECK(
         shown.body.find(
             R"("available":[{"id":"local","displayName":"Local","nonProduction":true},{"id":"prod","displayName":"Production","nonProduction":false}])") !=
@@ -184,7 +180,7 @@ TEST_CASE("site_routes_client_log_takes_only_the_browser_trail", "[site]") {
     CHECK_FALSE(site_routes::read_client_log(many + "]}"));
 }
 
-TEST_CASE("site_routes_client_log_answers_as_the_bff_does", "[site]") {
+TEST_CASE("site_routes_client_log_accepts_a_trail_and_refuses_an_empty_body", "[site]") {
     const auto ok = site_routes::handle_client_log(with_body(entry("ores.web.client")));
     CHECK(ok.status == http_status::ok);
     CHECK(ok.body == R"({"ok":true})");

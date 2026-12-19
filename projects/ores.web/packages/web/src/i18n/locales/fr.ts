@@ -8265,7 +8265,7 @@ const fr: SourceCatalogue = {
                 },
                 history: {
                     title: 'L’historique d’une souscription',
-                    body: 'Le service garde les versions d’une souscription et d’une route. Aucune route du BFF ne les lit encore, donc il n’y a pas d’onglet Historique.',
+                    body: 'Le service garde les versions d’une souscription et d’une route. Aucune route de la passerelle ne les lit encore, donc il n’y a pas d’onglet Historique.',
                 },
                 usage: {
                     title: 'L’usage et le coût',

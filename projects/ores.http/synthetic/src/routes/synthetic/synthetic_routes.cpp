@@ -63,7 +63,7 @@ namespace {
 /**
  * @brief The catalogue of the resources the synthetic screens name, for this session.
  *
- * The order is the BFF's, which is the order the screens list the resources in.
+ * The order is the one the screens list the resources in.
  */
 std::string catalogue_body(const ores::http::domain::http_request& req) {
     const std::string entries[] = {

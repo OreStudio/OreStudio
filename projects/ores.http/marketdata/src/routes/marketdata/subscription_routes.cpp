@@ -53,7 +53,7 @@ using ores::nats::service::nats_client;
 /// build into one translation unit with it.
 namespace subscriptions {
 
-/// Why every row a screen creates exists, as the BFF stated it.
+/// Why every row a screen creates exists.
 constexpr std::string_view new_record = "system.new_record";
 
 /// What a write states when the caller acts in no party.

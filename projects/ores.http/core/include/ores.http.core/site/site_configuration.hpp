@@ -35,29 +35,11 @@
 /**
  * @brief What a deployment tells the browser about itself.
  *
- * The site configuration is the file the BFF reads, =environments.json=: the
- * environments a deployment may serve, the certificates they share, and whether
- * the developer surface is offered. The server reads the same file, chosen the
- * same way, so moving the browser from the BFF to the server changes nothing a
- * deployment states.
+ * The site configuration is the file =environments.json=: the
+ * environments a deployment may serve, and whether the developer surface is
+ * offered.
  */
 namespace ores::http::site {
-
-/**
- * @brief Certificate paths an environment overrides, each absent when it does not.
- */
-struct environment_tls final {
-    std::optional<std::string> ca;
-    std::optional<std::string> cert;
-    std::optional<std::string> key;
-};
-
-[[nodiscard]] constexpr auto wire_fields(std::type_identity<environment_tls>) {
-    using ores::utility::codec::field;
-    return ::ores::utility::codec::field_list{field{"ca", &environment_tls::ca},
-                                              field{"cert", &environment_tls::cert},
-                                              field{"key", &environment_tls::key}};
-}
 
 /**
  * @brief One environment a deployment may serve.
@@ -70,7 +52,6 @@ struct environment final {
     std::int64_t port = 0;
     std::string subjectPrefix;
     std::string httpBaseUrl;
-    environment_tls tls;
     bool nonProduction = true;
 };
 
@@ -83,24 +64,7 @@ struct environment final {
                                               field{"port", &environment::port},
                                               field{"subjectPrefix", &environment::subjectPrefix},
                                               field{"httpBaseUrl", &environment::httpBaseUrl},
-                                              field{"tls", &environment::tls},
                                               field{"nonProduction", &environment::nonProduction}};
-}
-
-/**
- * @brief The certificate paths every environment shares.
- */
-struct shared_tls final {
-    std::string ca;
-    std::string cert;
-    std::string key;
-};
-
-[[nodiscard]] constexpr auto wire_fields(std::type_identity<shared_tls>) {
-    using ores::utility::codec::field;
-    return ::ores::utility::codec::field_list{field{"ca", &shared_tls::ca},
-                                              field{"cert", &shared_tls::cert},
-                                              field{"key", &shared_tls::key}};
 }
 
 /**
@@ -126,7 +90,6 @@ struct developer_account final {
 struct site_configuration final {
     std::string active;
     std::vector<environment> environments;
-    shared_tls tls;
     bool developerTools = false;
     std::vector<developer_account> developerAccounts;
 };
@@ -136,7 +99,6 @@ struct site_configuration final {
     return ::ores::utility::codec::field_list{
         field{"active", &site_configuration::active},
         field{"environments", &site_configuration::environments},
-        field{"tls", &site_configuration::tls},
         field{"developerTools", &site_configuration::developerTools},
         field{"developerAccounts", &site_configuration::developerAccounts}};
 }
@@ -168,12 +130,12 @@ public:
 using variable_lookup = std::function<std::optional<std::string>(std::string_view)>;
 
 /**
- * @brief The variable that names the file, as the BFF reads it.
+ * @brief The variable that names the file.
  */
 inline constexpr std::string_view site_config_variable = "ORES_WEB_SITE_CONFIG";
 
 /**
- * @brief Load the site configuration the way the BFF does.
+ * @brief Load the site configuration.
  *
  * The file is @p path, else the one =ORES_WEB_SITE_CONFIG= names. The
  * environment is @p environment_id, else =ORES_WEB_ENV=, else the checkout's

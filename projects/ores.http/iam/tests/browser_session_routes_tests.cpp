@@ -142,7 +142,7 @@ const std::string acme_view =
 
 }
 
-TEST_CASE("browser_session_routes_answer_a_login_as_the_bff_did", "[browser_session]") {
+TEST_CASE("browser_session_routes_answer_a_login", "[browser_session]") {
     CHECK(browser_session_routes::login_json(a_login(true)) ==
           R"({"outcome":"active","session":{)" + acme_view + "}}");
     CHECK(browser_session_routes::login_json(a_login(false)) ==

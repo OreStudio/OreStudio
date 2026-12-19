@@ -35,7 +35,7 @@ import { request } from './transport.js';
 /**
  * The tenor screen's reads and writes.
  *
- * Rows are the refdata service's, passed through the BFF under its own field
+ * Rows are the refdata service's, passed through the gateway under its own field
  * names, so each is typed from the generated domain row and parsed only as an
  * object.
  */

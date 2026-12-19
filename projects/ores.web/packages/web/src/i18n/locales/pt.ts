@@ -8203,7 +8203,7 @@ const pt: SourceCatalogue = {
                 },
                 history: {
                     title: 'O histórico de uma subscrição',
-                    body: 'O serviço guarda as versões de uma subscrição e de uma rota. Ainda nenhuma rota do BFF as lê, por isso não há separador Histórico.',
+                    body: 'O serviço guarda as versões de uma subscrição e de uma rota. Ainda nenhuma rota do gateway as lê, por isso não há separador Histórico.',
                 },
                 usage: {
                     title: 'O uso e o custo',

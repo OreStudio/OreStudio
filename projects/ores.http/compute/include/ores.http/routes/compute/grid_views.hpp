@@ -44,8 +44,7 @@ inline constexpr std::uint32_t page_default = 25;
 /**
  * @brief One page of a grid list: how many rows to skip and how many to answer with.
  *
- * The wire page allows 1000 rows. The grid screens hold a page to 200, as the
- * BFF held it, so a screen reads the same page from either server.
+ * The wire page allows 1000 rows. The grid screens hold a page to 200.
  */
 struct page final {
     std::uint32_t offset = 0;

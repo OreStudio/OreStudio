@@ -12,16 +12,12 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "start": "node --env-file=../../.env packages/bff/dist/main.js",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dev": "npm run dev --workspace @ores/bff & npm run dev --workspace @ores/web",
-    "dev:bff": "npm run dev --workspace @ores/bff",
-    "dev:web": "npm run dev --workspace @ores/web",
+    "dev": "npm run dev --workspace @ores/web",
     "harness": "npm run harness --workspace @ores/harness",
-    "verify:login": "tsx scripts/verify-login.ts",
     "verify:first-run": "tsx scripts/verify-first-run.ts",
     "ir:protocol": "python3 scripts/emit_protocol_ir.py --all --out .runtime/ir/protocol.ir.json",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist packages/*/tsconfig.tsbuildinfo"

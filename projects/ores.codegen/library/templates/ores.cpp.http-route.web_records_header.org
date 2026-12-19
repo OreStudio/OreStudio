@@ -14,8 +14,7 @@
 
 The header of one resource's record routes. The screens name a reference data
 resource by a key in the address, such as =/api/refdata/currency-memberships=,
-and read it in the shapes the BFF answered with. This unit answers those
-addresses on the C++ server, so the screens keep working when the BFF goes.
+and read it in one shape. This unit answers those addresses.
 
 The unit renders only for a model that states =#+web_resource:=. The output
 path names ={web_entity}=, which resolves only for such a model, so every
@@ -61,7 +60,7 @@ namespace ores::http::routes::{{component}} {
  * @brief The record routes the screens read and write {{key}} through.
  *
  * The screens name the resource by its key in the address and read it in the
- * shapes the BFF answered with: rows and a total on a page, every row on a
+ * shapes the screens read: rows and a total on a page, every row on a
  * whole read, one row on a key read, and no body on a write. Each route
  * forwards the caller's own token, so the service's permission check governs.
  */

@@ -79,7 +79,7 @@ screen_call(nats_client& session, const std::string& pattern, const http_request
 
 }
 
-TEST_CASE("account_screen_routes_read_a_page_within_the_bff_limits", "[account_screen]") {
+TEST_CASE("account_screen_routes_read_a_page_within_its_limits", "[account_screen]") {
     const auto defaults = account_screen_routes::read_page_query(screen_request());
     REQUIRE(defaults);
     CHECK(defaults->limit == 100);
@@ -173,7 +173,7 @@ TEST_CASE("account_screen_routes_answer_the_reporting_tree_in_the_screen_shape",
         CHECK(text.find(key) != std::string::npos);
 }
 
-TEST_CASE("account_screen_routes_serve_a_picture_as_the_bff_did", "[account_screen]") {
+TEST_CASE("account_screen_routes_serve_a_picture", "[account_screen]") {
     ores::assets::domain::image image;
     image.mime_type = "";
     image.data = {'<', 's', 'v', 'g', '/', '>'};

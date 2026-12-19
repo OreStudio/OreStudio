@@ -31,7 +31,7 @@
 /**
  * @brief An account as the access screens read it.
  *
- * The BFF translated each account the service sent into the browser's own type:
+ * Each account the service sends is translated into the browser's own type:
  * camelCase names, an unknown account type read as a person, and the nil
  * identifier on a reference read as no reference. The routes that answer with
  * an account answer it this way, so the screens read the same object from

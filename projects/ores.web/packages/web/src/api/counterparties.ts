@@ -38,7 +38,7 @@ import { request } from './transport.js';
 /**
  * The counterparty onboarding screen's reads and writes.
  *
- * The BFF owns the session and the reference data service, so this module only
+ * The gateway owns the session and the reference data service, so this module only
  * states the HTTP paths the screen calls and parses every answer with a schema
  * that mirrors the generated wire shapes. A field name here is the C++ member
  * name, because that is the key the server serialises. A `recorded_at` is the

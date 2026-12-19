@@ -86,7 +86,7 @@ http_response image_call(nats_client& session,
 
 }
 
-TEST_CASE("image_screen_routes_read_a_page_and_an_upload_as_the_bff_did", "[image_screen]") {
+TEST_CASE("image_screen_routes_read_a_page_and_an_upload", "[image_screen]") {
     const auto page = image_screen_routes::read_page(image_request({{"search", "  flag  "}}));
     REQUIRE(page);
     CHECK(page->limit == 100);

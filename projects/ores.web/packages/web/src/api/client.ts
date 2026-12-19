@@ -1213,20 +1213,20 @@ export interface Credentials {
 }
 
 /**
- * The range presets the operations screens offer, which the BFF turns into a
+ * The range presets the operations screens offer, which the gateway turns into a
  * window on the deployment's clock.
  */
 export type BusRange = '15m' | '1h' | '6h';
 export type { SeriesRange };
 
 /**
- * The range presets the logs screen offers, which the BFF turns into a window
+ * The range presets the logs screen offers, which the gateway turns into a window
  * on the deployment's clock.
  */
 export type LogsRange = '15m' | '1h' | '6h' | '24h';
 
 /**
- * The period presets the audit screen offers, which the BFF turns into a
+ * The period presets the audit screen offers, which the gateway turns into a
  * window on the deployment's clock. `all` names no window at all.
  */
 export type AuditPeriod = 'hour' | 'day' | 'week' | 'all';
@@ -1328,7 +1328,7 @@ function pageQuery(page: { readonly offset: number; readonly limit: number }): s
     }).toString();
 }
 
-/** A reference data resource as the BFF describes it. */
+/** A reference data resource as the gateway describes it. */
 const recordResourceViewSchema = z.object({
     key: z.string(),
     entityType: z.string(),
@@ -1345,7 +1345,7 @@ const recordResourceViewSchema = z.object({
 
 export type RecordResourceView = z.infer<typeof recordResourceViewSchema>;
 
-/** A synthetic resource as the BFF describes it to this session. */
+/** A synthetic resource as the gateway describes it to this session. */
 const syntheticResourceViewSchema = z.object({
     key: z.string(),
     entityType: z.string(),
@@ -1747,7 +1747,7 @@ const calibrationSchema = z.object({
         refused: z.int(),
         overridden: z.int(),
     }),
-    /** The class's IR curves; the BFF states them only for interest_rates. */
+    /** The class's IR curves; the gateway states them only for interest_rates. */
     ir_curves: z.array(irCurveCoverageRowSchema).default([]),
 });
 
@@ -1897,41 +1897,6 @@ const marketDataCatalogueSchema = z.object({
 });
 
 export type MarketDataCatalogue = z.infer<typeof marketDataCatalogueSchema>;
-
-const officialSeriesSchema = z.object({
-    id: z.string(),
-    oresmd_uri: z.string(),
-    base: z.string(),
-    quote: z.string(),
-});
-
-const officialProviderSchema = z.object({
-    code: z.string(),
-    version: z.number(),
-    name: z.string(),
-    description: z.string(),
-    terms_url: z.string(),
-    terms_credit: z.string(),
-    allows_storage: z.boolean(),
-    terms_accepted: z.boolean(),
-    terms_accepted_by: z.string(),
-    terms_accepted_at: z.string().nullable(),
-    feeds: z.array(feedRowSchema),
-    series: z.array(officialSeriesSchema),
-});
-
-const officialRatesSchema = z.object({ providers: z.array(officialProviderSchema) });
-
-/** An official provider: a publisher of daily rates read through the official rates adapter. */
-export type OfficialProvider = z.infer<typeof officialProviderSchema>;
-export type OfficialSeries = z.infer<typeof officialSeriesSchema>;
-
-const officialFixingsSchema = z.object({
-    fixings: z.record(z.string(), z.array(z.object({ date: z.string(), value: z.string() }))),
-});
-
-/** The fixings of each series asked for, oldest first. */
-export type OfficialFixings = z.infer<typeof officialFixingsSchema>['fixings'];
 
 /** One provider of the catalogue, as a selector names it. */
 export type MarketDataProvider = MarketDataCatalogue['providers'][number];
@@ -3184,7 +3149,7 @@ export const api = {
     /**
      * One page of the reports the parties the person works in run.
      *
-     * The BFF composes each definition with its latest run, the health of that
+     * The gateway composes each definition with its latest run, the health of that
      * run, its problem counts and its next fire, so a row arrives ready to draw.
      * A read that failed leaves its own cells empty and is named in `unread`,
      * which is why a row can be partial and still be a row. The page goes to the
@@ -3308,7 +3273,7 @@ export const api = {
     /**
      * Writes the fields the edit form offers, and nothing else.
      *
-     * The BFF rebuilds the record from the read it makes at write time, so a
+     * The gateway rebuilds the record from the read it makes at write time, so a
      * field the screen does not show keeps its stored value whatever is sent.
      * The version is the one the form was filled from: a record somebody else
      * changed in between is a conflict rather than a silent overwrite.
@@ -3722,23 +3687,6 @@ export const api = {
         return z
             .object({ routes: z.array(routeRowSchema) })
             .parse(await request('/api/marketdata/routes', { method: 'GET' })).routes;
-    },
-
-    /** The official providers, with their terms, their feeds and their fixing series. */
-    async officialRates(): Promise<readonly OfficialProvider[]> {
-        return officialRatesSchema.parse(
-            await request('/api/marketdata/official', { method: 'GET' }),
-        ).providers;
-    },
-
-    /** The fixings of up to a dozen series, oldest first. */
-    async officialFixings(series: readonly string[]): Promise<OfficialFixings> {
-        const query = new URLSearchParams({ series: series.join(',') });
-        return officialFixingsSchema.parse(
-            await request(`/api/marketdata/official/fixings?${query.toString()}`, {
-                method: 'GET',
-            }),
-        ).fixings;
     },
 
     /**
@@ -4283,7 +4231,7 @@ export const api = {
     },
 
     /**
-     * The newest ticks the BFF heard from one feed, oldest first.
+     * The newest ticks the gateway heard from one feed, oldest first.
      *
      * A tick's `at` is the feed's observation time, which the server holds as a
      * `time_point`, so it is an instant in the wire shape.
@@ -5524,7 +5472,7 @@ export const api = {
     /**
      * Registers an account.
      *
-     * The address the person arrived at is not sent: the BFF forwards the
+     * The address the person arrived at is not sent: the gateway forwards the
      * hostname the request was served at, because the tenant is resolved from
      * the address rather than typed into the form.
      */
@@ -5586,7 +5534,7 @@ export const api = {
     /**
      * The services roster: every expected instance and when it last reported.
      *
-     * The BFF marks each row's age from the deployment's clock, so a row's age
+     * The gateway marks each row's age from the deployment's clock, so a row's age
      * is the deployment's measurement rather than this browser's subtraction.
      */
     async services(): Promise<readonly ServiceRosterRow[]> {
@@ -5710,7 +5658,7 @@ export const api = {
     /**
      * The compute grid: the stored counters and the nodes, each with its runner.
      *
-     * The BFF joins the host registry onto the node rows and folds each node's
+     * The gateway joins the host registry onto the node rows and folds each node's
      * runner onto them, so a name and a runner state are the deployment's answer
      * rather than joins this browser makes from pages it would have had to read
      * itself.
@@ -6575,7 +6523,7 @@ export const api = {
     /**
      * Writes the naming and the rules of a kind, and nothing else.
      *
-     * The BFF rebuilds the row from the read it makes at write time, so a field
+     * The gateway rebuilds the row from the read it makes at write time, so a field
      * the form does not offer keeps its stored value whatever is sent.
      */
     async saveCutKind(

@@ -81,7 +81,7 @@ http_response role_call(nats_client& session,
 
 }
 
-TEST_CASE("role_write_routes_read_each_body_within_the_bff_limits", "[role_write]") {
+TEST_CASE("role_write_routes_read_each_body_within_its_limits", "[role_write]") {
     CHECK(role_write_routes::read_give_role(R"({"roleId":")" + role_id + R"(","reasonCode":"x"})"));
     CHECK_FALSE(role_write_routes::read_give_role(R"({"roleId":"nope","reasonCode":"x"})"));
     CHECK_FALSE(
@@ -103,7 +103,7 @@ TEST_CASE("role_write_routes_read_each_body_within_the_bff_limits", "[role_write
     CHECK_FALSE(role_write_routes::read_changes(R"({"add":["a"],"note":""})"));
 }
 
-TEST_CASE("role_write_routes_apply_changes_as_the_bff_did", "[role_write]") {
+TEST_CASE("role_write_routes_add_and_remove_the_codes_a_change_names", "[role_write]") {
     permission_changes_body changes;
     changes.add = std::vector<std::string>{"c", "a", "d"};
     changes.remove = std::vector<std::string>{"b"};

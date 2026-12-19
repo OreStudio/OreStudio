@@ -99,7 +99,7 @@ const std::string absent = "00000000-0000-0000-0000-00000000000d";
 
 }
 
-TEST_CASE("party_page_routes_read_the_page_within_the_bff_bounds", "[party_page]") {
+TEST_CASE("party_page_routes_read_the_page_within_its_bounds", "[party_page]") {
     const auto plain = party_page_routes::read_page_query(page_request({}, tenant));
     REQUIRE(plain);
     CHECK(plain->offset == 0);

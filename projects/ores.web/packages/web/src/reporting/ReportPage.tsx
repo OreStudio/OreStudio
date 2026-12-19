@@ -26,7 +26,7 @@
  * the history of the record.
  *
  * A change is made in the record dialog the standard names, opened by Edit on
- * the card it changes, and never in a form on the page. The BFF rebuilds the
+ * the card it changes, and never in a form on the page. The gateway rebuilds the
  * write from the read it makes at write time, so a field the dialog does not
  * offer keeps its stored value, and the version the dialog was filled from
  * travels with the write so a record somebody else changed is a conflict rather

@@ -149,7 +149,7 @@ std::string("Synthetic test permission")
 
 The screen's declaration. Every permission is seeded by the SQL create script,
 so the screen introduces none. =code= is the natural key, which is what the
-route's path segment carries and what the BFF addresses the entity by.
+route's path segment carries and what the gateway addresses the entity by.
 
 *** Detail fields
 

@@ -34,7 +34,7 @@ namespace ores::http::routes::synthetic {
  * of when each feed's ticks arrived in a window.
  *
  * Both read the tick buffers this unit fills by listening to each feed a read
- * names, as the BFF did, so the subscriptions follow what the screens look at.
+ * names, so the subscriptions follow what the screens look at.
  */
 class feed_tick_routes {
 public:

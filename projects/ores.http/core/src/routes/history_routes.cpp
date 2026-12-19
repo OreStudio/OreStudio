@@ -42,7 +42,7 @@ namespace {
 /**
  * @brief The entity types a screen reads history for, sorted.
  *
- * It is the BFF's set: the classification lists, the versioned reference data
+ * It is the classification lists, the versioned reference data
  * records, the synthetic resources, and the records each screen's history tab
  * reads by name.
  */
@@ -192,8 +192,8 @@ std::vector<version_row> history_routes::read_versions(const http_request& req,
     msg.entity_id = std::string(entity_id);
     const auto subject = ores::history::messaging::history_subject_for(msg.entity_type);
     auto reply = ores::http::forwarding::forward_on(req, session, subject, msg);
-    // The BFF answered a history read the service refused as a conflict of the
-    // request, with the service's own words.
+    // A history read the service refuses is a conflict of the request, with the
+    // service's own words.
     if (!reply.success)
         rr::refuse(http_status::conflict, "invalid-request", reply.message);
 

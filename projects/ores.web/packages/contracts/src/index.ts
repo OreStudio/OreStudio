@@ -20,10 +20,10 @@
  */
 
 /**
- * `@ores/contracts` holds the HTTP shapes the BFF serves.
+ * `@ores/contracts` holds the HTTP shapes the gateway serves.
  *
- * The BFF and the browser both import this package. A shape that is not here is
- * the BFF's alone, and the browser parses it with `@ores/wire-protocol/browser`.
+ * The gateway and the browser both import this package. A shape that is not here is
+ * the gateway's alone, and the browser parses it with `@ores/wire-protocol/browser`.
  * Sharing one schema for all of them is the intent.
  *
  * It carries no Node dependency, so the browser can load it when the split is
@@ -33,7 +33,6 @@
  * one owner of that spelling rather than keeping a tolerant copy each.
  */
 export * from './site.js';
-export * from './session.js';
 export * from './ids.js';
 export * from './curves.js';
 export * from './oresmd.js';

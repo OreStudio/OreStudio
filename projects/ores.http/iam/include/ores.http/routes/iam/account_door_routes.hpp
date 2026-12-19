@@ -55,7 +55,7 @@ private:
 public:
     /**
      * @brief A refused registration, its status and code chosen by the
-     * service's own code, as the BFF chose them, so the door can say what an
+     * service's own code, so the door can say what an
      * administrator must fix. A code this build does not know is a refusal.
      */
     [[nodiscard]] static ores::http::net::record_routes::refusal

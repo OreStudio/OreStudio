@@ -29,8 +29,8 @@ How do I make the reports of a party price on the CPU or on the GPU?
 In the web, open Reporting and choose the device. The next run of each report of the
 party uses it. A run that has started keeps the device it recorded.
 
-In the shell, add the setting the first time. Use the id of the party, which
-=parties get <short_code>= prints.
+In the shell, work in a session of the party, because the shell writes to the party of
+the session. Add the setting the first time.
 
 #+begin_example
 system_settings add reporting.device <party_id> gpu_single string "The device the party's reports price on." system.new_record "Fast runs for development"
@@ -39,7 +39,7 @@ system_settings add reporting.device <party_id> gpu_single string "The device th
 To change it later, use the id that =system_settings get reporting.device= prints.
 
 #+begin_example
-system_settings set <id> reporting.device <party_id> gpu_double string "The device the party's reports price on." system.update "Exact figures"
+system_settings set <id> reporting.device <party_id> gpu_double string "The device the party's reports price on." common.non_material_update "Exact figures"
 #+end_example
 
 A single run can differ from its party. State =--device= when you start it.

@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/value-the-generated-trades-in-a-report
-#+pr: 4708
+#+pr: 5791
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-09
@@ -105,6 +105,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5791][#5791]] | [ore,trading,synthetic] Value each built trade against ORE's own sample |
 | [[https://github.com/OreStudio/OreStudio/pull/4708][#4708]] | [seeder,ore,iam] Price the whole book, from the pairs ORE registers |
 
 * Review

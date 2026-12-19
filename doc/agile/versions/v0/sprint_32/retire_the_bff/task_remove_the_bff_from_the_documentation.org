@@ -8,7 +8,7 @@
 #+filetags: :doc:retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/remove-the-bff-from-the-documentation
-#+pr:
+#+pr: 5780
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5780][#5780]] | [doc] Remove the BFF from the documentation |
 
 * Review
 

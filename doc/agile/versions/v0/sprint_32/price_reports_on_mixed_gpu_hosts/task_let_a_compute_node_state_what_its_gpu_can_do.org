@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :compute:gpu:opencl:dispatch:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/let-a-compute-node-state-what-its-gpu-can-do
+#+pr: 5785
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -26,11 +26,11 @@ The grid knows which precisions each live node can price in, and a run in double
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -42,9 +42,18 @@ The grid knows which precisions each live node can price in, and a run in double
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The wrapper loads the OpenCL library when it starts, finds its stated device by the
+  name ORE gives it, and asks for =CL_DEVICE_DOUBLE_FP_CONFIG=. ORE asks the same
+  question before it prices in double precision. The library is loaded at run time, so a
+  node with no GPU needs none and no build needs the OpenCL headers.
+- The heartbeat carries =gpu_double=, and the host row keeps it.
+- The workunit carries the device of its run. Work in double precision on a GPU waits in
+  the queue under =x64-linux-opencl-fp64=, and only a node whose card has that precision
+  asks for it. No package has this platform. A wrapper that is older than this change
+  never asks for it, so it is never sent work that its card may refuse.
+- A run that asks for a GPU is admitted only when a live node has one, and in double
+  precision only when the card of a live node has it. A node is live when its newest
+  sample is at most five minutes old, which is the rule the lease reaper already uses.
 
 * Measurements
 
@@ -58,7 +67,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Jobs of a run in double precision on the card, and the platform they waited under | 1, =x64-linux-opencl-fp64= | =trigger-report-instance … --device gpu_double=, then a query of the work ledger | this task's change on 78c048741c |
+| Jobs of runs in single precision on the same card, and their platform | 2, =x64-linux-opencl= | the same with =gpu_single= | the same |
+| Suites that pass: compute core, compute wrapper, reporting api, shell compute | 4 of 4 | =ctest -R= on their names | the same |
+| pgTAP assertions that pass on a database built from the create scripts | 1563 of 1564 | =recreate_env.sh -e brave_hopper_pgtap=, then =pg_prove= on it. Assertion 5 of =reporting_file_types_test.sql= fails, and it failed before this task | f862702444 |
 
 * Notes
 
@@ -68,6 +80,12 @@ task and name that file in the Command column.
 - =app_version_resolution_handler.cpp= takes the grid to have a GPU when any host row
   ever named one. It does not check that the host is alive.
 - ORE crashes on a device name it does not find, so the check belongs in the wrapper.
+- A run in double precision was not tried on a card without it, because this computer
+  has no such card. Tests cover the refusal and the choice of platform.
+- The database of brave_hopper got the two new columns with =alter table=, to keep its
+  tenant and its runs. Another environment gets them when its database is recreated.
+- A node with telemetry switched off writes no samples, so the grid does not count its
+  GPU. The lease reaper has the same limit.
 
 * Test Scenarios
 
@@ -84,12 +102,27 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5785][#5785]] | [compute] Let a compute node state what its GPU can do |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Admitted work waits when its node stops | =compute_job_lifecycle.org= | Accepted | The page states it |
+| 2 | Only =libOpenCL.so.1= is tried | =opencl_devices.cpp= | Declined | =libOpenCL.so= is the development link to the same file, and the node states why it takes no work |
+| 3 | The log should say that a restart is needed | =application.cpp= | Accepted | |
+| 4 | Two nodes with one host id would write the host row on every heartbeat | =work_handler.hpp= | No change | A host id names one node |
+| 5 | The create scripts were not run | =projects/ores.sql= | Accepted | See the Measurements |
+| 6 | A comment on the search for the end of the text | =opencl_devices.cpp= | Declined | The code says it |
 
 * Result
+
+A node asks its OpenCL driver for its device and the precisions of that device when it
+starts, and reports both. The host row keeps them. A node whose device is missing logs
+the devices it found and takes no GPU work: a wrapper started with a device that does
+not exist did so.
+
+Work in double precision waits under a platform that only a capable node asks for. On the
+RTX 2080 Ti, one run in double precision and two in single precision succeeded, each
+through its own platform. The compute service refuses a run when no live node can serve
+its precision, where before it counted any host that had ever named a GPU.

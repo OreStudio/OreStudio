@@ -264,7 +264,9 @@ TEST_CASE("the build decides the device when neither the run nor its report stat
         INFO(to_code(r.preferred) << " on a build " << (r.build_has_gpu ? "with" : "without")
                                   << " a GPU");
         const auto device = settle_device(
-            {.preferred_device = r.preferred, .gpu_node = true}, "1.8.18.0", r.build_has_gpu);
+            {.preferred_device = r.preferred, .gpus = {.any = true, .in_double = true}},
+            "1.8.18.0",
+            r.build_has_gpu);
         REQUIRE(device.has_value());
         CHECK(*device == r.expected);
     }
@@ -276,18 +278,39 @@ TEST_CASE("a stated device the build or the grid cannot serve is refused",
     using ores::reporting::domain::run_device;
 
     const auto no_support =
-        settle_device({.device = run_device::gpu_single, .gpu_node = true}, "1.8.18.0", false);
+        settle_device({.device = run_device::gpu_single, .gpus = {.any = true, .in_double = true}},
+                      "1.8.18.0",
+                      false);
     const auto no_node =
-        settle_device({.device = run_device::gpu_single, .gpu_node = false}, "1.8.18.0-gpu", true);
+        settle_device({.device = run_device::gpu_single, .gpus = {}}, "1.8.18.0-gpu", true);
     const auto served =
-        settle_device({.device = run_device::gpu_single, .gpu_node = true}, "1.8.18.0-gpu", true);
+        settle_device({.device = run_device::gpu_single, .gpus = {.any = true, .in_double = true}},
+                      "1.8.18.0-gpu",
+                      true);
 
     REQUIRE(!no_support.has_value());
     CHECK(no_support.error().find("1.8.18.0 has no GPU support") != std::string::npos);
     REQUIRE(!no_node.has_value());
-    CHECK(no_node.error().find("no compute node has a GPU") != std::string::npos);
+    CHECK(no_node.error().find("no live compute node has a GPU") != std::string::npos);
     REQUIRE(served.has_value());
     CHECK(*served == run_device::gpu_single);
+}
+
+TEST_CASE("double precision is refused when no live card has it",
+          "[service][app_version_resolution]") {
+    using ores::compute::service::settle_device;
+    using ores::reporting::domain::run_device;
+
+    const auto in_double = settle_device(
+        {.device = run_device::gpu_double, .gpus = {.any = true}}, "1.8.18.0-gpu", true);
+    const auto in_single = settle_device(
+        {.device = run_device::gpu_single, .gpus = {.any = true}}, "1.8.18.0-gpu", true);
+
+    REQUIRE(!in_double.has_value());
+    CHECK(in_double.error().find("no live compute node has a GPU with double precision") !=
+          std::string::npos);
+    REQUIRE(in_single.has_value());
+    CHECK(*in_single == run_device::gpu_single);
 }
 
 TEST_CASE("the platform seeds each GPU app with a default of its own build",
@@ -302,8 +325,8 @@ TEST_CASE("the platform seeds each GPU app with a default of its own build",
             ores::compute::repository::app_repository{}.read_latest_by_name(h.context(), app_name);
         REQUIRE(apps.size() == 1);
 
-        const auto resolved =
-            resolve_app_version(h.context(), {.app_id = apps.front().id, .gpu_node = true});
+        const auto resolved = resolve_app_version(
+            h.context(), {.app_id = apps.front().id, .gpus = {.any = true, .in_double = true}});
 
         REQUIRE(resolved.has_value());
         CHECK(resolved->source == app_version_source::platform_default);

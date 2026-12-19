@@ -88,7 +88,7 @@ public:
 
     /**
      * @brief add <batch_id> <app_version_id> <input_uri> <config_uri> <priority>
-     * <target_redundancy> <canonical_result_id> <reason> <commentary>
+     * <target_redundancy> <device> <canonical_result_id> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -96,7 +96,7 @@ public:
 
     /**
      * @brief set <id> <batch_id> <app_version_id> <input_uri> <config_uri> <priority>
-     * <target_redundancy> <canonical_result_id> <reason> <commentary> [--version <n>]
+     * <target_redundancy> <device> <canonical_result_id> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -104,7 +104,7 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <batch_id> <app_version_id> <input_uri> <config_uri>
-     * <priority> <target_redundancy> <canonical_result_id> <reason> <commentary>
+     * <priority> <target_redundancy> <device> <canonical_result_id> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

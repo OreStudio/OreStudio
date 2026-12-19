@@ -50,6 +50,7 @@ domain::host host_mapper::map(const host_entity& v) {
     r.cpu_count = v.cpu_count;
     r.ram_mb = v.ram_mb;
     r.gpu_type = v.gpu_type.value_or("");
+    r.gpu_double = v.gpu_double;
     r.display_name = v.display_name.value_or("");
     r.credit_total = v.credit_total;
     r.modified_by = v.modified_by;
@@ -74,6 +75,7 @@ host_entity host_mapper::map(const domain::host& v) {
     r.cpu_count = v.cpu_count;
     r.ram_mb = v.ram_mb;
     r.gpu_type = v.gpu_type.empty() ? std::nullopt : std::optional(v.gpu_type);
+    r.gpu_double = v.gpu_double;
     r.display_name = v.display_name.empty() ? std::nullopt : std::optional(v.display_name);
     r.credit_total = v.credit_total;
     r.modified_by = v.modified_by;

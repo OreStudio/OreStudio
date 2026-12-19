@@ -55,6 +55,7 @@ namespace ores::compute::domain {
         utility::codec::field{"cpu_count", &host::cpu_count},
         utility::codec::field{"ram_mb", &host::ram_mb},
         utility::codec::field{"gpu_type", &host::gpu_type},
+        utility::codec::field{"gpu_double", &host::gpu_double},
         utility::codec::field{"display_name", &host::display_name},
         utility::codec::field{"credit_total", &host::credit_total},
         utility::codec::field{"modified_by", &host::modified_by},

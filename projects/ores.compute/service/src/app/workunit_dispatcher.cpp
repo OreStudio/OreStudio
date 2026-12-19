@@ -24,6 +24,7 @@
 #include "ores.compute.core/repository/result_repository.hpp"
 #include "ores.compute.core/repository/work_ledger_repository.hpp"
 #include "ores.compute.core/repository/work_tenant_repository.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.compute.core/service/result_service.hpp"
 #include "ores.compute.core/service/workunit_service.hpp"
 #include "ores.database/service/tenant_context.hpp"
@@ -161,7 +162,8 @@ void workunit_dispatcher::dispatch_one(const ores::database::context& tenant_ctx
         std::vector<std::string> platforms;
         platforms.reserve(avps.size());
         for (const auto& candidate : avps)
-            platforms.push_back(candidate.platform_code);
+            platforms.push_back(
+                ores::compute::service::queue_platform(candidate.platform_code, wu->device));
         ores::compute::repository::work_ledger_repository().enqueue(
             ctx_,
             {.result_id = result_id,

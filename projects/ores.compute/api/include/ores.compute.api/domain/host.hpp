@@ -76,9 +76,14 @@ struct host final {
     std::int64_t ram_mb = 0;
 
     /**
-     * @brief GPU model identifier, e.g. 'A100' or NULL if no GPU.
+     * @brief The OpenCL device the node prices on, as ORE names it, or NULL when it has none.
      */
     std::string gpu_type;
+
+    /**
+     * @brief Whether the GPU prices in double precision. Every GPU prices in single precision.
+     */
+    bool gpu_double = false;
 
     /**
      * @brief Whimsical adjective-animal display name with an eight-hex-digit discriminator taken

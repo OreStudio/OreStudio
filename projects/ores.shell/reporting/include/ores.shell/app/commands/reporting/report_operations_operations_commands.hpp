@@ -144,7 +144,7 @@ public:
 
     /**
      * @brief submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id>
-     * <correlation_id> <tarball_uris> [--app_version_id <v>]
+     * <correlation_id> <tarball_uris> [--app_version_id <v>] [--device <v>]
      */
     static void process_submit_compute(std::ostream& out,
                                        ores::nats::service::nats_client& session,

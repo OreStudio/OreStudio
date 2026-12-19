@@ -358,6 +358,7 @@ export interface SubmitComputeRequest {
     correlation_id: string;
     tarball_uris: string[];
     app_version_id: string;
+    device: string;
 }
 
 export interface SubmitComputeResult {

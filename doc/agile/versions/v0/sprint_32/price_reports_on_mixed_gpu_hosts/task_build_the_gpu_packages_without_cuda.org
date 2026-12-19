@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :ore:gpu:opencl:packaging:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/build-the-gpu-packages-without-cuda
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ The GPU packages hold no CUDA code and no CUDA library, and start on a host with
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

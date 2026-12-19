@@ -181,6 +181,7 @@ const std::set<std::string> agent_reviewed_writes = {
     "marketdata::ir_vol_surface:publish",
     "marketdata::party_fixings:state",
     "marketdata::surface_resolution:record",
+    "reporting::comparison_signoffs:raise",
     "reporting::cuts:take",
     "synthetic::feeds:run",
 };

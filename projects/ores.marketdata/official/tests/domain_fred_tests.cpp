@@ -23,6 +23,7 @@
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <deque>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <utility>
@@ -83,6 +84,29 @@ const published_fixing* find_fred(const std::vector<published_fixing>& fixings,
     return it == fixings.end() ? nullptr : &*it;
 }
 
+/// The key a test reads with; a real one is 32 lower case letters and digits.
+const std::expected<std::string, std::string> fred_key{"abcdef0123456789abcdef0123456789"};
+
+/// An answer of the FRED API for one series, as the API writes it: one object a day.
+std::string fred_api_answer(std::initializer_list<std::pair<std::string, std::string>> days) {
+    std::string out = R"({"realtime_start":"2026-12-19","units":"lin","observations":[)";
+    bool first = true;
+    for (const auto& [date, value] : days) {
+        out += first ? "" : ",";
+        first = false;
+        out += R"({"realtime_start":"2026-12-19","realtime_end":"2026-12-19","date":")" + date +
+               R"(","value":")" + value + R"("})";
+    }
+    return out + "]}";
+}
+
+/// The same days for every series of the curve, one API answer a series in tenor order.
+void push_curve_answers(std::deque<net::response>& answers,
+                        std::initializer_list<std::pair<std::string, std::string>> days) {
+    for (std::size_t i = 0; i < fred_cmt_series().size(); ++i)
+        answers.push_back({200, "application/json", fred_api_answer(days)});
+}
+
 }
 
 TEST_CASE("a_series_reads_each_day_as_a_decimal_fixing", "[domain][fred]") {
@@ -129,7 +153,7 @@ TEST_CASE("a_series_the_fed_writes_another_way_is_an_error_and_not_a_fixing", "[
 
 TEST_CASE("the_fred_fetcher_serves_the_series_of_the_curve", "[domain][fred]") {
     fred_transport transport;
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
 
     const auto series = fetcher.universe("CMT");
     REQUIRE(series.has_value());
@@ -175,49 +199,90 @@ TEST_CASE("an_answer_that_leaves_out_a_series_of_the_curve_is_an_error", "[domai
     CHECK(fixings.error().contains("DGS1MO"));
 }
 
-TEST_CASE("a_window_asks_the_whole_curve_in_one_request", "[domain][fred]") {
+TEST_CASE("a_window_asks_each_series_of_the_curve_through_the_api", "[domain][fred]") {
     fred_transport transport;
-    transport.answers.push_back({200, "text/csv", fred_curve_file});
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org/");
+    push_curve_answers(transport.answers, {{"2026-11-30", "4.93"}, {"2026-12-01", "5.06"}});
+    fred_cmt_fetcher fetcher(transport, "https://api.stlouisfed.org/", fred_key);
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
-    // 27 November is before the window, so two days of eleven series.
     REQUIRE(fixings.has_value());
     CHECK(fixings->size() == 22);
-    // Each series states its own first and last day: a request that states one pair for the
-    // eleven is answered with the whole history of every series.
-    const std::string from = "2026-11-30";
-    const std::string to = "2026-12-03";
-    std::string starts = from;
-    std::string ends = to;
-    for (int i = 1; i < 11; ++i) {
-        starts += "," + from;
-        ends += "," + to;
-    }
-    REQUIRE(transport.asked.size() == 1);
+    REQUIRE(transport.asked.size() == 11);
     CHECK(transport.asked.front() ==
-          "https://fred.stlouisfed.org/graph/fredgraph.csv?"
-          "id=DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30&cosd=" +
-              starts + "&coed=" + ends);
+          "https://api.stlouisfed.org/fred/series/observations?series_id=DGS1MO"
+          "&observation_start=2026-11-30&observation_end=2026-12-03"
+          "&file_type=json&api_key=abcdef0123456789abcdef0123456789");
+    CHECK(transport.asked.back().contains("series_id=DGS30&"));
+    const auto* ten = find_fred(*fixings, fred_day(2026, 12, 1), "DGS10");
+    REQUIRE(ten != nullptr);
+    CHECK(ten->value == "0.0506");
 }
 
-TEST_CASE("a_series_with_no_day_in_the_window_does_not_bring_its_history", "[domain][fred]") {
-    // The Fed answers a series that holds no day of the window with its whole history, so an
-    // answer may hold days the window did not ask for.
+TEST_CASE("a_day_outside_the_window_is_not_kept", "[domain][fred]") {
     fred_transport transport;
-    transport.answers.push_back({200, "text/csv", fred_curve_file + "2031-01-02,4.00,,,,,,,,,,\n"});
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    push_curve_answers(transport.answers, {{"2026-12-01", "5.06"}, {"2031-01-02", "4.00"}});
+    fred_cmt_fetcher fetcher(transport, "https://api.stlouisfed.org", fred_key);
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 27), fred_day(2026, 12, 3));
 
     REQUIRE(fixings.has_value());
-    CHECK(fixings->size() == 33);
+    CHECK(fixings->size() == 11);
+}
+
+TEST_CASE("a_fetcher_without_a_key_refuses_the_window_and_asks_nothing", "[domain][fred]") {
+    fred_transport transport;
+    fred_cmt_fetcher fetcher(
+        transport, "https://api.stlouisfed.org", std::unexpected("no publishers/fred_api_key"));
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("needs a key"));
+    CHECK(fixings.error().contains("publishers/fred_api_key"));
+    CHECK(transport.asked.empty());
+    CHECK(fetcher.universe("CMT").has_value());
+}
+
+TEST_CASE("a_refused_key_fails_the_window_and_is_not_written_out", "[domain][fred]") {
+    fred_transport transport;
+    transport.answers.push_back(
+        {400,
+         "application/json",
+         R"({"error_code":400,"error_message":"Bad Request.  The value for variable api_key is not registered."})"});
+    fred_cmt_fetcher fetcher(transport, "https://api.stlouisfed.org", fred_key);
+
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().contains("answered 400"));
+    CHECK_FALSE(fixings.error().contains(*fred_key));
+    CHECK(transport.asked.size() == 1);
+}
+
+TEST_CASE("an_api_answer_reads_each_day_as_a_decimal_fixing_of_its_series", "[domain][fred]") {
+    const auto fixings = parse_fred_observations(
+        fred_api_answer({{"2026-12-16", "4.90"}, {"2026-12-17", "."}, {"2026-12-18", "4.99"}}),
+        "DGS10");
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 2);
+    CHECK(fixings->front().external_id == "DGS10");
+    CHECK(fixings->front().value == "0.049");
+    CHECK(fixings->back().date == fred_day(2026, 12, 18));
+}
+
+TEST_CASE("an_api_answer_that_is_not_a_series_is_an_error", "[domain][fred]") {
+    CHECK_FALSE(parse_fred_observations("<html>Access Denied</html>", "DGS10").has_value());
+    CHECK_FALSE(parse_fred_observations(R"({"error_code":400})", "DGS10").has_value());
+    CHECK_FALSE(
+        parse_fred_observations(R"({"observations":[{"date":"2026-12-17"}]})", "DGS10")
+            .has_value());
 }
 
 TEST_CASE("a_cached_answer_of_the_curve_parses_as_a_live_one_does", "[domain][fred]") {
     fred_transport transport;
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
 
     const auto fixings = fetcher.parse("CMT", fred_curve_file);
 
@@ -229,7 +294,7 @@ TEST_CASE("a_cached_answer_of_the_curve_parses_as_a_live_one_does", "[domain][fr
 
 TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][fred]") {
     fred_transport transport;
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 12, 3), fred_day(2026, 11, 30));
 
@@ -238,21 +303,23 @@ TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][fred]")
     CHECK(transport.asked.empty());
 }
 
-TEST_CASE("a_curve_the_fed_no_longer_states_fails_the_window", "[domain][fred]") {
+TEST_CASE("a_series_the_api_no_longer_states_fails_the_window", "[domain][fred]") {
     fred_transport transport;
+    transport.answers.push_back({200, "application/json", fred_api_answer({{"2026-12-01", "4.30"}})});
     transport.answers.push_back({404, "text/html", "not found"});
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://api.stlouisfed.org", fred_key);
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
-    CHECK(fixings.error().contains("holds no curve"));
+    CHECK(fixings.error().contains("answered 404"));
+    CHECK(transport.asked.size() == 2);
 }
 
 TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
     fred_transport transport;
     transport.answers.push_back({500, "text/html", "Server Error"});
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
@@ -262,7 +329,7 @@ TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
 
 TEST_CASE("a_key_that_is_not_the_curve_is_refused", "[domain][fred]") {
     fred_transport transport;
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
 
     const auto fixings =
         fetcher.fixings("PAR_YIELD", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
@@ -286,7 +353,7 @@ TEST_CASE("a_series_with_windows_line_ends_reads_the_same", "[domain][fred]") {
 
 TEST_CASE("the_curves_source_names_the_cache_of_its_history", "[domain][fred]") {
     fred_transport transport;
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
     source_feed sut({"ustreasury-par-yield", "ustreasury", "fred_cmt", "CMT"}, fetcher, 13515);
 
     CHECK(sut.cache_dataset() ==
@@ -295,18 +362,19 @@ TEST_CASE("the_curves_source_names_the_cache_of_its_history", "[domain][fred]") 
 
 TEST_CASE("a_feed_replays_the_cached_curve_and_asks_the_fed_for_the_days_after_it",
           "[domain][fred]") {
-    // The cache holds the curve through 30 November, and the Fed states 1 December since. The
-    // cached answer and the live one are the same document, read by the same parser.
+    // The cache holds the curve through 30 November as the keyless CSV download answered it, and
+    // the API states 1 December since, one answer a series.
     const std::string header =
         "observation_date,DGS1MO,DGS3MO,DGS6MO,DGS1,DGS2,DGS3,DGS5,DGS7,DGS10,DGS20,DGS30\n";
     const std::string cached =
         header + "2026-11-27,4.27,4.35,4.46,4.61,4.69,4.72,4.74,4.82,4.94,5.36,5.33\n"
                  "2026-11-30,4.28,4.32,4.50,4.64,4.74,4.74,4.76,4.83,4.93,5.35,5.31\n";
-    const std::string live =
-        header + "2026-12-01,4.30,4.32,4.52,4.69,4.84,4.85,4.89,4.96,5.06,5.46,5.41\n";
     fred_transport transport;
-    transport.answers.push_back({200, "text/csv", live});
-    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
+    for (const auto value : {"4.30", "4.32", "4.52", "4.69", "4.84", "4.85", "4.89", "4.96",
+                             "5.06", "5.46", "5.41"})
+        transport.answers.push_back(
+            {200, "application/json", fred_api_answer({{"2026-12-01", value}})});
+    fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);
     source_feed sut({"ustreasury-par-yield", "ustreasury", "fred_cmt", "CMT"}, fetcher, 13515);
     REQUIRE(sut.load_universe().has_value());
     sut.demand({{{"fred_cmt", "DGS10", "par_yield"}, {"fred_cmt", "DGS30", "par_yield"}}});
@@ -331,7 +399,7 @@ TEST_CASE("a_feed_replays_the_cached_curve_and_asks_the_fed_for_the_days_after_i
     CHECK(cache_reads == 1);
     CHECK(std::ranges::count(sent, "0.0494") == 1);
     CHECK(std::ranges::count(sent, "0.0541") == 1);
-    REQUIRE(transport.asked.size() == 1);
-    CHECK(transport.asked.front().contains("&cosd=2026-12-01,"));
-    CHECK(transport.asked.front().contains("&coed=2026-12-03,"));
+    REQUIRE(transport.asked.size() == 11);
+    CHECK(transport.asked.front().contains("&observation_start=2026-12-01&"));
+    CHECK(transport.asked.front().contains("&observation_end=2026-12-03&"));
 }

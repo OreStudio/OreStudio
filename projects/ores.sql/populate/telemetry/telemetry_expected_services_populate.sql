@@ -1631,7 +1631,7 @@ on conflict do nothing;
 insert into ores_telemetry_service_secret_refs_tbl
     (service_name, ref_kind, name)
 select 'ores.marketdata.official', 'publisher_key', v.key
-from (values ('banxico_api_key'),('bcch_user'),('bcch_password'),('riksbank_api_key'),(null)) as v(key)
+from (values ('banxico_api_key'),('bcch_user'),('bcch_password'),('riksbank_api_key'),('fred_api_key'),(null)) as v(key)
 where v.key is not null
 on conflict do nothing;
 

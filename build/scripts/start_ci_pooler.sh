@@ -120,8 +120,10 @@ users() {
 # database, and a pooler given them rejects every service on the other host.
 server_verifiers() {
     local listed="" user query password
+    local -A named=()
     for user in $(sed -n 's/^[A-Z0-9_]*_DB_USER=//p' "${env_file}"); do
         listed="${listed:+${listed},}'${user//\'/\'\'}'"
+        named["${user}"]=1
     done
     [ -n "${listed}" ] || return 0
     query="select usename, passwd from pg_shadow
@@ -133,7 +135,11 @@ server_verifiers() {
         answer="$(printf '%s' "${password}" | ssh "${ORES_POOLER_DB_SSH_HOST}" \
             "PGPASSWORD=\"\$(cat)\" psql -h 127.0.0.1 -p ${db_port} -U postgres -t -A -F' ' -c \"${query//$'\n'/ }\"")" \
             || die "could not read the verifiers from ${ORES_POOLER_DB_SSH_HOST}:${db_port}"
-        [ -n "${answer}" ] || die "${ORES_POOLER_DB_SSH_HOST}:${db_port} holds none of this environment's users; provision its vault first"
+        # A user the remote database lacks would be given a verifier from this
+        # machine, which is the mismatch this path exists to prevent.
+        local found
+        found="$(grep -c . <<< "${answer}" || true)"
+        [ "${found}" -eq "${#named[@]}" ] || die "${ORES_POOLER_DB_SSH_HOST}:${db_port} holds ${found} of this environment's ${#named[@]} users; provision its vault first"
         printf '%s\n' "${answer}"
         return 0
     fi

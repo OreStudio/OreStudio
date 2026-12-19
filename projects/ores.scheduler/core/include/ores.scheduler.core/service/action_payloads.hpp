@@ -139,6 +139,8 @@ struct nats_trigger_body {
     std::string parent_instance_id;
     std::string member_role;
     std::string cut_id;
+    // A schedule names no device: its runs take the report's or the party's.
+    std::string device;
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<nats_trigger_body>) {
@@ -153,7 +155,8 @@ struct nats_trigger_body {
         utility::codec::field{"app_version_id", &nats_trigger_body::app_version_id},
         utility::codec::field{"parent_instance_id", &nats_trigger_body::parent_instance_id},
         utility::codec::field{"member_role", &nats_trigger_body::member_role},
-        utility::codec::field{"cut_id", &nats_trigger_body::cut_id}};
+        utility::codec::field{"cut_id", &nats_trigger_body::cut_id},
+        utility::codec::field{"device", &nats_trigger_body::device}};
 }
 static_assert(utility::codec::names_every_member<nats_trigger_body>());
 

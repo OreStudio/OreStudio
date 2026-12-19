@@ -98,6 +98,10 @@ via its "Verifies task" field.
 | 2 | Local review: the knowledge page said the Treasury series need no key | free_public_sources_for_synthetic_price_calibration.org | Accept | The row names the API and the key. |
 | 3 | Local review: tools/fetch_fred_history.py still reads the keyless download | tools/fetch_fred_history.py | Decline | The tool builds the cached snapshot, which keeps its CSV form; moving it to the API changes the snapshot format and is its own change. |
 | 4 | Local review: misspell-fixer on the changed files | all | Accept | Clean. |
+| 5 | @claude: percent-encode the key in the address | fred.cpp | Decline | The key comes from our own vault; a malformed one is refused by FRED with 400, which fails the read, and the request is a read-only GET. |
+| 6 | @claude: eleven requests a window may meet FRED's rate limit | fred.cpp | Decline | The count is eleven a window whatever its length, a backfill included, so a poll a minute stays far under 120 a minute. |
+| 7 | @claude: the window filter repeats what the API's bounds do | fred.cpp | Decline | It is kept as a guard: the fetcher contract is the days of the window, and it costs nothing. |
+| 8 | @claude: follow up the history tool's keyless download | tools/fetch_fred_history.py | Decline here | Already listed under limitations; it changes the snapshot format and is its own change. |
 
 * Result
 

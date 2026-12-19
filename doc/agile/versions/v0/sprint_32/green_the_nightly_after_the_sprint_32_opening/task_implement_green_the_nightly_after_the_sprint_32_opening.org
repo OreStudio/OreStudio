@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: 97D48E12-707D-47AD-8E5B-A8EB429566C9
+:END:
+#+title: Task: Fix the failures the 2026-12-18 runs report
+#+description: Fix each unit test failure and the schema validation failure the 2026-12-18 nightly runs report, at its cause, and leave the affected suites green.
+#+type: task
+#+level: s1
+#+filetags: :green_the_nightly_after_the_sprint_32_opening:sprint_32:v0:
+#+owner: marco
+#+branch: hotfix/green-the-nightly-after-the-sprint-32-opening
+#+pr: 5782
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:29B05349-1455-4CA2-804F-6BAE95115EF9][Green the nightly after the sprint 32 opening]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The nightly is green: each unit test failure the 2026-12-18 runs report is fixed at its cause, and the schema validator passes in strict mode.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:29B05349-1455-4CA2-804F-6BAE95115EF9][Green the nightly after the sprint 32 opening]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The convention screen lists the four calendar families the registry holds.
+- The comparison sign-off raise is classified for agents.
+- The run-result view test and the sink threshold test do not depend on another test or on the run order.
+- The schema validator passes in strict mode.
+
+* Plan
+
+Fix each failure at its cause, then prove the affected suites and the schema
+validator pass on the debug preset:
+
+1. The convention screen lists the four calendar families the registry holds
+   (cross-currency basis, cross-currency fix-float, IBOR index fixing and swap
+   fixed) as plain families in its units table.
+2. The seeded-write test classifies =reporting::comparison_signoffs:raise= as a
+   reviewed agent write.
+3. The run-result view test filters by its own report instance, so another
+   test's row cannot satisfy it.
+4. The sink-threshold test sets and restores the log-core switch itself, so it
+   does not depend on the case order.
+5. =projects/ores.sql/utility/validation_ignore.txt= excuses the ten deliberate
+   schema shapes with their reasons; the schema validator passes in strict mode.
+
+The quant surface case already passes with the portable draws on main. Run the
+quant suite to confirm it does not reproduce.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| HTTP reference-data suite | 3686 assertions in 608 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.http.refdata.tests= | e6342978b0 |
+| Telemetry core suite | 2348 assertions in 96 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.telemetry.core.tests= | e6342978b0 |
+| IAM core suite | 1632 assertions in 331 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.iam.core.tests= | e6342978b0 |
+| Reporting core suite | 1997 assertions in 334 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.reporting.core.tests= | e6342978b0 |
+| Analytics quant suite | 2,344,720 assertions in 1032 cases, 1030 passed and 2 skipped | =build/output/linux-clang-debug-ninja/publish/bin/ores.analytics.quant.tests= | e6342978b0 |
+| Schema validation, strict | 0 warnings, passed | =./projects/ores.sql/utility/validate_schemas.sh= | e6342978b0 |
+
+* Notes
+
+*The quant case.* The 2026-12-18 nightly's one quant failure is covered by the
+portable draws already on main (commit 7ec5da2742). The quant suite passes
+locally: 1032 cases, 1030 passed, 2 skipped, 2,344,720 assertions.
+
+*The workflows that did not fail a test.* The schema validator issue is fixed
+here. The gcc-asan leg hit the six-hour job cap while building on a cold vcpkg
+cache, so no test failed there and no code change addresses it. The valgrind
+runs reported no defects: the non-empty MemoryChecker log holds only
+still-reachable blocks from croncpp globals, prepared statements and =setenv=.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5782][#5782]] | [http,iam,reporting,telemetry,sql] Fix the 2026-12-18 nightly failures |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The logging switch is not restored when the test fails | projects/ores.telemetry/core/tests/log_exporter_tests.cpp | Fixed | A scope guard restores the switch on every exit path, including a failed REQUIRE or a throw while the sink starts (=d3d4192383=). |
+| 2 | The run-result view test may rely on transitive includes | projects/ores.reporting/core/tests/repository_run_result_repository_tests.cpp | Fixed | Added the direct include of =ores.reporting.api/messaging/run_result_protocol.hpp=; =boost/uuid/string_generator.hpp= was already direct (=e6342978b0=). |
+| 3 | Confirm the calendar unit slugs drop "convention" | projects/ores.http/refdata/src/routes/refdata/convention_screen_routes.cpp | Declined | No change: the unit slugs are the registry =convention_family= keys hyphenated (=cross_currency_basis_calendar=, =cross_currency_fix_float_calendar=, =ibor_index_fixing_calendar=, =swap_fixed_calendar=), and the convention screen test derives the same keys. |
+| 4 | Confirm agent keys may raise comparison sign-offs | projects/ores.iam/core/tests/agent_key_and_permissions_tests.cpp | Declined | No change: the seeded-write test's rule is the maker's raise that approval then holds, so the raise is a reviewed write, not a withheld one. |
+| 5 | Confirm =:no_history_exclusion:= is literal | projects/ores.sql/utility/validation_ignore.txt | Declined | No change: it is the junction model flag (=:no_history_exclusion: true= in =projects/ores.refdata/modeling/ores.refdata.calendar_date.org=), documented in =ores.codegen/modeling/entity_meta_model_sql.org=. |
+
+* Result
+
+The 2026-12-18 nightly's four unit test failure classes and its schema
+validation failure are fixed at their causes. The convention screen lists the
+four calendar families the registry holds. The comparison sign-off raise is
+classified as a reviewed agent write. The run-result view test and the sink
+threshold test state their own setup and no longer depend on another test or
+the run order. The schema validator passes in strict mode with the ten
+deliberate table shapes excused and their reasons recorded.
+
+The quant surface case already passes on main with the portable draws and does
+not reproduce. All five affected suites pass on the debug preset: HTTP 608
+cases, telemetry 96, IAM 331, reporting 334, and quant 1032 (1030 passed and 2
+skipped). Each acceptance bullet is met.

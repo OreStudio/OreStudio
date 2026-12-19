@@ -112,6 +112,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The A360 fallback is silent, so a future code could fall back unseen; test every code | =xml_exporter_tests.cpp= | Accepted | A test exports a leg on each of the 12 seeded day count codes and checks the spelling ORE reads. |
+| 2 | Confirm the four other target spellings against ORE's schema | =option_block_projection.hpp= | Accepted | ACT/ACT.ISMA, ACT/ACT.AFB, 30E/360.ISDA and BUS/252 are all values of the dayCounter type in ORE's =conventions.xsd=; the new test exercises each. |
+| 3 | The exporter test covers one code of five | =xml_exporter_tests.cpp= | Accepted | Covered by the test of row 1. |
+| 4 | Import does not map ACT/ACT.ISDA back to ActAct(ISDA) | =leg_block_projection.hpp= | Declined | The import reads ORE's spelling as written, as it did before this change; the corpus round trip stays lossless. Mapping imported spellings to codes is a separate change. |
+| 5 | Check that rate_builders.hpp includes optional | =rate_builders.hpp= | No change | It includes it directly at line 34. |
+| 6 | The chained setter returns a reference to a temporary | =rate_builders.hpp= | Declined | Every builder setter follows this pattern, and each call site uses it within one expression. |
+| 7 | Only three suites ran; the changed headers reach other projects | — | Accepted | A full build of the tree ran after the review. |
+| 8 | Re-run the report after the fix lands | — | Accepted | The task stays STARTED; the next phase reruns the report on the fixed build. |
 
 * Result

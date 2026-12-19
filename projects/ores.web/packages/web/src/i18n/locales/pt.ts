@@ -11135,6 +11135,7 @@ const pt: SourceCatalogue = {
         vaultSecretsResolve: 'pedir ao cofre o valor de um segredo',
         vaultSecretsDelete: 'eliminar um segredo',
         dqDatasetsRead: 'Ver os lotes de qualidade de dados e os seus conjuntos de dados',
+        systemSettingsWrite: 'alterar as definições, como a unidade de cálculo dos relatórios',
         dqDatasetsWrite: 'Publicar os conjuntos de dados de um lote',
     },
 

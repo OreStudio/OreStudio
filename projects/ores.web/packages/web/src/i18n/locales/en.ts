@@ -11075,6 +11075,7 @@ export const en: SourceCatalogue = {
         vaultSecretsResolve: 'ask the vault for a secret’s value',
         vaultSecretsDelete: 'remove a secret',
         dqDatasetsRead: 'See the data quality bundles and their datasets',
+        systemSettingsWrite: 'change settings, such as the device that reports price on',
         dqDatasetsWrite: 'Publish the datasets of a bundle',
     },
 

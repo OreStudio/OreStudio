@@ -182,9 +182,7 @@ function RunDetails({ run }: { readonly run: ReportRunDetailView }): ReactNode {
                 <Detail label={t(`${FIELD}.engine`)} value={run.engine_version ?? none} />
                 <Detail
                     label={t('reporting.device.label')}
-                    value={
-                        run.device === null ? none : t(`reporting.device.names.${run.device}`)
-                    }
+                    value={run.device === null ? none : t(`reporting.device.names.${run.device}`)}
                 />
                 <Detail
                     label={t(`${FIELD}.cut`)}

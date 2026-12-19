@@ -46,13 +46,13 @@ describe('the device a party prices on', () => {
         expect(textOf(html)).toContain('CPU');
         expect(textOf(html)).toContain('GPU, double precision');
         expect(html).toMatch(/<option value="gpu_single" selected="">/);
-        expect(html).not.toMatch(/<select[^>]* disabled/);
+        expect(html).not.toMatch(/<select[^>]* disabled=""/);
     });
 
     it('shows the device and does not offer the switch without the permission', () => {
         const html = card([]);
 
         expect(html).toMatch(/<option value="gpu_single" selected="">/);
-        expect(html).toMatch(/<select[^>]* disabled/);
+        expect(html).toMatch(/<select[^>]* disabled=""/);
     });
 });

@@ -11226,6 +11226,7 @@ const fr: SourceCatalogue = {
         vaultSecretsResolve: 'demander au coffre la valeur d’un secret',
         vaultSecretsDelete: 'supprimer un secret',
         dqDatasetsRead: 'Voir les lots de qualité des données et leurs jeux de données',
+        systemSettingsWrite: 'changer les réglages, comme l’unité de calcul des rapports',
         dqDatasetsWrite: 'Publier les jeux de données d’un lot',
     },
 

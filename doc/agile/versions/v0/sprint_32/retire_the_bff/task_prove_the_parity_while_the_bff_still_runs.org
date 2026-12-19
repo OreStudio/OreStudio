@@ -26,12 +26,12 @@ The evidence that ores.http replaces the BFF is complete before the BFF goes, be
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                   |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing.                               |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-19                               |
 
 * Acceptance
 
@@ -222,3 +222,29 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The gateway serves every read that the screens send, and nothing the BFF gave is
+missing from it.
+
+- The inventory pairs the 13 routes that ores.http already served. Every row has a
+  kind and an area, and =check_answer_shapes.py= fails on a row that it cannot read.
+- The shapes are captured from a fresh database and a build of main. The gateway
+  passes the check: 120 routes compared, 214 skipped, and 17 excused with a reason.
+- The replay of the screens compares 196 requests over 128 routes. Seven routes
+  differ, and each has its reason in the notes.
+- Both differences of capture 27688699 are explained. The 504 was a defect and is
+  fixed; the credit curve is data.
+- All 136 paired write routes have a gateway test.
+
+The comparison found seven defects of the gateway or its client, and all are fixed:
+
+1. Six operations reads answered a tenant administrator.
+2. The fixing observations lost the publisher's name.
+3. The adapters lost the cadence of their feed.
+4. The counterparty list answered 404.
+5. The browser's log was refused.
+6. The coverage of the public rates passed its time limit.
+7. An answer later than 30 s closed the connection.
+
+One failure on main stays open, because this story does not own it: capture
+[[id:6F55E9D9-28CB-4766-B171-A0B8AF09236A][The convention screen test fails on four calendar families]].

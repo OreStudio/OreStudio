@@ -825,6 +825,17 @@ exit 0
             assert f"AddDevice={tmp_path}/dev/{node}\n" in first
         assert "renderD128" not in first
 
+    def test_an_nvidia_node_that_is_not_there_is_named_as_missing(self, tmp_path):
+        result, units, _ = self._run(tmp_path, ["nvidia0", "nvidiactl"])
+        assert result.returncode == 1
+        assert "nvidia-uvm does not exist" in result.stderr
+        assert units == []
+
+    def test_a_name_systemd_would_expand_is_escaped(self, tmp_path):
+        _, (first, _), _ = self._run(
+            tmp_path, ["dri/renderD128"], card="OpenCL/M/100% $HOME \\ card")
+        assert ' --opencl-device "OpenCL/M/100%% $$HOME \\\\ card"\n' in first
+
     def test_a_rootful_podman_keeps_no_groups(self, tmp_path):
         _, (first, _), _ = self._run(tmp_path, ["dri/renderD128"], rootless="false")
         assert "AddDevice=" in first

@@ -88,8 +88,12 @@ TEST_CASE("the screen reads a run's figures through the run result view", "[repo
          make_metric(instance_id, definition_id, "NPV(Base)", "EUR", qualifiers, 1100.0),
          make_metric(instance_id, definition_id, "Notional", "USD", qualifiers, 1000.0)});
 
+    // The tenant is shared by the tests of one run, and the view returns every
+    // npv_report row of it, so the read is narrowed to this test's run.
+    ores::reporting::messaging::run_results_filter filter;
+    filter.report_instance_id = boost::uuids::string_generator()(instance_id);
     run_result_repository results;
-    const auto rows = results.read_latest(h.context(), 0, 100);
+    const auto rows = results.read_latest(h.context(), 0, 100, {}, filter);
 
     auto found = [&rows](const std::string& measure) {
         return std::ranges::find_if(rows,
@@ -177,9 +181,7 @@ TEST_CASE("a run refused part way leaves none of the blocks it wrote", "[reposit
                     written += block.size();
                 },
             .cashflows = [](auto&) {},
-            .text_values =
-                [](auto&) {
-                }};
+            .text_values = [](auto&) {}};
         results::run_output_outcome outcome;
         results::read_run_output(file, run, 1, sinks, outcome);
         REQUIRE_FALSE(outcome.refusals.empty());

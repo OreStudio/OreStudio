@@ -28,7 +28,7 @@ A reader of the current documentation meets one server, ores.http. The 113 pages
 |--------------+----------------------------------------|
 | State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Nothing. |
+| Now          | Done. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
 | Last touched | 2026-12-18                               |
@@ -109,7 +109,7 @@ via its "Verifies task" field.
 
 The current documentation names one server, =ores.http=. The pages under
 =doc/knowledge=, =doc/recipes=, =doc/manual=, =doc/meta= and =doc/llm= name the
-gateway, and the six sequence diagrams that changed are rendered again. The README,
+gateway, and the six diagrams that changed are rendered again. The README,
 the component overview, the specification and the diagram of ores.web show the
 browser, the gateway and the services. The journeys state the routes that exist.
 

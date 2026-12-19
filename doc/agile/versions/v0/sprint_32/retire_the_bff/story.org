@@ -23,9 +23,9 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The agile and QA screens are removed. The curve family routes are served, and wait for a live check. |
-| Waiting on    | Nothing.                               |
-| Next          | The live check, then the parity evidence. |
+| Now           | The BFF has left the fleet, and the documentation names the gateway. |
+| Waiting on    | A compass-ng release that does not read or write =packages/bff=. |
+| Next          | Delete the package and its gates. |
 | Last touched  | 2026-12-18                               |
 
 * Acceptance

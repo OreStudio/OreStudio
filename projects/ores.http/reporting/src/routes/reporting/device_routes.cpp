@@ -81,7 +81,7 @@ void device_routes::register_routes(
             .catalogue("web_get_reporting_parties_id_device", "reporting", "device", false)
             .summary("The device a party's reports price on")
             .description("The answer is cpu, gpu_double or gpu_single. A party with no setting "
-                         "takes its tenant's, and then cpu.")
+                         "takes its tenant's, then the platform's, and then cpu.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<variability_messaging::get_setting_request>([&] {
                     rr::refuse_unknown_params(req, {});

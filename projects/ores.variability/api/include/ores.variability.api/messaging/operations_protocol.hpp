@@ -130,7 +130,7 @@ struct get_setting_request {
     std::string name;
     /**
      * @brief The party whose value is read, empty for the tenant's. A party with no
-     * value of its own answers with the tenant's.
+     * value of its own answers with the tenant's, and then the platform's.
      */
     std::string party_id = "";
 

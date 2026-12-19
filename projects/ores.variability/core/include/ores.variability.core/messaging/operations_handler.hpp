@@ -31,7 +31,10 @@
 #include "ores.variability.api/messaging/operations_protocol.hpp"
 #include "ores.variability.core/repository/system_setting_repository.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
+#include <algorithm>
 #include <optional>
+#include <string>
+#include <utility>
 
 namespace ores::variability::messaging {
 
@@ -268,6 +271,15 @@ public:
             ores::service::messaging::reply(nats_, msg, resp);
             return;
         }
+        // Row security refuses the write as well, but its message quotes the statement.
+        const auto& reach = ctx.visible_party_ids();
+        if (!reach.empty() && std::ranges::find(reach, req->party_id) == reach.end()) {
+            resp.result.outcome = ores::utility::domain::outcome::denied;
+            resp.result.code = "party_out_of_reach";
+            resp.result.message = "The session does not act for the party of the setting.";
+            ores::service::messaging::reply(nats_, msg, resp);
+            return;
+        }
         try {
             service::system_settings_service svc(
                 ctx, ctx.tenant_id().to_string(), boost::uuids::to_string(req->party_id));
@@ -293,8 +305,12 @@ private:
             auto rows = repo.read_latest_by_name(ctx, req.name);
             return rows.empty() ? std::nullopt : std::optional{std::move(rows.front())};
         }
-        for (const auto& scope : {req.party_id, std::string{}}) {
-            service::system_settings_service settings(ctx, ctx.tenant_id().to_string(), scope);
+        const auto tenant = ctx.tenant_id().to_string();
+        const auto platform = ores::utility::uuid::tenant_id::system().to_string();
+        const std::pair<std::string, std::string> scopes[] = {
+            {tenant, req.party_id}, {tenant, ""}, {platform, ""}};
+        for (const auto& [scope_tenant, scope_party] : scopes) {
+            service::system_settings_service settings(ctx, scope_tenant, scope_party);
             for (auto& row : settings.get_all())
                 if (row.name == req.name)
                     return std::move(row);

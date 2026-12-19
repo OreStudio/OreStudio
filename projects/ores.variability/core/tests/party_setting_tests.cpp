@@ -121,7 +121,7 @@ TEST_CASE("a_second_switch_replaces_the_first", "[variability][party_setting]") 
 TEST_CASE("a_party_outside_the_sessions_reach_is_not_switched", "[variability][party_setting]") {
     fixture f;
     CHECK(f.set(device, boost::uuids::random_generator()(), "gpu_single", may_write) ==
-          outcome::failed);
+          outcome::denied);
 }
 
 TEST_CASE("a_switch_needs_the_permission_to_write_settings", "[variability][party_setting]") {

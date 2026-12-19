@@ -8,7 +8,7 @@
 #+filetags: :compute:gpu:opencl:dispatch:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
 #+branch: feature/let-a-compute-node-state-what-its-gpu-can-do
-#+pr:
+#+pr: 5785
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -101,7 +101,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5785][#5785]] | [compute] Let a compute node state what its GPU can do |
 
 * Review
 

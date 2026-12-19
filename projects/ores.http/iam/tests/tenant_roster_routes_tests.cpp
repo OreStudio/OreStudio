@@ -90,7 +90,7 @@ TEST_CASE("deployment_access_covers_only_the_installation_grants", "[tenant_rost
     CHECK_FALSE(deployment_access::covers(v{}));
 }
 
-TEST_CASE("tenant_roster_routes_read_the_page_within_the_bff_bounds", "[tenant_roster]") {
+TEST_CASE("tenant_roster_routes_read_the_page_within_its_bounds", "[tenant_roster]") {
     const auto plain = tenant_roster_routes::read_roster_query(query_of({}));
     REQUIRE(plain);
     CHECK(plain->offset == 0);
@@ -183,7 +183,7 @@ TEST_CASE("tenant_roster_routes_check_the_deployment_read_before_anything_else",
         });
         REQUIRE(route != table->routes().end());
         CHECK(route->requires_auth);
-        // A malformed page is not refused before the read: the BFF checked the
+        // A malformed page is not refused before the read: the route checks the
         // deployment read first, and the client is not connected.
         auto req = query_of({{"limit", "0"}});
         req.path_params["code"] = "acme";

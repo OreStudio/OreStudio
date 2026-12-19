@@ -31,7 +31,7 @@
 #include <vector>
 
 /**
- * @brief The shapes the access screens send and read, as the BFF stated them.
+ * @brief The shapes the access screens send and read.
  *
  * The access screens name every field in camelCase, where IAM's protocol names
  * them in snake_case, so each answer is restated in the screen's own shape and

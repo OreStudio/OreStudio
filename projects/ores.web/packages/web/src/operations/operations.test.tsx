@@ -289,7 +289,7 @@ function fieldValue(html: string, label: string): string | undefined {
     return new RegExp(`>${label}</dt><dd[^>]*>(.*?)</dd>`).exec(html)?.[1];
 }
 
-/** One roster row as the BFF answers it: an expected instance and its age. */
+/** One roster row as the gateway answers it: an expected instance and its age. */
 function rosterRow(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow {
     return {
         service_name: 'ores.iam.service',
@@ -307,7 +307,7 @@ function rosterRow(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow 
     };
 }
 
-/** One node row as the BFF answers it: the measurements, the hostname and its runner. */
+/** One node row as the gateway answers it: the measurements, the hostname and its runner. */
 function gridNode(overrides: Partial<GridNodeRow> = {}): GridNodeRow {
     return {
         host_id: '9e0f33aa-0000-4000-8000-000000000001',
@@ -330,7 +330,7 @@ function gridNode(overrides: Partial<GridNodeRow> = {}): GridNodeRow {
     };
 }
 
-/** The grid view as the BFF answers it. */
+/** The grid view as the gateway answers it. */
 function gridView(overrides: Partial<GridView> = {}): GridView {
     return {
         sampled_at: '2026-10-04T14:31:02Z',
@@ -348,7 +348,7 @@ function gridView(overrides: Partial<GridView> = {}): GridView {
     };
 }
 
-/** One server sample as the BFF answers it. The counters run since server start. */
+/** One server sample as the gateway answers it. The counters run since server start. */
 function busSample(
     overrides: Partial<BusView['samples'][number]> = {},
 ): BusView['samples'][number] {
@@ -365,7 +365,7 @@ function busSample(
     };
 }
 
-/** One stream row as the BFF answers it. */
+/** One stream row as the gateway answers it. */
 function busStream(
     overrides: Partial<BusView['streams'][number]> = {},
 ): BusView['streams'][number] {
@@ -379,7 +379,7 @@ function busStream(
     };
 }
 
-/** The message bus view as the BFF answers it, newest sample first. */
+/** The message bus view as the gateway answers it, newest sample first. */
 function busView(overrides: Partial<BusView> = {}): BusView {
     return {
         sampled_at: '2026-10-04T14:31:45Z',
@@ -409,7 +409,7 @@ function busView(overrides: Partial<BusView> = {}): BusView {
     };
 }
 
-/** One log entry as the BFF answers it. Every stored entry is source server. */
+/** One log entry as the gateway answers it. Every stored entry is source server. */
 function logEntry(
     overrides: Partial<LogsView['entries'][number]> = {},
 ): LogsView['entries'][number] {
@@ -429,7 +429,7 @@ function logEntry(
     };
 }
 
-/** The logs view as the BFF answers it: a page, and the total it matches. */
+/** The logs view as the gateway answers it: a page, and the total it matches. */
 function logsView(overrides: Partial<LogsView> = {}): LogsView {
     return {
         read_at: '2026-10-04T14:32:12Z',
@@ -458,7 +458,7 @@ function logsView(overrides: Partial<LogsView> = {}): LogsView {
     };
 }
 
-/** The histogram the BFF answers: the range counted per bucket and level. */
+/** The histogram the gateway answers: the range counted per bucket and level. */
 function logsHistogramView(overrides: Partial<LogsHistogramView> = {}): LogsHistogramView {
     return {
         read_at: '2026-10-04T14:32:12Z',
@@ -705,7 +705,7 @@ describe('the services screen', () => {
         expect(html.match(/0 of 1/g) ?? []).toHaveLength(2);
         // The instance id is shown by its first eight characters.
         expect(html).toContain('>91b0f33d<');
-        // The age is what the BFF marked, so the screen does no subtraction.
+        // The age is what the gateway marked, so the screen does no subtraction.
         expect(html).toContain('6 s ago');
         expect(html).toContain('15 m 0 s ago');
     });

@@ -26,7 +26,7 @@ import { toWireTimestamp } from '@ores/wire-protocol/browser';
  * A failed screen is traced from the log, and the log only knows what the
  * services saw. This keeps the rest: which screen was entered, which form was
  * opened and how it ended, which operation failed. The entries are sent to the
- * BFF, which writes them in the services' own line form beside the requests
+ * gateway, which writes them in the services' own line form beside the requests
  * they led to, so the journal reads as one story per session.
  *
  * Names follow the services: a dotted logger name under `ores.web.client`, a
@@ -46,7 +46,7 @@ export interface Entry {
     readonly fields: Readonly<Record<string, Fact>>;
 }
 
-/** Entries held when the BFF cannot be reached; the oldest go first. */
+/** Entries held when the gateway cannot be reached; the oldest go first. */
 const HELD = 200;
 const FLUSH_MS = 500;
 

@@ -30,7 +30,6 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
 | rule_table | no | |
 | component_files | yes | library=projects/ores.codegen/library year=2026 |
 | pending_models | yes | |
-| bff_list_requests | yes | |
 | core_link_edges | yes | |
 | event_registrars | yes | |
 | exported_types | yes | |
@@ -55,7 +54,7 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
 | sql_reachability | yes | |
 | conventions_coverage | yes | |
 | conventions_dataset | no | |
-| curve_sections_wiring | yes | clang_format=clang-format |
+| curve_sections_wiring | yes | clang_format=clang-format projection=projects/ores.ore/core/src/domain/curve_configuration_projection.cpp schema=external/ore/xsd/curveconfig.xsd parts_sql=projects/ores.sql/create/refdata/refdata_curve_configuration_parts_validate_fn_create.sql wiring_header=projects/ores.http/refdata/include/ores.http/routes/refdata/curve_section_wiring.hpp wiring_source=projects/ores.http/refdata/src/routes/refdata/curve_section_wiring.cpp columns_sql=projects/ores.sql/populate/refdata/refdata_curve_configuration_columns_populate.sql guard_sql=projects/ores.sql/create/refdata/refdata_curve_configuration_columns_validate_create.sql guard_drop_sql=projects/ores.sql/drop/refdata/refdata_curve_configuration_columns_validate_drop.sql |
 | model_rules | yes | |
 | entity_binary_types | yes | |
 | entity_writes | yes | |
@@ -68,7 +67,7 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
 | parameter_value_sets | yes | |
 | protocol_twins | yes | |
 | registry_exceptions | yes | standard=7B477025-132E-4B20-80B4-D8C9420880B8 |
-| route_inventory | yes | page=doc/knowledge/architecture/http_route_inventory.org |
+| route_inventory | yes | page=doc/knowledge/architecture/http_route_inventory.org server_sources=projects/ores.http/*/src/**/*.cpp client_sources=projects/ores.web/packages/**/*.ts |
 | script_library_seed | no | |
 | subject_conformance | yes | |
 | template_sections | yes | |
@@ -93,7 +92,6 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
 | rls_coverage | yes | |
 | single_writer | yes | |
 | xml_bindings | yes | clang_format=clang-format |
-| list_request_table | yes | |
 | check_inventory | yes | id=A1D08435-9DCB-4B63-A33F-2E1A87DA62A2 created=2026-11-21 updated=2026-11-21 |
 | service_integrity | yes | |
 | commit_provenance | yes | |

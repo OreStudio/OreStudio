@@ -47,7 +47,7 @@ namespace rr = ores::http::net::record_routes;
 
 namespace {
 
-/// A bound read as the BFF read it: its default when the address leaves it out.
+/// A bound: its default when the address leaves it out.
 std::optional<std::uint32_t> bound_of(const http_request& req,
                                       const std::string& name,
                                       std::uint32_t fallback,

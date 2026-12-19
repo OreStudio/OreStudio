@@ -71,7 +71,7 @@ struct version_row final {
  * A screen names a record by its entity type and its key. The component that
  * owns the type answers on its own history subject, so the route derives the
  * subject from the type, as every NATS caller does. Only the types a screen
- * reads history for are served; any other is a 404, as it was in the BFF.
+ * reads history for are served; any other is a 404.
  */
 class ORES_HTTP_CORE_EXPORT history_routes final {
 public:

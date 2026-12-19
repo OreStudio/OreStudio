@@ -144,7 +144,7 @@ public:
             if (!page) {
                 // A month a caller stated wrongly is the caller's fault, so the
                 // read answers it as a refusal with its own sentence and the
-                // BFF turns it into the bad request it is.
+                // gateway turns it into the bad request it is.
                 ORES_LOG_SEV(report_cut_read_handler_lg(), warn)
                     << msg.subject << ": " << page.error();
                 response.result.outcome = ores::utility::domain::outcome::invalid;

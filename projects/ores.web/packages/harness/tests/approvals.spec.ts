@@ -62,7 +62,7 @@ function ownParty(parties: readonly Party[]): Party | undefined {
     return parties.find((candidate) => candidate.full_name === UK_PARTY);
 }
 
-/** The parties and books the tenant holds, read through the BFF as the signed-in person. */
+/** The parties and books the tenant holds, read through the gateway as the signed-in person. */
 async function tenantOf(page: Page): Promise<{
     readonly parties: readonly Party[];
     readonly books: readonly Book[];

@@ -21,12 +21,12 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The BFF has left the fleet, and the documentation names the gateway. |
-| Waiting on    | A compass-ng release that does not read or write =packages/bff=. |
-| Next          | Delete the package and its gates. |
-| Last touched  | 2026-12-18                               |
+| Now           | Nothing. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. |
+| Last touched  | 2026-12-19                               |
 
 * Acceptance
 
@@ -45,7 +45,7 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
 | [[id:374CDB9C-E645-4086-A9A3-CA4B2BAA5182][Settle the agile and QA screens without the BFF]] | DONE | 2026-12-18 | 2026-12-18 | Twelve routes read the checkout's doc tree and only the BFF answers them. Decide whether compass serves the screens or they are removed, then do it. |
 | [[id:33C22E93-7612-4093-9123-994E7C14387F][Prove the parity while the BFF still runs]] | DONE | 2026-12-18 | 2026-12-19 | The inventory and the shape check both understate the parity: 13 served routes are listed as gaps, and 19 BFF routes are skipped. Correct both and record a last comparison. |
 | [[id:4A7ED6C7-563E-4B94-BE85-E8D1948A41AE][Take the BFF out of the fleet]] | DONE | 2026-12-18 | 2026-12-19 | Stop running ores.web.service: the service registry, the environment format, the unit generation, the CORS origins, the Windows launcher and the server switch. |
-| [[id:48A1C296-C826-4769-89C2-98A660552090][Delete the BFF package and its gates]] | BACKLOG | | | Delete packages/bff, then the checks, generated tables, npm scripts and shared TypeScript that exist only for it. |
+| [[id:48A1C296-C826-4769-89C2-98A660552090][Delete the BFF package and its gates]] | DONE | 2026-12-19 | 2026-12-19 | Delete packages/bff, then the checks, generated tables, npm scripts and shared TypeScript that exist only for it. |
 | [[id:D2B03C86-B18B-4D0C-831A-C42FECD6F371][Remove the BFF from the documentation]] | DONE | 2026-12-19 | 2026-12-19 | Make the knowledge pages, models, recipes, memories and backlog describe ores.http as the one server. |
 
 * Decisions
@@ -63,6 +63,11 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
   =compass notify scenario= raised a bell that linked to the removed page. The
   command existed only in the Python compass, so it is deleted with its
   notification kind and its translations.
+
+- *compass-ng reads the paths of this repository from this repository* (2026-12-19,
+  product owner). Deleting a project must not need a new compass-ng build, so v0.0.19
+  takes the paths of =curve_sections_wiring=, =parameter_value_sets= and
+  =route_inventory= from =.compass.org= and the check pages.
 
 * Out of scope
 

@@ -84,7 +84,7 @@ auto& lg() {
     return instance;
 }
 
-/// One page reads the label catalogue, as it did in the BFF.
+/// One page reads the label catalogue.
 constexpr std::uint32_t mapping_page = 2000;
 
 /// A page that did not hold every row is logged, so a catalogue that outgrew its page is seen.
@@ -166,7 +166,7 @@ const std::vector<catalogue_list>& catalogue_lists() {
 /**
  * @brief The lists the screen offers, each with how many rows it holds.
  *
- * The counts are read one list at a time, as the BFF read them, and a count
+ * The counts are read one list at a time, and a count
  * that cannot be read is null rather than a failed page.
  */
 std::string list_catalogue_body(const http_request& req, nats_client& session) {

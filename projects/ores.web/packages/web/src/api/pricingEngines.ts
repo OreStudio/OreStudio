@@ -26,7 +26,7 @@ import { valueSetFields } from './valueSets.js';
  * The pricing engine configuration screens' reads and writes.
  *
  * A configuration is one document: a header, a row for each product and a row for
- * each parameter. The BFF answers and takes it whole, so a screen never handles
+ * each parameter. The gateway answers and takes it whole, so a screen never handles
  * the three tables apart. A save carries the version the screen read, and a
  * document that changed since is refused as a conflict.
  */
@@ -211,7 +211,7 @@ export const documentVersionSchema = z.object({
 /** Every version of every entity of the document. */
 export type DocumentVersion = z.infer<typeof documentVersionSchema>;
 
-/** One reason the service refused a document, as the BFF states it beside the message. */
+/** One reason the service refused a document, as the gateway states it beside the message. */
 const refusalSchema = z.object({
     code: z.string(),
     productId: z.string().default(''),

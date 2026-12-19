@@ -97,7 +97,7 @@ caller_session_id(const ores::http::domain::http_request& req);
  * @brief The client a request is forwarded on: the caller's token as a
  * delegation, and the caller's session id beside it when the token states one.
  *
- * The BFF sends its session id with every call, and a service that keys on the
+ * The gateway sends its session id with every call, and a service that keys on the
  * session, such as IAM's party switch, finds the caller's parties by it.
  */
 [[nodiscard]] ORES_HTTP_NATS_EXPORT ores::nats::service::nats_client
@@ -334,12 +334,12 @@ forward_as(ores::nats::service::nats_client& session, std::string_view token, co
 /**
  * @brief Refuse a caller who does not act on the deployment as a whole.
  *
- * A cross-tenant read reaches every tenant's rows, so the design keeps the
- * BFF's boundary: the caller must hold =installation::deployment:read=, read
+ * A cross-tenant read reaches every tenant's rows, so the design keeps
+ * one boundary: the caller must hold =installation::deployment:read=, read
  * again at each call so a grant taken away stops the next request. The codes
  * come from IAM as the caller, and =ores::security::authorization::grants=
- * decides them, which is the one rule the services, the BFF and the browser
- * already share.
+ * decides them, which is the one rule the services and the browser
+ * share.
  *
  * A wildcard does not cover an installation code: a tenant's administrator
  * holds =*=, and the deployment's own read is granted by its name.

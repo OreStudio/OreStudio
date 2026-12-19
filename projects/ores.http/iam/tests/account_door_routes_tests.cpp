@@ -65,7 +65,7 @@ http_response door_answer(http_method method, const std::string& pattern, std::s
 
 }
 
-TEST_CASE("account_door_routes_refuse_a_registration_as_the_bff_did", "[account_door]") {
+TEST_CASE("account_door_routes_refuse_a_registration", "[account_door]") {
     const auto check = [](const char* code, http_status status, const char* api_code) {
         INFO(code);
         const auto r = account_door_routes::signup_refusal(code, "words");

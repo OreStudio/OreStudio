@@ -14,7 +14,7 @@
 
 The tests of one code list's routes. Each case runs a handler against a client
 that is not connected, so it needs no server, no NATS and no database. A
-request the route refuses comes back with the BFF's status and its
+request the route refuses comes back with its status and its
 ={code, message}= body; a request the route accepts fails at the forward step
 as the service not answering.
 

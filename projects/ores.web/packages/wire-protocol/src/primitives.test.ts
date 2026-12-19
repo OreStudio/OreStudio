@@ -20,19 +20,21 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { isUuid, uuid } from './primitives.js';
+import { uuid } from './primitives.js';
 
 describe('uuid', () => {
     it('accepts the canonical lowercase form', () => {
-        expect(isUuid('aef9c708-6d94-4d63-b315-0d6402cc5b46')).toBe(true);
+        expect(uuid('aef9c708-6d94-4d63-b315-0d6402cc5b46')).toBe(
+            'aef9c708-6d94-4d63-b315-0d6402cc5b46',
+        );
     });
 
     it('rejects an uppercase form the server never writes', () => {
-        expect(isUuid('AEF9C708-6D94-4D63-B315-0D6402CC5B46')).toBe(false);
+        expect(() => uuid('AEF9C708-6D94-4D63-B315-0D6402CC5B46')).toThrow(TypeError);
     });
 
     it('rejects a truncated value', () => {
-        expect(isUuid('aef9c708-6d94-4d63-b315')).toBe(false);
+        expect(() => uuid('aef9c708-6d94-4d63-b315')).toThrow(TypeError);
     });
 
     it('throws a TypeError when branding invalid input', () => {

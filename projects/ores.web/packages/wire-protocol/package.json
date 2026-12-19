@@ -2,13 +2,9 @@
   "name": "@ores/wire-protocol",
   "version": "0.0.1",
   "private": true,
-  "description": "ORE Studio NATS wire protocol for TypeScript. Encoding, subjects, domain models and the typed client.",
+  "description": "The ORE Studio protocol as the browser reads it: the generated domain shapes and the schemas of the gateway's answers.",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
     "./browser": {
       "types": "./dist/browser.d.ts",
       "default": "./dist/browser.js"
@@ -32,8 +28,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@msgpack/msgpack": "3.1.3",
-    "nats": "2.29.3",
     "zod": "4.6.6"
   },
   "devDependencies": {

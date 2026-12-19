@@ -25,7 +25,7 @@ import { nullableWireTimestampSchema } from './time.js';
 /**
  * The shapes the reporting screens read over HTTP.
  *
- * The BFF composes a definition with its latest run, the health of that run,
+ * The gateway composes a definition with its latest run, the health of that run,
  * its problem counts and its next fire, so the browser draws cells and derives
  * nothing. What the browser does derive is the duration, from the two instants
  * it is given: the wire timestamp has one owner and this package parses it.
@@ -34,7 +34,7 @@ import { nullableWireTimestampSchema } from './time.js';
 /**
  * The five words a row's health cell holds, and the order the tally counts them
  * in. The server derives each one from the definition's latest run; a
- * definition that never ran has no run, and the BFF states its word.
+ * definition that never ran has no run, and the gateway states its word.
  */
 export const REPORT_HEALTH_WORDS = [
     'failed',
@@ -66,8 +66,6 @@ export const REPORT_PHASES = ['preprocess', 'engine', 'postprocess'] as const;
 
 export const reportPhaseSchema = z.enum(REPORT_PHASES);
 
-export type ReportPhase = z.infer<typeof reportPhaseSchema>;
-
 /**
  * The latest run of one definition, as a row states it.
  *
@@ -95,8 +93,6 @@ export const reportRunViewSchema = z.object({
         )
         .nullable(),
 });
-
-export type ReportRunView = z.infer<typeof reportRunViewSchema>;
 
 /**
  * One row: a definition and everything the list says about it.
@@ -182,7 +178,7 @@ export type ReportHealthTally = z.infer<typeof reportHealthTallySchema>;
  *
  * It is a record row, so the shared record parts draw and edit it: the field
  * table names these fields, and the server's history names the same ones. The
- * fields a save must not blank are not the browser's to send at all: the BFF
+ * fields a save must not blank are not the browser's to send at all: the gateway
  * rebuilds the write from this read rather than from what the browser returns.
  *
  * The two identifiers the record also carries, its scheduler job and its run
@@ -215,8 +211,6 @@ export const reportDefinitionViewSchema = z.object({
     recorded_at: z.string(),
 });
 
-export type ReportDefinitionView = z.infer<typeof reportDefinitionViewSchema>;
-
 /**
  * One definition, the row the list would draw for it, and the reads that
  * failed. The detail screen names a failed read so that a run it did not see is
@@ -229,18 +223,6 @@ export const reportDetailSchema = z.object({
 });
 
 export type ReportDetail = z.infer<typeof reportDetailSchema>;
-
-/**
- * The row a retired name-based address resolves to.
- *
- * A definition is opened by its id, because its name is shared by the same
- * report in other parties. An address saved before the change still names a
- * name, so it is answered with the one row that carries it, or refused when
- * more than one does.
- */
-export const reportIdReplySchema = z.object({ id: z.string() });
-
-export type ReportId = z.infer<typeof reportIdReplySchema>;
 
 /**
  * One definition that carries the name an address asked for.
@@ -276,8 +258,6 @@ export const reportNameChoicesSchema = z.object({
     message: z.string(),
     choices: z.array(reportNameChoiceSchema),
 });
-
-export type ReportNameChoices = z.infer<typeof reportNameChoicesSchema>;
 
 /**
  * What scheduling or unscheduling a definition did, as the operation answered.
@@ -318,8 +298,6 @@ export type ReportConfigurationBinding = z.infer<typeof reportConfigurationBindi
 export const reportConfigurationBindingsSchema = z.object({
     bindings: z.array(reportConfigurationBindingSchema),
 });
-
-export type ReportConfigurationBindings = z.infer<typeof reportConfigurationBindingsSchema>;
 
 /**
  * One configuration, the analytics it holds and the reports that use it.

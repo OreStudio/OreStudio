@@ -243,8 +243,8 @@ role_repository::read_registration_default(const context& ctx) {
 :END:
 
 The screen's declaration. A role is addressed by its =name=, the natural key,
-which is what the route's path segment carries and what the BFF asks the entity
-by; the surrogate =id= is generated and the form does not offer it.
+which is what the route's path segment carries and what the gateway asks the
+entity by; the surrogate =id= is generated and the form does not offer it.
 
 *** Detail fields
 

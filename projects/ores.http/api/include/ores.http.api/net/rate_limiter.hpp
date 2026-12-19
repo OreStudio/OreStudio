@@ -230,8 +230,8 @@ ORES_HTTP_API_EXPORT void state_rate_limit(domain::http_response& response,
                                            const rate_decision& decision);
 
 /**
- * @brief The answer to a refused request: 429, too-many-requests in the words
- * the BFF used, Retry-After, and the RateLimit headers.
+ * @brief The answer to a refused request: 429, too-many-requests,
+ * Retry-After, and the RateLimit headers.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT domain::http_response
 rate_limited(const rate_policy& policy, const rate_decision& decision);

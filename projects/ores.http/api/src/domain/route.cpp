@@ -65,7 +65,7 @@ bool route::match(const std::string& path,
     }
 
     // A parameter reaches its handler decoded, as the browser encoded it with
-    // encodeURIComponent and as the BFF's framework read it.
+    // encodeURIComponent.
     for (std::size_t i = 0; i < param_names.size() && i + 1 < matches.size(); ++i) {
         path_params[param_names[i]] = percent_decoded(matches[i + 1].str());
     }

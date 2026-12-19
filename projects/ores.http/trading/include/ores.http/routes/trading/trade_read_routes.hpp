@@ -40,8 +40,8 @@ namespace ores::http::routes::trading {
 
 /**
  * @brief The trade screens' reads: a page of the trade list, one trade's page,
- * and one trade as it stood at one version, at the addresses and in the shapes
- * the BFF answered.
+ * and one trade as it stood at one version, in the shapes the screens
+ * read.
  *
  * The trade summary read model is the only source of a page, its filters and
  * its total. Each row is enriched with what a person reads, and each

@@ -232,7 +232,6 @@ export const reportUnvaluedAddressViewSchema = z.object({
     oresmd_uri: z.string(),
     gap_cause: z.string(),
 });
-export type ReportUnvaluedAddressView = z.infer<typeof reportUnvaluedAddressViewSchema>;
 
 /**
  * One trade a run left out, with every address that stopped it.
@@ -278,7 +277,6 @@ export const marketReadinessGapViewSchema = z.object({
     gap_cause: z.string(),
     remedy_code: z.string(),
 });
-export type MarketReadinessGapView = z.infer<typeof marketReadinessGapViewSchema>;
 
 /**
  * One trade the market was asked about, with every address that stopped it.
@@ -302,7 +300,6 @@ export const marketReadinessBookViewSchema = z.object({
     complete: z.number(),
     excluded: z.number(),
 });
-export type MarketReadinessBookView = z.infer<typeof marketReadinessBookViewSchema>;
 
 /**
  * One cause of gap, stated as a purchase: the elements it holds back, the trades

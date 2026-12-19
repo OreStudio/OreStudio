@@ -125,7 +125,7 @@ function onlyProviders(answer: FxMontage, codes: readonly string[]): FxMontage {
 /**
  * Answer both routes the screen reads, and record what it asked for.
  *
- * The answers keep the shapes the BFF routes send, so the screen's own schemas
+ * The answers keep the shapes the gateway routes send, so the screen's own schemas
  * parse them: an observation is a wire timestamp and a value as text.
  */
 function serve(

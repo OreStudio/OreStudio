@@ -27,7 +27,7 @@ namespace ores::http::routes::iam {
 
 namespace {
 
-/// How many parties one page reads, as the BFF read them.
+/// How many parties one page reads.
 constexpr std::uint32_t tenant_party_page = 500;
 
 }

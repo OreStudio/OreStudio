@@ -74,7 +74,6 @@ std::string lowercase(std::string text) {
  *
  * A person whose screen refused a call quotes the id from the answer, and the same id
  * is on this session's lines for the request, so a failure on screen leads to its log.
- * It is stated the way the BFF states it, so a screen reads it alike on either server.
  */
 std::string next_request_id() {
     const auto one = boost::uuids::to_string(boost::uuids::random_generator{}());
@@ -288,11 +287,10 @@ asio::awaitable<void> http_session::run() {
 
             /*
              * Worked out before the first refusal this request may earn, and from the
-             * target the BFF read: an API answer may hold a person's rows or a refusal
+             * target: an API answer may hold a person's rows or a refusal
              * that names why, and neither may come back out of a cache later.
              *
-             * The test is the BFF's own, so the two servers agree on which paths are
-             * API paths: an absolute-form target, which a proxy sends and this server
+             * An absolute-form target, which a proxy sends and this server
              * is never behind, does not match, and neither does a bare "/api", which
              * no route answers.
              */

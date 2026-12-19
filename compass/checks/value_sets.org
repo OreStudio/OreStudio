@@ -451,6 +451,53 @@ renames what they write and call.
 | =value_set_catalogue= | =ore_parameter_value_set_catalogue= |
 | =setting_value_set=   | =ore_parameter_setting_value_set=   |
 
+* Guarded override columns
+
+The files =parameter_value_sets= guards against a per-pair override, and per
+row a column the file must not state: a quoted ="column"= in a script, or a
+=** column= heading in a model. This was =GUARDED= of
+=check_parameter_value_sets.py=.
+
+| path                                                                                     | column    |
+|------------------------------------------------------------------------------------------+-----------|
+| =projects/ores.sql/create/analytics/analytics_pricing_pair_settings_create.sql=          | =kind=    |
+| =projects/ores.sql/create/analytics/analytics_pricing_pair_settings_create.sql=          | =options= |
+| =projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org=               | =kind=    |
+| =projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org=               | =options= |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_group_settings_create.sql= | =kind=    |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_group_settings_create.sql= | =options= |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_group_settings_create.sql= | =minimum= |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_group_settings_create.sql= | =maximum= |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_group_setting.org=      | =kind=    |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_group_setting.org=      | =options= |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_group_setting.org=      | =minimum= |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_group_setting.org=      | =maximum= |
+
+* Files without value checks
+
+The engine settings parts that state no value as a column check: a bound or a
+list of values is the setting's value set, not the table's.
+
+| path                                                                                |
+|-------------------------------------------------------------------------------------|
+| =projects/ores.sql/create/reporting/reporting_engine_settings_fixings_create.sql=   |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_building_create.sql=  |
+| =projects/ores.sql/create/reporting/reporting_engine_settings_execution_create.sql= |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_fixings.org=       |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_building.org=      |
+| =projects/ores.reporting/modeling/ores.reporting.engine_settings_execution.org=     |
+
+* Retired override reads
+
+The modules that must not read a retired pair setting, and the regular
+expression that finds a read; a group, when the pattern has one, names the
+setting. A =|= in a pattern is written =\vert{}=, as an org table cell cannot
+hold it.
+
+| path                                                       | pattern                   |
+|------------------------------------------------------------+---------------------------|
+| =projects/ores.web/packages/web/src/api/pricingEngines.ts= | =z\.enum\(\s*\[\s*'flag'= |
+
 * Examples
 
 None here: the codecs' cases are their tests, in compass's

@@ -38,8 +38,7 @@ TEST_CASE("the product list names each product by code, name and construction",
           R"({"code":"Corridor","name":"Corridor","construction":"script"}]})");
 }
 
-TEST_CASE("a description names its fields, inputs, codes and forms in the BFF's shape",
-          "[product_routes]") {
+TEST_CASE("a description names its fields, inputs, codes and forms", "[product_routes]") {
     schema::describe_product_response resp;
     resp.success = true;
     resp.product = {.code = "Swap", .name = "Swap", .construction = "native"};

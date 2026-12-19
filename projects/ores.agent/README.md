@@ -28,7 +28,7 @@ start services or download models. Keep private config, keys and reports out of 
 
 Chat and MCP call one internal tool executor. The model proposes calls; code
 checks arguments and identity. The executor uses an independent NATS adapter,
-not the moving main web/BFF package. No extra MCP gateway is needed.
+and no code of the web client. No extra MCP gateway is needed.
 
 Keep agent and inference releases outside the checkout. Use the fork
 branch `fix/agent-review-comments` and the existing native build tree. Agent work does not

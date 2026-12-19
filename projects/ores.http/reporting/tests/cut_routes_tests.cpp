@@ -71,7 +71,7 @@ TEST_CASE("the_cuts_refuse_a_page_or_a_narrowing_they_do_not_read", "[cut]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing the cuts list's query";
 
-    // A page states a limit, as the BFF's own schema required.
+    // A page states a limit.
     CHECK(answer_at<cut_routes>(http_method::get, cuts_address, http_request{}, cuts_address)
               .status == http_status::bad_request);
 

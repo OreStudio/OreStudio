@@ -2,9 +2,6 @@
   "files": [],
   "references": [
     {
-      "path": "./packages/bff"
-    },
-    {
       "path": "./packages/contracts"
     },
     {

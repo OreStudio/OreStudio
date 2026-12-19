@@ -34,7 +34,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { accountPageSchema } from './operations.js';
 import { isWireTimestamp } from './time.js';
 
 function fixture(name: string): Record<string, unknown> {
@@ -74,13 +73,7 @@ describe('a live accounts reply', () => {
         expect(raw.accounts[1]?.recorded_at).toBe('2026-10-17T13:00:09.000000Z');
     });
 
-    it('parses through the account page schema', () => {
-        const page = accountPageSchema.parse(raw);
-        expect(page.accounts.length).toBe(raw.accounts.length);
-        expect(page.accounts[0]?.recordedAt).toBe(raw.accounts[0]?.recorded_at);
-    });
-
-    it('states every timestamp in the wire shape, not only the validated one', () => {
+    it('states every timestamp in the wire shape', () => {
         for (const time of timesIn(raw)) {
             expect(isWireTimestamp(time), time).toBe(true);
         }

@@ -187,7 +187,7 @@ public:
     };
 
     /**
-     * @brief What one roster page asks for, as the BFF took it from the address.
+     * @brief What one roster page asks for.
      */
     struct roster_query final {
         std::string search;

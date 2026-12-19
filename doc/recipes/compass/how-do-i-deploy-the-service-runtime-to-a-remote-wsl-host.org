@@ -104,6 +104,24 @@ touches the running wrappers when the host has no GPU or the user may not open i
 A new profile never copies this value, because it names the card of the local host.
 See [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]].
 
+The wrapper image holds the OpenCL loader and no driver. On a native Linux host, the
+name of the device decides where the driver comes from:
+
+| Device                 | Driver                                                                                  |
+|------------------------+-----------------------------------------------------------------------------------------|
+| =OpenCL/NVIDIA CUDA/…= | The files of the host. They must match its kernel module, so the container mounts them. |
+| =OpenCL/rusticl/…=     | Mesa, for an AMD or an Intel card, in the image =ores-compute-wrapper-mesa=.            |
+
+Build the image of Mesa before the deploy of a host that uses it:
+
+#+begin_src sh :eval no
+./compass.sh image build --compute-mesa
+#+end_src
+
+The deploy sends that image only to a host whose device is a =rusticl= one, and only the
+first wrapper runs from it. It does not serve a WSL host, because it holds no =d3d12=
+driver.
+
 The TLS file paths point at the *serving* environment's checkout (the
 compute node authenticates to the serving environment's NATS server);
 they are copied into the transfer with their basenames.
@@ -227,7 +245,8 @@ libraries and one directory per service binary into =build/docker-stage=,
 =compass image publish= tags each image as
 =<registry>/<name>:<version>-<commit>= and pushes it. The image names are
 the repository names without a prefix (=ores-service-base=,
-=ores-service-libs=, =ores-nats=, and one
+=ores-service-libs=, =ores-nats=, =ores-compute-wrapper=,
+=ores-compute-wrapper-mesa=, and one
 per compiled service such as =ores.iam.service=). A tag the registry already holds is skipped, so a
 rerun after a failed push only fills the gaps, and =--dry-run= lists what
 would be pushed.

@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: AA681073-B471-4570-A863-0622AFAB1911
+:END:
+#+title: The browser harness fails on screens that changed
+#+description: 122 of the 1,019 harness tests fail whichever server answers them, because the screens changed and the tests did not. No check runs the harness, so nothing reported it.
+#+type: capture
+#+level: cross
+#+filetags: :web:test:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The browser harness drives a running environment with 1,019 tests. On 2026-12-19
+122 of them failed on ores.http and on the BFF, with the same page bundle and the
+same data. A failure on both servers comes from the test, the page or the data,
+and not from the server.
+
+| Tests | What the test expects | What the page does |
+|-------+-----------------------+--------------------|
+| 33 | RS-LIST-03 and RS-ORE-02: Refresh stands left of Add and Export | Refresh stands at the right end |
+| 29 | ES-REFRESH-16: the load time is in the parent of the Refresh button | the test finds no time there on a classification page |
+| 26 | RS-WRITE-16: the Edit dialog states when its record was loaded | the test finds no time in the dialog |
+| 16 | RS-WRITE-20: the Edit dialog's title is the title of the page | a classification's dialog shows the code |
+| 4 | approvals: the product types stand under the facts of a book | they are a tab |
+
+The other 14 failures are in the latent market, market regime, produced
+object, report schedule, record and smoke files. Some of them can come from the
+data: this tenant was provisioned with every public source declined, and two steps
+of its setup ended with warnings.
+
+For each group, decide whether the page or the test is right. The codes name rules
+of the screen specifications, so a page that breaks a rule is a defect of the page.
+
+* Why
+
+No check runs the harness, so nothing reported these failures. A person who runs it
+must first separate them from the failures of their own change.
+
+* References
+
+- =projects/ores.web/packages/harness/tests=, the tests.
+
+* See also
+
+- [[id:4A7ED6C7-563E-4B94-BE85-E8D1948A41AE][Take the BFF out of the fleet]], the task whose proof found the failures.

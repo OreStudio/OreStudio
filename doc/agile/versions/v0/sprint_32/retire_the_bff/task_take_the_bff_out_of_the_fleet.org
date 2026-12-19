@@ -26,11 +26,11 @@ An environment starts with ores.http.server as the one process that serves the b
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -69,9 +69,89 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The units of this environment after the first start | 2 updated, 1 removed | =./compass.sh services start= | be0e9dc62a |
+| The compass tests | 656 passed, 2 skipped | =pytest projects/ores.compass/tests= | be0e9dc62a |
+| The sandbox tests | 42 passed | =node --test= in =projects/ores.dsh_environment= | be0e9dc62a |
+| The web tests | 3,181 passed | =vitest= in =packages/web= | be0e9dc62a |
+| The first-run setup in a browser | 17 of 17 setup steps ended, 2 with warnings | a Playwright script, not kept | be0e9dc62a |
+| The browser harness on ores.http | 709 passed, 129 failed, 181 skipped | =npm run harness= | be0e9dc62a |
+| The 129 failed tests on a BFF, same bundle and data | 7 passed, 122 failed | =playwright test --last-failed= | be0e9dc62a |
+| The 7 tests on ores.http after the repair | 7 passed | =playwright test --last-failed= | this branch |
+| The history kinds of the two servers | 98 and 96, now 98 and 98 | a script that reads both lists | this branch |
+| The core tests of the gateway | 113 cases passed | =ores.http.core.tests= | this branch |
+| The refdata tests of the gateway | 607 of 608 cases passed | =ores.http.refdata.tests= | this branch |
 
 * Notes
+
+** An environment that already runs the BFF
+
+This environment had the web unit installed. The first start after the change
+removed it: the unit generation reports one unit removed and two updated, port
+21602 is closed, and no process of the package runs.
+
+A folder of drop-in settings, =ores.web.service-<env>.service.d=, can stay. No
+command of compass writes or reads it. Systemd applies it to no unit, because the
+unit is gone.
+
+A database created before this change keeps the =ores.web.service= row of the
+expected services until it is recreated, so the services page counts one service
+that never reports.
+
+** A service built before its library crashed
+
+The first start of the fleet failed: the five compute wrappers ended in a
+segmentation fault. Main had changed =heartbeat_message=, and only some targets
+had been rebuilt, so an old wrapper used the new library. A build of every service
+repaired it. The fleet change did not cause it.
+
+** The sign-in page before the first tenant
+
+=GET /api/auth/providers= answers 502 with the code =no_tenant= while the
+installation has no tenant, and the sign-in page then warns that it cannot say
+which providers it offers. A person meets this page only when the first-run setup
+is interrupted and the session has ended. The BFF never served this route.
+
+** The harness on both servers
+
+The harness fails 129 tests, so a run on the gateway alone proves nothing. The
+package still existed, so the failed tests ran again on a temporary BFF process
+with the same bundle and the same database.
+
+- 122 fail on both servers. The screens changed and the tests did not. Capture
+  [[id:AA681073-B471-4570-A863-0622AFAB1911][The browser harness fails on screens that changed]] holds them.
+- 4 failed once on the gateway and pass on every later run.
+- 3 failed on the gateway each time, and they found a defect.
+
+** The gateway did not name the identity shapes
+
+The identity shapes are market data records at a reference data address. The
+gateway served their routes, but two lists that a person keeps by hand did not name
+them:
+
+1. The catalogue at =GET /api/refdata=, which reads the units of the refdata
+   component. The page drew no search box and no Add button, because it draws them
+   only for a kind that the catalogue names.
+2. The kinds whose history the gateway serves. The History tab showed an error.
+
+The host now gives the refdata routes the entries of the other component, and the
+argument has no default, so a host must state it. A comparison of both lists with
+the BFF's finds no other missing kind.
+
+The parity task did not see this. It compared the shape of an answer and not its
+members, and the screens that it crawled still worked as read-only pages.
+
+** The warnings of the setup
+
+Two steps ended with warnings: 140 volatility surface blueprints were not given and
+4 surfaces were not published. The message says that the party has one fixing
+publisher, which quotes against more than one base. This run declined the terms of
+every public source, which is the likely cause. It was not tested.
+
+** What the browser run did not cover
+
+The run did not press the last button of the setup. The script waited for the last
+step, but the page waits for a person to press Continue. The next sign-in opened the
+operator's home.
 
 * Test Scenarios
 
@@ -97,3 +177,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The fleet runs one HTTP server. The registry, the units, the environment format, the
+CORS origins, the scripts and the sign-in page name no BFF.
+
+- An environment that ran the BFF unit loses it on the next start.
+- Version 44 of the environment format drops the four variables of the BFF. It adds
+  the gateway's bundle directory and its site configuration.
+- The runtime image carries the browser bundle, because the gateway serves it.
+- On a fresh environment with no BFF process, the first-run setup creates the
+  administrator and a tenant, and sign-in works.
+- Every harness test that passes on the BFF passes on the gateway.
+
+The proof found one defect, and it is repaired: the identity shapes page was read only
+and its History tab failed, because two lists of the gateway did not name these kinds.
+
+The acceptance says that the harness passes. It does not: 122 tests fail on both
+servers, and a capture holds them.

@@ -310,3 +310,17 @@ TEST_CASE("scripted_booking_refuses_a_malformed_body_before_asking_the_service",
                                     "/api/trading/booking/{tradeId}/form")
               .status == http_status::bad_request);
 }
+
+TEST_CASE("script_validation_refuses_a_malformed_body_and_forwards_a_whole_one", "[booking]") {
+    const std::string path = "/api/trading/booking/validate-script";
+    const auto status_of = [&](const char* body) {
+        return answer_at<booking_routes>(http_method::post, path, booking_signed_in(body), path)
+            .status;
+    };
+    CHECK(status_of("not json") == http_status::bad_request);
+    CHECK(status_of(R"({"variables":"none"})") == http_status::bad_request);
+
+    CHECK(status_of(R"({"scriptName":"EuropeanOption","scriptVersion":1,"variables":)"
+                    R"([{"name":"Strike","type":"number","isArray":false,"values":["1.1"]}]})") ==
+          http_status::bad_gateway);
+}

@@ -23,7 +23,7 @@ drop policy if exists market_fixings_tbl_subscribed_read_policy
     on ores_marketdata_market_fixings_tbl;
 drop function if exists ores_marketdata_fixing_unread_reason_fn(text, date);
 drop function if exists ores_marketdata_fixing_unread_reason_fn(text);
-drop function if exists ores_marketdata_refused_series_starts_fn();
+drop function if exists ores_marketdata_readable_series_starts_fn();
 drop function if exists ores_marketdata_subscribed_providers_fn();
 drop function if exists ores_marketdata_fixing_reads_fn();
 drop function if exists ores_marketdata_provider_grants_history_fn(text);

@@ -172,6 +172,11 @@ TEST_CASE("role_write_routes_forward_an_accepted_request", "[role_write]") {
                     "/api/accounts/{accountId}/lock",
                     role_request({{"accountId", role_id}}))
               .status == http_status::bad_gateway);
+    CHECK(role_call(session,
+                    http_method::post,
+                    "/api/accounts/{accountId}/unlock",
+                    role_request({{"accountId", role_id}}))
+              .status == http_status::bad_gateway);
     CHECK(
         role_call(
             session, http_method::delete_, "/api/roles/{name}", role_request({{"name", "Trader"}}))

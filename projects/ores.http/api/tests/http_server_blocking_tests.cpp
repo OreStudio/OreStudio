@@ -152,3 +152,55 @@ TEST_CASE("a_blocked_handler_does_not_stop_health_answering", "[http_server][wor
     REQUIRE(health == 200);
     REQUIRE(slow_status.load() == 200);
 }
+
+/**
+ * @brief A handler that outlasts the request timeout still has its answer written.
+ *
+ * A service that does not reply in time makes the handler answer 504, and the
+ * caller must read that status rather than a closed connection.
+ */
+TEST_CASE("an_answer_later_than_the_request_timeout_is_still_written",
+          "[http_server][worker_pool]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that a late answer reaches its caller";
+
+    http_server_options options;
+    options.address = "127.0.0.1";
+    options.port = 0;
+    options.worker_threads = 1;
+    options.request_timeout = std::chrono::seconds(1);
+
+    asio::io_context io;
+    auto server = std::make_shared<http_server>(io, options);
+
+    auto router = server->get_router();
+    router->add_route(router->get("/late")
+                          .summary("A handler whose service never replies")
+                          .auth_optional()
+                          .handler([](const http_request&) -> asio::awaitable<http_response> {
+                              std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+                              co_return http_response::error(http_status::gateway_timeout,
+                                                             "No reply in time");
+                          })
+                          .build());
+
+    asio::co_spawn(
+        io, [server]() -> asio::awaitable<void> { co_await server->run(); }, asio::detached);
+
+    std::thread io_thread([&io] { io.run(); });
+
+    auto port = 0;
+    for (auto attempt = 0; attempt < 500 && port == 0; ++attempt) {
+        port = server->bound_port();
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    const auto late = get_within(port, "/late", std::chrono::seconds(10));
+
+    server->stop();
+    io.stop();
+    io_thread.join();
+
+    REQUIRE(port != 0);
+    CHECK(late == 504);
+}

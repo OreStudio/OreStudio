@@ -62,6 +62,7 @@ namespace marketdata_messaging = ores::marketdata::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
+using ores::http::domain::http_status;
 using ores::nats::service::nats_client;
 
 /// The sentence the read states when its address names no item.
@@ -413,6 +414,7 @@ void fixing_series_routes::register_routes(
                             ",\"index_label\":" + json::write(one.index_label) +
                             ",\"source\":" + json::write(one.source) +
                             ",\"provider_code\":" + json::write(one.provider_code) +
+                            ",\"provider_name\":" + json::write(one.provider_name) +
                             ",\"latest_value\":" + json::write(one.latest_value) +
                             ",\"latest_date\":" +
                             (one.latest_date ?

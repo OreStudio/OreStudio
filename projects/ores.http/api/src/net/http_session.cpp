@@ -1087,6 +1087,13 @@ asio::awaitable<void> http_session::write_response(const domain::http_response& 
         counters_->response_bytes.fetch_add(bytes, std::memory_order_relaxed);
     }
 
+    /*
+     * The clock was last set before the request was read, so a handler that ran for
+     * longer than the timeout leaves it expired, and a write on an expired clock
+     * closes the connection with no answer.
+     */
+    stream_.expires_after(options_.request_timeout);
+
     if (!streamed) {
         auto beast_resp = convert_response(resp, version, keep_alive);
         co_await http::async_write(stream_, beast_resp, asio::use_awaitable);

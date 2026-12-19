@@ -52,6 +52,7 @@ marketdata_domain::feed feed_of(const char* name, const char* session_code) {
     marketdata_domain::feed feed;
     feed.name = name;
     feed.session_code = session_code;
+    feed.service = "end_of_day";
     return feed;
 }
 
@@ -78,6 +79,8 @@ TEST_CASE("adapters_state_the_kind_of_source_their_feed_reads", "[adapter]") {
     CHECK(holds(answer, R"("kind":"supplier")"));
     CHECK(holds(answer, R"("adapter_id":"orphan")"));
     CHECK(holds(answer, R"("kind":"")"));
+    CHECK(holds(answer, R"("service":"end_of_day")"));
+    CHECK(holds(answer, R"("service":"")"));
     CHECK(holds(answer, R"("success":true)"));
     CHECK(holds(answer, "\"message\":\"\""));
 }

@@ -202,3 +202,60 @@ TEST_CASE("counterparty_routes_forward_a_well_formed_request", "[counterparty_sc
                                               with_body(R"({"codes":[" GBLO "],)" + intent + "}"),
                                               "/api/counterparties/{id}/business-centres"));
 }
+
+TEST_CASE("counterparty_pages_are_searched_filtered_and_cut", "[counterparty_screen]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the page a counterparty list read answers";
+
+    const auto made = [](const std::string& id, const char* code, const char* status) {
+        ores::refdata::domain::counterparty one;
+        one.id = boost::uuids::string_generator()(id);
+        one.short_code = code;
+        one.full_name = std::string(code) + " Bank plc";
+        one.status = status;
+        return one;
+    };
+    const std::vector<ores::refdata::domain::counterparty> all = {made(second, "beta", "Active"),
+                                                                  made(first, "ALPHA", "Active"),
+                                                                  made(party, "Gamma", "Closed")};
+    const auto page = [&](counterparty_screen_routes::page_query query) {
+        return counterparty_screen_routes::page_json(all, query);
+    };
+    const auto has = [](const std::string& text, const std::string& part) {
+        return text.find(part) != std::string::npos;
+    };
+
+    const auto everyone = page({"", "all", 0, 25});
+    CHECK(has(everyone, R"("total":3})"));
+    CHECK(everyone.find("ALPHA") < everyone.find("beta"));
+    CHECK(everyone.find("beta") < everyone.find("Gamma"));
+
+    const auto active = page({"", "active", 1, 25});
+    CHECK(has(active, R"("total":2})"));
+    CHECK_FALSE(has(active, "ALPHA"));
+    CHECK(has(active, "beta"));
+
+    CHECK(has(page({"gamma b", "all", 0, 25}), R"("total":1})"));
+    CHECK(has(page({"00000000000A", "all", 0, 25}), "ALPHA"));
+    CHECK(page({"", "closed", 5, 25}) == R"({"rows":[],"total":1})");
+    CHECK(page({"nobody", "all", 0, 25}) == R"({"rows":[],"total":0})");
+}
+
+TEST_CASE("a_counterparty_list_refuses_a_malformed_page", "[counterparty_screen]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the query of a counterparty list read";
+
+    const auto answered = [](const std::string& name, const std::string& value) {
+        http_request req;
+        req.query_params[name] = value;
+        return answer_at<counterparty_screen_routes>(
+                   http_method::get, "/api/counterparties", req, "/api/counterparties")
+            .status;
+    };
+    CHECK(answered("offset", "-1") == http_status::bad_request);
+    CHECK(answered("limit", "0") == http_status::bad_request);
+    CHECK(answered("limit", "201") == http_status::bad_request);
+    CHECK(answered("status", "open") == http_status::bad_request);
+    CHECK(answered("search", std::string(201, 'x')) == http_status::bad_request);
+    CHECK(answered("status", "active") == http_status::bad_gateway);
+}

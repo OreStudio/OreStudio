@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 6F55E9D9-28CB-4766-B171-A0B8AF09236A
+:END:
+#+title: The convention screen test fails on four calendar families
+#+description: The ores.http refdata suite fails on main since the convention registry gained four calendar families that the convention screen does not name.
+#+type: capture
+#+level: cross
+#+filetags: :http:refdata:conventions:testing:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+One test of the =ores.http.refdata.tests= suite fails on main:
+=convention_families_are_the_registry_less_what_a_composite_stands_for=, with
+two failed assertions of 3602. The convention family registry holds four
+families that the convention screen does not list:
+
+- =cross_currency_basis_calendar=
+- =cross_currency_fix_float_calendar=
+- =ibor_index_fixing_calendar=
+- =swap_fixed_calendar=
+
+Commit =f5dfae9bc3= of 2026-12-16 made the settlement calendar of each
+cross-currency kind a member table, as the swap and IBOR calendars are. The
+screen's list in =convention_screen_routes.cpp= and the test were last changed
+before that commit.
+
+The two cross-currency kinds are composites on the screen, so their calendars can
+join the parts each one stands for. The swap and the IBOR index are plain families
+there, so a choice is open: make each a composite, or list its calendars as a
+family of its own.
+
+* Why
+
+The calendars of these four kinds cannot be read or changed on the convention
+screen. The failing test also hides any new failure of the suite from a gate that
+reads only its exit code.
+
+* References
+
+- =projects/ores.http/refdata/tests/convention_screen_routes_tests.cpp=
+- =projects/ores.http/refdata/src/routes/refdata/convention_screen_routes.cpp=
+- =projects/ores.refdata/api/include/ores.refdata.api/domain/convention_family_registry.hpp=
+
+* See also
+
+- [[id:33C22E93-7612-4093-9123-994E7C14387F][Prove the parity of ores.http while the BFF still runs]], whose test run found it.

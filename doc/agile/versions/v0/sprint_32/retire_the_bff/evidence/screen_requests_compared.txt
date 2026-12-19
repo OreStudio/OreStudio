@@ -1,0 +1,215 @@
+{'compared': 196, 'the BFF has no such route': 23, 'writes or unknown posts, not sent': 10}
+128 routes compared, 7 with a difference
+GET /api/conventions/pick-lists
+  status: BFF 503, gateway 502; /api/conventions/pick-lists
+GET /api/marketdata/fixing-series
+  series.derivation_config_version: BFF null, gateway ["number"]
+  sources: BFF null, gateway {"array": null}
+  sources_as_of: BFF null, gateway ["null"]
+  sources_read: BFF null, gateway ["boolean"]
+  values.rows[].source: BFF null, gateway ["string"]
+GET /api/marketdata/public-rates
+  status: BFF no answer in 60 s, gateway 200; /api/marketdata/public-rates
+GET /api/marketdata/public-rates/coverage
+  status: BFF no answer in 60 s, gateway 200; /api/marketdata/public-rates/coverage
+GET /api/synthetic/feed-folders
+  folders[].idle_auto_feeds: BFF null, gateway ["number"]
+  folders[].running_feeds: BFF null, gateway ["number"]
+GET /api/synthetic/feed-graph
+  code: BFF ["string"], gateway null
+  edges: BFF null, gateway {"array": null}
+  message: BFF ["string"], gateway null
+  node: BFF null, gateway ["string"]
+  nodes: BFF null, gateway {"array": null}
+  status: BFF 400, gateway 200; /api/synthetic/feed-graph?series=oresmd%3A%2F%2Ffx%2FAUD%3Ftype%3Dfixing%26index%3Dfx%26source%3DWMR1000NYC%26ccy%3DNZD&provider=wmr
+GET /api/trades/{}
+  parts: BFF null, gateway {"object": {}}
+  terms.ascot_row: BFF null, gateway ["null"]
+  terms.ascot_swap_leg: BFF null, gateway {"object": {"amortizations": {"array": null}, "currency": ["null"], "day_counter": ["null"], "indexings_from_asset_leg": ["null"], "last_period_day_counter": ["
+  terms.audit: BFF {"object": {"change_commentary": ["string"], "change_reason_code": ["string"], "modified_by": ["string"], "performed_by": ["string"], "recorded_at": ["string"]}, gateway null
+  terms.bond_legs: BFF null, gateway {"array": {"object": {"amortizations": {"array": null}, "currency": ["string"], "day_counter": ["string"], "indexings_from_asset_leg": ["null"], "last_period_da
+  terms.call_dates: BFF null, gateway {"array": null}
+  terms.conversion_targets: BFF null, gateway {"array": null}
+  terms.forward_long_in_forward: BFF null, gateway ["null"]
+  terms.forward_premium: BFF null, gateway ["null"]
+  terms.forward_settlement: BFF null, gateway ["null"]
+  terms.future: BFF null, gateway ["null"]
+  terms.identity: BFF {"object": {"party_id": ["string"], "tenant_id": ["string"], "trade_activity_id": ["string"], "trade_id": ["string"], "trade_type_code": ["string"], "version": , gateway null
+  terms.instrument: BFF null, gateway {"object": {"audit": {"object": {"change_commentary": ["string"], "change_reason_code": ["string"], "modified_by": ["string"], "performed_by": ["string"], "reco
+  terms.instrument_underlyings: BFF null, gateway {"array": null}
+  terms.issue_id: BFF ["string"], gateway null
+  terms.notional: BFF ["string"], gateway null
+  terms.option: BFF null, gateway ["null"]
+  terms.option_data: BFF null, gateway ["null"]
+  terms.option_exercise_dates: BFF null, gateway {"array": null}
+  terms.option_exercise_schedule: BFF null, gateway ["null"]
+  terms.option_knocks_out: BFF null, gateway ["null"]
+  terms.option_price_type: BFF null, gateway ["null"]
+  terms.option_redemption: BFF null, gateway ["null"]
+  terms.position_identifier: BFF ["null"], gateway null
+  terms.repo: BFF null, gateway ["null"]
+  terms.repo_leg: BFF null, gateway {"object": {"amortizations": {"array": null}, "currency": ["null"], "day_counter": ["null"], "indexings_from_asset_leg": ["null"], "last_period_day_counter": ["
+  terms.strike_data: BFF null, gateway ["null"]
+  terms.trs: BFF null, gateway ["null"]
+  terms.trs_funding_leg: BFF null, gateway {"object": {"amortizations": {"array": null}, "currency": ["null"], "day_counter": ["null"], "indexings_from_asset_leg": ["null"], "last_period_day_counter": ["
+  terms.trs_initial_price: BFF null, gateway ["null"]
+  terms.trs_payer: BFF null, gateway ["null"]
+  terms.trs_price_type: BFF null, gateway ["string"]
+  terms.trs_schedule: BFF null, gateway {"object": {"dates": {"array": null}, "rules": {"array": null}}}
+Requests the BFF has no route for:
+  GET /api/auth/providers
+  GET /api/operations/housekeeping/capacity
+  GET /api/operations/housekeeping/tables
+  GET /api/party-fixings
+  GET /api/publications
+  GET /api/publications/2f85df62-9641-4e2e-954c-e78bc9f1e8aa
+  GET /api/refdata/books
+  GET /api/refdata/books/by/75df02e2-c342-4104-a99e-405d9d6e96ee
+  GET /api/refdata/books/key/bb09ebcf-c002-5938-9b63-446d59634b95
+  GET /api/refdata/portfolios
+  GET /api/refdata/portfolios/key/75df02e2-c342-4104-a99e-405d9d6e96ee
+  GET /api/v1/dq/bundle_publish_plan
+  GET /api/v1/dq/bundle_roster
+  GET /api/v1/dq/dataset_publications
+  GET /api/v1/dq/publication_runs
+  GET /api/v1/vault/consumers
+  GET /api/v1/vault/secrets
+Requests not sent:
+  POST /api/fx-vol-surfaces/published
+  POST /api/ir-vol-surfaces/published
+  POST /api/ir-vol-surfaces/published-surface
+  POST /api/session
+  POST /api/session/party
+  POST /api/v1/iam/ops/list_every_agent_grant
+  POST /api/v1/iam/ops/list_own_agent_activity
+  POST /api/v1/iam/ops/list_own_agent_grants
+  POST /api/v1/iam/ops/waiting_accounts
+Routes compared:
+  GET /api/accounts
+  GET /api/accounts/{}
+  GET /api/accounts/{}/access
+  GET /api/accounts/{}/picture
+  GET /api/analytics/sensitivity-templates
+  GET /api/approvals-mode
+  GET /api/auth-events
+  GET /api/blotter
+  GET /api/books/pick-lists
+  GET /api/books/tree
+  GET /api/bootstrap
+  GET /api/change-reasons
+  GET /api/classifications
+  GET /api/classifications/asset-class-code
+  GET /api/classifications/book-purpose-type
+  GET /api/classifications/book-status
+  GET /api/classifications/calendar-type
+  GET /api/classifications/currency-market-tier
+  GET /api/classifications/currency-pair-classification
+  GET /api/classifications/ledger-feed-type
+  GET /api/classifications/monetary-nature
+  GET /api/classifications/party-status
+  GET /api/classifications/party-type
+  GET /api/classifications/purpose-type
+  GET /api/classifications/regulatory-book-type
+  GET /api/classifications/valuation-route
+  GET /api/conventions/families
+  GET /api/conventions/pick-lists
+  GET /api/conventions/{}
+  GET /api/counterparties
+  GET /api/counterparties/pick-lists
+  GET /api/counterparties/{}
+  GET /api/draft-reasons
+  GET /api/image-map
+  GET /api/images/{}
+  GET /api/labels
+  GET /api/login-info
+  GET /api/login-info/{}
+  GET /api/marketdata/adapters
+  GET /api/marketdata/catalogue
+  GET /api/marketdata/connectivity
+  GET /api/marketdata/fixing-observations
+  GET /api/marketdata/fixing-series
+  GET /api/marketdata/public-rates
+  GET /api/marketdata/public-rates/coverage
+  GET /api/marketdata/public-rates/fixings
+  GET /api/marketdata/quotes
+  GET /api/marketdata/quotes/feeds
+  GET /api/marketdata/routes
+  GET /api/marketdata/subscriptions
+  GET /api/me/access
+  GET /api/me/notifications
+  GET /api/me/notifications/unread-count
+  GET /api/me/parties
+  GET /api/me/requests
+  GET /api/me/sessions
+  GET /api/operations/bus
+  GET /api/operations/grid
+  GET /api/operations/housekeeping/stores
+  GET /api/operations/housekeeping/stores/{}/samples
+  GET /api/operations/logs
+  GET /api/operations/services
+  GET /api/overview
+  GET /api/parties
+  GET /api/password-policy
+  GET /api/permissions
+  GET /api/queue/authorisations
+  GET /api/refdata
+  GET /api/refdata/business-units
+  GET /api/refdata/calendars
+  GET /api/refdata/currencies
+  GET /api/refdata/currency-groups
+  GET /api/refdata/currency-pair-conventions
+  GET /api/refdata/currency-pairs
+  GET /api/refdata/curve-configurations
+  GET /api/refdata/curve-configurations/{}
+  GET /api/refdata/ir-curve-bootstrap-configs
+  GET /api/refdata/ir-curve-bootstrap-pillars
+  GET /api/refdata/parties
+  GET /api/refdata/series-identity-shapes
+  GET /api/reporting-tree
+  GET /api/reporting/choices
+  GET /api/reporting/configurations/{}
+  GET /api/reporting/cut-kinds
+  GET /api/reporting/cuts
+  GET /api/reporting/engine-settings
+  GET /api/reporting/market-readiness
+  GET /api/reporting/pricing-engines
+  GET /api/reporting/pricing-engines/vocabulary
+  GET /api/reporting/pricing-engines/{}
+  GET /api/reporting/report-health
+  GET /api/reporting/reports
+  GET /api/reporting/reports/{}
+  GET /api/requests
+  GET /api/roles
+  GET /api/roles/page
+  GET /api/series/{}/observations
+  GET /api/session
+  GET /api/session-statistics
+  GET /api/sessions/active
+  GET /api/site
+  GET /api/structure-kinds
+  GET /api/synthetic
+  GET /api/synthetic/calibration/{}
+  GET /api/synthetic/feed-folders
+  GET /api/synthetic/feed-graph
+  GET /api/synthetic/folder-feeds
+  GET /api/synthetic/providers
+  GET /api/synthetic/simulated-sources
+  GET /api/tenant-setup
+  GET /api/tenant-statuses
+  GET /api/tenant-types
+  GET /api/tenors/catalogue
+  GET /api/tenors/pick-lists
+  GET /api/timeline
+  GET /api/trades/new
+  GET /api/trades/{}
+  GET /api/ungrouped-trades
+  GET /api/workflow/{}
+  POST /api/curves/families
+  POST /api/curves/fx-forward-ladder
+  POST /api/curves/published
+  POST /api/curves/series-by-id
+  POST /api/market/curve-analytics
+  POST /api/market/fx-montage
+  POST /api/market/instruments
+  POST /api/market/rate-ladder
+  POST /api/marketdata/produced-objects

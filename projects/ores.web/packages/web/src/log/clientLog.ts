@@ -112,7 +112,8 @@ async function post(entries: readonly Entry[]): Promise<void> {
         method: 'POST',
         credentials: 'same-origin',
         keepalive: true,
-        headers: { 'content-type': 'application/json' },
+        // The server refuses a cookie write without the header only this client sets.
+        headers: { 'content-type': 'application/json', 'x-ores-request': '1' },
         body: JSON.stringify({ entries }),
     });
     // Nobody is signed in, so there is nothing to trace and nothing to keep.

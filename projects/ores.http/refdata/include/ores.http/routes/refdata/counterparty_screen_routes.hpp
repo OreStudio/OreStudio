@@ -24,9 +24,11 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.refdata.api/domain/counterparty.hpp"
 #include "ores.refdata.api/domain/counterparty_business_centre.hpp"
 #include "ores.refdata.api/domain/counterparty_contact_information.hpp"
 #include "ores.refdata.api/domain/counterparty_identifier.hpp"
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -36,8 +38,8 @@
 namespace ores::http::routes::refdata {
 
 /**
- * @brief The counterparty onboarding screen's own reads and writes: one
- * counterparty with its identifiers, the children of a page, the composite
+ * @brief The counterparty onboarding screen's own reads and writes: a page
+ * of the list, one counterparty with its identifiers, the children of a page, the composite
  * write, which parties see a counterparty, and its business centres.
  *
  * Each answers as the BFF did. A write answers the service's result whatever
@@ -87,6 +89,31 @@ public:
         const std::vector<ores::refdata::domain::counterparty_identifier>& identifiers,
         const std::vector<ores::refdata::domain::counterparty_contact_information>& contacts,
         const std::vector<ores::refdata::domain::counterparty_business_centre>& centres);
+
+    /// The page a list read asks for.
+    struct page_query final {
+        std::string search;
+        std::string status;
+        std::uint32_t offset = 0;
+        std::uint32_t limit = 0;
+    };
+
+    /// The page the request names, or nothing when a member of it is malformed.
+    [[nodiscard]] static std::optional<page_query>
+    read_page_query(const ores::http::domain::http_request& req);
+
+    /**
+     * @brief The page of @p counterparties the query selects, by short code, with
+     * how many it selects in all.
+     *
+     * A search matches any part of the short code, the full name or the
+     * identifier, whatever the case of its ASCII letters; an accented letter
+     * matches only itself. The service filters by identifier alone, so the search
+     * and the status are applied here, over every counterparty the caller reads.
+     */
+    [[nodiscard]] static std::string
+    page_json(std::vector<ores::refdata::domain::counterparty> counterparties,
+              const page_query& query);
 
     static void register_routes(std::shared_ptr<ores::http::net::router> router,
                                 std::shared_ptr<ores::http::openapi::endpoint_registry> registry,

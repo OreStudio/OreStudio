@@ -81,6 +81,15 @@ http_response projection_of(std::vector<std::pair<std::string, std::string>> que
                        "/api/synthetic/derived-ir-projection");
 }
 
+http_response node_done(const std::string& verb, const std::string& name, const std::string& body) {
+    http_request req;
+    req.body = body;
+    return feed_answer(http_method::post,
+                       "/api/synthetic/feed-nodes/" + name + "/" + verb,
+                       req,
+                       "/api/synthetic/feed-nodes/{name}/" + verb);
+}
+
 http_response selected(const std::string& verb, const std::string& body) {
     http_request req;
     req.body = body;
@@ -171,4 +180,20 @@ TEST_CASE("feed_operations_forward_a_well_formed_request", "[feed_operation]") {
     CHECK(selected("start", R"({"kind":"fx_vol_view"})").status == http_status::bad_gateway);
     CHECK(selected("stop", R"({"feedIds":["a","b"],"excludedIds":[],"shouldRun":true})").status ==
           http_status::bad_gateway);
+}
+
+TEST_CASE("a_feed_node_stops_with_a_reason_and_starts_without_one", "[feed_operation]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the start and the stop of a feed node";
+
+    CHECK(node_done("stop", "fx_spot", "").status == http_status::bad_request);
+    CHECK(node_done("stop", "fx_spot", R"({"commentary":"maintenance"})").status ==
+          http_status::bad_request);
+    CHECK(node_done("stop", "fx_spot", R"({"reason_code":")" + std::string(201, 'r') + R"("})")
+              .status == http_status::bad_request);
+    CHECK(node_done("start", std::string(101, 'n'), "").status == http_status::bad_request);
+
+    CHECK(node_done("stop", "fx_spot", R"({"reason_code":"common.maintenance","commentary":""})")
+              .status == http_status::bad_gateway);
+    CHECK(node_done("start", "fx_spot", "").status == http_status::bad_gateway);
 }

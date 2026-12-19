@@ -334,7 +334,7 @@ independent collections woven into one answer are a view.
 | the hold reasons | exact | GET /api/hold-reasons | bff | resource | workflow | The codes a decider may park a request with, a tenant-wide lookup that carries no personal data. |
 | the hold reasons' route | exact | GET /api/hold-reasons | ores.http | resource | workflow | The codes a decider may park a request with at the address and in the shape the BFF answered, and the kinds that allow a hold: a refused kind read costs the rules and not the reasons, because a panel that offers no hold asks for a grant. |
 | an access screen's route | regex | ^(GET\vert{}POST\vert{}PUT\vert{}DELETE) /api/(me\vert{}accounts\vert{}roles\vert{}permissions\vert{}reporting-tree)(/.*)?$ | ores.http | resource | access | An access screen's read or write at the address and in the shape the BFF answered, forwarded to IAM as the caller, kept so the screens work when the BFF goes. |
-| the counterparty screen's route | regex | ^(GET\vert{}PUT) /api/counterparties/(\{id\}(/(visibility\vert{}business-centres))?\vert{}children\vert{}composite)$ | ores.http | resource | reference-data | The counterparty onboarding screen's read or write at the address and in the shape the BFF answered: one record with its identifiers, the children of a page, the composite write, and the visibility and business centre writes. |
+| the counterparty screen's route | regex | ^(GET\vert{}PUT) /api/counterparties(/(\{id\}(/(visibility\vert{}business-centres))?\vert{}children\vert{}composite))?$ | ores.http | resource | reference-data | The counterparty onboarding screen's read or write at the address and in the shape the BFF answered: a page of the list, one record with its identifiers, the children of a page, the composite write, and the visibility and business centre writes. |
 | the conventions screen's route | regex | ^(GET /api/conventions/(families\vert{}\{family\})\vert{}GET /api/conventions/\{family\}/documents/\{id\}\vert{}PUT /api/conventions/\{family\}(/documents/\{id\}/terms)?)$ | ores.http | resource | reference-data | The conventions screen's read or write at the address and in the shape the BFF answered: each family with its count, one family's page, the write of a family whose terms the screen draws, and one convention's document with the terms the screen changes and writes. |
 | the tenors screen's route | regex | ^(POST /api/tenors/(preview-resolution\vert{}resolve\vert{}resolve-convention)\vert{}GET /api/tenors/conventions/\{code\}/resolutions\vert{}PUT /api/tenors/(tenors\vert{}conventions)\vert{}(PUT\vert{}DELETE) /api/tenors/conventions/\{code\}/resolutions/\{tenor\})$ | ores.http | resource | reference-data | The tenors screen's operation at the address and in the shape the BFF answered: the resolution of a drafted rule and of the stored rules, one convention's membership rows, and the writes of a tenor, a convention and a membership row. |
 | the calendar screen's business days route | regex | ^(GET /api/refdata/calendars/\{code\}/days\vert{}POST /api/refdata/calendars/\{code\}/rebuild)$ | ores.http | resource | reference-data | One calendar's built days in one year, and the build of its days to the end of a year, at the address and in the shape the BFF answered. |
@@ -447,6 +447,37 @@ independent collections woven into one answer are a view.
 | the sensitivity templates | regex | ^(GET\vert{}POST\vert{}PUT\vert{}DELETE) /api/analytics/sensitivity-templates | ores.http | resource | analytics | A sensitivity template key, answered by ores.http at the address and in the shape the BFF answered: a page of the tenant's keys, the two lookups a key names, one key, its history, and the create, correct and remove writes. |
 | the four market-data desk reads | regex | ^POST /api/market/(instruments\vert{}rate-ladder\vert{}fx-montage\vert{}curve-analytics)$ | ores.http | resource | market-data | The four reads the desk screens ask, answered by ores.http at the addresses and in the shapes the BFF answered: the session party's instrument catalogue, one currency's rate ladder, one base currency's FX montage and one curve's analytics. The gateway reads each body as the shape its screen sends, forwards one operation and answers the service's payload alone, or its refusal as a 422. |
 | the authorisation queue | exact | GET /api/queue/authorisations | ores.http | composed view | operations | The authorisation queue answered by ores.http at the address and in the shape the BFF answered: the requests this person may decide, chosen by the inbox service, and the deal each names read beside the page from trading and the three catalogues that name it, with the version the deal has now so a row that moved says so. |
+| the assistant's conversations | regex | ^(GET /api/assistant\vert{}(GET\vert{}POST) \{collection\}\vert{}(GET\vert{}DELETE) \{one\})$ | ores.http | resource | operations | The assistant's state for the caller, and the conversations the caller holds with it: opened, listed, read with their exchanges and deleted. Two constants in the code hold the collection's address. |
+| the assistant's answer | exact | POST /api/assistant/conversations/{conversation}/answer | ores.http | transport capability | operations | One question to the assistant, whose answer is a stream of events and not a domain object. |
+| the external sign-in | regex | ^GET /api/auth/(providers\vert{}\{code\}/(start\vert{}callback))$ | ores.http | transport capability | auth | The browser's way through an outside identity provider: the providers offered, the redirect out and the redirect back. |
+| the external sign-in links | regex | ^((GET\vert{}DELETE) /api/auth/links(/\{id\})?\vert{}POST /api/auth/\{code\}/link)$ | ores.http | resource | auth | The outside identities the signed-in person has linked, with the start of a new link and the removal of one. |
+| the agent's authorisation request | regex | ^(GET\vert{}POST) /api/oauth/requests/\{id\}(/decision)?$ | ores.http | resource | auth | One request by an agent to act for the signed-in person, and the person's decision on it. |
+| the agent grants | regex | ^POST /api/v1/iam/(agent_grants/put\vert{}ops/(create_agent_key\vert{}get_agent_held_write\vert{}list_every_agent_grant\vert{}list_own_agent_(activity\vert{}grants)\vert{}revoke_agent_(grant\vert{}key)))$ | ores.http | resource | access | The grants that let an agent act for a person, with their keys, their activity and the writes held for approval. |
+| the sign-ups | regex | ^POST /api/v1/iam/ops/(decide_sign_up\vert{}my_sign_up\vert{}sign_up_account\vert{}waiting_accounts)$ | ores.http | resource | access | The accounts people ask for: the request, its state, the list that waits and the decision. |
+| the published volatility surfaces | regex | ^POST /api/(fx\vert{}ir)-vol-surfaces/published(-surface)?$ | ores.http | resource | market-data | The volatility surfaces a party published, as a page, and one of them with its points. |
+| the surface candidate | regex | ^POST /api/ir-vol-surfaces/(calibrate\vert{}publish)$ | ores.http | resource | market-data | An interest rate surface fitted at an instant and stored as a candidate, and the request that publishes the candidate. |
+| the surface resolutions | regex | ^(GET\vert{}POST) /api/surface-resolutions(/withdraw)?$ | ores.http | resource | market-data | How a party resolves the findings of one surface calibration: the list, the record and the withdrawal. |
+| the fixing observations | exact | GET /api/marketdata/fixing-observations |  | resource | market-data | One page of the fixing observations that a filter selects, answered by both servers at the same address. |
+| the keyed fixings | regex | ^POST /api/marketdata/fixings(/clear)?$ | ores.http | resource | market-data | A fixing that a person keys by hand, and the act that clears it. |
+| the party fixings | regex | ^(GET\vert{}POST) /api/party-fixings(/withdraw)?$ | ores.http | resource | market-data | The fixings a party states for itself, each authorised by a second person, with the request to withdraw one. |
+| the produced objects | exact | POST /api/marketdata/produced-objects |  | composed view | market-data | The curves, the ladders and the surfaces in use with the health of each, answered by both servers at the same address. |
+| the identity shape fields on the BFF | regex | ^GET /api/marketdata/(series-identity-shape-fields\vert{}series-classification-rules)$ | bff | composed view | market-data | What the oresmd editor reads to mark a URL's fields, joined from the identity shapes, their entries and the classification rules. |
+| the publications | regex | ^GET /api/publications(/\{id\})?$ | ores.http | resource | market-data | The acts of publishing, newest first, and one act with its party, its account and its sets. |
+| the published set's withdrawal | exact | POST /api/published-sets/withdraw | ores.http | resource | market-data | Takes a published forward set or surface out of use and keeps the reason. |
+| the housekeeping stores | regex | ^(GET\vert{}PUT) /api/operations/housekeeping/(stores(/(:code\vert{}\{code\})/(policy\vert{}samples))?\vert{}capacity\vert{}tables)$ |  | resource | operations | The stores the installation keeps with their bounds and measurements, the write of one bound, the size against the free space, and the largest tables. |
+| the service catalogue | regex | ^GET /api/operations/services/(catalogue\vert{}details)$ |  | resource | operations | The services the registry describes, and one of them with the rows the registry states for it, answered by both servers at the same address. |
+| the portfolio changes | regex | ^POST /api/portfolio-changes(/preview)?$ | ores.http | resource | trading | A set of proposed portfolio writes: run through the service without a write, or raised as one request. |
+| the schedule generation | exact | POST /api/v1/trading/ops/generate_schedules | ores.http | resource | trading | The dates of the schedules that the request states, generated by the trading service. |
+| the calendar dates' purge | exact | POST /api/refdata/calendars/dates/purge | ores.http | resource | reference-data | Removes materialised calendar dates, which a rebuild can make again. |
+| the run comparison | exact | GET /api/reporting/runs/{id}/comparison | ores.http | composed view | reporting | One report run beside the run it is compared with. |
+| the comparison sign-offs | regex | ^(GET\vert{}POST) /api/reporting/runs/\{id\}/comparison/signoffs?$ | ores.http | resource | reporting | The sign-offs a comparison holds, and the act that adds one. |
+| the synthetic feed graph | exact | GET /api/synthetic/feed-graph |  | composed view | simulation | The nodes and the edges of the synthetic feed graph, or the part around one node, answered by both servers at the same address. |
+| the synthetic feed nodes | regex | ^POST /api/synthetic/feed-nodes/(:name\vert{}\{name\})/(start\vert{}stop)$ |  | resource | simulation | Starts or stops one node of the synthetic feed graph. |
+| the latent market | exact | GET /api/synthetic/latent-market |  | composed view | simulation | Every latent object of the generator with its state, its values and the grade of each check, answered by both servers at the same address. |
+| the simulated sources | exact | GET /api/synthetic/simulated-sources |  | resource | simulation | The simulated sources, with what each one runs and holds. |
+| the vault | regex | ^(GET\vert{}POST\vert{}PUT\vert{}DELETE) /api/v1/vault/ | ores.http | resource | operations | The secrets the vault holds and the consumers that may read them: the list, the write, the labels, the versions and the audited read of one value. |
+| the curve families on the BFF | regex | ^POST /api/curves/families(/build\vert{}/check-member\vert{}/add-member\vert{}/remove-member)?$ | bff | resource | market-data | The curve families of one currency, their build, and the check, the add and the removal of a member. |
+| the agent protocol endpoint | regex | ^(GET\vert{}POST\vert{}DELETE) /mcp$ | ores.http | transport capability | (none) | The Model Context Protocol endpoint an agent connects to; it carries the protocol's messages. |
 
 * Exemptions
 
@@ -507,6 +538,11 @@ cells in the inventory are empty.
 | the image map | ores.assets | which image every flagged record uses: currencies, countries, calendars and business centres in one code to image map, five reads, with a country fallback and a placeholder | ETag on the whole view, stale after 5 min |
 | the sprint board | no service, X1 decides | one sprint's work items and their states, read from the sprint file and the documents under it | ETag on the whole view, stale after 60 s |
 | the sprint charts | no service, X1 decides | one sprint's scope and the work remaining per day, computed from the sprint file and the state changes under it | ETag on the whole view, stale after 60 s |
+| the produced objects | ores.marketdata | the curves, the ladders and the surfaces in use with the health of each, least healthy first, and the count of each health | ETag on the whole view, stale after 15 s |
+| the identity shape fields on the BFF | ores.marketdata | the shapes, their entries and the classification rules, three collection reads | ETag on the whole view, revalidated at each read, because an editor's save changes the shapes |
+| the run comparison | ores.reporting | one run's results beside those of the run it is compared with | ETag on the whole view, stale after 30 s |
+| the synthetic feed graph | ores.synthetic | the nodes with their states and the edges between them, whole or around one node | ETag on the whole view, stale after 10 s |
+| the latent market | ores.synthetic | every latent object with its state, its values and the grade of each check | ETag on the whole view, stale after 10 s |
 
 * Pairs
 
@@ -607,7 +643,7 @@ pair records the mapping and does not prove it.
 | GET | /api/conventions/pick-lists | GET | /api/conventions/pick-lists |
 | GET | /api/counterparties/pick-lists | GET | /api/counterparties/pick-lists |
 | GET | /api/tenors/pick-lists | GET | /api/tenors/pick-lists |
-| GET | /api/counterparties | GET | /api/v1/reference-data/counterparties |
+| GET | /api/counterparties | GET | /api/counterparties |
 | GET | /api/counterparties/:id | GET | /api/counterparties/{id} |
 | GET | /api/counterparties/children | GET | /api/counterparties/children |
 | PUT | /api/counterparties/composite | PUT | /api/counterparties/composite |
@@ -839,6 +875,19 @@ pair records the mapping and does not prove it.
 | POST | /api/market/instruments | POST | /api/market/instruments |
 | POST | /api/market/rate-ladder | POST | /api/market/rate-ladder |
 | GET | /api/queue/authorisations | GET | /api/queue/authorisations |
+| GET | /api/marketdata/fixing-observations | GET | /api/marketdata/fixing-observations |
+| POST | /api/marketdata/produced-objects | POST | /api/marketdata/produced-objects |
+| GET | /api/operations/housekeeping/stores | GET | /api/operations/housekeeping/stores |
+| PUT | /api/operations/housekeeping/stores/:code/policy | PUT | /api/operations/housekeeping/stores/{code}/policy |
+| GET | /api/operations/housekeeping/stores/:code/samples | GET | /api/operations/housekeeping/stores/{code}/samples |
+| GET | /api/operations/logs/histogram | GET | /api/operations/logs/histogram |
+| GET | /api/operations/services/catalogue | GET | /api/operations/services/catalogue |
+| GET | /api/operations/services/details | GET | /api/operations/services/details |
+| GET | /api/synthetic/feed-graph | GET | /api/synthetic/feed-graph |
+| POST | /api/synthetic/feed-nodes/:name/start | POST | /api/synthetic/feed-nodes/{name}/start |
+| POST | /api/synthetic/feed-nodes/:name/stop | POST | /api/synthetic/feed-nodes/{name}/stop |
+| GET | /api/synthetic/latent-market | GET | /api/synthetic/latent-market |
+| GET | /api/synthetic/simulated-sources | GET | /api/synthetic/simulated-sources |
 
 * Families
 

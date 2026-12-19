@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :http:testing:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/prove-the-parity-of-ores-http
+#+pr: 5775
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -26,12 +26,12 @@ The evidence that ores.http replaces the BFF is complete before the BFF goes, be
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing.                               |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-19                               |
 
 * Acceptance
 
@@ -43,9 +43,19 @@ The evidence that ores.http replaces the BFF is complete before the BFF goes, be
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task compares the two servers in three ways, because each finds what the
+others cannot.
+
+1. The route inventory pairs each BFF route with its gateway route. It shows a
+   route that is absent.
+2. The answer-shapes check replays each read that needs no record, as a tenant
+   administrator. It shows a status or a member that differs.
+3. A crawl opens the screens, records each request they send, and replays the
+   reads on both servers. It reaches the routes that name a record and the
+   requests that carry a body, which the second way skips.
+
+A write is not replayed, because it would change the data. Each paired write
+route is tied to a gateway test instead.
 
 * Measurements
 
@@ -62,8 +72,131 @@ task and name that file in the Command column.
 | BFF routes, paired, gaps | 362, 332, 30 | The coverage table of =doc/knowledge/architecture/http_route_inventory.org= | 899054d2f2 |
 | Gaps whose method and address ores.http registers | 13 of 30 | The =none= rows of the pairing table, matched to the =ores.http= rows of the inventory table | 899054d2f2 |
 | Inventory rows with an empty Kind | 87: 68 ores.http, 19 BFF | Count of the inventory table's rows by server | 899054d2f2 |
+| Paired write routes, and those a gateway test names | 136, 128; the other 8 are in =feed_operation_routes_tests.cpp= | =evidence/list_write_route_tests.py=, output in =evidence/write_route_tests.txt= | 67ba523a1e |
+| Reads of the screens, replayed on both servers | 196 requests, 128 routes, 7 with a difference | =evidence/compare_screen_requests.py=, output in =evidence/screen_requests_compared.txt= | b256ab415a |
+| Coverage statement as the service's role, old policy and new | 8.5 and 8.6 s, then 3.0 and 2.9 s; same digest of rows | Both policies in one transaction, rolled back, timed with =psql= | 440aa8091d |
+| One page of 1000 fixings of 12 series as Acme, old policy and new | 7.8 to 11.0 s, then 0.12 to 0.43 s; same digest | As above, three rounds of each, host load about 45 | b256ab415a |
+| Ten years of one series as Acme, old policy and new | 2.2 to 3.1 s, then 0.11 to 0.15 s; same digest | As above, host load about 60 | b256ab415a |
+| SQL tests that read the fixings table | 83 pass | =projects/ores.sql/test/run_tests.sh= on five files | 67ba523a1e |
 
 * Notes
+
+** A tenant administrator read the deployment's operations
+
+The gateway answered 200 to a tenant administrator on six reads of the
+installation as a whole: the service roster, one service's details, the service
+catalogue, the message bus, the logs and their histogram. The BFF refused each
+with 403. The BFF asked for =installation::deployment:read=. The gateway left
+the decision to the telemetry service, whose check a tenant's wildcard passes.
+
+Four of the six were excused in =answer_shapes_exceptions.json= and left to task
+CCB1D9D1. The other two were never compared, because the corpus did not name
+them. The six routes now ask for the same permission as the grid reads, and
+=gateway-reads.spec.ts= holds the rule after the BFF and the corpus are gone.
+
+The telemetry service itself still lets the wildcard pass, so a caller on the
+message bus is not refused. That belongs to CCB1D9D1.
+
+** The fixing observations lost the publisher's name
+
+The service answers =provider_name=, the BFF passed it on, and the gateway left
+it out. The screen then shows the provider's code in place of its name.
+
+** Each adapter lost its cadence
+
+The BFF joined each adapter to its feed and stated the feed's =service=, such as
+=end_of_day=. The gateway stated only the kind of source.
+
+** The counterparty list answered 404
+
+The inventory paired =GET /api/counterparties= with
+=GET /api/v1/reference-data/counterparties=, so the route counted as covered. The
+screen asks for the first address, and the gateway did not serve it. The route is
+now served, and no other pair names two addresses. The pair that hid the fault is
+the reason to replay what the screens send, and not only to compare addresses.
+
+** The browser's own log was lost
+
+The interface posts its log without the =x-ores-request= header. The gateway
+refuses a cookie write without it, so it kept no line. The BFF did not ask for
+the header. The client now sends it.
+
+** The coverage of the public rates passed its time
+
+This is the first difference of capture 27688699, and it is a defect of the
+database's read policy. =GET /api/marketdata/public-rates/coverage= ended in a 504
+after the ten seconds the view may take. The capture measured the statement at
+0.52 s as a superuser, whom row-level security does not bind. As the service's
+role the same statement takes 8.6 s.
+
+The policy chose the readable series with an =IN= subquery. The fixings table is
+split into chunks, and the planner evaluated that subquery once for each of 451
+chunk scans. The policy now reads one map of start days through a scalar subquery,
+which is evaluated once. The statement takes 2.9 s and answers the same rows.
+
+The BFF times out on this read too, and on =GET /api/marketdata/public-rates=,
+because it asks the service for every fixing.
+
+** The credit curve of a new trade's issues
+
+This is the second difference of capture 27688699, and it is data. Of the 48 bond
+issues in the database, 4 name a credit curve and 44 hold null. The corpus now
+records both forms.
+
+** A trade states its terms in another form
+
+The gateway puts the instrument in =terms.instrument= and keeps the legs beside it.
+The BFF put the instrument's members directly in =terms=. The trade page reads the
+gateway's form: =instrumentTermsOf= takes =terms.instrument= where it is present.
+
+** The refdata suite fails on main
+
+One test of =ores.http.refdata.tests= fails, and this branch does not change the
+code it reads. Capture [[id:6F55E9D9-28CB-4766-B171-A0B8AF09236A][The convention screen test fails on four calendar families]] holds it.
+
+** A late answer closed the connection
+
+The gateway set its write clock before it read the request. A handler that ran for
+longer than the 30 s request timeout left the clock expired, and the write then
+closed the connection. A service that does not reply in 30 s therefore gave the
+caller no status at all, where the BFF gave 504. The clock is now set again before
+the answer is written. The test
+=an_answer_later_than_the_request_timeout_is_still_written= read status 0 before
+the change and 504 after it.
+
+The replay found this through =GET /api/synthetic/calibration/fx=. The service took
+from 24 s to 119 s to calibrate 51 feeds on a host of 8 cores with a load average
+from 44 to 64, and both servers failed. The read policy is not the cause: the
+calibration reads as the system tenant, and a read of one series takes about 0.1 s
+for that tenant under the old policy and the new one.
+
+** What the BFF cannot answer
+
+=GET /api/synthetic/feed-graph= and =/feed-raster= are refused by the service,
+which cannot read the request that the BFF sends. The gateway answers both.
+
+The corpus keeps the shape of an earlier capture where one exists.
+
+** The seven routes that still differ
+
+None of them lacks something the BFF gave.
+
+| Route | Difference | Reason |
+|-------+------------+--------|
+| =GET /api/conventions/pick-lists= | 502, where the BFF gave 503 | No service answers one of the lists. Each server names that failure with its own status, and the screen treats both as a failure. |
+| =GET /api/marketdata/fixing-series= | More members | The gateway adds the sources of each value. |
+| =GET /api/marketdata/public-rates= | 200, where the BFF gave no answer in 60 s | The BFF reads every fixing. |
+| =GET /api/marketdata/public-rates/coverage= | 200, where the BFF gave no answer in 60 s | The BFF reads every fixing. |
+| =GET /api/synthetic/feed-folders= | More members | The gateway adds the count of running feeds and of idle feeds. |
+| =GET /api/synthetic/feed-graph= | 200, where the BFF gave 400 | The service cannot read the BFF's request. |
+| =GET /api/trades/{id}= | Another form of =terms=, and =parts= | The trade page reads the gateway's form, as stated above. |
+
+** The eight routes that no test names
+
+The start and the stop of a feed, a folder, a feed node and the feed selection
+are tested in =feed_operation_routes_tests.cpp=, which builds each address from
+its parts, so a search by address does not find them. All 136 paired write
+routes have a gateway test.
 
 * Test Scenarios
 
@@ -80,12 +213,43 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5775][#5775]] | [http] Prove the parity of ores.http with the BFF |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Every list request reads all counterparties, then cuts the page | counterparty_screen_routes.cpp | Decline | The BFF did the same, because the service filters by identifier alone. The header now states that the read is of every counterparty. |
+| 2 | The search folds only ASCII letters | counterparty_screen_routes.hpp | Accept | The BFF folded accented letters too. The tree holds no helper that does this, so the header states the limit. |
+| 3 | The map holds pointers into the feeds | adapter_routes.cpp | Decline | The feeds are a const parameter that outlives the map. |
+| 4 | An unknown query parameter is not refused | counterparty_screen_routes.cpp | Decline | The BFF ignored an unknown parameter, so this is the parity wanted. |
+| 5 | Recreate the database from the changed SQL before the merge | marketdata_market_fixings_subscribed_read_create.sql | Accept | =compass check --only db= passes, and so do the five SQL test files on the new database. |
+| 6 | The capture of the failing convention test needs an owner | the_convention_screen_lacks_four_calendar_families.org | Accept | It stays in the inbox, which the backlog refinement triages. The report to the maintainer names it. |
 
 * Result
+
+The gateway serves every read that the screens send, and nothing the BFF gave is
+missing from it.
+
+- The inventory pairs the 13 routes that ores.http already served. Every row has a
+  kind and an area, and =check_answer_shapes.py= fails on a row that it cannot read.
+- The shapes are captured from a fresh database and a build of main. The gateway
+  passes the check: 120 routes compared, 214 skipped, and 17 excused with a reason.
+- The replay of the screens compares 196 requests over 128 routes. Seven routes
+  differ, and each has its reason in the notes.
+- Both differences of capture 27688699 are explained. The 504 was a defect and is
+  fixed; the credit curve is data.
+- All 136 paired write routes have a gateway test.
+
+The comparison found seven defects of the gateway or its client, and all are fixed:
+
+1. Six operations reads answered a tenant administrator.
+2. The fixing observations lost the publisher's name.
+3. The adapters lost the cadence of their feed.
+4. The counterparty list answered 404.
+5. The browser's log was refused.
+6. The coverage of the public rates passed its time limit.
+7. An answer later than 30 s closed the connection.
+
+One failure on main stays open, because this story does not own it: capture
+[[id:6F55E9D9-28CB-4766-B171-A0B8AF09236A][The convention screen test fails on four calendar families]].

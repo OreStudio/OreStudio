@@ -175,6 +175,17 @@ public:
                                         std::string_view change_reason_code,
                                         std::string_view change_commentary);
 
+    /**
+     * @brief Gives a registered setting a value in this instance's scope.
+     *
+     * @throws std::out_of_range if name is not registered.
+     */
+    void set_value(std::string_view name,
+                   std::string_view value,
+                   std::string_view modified_by,
+                   std::string_view change_reason_code,
+                   std::string_view change_commentary);
+
 private:
     /**
      * @brief Writes one setting into this instance's scope.

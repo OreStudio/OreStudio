@@ -67,6 +67,7 @@ domain::report_instance report_instance_mapper::map(const report_instance_entity
     r.cut_kind_code = v.cut_kind_code;
     r.cut_timepoint = v.cut_timepoint;
     r.app_version_id = v.app_version_id;
+    r.device = v.device;
     r.parent_instance_id = v.parent_instance_id;
     r.member_role = v.member_role;
     r.modified_by = v.modified_by;
@@ -108,6 +109,7 @@ report_instance_entity report_instance_mapper::map(const domain::report_instance
     r.cut_kind_code = v.cut_kind_code;
     r.cut_timepoint = v.cut_timepoint;
     r.app_version_id = v.app_version_id;
+    r.device = v.device;
     r.parent_instance_id = v.parent_instance_id;
     r.member_role = v.member_role;
     r.modified_by = v.modified_by;

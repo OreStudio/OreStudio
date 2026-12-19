@@ -367,6 +367,22 @@ refusal names a version that no longer resolves.
 std::nullopt
 #+end_src
 
+** device
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The device every run of the report prices on: =cpu=, =gpu_double= or =gpu_single=,
+or null where the runs take the party's setting. A report states one to compare two
+devices, or to keep its figures in double precision while the party develops in
+single precision. A run may state a device of its own, which outranks this one.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 ** app_id
 :PROPERTIES:
 :type:     uuid

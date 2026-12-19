@@ -379,6 +379,22 @@ checked foreign key.
 std::nullopt
 #+end_src
 
+** device
+:PROPERTIES:
+:type:     text
+:cpp_type: std::optional<std::string>
+:nullable: true
+:END:
+
+The device the run prices its scripted trades on, resolved once when the run was
+admitted: =cpu=, =gpu_double= or =gpu_single=. It is the run's own choice, else its
+report's, else the party's setting, else =cpu=. A later change of the setting does
+not change it. Null only for a run admitted before the device existed.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
 ** parent_instance_id
 :PROPERTIES:
 :type:       uuid

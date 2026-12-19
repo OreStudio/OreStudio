@@ -116,3 +116,19 @@ test('offers no schedule for a report of a party the session does not act for', 
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Schedule', exact: true })).toBeDisabled();
 });
+
+test("switches the device of a party's reports, and leaves it as it was", async ({ page }) => {
+    await actFor(page, PARTY);
+    await page.goto('/reporting');
+    const device = page.getByRole('combobox', { name: /price on/i });
+    await expect(device).toBeEnabled();
+    const before = await device.inputValue();
+
+    // Each choice is read back on a fresh page, so it is the stored one.
+    for (const next of ['gpu_single', 'gpu_double', before]) {
+        await device.selectOption(next);
+        await expect(device).toBeEnabled();
+        await page.reload();
+        await expect(device).toHaveValue(next);
+    }
+});

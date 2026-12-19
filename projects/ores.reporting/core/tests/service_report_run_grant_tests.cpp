@@ -41,6 +41,7 @@
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/ore_parameter_fixture.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
+#include "ores.variability.api/messaging/operations_protocol.hpp"
 #include "ores.workflow.core/service/fsm_state_map.hpp"
 #include "test_suite.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -203,13 +204,24 @@ struct service_report_run_grant_fixture {
         reply(nats, msg, response);
     }
 
-    // Stands in for IAM's tenant entry and compute's engine resolution on
-    // their real subjects, which every trigger now reaches before admission.
+    void answer_device_setting(ores::nats::message msg) {
+        ores::variability::messaging::get_setting_response response;
+        response.result.outcome = ores::utility::domain::outcome::missing;
+        reply(nats, msg, response);
+    }
+
+    // Stands in for IAM's tenant entry, the party's device setting and compute's
+    // engine resolution on their real subjects, which every trigger reaches
+    // before admission.
     void answer_engine_calls() {
         subs.push_back(nats.queue_subscribe(
             std::string(ores::iam::messaging::enter_tenant_as_service_request::nats_subject),
             "ores.test",
             [this](ores::nats::message m) { answer_tenant_entry(std::move(m)); }));
+        subs.push_back(nats.queue_subscribe(
+            std::string(ores::variability::messaging::get_setting_request::nats_subject),
+            "ores.test",
+            [this](ores::nats::message m) { answer_device_setting(std::move(m)); }));
         subs.push_back(nats.queue_subscribe(
             std::string(ores::compute::messaging::resolve_app_version_request::nats_subject),
             "ores.test",

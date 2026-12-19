@@ -51,6 +51,7 @@ public:
         std::optional<std::chrono::system_clock::time_point> started_at;
         std::optional<std::chrono::system_clock::time_point> completed_at;
         std::optional<std::chrono::system_clock::time_point> priced_at;
+        std::optional<std::string> device;
     };
 
     /**

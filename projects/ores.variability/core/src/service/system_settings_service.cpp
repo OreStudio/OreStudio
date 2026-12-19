@@ -192,6 +192,14 @@ void system_settings_service::set_bool_setting(std::string_view name,
                                                std::string_view modified_by,
                                                std::string_view change_reason_code,
                                                std::string_view change_commentary) {
+    set_value(name, value ? "true" : "false", modified_by, change_reason_code, change_commentary);
+}
+
+void system_settings_service::set_value(std::string_view name,
+                                        std::string_view value,
+                                        std::string_view modified_by,
+                                        std::string_view change_reason_code,
+                                        std::string_view change_commentary) {
     const auto& def = domain::get_setting_definition(name);
 
     domain::system_setting s;
@@ -203,7 +211,7 @@ void system_settings_service::set_bool_setting(std::string_view name,
     if (!party_id_.empty())
         s.party_id = boost::uuids::string_generator()(party_id_);
     s.name = std::string(name);
-    s.value = value ? "true" : "false";
+    s.value = std::string(value);
     s.data_type = std::string(def.data_type);
     s.description = std::string(def.description);
     s.modified_by = std::string(modified_by);

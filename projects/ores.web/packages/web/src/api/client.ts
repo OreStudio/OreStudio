@@ -172,6 +172,8 @@ import {
     reportRunFileInfoViewSchema,
     type ReportRunFilesView,
     reportRunFilesViewSchema,
+    type ReportDevice,
+    reportDeviceSchema,
     type ReportRunRowView,
     reportRunRowViewSchema,
     type ReportScheduleOutcome,
@@ -5884,6 +5886,25 @@ export const api = {
                 body: JSON.stringify({ ids: [id] }),
             }),
         );
+    },
+
+    /** The device the reports of a party price on. */
+    async partyReportDevice(partyId: string): Promise<ReportDevice> {
+        return z
+            .object({ device: reportDeviceSchema })
+            .parse(await request(`/api/reporting/parties/${partyId}/device`, { method: 'GET' }))
+            .device;
+    },
+
+    /** Switches the device the next runs of a party price on. */
+    async switchPartyReportDevice(partyId: string, device: ReportDevice): Promise<ReportDevice> {
+        return z.object({ device: reportDeviceSchema }).parse(
+            await request(`/api/reporting/parties/${partyId}/device`, {
+                method: 'PUT',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ device }),
+            }),
+        ).device;
     },
 
     /** The runs of one report, newest first. */

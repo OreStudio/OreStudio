@@ -217,6 +217,14 @@ struct report_definition final {
     std::optional<boost::uuids::uuid> app_version_id;
 
     /**
+     * @brief The device every run of the report prices on: cpu, gpu_double or gpu_single, or null
+     * where the runs take the party's setting. A report states one to compare two devices, or to
+     * keep its figures in double precision while the party develops in single precision. A run may
+     * state a device of its own, which outranks this one.
+     */
+    std::optional<std::string> device;
+
+    /**
      * @brief The compute app whose default a run of the report executes when neither the run nor
      * the report pins a version, or null for ORE.
      *

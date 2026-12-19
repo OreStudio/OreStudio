@@ -40,6 +40,7 @@ export interface TriggerReportInstanceRequest {
     parent_instance_id: string;
     member_role: string;
     cut_id: string;
+    device: string;
 }
 
 export interface TriggerReportInstanceResponse {
@@ -340,6 +341,7 @@ export interface PrepareOrePackageRequest {
      * the engine reads it.
      */
     fixings_storage_key: string;
+    device: string;
 }
 
 export interface PrepareOrePackageResult {
@@ -427,6 +429,7 @@ export interface ReportExecutionRequest {
     skipped_families: string | null;
     kind: string | null;
     app_version_id: string;
+    device: string;
     await_budget_seconds: number;
 }
 

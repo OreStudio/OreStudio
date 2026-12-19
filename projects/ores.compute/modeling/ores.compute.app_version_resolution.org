@@ -81,6 +81,32 @@ the run resolves once, and the cut and the compute step both read the result.
  */
 #+end_src
 
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The device the run or its report states: cpu, gpu_double or gpu_single,
+ * or empty when neither states one. A build that cannot serve it is refused.
+ */
+#+end_src
+
+*** preferred_device
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+ * serve it keeps its own device.
+ */
+#+end_src
+
 ** resolve_app_version_response
 :PROPERTIES:
 :END:
@@ -143,6 +169,18 @@ the run resolves once, and the cut and the compute step both read the result.
 /**
  * @brief What chose the version: run_pin, definition_pin, tenant_default or
  * platform_default.
+ */
+#+end_src
+
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The device the run prices on: cpu, gpu_double or gpu_single.
  */
 #+end_src
 

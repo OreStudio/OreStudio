@@ -52,6 +52,7 @@ export interface ReportInstanceWrite {
     cut_kind_code: string | null;
     cut_timepoint: string | null;
     app_version_id: string | null;
+    device: string | null;
     parent_instance_id: string | null;
     member_role: string | null;
 }

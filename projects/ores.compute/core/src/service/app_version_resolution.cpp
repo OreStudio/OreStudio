@@ -21,9 +21,11 @@
 #include "ores.compute.api/domain/app.hpp"
 #include "ores.compute.core/repository/app_default_repository.hpp"
 #include "ores.compute.core/repository/app_repository.hpp"
+#include "ores.compute.core/repository/app_version_platform_repository.hpp"
 #include "ores.compute.core/repository/app_version_repository.hpp"
 #include "ores.database/domain/context.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <array>
 #include <format>
 #include <utility>
@@ -59,7 +61,30 @@ std::optional<app_version_choice> choose_app_version(const app_version_candidate
     return std::nullopt;
 }
 
+std::expected<reporting::domain::run_device, std::string> settle_device(
+    const app_version_request& request, const std::string& engine_version, bool build_has_gpu) {
+    using reporting::domain::run_device;
+    auto device = request.device.value_or(request.preferred_device);
+    if (!request.device && is_gpu(device) != build_has_gpu)
+        device = build_has_gpu ? run_device::gpu_double : run_device::cpu;
+    if (is_gpu(device) && !build_has_gpu)
+        return std::unexpected(
+            std::format("The run prices on {}, and engine {} has no GPU support. Pin a GPU build, "
+                        "or run on the CPU.",
+                        to_code(device),
+                        engine_version));
+    if (is_gpu(device) && !request.gpu_node)
+        return std::unexpected(std::format(
+            "The run prices on {}, and no compute node has a GPU. Run on the CPU, or give a node "
+            "a device.",
+            to_code(device)));
+    return device;
+}
+
 namespace {
+
+constexpr std::string_view gpu_app_suffix = "-gpu";
+constexpr std::string_view gpu_platform_suffix = "-opencl";
 
 /// The defaults the store holds for an app: the caller's own and the system tenant's.
 app_version_candidates defaults_of(const ores::database::context& ctx,
@@ -97,6 +122,27 @@ std::expected<domain::app, std::string> default_app_of(const ores::database::con
     return found.front();
 }
 
+/// The GPU build of an app, which is an app of its own under the app's name and a suffix.
+std::expected<domain::app, std::string> gpu_app_of(const ores::database::context& ctx,
+                                                   domain::app app) {
+    if (app.name.ends_with(gpu_app_suffix))
+        return app;
+    const auto name = app.name + std::string(gpu_app_suffix);
+    const auto found = repository::app_repository{}.read_latest_by_name(ctx, name);
+    if (found.empty())
+        return std::unexpected(std::format(
+            "No app version can be chosen: the run prices on a GPU and no app named {} exists.",
+            name));
+    return found.front();
+}
+
+bool has_gpu_package(const ores::database::context& ctx, const boost::uuids::uuid& version_id) {
+    repository::app_version_platform_repository packages(ctx);
+    return std::ranges::any_of(
+        packages.read_latest_by_app_version(version_id),
+        [](const auto& package) { return package.platform_code.ends_with(gpu_platform_suffix); });
+}
+
 }
 
 std::expected<resolved_app_version, std::string>
@@ -108,6 +154,11 @@ resolve_app_version(const ores::database::context& ctx, const app_version_reques
         auto app = default_app_of(ctx, request);
         if (!app)
             return std::unexpected(app.error());
+        if (is_gpu(request.device.value_or(request.preferred_device))) {
+            app = gpu_app_of(ctx, std::move(*app));
+            if (!app)
+                return std::unexpected(app.error());
+        }
         default_app = std::move(*app);
         const auto defaults = defaults_of(ctx, default_app->id);
         candidates.tenant_default = defaults.tenant_default;
@@ -136,7 +187,12 @@ resolve_app_version(const ores::database::context& ctx, const app_version_reques
                                            boost::uuids::to_string(choice->app_version_id),
                                            default_app->name));
 
-    return resolved_app_version{.version = read.front(), .source = choice->source};
+    const auto device =
+        settle_device(request, read.front().engine_version, has_gpu_package(ctx, read.front().id));
+    if (!device)
+        return std::unexpected(device.error());
+    return resolved_app_version{
+        .version = read.front(), .source = choice->source, .device = *device};
 }
 
 }

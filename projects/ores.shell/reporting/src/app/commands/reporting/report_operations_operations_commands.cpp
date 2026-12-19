@@ -99,7 +99,8 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
         },
         "trigger-report-instance <report_definition_id> <tenant_id> [--job_instance_id <v>] "
         "[--kind <v>] [--covered_date <v>] [--scope_code <v>] [--business_centre_code <v>] "
-        "[--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>]");
+        "[--app_version_id <v>] [--parent_instance_id <v>] [--member_role <v>] [--cut_id <v>] "
+        "[--device <v>]");
 
     menu->Insert(
         "get-run-health",
@@ -170,7 +171,7 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
         },
         "prepare-ore-package <report_instance_id> <definition_id> <bundle_id> <tenant_id> "
         "<party_id> <run_grant_id> <correlation_id> <trades_storage_key> <market_data_storage_key> "
-        "<fixings_storage_key>");
+        "<fixings_storage_key> [--device <v>]");
 
     menu->Insert(
         "submit-compute",
@@ -307,6 +308,7 @@ void report_operations_operations_commands::process_trigger_report_instance(
         {.name = "parent_instance_id", .requires_value = true, .default_value = ""},
         {.name = "member_role", .requires_value = true, .default_value = ""},
         {.name = "cut_id", .requires_value = true, .default_value = ""},
+        {.name = "device", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -360,6 +362,9 @@ void report_operations_operations_commands::process_trigger_report_instance(
         }
         if (const auto& raw_cut_id = parsed->flag("cut_id"); !raw_cut_id.empty()) {
             req.cut_id = raw_cut_id;
+        }
+        if (const auto& raw_device = parsed->flag("device"); !raw_device.empty()) {
+            req.device = raw_device;
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
@@ -872,7 +877,9 @@ void report_operations_operations_commands::process_prepare_ore_package(
         }
     }
 
-    const std::vector<flag_spec> specs{};
+    const std::vector<flag_spec> specs{
+        {.name = "device", .requires_value = true, .default_value = ""},
+    };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
         fail(out) << parsed.error() << std::endl;
@@ -899,6 +906,9 @@ void report_operations_operations_commands::process_prepare_ore_package(
         req.trades_storage_key = parsed->positionals[next++];
         req.market_data_storage_key = parsed->positionals[next++];
         req.fixings_storage_key = parsed->positionals[next++];
+        if (const auto& raw_device = parsed->flag("device"); !raw_device.empty()) {
+            req.device = raw_device;
+        }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;
         return;

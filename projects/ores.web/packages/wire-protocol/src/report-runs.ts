@@ -23,6 +23,11 @@ import { z } from 'zod';
 import { reportHealthWordSchema, reportPhaseSchema } from './reporting.js';
 import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
 
+/** What a report prices on: the CPU, or the GPU at one of two precisions. */
+export const REPORT_DEVICES = ['cpu', 'gpu_double', 'gpu_single'] as const;
+export const reportDeviceSchema = z.enum(REPORT_DEVICES);
+export type ReportDevice = z.infer<typeof reportDeviceSchema>;
+
 /**
  * One report run, as the run page reads it: what the run is, the state it
  * reached, how long it took, the compute batch it dispatched and where its
@@ -43,7 +48,8 @@ import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
  * two runs, and `null` when the definition cannot be read. A member a composite
  * launched names its composite in `parent_id` and its part in `member_role`.
  * `engine_version` is the engine the run was pinned to, and the cut fields name
- * the data body it read; each is `null` when the run states none.
+ * the data body it read; each is `null` when the run states none. `device` is what
+ * the run priced on: `cpu`, `gpu_double` or `gpu_single`.
  */
 export const reportRunDetailViewSchema = z.object({
     id: z.string(),
@@ -70,6 +76,7 @@ export const reportRunDetailViewSchema = z.object({
     parent_id: z.string().nullable().default(null),
     member_role: z.string().nullable().default(null),
     engine_version: z.string().nullable().default(null),
+    device: reportDeviceSchema.nullable().default(null),
     cut_id: z.string().nullable().default(null),
     cut_label: z.string().nullable().default(null),
     cut_timepoint: nullableWireTimestampSchema.default(null),
@@ -86,6 +93,7 @@ export const reportRunRowViewSchema = z.object({
     completed_at: nullableWireTimestampSchema,
     duration_ms: z.number().nullable(),
     priced_at: nullableWireTimestampSchema,
+    device: reportDeviceSchema.nullable().default(null),
 });
 export type ReportRunRowView = z.infer<typeof reportRunRowViewSchema>;
 

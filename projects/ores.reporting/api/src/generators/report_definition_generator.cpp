@@ -66,6 +66,7 @@ generate_synthetic_report_definition(utility::generation::generation_context& ct
     r.cut_kind_code = std::nullopt;
     r.cut_id = std::nullopt;
     r.app_version_id = std::nullopt;
+    r.device = std::nullopt;
     r.app_id = std::nullopt;
     r.modified_by = modified_by;
     r.performed_by = modified_by;

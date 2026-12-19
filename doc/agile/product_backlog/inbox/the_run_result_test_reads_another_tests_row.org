@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 32D6690F-98A0-4D4D-8C37-4E3AE5C78866
+:END:
+#+title: The run result test reads another test's row
+#+description: The test of the run result view takes the first npv row of the shared test tenant, so it fails when the run comparison test has written its rows first.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=repository_run_result_repository_tests.cpp= reads the first 100 rows of the run result
+view and takes the first one whose measure is =npv=. The view holds the rows of every run
+of the test tenant. =service_run_comparison_tests.cpp= writes rows to the same tenant, such
+as trade =T2= with the figure 51 in EUR.
+
+The test must take the row of the run that it wrote.
+
+* Why
+
+The tests run in a random order. When the comparison test runs first, this test fails
+with "51.0 == 1234.5", and the change under test is not the cause.
+
+* References
+
+- =projects/ores.reporting/core/tests/repository_run_result_repository_tests.cpp=
+- =projects/ores.reporting/core/tests/service_run_comparison_tests.cpp=
+
+* See also
+
+-

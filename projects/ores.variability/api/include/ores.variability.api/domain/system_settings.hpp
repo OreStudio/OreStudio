@@ -130,7 +130,13 @@ inline constexpr std::array system_setting_definitions = {
                               .default_value = "80",
                               .description =
                                   "Percentage of token lifetime at which the client "
-                                  "proactively requests a token refresh. Default is 80 (80%)."}};
+                                  "proactively requests a token refresh. Default is 80 (80%)."},
+    system_setting_definition{.name = "reporting.device",
+                              .data_type = "string",
+                              .default_value = "cpu",
+                              .description =
+                                  "The device the party's reports price on: cpu, gpu_double or "
+                                  "gpu_single. Party-scoped. Default is cpu."}};
 
 /**
  * @brief Looks up a setting definition by name.

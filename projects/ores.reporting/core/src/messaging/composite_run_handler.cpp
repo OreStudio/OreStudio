@@ -234,17 +234,18 @@ void composite_run_handler::resolve_members(ores::nats::delivery delivery) {
                 const auto session = service::enter_tenant_as_service(svc_nats_, member->tenant_id);
                 if (!session)
                     throw std::runtime_error(session.error());
-                const auto engine = service::resolve_run_engine(*session, "", *member);
+                const auto engine = service::resolve_run_engine(*session, "", "", *member);
                 if (!engine)
                     throw std::runtime_error(std::format(
                         "The member {} has no engine to run: {}", member->name, engine.error()));
                 out.app_version_id = boost::uuids::to_string(engine->app_version_id);
                 out.engine_version = engine->engine_version;
-                wf->record(std::format("{} ({}) runs engine {} ({}).",
+                wf->record(std::format("{} ({}) runs engine {} ({}) on {}.",
                                        member->name,
                                        row.member_role,
                                        engine->engine_version,
-                                       engine->source));
+                                       engine->source,
+                                       engine->device));
             } else {
                 const auto latest = latest_run(tenant_ctx, member->id, row.maximum_age_seconds);
                 if (!latest)

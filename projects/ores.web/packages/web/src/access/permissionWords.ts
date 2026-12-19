@@ -59,6 +59,7 @@ const WORDS = {
     [PERMISSION.reportDefinitionsWrite]: 'permissionWords.reportDefinitionsWrite',
     [PERMISSION.reportInstancesWrite]: 'permissionWords.reportInstancesWrite',
     [PERMISSION.reportDefinitionsDelete]: 'permissionWords.reportDefinitionsDelete',
+    [PERMISSION.systemSettingsWrite]: 'permissionWords.systemSettingsWrite',
     [PERMISSION.pricingEnginesRead]: 'permissionWords.pricingEnginesRead',
     [PERMISSION.pricingEnginesWrite]: 'permissionWords.pricingEnginesWrite',
     [PERMISSION.pricingEnginesDelete]: 'permissionWords.pricingEnginesDelete',

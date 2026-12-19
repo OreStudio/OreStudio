@@ -71,6 +71,7 @@ namespace ores::reporting::domain {
         utility::codec::field{"cut_kind_code", &report_instance::cut_kind_code},
         utility::codec::field{"cut_timepoint", &report_instance::cut_timepoint},
         utility::codec::field{"app_version_id", &report_instance::app_version_id},
+        utility::codec::field{"device", &report_instance::device},
         utility::codec::field{"parent_instance_id", &report_instance::parent_instance_id},
         utility::codec::field{"member_role", &report_instance::member_role},
         utility::codec::field{"modified_by", &report_instance::modified_by},

@@ -22,6 +22,7 @@
 #include "ores.http/routes/reporting/configuration_routes.hpp"
 #include "ores.http/routes/reporting/cut_kind_routes.hpp"
 #include "ores.http/routes/reporting/cut_routes.hpp"
+#include "ores.http/routes/reporting/device_routes.hpp"
 #include "ores.http/routes/reporting/engine_settings_routes.hpp"
 #include "ores.http/routes/reporting/ore_schema_zip.hpp"
 #include "ores.http/routes/reporting/pricing_engine_import.hpp"
@@ -58,6 +59,7 @@ void reporting_routes::register_routes(
     run_file_routes::register_routes(router, registry, session, std::move(storage_dir));
     run_routes::register_routes(router, registry, session);
     schedule_routes::register_routes(router, registry, session);
+    device_routes::register_routes(router, registry, session);
     reporting_routes::register_health_routes(router, registry, session);
 }
 

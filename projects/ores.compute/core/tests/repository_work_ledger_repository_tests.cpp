@@ -319,7 +319,7 @@ TEST_CASE("requeue_expired_returns_an_expired_claim_that_has_attempts_left",
     REQUIRE(ledger
                 .claim(cleanup.system(),
                        repository_work_ledger_repository_random_uuid(),
-                       platform,
+                       {platform},
                        seconds(0))
                 .has_value());
 
@@ -406,7 +406,7 @@ TEST_CASE("waiting_counts_the_queued_entries_of_one_tenant", "[repository][work_
     REQUIRE(ledger
                 .claim(cleanup.system(),
                        repository_work_ledger_repository_random_uuid(),
-                       other_platform,
+                       {other_platform},
                        seconds(300))
                 .has_value());
     CHECK(ledger.waiting(cleanup.system(), tenant) == 2);
@@ -425,7 +425,7 @@ TEST_CASE("remove_deletes_an_entry_so_it_is_not_claimed", "[repository][work_led
     CHECK(!ledger
                .claim(cleanup.system(),
                       repository_work_ledger_repository_random_uuid(),
-                      platform,
+                      {platform},
                       seconds(300))
                .has_value());
 }

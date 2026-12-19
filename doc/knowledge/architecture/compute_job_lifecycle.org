@@ -255,11 +255,13 @@ A wrapper node is an =ores.compute.wrapper= process pointed at the
 environment (=--host-id= is mandatory; the node also needs its tenant,
 =work_dir=, heartbeat interval, and the storage HTTP base URL). On
 startup it starts a claim loop. The loop sends =compute.v1.ops.claim_work=
-with the host id and its own platform triplet, and the service answers
-with one job or with no work:
+with the host id and the platforms that the node can run, and the service
+answers with one job or with no work. A node that has a GPU also names the
+platform of the GPU builds, =x64-linux-opencl=, so a GPU job reaches only a
+node that can run it:
 
 #+begin_example
-request:  host_id, platform
+request:  host_id, platforms
 reply:    result_id, workunit_id, package_uri, package_sha256,
           input_uri, output_uri, storage_token, attempt
 #+end_example
@@ -373,7 +375,7 @@ every result has outcome Success. See
 - [[id:5C52B5EA-C13B-4149-BC18-DCB2D9AE998B][Competing Consumers]] — worker
   nodes claim jobs from one queue, and the database hands each job to one node.
 - [[id:3D3813ED-73C6-4537-AB34-3F93EC60E29E][Bulkhead]] — a node claims only
-  jobs for its own platform, so one platform's backlog does not hold another's.
+  jobs for its own platforms, so one platform's backlog does not hold another's.
 - [[id:282FC5B3-5DB7-49DE-800D-6F9FBF3E5224][Queue-Based Load Leveling]] —
   the ledger holds each job until a free node claims it.
 

@@ -96,14 +96,45 @@ message bus is not refused. That belongs to CCB1D9D1.
 The service answers =provider_name=, the BFF passed it on, and the gateway left
 it out. The screen then shows the provider's code in place of its name.
 
-** What the BFF no longer answers
+** Each adapter lost its cadence
 
-- =GET /api/marketdata/public-rates= and its coverage end in a 504 on the BFF.
-  Both ask =market_fixings.list= for every fixing, and the BFF waits 30 seconds.
-  The gateway answers both. This explains the 504 of capture 27688699: the fault
-  is the BFF's and goes with it.
-- =GET /api/synthetic/feed-graph= and =/feed-raster= end in a 502 on the BFF. The
-  service cannot read the request that the BFF sends. The gateway answers both.
+The BFF joined each adapter to its feed and stated the feed's =service=, such as
+=end_of_day=. The gateway stated only the kind of source.
+
+** The counterparty list answered 404
+
+The inventory paired =GET /api/counterparties= with
+=GET /api/v1/reference-data/counterparties=, so the route counted as covered. The
+screen asks for the first address, and the gateway did not serve it. The route is
+now served, and no other pair names two addresses. The pair that hid the fault is
+the reason to replay what the screens send, and not only to compare addresses.
+
+** The browser's own log was lost
+
+The interface posts its log without the =x-ores-request= header. The gateway
+refuses a cookie write without it, so it kept no line. The BFF did not ask for
+the header. The client now sends it.
+
+** The coverage of the public rates passed its time
+
+This is the first difference of capture 27688699, and it is a defect of the
+database's read policy. =GET /api/marketdata/public-rates/coverage= ended in a 504
+after the ten seconds the view may take. The capture measured the statement at
+0.52 s as a superuser, whom row-level security does not bind. As the service's
+role the same statement takes 8.6 s.
+
+The policy chose the readable series with an =IN= subquery. The fixings table is
+split into chunks, and the planner evaluated that subquery once for each of 451
+chunk scans. The policy now reads one map of start days through a scalar subquery,
+which is evaluated once. The statement takes 2.9 s and answers the same rows.
+
+The BFF times out on this read too, and on =GET /api/marketdata/public-rates=,
+because it asks the service for every fixing.
+
+** What the BFF cannot answer
+
+=GET /api/synthetic/feed-graph= and =/feed-raster= are refused by the service,
+which cannot read the request that the BFF sends. The gateway answers both.
 
 The corpus keeps the shape of an earlier capture where one exists.
 

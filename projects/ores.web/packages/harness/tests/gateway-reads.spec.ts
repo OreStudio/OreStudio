@@ -47,3 +47,16 @@ test('each fixing series names its publisher', async ({ page }) => {
     expect(series.length).toBeGreaterThan(0);
     expect(series.filter((one) => !one.provider_name)).toEqual([]);
 });
+
+test('the counterparty list answers a page', async ({ page }) => {
+    const answer = await page.request.get('/api/counterparties?status=active&limit=5');
+    expect(answer.status()).toBe(200);
+    const { rows, total } = (await answer.json()) as { rows: unknown[]; total: number };
+    expect(rows.length).toBe(Math.min(5, total));
+    expect(total).toBeGreaterThan(0);
+});
+
+test('the public rates state their coverage in time', async ({ page }) => {
+    const answer = await page.request.get('/api/marketdata/public-rates/coverage');
+    expect(answer.status()).toBe(200);
+});

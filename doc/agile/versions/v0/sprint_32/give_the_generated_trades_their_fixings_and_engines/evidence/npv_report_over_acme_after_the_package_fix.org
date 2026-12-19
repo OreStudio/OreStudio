@@ -1,0 +1,75 @@
+:PROPERTIES:
+:ID: 117D4993-305A-47B5-BAB5-C942B08C7BAE
+:END:
+#+title: NPV report over the provisioned Acme after the package fix
+#+filetags: :evidence:sprint_32:
+
+The raw outcome of the second NPV report run that measures acceptance item 1
+of [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]].
+The first run is recorded in [[id:6E2B1A4F-3C8D-4F0E-9B7A-2D5C8E1F4A93][NPV report over the provisioned Acme on 2026-12-19]].
+
+* Run
+
+- Tree: main at 62e2488a77 with the package export fix of this branch, the
+  services built from it. The day count export fix is in the services.
+- Database recreated from that tree and Acme provisioned: 17 of 17 steps.
+- Definitions: the NPV definition of ACCOUK, ACCOUS and ACCOHK, triggered as
+  [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]]
+  describes, with =account_operations switch-party= to act for each owner.
+- All three instances left =running=; each compute result closed with
+  =outcome= 1.
+
+* Outcome per trade
+
+The classification is the one of the first run: valued when the trade's id is
+in =npv.csv=, an engine error when its id is in =log.txt= only, and lost when
+the market data is complete and the engine never names it.
+
+| Entity | Scoped | Market incomplete | Valued | Engine error | Lost after the bundle |
+|--------+--------+-------------------+--------+--------------+-----------------------|
+| ACCOUK |    423 |                11 |    332 |           80 |                     0 |
+| ACCOUS |    156 |                14 |    142 |            0 |                     0 |
+| ACCOHK |    156 |                14 |    142 |            0 |                     0 |
+
+616 of 735 scoped trades value. Every value in =npv.csv= is finite. Of the 45
+types in scope, 34 value at least once. Bond, BondFuture, BondFutureOption,
+BondOption, BondPosition, BondRepo, BondTRS, CallableSwap, FlexiSwap,
+ForwardBond and RateDigitalOption value in no run. CapFloor values 37 of 40,
+and FxAverageForward 27 of 33.
+
+* Package legs
+
+The 32 trades lost in the first run are the legs of 16 two-leg =Package=
+structures. The export left out any structure member whose role is not a
+parent role, on the reading that a parent writes it inline; a package has no
+parent, so both legs vanished. With the fix, all 32 scoped legs reach the
+engine: 24 value, and 8 stop at a market gap of the next section.
+
+* Engine errors by cause
+
+| Trades | Type              | Engine message                                                    |
+|--------+-------------------+-------------------------------------------------------------------|
+|     38 | RateDigitalOption | did not find object 'GBP' or 'USD' of type ibor index             |
+|     20 | FlexiSwap         | lower notional bounds for currency 'EUR' not given                |
+|     19 | CallableSwap      | Error while building IrModel LGM for qualifier 'EUR-EURIBOR-1W'   |
+|      3 | CapFloor          | did not find capfloor curve for key 'GBP-LIBOR-1W', '-1M', '-6M' |
+
+All 80 are UK trades.
+
+* Market gaps by cause
+
+| Trades | Gap                                                              |
+|--------+------------------------------------------------------------------|
+|     33 | The 1D zero curve of the currency: GBP1D, USD1D or HKD1D; eleven bond-family trades per entity |
+|      6 | The WMR1000NYC USD/DKK and USD/SEK FX fixings; FxAverageForward in US and HK |
+|      3 | The bond price fixing of the reference security; one BondPosition per entity |
+
+The BondPosition trades miss both their curve and their fixing, so the three
+causes cover 39 trades.
+
+* Change from the first run
+
+In the first run, the HK bonds named an HKD-HONIA discount curve and five HK
+FX options failed on an incomplete USDHKD FX volatility surface. Over the
+recreated database the HK bonds name HKD1D, and the market data holds 66
+USDHKD volatility quotes against one before, so all HK FX options value.

@@ -54,6 +54,8 @@ RateDigitalOption value in no run.
 with complete market data, yet the engine's =log.txt= never names them. One
 of them, FxForward =99d57627-8504-5b3e-9f60-bec60551cf48=, settles on
 2028-12-19, after the as-of date of 2026-12-19, so it is not a matured trade.
-The cause is not yet found. Their types are spread one or two per type per
+They are the legs of 16 two-leg =Package= structures, which the export left
+out; [[id:117D4993-305A-47B5-BAB5-C942B08C7BAE][NPV report over the provisioned Acme after the package fix]]
+states the cause. Their types are spread one or two per type per
 entity: FxForward, FxSwap, FxAverageForward, Swap, CrossCurrencySwap,
 ForwardRateAgreement and the bond family.

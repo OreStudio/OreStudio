@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: A830DBFA-0255-452A-8D68-EB3E1E633CC0
+:END:
+#+title: The route inventory page still has two empty BFF sections
+#+description: compass-ng requires the Pairs and Families tables and always writes the BFF coverage, so the page of a one-server system carries two empty sections.
+#+type: capture
+#+level: cross
+#+filetags: :web:http:compass:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The =route_inventory= codec of compass-ng v0.0.19 still describes two servers:
+
+- It stops without writing when the =Pairs= or =Families= table is absent from
+  =compass/checks/route_inventory.org=, so both stay there with no rows.
+- It always writes the sections /The coverage/ and /The pairing/, which are empty, and
+  a count of routes "answered by the BFF", which is 0.
+- It finds the caller of a composed view by the path as the route writes it. A route
+  with a parameter, such as =/api/reporting/configurations/{id}=, reads "no client
+  calls it", although the BFF's route of the same view named a caller.
+
+The wanted change: the two tables become optional, the sections and the count appear
+only when the codec has BFF sources, and a path parameter matches the client's call.
+Then remove both tables here and raise the compass-ng pin.
+
+The ratchet also hid the stop. =compass-ng check --codec route_inventory= failed with
+=route_inventory/unreadable=, while =compass-ng check --ratchet= reported 0 new
+diagnostics, because it excused the finding as present on main.
+
+* Why
+
+ores.http is the one server behind ores.web, so the page must not count BFF routes. A
+wrong "no client calls it" can lead a person to delete a view that a screen uses.
+
+* References
+
+- [[id:48A1C296-C826-4769-89C2-98A660552090][Delete the BFF package and its gates]], which found this.
+- =projects/compass.crosscheck/src/codecs/route_inventory.cpp= in the compass repository.
+
+* See also
+
+- [[id:34CB899A-D114-4B54-9A0E-E3BEE5FF49F2][The HTTP route inventory]], the page the codec writes.

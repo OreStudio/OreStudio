@@ -26,11 +26,11 @@ The repository holds no BFF code. The package goes first, and everything that on
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                   |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | The deletion is ready on the branch. |
-| Waiting on   | A compass-ng release that neither reads nor writes =packages/bff=. |
-| Next         | Raise the compass-ng pin, then raise the pull request. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-19 |
 
 * Acceptance
@@ -71,7 +71,8 @@ task and name that file in the Command column.
 | C++ suites | 113 of 116 pass | =compass check --only ctest= | 1c4d137609 |
 | SQL suites | one suite fails, one test of 25 | =compass check --only pgtap= | 1c4d137609 |
 | Python tests of compass and the build scripts | 852 passed, 1 skipped | =pytest= | 1c4d137609 |
-| New diagnostics of the ratchet | 2, both from compass-ng's own paths | =compass-ng check --ratchet= | 1c4d137609 |
+| New diagnostics of the ratchet, compass-ng v0.0.18 | 2, both from compass-ng's own paths | =compass-ng check --ratchet= | 1c4d137609 |
+| New diagnostics of the ratchet, compass-ng v0.0.19 | 0 | =compass-ng check --ratchet= | this branch with main at 78c048741c |
 
 * Notes
 
@@ -84,8 +85,16 @@ task and name that file in the Command column.
   because an older =.env= can still hold them.
 - compass-ng v0.0.18 names two files of the package in its own code.
   =curve_sections_wiring.cpp= writes =curve-sections.generated.ts= on every generate,
-  and =value_sets.cpp= reads =pricing-engines.ts=. The ratchet fails on this branch
-  until a release stops both.
+  and =value_sets.cpp= reads =pricing-engines.ts=. compass-ng v0.0.19 reads these
+  paths from =.compass.org= and =compass/checks/value_sets.org=, so this change
+  raises the pin and states the paths. Removing a project is now an edit here.
+- A checkout that has compass-ng v0.0.19 but not these rows runs the three codecs
+  as no-ops, and =compass check= prints an =unconfigured= warning for each.
+- The route inventory codec stops without writing when the =Pairs= or =Families=
+  table is absent, and the ratchet reported 0 new diagnostics while it did. The two
+  tables stay, with no rows, so the page is written and checked. The sections the
+  codec still writes for them have a capture:
+  [[id:A830DBFA-0255-452A-8D68-EB3E1E633CC0][The route inventory page still has two empty BFF sections]].
 
 - Five failures of the checks are on main without this change. Each has a capture,
   except the benchmark, whose check asks for a row after commit bcc74a8347:
@@ -117,3 +126,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The repository holds no BFF package. The deletion takes out =packages/bff=, the NATS
+client and the exports that only it used, the answer-shapes check with its corpus, the
+BFF rows of the route inventory, the generated list request table, and the two client
+methods that no screen called. Comments and templates describe the gateway by what it
+does.
+
+compass-ng v0.0.19 reads the paths of three codecs from this repository, and the pin
+names that release. The ratchet reports no new diagnostic, and =generate= does not
+write the package back.
+
+One acceptance item is met in part. The =Pairs= and =Families= tables have no rows, but
+their headings stay, because the codec requires them. The =answer_shapes= check is
+deleted, because it compared two servers and one is left.

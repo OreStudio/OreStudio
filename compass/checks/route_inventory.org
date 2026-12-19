@@ -375,6 +375,20 @@ cells in the inventory are empty.
 | the produced objects | ores.marketdata | the curves, the ladders and the surfaces in use with the health of each, least healthy first, and the count of each health | ETag on the whole view, stale after 15 s |
 | the run comparison | ores.reporting | one run's results beside those of the run it is compared with | ETag on the whole view, stale after 30 s |
 
+* Pairs
+
+The codec requires this table. ORE Studio has one server, so it has no rows.
+
+| BFF method | BFF path | C++ method | C++ path |
+|------------+----------+------------+----------|
+
+* Families
+
+The codec requires this table. ORE Studio has one server, so it has no rows.
+
+| BFF method | BFF path | registry | array | C++ method | C++ path | needs |
+|------------+----------+----------+-------+------------+----------+-------|
+
 * Examples
 
 None here: the codec's cases are its tests, in compass's

@@ -1,8 +1,8 @@
 # The compass-ng build ORE Studio needs. bearings asks for a newer build when
 # the installed one was committed before this one. Raise it when ORE Studio
 # starts to depend on a newer compass-ng.
-commit: c5c9cf171f81ce3acd9dd28706be605fe0ab011a
-committed: 2026-12-08T23:16:49Z
+commit: 6c8d3434a157ffcf5ed44c68e9b3e30baa8b926c
+committed: 2026-12-19T13:25:17Z
 # The compass release the Compass check workflow installs. It must contain the
 # commit above. Raise it with the commit when a check needs a newer release.
-release: v0.0.18
+release: v0.0.19

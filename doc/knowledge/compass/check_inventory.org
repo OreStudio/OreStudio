@@ -252,6 +252,7 @@ Writes the curve screen's column wiring and the curve part validators from the c
 | Rule | Statement |
 |------+-----------|
 | =refused= | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 | =drift= | Every file a codec generates holds what the codec generates from its inputs; nobody edits it by hand. |
 | =names_missing_file= | The header of every file a codec generates names only scripts the checkout holds. |
 
@@ -625,6 +626,7 @@ Reports every rule the parameter value sets break, from the same resolution the 
 | =value_check= | No engine settings part states a value as a column check. |
 | =missing_file= | Every file the override rules guard exists. |
 | =unreadable= | Every table the value sets are resolved with is there and reads, and every entity it names has one model. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 
 *** pending_models
 
@@ -793,6 +795,7 @@ Writes the HTTP route inventory from the routes the BFF and ores.http register a
 |------+-----------|
 | =refused= | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |
 | =unreadable= | The check document gives every table and column the inventory is written from, and each row reads: a setting the codec has, a match it knows, a regex that compiles, a need it knows, and one row per key; and the configuration names the inventory's page. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 | =drift= | Every file a codec generates holds what the codec generates from its inputs; nobody edits it by hand. |
 | =names_missing_file= | The header of every file a codec generates names only scripts the checkout holds. |
 

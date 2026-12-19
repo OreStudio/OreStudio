@@ -123,7 +123,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | No test reads a site file that still has the =tls= key. | site_routes_tests.cpp | Accept | Added a test with the old keys at both levels; the reader ignores them. |
+| 2 | Confirm that nothing outside C++ reads =tls=. | backend.ts | No change | A search of the tree finds no reader of the site file's key. The agent's own broker settings are separate. |
+| 3 | The build, ctest and pgtap results come from the deletion commit. | PR description | No change | The last merge of main brought no C++ or SQL. The suite this review changed was built and run again. |
+| 4 | The empty route inventory tables stay. | route_inventory.org | No change | The capture A830DBFA tracks it. |
+| 5 | Confirm =npm ci= and the typecheck. | package-lock.json | No change | The =web= check runs =npm ci=, the typecheck, the format check and the tests, and passes. |
 
 * Result
 

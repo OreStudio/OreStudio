@@ -91,6 +91,16 @@ TEST_CASE("site_configuration_fills_the_defaults_the_schema_states", "[site]") {
     CHECK(site.developerAccounts[0].description.empty());
 }
 
+TEST_CASE("site_configuration_reads_a_file_that_still_states_certificates", "[site]") {
+    const auto site =
+        parse_site(R"({"tls": {"ca": "a.pem", "cert": "c.pem", "key": "k.pem"}, "environments": [
+        {"id": "a", "displayName": "x", "host": "h", "port": 1, "subjectPrefix": "p",
+         "tls": {"cert": "c.pem", "key": "k.pem"}}]})",
+                   "test.json");
+    REQUIRE(site.environments.size() == 1);
+    CHECK(site.environments[0].id == "a");
+}
+
 TEST_CASE("site_configuration_refuses_a_file_it_cannot_serve", "[site]") {
     CHECK(refused("not json"));
     CHECK(refused(R"({"environments": []})"));

@@ -160,6 +160,13 @@ via its "Verifies task" field.
 | L1 | Local review: three ledger tests still pass one platform where the claim takes a list | =repository_work_ledger_repository_tests.cpp= | Fixed | The build found them |
 | L2 | Local review: two pages still say that a claim names one platform | =compute_job_lifecycle.org=, =queueing_and_claiming_in_the_compute_grid.org= | Fixed | |
 | L3 | Local review: a node with a device takes GPU work before it looks at the load of each tenant | =work_ledger_repository.cpp= | Kept | Only that node can run the work, and the other nodes keep the fair order |
+| 1 | State that the platform goes before the tenant load and the priority | =queueing_and_claiming_in_the_compute_grid.org= | Accepted | The claim section has a step for it |
+| 2 | A wrapper from before this change sends the old field | =work_protocol.hpp= | No change | One build deploys the service and its wrappers together |
+| 3 | A wrapper with no device can clear the device of the host row | =work_handler.hpp= | No change | Each replica has its own host id, and a node that loses its device must lose the value too |
+| 4 | The wrapper and the seed agree on the platform name by text only | =application.cpp= | No change | The runs on the grid prove the pair; the party device task adds the service's use of the name |
+| 5 | The fetch has no resume and does not report a full disk | =fetch_engine_packages.py= | No change | The reviewer calls it minor; a failed fetch leaves no bad file |
+| 6 | =application.cpp= has a formatting change | =application.cpp= | No change | The format guard checks the whole of a changed file |
+| 7 | Log every platform at the start of the claim loop | =claim_loop.cpp= | Accepted | |
 
 * Result
 

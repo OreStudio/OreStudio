@@ -78,8 +78,9 @@ The result row stays the tenant's record of the job and carries its state. The l
 An idle node sends a claim request on =compute.v1.ops.claim_work=. The request names the host and the platforms that the node can run. A node with a GPU names the GPU platform and then its CPU platform. A node without one names only its CPU platform, so it never takes a job that needs a device. The server does these steps.
 
 1. Take the next entry for one of those platforms in one statement, and skip entries that another claim holds, with =for update skip locked=. The statement sets the entry to claimed, sets the host, adds one to the attempts, and sets the lease to the lease length from now.
-2. Choose across tenants. The statement orders the candidates so that the tenant with the fewest claimed entries goes first, then by priority and then by age.
-3. Enter the tenant that owns the entry and mark its result InProgress with the host. A result that is no longer waiting, because a person retired it or it is done, ends the claim: the entry is deleted and the server takes the next one.
+2. Put the platform first. A node takes a job for the earliest platform that it named before it looks at tenants, priority or age. A node with a GPU can therefore leave urgent CPU work to the other nodes while GPU work waits.
+3. Choose across tenants. The statement orders the candidates so that the tenant with the fewest claimed entries goes first, then by priority and then by age.
+4. Enter the tenant that owns the entry and mark its result InProgress with the host. A result that is no longer waiting, because a person retired it or it is done, ends the claim: the entry is deleted and the server takes the next one.
 
 After that the server asks IAM for a storage token for the keys of that job and replies with the assignment: the package, the input, the config, the output location and the token. The token lives from the claim. If IAM refuses, the server gives the entry back to the queue. A reply of "no work" tells the node to wait.
 

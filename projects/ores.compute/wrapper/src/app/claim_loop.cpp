@@ -21,6 +21,7 @@
 #include "ores.compute.api/messaging/claim_pacing.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include <boost/algorithm/string/join.hpp>
 #include <exception>
 #include <random>
 #include <stdexcept>
@@ -96,8 +97,9 @@ void claim_loop::run() {
     const auto& codec = ores::nats::default_wire_codec();
     int failures = 0;
 
-    ORES_LOG_SEV(lg(), info) << "Claim loop started for platform " << platforms_.front()
-                             << ", polling every " << poll_interval_.count() << " ms";
+    ORES_LOG_SEV(lg(), info) << "Claim loop started for "
+                             << boost::algorithm::join(platforms_, ", ") << ", polling every "
+                             << poll_interval_.count() << " ms";
     while (!stopping_) {
         try {
             const claim_work_request request{.host_id = host_id_, .platforms = platforms_};

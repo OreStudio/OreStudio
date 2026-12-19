@@ -42,6 +42,9 @@ export interface Person {
  */
 export const UK_PARTY = 'ACME Corporation UK plc';
 
+/** The Hong Kong entity, whose currencies hold more than one funding curve and its projections. */
+export const HK_PARTY = 'ACME Corporation HK Ltd';
+
 /** The tenant administrator, who may read and write every reference data kind. */
 export const TENANT_ADMIN: Person = {
     username: 'tenant_admin',

@@ -74,6 +74,13 @@ TEST_CASE("curves_refuse_a_body_they_do_not_read", "[curve]") {
                        R"("as_of":"not an instant"})") == http_status::bad_request);
 }
 
+TEST_CASE("curves_read_the_series_a_typed_identity_names", "[curve]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that a well-formed identity reaches the service";
+
+    CHECK(curve_status("/api/curves/series", with_identity("")) == http_status::bad_gateway);
+}
+
 TEST_CASE("curves_refuse_a_slice_that_names_no_component", "[curve]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing a slice's component";
@@ -213,4 +220,68 @@ TEST_CASE("curves_read_the_series_of_a_party_without_asking_for_ids", "[curve]")
     CHECK(curve_status("/api/curves/series-list", "{}") == http_status::bad_gateway);
     CHECK(curve_status("/api/curves/fx-forward-ladder", R"({"pair_code":"EUR/USD"})") ==
           http_status::bad_request);
+}
+
+TEST_CASE("curves_read_the_families_of_a_currency_or_of_none", "[curve]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the read of a currency's curve families";
+
+    const std::string address = "/api/curves/families";
+    CHECK(curve_status(address, "") == http_status::bad_gateway);
+    CHECK(curve_status(address, "{}") == http_status::bad_gateway);
+    CHECK(curve_status(address, R"({"currency_code":"USD"})") == http_status::bad_gateway);
+    CHECK(curve_status(address, R"({"currency_code":"usd"})") == http_status::bad_request);
+    CHECK(curve_status(address, R"({"currency_code":"USDX"})") == http_status::bad_request);
+    CHECK(curve_status(address, R"({"party_id":"not-an-id"})") == http_status::bad_request);
+    CHECK(curve_status(address, R"({"colour":"red"})") == http_status::bad_request);
+}
+
+TEST_CASE("curves_refuse_a_family_build_that_names_no_currency", "[curve]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a family build's body";
+
+    const std::string address = "/api/curves/families/build";
+    CHECK(curve_status(address, "") == http_status::bad_request);
+    CHECK(curve_status(address, "{}") == http_status::bad_request);
+    CHECK(curve_status(address, R"({"currency_code":""})") == http_status::bad_request);
+    CHECK(curve_status(address, R"({"currency_code":"USD"})") == http_status::bad_gateway);
+}
+
+TEST_CASE("curves_refuse_a_member_that_names_no_blueprint", "[curve]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the check and the add of a family's member";
+
+    const std::string blueprints = R"("anchor_config_id":"11111111-2222-4333-8444-555555555555",)"
+                                   R"("source_config_id":"11111111-2222-4333-8444-666666666666")";
+    const std::string check = "/api/curves/families/check-member";
+    CHECK(curve_status(check, "{}") == http_status::bad_request);
+    CHECK(curve_status(check, R"({"anchor_config_id":"11111111-2222-4333-8444-555555555555"})") ==
+          http_status::bad_request);
+    CHECK(curve_status(check, "{" + blueprints + "}") == http_status::bad_gateway);
+
+    const std::string add = "/api/curves/families/add-member";
+    const std::string intent = R"(,"intent":{"reason_code":"common.new_record"})";
+    CHECK(curve_status(add, R"({"name":"X","intent":{"reason_code":"common.new_record"}})") ==
+          http_status::bad_request);
+    CHECK(curve_status(add, "{" + blueprints + R"(,"name":"usd libor")" + intent + "}") ==
+          http_status::bad_request);
+    CHECK(curve_status(add, "{" + blueprints + R"(,"name":"USD-LIBOR-3M"})") ==
+          http_status::bad_request);
+    CHECK(curve_status(add, "{" + blueprints + R"(,"name":"USD-LIBOR-3M")" + intent + "}") ==
+          http_status::bad_gateway);
+}
+
+TEST_CASE("curves_refuse_a_member_removal_that_states_no_reason", "[curve]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a member removal's body";
+
+    const std::string address = "/api/curves/families/remove-member";
+    const std::string member = R"({"config_id":"11111111-2222-4333-8444-555555555555")";
+    CHECK(curve_status(address, R"({"intent":{"reason_code":"common.other"}})") ==
+          http_status::bad_request);
+    CHECK(curve_status(address, member + "}") == http_status::bad_request);
+    CHECK(curve_status(address, member + R"(,"intent":{"reason_code":" "}})") ==
+          http_status::bad_request);
+    CHECK(curve_status(address, member + R"(,"intent":{"reason_code":"common.other"}})") ==
+          http_status::bad_gateway);
 }

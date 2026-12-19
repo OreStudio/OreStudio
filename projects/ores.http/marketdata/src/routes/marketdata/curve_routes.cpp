@@ -22,15 +22,19 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include "ores.http/routes/marketdata/curve_blueprint_removal.hpp"
+#include "ores.marketdata.api/messaging/curve_family_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/fx_forward_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/text_form.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -50,6 +54,7 @@ namespace rr = ores::http::net::record_routes;
 namespace forwarding = ores::http::forwarding;
 namespace marketdata_domain = ores::marketdata::domain;
 namespace marketdata_messaging = ores::marketdata::messaging;
+namespace refdata_messaging = ores::refdata::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
@@ -192,6 +197,32 @@ struct withdraw_body {
     std::string approval_request_id;
 };
 
+/// A party's curve families in one currency, or every currency the party holds
+/// when none is stated.
+struct families_body {
+    std::string currency_code;
+    std::string party_id;
+};
+
+struct check_member_body {
+    std::string party_id;
+    std::string anchor_config_id;
+    std::string source_config_id;
+};
+
+struct add_member_body {
+    std::string party_id;
+    std::string anchor_config_id;
+    std::string source_config_id;
+    std::string name;
+    rr::stated_intent intent;
+};
+
+struct remove_member_body {
+    std::string config_id;
+    rr::stated_intent intent;
+};
+
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<curve_identity>) {
     using ores::utility::codec::field;
     return ores::utility::codec::field_list{
@@ -299,6 +330,36 @@ struct withdraw_body {
                                             field{"as_of", &ladder_body::as_of}};
 }
 
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<families_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{field{"currency_code", &families_body::currency_code},
+                                            field{"party_id", &families_body::party_id}};
+}
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<check_member_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{
+        field{"party_id", &check_member_body::party_id},
+        field{"anchor_config_id", &check_member_body::anchor_config_id},
+        field{"source_config_id", &check_member_body::source_config_id}};
+}
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<add_member_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{
+        field{"party_id", &add_member_body::party_id},
+        field{"anchor_config_id", &add_member_body::anchor_config_id},
+        field{"source_config_id", &add_member_body::source_config_id},
+        field{"name", &add_member_body::name},
+        field{"intent", &add_member_body::intent}};
+}
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<remove_member_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{field{"config_id", &remove_member_body::config_id},
+                                            field{"intent", &remove_member_body::intent}};
+}
+
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<withdraw_body>) {
     using ores::utility::codec::field;
     return ores::utility::codec::field_list{
@@ -336,6 +397,34 @@ std::string optional_uuid_of(const std::string& raw) {
     if (!rr::is_uuid(text))
         rr::invalid(std::string(malformed));
     return text;
+}
+
+/// The currency a family is built in, as its three capital letters.
+std::string currency_of(const std::string& raw) {
+    const auto capital = [](char c) {
+        return c >= 'A' && c <= 'Z';
+    };
+    if (raw.size() != 3 || !std::ranges::all_of(raw, capital))
+        rr::invalid(std::string(malformed));
+    return raw;
+}
+
+/// A new member's name: 1 to 100 capital letters, digits and hyphens.
+std::string member_name_of(const std::string& raw) {
+    const auto allowed = [](char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
+    };
+    if (raw.empty() || raw.size() > 100 || !std::ranges::all_of(raw, allowed))
+        rr::invalid(std::string(malformed));
+    return raw;
+}
+
+/// Why the person makes the change, or the refusal of one that gives no reason.
+ores::utility::domain::change_intent reason_of(const rr::stated_intent& stated) {
+    auto intent = rr::intent_of(stated);
+    if (!intent)
+        rr::invalid(std::string(malformed));
+    return std::move(*intent);
 }
 
 /// An instant as the wire states it.
@@ -444,8 +533,8 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                          "it, so no caller builds an oresmd URI and no caller matches on one.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::resolve_series_identity_request>([&] {
-                    const auto body =
-                        rr::body_of<identity_body>(req, {"identity"}, std::string(malformed));
+                    const auto body = rr::body_of<identity_body>(
+                        req, {"series_identity"}, std::string(malformed));
                     marketdata_messaging::resolve_series_identity_request msg =
                         identity_of(body.series_identity);
                     return payload_of(forwarding::forward(req, session, msg));
@@ -748,6 +837,123 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                     msg.comment = comment;
                     msg.approval_request_id = optional_uuid_of(body.approval_request_id);
                     return payload_of(forwarding::forward(req, session, msg));
+                });
+            }));
+
+    add(router->post("/api/curves/families")
+            .catalogue("web_post_curves_families", "market-data", "families", true)
+            .body<families_body>(nullptr, false)
+            .summary("The curve families one party holds in one currency")
+            .description("The members come in the order the build plans them, each with what its "
+                         "last build and publish left. No currency asks for the currencies "
+                         "alone, and no party for the session's own.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::get_currency_curve_families_request>([&] {
+                    const auto body =
+                        req.body.empty() ?
+                            families_body{} :
+                            rr::lenient_body_of<families_body>(
+                                req, {"currency_code", "party_id"}, std::string(malformed));
+                    marketdata_messaging::get_currency_curve_families_request msg;
+                    if (!body.currency_code.empty())
+                        msg.currency_code = currency_of(body.currency_code);
+                    msg.party_id = optional_uuid_of(body.party_id);
+                    return payload_of(forwarding::forward(req, session, msg));
+                });
+            }));
+
+    add(router->post("/api/curves/families/build")
+            .catalogue("web_post_curves_families_build", "market-data", "family_build", true)
+            .body<families_body>()
+            .summary("Build a currency's members and store each solved one as a candidate")
+            .description("Nothing is published, and each member says how its build ended.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::build_curve_family_request>([&] {
+                    const auto body = rr::lenient_body_of<families_body>(
+                        req, {"currency_code", "party_id"}, std::string(malformed));
+                    marketdata_messaging::build_curve_family_request msg;
+                    msg.currency_code = currency_of(body.currency_code);
+                    msg.party_id = optional_uuid_of(body.party_id);
+                    return payload_of(forwarding::forward(req, session, msg));
+                });
+            }));
+
+    add(router->post("/api/curves/families/check-member")
+            .catalogue(
+                "web_post_curves_families_check_member", "market-data", "family_check_member", true)
+            .body<check_member_body>()
+            .summary("Whether a projection solves as a member of a family")
+            .description("The member is built in memory and nothing is written.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::check_curve_family_member_request>([&] {
+                    const auto body = rr::lenient_body_of<check_member_body>(
+                        req,
+                        {"party_id", "anchor_config_id", "source_config_id"},
+                        std::string(malformed));
+                    marketdata_messaging::check_curve_family_member_request msg;
+                    msg.party_id = optional_uuid_of(body.party_id);
+                    msg.anchor_config_id = uuid_of(body.anchor_config_id);
+                    msg.source_config_id = uuid_of(body.source_config_id);
+                    return payload_of(forwarding::forward(req, session, msg));
+                });
+            }));
+
+    add(router->post("/api/curves/families/add-member")
+            .catalogue(
+                "web_post_curves_families_add_member", "market-data", "family_add_member", true)
+            .body<add_member_body>()
+            .summary("Start the run that adds a projection member to a family")
+            .description("The answer names the run, and the member exists once the run completes.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::add_curve_family_member_request>([&] {
+                    const auto body = rr::lenient_body_of<add_member_body>(
+                        req,
+                        {"party_id", "anchor_config_id", "source_config_id", "name", "intent"},
+                        std::string(malformed));
+                    marketdata_messaging::add_curve_family_member_request msg;
+                    msg.party_id = optional_uuid_of(body.party_id);
+                    msg.anchor_config_id = uuid_of(body.anchor_config_id);
+                    msg.source_config_id = uuid_of(body.source_config_id);
+                    msg.name = member_name_of(body.name);
+                    auto intent = reason_of(body.intent);
+                    msg.change_reason_code = std::move(intent.reason_code);
+                    msg.change_commentary = std::move(intent.commentary);
+                    return payload_of(forwarding::forward(req, session, msg));
+                });
+            }));
+
+    add(router->post("/api/curves/families/remove-member")
+            .catalogue("web_post_curves_families_remove_member",
+                       "market-data",
+                       "family_remove_member",
+                       true)
+            .body<remove_member_body>()
+            .summary("Retire one member's blueprint")
+            .description("A blueprint a member discounts off is refused with that member's name. "
+                         "The store refuses it too, for the removal that races a new member.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<refdata_messaging::delete_ir_curve_bootstrap_config_request>([&] {
+                    const auto body = rr::lenient_body_of<remove_member_body>(
+                        req, {"config_id", "intent"}, std::string(malformed));
+                    const auto stated = uuid_of(body.config_id);
+                    refdata_messaging::delete_ir_curve_bootstrap_config_request msg;
+                    msg.removal.key.id = boost::uuids::string_generator()(stated);
+                    msg.removal.precondition.kind = ores::utility::domain::precondition_kind::any;
+                    msg.removal.precondition.version = std::nullopt;
+                    msg.intent = reason_of(body.intent);
+
+                    const auto blueprints = forwarding::forward_all(
+                        req,
+                        session,
+                        refdata_messaging::list_ir_curve_bootstrap_configs_request{},
+                        &refdata_messaging::list_ir_curve_bootstrap_configs_response::
+                            bootstrap_configs);
+                    if (const auto refused =
+                            curve_blueprint_removal_refusal(blueprints, msg.removal.key.id))
+                        rr::refuse(http_status::conflict, "conflict", *refused);
+
+                    rr::require_done(forwarding::forward(req, session, msg).result);
+                    return http_response::json("{\"removed\":" + json::write(stated) + "}");
                 });
             }));
 }

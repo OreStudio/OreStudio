@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :http:marketdata:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-the-curve-family-routes
+#+pr: 5772
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -26,12 +26,12 @@ ores.http answers POST /api/curves/families and its build, check-member, add-mem
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Now          | The curve families screen works on the gateway. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -42,9 +42,12 @@ ores.http answers POST /api/curves/families and its build, check-member, add-mem
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The five routes join the curves' unit in =ores.http.marketdata=, and each checks
+its body as the BFF's strict schema does. Four forward one operation. The
+removal is the exception: it reads the blueprints first, so that it can name the
+member that still discounts off the one to remove. That rule is a function of
+its own, =curve_blueprint_removal_refusal=, so a test can state the blueprints
+without a service.
 
 * Measurements
 
@@ -58,9 +61,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Test cases of the curve and market data routes | 111 pass, 1330 assertions | =ores.http.marketdata.tests= | a9713ff24b |
+| Live check of the curve families screen | passes in 24.0 s | =npm run harness -- curve-families= in =projects/ores.web= | 35ad224b3a |
 
 * Notes
+
+=POST /api/curves/series= was served but refused every valid body: the route
+allowed a member named =identity=, and the screen sends =series_identity=. The
+inventory pairs a route by its address, so it could not see this. The route is
+corrected here, with a test that a well-formed identity reaches the service. The
+parity task must replay bodies and not only compare addresses.
 
 * Test Scenarios
 
@@ -77,12 +87,31 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5772][#5772]] | [http] Serve the curve family routes from the gateway |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A blueprint that discounts off itself would block its own removal | curve_blueprint_removal.cpp | Decline | A check constraint of the store refuses a blueprint whose discount curve is itself. |
+| 2 | State that the name order is the byte order | curve_blueprint_removal.hpp | Decline | Names hold capital letters, digits and hyphens, so the order has no second reading. |
+| 3 | The API document can mislead about the families body | curve_routes.cpp | Accept | The document said the body is required and the read accepts none, so the route now states an optional body. |
+| 4 | A removal reads every blueprint | curve_routes.cpp | Decline | The reviewer agrees that a query by reader is not worth its code for an interactive screen. |
+| 5 | The answer of a removal may differ from the BFF's | curve_routes.cpp | No change | The BFF answers the same member, ={removed: config_id}=, and the browser check removes a member. |
+| 6 | Some checks were not run | | No change | The PR states them. GitHub runs no test on a PR, so the local runs are the evidence. |
 
 * Result
+
+=ores.http= serves the five curve family routes, so every route of the BFF now
+has a pair on the gateway. A caller with no session is refused, and a refusal
+from the service keeps its code and its message.
+
+A browser check, =curve-families.spec.ts=, walks the screen against the running
+services on the gateway's port. It signs in as the Hong Kong party, which holds
+two funding curves in EUR, and it lists the families, builds them, checks and
+adds a member, is refused the removal of the anchor, and removes the member.
+
+The live check needs the Hong Kong party because the UK party, which the other
+checks use, holds one family in each currency and so has no projection to copy.
+
+=POST /api/curves/series= is corrected too. It refused every valid body.

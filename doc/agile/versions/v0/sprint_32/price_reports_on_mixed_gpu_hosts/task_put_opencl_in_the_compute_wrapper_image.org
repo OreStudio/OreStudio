@@ -118,7 +118,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The image of Mesa does not serve a WSL host | service-compute-mesa.Dockerfile | Accept | The recipe says it. The driver of WSL waits for the task on newton and goedel |
+| 2 | A host with no =/etc/OpenCL/vendors= fails after its wrappers stop | remote-run.sh | Accept | The deploy checks for it first, and a test covers it |
+| 3 | The driver filter takes x86-64 only | remote-run.sh | Decline | Every image and engine package is x86-64 |
+| 4 | The Debian suite could move | Dockerfiles | Decline | Both stages name =trixie=, and its glibc 2.41 is older than that of the base image |
+| 5 | Publish always builds the image of Mesa | image_build.py | Accept | Intended, so that a host can pull it. The recipe now names the image |
 
 * Result
 

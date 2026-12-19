@@ -119,7 +119,8 @@ Build the image of Mesa before the deploy of a host that uses it:
 #+end_src
 
 The deploy sends that image only to a host whose device is a =rusticl= one, and only the
-first wrapper runs from it.
+first wrapper runs from it. It does not serve a WSL host, because it holds no =d3d12=
+driver.
 
 The TLS file paths point at the *serving* environment's checkout (the
 compute node authenticates to the serving environment's NATS server);
@@ -244,7 +245,8 @@ libraries and one directory per service binary into =build/docker-stage=,
 =compass image publish= tags each image as
 =<registry>/<name>:<version>-<commit>= and pushes it. The image names are
 the repository names without a prefix (=ores-service-base=,
-=ores-service-libs=, =ores-nats=, and one
+=ores-service-libs=, =ores-nats=, =ores-compute-wrapper=,
+=ores-compute-wrapper-mesa=, and one
 per compiled service such as =ores.iam.service=). A tag the registry already holds is skipped, so a
 rerun after a failed push only fills the gaps, and =--dry-run= lists what
 would be pushed.

@@ -132,6 +132,7 @@ if [[ "$ROLE" == "compute" ]]; then
     # checked here, so a host that may not open it keeps its running wrappers.
     opencl_device="${ORES_COMPUTE_OPENCL_DEVICE:-}"
     dev_root="${DEV_ROOT:-/dev}"
+    opencl_vendors="${OPENCL_VENDORS:-/etc/OpenCL/vendors}"
     gpu_nodes=()
     driver_units=()
     gpu_image="$image"
@@ -174,8 +175,8 @@ if [[ "$ROLE" == "compute" ]]; then
             done < <(PATH="$PATH:/usr/sbin:/sbin" ldconfig -p | awk '/x86-64/ &&
                 $1 ~ /^lib(nvidia-opencl|cuda|nvidia-nvvm[0-9]*|nvidia-ptxjitcompiler|nvidia-gpucomp)\.so\.[0-9.]+$/ &&
                 !seen[$1]++ {print $1, $NF}')
-            if [[ "${driver_units[*]}" != *"/libnvidia-opencl.so.1:ro"* ]]; then
-                echo "Error: the NVIDIA driver of this host has no OpenCL library, which the OpenCL device '$opencl_device' needs." >&2
+            if [[ "${driver_units[*]}" != *"/libnvidia-opencl.so.1:ro"* || ! -d "$opencl_vendors" ]]; then
+                echo "Error: this host has no NVIDIA OpenCL library or no $opencl_vendors, which the OpenCL device '$opencl_device' needs." >&2
                 echo "  Install it, for example with: sudo apt install nvidia-opencl-icd" >&2
                 exit 1
             fi
@@ -221,7 +222,7 @@ if [[ "$ROLE" == "compute" ]]; then
         fi
         if (( ${#driver_units[@]} > 0 )); then
             gpu_unit+=$'\n'"$(printf '%s\n' "${driver_units[@]}")"
-            gpu_unit+=$'\n'"Volume=/etc/OpenCL/vendors:/etc/OpenCL/vendors:ro"
+            gpu_unit+=$'\n'"Volume=$opencl_vendors:/etc/OpenCL/vendors:ro"
             gpu_unit+=$'\n'"Environment=LD_LIBRARY_PATH=/app/lib:/app/driver"
         fi
     fi

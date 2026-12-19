@@ -754,7 +754,8 @@ class TestRemoteGpu:
               "libnvidia-gpucomp.so.620.70", "libcuda.so", "libnvidia-ml.so.1")
     NVIDIA = ("nvidia0", "nvidiactl", "nvidia-uvm")
 
-    def _run(self, tmp_path, nodes=(), card=CARD, rootless="true", mode=0o600, driver=DRIVER):
+    def _run(self, tmp_path, nodes=(), card=CARD, rootless="true", mode=0o600, driver=DRIVER,
+             vendors=True):
         keys = tmp_path / "serving"
         for name in ("ca.crt", "client.crt", "client.key"):
             _write(keys / name, "K")
@@ -800,12 +801,14 @@ exit 0
         for name in driver:
             _write(tmp_path / "lib" / name, "")
         _write(tmp_path / "bin" / "ldconfig", f"#!/bin/sh\ncat <<'L'\n{listing}L\n").chmod(0o755)
+        if vendors:
+            (tmp_path / "vendors").mkdir()
         script = Path(__file__).resolve().parents[3] / "docker" / "remote-run.sh"
         result = subprocess.run(
             ["bash", str(script)], capture_output=True, text=True, check=False,
             env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
                  "REMOTE_ROOT": str(root), "ROLE": "compute", "LABEL": "env",
-                 "DEV_ROOT": str(dev)})
+                 "DEV_ROOT": str(dev), "OPENCL_VENDORS": str(tmp_path / "vendors")})
         units = tmp_path / "home" / ".config" / "containers" / "systemd"
         texts = [p.read_text(encoding="utf-8") for p in sorted(units.glob("*.container"))]
         return result, texts, calls.read_text(encoding="utf-8")
@@ -839,14 +842,16 @@ exit 0
         for name in self.DRIVER[:4]:
             assert f"Volume={tmp_path}/lib/{name}:/app/driver/{name}:ro\n" in first
         assert "libcuda.so:" not in first and "libnvidia-ml" not in first
-        assert "Volume=/etc/OpenCL/vendors:/etc/OpenCL/vendors:ro\n" in first
+        assert f"Volume={tmp_path}/vendors:/etc/OpenCL/vendors:ro\n" in first
         assert "Environment=LD_LIBRARY_PATH=/app/lib:/app/driver\n" in first
         assert "/app/driver" not in second
 
-    def test_an_nvidia_driver_with_no_opencl_stops_the_deploy_first(self, tmp_path):
-        result, units, calls = self._run(tmp_path, self.NVIDIA, driver=("libcuda.so.1",))
+    @pytest.mark.parametrize("missing", [
+        {"driver": ("libcuda.so.1",)}, {"vendors": False}])
+    def test_an_nvidia_driver_with_no_opencl_stops_the_deploy_first(self, tmp_path, missing):
+        result, units, calls = self._run(tmp_path, self.NVIDIA, **missing)
         assert result.returncode == 1
-        assert "no OpenCL library" in result.stderr
+        assert "no NVIDIA OpenCL library" in result.stderr
         assert units == []
         assert "systemctl --user stop" not in calls
 

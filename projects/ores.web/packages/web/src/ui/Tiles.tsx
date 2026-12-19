@@ -26,10 +26,8 @@ import { Icon, type IconName } from './Icon.js';
 /**
  * A grid of tiles, each a place a person can go.
  *
- * The shape is the landing-page review's: a glyph in a tinted square, the name,
- * a line about it, and the rule across the foot. A tile with no address is a
- * place that is not built yet, so it wears the future hue and its foot carries
- * the words that say so.
+ * The shape is the landing-page review's: a glyph in a tinted square, the name
+ * and a line about it. A tile with no address is not drawn.
  */
 export interface Tile {
     readonly title: string;
@@ -54,14 +52,12 @@ export interface Tile {
  * The mark a tile leads with.
  *
  * A place that can be gone to wears the accent, and the square fills with it
- * when the pointer arrives. A place that cannot yet wears the future hue, so
- * the grid says which is which before a word of it is read.
+ * when the pointer arrives. A workflow wears a hue of its own.
  */
-type MarkTone = 'live' | 'future' | 'workflow';
+type MarkTone = 'live' | 'workflow';
 
 const MARK_CLASSES: Readonly<Record<MarkTone, string>> = {
     live: 'border-accent-line bg-accent-dim text-accent transition-colors group-hover:bg-accent group-hover:text-ink-inverse',
-    future: 'border-roadmap-line bg-roadmap-dim text-roadmap',
     workflow:
         'border-flow-line bg-flow-dim text-flow transition-colors group-hover:bg-flow group-hover:text-ink-inverse',
 };
@@ -85,8 +81,7 @@ function Mark({
 }
 
 /**
- * The element a tile is: a route of this application, a page of the server, or a
- * place that has no address yet and is drawn as a card that leads nowhere.
+ * The element a tile is: a route of this application or a page of the server.
  */
 function TileShell({
     tile,
@@ -154,11 +149,9 @@ function DenseTile({ tile, to }: { readonly tile: Tile; readonly to: string }): 
 
 export function Tiles({
     tiles,
-    later,
     dense = false,
 }: {
     readonly tiles: readonly Tile[];
-    readonly later?: string;
     readonly dense?: boolean;
 }): ReactNode {
     if (dense) {
@@ -175,22 +168,7 @@ export function Tiles({
     return (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {tiles.map((tile) =>
-                tile.to === undefined && tile.href === undefined ? (
-                    <div key={tile.title} className="card flex flex-col p-4">
-                        <div className="flex items-start">
-                            {tile.icon !== undefined && <Mark name={tile.icon} tone="future" />}
-                        </div>
-                        <span className="mt-3 text-sm font-semibold text-ink">{tile.title}</span>
-                        <span className="mt-1 text-sm text-ink-muted">{tile.body}</span>
-                        {later !== undefined && (
-                            <div className="mt-4 border-t border-line pt-3">
-                                <span className="text-micro tracking-label text-roadmap uppercase">
-                                    {later}
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                ) : (
+                tile.to === undefined && tile.href === undefined ? null : (
                     <TileShell
                         key={tile.title}
                         tile={tile}

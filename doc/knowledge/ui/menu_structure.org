@@ -71,7 +71,7 @@ is offered. A screen that has no header of its own, such as a journey, takes its
 title, its line and its trail from its file card (=CardScreen=). A test holds
 the card title and the screen title equal in every language.
 
-Home's Active modules tab shows one folder card for each area the person is
+Home's Modules tab shows one folder card for each area the person is
 offered, in the order of the menu, and then the cards of their own account. It
 does not repeat the file cards of the areas. A person opens a folder to reach its
 screens.
@@ -176,7 +176,7 @@ The test for a screen is one question: which topic would a person look in?
 
 | Area | Screens | Drawn when the person holds the read of |
 |------+---------+------------------------------------------|
-| Home | The dashboard, Active modules, Upcoming modules | Always |
+| Home | The dashboard, Modules | Always |
 | Reference data | The cards below | Always |
 | Organisation | Staff, Hierarchy, Roles and Rescue access | Any one of those screens |
 | Market data | The prices and curves the platform receives or generates: the Catalogue, Subscriptions, Usage and cost, the Simulator (with the Simulated market screen), and the curve evolution | Any one of those screens |

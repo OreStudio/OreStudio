@@ -98,7 +98,7 @@ export function HealthTag({
 }
 
 /** The translation key of each health word. */
-const HEALTH_KEY: Readonly<Record<ReportHealthWord, string>> = {
+export const HEALTH_KEY: Readonly<Record<ReportHealthWord, string>> = {
     failed: 'reporting.health.failed',
     'completed with errors': 'reporting.health.completedWithErrors',
     running: 'reporting.health.running',
@@ -118,6 +118,11 @@ function HealthBadge({
     return <Label text={text} badge={badge} />;
 }
 
+/** How many reports sit at one health word; the empty word is a state with no word yet. */
+export function healthCount(tally: ReportHealthTally, word: ReportHealthWord | ''): number {
+    return tally.counts.find((entry) => entry.health === word)?.count ?? 0;
+}
+
 /**
  * How many reports sit at each of the five health words, as the server counted
  * them.
@@ -129,9 +134,7 @@ function HealthBadge({
  */
 export function HealthSummary({ tally }: { readonly tally: ReportHealthTally }): ReactNode {
     const { t, language } = useTranslation();
-    const countOf = (word: string): number =>
-        tally.counts.find((entry) => entry.health === word)?.count ?? 0;
-    const unstated = countOf('');
+    const unstated = healthCount(tally, '');
     return (
         <ul
             aria-label={t('reporting.tally.label')}
@@ -141,7 +144,7 @@ export function HealthSummary({ tally }: { readonly tally: ReportHealthTally }):
                 <li key={word} className="flex items-center gap-2">
                     <HealthBadge word={word} text={t(HEALTH_KEY[word])} />
                     <span className="font-mono tabular-nums">
-                        {formatCount(countOf(word), language)}
+                        {formatCount(healthCount(tally, word), language)}
                     </span>
                 </li>
             ))}

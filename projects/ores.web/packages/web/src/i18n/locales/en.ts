@@ -1591,8 +1591,6 @@ export const en: SourceCatalogue = {
     },
 
     home: {
-        activeModules: 'Active Modules',
-        upcomingModules: 'Upcoming Modules / Roadmap Preview',
         welcome: 'Welcome, {name}',
         system: {
             inService: 'In service',
@@ -1614,13 +1612,6 @@ export const en: SourceCatalogue = {
             tenants: 'Tenants',
             tenantsLead: 'The organisations this deployment serves, and the state each one is in.',
             accountsBody: 'Who can sign in to this deployment, and the roles each one holds.',
-            feeds: 'Market data feeds',
-            feedsBody: 'Which feeds run, when each last ticked, and start or stop one.',
-            processTypes: 'Yield curve process types',
-            processTypesBody:
-                'The short-rate models the curve editor offers, and their parameters.',
-            catalogue: 'What the grid runs',
-            catalogueBody: 'The apps, versions and packages the compute grid may run.',
             showing: {
                 one: 'Showing {shown} of {count} tenant',
                 other: 'Showing {shown} of {count} tenants',
@@ -1641,8 +1632,7 @@ export const en: SourceCatalogue = {
             tabs: {
                 label: 'Home views',
                 dashboard: 'Dashboard',
-                active: 'Active modules',
-                upcoming: 'Upcoming modules',
+                modules: 'Modules',
             },
             panels: {
                 open: 'Open',
@@ -1762,6 +1752,19 @@ export const en: SourceCatalogue = {
                 count: 'Parties',
                 none: 'No party yet',
             },
+            reports: {
+                title: 'Reports',
+                total: 'Total',
+                clean: 'Without errors',
+                withErrors: 'With errors',
+                failed: 'Failed',
+                none: 'No report yet',
+                other: 'Other',
+                needAttention: {
+                    one: '{count} report needs attention',
+                    other: '{count} reports need attention',
+                },
+            },
         },
         tenant: {
             organisation: 'Organisation',
@@ -1796,13 +1799,9 @@ export const en: SourceCatalogue = {
         },
         party: {
             lead: 'Working for {party}',
-            comingLater: 'Coming later',
             refdata: 'Reference data',
             refdataBody: 'Currencies, calendars, conventions and the parties you trade with.',
-            marketdata: 'Market data',
             marketdataBody: 'Curves, surfaces and fixings, and where they came from.',
-            trading: 'Trading',
-            tradingBody: 'Book, amend and review trades.',
             reporting: 'Reporting',
             reportingBody: 'Risk and P&L reports for your books.',
             security: 'Security',

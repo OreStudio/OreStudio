@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID: 386FE68C-C028-40B3-A183-6ECA8EF4EA92
+:END:
+#+title: Story: Show reports on Home and tidy its tabs
+#+description: Home gets a reports card with the outcome of recent runs, loses the Upcoming modules tab, and calls the Active modules tab Modules.
+#+type: story
+#+level: s2
+#+filetags: :web:reporting:sprint_32:v0:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person who opens Home sees how the reports are doing: how many there are, how many are
+clean, how many have errors and how many failed. Home offers only the places that exist.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | The change is ready and checked.       |
+| Waiting on    | Nothing.                               |
+| Next          | Raise the pull request.                |
+| Last touched  | 2026-12-19                               |
+
+* Acceptance
+
+- Home of a tenant has a Reports panel with the total, the reports without errors, the
+  reports with errors, the failed reports, and a plot of their shares.
+- The panel shows only to a person who may read reports.
+- The Upcoming modules tab is gone from both Homes, and Active modules is called Modules.
+- The change is in English, French and Portuguese.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:ACB3150D-FC6F-4CF5-89FD-FBA4E3D2C926][Scaffold story: Show reports on Home and tidy its tabs]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:D0CAA77A-B344-40A5-898E-518E16C81155][Add the reports card and tidy the Home tabs]] | STARTED | 2026-12-19 | | Add the Reports panel to Home, remove the Upcoming modules tab and rename Active modules to Modules. |
+
+* Decisions
+
+- *A report counts once, by its latest run* (2026-12-19). The panel uses the count that the
+  list of reports already shows, so the two screens cannot disagree. It does not count every
+  run, so an old failure that a later run repaired is not shown as a problem.
+- *The Home of the system administrator has no Reports panel* (2026-12-19). Reports belong to
+  the parties of a tenant.
+- *The story has one pull request* (2026-12-19, product owner asked for one quick task). The
+  scaffold goes in it.
+
+* Out of scope
+
+- A history of runs over time. The gateway has no route that counts runs per day.

@@ -361,12 +361,10 @@ describe("the system administrator's home", () => {
         expect(html).not.toContain('This deployment runs');
     });
 
-    it('has the tabs Dashboard, Active modules and Upcoming modules, on the Dashboard first', () => {
+    it('has the tabs Dashboard and Modules, on the Dashboard first', () => {
         const html = home('system-administration', quiet, undefined, seedHealthy);
 
-        const order = ['Dashboard', 'Active modules', 'Upcoming modules'].map((title) =>
-            html.indexOf(`>${title}<`),
-        );
+        const order = ['Dashboard', 'Modules'].map((title) => html.indexOf(`>${title}<`));
         expect(order.every((position) => position > 0)).toBe(true);
         expect([...order].sort((a, b) => a - b)).toEqual(order);
         expect(html).toMatch(/aria-selected="true"[^>]*>Dashboard</);
@@ -597,7 +595,7 @@ describe("the system administrator's home", () => {
         expect(html).not.toContain(ALL_CLEAR);
     });
 
-    it('offers the same cards as the area pages on the Active modules tab, and no tenant creation', () => {
+    it('offers the same cards as the area pages on the Modules tab, and no tenant creation', () => {
         const html = home(
             'system-administration',
             quiet,
@@ -606,7 +604,7 @@ describe("the system administrator's home", () => {
                 client.setQueryData(['my-access'], {
                     roles: [{ permissionCodes: ['installation::deployment:read'] }],
                 }),
-            '/?tab=active',
+            '/?tab=modules',
         );
 
         for (const href of ['/tenants', '/refdata', '/operations', '/security']) {
@@ -618,22 +616,8 @@ describe("the system administrator's home", () => {
         expect(html).not.toContain('Add tenant');
     });
 
-    it('marks the journeys with no screen on the Upcoming modules tab, without a link', () => {
-        const html = home('system-administration', quiet, undefined, undefined, '/?tab=upcoming');
-
-        for (const title of [
-            'Market data feeds',
-            'Yield curve process types',
-            'What the grid runs',
-        ]) {
-            expect(html).toContain(title);
-        }
-        expect(html).toContain('Coming later');
-        expect(html).not.toContain('href=');
-    });
-
     it('shows words and never a translation key on any tab', () => {
-        for (const path of ['/', '/?tab=active', '/?tab=upcoming']) {
+        for (const path of ['/', '/?tab=modules']) {
             const html = home('system-administration', busy, undefined, seedHealthy, path);
 
             expect(html).not.toMatch(/\b(home|shell|operations)\.[a-zA-Z]+\.?[a-zA-Z]*/);
@@ -689,6 +673,7 @@ function seedTenant(
         readonly totalLogins?: number;
         readonly waiting?: number;
         readonly mayAnswer?: boolean;
+        readonly reports?: Readonly<Record<string, number>>;
     } = {},
 ): (client: QueryClient) => void {
     return (client) => {
@@ -719,24 +704,31 @@ function seedTenant(
             answered: [{}, {}],
         });
         client.setQueryData(['tenant-home-parties'], { parties: [], totalCount: 4 });
+        const counts = Object.entries(options.reports ?? { 'completed clean': 1 }).map(
+            ([health, count]) => ({ health, count }),
+        );
+        client.setQueryData(['tenant-home-reports'], {
+            counts,
+            total: counts.reduce((sum, entry) => sum + entry.count, 0),
+        });
     };
 }
 
 describe("the tenant administrator's home", () => {
-    it('says where they work, with the tabs Dashboard, Active modules and Upcoming modules', () => {
+    it('says where they work, with the tabs Dashboard and Modules', () => {
         const html = home('application', undefined, undefined, seedTenant());
 
         expect(html).toContain('Working for Acme London');
-        for (const title of ['Dashboard', 'Active modules', 'Upcoming modules']) {
+        for (const title of ['Dashboard', 'Modules']) {
             expect(html).toContain(`>${title}<`);
         }
         expect(html).toMatch(/aria-selected="true"[^>]*>Dashboard</);
     });
 
-    it('has a People, a Sign-ins, an Access requests and a Parties panel', () => {
+    it('has a People, a Sign-ins, an Access requests, a Parties and a Reports panel', () => {
         const html = home('application', undefined, undefined, seedTenant());
 
-        for (const title of ['People', 'Sign-ins', 'Access requests', 'Parties']) {
+        for (const title of ['People', 'Sign-ins', 'Access requests', 'Parties', 'Reports']) {
             expect(html).toContain(`>${title}</h2>`);
         }
         expect(html).toContain('href="/requests"');
@@ -785,7 +777,7 @@ describe("the tenant administrator's home", () => {
         const html = home('application', undefined, undefined, seedTenant());
 
         expect(occurrences(html, `>${ALL_CLEAR}<`)).toBe(1);
-        expect(occurrences(html, `aria-label="${ALL_CLEAR}"`)).toBe(4);
+        expect(occurrences(html, `aria-label="${ALL_CLEAR}"`)).toBe(5);
     });
 
     it('says in the same words which panel needs the person, and counts them at the top', () => {
@@ -810,6 +802,52 @@ describe("the tenant administrator's home", () => {
         expect(occurrences(html, `>${ALL_CLEAR}<`)).toBe(0);
     });
 
+    it('states how many reports are clean, have errors or failed, and draws their shares', () => {
+        const html = home(
+            'application',
+            undefined,
+            undefined,
+            seedTenant({
+                reports: {
+                    'completed clean': 6,
+                    'completed with errors': 2,
+                    failed: 1,
+                    'never run': 3,
+                },
+            }),
+        );
+
+        expect(html).toMatch(/>12<\/span><span[^>]*>Total</);
+        expect(html).toMatch(/>6<\/span><span[^>]*>Without errors</);
+        expect(html).toMatch(/>2<\/span><span[^>]*>With errors</);
+        expect(html).toMatch(/>1<\/span><span[^>]*>Failed</);
+        expect(html).toContain('3 reports need attention');
+        expect(html).toContain('aria-label="Reports by the health of their latest run"');
+        expect(html).toContain('>50%<');
+        expect(html).toContain('href="/reporting/reports"');
+    });
+
+    it('says there is no report yet, and draws no pie, for a tenant with none', () => {
+        const html = home('application', undefined, undefined, seedTenant({ reports: {} }));
+
+        expect(html).toContain('No report yet');
+        expect(html).not.toContain('aria-label="Reports by the health of their latest run"');
+    });
+
+    it('leaves the Reports panel out for a person who may not read reports', () => {
+        const html = home('application', undefined, undefined, seedTenant({ mayAnswer: false }));
+
+        expect(html).not.toContain('>Reports</h2>');
+    });
+
+    it('opens the modules for a link to a tab Home no longer has', () => {
+        for (const old of ['active', 'upcoming']) {
+            const html = home('application', undefined, undefined, seedTenant(), `/?tab=${old}`);
+
+            expect(html).toMatch(/aria-selected="true"[^>]*>Modules</);
+        }
+    });
+
     it('says nothing at the top until the panels have read', () => {
         const html = home('application', undefined, undefined, (client) => {
             client.setQueryData(['my-access'], { roles: [{ permissionCodes: ['*'] }] });
@@ -821,13 +859,13 @@ describe("the tenant administrator's home", () => {
         expect(html).toContain(enFlat['common.loading']);
     });
 
-    it("offers the tenant's own screens on the Active modules tab, and no tenant management", () => {
+    it("offers the tenant's own screens on the Modules tab, and no tenant management", () => {
         const html = home(
             'tenant-administration',
             undefined,
             undefined,
             seedTenant(),
-            '/?tab=active',
+            '/?tab=modules',
         );
 
         for (const href of [
@@ -843,45 +881,19 @@ describe("the tenant administrator's home", () => {
         expect(html).not.toContain('href="/tenants');
     });
 
-    it('marks what is still to come on the Upcoming modules tab, without a link', () => {
-        const html = home(
-            'tenant-administration',
-            undefined,
-            undefined,
-            seedTenant({ mayAnswer: false }),
-            '/?tab=upcoming',
-        );
-
-        for (const title of ['Market data', 'Trading']) {
-            expect(html).toContain(title);
-        }
-        expect(html).toContain('Coming later');
-        expect(html).not.toContain('href=');
-    });
-
-    it('opens the market data screen for a person who may read curves, and no longer marks it as coming', () => {
+    it('opens the market data screen for a person who may read curves', () => {
         const active = home(
             'tenant-administration',
             undefined,
             undefined,
             seedTenant(),
-            '/?tab=active',
+            '/?tab=modules',
         );
         expect(active).toContain('href="/market-data"');
-
-        const upcoming = home(
-            'tenant-administration',
-            undefined,
-            undefined,
-            seedTenant(),
-            '/?tab=upcoming',
-        );
-        expect(upcoming).not.toContain('Market data');
-        expect(upcoming).toContain('Trading');
     });
 
     it('shows words and never a translation key on any tab', () => {
-        for (const path of ['/', '/?tab=active', '/?tab=upcoming']) {
+        for (const path of ['/', '/?tab=modules']) {
             const html = home(
                 'tenant-administration',
                 undefined,
@@ -910,12 +922,12 @@ function seedMember(client: QueryClient): void {
 }
 
 describe("a member's home", () => {
-    it('lands on the Active modules tab, because nothing on the dashboard is theirs to read', () => {
+    it('lands on the Modules tab, because nothing on the dashboard is theirs to read', () => {
         const html = home('application', undefined, undefined, seedMember);
 
         expect(html).toContain('Working for Acme London');
         expect(html).not.toContain('>Dashboard<');
-        expect(html).toMatch(/aria-selected="true"[^>]*>Active modules</);
+        expect(html).toMatch(/aria-selected="true"[^>]*>Modules</);
         expect(html).not.toContain('area needs attention');
         expect(html).not.toContain(ALL_CLEAR);
     });
@@ -930,13 +942,6 @@ describe("a member's home", () => {
             expect(html).not.toContain(`href="${href}"`);
         }
         expect(html).not.toContain('href="/tenants');
-    });
-
-    it('marks what is coming on the Upcoming modules tab', () => {
-        const html = home('application', undefined, undefined, seedMember, '/?tab=upcoming');
-
-        expect(html).toContain('Trading');
-        expect(html).toContain('Coming later');
     });
 
     it('reads nothing the server would refuse', () => {

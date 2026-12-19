@@ -20,7 +20,7 @@
  */
 
 import { PATHS } from '../shell/paths.js';
-import { ActiveCards } from '../shell/AreaCards.js';
+import { ModuleCards } from '../shell/AreaCards.js';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useHolds } from '../access/holds.js';
@@ -28,17 +28,19 @@ import { PERMISSION, type Permission } from '../access/permissions.js';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { readTime } from '../operations/ServicesPage.js';
+import { HEALTH_KEY, healthCount } from '../reporting/shared.js';
 import { Metric } from '../ui/Metric.js';
 import { LinkButton, PageHeader } from '../ui/Primitives.js';
-import { Tiles, type Tile } from '../ui/Tiles.js';
+import { SharePie } from '../ui/SharePie.js';
 import { useTabs } from '../ui/Tabs.js';
 import { AUDIT_ACCOUNTS_QUERY_KEY, AUDIT_SESSIONS_QUERY_KEY } from './AuditPage.js';
-import { Panel, StatusChip, type PanelStatus } from './DashboardParts.js';
+import { HOME_TAB_ALIASES, Panel, StatusChip, type PanelStatus } from './DashboardParts.js';
 import {
     accountsWithFailedSignIns,
     installationVerdict,
     lockedAccounts,
     passwordResetsDue,
+    reportsWithProblems,
 } from './dashboardStatus.js';
 
 /**
@@ -49,12 +51,11 @@ import {
  * what they may do, so the home is built from the permissions the person holds:
  * a panel appears for a person who may read what it shows, and a card for a
  * person who may open the screen. A member who holds none of the panels' reads
- * gets no Dashboard tab and lands on the Active modules tab.
+ * gets no Dashboard tab and lands on the Modules tab.
  *
- * The same three tabs as the system administrator's home. The Dashboard holds
- * panels that state their status in the same words, the Active modules tab holds
- * the places the person works in, and the Upcoming modules tab holds the areas
- * that are still to come.
+ * The same two tabs as the system administrator's home. The Dashboard holds
+ * panels that state their status in the same words, and the Modules tab holds
+ * the places the person works in.
  */
 
 /** What the translation hook answers, passed to the pure status functions. */
@@ -66,6 +67,7 @@ interface Visible {
     readonly signIns: boolean;
     readonly requests: boolean;
     readonly parties: boolean;
+    readonly reports: boolean;
 }
 
 function visiblePanels(holds: (code: Permission) => boolean): Visible {
@@ -73,7 +75,8 @@ function visiblePanels(holds: (code: Permission) => boolean): Visible {
     const signIns = holds(PERMISSION.loginInfoRead) && holds(PERMISSION.sessionsRead);
     const requests = holds(PERMISSION.rolesAssign);
     const parties = holds(PERMISSION.partiesRead);
-    return { people, signIns, requests, parties };
+    const reports = holds(PERMISSION.reportDefinitionsRead);
+    return { people, signIns, requests, parties, reports };
 }
 
 /** How often the open dashboard reads its figures again. */
@@ -128,7 +131,15 @@ function useDashboardData(visible: Visible) {
         enabled: visible.parties,
         retry: false,
     });
-    return { accounts, logins, sessions, requests, parties };
+    const reports = useQuery({
+        queryKey: ['tenant-home-reports'],
+        queryFn: () => api.reportHealth({ partyId: null, search: '' }),
+        enabled: visible.reports,
+        retry: false,
+        staleTime: 0,
+        refetchInterval: DASHBOARD_REFRESH_MS,
+    });
+    return { accounts, logins, sessions, requests, parties, reports };
 }
 
 type DashboardData = ReturnType<typeof useDashboardData>;
@@ -196,8 +207,25 @@ function partiesStatus(data: DashboardData, tr: Translator): PanelStatus {
         : { tone: 'ok', text: tr.t('home.system.allClear') };
 }
 
-const TABS_WITH_DASHBOARD = ['dashboard', 'active', 'upcoming'] as const;
-const TABS_WITHOUT_DASHBOARD = ['active', 'upcoming'] as const;
+function reportsStatus(data: DashboardData, tr: Translator): PanelStatus {
+    const tally = data.reports.data;
+    if (tally === undefined || data.reports.isError) {
+        return pending(data.reports, tr);
+    }
+    if (tally.total === 0) {
+        return { tone: 'quiet', text: tr.t('home.tenantDashboard.reports.none') };
+    }
+    const problems = reportsWithProblems(tally);
+    return problems === 0
+        ? { tone: 'ok', text: tr.t('home.system.allClear') }
+        : {
+              tone: 'attention',
+              text: tr.plural('home.tenantDashboard.reports.needAttention', problems),
+          };
+}
+
+const TABS_WITH_DASHBOARD = ['dashboard', 'modules'] as const;
+const TABS_WITHOUT_DASHBOARD = ['modules'] as const;
 
 export function ApplicationHome({
     name,
@@ -210,12 +238,13 @@ export function ApplicationHome({
     const { t, plural } = translator;
     const holds = useHolds();
     const visible = visiblePanels(holds);
-    const hasDashboard = visible.people || visible.signIns || visible.requests || visible.parties;
+    const hasDashboard = Object.values(visible).some(Boolean);
     const data = useDashboardData(visible);
     const { tab, bar } = useTabs({
         label: t('home.system.tabs.label'),
         tabs: hasDashboard ? TABS_WITH_DASHBOARD : TABS_WITHOUT_DASHBOARD,
         titleOf: (candidate) => t(`home.system.tabs.${candidate}`),
+        aliases: HOME_TAB_ALIASES,
     });
 
     const statuses = [
@@ -223,6 +252,7 @@ export function ApplicationHome({
         ...(visible.signIns ? [signInsStatus(data, translator)] : []),
         ...(visible.requests ? [requestsStatus(data, translator)] : []),
         ...(visible.parties ? [partiesStatus(data, translator)] : []),
+        ...(visible.reports ? [reportsStatus(data, translator)] : []),
     ];
     const verdict = installationVerdict(statuses.map((status) => status.tone));
 
@@ -253,8 +283,7 @@ export function ApplicationHome({
             {tab === 'dashboard' && (
                 <Dashboard data={data} translator={translator} visible={visible} />
             )}
-            {tab === 'active' && <ActiveModules />}
-            {tab === 'upcoming' && <UpcomingModules holds={holds} />}
+            {tab === 'modules' && <ModuleCards />}
         </div>
     );
 }
@@ -275,6 +304,7 @@ function Dashboard({
             {visible.signIns && <SignInsPanel data={data} translator={translator} />}
             {visible.requests && <RequestsPanel data={data} translator={translator} />}
             {visible.parties && <PartiesPanel data={data} translator={translator} />}
+            {visible.reports && <ReportsPanel data={data} translator={translator} />}
         </div>
     );
 }
@@ -425,27 +455,81 @@ function PartiesPanel({ data, translator }: PanelProps): ReactNode {
 }
 
 /**
- * The places this person can go, each offered only to a person who may open it.
- *
- * The run is built rather than written out, so a member sees the few screens
- * that are theirs and a tenant administrator sees the administration as well.
+ * The slices of the reports pie. A clean report, one with errors and a failed one wear the
+ * colours that mean good, warning and bad on every panel.
  */
-function ActiveModules(): ReactNode {
-    return <ActiveCards />;
-}
+const REPORT_SLICES = [
+    { word: 'completed clean', swatch: 'text-up' },
+    { word: 'completed with errors', swatch: 'text-warn' },
+    { word: 'failed', swatch: 'text-down' },
+    { word: 'running', swatch: 'text-accent' },
+    { word: 'never run', swatch: 'text-ink-faint' },
+] as const;
 
-function UpcomingModules({ holds }: { readonly holds: (code: Permission) => boolean }): ReactNode {
-    const { t } = useTranslation();
-    const icons = { marketdata: 'chart', trading: 'trend' } as const;
-    // Market data is active for a person who may read it, so it is not also upcoming.
-    const areas = (['marketdata', 'trading'] as const).filter(
-        (area) => area !== 'marketdata' || !holds(PERMISSION.curveSnapshotsRead),
+/**
+ * How the reports are doing. Each report counts once, by its latest run, so a report that
+ * failed last month and is clean today is a clean one.
+ */
+function ReportsPanel({ data, translator }: PanelProps): ReactNode {
+    const { t } = translator;
+    const tally = data.reports.data;
+    const clean = tally === undefined ? undefined : healthCount(tally, 'completed clean');
+    const withErrors =
+        tally === undefined ? undefined : healthCount(tally, 'completed with errors');
+    const failed = tally === undefined ? undefined : healthCount(tally, 'failed');
+
+    return (
+        <Panel
+            title={t('home.tenantDashboard.reports.title')}
+            to={PATHS.reports}
+            status={reportsStatus(data, translator)}
+            wide
+            footer={<ReadAt at={data.reports.dataUpdatedAt} t={t} />}
+        >
+            <div className="grid items-center gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-2 gap-3">
+                    <Metric
+                        value={count(tally?.total)}
+                        label={t('home.tenantDashboard.reports.total')}
+                    />
+                    <Metric
+                        value={count(clean)}
+                        label={t('home.tenantDashboard.reports.clean')}
+                        tone={clean === undefined || clean === 0 ? 'neutral' : 'good'}
+                    />
+                    <Metric
+                        value={count(withErrors)}
+                        label={t('home.tenantDashboard.reports.withErrors')}
+                        tone={withErrors === undefined || withErrors === 0 ? 'neutral' : 'warn'}
+                    />
+                    <Metric
+                        value={count(failed)}
+                        label={t('home.tenantDashboard.reports.failed')}
+                        tone={failed === undefined || failed === 0 ? 'neutral' : 'bad'}
+                    />
+                </div>
+                {tally !== undefined && (
+                    <SharePie
+                        items={[
+                            ...REPORT_SLICES.map(({ word, swatch }) => ({
+                                key: word,
+                                label: t(HEALTH_KEY[word]),
+                                value: healthCount(tally, word),
+                                swatch,
+                            })),
+                            {
+                                key: 'no word',
+                                label: t('reporting.health.noWord'),
+                                value: healthCount(tally, ''),
+                                swatch: 'text-roadmap',
+                            },
+                        ]}
+                        otherLabel={t('home.tenantDashboard.reports.other')}
+                        label={t('reporting.tally.label')}
+                        caption={t('reporting.tally.label')}
+                    />
+                )}
+            </div>
+        </Panel>
     );
-    const coming: Tile[] = areas.map((area) => ({
-        title: t(`home.party.${area}`),
-        body: t(`home.party.${area}Body`),
-        icon: icons[area],
-    }));
-
-    return <Tiles tiles={coming} later={t('home.party.comingLater')} />;
 }

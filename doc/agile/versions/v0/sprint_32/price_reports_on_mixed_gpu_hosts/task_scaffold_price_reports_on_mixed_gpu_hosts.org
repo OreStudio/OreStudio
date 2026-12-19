@@ -80,7 +80,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The next task is still BACKLOG with no start date | story.org | No change | It moves to STARTED when work on it begins. |
+| 2 | The CUDA decision rests on a claim no build has proved | story.org | Accept | States the source of the claim, the task that confirms it and when to look again. |
+| 3 | No fall back is named if PoCL fails under WSL | task_try_the_opencl_drivers_of_newton_and_goedel.org | Accept | Names the d3d12 driver of Mesa. |
+| 4 | Intel is promised and not required by the acceptance | story.org | Accept | Added an acceptance line. |
+| 5 | Settle the fall back of single precision before its task starts | task_choose_the_device_once_for_the_system.org | Accept | The note now says so. |
+| 6 | Check that the audience check accepts the host names | | No change | The check passed. |
 
 * Result
 

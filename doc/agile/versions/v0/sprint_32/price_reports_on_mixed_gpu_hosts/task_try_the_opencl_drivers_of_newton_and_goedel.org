@@ -67,7 +67,8 @@ Read on both hosts on 2026-12-19. No driver has been tried yet.
   the NVIDIA driver hold =libcuda.so.1= for Linux and OpenCL only as Windows DLLs.
   It has =/dev/dxg=, and no OpenCL loader. The candidate is PoCL on its CUDA
   backend, which uses the =libcuda.so.1= of the driver. That library belongs to the
-  host and not to the ORE package.
+  host and not to the ORE package. If PoCL fails there, try the =d3d12= driver of Mesa,
+  which reaches the card through =/dev/dxg=.
 - goedel has an integrated AMD card, device =1002:9874=, under Debian. It has the
   OpenCL loader and no driver. The candidate is =rusticl= of Mesa. The deploying
   user is not in the group =render=, which owns the render device. The host has 4

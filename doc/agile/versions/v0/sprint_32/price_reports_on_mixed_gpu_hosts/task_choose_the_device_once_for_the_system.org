@@ -68,7 +68,7 @@ task and name that file in the Command column.
   comparison of the CPU and the GPU uses that choice.
 - Double precision matched the CPU on every row of 23 inputs, so a fall back from it
   keeps the figures. Single precision does not match, so its fall back needs a
-  choice. The evidence is in
+  choice by the product owner before this task starts. The evidence is in
   [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]].
 
 * Test Scenarios

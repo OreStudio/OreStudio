@@ -35,6 +35,7 @@ Any host of the grid can price on its GPU through OpenCL, whatever its maker and
 - A run in double precision never reaches a card that prices in single precision only.
 - One system setting chooses the device of every report, and no party holds a device setting.
 - The hosts and makers that work, and those that do not, are written in the GPU recipe.
+- Intel is tested, or the recipe states that it is untested.
 
 * Tasks
 
@@ -56,6 +57,9 @@ Any host of the grid can price on its GPU through OpenCL, whatever its maker and
   ORE does not: it needs the OpenCL loader only. NVIDIA's OpenCL driver uses
   =libcuda.so.1=, which is part of the NVIDIA driver and stays on the host. The CUDA
   toolkit libraries in the package, such as =libcublas= and =libcusolver=, go.
+  This was read from the links of the package and of the driver, not from a build.
+  [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][The build without CUDA]] confirms it by pricing on an NVIDIA card. If that
+  fails, look at this decision again.
 - The setting of the system replaces the switch of the party that
   [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] added. A host states
   what it can do and does not choose the precision, because the same report would

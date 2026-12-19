@@ -62,6 +62,7 @@ namespace marketdata_messaging = ores::marketdata::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
+using ores::http::domain::http_status;
 using ores::nats::service::nats_client;
 
 /// The sentence the read states when its address names no item.

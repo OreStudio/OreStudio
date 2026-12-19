@@ -127,6 +127,36 @@ if [[ "$ROLE" == "compute" ]]; then
         exit 1
     fi
 
+    # A host that names an OpenCL device gives its card to the first wrapper
+    # alone: each job loads its own program and data onto the card. The card is
+    # checked here, so a host that may not open it keeps its running wrappers.
+    opencl_device="${ORES_COMPUTE_OPENCL_DEVICE:-}"
+    dev_root="${DEV_ROOT:-/dev}"
+    gpu_nodes=()
+    if [[ -n "$opencl_device" ]]; then
+        shopt -s nullglob
+        if [[ -e "$dev_root/dxg" ]]; then
+            gpu_nodes=("$dev_root/dxg")
+        elif [[ -e "$dev_root/nvidiactl" ]]; then
+            gpu_nodes=("$dev_root"/nvidia[0-9]* "$dev_root/nvidiactl" "$dev_root/nvidia-uvm")
+        else
+            gpu_nodes=("$dev_root"/dri/renderD*)
+        fi
+        shopt -u nullglob
+        if (( ${#gpu_nodes[@]} == 0 )); then
+            echo "Error: this host names the OpenCL device '$opencl_device' and has no GPU under $dev_root." >&2
+            echo "  Remove ORES_COMPUTE_OPENCL_DEVICE from its profile, or install the driver of the card." >&2
+            exit 1
+        fi
+        for node in "${gpu_nodes[@]}"; do
+            if [[ ! -r "$node" || ! -w "$node" ]]; then
+                echo "Error: $(whoami) may not open $node, which the OpenCL device '$opencl_device' needs." >&2
+                [[ -e "$node" ]] && echo "  Run: sudo usermod -aG $(stat -c %G "$node") $(whoami)  then restart the host, and retry." >&2
+                exit 1
+            fi
+        done
+    fi
+
     echo "=== Replacing $replicas compute node unit(s) '$container-N' ==="
     # Remove the units and containers of an earlier deploy, including a
     # single-container deploy from before replicas existed.
@@ -149,8 +179,21 @@ if [[ "$ROLE" == "compute" ]]; then
     # namespace that does not own the host network namespace, and crun then
     # cannot mount sysfs inside it.
     userns_unit="UserNS=keep-id"
+    gpu_unit=""
+    if (( ${#gpu_nodes[@]} > 0 )); then
+        gpu_unit="$(printf 'AddDevice=%s\n' "${gpu_nodes[@]}")"
+        # The group that owns the card is a group of the deploying user.
+        gpu_unit+=$'\n'"PodmanArgs=--group-add=keep-groups"
+        if [[ "${gpu_nodes[0]}" == */dxg ]]; then
+            # WSL keeps the driver's libraries here, and the loader does not look there.
+            gpu_unit+=$'\n'"Volume=/usr/lib/wsl:/usr/lib/wsl:ro"
+            gpu_unit+=$'\n'"Environment=LD_LIBRARY_PATH=/app/lib:/usr/lib/wsl/lib"
+        fi
+    fi
     if [[ "$(podman info --format '{{.Host.Security.Rootless}}')" != "true" ]]; then
         userns_unit=""
+        # Only a rootless podman can keep groups, and root opens the card without them.
+        gpu_unit="${gpu_unit/$'\n'PodmanArgs=--group-add=keep-groups/}"
     fi
     node_name="$(hostname)"
     units=()
@@ -161,6 +204,12 @@ if [[ "$ROLE" == "compute" ]]; then
         # replica, and a bare number gives a reader nothing to go on.
         replica_dir="$work_dir/replica_$replica"
         mkdir -p "$replica_dir"
+        replica_gpu_unit=""
+        replica_gpu_args=""
+        if (( replica == 1 )) && [[ -n "$gpu_unit" ]]; then
+            replica_gpu_unit="$gpu_unit"
+            replica_gpu_args=" --opencl-device \"$opencl_device\""
+        fi
         cat > "$unit_dir/$container-$replica.container" <<UNIT
 [Unit]
 Description=ORE Studio compute wrapper $replica ($label)
@@ -177,7 +226,8 @@ EnvironmentFile=$compute_env
 Volume=$certs_volume:$keys_dir:ro
 Volume=$work_dir:$work_dir:rw
 Volume=$log_dir:/app/log:rw
-Exec=--log-enabled --log-level info --log-to-console --log-directory ../log --log-filename ores.compute.wrapper --log-replica-index $((replica - 1)) --host-id $host_id --tenant-id $tenant_id --work-dir $replica_dir --package-dir $package_dir$extra_args
+$replica_gpu_unit
+Exec=--log-enabled --log-level info --log-to-console --log-directory ../log --log-filename ores.compute.wrapper --log-replica-index $((replica - 1)) --host-id $host_id --tenant-id $tenant_id --work-dir $replica_dir --package-dir $package_dir$extra_args$replica_gpu_args
 
 [Service]
 Restart=always

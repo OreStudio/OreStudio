@@ -7,6 +7,7 @@ are monkeypatched; the pure functions (profile generation, env parsing,
 compute env writing) run against tmp_path fixtures.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -113,6 +114,15 @@ class TestGenerateProfile:
         assert "ORES_REMOTE_HOST=newton" in text
         assert "ORES_REMOTE_ROOT=~/ores-deploy" in text
         assert "ORES_REMOTE_DB_PORT=5433" in text
+
+    def test_the_card_of_the_local_host_is_not_copied(self, tmp_path):
+        root = tmp_path / "checkout"
+        src = _write(root / "docker" / ".env",
+                     'ORES_DB_PORT=5432\nORES_COMPUTE_OPENCL_DEVICE="OpenCL/P/Local Card"\n')
+        profile = root / ".env.newton"
+        env_deploy._generate_profile(root, profile, src, "newton",
+                                     "~/ores-deploy", "5432")
+        assert "OPENCL_DEVICE" not in profile.read_text(encoding="utf-8")
 
     def test_pgport_emitted_when_remote_db_off_default(self, tmp_path):
         # libpq (psql / compass db) reads PGPORT natively; the local .env
@@ -733,6 +743,112 @@ class TestDeployAll:
     def test_no_compute_profile_is_an_error(self, tmp_path, capsys):
         assert env_deploy.run(["all"], tmp_path) == 1
         assert "No host profile has compute settings" in capsys.readouterr().out
+
+
+class TestRemoteGpu:
+    """The remote script as a host runs it, with podman and systemctl stubbed."""
+
+    CARD = "OpenCL/Some Maker/Card 1 (x, y)"
+
+    def _run(self, tmp_path, nodes=(), card=CARD, rootless="true", mode=0o600):
+        keys = tmp_path / "serving"
+        for name in ("ca.crt", "client.crt", "client.key"):
+            _write(keys / name, "K")
+        profile = {
+            "ORES_COMPUTE_TENANT_ID": "acme",
+            "ORES_COMPUTE_NATS_URL": "nats://h:4222",
+            "ORES_COMPUTE_NATS_SUBJECT_PREFIX": "p",
+            "ORES_COMPUTE_NATS_WIRE_FORMAT": "json",
+            "ORES_COMPUTE_NATS_TLS_CA": str(keys / "ca.crt"),
+            "ORES_COMPUTE_NATS_TLS_CERT": str(keys / "client.crt"),
+            "ORES_COMPUTE_NATS_TLS_KEY": str(keys / "client.key"),
+            "ORES_COMPUTE_REPLICAS": "2",
+        }
+        if card:
+            profile["ORES_COMPUTE_OPENCL_DEVICE"] = card
+        root = tmp_path / "remote"
+        env_path, stage = env_deploy._write_compute_env(
+            tmp_path / "checkout", profile, "env", str(root), "host")
+        _write(root / "compute" / "env" / "compute.env", env_path.read_text(encoding="utf-8"))
+        for key in stage.iterdir():
+            _write(root / "compute" / "env" / "keys" / key.name, "K")
+        dev = tmp_path / "dev"
+        dev.mkdir()
+        for node in nodes:
+            _write(dev / node, "").chmod(mode)
+        (tmp_path / "volume").mkdir()
+        calls = tmp_path / "calls"
+        _write(tmp_path / "bin" / "podman", f"""#!/bin/sh
+echo "podman $*" >> {calls}
+case "$1" in
+--version) echo podman version 5.8.6 ;;
+info) echo {rootless} ;;
+volume) [ "$2" = inspect ] && echo {tmp_path}/volume ;;
+esac
+exit 0
+""").chmod(0o755)
+        _write(tmp_path / "bin" / "systemctl", f"""#!/bin/sh
+echo "systemctl $*" >> {calls}
+[ "$2" = is-system-running ] && echo running
+exit 0
+""").chmod(0o755)
+        script = Path(__file__).resolve().parents[3] / "docker" / "remote-run.sh"
+        result = subprocess.run(
+            ["bash", str(script)], capture_output=True, text=True, check=False,
+            env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
+                 "REMOTE_ROOT": str(root), "ROLE": "compute", "LABEL": "env",
+                 "DEV_ROOT": str(dev)})
+        units = tmp_path / "home" / ".config" / "containers" / "systemd"
+        texts = [p.read_text(encoding="utf-8") for p in sorted(units.glob("*.container"))]
+        return result, texts, calls.read_text(encoding="utf-8")
+
+    def test_only_the_first_wrapper_gets_the_card(self, tmp_path):
+        result, (first, second), _ = self._run(tmp_path, ["dri/renderD128"])
+        assert result.returncode == 0, result.stderr
+        assert f"AddDevice={tmp_path}/dev/dri/renderD128\n" in first
+        assert "PodmanArgs=--group-add=keep-groups\n" in first
+        assert f' --opencl-device "{self.CARD}"\n' in first
+        for text in ("AddDevice", "keep-groups", "--opencl-device"):
+            assert text not in second
+
+    def test_wsl_gets_its_device_and_its_driver_libraries(self, tmp_path):
+        _, (first, _), _ = self._run(tmp_path, ["dxg", "dri/renderD128"])
+        assert f"AddDevice={tmp_path}/dev/dxg\n" in first
+        assert "renderD128" not in first
+        assert "Volume=/usr/lib/wsl:/usr/lib/wsl:ro\n" in first
+        assert "Environment=LD_LIBRARY_PATH=/app/lib:/usr/lib/wsl/lib\n" in first
+
+    def test_an_nvidia_card_gets_its_own_devices(self, tmp_path):
+        _, (first, _), _ = self._run(
+            tmp_path, ["nvidia0", "nvidiactl", "nvidia-uvm", "dri/renderD128"])
+        for node in ("nvidia0", "nvidiactl", "nvidia-uvm"):
+            assert f"AddDevice={tmp_path}/dev/{node}\n" in first
+        assert "renderD128" not in first
+
+    def test_a_rootful_podman_keeps_no_groups(self, tmp_path):
+        _, (first, _), _ = self._run(tmp_path, ["dri/renderD128"], rootless="false")
+        assert "AddDevice=" in first
+        assert "keep-groups" not in first
+
+    def test_a_host_with_no_device_named_gets_none(self, tmp_path):
+        result, units, _ = self._run(tmp_path, ["dri/renderD128"], card=None)
+        assert result.returncode == 0, result.stderr
+        assert all("AddDevice" not in u and "--opencl-device" not in u for u in units)
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root opens every device")
+    def test_a_card_the_user_may_not_open_stops_the_deploy_first(self, tmp_path):
+        result, units, calls = self._run(tmp_path, ["dri/renderD128"], mode=0o000)
+        assert result.returncode == 1
+        assert "may not open" in result.stderr and "usermod -aG" in result.stderr
+        assert units == []
+        assert "systemctl --user stop" not in calls
+
+    def test_a_named_card_on_a_host_with_no_gpu_stops_the_deploy_first(self, tmp_path):
+        result, units, calls = self._run(tmp_path)
+        assert result.returncode == 1
+        assert "has no GPU" in result.stderr
+        assert units == []
+        assert "systemctl --user stop" not in calls
 
 
 class TestComputeDeployEndToEnd:

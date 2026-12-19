@@ -275,9 +275,8 @@ TEST_CASE("an_api_answer_reads_each_day_as_a_decimal_fixing_of_its_series", "[do
 TEST_CASE("an_api_answer_that_is_not_a_series_is_an_error", "[domain][fred]") {
     CHECK_FALSE(parse_fred_observations("<html>Access Denied</html>", "DGS10").has_value());
     CHECK_FALSE(parse_fred_observations(R"({"error_code":400})", "DGS10").has_value());
-    CHECK_FALSE(
-        parse_fred_observations(R"({"observations":[{"date":"2026-12-17"}]})", "DGS10")
-            .has_value());
+    CHECK_FALSE(parse_fred_observations(R"({"observations":[{"date":"2026-12-17"}]})", "DGS10")
+                    .has_value());
 }
 
 TEST_CASE("a_cached_answer_of_the_curve_parses_as_a_live_one_does", "[domain][fred]") {
@@ -305,7 +304,8 @@ TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][fred]")
 
 TEST_CASE("a_series_the_api_no_longer_states_fails_the_window", "[domain][fred]") {
     fred_transport transport;
-    transport.answers.push_back({200, "application/json", fred_api_answer({{"2026-12-01", "4.30"}})});
+    transport.answers.push_back(
+        {200, "application/json", fred_api_answer({{"2026-12-01", "4.30"}})});
     transport.answers.push_back({404, "text/html", "not found"});
     fred_cmt_fetcher fetcher(transport, "https://api.stlouisfed.org", fred_key);
 
@@ -370,8 +370,8 @@ TEST_CASE("a_feed_replays_the_cached_curve_and_asks_the_fed_for_the_days_after_i
         header + "2026-11-27,4.27,4.35,4.46,4.61,4.69,4.72,4.74,4.82,4.94,5.36,5.33\n"
                  "2026-11-30,4.28,4.32,4.50,4.64,4.74,4.74,4.76,4.83,4.93,5.35,5.31\n";
     fred_transport transport;
-    for (const auto value : {"4.30", "4.32", "4.52", "4.69", "4.84", "4.85", "4.89", "4.96",
-                             "5.06", "5.46", "5.41"})
+    for (const auto value :
+         {"4.30", "4.32", "4.52", "4.69", "4.84", "4.85", "4.89", "4.96", "5.06", "5.46", "5.41"})
         transport.answers.push_back(
             {200, "application/json", fred_api_answer({{"2026-12-01", value}})});
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org", fred_key);

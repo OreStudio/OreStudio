@@ -193,11 +193,10 @@ std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixi
             return std::unexpected(body.error());
         auto one = parse_fred_observations(*body, series);
         if (!one)
-            return std::unexpected(std::format(
-                "the series {} cannot be read: {}", std::string(series), one.error()));
-        read.insert(read.end(),
-                    std::make_move_iterator(one->begin()),
-                    std::make_move_iterator(one->end()));
+            return std::unexpected(
+                std::format("the series {} cannot be read: {}", std::string(series), one.error()));
+        read.insert(
+            read.end(), std::make_move_iterator(one->begin()), std::make_move_iterator(one->end()));
     }
     std::erase_if(read, [&](const published_fixing& f) { return f.date < from || f.date > to; });
     ORES_LOG_SEV(fred_lg(), ores::logging::debug)

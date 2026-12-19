@@ -8,7 +8,7 @@
 #+filetags: :reporting:compute:gpu:settings:web:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
 #+branch: feature/choose-the-device-once-for-the-system
-#+pr:
+#+pr: 5786
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -107,7 +107,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5786][#5786]] | [reporting] Choose the device of reports once for the system |
 
 * Review
 

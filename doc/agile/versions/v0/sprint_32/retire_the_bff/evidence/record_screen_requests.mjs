@@ -32,12 +32,13 @@ const shapeOf = (path) =>
         .map((part) => (/[0-9A-F-]{20,}|[A-Z]{2,}|\d|%/.test(part) ? '*' : part))
         .join('/');
 
+/** The event stream and the browser's own log are not what a screen asks for, and neither reports an end. */
 const isRead = (request) => {
     const path = new URL(request.url()).pathname;
-    return path.startsWith('/api/') && !path.startsWith('/api/events');
+    return path.startsWith('/api/') && !/^\/api\/(events|client-log)/.test(path);
 };
 
-/** Counts a tab's open /api requests. The event stream never ends, so it is not counted. */
+/** Counts a tab's open requests. */
 function watch(page) {
     const state = { open: 0, changed: Date.now() };
     const step = (by) => (request) => {
@@ -106,6 +107,7 @@ for (const person of PEOPLE) {
             if (count >= LINKS_PER_SHAPE) continue;
             seen.set(shape, count + 1);
             opened += 1;
+            if (opened % 50 === 0) console.log(`${person.name}: ${opened} pages`);
             return address;
         }
         return null;

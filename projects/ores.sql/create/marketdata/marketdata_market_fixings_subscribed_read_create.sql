@@ -92,18 +92,17 @@ returns text[] as $$
     from ores_marketdata_fixing_reads_fn() r;
 $$ language sql stable;
 
--- The first day the session reads of each system series whose provider refuses
--- the values from before a subscription started, as one object keyed by the
--- series id. The policy reads it once for a statement and looks each row up in
--- it, rather than working out the day again for every row.
-create or replace function ores_marketdata_refused_series_starts_fn()
+-- The first day the session reads of each system series it subscribes to, as one
+-- object keyed by the series id. A provider that grants its history gives every
+-- day, so its series start at -infinity.
+create or replace function ores_marketdata_readable_series_starts_fn()
 returns jsonb as $$
-    select coalesce(jsonb_object_agg(s.id::text, r.readable_from), '{}'::jsonb)
+    select coalesce(jsonb_object_agg(s.id::text, coalesce(r.readable_from, '-infinity'::date)),
+                    '{}'::jsonb)
     from ores_marketdata_market_series_tbl s
     join ores_marketdata_fixing_reads_fn() r on r.provider_code = s.provider_code
     where s.tenant_id = ores_utility_system_tenant_id_fn()
-      and s.valid_to = ores_utility_infinity_timestamp_fn()
-      and r.readable_from is not null;
+      and s.valid_to = ores_utility_infinity_timestamp_fn();
 $$ language sql stable;
 
 -- The tenant isolation policy admits the session's own rows. This one adds the
@@ -111,9 +110,12 @@ $$ language sql stable;
 -- for reading alone: every write stays bound to the session's own tenant. A
 -- provider that grants its history admits every day of its series; one that
 -- refuses it admits the days from the subscription's start, that day included.
--- The set of series and the map of start days are each read once for a
--- statement, not once for each row; a row of a series the map does not name
--- compares with null and is not admitted by that branch.
+-- A row of a series the map does not name compares with null and is not
+-- admitted.
+--
+-- The map must stay a scalar subquery, which is evaluated once for a statement.
+-- The planner evaluates an IN subquery once for each chunk of this table, and
+-- the table has hundreds.
 drop policy if exists market_fixings_tbl_subscribed_read_policy
     on ores_marketdata_market_fixings_tbl;
 
@@ -121,17 +123,8 @@ create policy market_fixings_tbl_subscribed_read_policy
 on ores_marketdata_market_fixings_tbl
 for select using (
     tenant_id = ores_utility_system_tenant_id_fn()
-    and (
-        series_id in (
-            select s.id
-            from ores_marketdata_market_series_tbl s
-            where s.tenant_id = ores_utility_system_tenant_id_fn()
-              and s.valid_to = ores_utility_infinity_timestamp_fn()
-              and s.provider_code in (select r.provider_code
-                                      from ores_marketdata_fixing_reads_fn() r
-                                      where r.readable_from is null))
-        or fixing_date >= ((select ores_marketdata_refused_series_starts_fn())
-                           ->> series_id::text)::date)
+    and fixing_date >= ((select ores_marketdata_readable_series_starts_fn())
+                        ->> series_id::text)::date
 );
 
 -- Why the session reads no fixing of an address, or null when nothing stands

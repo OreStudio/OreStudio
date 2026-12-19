@@ -56,18 +56,23 @@ def answer_of(base: str, request: dict):
 
 
 tally = collections.Counter()
-compared, different, unpaired = set(), collections.defaultdict(set), set()
+compared, different = set(), collections.defaultdict(set)
+gateway_only, unsent = set(), set()
 for request in requests:
     path = request["address"].split("?")[0]
     route = route_of(request["method"], path)
-    if route is None:
-        unpaired.add(f"{request['method']} {path}")
-        tally["unpaired"] += 1
-        continue
     if request["method"] != "GET" and not READS.match(path):
-        tally["writes, not sent"] += 1
+        tally["writes or unknown posts, not sent"] += 1
+        unsent.add(f"{request['method']} {path}")
         continue
     old_status, old = answer_of(sys.argv[3], request)
+    if route is None:
+        # A family pairs many resources at one address, so the BFF's answer decides.
+        route = f"{request['method']} {path}"
+        if old_status == 404:
+            gateway_only.add(route)
+            tally["the BFF has no such route"] += 1
+            continue
     new_status, new = answer_of(sys.argv[4], request)
     compared.add(route)
     tally["compared"] += 1
@@ -78,14 +83,17 @@ for request in requests:
                              f"gateway {json.dumps(found['actual'])[:160]}")
 
 print(dict(tally))
-print(f"{len(compared)} paired routes compared, {len(different)} with a difference")
+print(f"{len(compared)} routes compared, {len(different)} with a difference")
 for route in sorted(different):
     print(route)
     for line in sorted(different[route]):
         print(f"  {line}")
-print("Requests with no pair:")
-for line in sorted(unpaired):
+print("Requests the BFF has no route for:")
+for line in sorted(gateway_only):
     print(f"  {line}")
-print("Paired routes compared:")
+print("Requests not sent:")
+for line in sorted(unsent):
+    print(f"  {line}")
+print("Routes compared:")
 for route in sorted(compared):
     print(f"  {route}")

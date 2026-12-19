@@ -54,7 +54,7 @@ select ok(
            where tablename = 'ores_marketdata_market_fixings_tbl'
              and policyname = 'market_fixings_tbl_subscribed_read_policy'
              and cmd = 'SELECT'
-             and qual ~ 'ores_marketdata_fixing_reads_fn'),
+             and qual ~ 'ores_marketdata_readable_series_starts_fn'),
     'the fixings carry a select-only read policy through the subscriptions'
 );
 

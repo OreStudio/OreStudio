@@ -643,7 +643,7 @@ pair records the mapping and does not prove it.
 | GET | /api/conventions/pick-lists | GET | /api/conventions/pick-lists |
 | GET | /api/counterparties/pick-lists | GET | /api/counterparties/pick-lists |
 | GET | /api/tenors/pick-lists | GET | /api/tenors/pick-lists |
-| GET | /api/counterparties | GET | /api/v1/reference-data/counterparties |
+| GET | /api/counterparties | GET | /api/counterparties |
 | GET | /api/counterparties/:id | GET | /api/counterparties/{id} |
 | GET | /api/counterparties/children | GET | /api/counterparties/children |
 | PUT | /api/counterparties/composite | PUT | /api/counterparties/composite |

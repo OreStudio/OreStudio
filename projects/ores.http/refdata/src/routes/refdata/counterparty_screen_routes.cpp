@@ -43,7 +43,9 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
+#include <limits>
 #include <set>
 #include <type_traits>
 #include <utility>
@@ -64,6 +66,10 @@ namespace {
 
 /// The most counterparties one children read may name.
 constexpr std::size_t counterparty_screen_most_ids = 200;
+
+/// The rows of one page when the request names no limit, and the most it may name.
+constexpr std::uint32_t counterparty_page_default = 25;
+constexpr std::uint32_t counterparty_page_most = 200;
 
 /// The bodies the screen sends, beside the wire_fields each is read with.
 namespace counterparty_screen {
@@ -125,6 +131,29 @@ struct counterparty_centres_body final {
 
 boost::uuids::uuid uuid_of(const std::string& text) {
     return boost::uuids::string_generator()(text);
+}
+
+std::string lower(std::string text) {
+    for (auto& c : text)
+        if (c >= 'A' && c <= 'Z')
+            c = static_cast<char>(c - 'A' + 'a');
+    return text;
+}
+
+/// A whole number of the query inside its bounds, or nothing.
+std::optional<std::uint32_t> counterparty_bound_of(const http_request& req,
+                                                   const std::string& name,
+                                                   std::uint32_t otherwise,
+                                                   std::uint32_t least,
+                                                   std::uint32_t most) {
+    const auto text = req.get_query_param(name);
+    if (text.empty())
+        return otherwise;
+    std::uint32_t value = 0;
+    const auto [end, failed] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (failed != std::errc{} || end != text.data() + text.size() || value < least || value > most)
+        return std::nullopt;
+    return value;
 }
 
 /// The counterparty the address names, or a refusal when it names no identifier.
@@ -209,6 +238,48 @@ std::string counterparty_screen_routes::children_json(
     return out + "]}";
 }
 
+std::optional<counterparty_screen_routes::page_query>
+counterparty_screen_routes::read_page_query(const http_request& req) {
+    const auto offset =
+        counterparty_bound_of(req, "offset", 0, 0, std::numeric_limits<std::uint32_t>::max());
+    const auto limit =
+        counterparty_bound_of(req, "limit", counterparty_page_default, 1, counterparty_page_most);
+    auto search = req.get_query_param("search");
+    auto status = req.get_query_param("status");
+    if (status.empty())
+        status = "all";
+    if (!offset || !limit || rr::characters_of(search) > 200 ||
+        (status != "active" && status != "closed" && status != "all"))
+        return std::nullopt;
+    return page_query{std::move(search), std::move(status), *offset, *limit};
+}
+
+std::string
+counterparty_screen_routes::page_json(std::vector<refdata_domain::counterparty> counterparties,
+                                      const page_query& query) {
+    const auto needle = lower(query.search);
+    std::erase_if(counterparties, [&](const refdata_domain::counterparty& one) {
+        const bool active = lower(one.status) == "active";
+        if (query.status != "all" && active != (query.status == "active"))
+            return true;
+        return lower(one.short_code).find(needle) == std::string::npos &&
+               lower(one.full_name).find(needle) == std::string::npos &&
+               boost::uuids::to_string(one.id).find(needle) == std::string::npos;
+    });
+    std::ranges::stable_sort(counterparties, {}, [](const refdata_domain::counterparty& one) {
+        return lower(one.short_code);
+    });
+
+    const auto total = counterparties.size();
+    const auto first = std::min<std::size_t>(query.offset, total);
+    const auto last = std::min<std::size_t>(first + query.limit, total);
+    std::vector<std::string> rows;
+    rows.reserve(last - first);
+    for (auto i = first; i < last; ++i)
+        rows.push_back(json::write(counterparties[i]));
+    return "{\"rows\":" + rr::array_of(rows) + ",\"total\":" + std::to_string(total) + "}";
+}
+
 void counterparty_screen_routes::register_routes(
     std::shared_ptr<ores::http::net::router> router,
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
@@ -219,6 +290,29 @@ void counterparty_screen_routes::register_routes(
         router->add_route(built);
         registry->register_route(built);
     };
+
+    add(router->get("/api/counterparties")
+            .catalogue("web_get_counterparties", "reference-data", "counterparties", false)
+            .summary("Read one page of the counterparties a search and a status select")
+            .query_param("offset", "integer", "int32", false, "How many rows to skip")
+            .query_param("limit", "integer", "int32", false, "How many rows to return, 1 to 200")
+            .query_param("search", "string", "", false, "Part of a short code, a name or an id")
+            .query_param("status", "string", "", false, "active, closed or all")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<messaging::list_counterparties_request>([&] {
+                    const auto query = read_page_query(req);
+                    if (!query)
+                        rr::invalid("The counterparty list takes an offset, a limit, a search and "
+                                    "a status of active, closed or all.");
+                    return http_response::json(
+                        page_json(ores::http::forwarding::forward_all(
+                                      req,
+                                      session,
+                                      messaging::list_counterparties_request{},
+                                      &messaging::list_counterparties_response::counterparties),
+                                  *query));
+                });
+            }));
 
     add(router->get("/api/counterparties/{id}")
             .catalogue("web_get_counterparties_id", "reference-data", "counterparties", false)

@@ -43,9 +43,19 @@ The evidence that ores.http replaces the BFF is complete before the BFF goes, be
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task compares the two servers in three ways, because each finds what the
+others cannot.
+
+1. The route inventory pairs each BFF route with its gateway route. It shows a
+   route that is absent.
+2. The answer-shapes check replays each read that needs no record, as a tenant
+   administrator. It shows a status or a member that differs.
+3. A crawl opens the screens, records each request they send, and replays the
+   reads on both servers. It reaches the routes that name a record and the
+   requests that carry a body, which the second way skips.
+
+A write is not replayed, because it would change the data. Each paired write
+route is tied to a gateway test instead.
 
 * Measurements
 
@@ -64,6 +74,45 @@ task and name that file in the Command column.
 | Inventory rows with an empty Kind | 87: 68 ores.http, 19 BFF | Count of the inventory table's rows by server | 899054d2f2 |
 
 * Notes
+
+** A tenant administrator read the deployment's operations
+
+The gateway answered 200 to a tenant administrator on six reads of the
+installation as a whole: the service roster, one service's details, the service
+catalogue, the message bus, the logs and their histogram. The BFF refused each
+with 403. The BFF asked for =installation::deployment:read=. The gateway left
+the decision to the telemetry service, whose check a tenant's wildcard passes.
+
+Four of the six were excused in =answer_shapes_exceptions.json= and left to task
+CCB1D9D1. The other two were never compared, because the corpus did not name
+them. The six routes now ask for the same permission as the grid reads, and
+=gateway-reads.spec.ts= holds the rule after the BFF and the corpus are gone.
+
+The telemetry service itself still lets the wildcard pass, so a caller on the
+message bus is not refused. That belongs to CCB1D9D1.
+
+** The fixing observations lost the publisher's name
+
+The service answers =provider_name=, the BFF passed it on, and the gateway left
+it out. The screen then shows the provider's code in place of its name.
+
+** What the BFF no longer answers
+
+- =GET /api/marketdata/public-rates= and its coverage end in a 504 on the BFF.
+  Both ask =market_fixings.list= for every fixing, and the BFF waits 30 seconds.
+  The gateway answers both. This explains the 504 of capture 27688699: the fault
+  is the BFF's and goes with it.
+- =GET /api/synthetic/feed-graph= and =/feed-raster= end in a 502 on the BFF. The
+  service cannot read the request that the BFF sends. The gateway answers both.
+
+The corpus keeps the shape of an earlier capture where one exists.
+
+** The eight routes that no test names
+
+The start and the stop of a feed, a folder, a feed node and the feed selection
+are tested in =feed_operation_routes_tests.cpp=, which builds each address from
+its parts, so a search by address does not find them. All 136 paired write
+routes have a gateway test.
 
 * Test Scenarios
 

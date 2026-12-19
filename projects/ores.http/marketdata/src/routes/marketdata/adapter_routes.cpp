@@ -48,9 +48,9 @@ std::string
 adapter_routes::adapters_json(const marketdata_messaging::list_adapter_status_response& reply,
                               const std::vector<ores::marketdata::domain::feed>& feeds,
                               const std::vector<ores::marketdata::domain::session>& sessions) {
-    std::map<std::string, std::string> session_of_feed;
+    std::map<std::string, const ores::marketdata::domain::feed*> feed_of_adapter;
     for (const auto& feed : feeds)
-        session_of_feed[feed.name] = feed.session_code;
+        feed_of_adapter[feed.name] = &feed;
     std::map<std::string, std::string> environment_of_session;
     for (const auto& session : sessions)
         environment_of_session[session.code] = session.environment;
@@ -58,14 +58,17 @@ adapter_routes::adapters_json(const marketdata_messaging::list_adapter_status_re
     std::vector<std::string> rows;
     for (const auto& adapter : reply.adapters) {
         std::string kind;
-        const auto feed = session_of_feed.find(adapter.adapter_id);
-        if (feed != session_of_feed.end()) {
-            const auto session = environment_of_session.find(feed->second);
+        std::string service;
+        const auto feed = feed_of_adapter.find(adapter.adapter_id);
+        if (feed != feed_of_adapter.end()) {
+            service = feed->second->service;
+            const auto session = environment_of_session.find(feed->second->session_code);
             if (session != environment_of_session.end())
                 kind = session->second;
         }
-        rows.push_back(
-            rr::object_with_members(json::write(adapter), {{"kind", json::write(kind)}}));
+        rows.push_back(rr::object_with_members(
+            json::write(adapter),
+            {{"kind", json::write(kind)}, {"service", json::write(service)}}));
     }
     /* The answer keeps the service's success and message beside the rows, as the
      * BFF forwarded them, so a screen that reads either keeps working. */

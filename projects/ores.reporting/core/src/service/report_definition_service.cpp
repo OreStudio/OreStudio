@@ -159,6 +159,7 @@ report_definition_to_domain(const messaging::report_definition_write& write) {
     v.cut_kind_code = write.cut_kind_code;
     v.cut_id = write.cut_id;
     v.app_version_id = write.app_version_id;
+    v.device = write.device;
     v.app_id = write.app_id;
     return v;
 }

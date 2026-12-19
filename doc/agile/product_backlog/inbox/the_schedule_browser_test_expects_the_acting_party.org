@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 59BF9271-0263-4DD7-96EE-F9261E6EEF54
+:END:
+#+title: The schedule browser test expects the list to open on the acting party
+#+description: The browser test of the report schedule fails because the report list opens on the account's default party, where no report is on demand.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The test "schedules an on-demand report from its own page, and unschedules it" of
+=report-schedule.spec.ts= acts for the New York party. It then opens the report list and
+expects the list to show the reports of that party. In a new Acme database the list opened
+on the group party instead. Every report of the group party has a schedule, so the test
+finds no report on demand and fails.
+
+Either the list must open on the party the session acts for, or the test must set the
+party filter, as the second test of the file does.
+
+* Why
+
+The test failed on two runs out of two while another change was under test. That change
+does not touch the report list.
+
+* References
+
+- =projects/ores.web/packages/harness/tests/report-schedule.spec.ts=
+- =projects/ores.web/packages/web/src/reporting/ReportsPage.tsx=
+
+* See also
+
+-

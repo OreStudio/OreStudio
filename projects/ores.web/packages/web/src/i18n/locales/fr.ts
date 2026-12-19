@@ -10888,6 +10888,17 @@ const fr: SourceCatalogue = {
             pricedAt: 'Valorisé au',
             plural: 'exécutions',
         },
+        device: {
+            label: 'Calculé sur',
+            title: 'Où les rapports sont valorisés',
+            lead: 'La prochaine exécution de chaque rapport de cette partie l’utilise. La simple précision est la plus rapide. Utilisez le CPU ou la double précision quand les chiffres doivent être exacts.',
+            failed: 'Le choix n’a pas été modifié.',
+            names: {
+                cpu: 'CPU',
+                gpu_double: 'GPU, double précision',
+                gpu_single: 'GPU, simple précision',
+            },
+        },
         area: {
             title: 'Rapports',
             lead: "Les rapports qu'une partie exécute, et comment s'est déroulée la dernière exécution de chacun.",
@@ -11215,6 +11226,7 @@ const fr: SourceCatalogue = {
         vaultSecretsResolve: 'demander au coffre la valeur d’un secret',
         vaultSecretsDelete: 'supprimer un secret',
         dqDatasetsRead: 'Voir les lots de qualité des données et leurs jeux de données',
+        systemSettingsWrite: 'changer les réglages, comme l’unité de calcul des rapports',
         dqDatasetsWrite: 'Publier les jeux de données d’un lot',
     },
 

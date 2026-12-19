@@ -69,6 +69,7 @@ namespace ores::reporting::domain {
         utility::codec::field{"cut_kind_code", &report_definition::cut_kind_code},
         utility::codec::field{"cut_id", &report_definition::cut_id},
         utility::codec::field{"app_version_id", &report_definition::app_version_id},
+        utility::codec::field{"device", &report_definition::device},
         utility::codec::field{"app_id", &report_definition::app_id},
         utility::codec::field{"modified_by", &report_definition::modified_by},
         utility::codec::field{"performed_by", &report_definition::performed_by},

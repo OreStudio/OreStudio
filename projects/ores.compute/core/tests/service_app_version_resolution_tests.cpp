@@ -245,6 +245,51 @@ TEST_CASE("the platform seeds ORE-intraday with a default of its own build",
     CHECK(resolved->version.engine_version == "1.8.18.0-intraday");
 }
 
+TEST_CASE("the build decides the device when neither the run nor its report states one",
+          "[service][app_version_resolution]") {
+    using ores::compute::service::settle_device;
+    using ores::reporting::domain::run_device;
+    struct row {
+        run_device preferred;
+        bool build_has_gpu;
+        run_device expected;
+    };
+    const std::vector<row> rows{{run_device::cpu, false, run_device::cpu},
+                                {run_device::cpu, true, run_device::gpu_double},
+                                {run_device::gpu_single, false, run_device::cpu},
+                                {run_device::gpu_single, true, run_device::gpu_single},
+                                {run_device::gpu_double, true, run_device::gpu_double}};
+
+    for (const auto& r : rows) {
+        INFO(to_code(r.preferred) << " on a build " << (r.build_has_gpu ? "with" : "without")
+                                  << " a GPU");
+        const auto device = settle_device(
+            {.preferred_device = r.preferred, .gpu_node = true}, "1.8.18.0", r.build_has_gpu);
+        REQUIRE(device.has_value());
+        CHECK(*device == r.expected);
+    }
+}
+
+TEST_CASE("a stated device the build or the grid cannot serve is refused",
+          "[service][app_version_resolution]") {
+    using ores::compute::service::settle_device;
+    using ores::reporting::domain::run_device;
+
+    const auto no_support =
+        settle_device({.device = run_device::gpu_single, .gpu_node = true}, "1.8.18.0", false);
+    const auto no_node =
+        settle_device({.device = run_device::gpu_single, .gpu_node = false}, "1.8.18.0-gpu", true);
+    const auto served =
+        settle_device({.device = run_device::gpu_single, .gpu_node = true}, "1.8.18.0-gpu", true);
+
+    REQUIRE(!no_support.has_value());
+    CHECK(no_support.error().find("1.8.18.0 has no GPU support") != std::string::npos);
+    REQUIRE(!no_node.has_value());
+    CHECK(no_node.error().find("no compute node has a GPU") != std::string::npos);
+    REQUIRE(served.has_value());
+    CHECK(*served == run_device::gpu_single);
+}
+
 TEST_CASE("the platform seeds each GPU app with a default of its own build",
           "[service][app_version_resolution]") {
     database_helper h;
@@ -257,7 +302,8 @@ TEST_CASE("the platform seeds each GPU app with a default of its own build",
             ores::compute::repository::app_repository{}.read_latest_by_name(h.context(), app_name);
         REQUIRE(apps.size() == 1);
 
-        const auto resolved = resolve_app_version(h.context(), {.app_id = apps.front().id});
+        const auto resolved =
+            resolve_app_version(h.context(), {.app_id = apps.front().id, .gpu_node = true});
 
         REQUIRE(resolved.has_value());
         CHECK(resolved->source == app_version_source::platform_default);

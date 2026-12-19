@@ -218,6 +218,14 @@ struct report_instance final {
     std::optional<boost::uuids::uuid> app_version_id;
 
     /**
+     * @brief The device the run prices its scripted trades on, resolved once when the run was
+     * admitted: cpu, gpu_double or gpu_single. It is the run's own choice, else its report's, else
+     * the party's setting, else cpu. A later change of the setting does not change it. Null only
+     * for a run admitted before the device existed.
+     */
+    std::optional<std::string> device;
+
+    /**
      * @brief The composite run that started this run, when a composite report launched it as one of
      * its members. Null for a run a person or the scheduler started.
      *

@@ -146,6 +146,8 @@ public:
          * @brief The app version the run executes, resolved at admission.
          */
         std::optional<boost::uuids::uuid> app_version_id;
+        /** @brief What the run prices on: cpu, gpu_double or gpu_single. */
+        std::optional<std::string> device;
 
         /**
          * @brief The composite run that launched this one, and the role it fills there.

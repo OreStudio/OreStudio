@@ -721,6 +721,12 @@ function ReportRuns({ definitionId }: { readonly definitionId: string }): ReactN
                     mono: true,
                     cell: (row) => row.priced_at?.slice(0, 10) ?? '—',
                 },
+                {
+                    id: 'device',
+                    header: t('reporting.device.label'),
+                    cell: (row) =>
+                        row.device === null ? '—' : t(`reporting.device.names.${row.device}`),
+                },
             ]}
         />
     );

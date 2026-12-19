@@ -25,6 +25,7 @@
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include "ores.ore.core/log/engine_log.hpp"
 #include "ores.ore.core/market/market_data_parser.hpp"
+#include "ores.ore.core/xml/compute_device.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/forwarding_curves.hpp"
 #include "ores.ore.core/xml/ibor_fallbacks.hpp"
@@ -32,6 +33,7 @@
 #include "ores.ore.core/xml/sensitivity_documents.hpp"
 #include "ores.ore.service/messaging/nats_call.hpp"
 #include "ores.ore.service/messaging/run_configuration_operations.hpp"
+#include "ores.reporting.api/domain/run_device.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
 #include "ores.service/messaging/workflow_helpers.hpp"
 #include "ores.storage.api/net/object_keys.hpp"
@@ -364,6 +366,13 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // The platform publishes curves and fixings for every IBOR a trade names,
         // so the run prices them as live indices rather than on ORE's fallbacks.
         run_input = ores::ore::xml::with_ibor_fallbacks_disabled(run_input);
+
+        // A run admitted before runs had a device keeps what its configuration states.
+        if (const auto device = ores::reporting::domain::run_device_of(req.device))
+            run_input = ores::ore::xml::with_compute_device(
+                run_input,
+                is_gpu(*device) ? ores::ore::xml::node_device : ores::ore::xml::cpu_device,
+                *device == ores::reporting::domain::run_device::gpu_double);
 
         const auto projection =
             ores::ore::service::messaging::ore_projection_of(owners, req.definition_id);

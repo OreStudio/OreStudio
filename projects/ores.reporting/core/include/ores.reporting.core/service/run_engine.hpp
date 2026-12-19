@@ -45,6 +45,8 @@ struct run_engine final {
     std::string wrapper_version;
     /** @brief What chose it: run_pin, definition_pin, tenant_default or platform_default. */
     std::string source;
+    /** @brief What the run prices on: cpu, gpu_double or gpu_single. */
+    std::string device;
 };
 
 /**
@@ -53,6 +55,8 @@ struct run_engine final {
  * @param session the reporting service's session entered into the run's tenant,
  *        so the tenant's own defaults are read whoever triggered the run.
  * @param run_pin the version the trigger pins, empty for none.
+ * @param run_device the device the trigger states, empty for none. The report's own
+ *        device comes next, and then the setting of the report's party.
  * @param def the report, which may pin a version and may name the app whose
  *        default a run that pins nothing takes.
  * @return the version, or the sentence that says why none was chosen.
@@ -60,6 +64,7 @@ struct run_engine final {
 [[nodiscard]] ORES_REPORTING_CORE_EXPORT std::expected<run_engine, std::string>
 resolve_run_engine(ores::nats::service::nats_client session,
                    const std::string& run_pin,
+                   const std::string& run_device,
                    const ores::reporting::domain::report_definition& def);
 
 }

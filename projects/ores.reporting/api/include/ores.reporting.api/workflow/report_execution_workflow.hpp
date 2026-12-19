@@ -400,7 +400,8 @@ template <typename Command>
                                         .correlation_id = req.correlation_id,
                                         .trades_storage_key = trades.storage_key,
                                         .market_data_storage_key = market_data.storage_key,
-                                        .fixings_storage_key = market_data.fixings_storage_key});
+                                        .fixings_storage_key = market_data.fixings_storage_key,
+                                        .device = req.device});
     };
 
     s.build_compensation = [](const std::string& cmd_json,

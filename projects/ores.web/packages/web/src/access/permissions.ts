@@ -71,6 +71,7 @@ export const PERMISSION = {
      * operation checks and not the write.
      */
     reportDefinitionsDelete: 'reporting::report_definitions:delete',
+    systemSettingsWrite: 'variability::system_settings:write',
     pricingEnginesRead: 'analytics::pricing_model_configs:read',
     pricingEnginesWrite: 'analytics::pricing_model_configs:write',
     pricingEnginesDelete: 'analytics::pricing_model_configs:delete',

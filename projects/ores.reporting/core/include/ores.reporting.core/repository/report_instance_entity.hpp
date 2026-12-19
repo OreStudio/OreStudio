@@ -77,6 +77,7 @@ struct report_instance_entity {
     std::optional<std::string> cut_kind_code;
     std::optional<db_timestamp> cut_timepoint;
     std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<std::string> device;
     std::optional<boost::uuids::uuid> parent_instance_id;
     std::optional<std::string> member_role;
     std::string modified_by;
@@ -115,6 +116,7 @@ struct report_instance_entity {
                query_builder::bind("cut_kind_code", &e::cut_kind_code) |
                query_builder::bind("cut_timepoint", &e::cut_timepoint) |
                query_builder::bind("app_version_id", &e::app_version_id) |
+               query_builder::bind("device", &e::device) |
                query_builder::bind("parent_instance_id", &e::parent_instance_id) |
                query_builder::bind("member_role", &e::member_role) |
                query_builder::bind("modified_by", &e::modified_by) |

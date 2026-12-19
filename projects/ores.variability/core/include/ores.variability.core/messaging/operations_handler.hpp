@@ -31,7 +31,10 @@
 #include "ores.variability.api/messaging/operations_protocol.hpp"
 #include "ores.variability.core/repository/system_setting_repository.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
+#include <algorithm>
 #include <optional>
+#include <string>
+#include <utility>
 
 namespace ores::variability::messaging {
 
@@ -212,17 +215,18 @@ public:
             return;
         }
         try {
-            repository::system_setting_repository repo;
-            const auto found = repo.read_latest_by_name(ctx, req->name);
             get_setting_response resp;
-            if (found.empty()) {
+            // A service reads the setting of a party it does not act for, such as the device of
+            // a report it starts, so the reach of the session does not limit a read.
+            const auto found = setting_in_scope(ctx, *req);
+            if (!found) {
                 resp.result.outcome = ores::utility::domain::outcome::missing;
                 resp.result.code = "no_such_setting";
                 resp.result.message = "No setting is named " + req->name + ".";
             } else {
                 resp.result.outcome = ores::utility::domain::outcome::ok;
-                resp.value = found.front().value;
-                resp.data_type = found.front().data_type;
+                resp.value = found->value;
+                resp.data_type = found->data_type;
             }
             ores::service::messaging::reply(nats_, msg, resp);
         } catch (const std::exception& e) {
@@ -235,7 +239,102 @@ public:
         }
     }
 
+    /**
+     * @brief Gives one registered setting of one party a value.
+     *
+     * The row is found by its name and party, so a second switch replaces the
+     * first. Row security refuses a party outside the session's reach.
+     */
+    void set_party_setting(ores::nats::message msg) {
+        using namespace ores::logging;
+        ORES_LOG_SEV(operations_handler_lg(), debug) << "Handling " << msg.subject;
+
+        auto ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!ctx_expected) {
+            ores::service::messaging::error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+
+        auto req = ores::service::messaging::decode<set_party_setting_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(operations_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            ores::service::messaging::error_reply(
+                nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        const auto& ctx = *ctx_expected;
+        set_party_setting_response resp;
+        if (!ores::service::messaging::has_permission(ctx, "variability::system_settings:write")) {
+            resp.result.outcome = ores::utility::domain::outcome::denied;
+            resp.result.code = "permission_denied";
+            resp.result.message =
+                "Writing a system setting needs variability::system_settings:write.";
+            ores::service::messaging::reply(nats_, msg, resp);
+            return;
+        }
+        // Row security refuses the write as well, but its message quotes the statement.
+        if (!in_reach(ctx, req->party_id)) {
+            resp.result = out_of_reach();
+            ores::service::messaging::reply(nats_, msg, resp);
+            return;
+        }
+        try {
+            service::system_settings_service svc(
+                ctx, ctx.tenant_id().to_string(), boost::uuids::to_string(req->party_id));
+            namespace codes = ores::dq::domain::change_reason_constants::codes;
+            const auto rows = svc.get_all();
+            const bool replaces =
+                std::ranges::any_of(rows, [&](const auto& row) { return row.name == req->name; });
+            svc.set_value(req->name,
+                          req->value,
+                          ctx.actor().empty() ? ctx.service_account() : ctx.actor(),
+                          replaces ? codes::non_material_update : codes::new_record,
+                          "Setting of the party changed");
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(operations_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.code = "operation_failed";
+            resp.result.message = e.what();
+        }
+        ores::service::messaging::reply(nats_, msg, resp);
+    }
+
 private:
+    /// A session with no list of parties is not limited to any.
+    static bool in_reach(const ores::database::context& ctx, const boost::uuids::uuid& party) {
+        const auto& reach = ctx.visible_party_ids();
+        return reach.empty() || std::ranges::find(reach, party) != reach.end();
+    }
+
+    static ores::utility::domain::result out_of_reach() {
+        ores::utility::domain::result r;
+        r.outcome = ores::utility::domain::outcome::denied;
+        r.code = "party_out_of_reach";
+        r.message = "The session does not act for the party of the setting.";
+        return r;
+    }
+
+    static std::optional<domain::system_setting>
+    setting_in_scope(const ores::database::context& ctx, const get_setting_request& req) {
+        if (req.party_id.empty()) {
+            repository::system_setting_repository repo;
+            auto rows = repo.read_latest_by_name(ctx, req.name);
+            return rows.empty() ? std::nullopt : std::optional{std::move(rows.front())};
+        }
+        const auto tenant = ctx.tenant_id().to_string();
+        const auto platform = ores::utility::uuid::tenant_id::system().to_string();
+        const std::pair<std::string, std::string> scopes[] = {
+            {tenant, req.party_id}, {tenant, ""}, {platform, ""}};
+        for (const auto& [scope_tenant, scope_party] : scopes) {
+            service::system_settings_service settings(ctx, scope_tenant, scope_party);
+            for (auto& row : settings.get_all())
+                if (row.name == req.name)
+                    return std::move(row);
+        }
+        return std::nullopt;
+    }
+
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;

@@ -38,6 +38,16 @@ export interface ResolveAppVersionRequest {
      * @brief The app whose defaults a run that pins nothing takes, empty for ORE.
      */
     app_id: string;
+    /**
+     * @brief The device the run or its report states: cpu, gpu_double or gpu_single,
+     * or empty when neither states one. A build that cannot serve it is refused.
+     */
+    device: string;
+    /**
+     * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+     * serve it keeps its own device.
+     */
+    preferred_device: string;
 }
 
 /**
@@ -58,6 +68,10 @@ export interface ResolveAppVersionResponse {
      * platform_default.
      */
     source: string;
+    /**
+     * @brief The device the run prices on: cpu, gpu_double or gpu_single.
+     */
+    device: string;
 }
 
 export const subjects = {

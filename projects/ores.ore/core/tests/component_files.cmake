@@ -67,6 +67,7 @@ set(files
     "xml_binding_tests.cpp"
     "xml_bond_rows_tests.cpp"
     "xml_calendaradjustment_roundtrip_tests.cpp"
+    "xml_compute_device_tests.cpp"
     "xml_corpus_tests.cpp"
     "xml_credit_corpus_roundtrip_tests.cpp"
     "xml_creditsimulation_projection_tests.cpp"

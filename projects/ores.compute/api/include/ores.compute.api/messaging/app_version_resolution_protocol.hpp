@@ -61,6 +61,16 @@ struct resolve_app_version_request {
      * @brief The app whose defaults a run that pins nothing takes, empty for ORE.
      */
     std::string app_id = "";
+    /**
+     * @brief The device the run or its report states: cpu, gpu_double or gpu_single,
+     * or empty when neither states one. A build that cannot serve it is refused.
+     */
+    std::string device = "";
+    /**
+     * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+     * serve it keeps its own device.
+     */
+    std::string preferred_device = "";
 
     friend bool operator==(const resolve_app_version_request&,
                            const resolve_app_version_request&) = default;
@@ -84,6 +94,10 @@ struct resolve_app_version_response {
      * platform_default.
      */
     std::string source = "";
+    /**
+     * @brief The device the run prices on: cpu, gpu_double or gpu_single.
+     */
+    std::string device = "";
 
     friend bool operator==(const resolve_app_version_response&,
                            const resolve_app_version_response&) = default;
@@ -103,6 +117,9 @@ struct resolve_app_version_response {
         ::ores::utility::codec::field{"definition_pin_id",
                                       &resolve_app_version_request::definition_pin_id},
         ::ores::utility::codec::field{"app_id", &resolve_app_version_request::app_id},
+        ::ores::utility::codec::field{"device", &resolve_app_version_request::device},
+        ::ores::utility::codec::field{"preferred_device",
+                                      &resolve_app_version_request::preferred_device},
     };
 }
 
@@ -126,6 +143,7 @@ struct resolve_app_version_response {
         ::ores::utility::codec::field{"wrapper_version",
                                       &resolve_app_version_response::wrapper_version},
         ::ores::utility::codec::field{"source", &resolve_app_version_response::source},
+        ::ores::utility::codec::field{"device", &resolve_app_version_response::device},
     };
 }
 

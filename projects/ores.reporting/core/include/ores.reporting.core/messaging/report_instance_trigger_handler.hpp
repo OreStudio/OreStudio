@@ -546,6 +546,7 @@ private:
                 .kind_code = resolved_cut->cut->kind_code,
                 .timepoint = resolved_cut->cut->timepoint};
         plan.app_version_id = engine->app_version_id;
+        plan.device = engine->device;
         if (!req.parent_instance_id.empty()) {
             boost::uuids::string_generator sg;
             plan.parent_instance_id = sg(req.parent_instance_id);
@@ -733,7 +734,7 @@ private:
         const auto session = service::enter_tenant_as_service(svc_nats_, def.tenant_id);
         if (!session)
             return std::unexpected(session.error());
-        return service::resolve_run_engine(*session, req.app_version_id, def);
+        return service::resolve_run_engine(*session, req.app_version_id, req.device, def);
     }
 
     /**
@@ -891,6 +892,7 @@ private:
             .skipped_families = def.skipped_families,
             .kind = kind,
             .app_version_id = boost::uuids::to_string(engine.app_version_id),
+            .device = engine.device,
             .await_budget_seconds = static_cast<int>(await_budget.count())};
         ores::workflow::messaging::start_workflow_message swm{
             .type = workflow_type,

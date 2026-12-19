@@ -10742,6 +10742,17 @@ export const en: SourceCatalogue = {
             pricedAt: 'Priced at',
             plural: 'runs',
         },
+        device: {
+            label: 'Priced on',
+            title: 'What reports price on',
+            lead: 'The next run of each report in this party uses it. Single precision is the fastest. Use the CPU or double precision when the figures must be exact.',
+            failed: 'The device was not changed.',
+            names: {
+                cpu: 'CPU',
+                gpu_double: 'GPU, double precision',
+                gpu_single: 'GPU, single precision',
+            },
+        },
         area: {
             title: 'Reporting',
             lead: 'The reports a party runs, and how the latest run of each one went.',
@@ -11064,6 +11075,7 @@ export const en: SourceCatalogue = {
         vaultSecretsResolve: 'ask the vault for a secret’s value',
         vaultSecretsDelete: 'remove a secret',
         dqDatasetsRead: 'See the data quality bundles and their datasets',
+        systemSettingsWrite: 'change settings, such as the device that reports price on',
         dqDatasetsWrite: 'Publish the datasets of a bundle',
     },
 

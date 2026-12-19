@@ -68,6 +68,7 @@ struct report_instance_write {
     std::optional<std::string> cut_kind_code;
     std::optional<std::chrono::system_clock::time_point> cut_timepoint;
     std::optional<boost::uuids::uuid> app_version_id;
+    std::optional<std::string> device;
     std::optional<boost::uuids::uuid> parent_instance_id;
     std::optional<std::string> member_role;
 
@@ -578,6 +579,7 @@ inline constexpr std::string_view deleted = "reporting.v1.events.report_instance
         utility::codec::field{"cut_kind_code", &report_instance_write::cut_kind_code},
         utility::codec::field{"cut_timepoint", &report_instance_write::cut_timepoint},
         utility::codec::field{"app_version_id", &report_instance_write::app_version_id},
+        utility::codec::field{"device", &report_instance_write::device},
         utility::codec::field{"parent_instance_id", &report_instance_write::parent_instance_id},
         utility::codec::field{"member_role", &report_instance_write::member_role},
     };

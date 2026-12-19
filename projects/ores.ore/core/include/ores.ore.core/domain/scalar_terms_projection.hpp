@@ -55,7 +55,7 @@ using xml::record_writer;
 /// A text member holding a platform calendar expression, which ORE states by its own name.
 template <typename Row>
 struct calendar {
-    std::optional<std::string> Row::* member;
+    std::optional<std::string> Row::*member;
 };
 
 /// One term: the element the product states and the member that keeps it.
@@ -73,8 +73,8 @@ struct term {
 };
 
 /// The element's value as written, whichever kind the record declares.
-inline auto read_text(const record_reader& product, std::string_view element)
-    -> std::optional<std::string> {
+inline auto read_text(const record_reader& product,
+                      std::string_view element) -> std::optional<std::string> {
     const auto* f = xml::find_field(product.type(), element, false);
     if (f == nullptr)
         return std::nullopt;

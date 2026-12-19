@@ -122,3 +122,21 @@ via its "Verifies task" field.
 | 8 | Re-run the report after the fix lands | — | Accepted | The task stays STARTED; the next phase reruns the report on the fixed build. |
 
 * Result
+
+** Phase 1, PR #5791 (2026-12-19)
+
+Shipped:
+
+- The export writes ORE's spelling of the five day count codes the schema
+  spells differently, for rate, credit and commodity legs. A test holds each
+  of the twelve seeded codes to a spelling ORE reads.
+- A cap can state the day count of its capped leg.
+- A tagged test values the rates samples: Swap, ForwardRateAgreement, CapFloor
+  and Swaption agree with ORE; BalanceGuaranteedSwap differs, with its cause
+  listed. Every recorded type has a case or a stated reason.
+- The first NPV report over Acme is measured: 590 of 735 scoped trades value.
+
+Acceptance met so far: the tagged test (item 5) exists for the rates samples,
+and the difference found there was fixed at its cause in the export (item 6).
+Acceptance not met: item 1, because 145 trades do not value; items 2 to 4
+for the families and types the two new tasks carry. The task stays STARTED.

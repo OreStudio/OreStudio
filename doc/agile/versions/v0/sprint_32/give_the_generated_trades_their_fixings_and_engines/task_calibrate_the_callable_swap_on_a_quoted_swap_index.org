@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 3B42C17B-29FB-45D0-9BE8-EFA2AF7D40E2
+:END:
+#+title: Task: Calibrate the callable swap on a swap index the market quotes
+#+description: The 19 CallableSwap trades in the EUR Exotic Rates book fail because ORE cannot build their LGM model for the short swap index EUR-EURIBOR-1W, which the market does not quote.
+#+type: task
+#+level: s1
+#+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each generated callable swap calibrates its model on a swap index whose swaption volatilities the market holds, so ORE builds and values it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The pricing engine configuration or the trade names a short swap index with quoted swaption volatilities for EUR, and the model builds for every callable swap.
+- The NPV report over a provisioned Acme values every trade of the type, with no Trade error naming it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

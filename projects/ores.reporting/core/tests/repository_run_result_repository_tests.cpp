@@ -19,6 +19,7 @@
  */
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.reporting.api/messaging/run_result_protocol.hpp"
 #include "ores.reporting.core/repository/report_metric_repository.hpp"
 #include "ores.reporting.core/repository/run_result_repository.hpp"
 #include "ores.reporting.core/results/run_output_reader.hpp"

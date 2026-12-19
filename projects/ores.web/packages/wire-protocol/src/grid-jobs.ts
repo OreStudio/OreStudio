@@ -91,6 +91,7 @@ const workunitSchema = z.object({
     config_uri: text,
     priority: z.int().default(0),
     target_redundancy: z.int().default(1),
+    device: text,
     canonical_result_id: text,
     modified_by: text,
     performed_by: text,

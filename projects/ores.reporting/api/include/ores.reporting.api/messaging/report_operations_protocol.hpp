@@ -570,6 +570,7 @@ struct submit_compute_request {
     std::string correlation_id;
     std::vector<std::string> tarball_uris;
     std::string app_version_id = "";
+    std::string device = "";
 
     friend bool operator==(const submit_compute_request&, const submit_compute_request&) = default;
 };
@@ -1541,6 +1542,7 @@ wire_fields(std::type_identity<publish_engine_settings_from_dq_request>) {
         ::ores::utility::codec::field{"correlation_id", &submit_compute_request::correlation_id},
         ::ores::utility::codec::field{"tarball_uris", &submit_compute_request::tarball_uris},
         ::ores::utility::codec::field{"app_version_id", &submit_compute_request::app_version_id},
+        ::ores::utility::codec::field{"device", &submit_compute_request::device},
     };
 }
 

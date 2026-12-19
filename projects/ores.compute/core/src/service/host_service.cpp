@@ -143,6 +143,7 @@ domain::host host_to_domain(const messaging::host_write& write) {
     v.cpu_count = write.cpu_count;
     v.ram_mb = write.ram_mb;
     v.gpu_type = write.gpu_type;
+    v.gpu_double = write.gpu_double;
     v.display_name = write.display_name;
     v.credit_total = write.credit_total;
     return v;

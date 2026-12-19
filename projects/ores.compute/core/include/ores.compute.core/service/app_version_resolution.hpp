@@ -22,6 +22,7 @@
 
 #include "ores.compute.api/domain/app_version.hpp"
 #include "ores.compute.core/export.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.reporting.api/domain/run_device.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -89,8 +90,8 @@ struct app_version_request final {
     std::optional<reporting::domain::run_device> device;
     /** @brief The device the party prefers when neither states one. */
     reporting::domain::run_device preferred_device = reporting::domain::run_device::cpu;
-    /** @brief Whether a node of the grid has a GPU. */
-    bool gpu_node = false;
+    /** @brief What the GPUs of the live nodes can do. */
+    grid_gpus gpus;
 };
 
 /**

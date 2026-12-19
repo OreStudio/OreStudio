@@ -22,9 +22,11 @@
 #include "ores.compute.api/messaging/result_protocol.hpp"
 #include "ores.compute.api/messaging/telemetry_protocol.hpp"
 #include "ores.compute.api/messaging/work_protocol.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.compute.wrapper/app/claim_loop.hpp"
 #include "ores.compute.wrapper/app/job_scratch.hpp"
 #include "ores.compute.wrapper/app/log_publisher.hpp"
+#include "ores.compute.wrapper/app/opencl_devices.hpp"
 #include "ores.compute.wrapper/app/package_cache.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
@@ -283,12 +285,12 @@ public:
     heartbeat_sender(ores::nats::service::client& nats,
                      const std::string& host_id,
                      std::uint32_t interval_seconds,
-                     std::string gpu_type,
+                     opencl_device gpu,
                      node_stats_reporter* reporter = nullptr,
                      std::string result_id = {})
         : nats_(nats)
         , host_id_(host_id)
-        , gpu_type_(std::move(gpu_type))
+        , gpu_(std::move(gpu))
         , result_id_(std::move(result_id))
         , interval_(interval_seconds)
         , reporter_(reporter) {}
@@ -336,7 +338,8 @@ private:
             msg.result_id = result_id_;
             msg.cpu_count = system.cpu_count;
             msg.ram_mb = system.ram_mb;
-            msg.gpu_type = gpu_type_;
+            msg.gpu_type = gpu_.name;
+            msg.gpu_double = gpu_.gpu_double;
             nats_.publish(compute::messaging::heartbeat_message::nats_subject,
                           ores::nats::default_wire_codec().encode(msg));
             if (reporter_)
@@ -348,7 +351,7 @@ private:
 
     ores::nats::service::client& nats_;
     std::string host_id_;
-    std::string gpu_type_;
+    opencl_device gpu_;
     /// The job this sender keeps leased, or empty for the sender that only says the node is alive.
     std::string result_id_;
     std::uint32_t interval_;
@@ -748,6 +751,7 @@ void name_node_device(const fs::path& job_dir, const std::string& device) {
 void process_assignment(ores::nats::service::client& nats,
                         const compute::messaging::work_assignment_event& evt,
                         const config::options& cfg,
+                        const opencl_device& gpu,
                         node_stats_reporter* reporter,
                         auto& lg) {
 
@@ -778,12 +782,8 @@ void process_assignment(ores::nats::service::client& nats,
         return;
     }
 
-    heartbeat_sender hb(nats,
-                        cfg.host_id,
-                        cfg.heartbeat_interval_seconds,
-                        cfg.opencl_device,
-                        reporter,
-                        evt.result_id);
+    heartbeat_sender hb(
+        nats, cfg.host_id, cfg.heartbeat_interval_seconds, gpu, reporter, evt.result_id);
     hb.start();
 
     // Outcome codes match the domain: 1=Success, 3=ClientError.
@@ -820,8 +820,8 @@ void process_assignment(ores::nats::service::client& nats,
         ORES_LOG_SEV(lg, debug) << "Extracting input (" << input_bytes << " bytes)"
                                 << " to: " << job_dir.string();
         ores::storage::filesystem::archiver::extract(input_archive, job_dir);
-        if (!cfg.opencl_device.empty())
-            name_node_device(job_dir, cfg.opencl_device);
+        if (!gpu.name.empty())
+            name_node_device(job_dir, gpu.name);
 
         // 3. Spawn engine using Boost.Process to avoid shell injection.
         //    Args in the manifest are passed verbatim; no placeholder substitution
@@ -1050,6 +1050,27 @@ void process_assignment(ores::nats::service::client& nats,
     }
 }
 
+/**
+ * @brief The device the node prices on, or none when it was given none or it is not there.
+ *
+ * ORE fails on a name it does not find, so a node whose device is missing takes no GPU work.
+ */
+opencl_device device_of_node(const std::string& name) {
+    auto lg = make_logger("ores.compute.wrapper.app.application");
+    if (name.empty())
+        return {};
+    const auto device = list_opencl_devices().and_then(
+        [&](const auto& devices) { return find_opencl_device(devices, name); });
+    if (!device) {
+        ORES_LOG_SEV(lg, error) << "This node takes no GPU work. " << device.error();
+        return {};
+    }
+    ORES_LOG_SEV(lg, info) << "GPU       : " << device->name << " ("
+                           << (device->gpu_double ? "single and double" : "single")
+                           << " precision)";
+    return *device;
+}
+
 } // namespace
 
 boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
@@ -1080,12 +1101,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     }
     node_stats_reporter* raw_reporter = reporter.get();
 
+    const auto gpu = device_of_node(cfg.opencl_device);
+
     // Idle heartbeat — compute-domain signal; tells the compute service this
     // worker is alive even when no job is running (subject: compute.v1.ops.heartbeat).
     // It notifies the reporter too, so seconds_since_hb keeps counting from the
     // last heartbeat of any kind and not from the last one sent during a job.
-    heartbeat_sender idle_hb(
-        nats, cfg.host_id, cfg.heartbeat_interval_seconds, cfg.opencl_device, raw_reporter);
+    heartbeat_sender idle_hb(nats, cfg.host_id, cfg.heartbeat_interval_seconds, gpu, raw_reporter);
 
     // A node takes work by asking for it. The service rings a plain NATS doorbell when it
     // queues work, and the loop also asks every few seconds with jitter. --tenant-id is
@@ -1093,18 +1115,14 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // takes: the fleet is the shared pool for every tenant, and the service chooses fairly
     // across tenants when it hands out a job.
     const std::string triplet(ores::utility::version::platform_triplet());
-    std::vector<std::string> platforms{triplet};
-    // A package that prices on a GPU names this platform, so only a node that was given a
-    // device asks for its work.
-    if (!cfg.opencl_device.empty())
-        platforms.insert(platforms.begin(), triplet + "-opencl");
+    auto platforms = compute::service::node_platforms(triplet, !gpu.name.empty(), gpu.gpu_double);
     claim_loop claims(
         nats,
         cfg.host_id,
         std::move(platforms),
         std::chrono::seconds(std::max<std::uint32_t>(1, cfg.claim_poll_seconds)),
-        [&nats, &cfg, raw_reporter](const compute::messaging::work_assignment_event& job) {
-            process_assignment(nats, job, cfg, raw_reporter, lg());
+        [&nats, &cfg, &gpu, raw_reporter](const compute::messaging::work_assignment_event& job) {
+            process_assignment(nats, job, cfg, gpu, raw_reporter, lg());
         });
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().

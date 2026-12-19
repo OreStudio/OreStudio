@@ -52,6 +52,7 @@ domain::workunit workunit_mapper::map(const workunit_entity& v) {
     r.config_uri = v.config_uri.value_or("");
     r.priority = v.priority;
     r.target_redundancy = v.target_redundancy;
+    r.device = v.device.value_or("");
     r.canonical_result_id =
         v.canonical_result_id.has_value() ? *v.canonical_result_id : boost::uuids::uuid{};
     r.modified_by = v.modified_by;
@@ -78,6 +79,7 @@ workunit_entity workunit_mapper::map(const domain::workunit& v) {
     r.config_uri = v.config_uri.empty() ? std::nullopt : std::optional(v.config_uri);
     r.priority = v.priority;
     r.target_redundancy = v.target_redundancy;
+    r.device = v.device.empty() ? std::nullopt : std::optional(v.device);
     r.canonical_result_id = v.canonical_result_id == boost::uuids::uuid{} ?
                                 std::nullopt :
                                 std::optional(v.canonical_result_id);

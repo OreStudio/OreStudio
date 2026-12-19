@@ -47,6 +47,7 @@ std::vector<ores::diff::domain::field_value> render_workunit_fields(const domain
     fields.push_back({.name = "Config Uri", .value = v.config_uri});
     fields.push_back({.name = "Priority", .value = std::to_string(v.priority)});
     fields.push_back({.name = "Target Redundancy", .value = std::to_string(v.target_redundancy)});
+    fields.push_back({.name = "Device", .value = v.device});
     fields.push_back(
         {.name = "Canonical Result ID", .value = boost::uuids::to_string(v.canonical_result_id)});
     using ores::history::domain::provenance_fields;

@@ -57,6 +57,7 @@ namespace ores::compute::domain {
         utility::codec::field{"config_uri", &workunit::config_uri},
         utility::codec::field{"priority", &workunit::priority},
         utility::codec::field{"target_redundancy", &workunit::target_redundancy},
+        utility::codec::field{"device", &workunit::device},
         utility::codec::field{"canonical_result_id", &workunit::canonical_result_id},
         utility::codec::field{"modified_by", &workunit::modified_by},
         utility::codec::field{"performed_by", &workunit::performed_by},

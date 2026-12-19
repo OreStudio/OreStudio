@@ -61,6 +61,7 @@ struct host_entity {
     int cpu_count = 0;
     std::int64_t ram_mb = 0;
     std::optional<std::string> gpu_type;
+    bool gpu_double = false;
     std::optional<std::string> display_name;
     double credit_total = 0.0;
     std::string modified_by;
@@ -84,6 +85,7 @@ struct host_entity {
                query_builder::bind("cpu_count", &e::cpu_count) |
                query_builder::bind("ram_mb", &e::ram_mb) |
                query_builder::bind("gpu_type", &e::gpu_type) |
+               query_builder::bind("gpu_double", &e::gpu_double) |
                query_builder::bind("display_name", &e::display_name) |
                query_builder::bind_text("credit_total", &e::credit_total) |
                query_builder::bind("modified_by", &e::modified_by) |

@@ -61,6 +61,7 @@ struct workunit_entity {
     std::optional<std::string> config_uri;
     int priority = 0;
     int target_redundancy = 0;
+    std::optional<std::string> device;
     std::optional<boost::uuids::uuid> canonical_result_id;
     std::string modified_by;
     std::string performed_by;
@@ -85,6 +86,7 @@ struct workunit_entity {
                query_builder::bind("config_uri", &e::config_uri) |
                query_builder::bind("priority", &e::priority) |
                query_builder::bind("target_redundancy", &e::target_redundancy) |
+               query_builder::bind("device", &e::device) |
                query_builder::bind("canonical_result_id", &e::canonical_result_id) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |

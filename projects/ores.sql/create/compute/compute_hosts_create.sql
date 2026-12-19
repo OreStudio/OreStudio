@@ -37,6 +37,7 @@ create table if not exists "ores_compute_hosts_tbl" (
     "cpu_count" integer not null default 0,
     "ram_mb" bigint not null default 0,
     "gpu_type" text null,
+    "gpu_double" boolean not null default false,
     "display_name" text null,
     "credit_total" numeric not null default 0,
     "modified_by" text not null,

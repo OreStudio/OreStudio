@@ -41,6 +41,7 @@ export interface Workunit {
     config_uri: string;
     priority: number;
     target_redundancy: number;
+    device: string;
     canonical_result_id: string;
     modified_by: string;
     performed_by: string;

@@ -148,6 +148,7 @@ domain::workunit workunit_to_domain(const messaging::workunit_write& write) {
     v.config_uri = write.config_uri;
     v.priority = write.priority;
     v.target_redundancy = write.target_redundancy;
+    v.device = write.device;
     v.canonical_result_id = write.canonical_result_id;
     return v;
 }

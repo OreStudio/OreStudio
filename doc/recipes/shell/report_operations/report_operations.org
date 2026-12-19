@@ -233,7 +233,7 @@ Sends =submit_compute_request= and prints =submit_compute_result=, so the shape 
 The command is shaped like this:
 
 #+begin_example
-report_operations submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id> <correlation_id> <tarball_uris> [--app_version_id <v>]
+report_operations submit-compute <report_instance_id> <tenant_id> <party_id> <run_grant_id> <correlation_id> <tarball_uris> [--app_version_id <v>] [--device <v>]
 #+end_example
 
 It is addressed at =compute.v1.ops.submit_compute=.

@@ -39,6 +39,7 @@ export interface Host {
     cpu_count: number;
     ram_mb: number;
     gpu_type: string;
+    gpu_double: boolean;
     display_name: string;
     credit_total: number;
     modified_by: string;

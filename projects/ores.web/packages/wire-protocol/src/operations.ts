@@ -2200,6 +2200,7 @@ const hostSchema = z.object({
     cpu_count: z.int().nonnegative().default(0),
     ram_mb: z.int().nonnegative().default(0),
     gpu_type: text,
+    gpu_double: z.boolean().default(false),
     display_name: text,
     credit_total: z.number().default(0),
     modified_by: text,

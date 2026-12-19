@@ -64,7 +64,8 @@ target_link_libraries(${lib_target_name}
         ores.database.lib
         ores.storage.core.lib
     PRIVATE
-        Boost::process)
+        Boost::process
+        ${CMAKE_DL_LIBS})
 
 install(TARGETS ${lib_target_name} LIBRARY DESTINATION lib)
 

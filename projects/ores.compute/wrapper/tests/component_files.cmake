@@ -22,5 +22,6 @@
 set(files
     "job_scratch_tests.cpp"
     "main.cpp"
+    "opencl_devices_tests.cpp"
     "package_cache_tests.cpp"
 )

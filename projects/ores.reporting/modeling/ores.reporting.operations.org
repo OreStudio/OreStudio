@@ -1060,6 +1060,15 @@ id is not a credential.
 The app version the run resolved when it started. Every workunit of the batch runs
 it, and the step refuses a request that names none rather than choose one itself.
 
+*** device
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+The device the run prices on. The grid sends work in double precision on a GPU only to
+a node whose card has it.
+
 ** submit_compute_result
 
 *** success

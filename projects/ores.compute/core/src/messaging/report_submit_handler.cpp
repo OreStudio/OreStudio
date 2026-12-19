@@ -144,6 +144,7 @@ void report_submit_handler::submit(ores::nats::delivery delivery) {
             wu.party_id = party;
             wu.app_version_id = app_version_uuid;
             wu.input_uri = tarball_uri;
+            wu.device = req.device;
             wu.priority = 1;
             wu.target_redundancy = 1;
             stamp(wu, tenant_ctx);

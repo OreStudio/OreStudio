@@ -258,7 +258,13 @@ startup it starts a claim loop. The loop sends =compute.v1.ops.claim_work=
 with the host id and the platforms that the node can run, and the service
 answers with one job or with no work. A node that has a GPU also names the
 platform of the GPU builds, =x64-linux-opencl=, so a GPU job reaches only a
-node that can run it:
+node that can run it. Not every card prices in double precision. Work in double
+precision on a GPU therefore waits under a platform of its own,
+=x64-linux-opencl-fp64=, which only a node whose card has that precision names. No
+package has this platform: work in either precision runs the same package. The node
+asks its OpenCL driver for both facts when it starts, and reports them in its
+heartbeat. A node whose stated device is missing logs the devices it found, and
+takes no GPU work:
 
 #+begin_example
 request:  host_id, platforms

@@ -86,16 +86,16 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <display_name>
-     * <credit_total> <reason> <commentary>
+     * @brief add <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <gpu_double>
+     * <display_name> <credit_total> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <display_name>
-     * <credit_total> <reason> <commentary> [--version <n>]
+     * @brief set <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <gpu_double>
+     * <display_name> <credit_total> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -103,7 +103,7 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type>
-     * <display_name> <credit_total> <reason> <commentary>
+     * <gpu_double> <display_name> <credit_total> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

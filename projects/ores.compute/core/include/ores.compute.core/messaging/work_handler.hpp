@@ -24,6 +24,7 @@
 #include "ores.compute.core/export.hpp"
 #include "ores.compute.core/repository/compute_telemetry_repository.hpp"
 #include "ores.compute.core/repository/work_ledger_repository.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.compute.core/service/host_service.hpp"
 #include "ores.compute.core/service/result_service.hpp"
 #include "ores.database/domain/context.hpp"
@@ -157,6 +158,7 @@ public:
                     h.cpu_count = req->cpu_count;
                     h.ram_mb = req->ram_mb;
                     h.gpu_type = req->gpu_type;
+                    h.gpu_double = req->gpu_double;
                     h.change_reason_code = ores::dq::domain::change_reasons::system_new_record;
                     h.change_commentary = "Auto-registered on first heartbeat";
                     ORES_LOG_SEV(work_handler_lg(), info)
@@ -165,7 +167,8 @@ public:
                     svc.save_host(h);
                 } else if ((req->cpu_count > 0 && existing->cpu_count != req->cpu_count) ||
                            (req->ram_mb > 0 && existing->ram_mb != req->ram_mb) ||
-                           existing->gpu_type != req->gpu_type) {
+                           existing->gpu_type != req->gpu_type ||
+                           existing->gpu_double != req->gpu_double) {
                     // The row holds the facts the computer gave, and they change only when
                     // the node moves to other hardware or is given another device, so this writes
                     // once per change and not once per heartbeat.
@@ -173,6 +176,7 @@ public:
                     h.cpu_count = req->cpu_count;
                     h.ram_mb = req->ram_mb;
                     h.gpu_type = req->gpu_type;
+                    h.gpu_double = req->gpu_double;
                     h.change_reason_code = ores::dq::domain::change_reasons::system_new_record;
                     h.change_commentary = "Machine facts reported by the node";
                     stamp(h, ctx_);
@@ -191,7 +195,6 @@ public:
     void reap(ores::nats::message msg) {
         ORES_LOG_SEV(work_handler_lg(), debug) << "Handling " << msg.subject;
         // Reaper runs with service context (no per-request JWT needed).
-        static constexpr auto stale_threshold = std::chrono::minutes(5);
         try {
             service::result_service result_svc(ctx_);
             repository::compute_telemetry_repository telemetry;
@@ -212,7 +215,7 @@ public:
                 const auto sample = last_sample.find(r.host_id);
                 if (sample == last_sample.end())
                     continue;
-                if (now - sample->second <= stale_threshold)
+                if (now - sample->second <= service::node_stale_after)
                     continue;
 
                 r.host_id = boost::uuids::uuid{};

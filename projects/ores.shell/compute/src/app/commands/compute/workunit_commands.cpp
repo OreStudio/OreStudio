@@ -140,7 +140,7 @@ void workunit_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
         "add <batch_id> <app_version_id> <input_uri> <config_uri> <priority> <target_redundancy> "
-        "<canonical_result_id> <reason> <commentary>");
+        "<device> <canonical_result_id> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -148,7 +148,7 @@ void workunit_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
         "set <id> <batch_id> <app_version_id> <input_uri> <config_uri> <priority> "
-        "<target_redundancy> <canonical_result_id> <reason> <commentary> [--version <n>]");
+        "<target_redundancy> <device> <canonical_result_id> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -156,7 +156,7 @@ void workunit_commands::register_commands(cli::Menu& root_menu, nats_client& ses
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <batch_id> <app_version_id> <input_uri> <config_uri> <priority> "
-        "<target_redundancy> <canonical_result_id> <reason> <commentary>");
+        "<target_redundancy> <device> <canonical_result_id> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -364,8 +364,8 @@ void workunit_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -378,6 +378,7 @@ void workunit_commands::process_add(std::ostream& out,
         workunit_read_token(req.change.write.priority, parsed->positionals[next++], "priority");
         workunit_read_token(
             req.change.write.target_redundancy, parsed->positionals[next++], "target_redundancy");
+        workunit_read_token(req.change.write.device, parsed->positionals[next++], "device");
         workunit_read_token(req.change.write.canonical_result_id,
                             parsed->positionals[next++],
                             "canonical_result_id");
@@ -425,8 +426,8 @@ void workunit_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 8 + 2) {
-            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 9 + 2) {
+            fail(out) << "Expected " << (9 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -439,6 +440,7 @@ void workunit_commands::process_set(std::ostream& out,
         workunit_read_token(req.change.write.priority, parsed->positionals[next++], "priority");
         workunit_read_token(
             req.change.write.target_redundancy, parsed->positionals[next++], "target_redundancy");
+        workunit_read_token(req.change.write.device, parsed->positionals[next++], "device");
         workunit_read_token(req.change.write.canonical_result_id,
                             parsed->positionals[next++],
                             "canonical_result_id");
@@ -498,8 +500,8 @@ void workunit_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 8 + 2) {
-            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 9 + 2) {
+            fail(out) << "Expected " << (change_count * 9 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -514,6 +516,7 @@ void workunit_commands::process_put_many(std::ostream& out,
             workunit_read_token(change.write.priority, parsed->positionals[next++], "priority");
             workunit_read_token(
                 change.write.target_redundancy, parsed->positionals[next++], "target_redundancy");
+            workunit_read_token(change.write.device, parsed->positionals[next++], "device");
             workunit_read_token(change.write.canonical_result_id,
                                 parsed->positionals[next++],
                                 "canonical_result_id");

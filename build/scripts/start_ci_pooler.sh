@@ -88,9 +88,11 @@ users() {
     local key user pass verifier_dir secret_of
     verifier_dir="${root}/build/keys"
     local -A from_server=()
+    local verifiers
+    verifiers="$(server_verifiers)" || exit 1
     while read -r user secret_of; do
         [ -n "${user}" ] && from_server["${user}"]="${secret_of}"
-    done <<< "$(server_verifiers)"
+    done <<< "${verifiers}"
     for key in $(sed -n 's/^\([A-Z0-9_]*_DB_USER\)=.*/\1/p' "${env_file}"); do
         user="$(sed -n "s/^${key}=//p" "${env_file}" | head -1)"
         [ -n "${user}" ] || continue
@@ -111,17 +113,34 @@ users() {
 
 # The verifier of every user the environment names, read from the server. An
 # empty answer means the server could not be asked, and the caller falls back.
+#
+# A configuration generated for another host names that host in
+# ORES_POOLER_DB_SSH_HOST, and the question goes to its database over ssh. There
+# is no fallback then: the verifiers on this machine belong to this machine's
+# database, and a pooler given them rejects every service on the other host.
 server_verifiers() {
-    command -v psql > /dev/null 2>&1 || return 0
-    local listed="" user
+    local listed="" user query password
     for user in $(sed -n 's/^[A-Z0-9_]*_DB_USER=//p' "${env_file}"); do
         listed="${listed:+${listed},}'${user//\'/\'\'}'"
     done
     [ -n "${listed}" ] || return 0
-    PGPASSWORD="${PGPASSWORD:-$(sed -n 's/^PGPASSWORD=//p' "${env_file}" | head -1)}" \
+    query="select usename, passwd from pg_shadow
+           where usename in (${listed}) and passwd is not null"
+    password="${PGPASSWORD:-$(sed -n 's/^PGPASSWORD=//p' "${env_file}" | head -1)}"
+    if [ -n "${ORES_POOLER_DB_SSH_HOST:-}" ]; then
+        local answer
+        # The password travels on stdin, so it is in no process list on either host.
+        answer="$(printf '%s' "${password}" | ssh "${ORES_POOLER_DB_SSH_HOST}" \
+            "PGPASSWORD=\"\$(cat)\" psql -h 127.0.0.1 -p ${db_port} -U postgres -t -A -F' ' -c \"${query//$'\n'/ }\"")" \
+            || die "could not read the verifiers from ${ORES_POOLER_DB_SSH_HOST}:${db_port}"
+        [ -n "${answer}" ] || die "${ORES_POOLER_DB_SSH_HOST}:${db_port} holds none of this environment's users; provision its vault first"
+        printf '%s\n' "${answer}"
+        return 0
+    fi
+    command -v psql > /dev/null 2>&1 || return 0
+    PGPASSWORD="${password}" \
         psql -h 127.0.0.1 -p "${db_port}" -U postgres -t -A -F' ' \
-        -c "select usename, passwd from pg_shadow
-            where usename in (${listed}) and passwd is not null" 2> /dev/null || true
+        -c "${query}" 2> /dev/null || true
 }
 
 # Writes the configuration. A host writes it under build/pgbouncer, log and all.

@@ -534,6 +534,40 @@ def _pooler_enabled(project_root: Path) -> bool:
     return False
 
 
+def _stage_credentials(defs, keys_dir, stage):
+    """Write, under stage, a directory per service holding the credentials it
+    reads from CREDENTIALS_DIRECTORY, and beside it <service>.env holding the
+    environment that goes with them.
+
+    The names and files are the ones a systemd unit is given, from the same
+    function, so a container and a unit cannot be given different keys. A
+    service whose material was never provisioned gets neither file.
+    """
+    import systemd_generate  # noqa: PLC0415
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    stage.chmod(0o700)
+    staged = 0
+    for d in defs:
+        credentials, environment = systemd_generate.service_credentials(d, keys_dir)
+        if not credentials:
+            continue
+        service_dir = stage / d["service_name"]
+        service_dir.mkdir(mode=0o700)
+        for name, source in credentials:
+            target = service_dir / name
+            shutil.copyfile(source, target)
+            target.chmod(0o600)
+        if environment:
+            env_file = stage / f"{d['service_name']}.env"
+            env_file.write_text(
+                "".join(f"{k}={v}\n" for k, v in environment.items()),
+                encoding="utf-8")
+            env_file.chmod(0o600)
+        staged += 1
+    return staged
+
+
 def _transfer_runtime(project_root, host, remote_root, profile_path,
                       label):
     print("=== Transferring to the remote host ===")
@@ -581,8 +615,14 @@ def _transfer_runtime(project_root, host, remote_root, profile_path,
                        or "6432")
         # A remote environment keeps PostgreSQL off the default port, so the
         # pooler is told the port the remote host listens on, not this one's.
-        remote_db_port = _read_env(profile_path).get("PGPORT", "5432")
-        pooler_env = dict(os.environ, PGPORT=remote_db_port)
+        profile = _read_env(profile_path)
+        remote_db_port = profile.get("PGPORT", "5432")
+        # The verifiers are read from the remote host's database: this machine's
+        # belong to its own database, and the passwords on the two differ.
+        pooler_env = dict(os.environ, PGPORT=remote_db_port,
+                          ORES_POOLER_DB_SSH_HOST=host)
+        if profile.get("PGPASSWORD"):
+            pooler_env["PGPASSWORD"] = profile["PGPASSWORD"]
         subprocess.run([
             "bash", str(project_root / "build" / "scripts" / "start_ci_pooler.sh"),
             # The quadlet unit runs the pooler with Network=host, so the database
@@ -603,6 +643,26 @@ def _transfer_runtime(project_root, host, remote_root, profile_path,
         _ssh(host,
              f"chmod 711 {shlex.quote(pooler_dir)} && chmod 600 {shlex.quote(pooler_dir)}/*",
              check=True)
+
+    # Each service's credentials, which remote-run.sh mounts into its container.
+    # Replaced whole, so a key a rotation retired does not outlive it there.
+    stage_credentials = project_root / "build" / "docker-stage" / "credentials"
+    import systemd_generate  # noqa: PLC0415
+    wanted = set(_runtime_services(project_root))
+    defs = [d for d in systemd_generate.fetch_service_definitions(
+                systemd_generate.load_service_registry(project_root))
+            if d["service_name"] in wanted]
+    staged = _stage_credentials(defs, project_root / "build" / "keys",
+                                stage_credentials)
+    credentials_dir = f"{remote_root}/build/credentials"
+    _ssh(host,
+         f"rm -rf {shlex.quote(credentials_dir)} && mkdir -p {shlex.quote(remote_root)}/build",
+         check=True)
+    if staged:
+        _scp(project_root, host, stage_credentials, f"{remote_root}/build/",
+             recursive=True)
+        _ssh(host, f"chmod -R go-rwx {shlex.quote(credentials_dir)}", check=True)
+    print(f"  Credentials: {staged} service(s)")
     _scp(project_root, host, profile_path, f"{remote_root}/docker/.env")
 
 

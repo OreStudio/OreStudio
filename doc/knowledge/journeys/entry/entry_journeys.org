@@ -25,8 +25,8 @@ to is [[id:9700E01F-B582-4984-AF2F-81E2BA880544][analysing the sign-up process]]
 | Layer | What it is | What it owns |
 |-------+------------+--------------|
 | =ores.web= | The browser application | The screens. It holds an opaque cookie and never a token, so it cannot decide by itself whether it is signed in: it asks. |
-| The BFF | The browser's only HTTP surface, and one NATS connection per session | The token, the party the session is scoped to, and the translation of a cookie into an authenticated NATS call. It forwards the address the request arrived at, so the service can resolve the tenant. |
-| NATS subjects | =iam.v1.auth.*=, =iam.v1.ops.select_party=, and the entity writes the defaults use | The contract. A step reaches the server through one subject, and the browser names none of them directly: the BFF has one route per step. |
+| The gateway | The browser's only HTTP surface, and one NATS connection that every session shares | The token, the party the session is scoped to, and the translation of a cookie into an authenticated NATS call. It forwards the address the request arrived at, so the service can resolve the tenant. |
+| NATS subjects | =iam.v1.auth.*=, =iam.v1.ops.select_party=, and the entity writes the defaults use | The contract. A step reaches the server through one subject, and the browser names none of them directly: the gateway has one route per step. |
 | The IAM auth handler | =iam.v1.ops.login=, =.signup=, =.logout=, =.refresh= and the policy read | The door: resolving the tenant, reading the flags and the defaults, taking the branch, issuing the token, and stating the refusal. |
 | The account service | The credential check and the security state | The password comparison, the failed-attempt counter, the lock at five, the last sign-in, and the session row. |
 | The authorization service | Roles and assignments | Granting the nominated role at registration, and the role assignments the access journeys read. |
@@ -37,14 +37,14 @@ to is [[id:9700E01F-B582-4984-AF2F-81E2BA880544][analysing the sign-up process]]
 | State | Home | Survives a reload |
 |-------+------+-------------------|
 | Whether the browser is signed in | An opaque cookie, held by the browser | Yes, until it expires |
-| The token, the tenant, the party, the build, =passwordResetRequired= | The BFF's session map, keyed by a hash of the cookie | Yes, while the BFF runs; a BFF restart ends every session |
+| The token, the tenant, the party, the build, =passwordResetRequired= | The gateway's session map, keyed by a hash of the cookie | Yes, while the gateway runs; a gateway restart ends every session |
 | The session itself: account, tenant, start and end time, client address | The IAM session row | Yes |
 | Failed attempts and the lock | The login record | Yes |
 | The switch, the default tenant, the default party, the default role | The settings and the flags on the tenant, party and role rows | Yes |
 | A provisioning run, and any journey that waits on a person | A workflow instance in =ores.workflow= | Yes; see [[id:3361CF92-89B0-481E-9E51-ACE2FEEF2FAA][Journey execution]] |
 
 The browser holds no truth about the session. That is why a screen that needs to
-know asks the BFF, and why the door can be re-entered by a person who has not
+know asks the gateway, and why the door can be re-entered by a person who has not
 signed in at all.
 
 ** The door asks the policy before it asks for anything
@@ -155,7 +155,7 @@ landed:
   write and the codes, and stops creating an account in the system tenant.
 - =iam.v1.ops.login= gains =error_code=, the pending refusal, and the tenant
   resolved from the address rather than typed into the username.
-- The BFF gains two routes, =GET /api/registration-policy= and
+- The gateway gains two routes, =GET /api/registration-policy= and
   =POST /api/signup=, the second under the same limiter family as the first, and
   forwards the hostname on both Entry paths.
 - The wire protocol exports the sign-up and policy schemas and carries the two

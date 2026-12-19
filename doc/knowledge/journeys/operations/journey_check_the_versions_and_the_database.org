@@ -147,13 +147,13 @@ no subject of its own is needed — see *What is missing*.
 | Read the client version, on every screen | (no operation: the build stamps the bundle) | — | exists |
 | Read the server version, before sign-in | The bootstrap answer states the build the service runs | =iam.v1.ops.bootstrap_status= | exists |
 | Read the server version, at sign-in | The login answer states the same build in full | =iam.v1.ops.login= | exists |
-| Read the server version, on every screen | The session carries the build it was opened against | carried by the BFF route =GET /api/session= | exists |
+| Read the server version, on every screen | The session carries the build it was opened against | carried by the route =GET /api/session= | exists |
 | Read the database fingerprint | The login answer states the database row | =iam.v1.ops.login= | exists |
 | Read the per-instance versions | List the latest sample of every running instance | =telemetry.v1.services.list= | exists |
 
 The server version is composed by =ores.utility::version::full_version_string()=
 as the release, the platform triplet and the build information, and the login
-answer carries it in full. The BFF keeps it on the session record, so the
+answer carries it in full. The gateway keeps it on the session record, so the
 footer states it from the first read onwards without asking the service again.
 
 The database row is written when the database is created or recreated, and
@@ -167,8 +167,8 @@ the session.
 
 The versions screen needs no route of its own. The session already carries the
 build the login answer stated, and the database row beside it, so the screen
-reads the session and asks for nothing. The hand-written BFF route pattern
-belongs to the services screen instead, which reads the roster through
+reads the session and asks for nothing. The services screen does need a hand-written route of the
+gateway, and it reads the roster through
 =GET /api/operations/services= on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]] — see
 [[id:ED949529-0A80-4661-BBAC-E5DB7A6E5828][See the running services]]. A

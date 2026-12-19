@@ -207,7 +207,7 @@ output it recorded then.
 | Reload the history | Learn that a run changed, which is how a running run becomes a completed one | =reporting.v1.events.report_instances.updated= | exists |
 | See the previous fire times | Read when the schedule fired, whether or not a run survived | (no read of =report_trigger_event= over NATS) | missing |
 | Say when the next run is due | Read the scheduler job behind the definition's =scheduler_job_id= | (no scheduler read) | missing |
-| The screen itself | Read one definition with its runs in one answer | (no BFF route) | missing |
+| The screen itself | Read one definition with its runs in one answer | =GET /api/reporting/reports/{id}/runs= | exists |
 
 The two run reads are gated by =reporting::report_instances:read=, and the error
 read by =reporting::report_error_events:read=. The error read is held by no role
@@ -222,12 +222,10 @@ exists for =report_trigger_event=, so a firing that produced no run sends nothin
 at all, and the one signal this journey most needs is the one it cannot subscribe
 to.
 
-No BFF route serves this screen. The prototype adds one, for example
-=GET /api/reporting/reports/<definition-id>/runs=, which reads the definition,
-its runs in one page and the error counts for the runs shown, and returns the
-health words and the five fire times already derived. The handler authenticates
-the caller's token and checks the run read code, and the row-level policy narrows
-the reads to the session's party.
+The gateway serves a report's runs at
+=GET /api/reporting/reports/<definition-id>/runs=. It forwards the caller's token,
+so the service checks the run read code, and the row-level policy narrows the
+reads to the session's party.
 
 * What is missing
 
@@ -246,9 +244,8 @@ the reads to the session's party.
    recurrence, its =is_active= flag and its next due time. The screen can repeat
    the cron expression and cannot say when it will next fire, so "the next one
    should be at 08:00" stays the reader's own arithmetic.
-3. *No BFF route serves reporting.* No route serves this screen either, and
-   nothing in the web application shows a report today. The history panel, its
-   fire-time strip and its recency behaviour are all new.
+3. *The route and the screen.* Closed. The gateway serves a report's runs, and the
+   web application lists them on the report's page.
 4. *No read returns a definition with its runs.* The definition and its runs are
    two reads, and the history is a join the screen performs. A definition with
    two years of runs is a list of runs the browser filters by

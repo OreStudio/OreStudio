@@ -26,19 +26,13 @@ connect to it. This browser cannot.
 ## Configuration
 
 `config/environments.json` is the one place the environments are declared. It
-also declares the shared certificates, whether the developer surface is offered,
-and the ACME test accounts. See `config/README.md`.
+also declares whether the developer surface is offered and the ACME test accounts. See `config/README.md`.
 
-Point a deployment at an environment when you start it:
-
-```sh
-npm run dev:bff -- --env brave_hopper
-```
-
-Or use the environment variable, which is what a container would use:
+The gateway, `ores.http`, serves the environment `--site-env` names, then the one
+`ORES_WEB_ENV` names, then the checkout's own:
 
 ```sh
-ORES_WEB_ENV=brave_hopper npm run dev:bff
+ORES_WEB_ENV=brave_hopper compass services start
 ```
 
 The process logs which environment it serves as its first line. The worst
@@ -46,9 +40,9 @@ failure mode is not knowing whether you are looking at staging or production.
 The interface is to repeat the environment permanently, beside the copyright.
 
 The component has no `.env` of its own. It reads the checkout's `.env` through
-`ORES_WEB_*` for its own settings and `ORES_NATS_*` for the broker.
-`compass services start` launches it. The session cookie holds an opaque
-random identifier, so the BFF needs no signing secret.
+`ORES_WEB_*` for its own settings. The gateway serves it, and
+`compass services start` starts the gateway. The session cookie holds an opaque
+random identifier, so the gateway needs no signing secret.
 
 ## The interface
 
@@ -84,9 +78,9 @@ on, because it names the host, the port, and the namespace.
 ## Architecture
 
 ```
-browser  --HTTP-->  BFF  --NATS over mTLS-->  ores.*.service
-                     |
-                     +-- holds the session token, never the browser
+browser  --HTTP-->  ores.http  --NATS over mTLS-->  ores.*.service
+                        |
+                        +-- holds the session token, never the browser
 ```
 
 The browser cannot reach NATS directly. The broker requires mutual TLS, and no
@@ -97,12 +91,12 @@ the certificates. It never holds the bearer token.
 
 ## Packages
 
-| Package               | Directory                | Responsibility                                                                                                                                                      |
-| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ores/wire-protocol` | `packages/wire-protocol` | The ORE NATS protocol: msgpack codec, subjects, schemas, session lifecycle, mTLS transport.                                                                         |
-| `@ores/contracts`     | `packages/contracts`     | The HTTP shapes the BFF parses. The browser does not import the package today; it parses with `@ores/wire-protocol/browser`. The shared-schema split is unfinished. |
-| `@ores/bff`           | `packages/bff`           | The Fastify server. It owns the NATS connection and the session token.                                                                                              |
-| `@ores/web`           | `packages/web`           | The React client. It talks to the BFF only.                                                                                                                         |
+| Package               | Directory                | Responsibility                                                                                   |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `@ores/wire-protocol` | `packages/wire-protocol` | The generated domain and protocol shapes, and the schemas the browser parses most answers with.  |
+| `@ores/contracts`     | `packages/contracts`     | The schemas of the site, the curves and the market series, and the rule that reads a permission. |
+| `@ores/web`           | `packages/web`           | The React client. It talks to the gateway only.                                                  |
+| `@ores/harness`       | `packages/harness`       | The browser checks. They drive the running application, and no build or unit test includes them. |
 
 ## Running the stack
 
@@ -121,20 +115,14 @@ which port it is proxying to:
 
 ```sh
 compass services start
-npm run dev:web
+npm run dev
 ```
 
 `compass services stop` stops the fleet.
 
 ## Verification
 
-Two verifiers assert against the running system rather than a mock.
-
-`scripts/verify-login.ts` exercises the protocol layer. Its first assertion is a
-deliberately rejected login. A server that decoded the msgpack body answers with
-a message. A server that did not decode it never replies at all. A well-formed
-rejection therefore proves the subject, the encoding, and the response schema in
-one step.
+One verifier asserts against the running system rather than a mock.
 
 `scripts/verify-first-run.ts` walks the First run journey the way the browser
 walks it: the same client (`packages/web/src/api/client.ts`), the same
@@ -143,13 +131,8 @@ installation to _Ready_. It refuses to run unless the deployment still needs its
 administrator, because the first run is the one path that can only happen on an
 empty database, so its run starts by wiping this environment's data.
 
-Unit tests cover the pieces that must not drift. They include a golden-bytes
-test that an empty request encodes as the msgpack empty map, and that every
-declared field is written even when the caller omits it.
-
 ```sh
 npm test
-npm run verify:login
 
 compass services stop
 compass db recreate -y -k
@@ -175,7 +158,6 @@ for example `adrian.vance@acme_corporation`, and the password
 `Secure-Password-123`. The username alone does not name a tenant, so it does not
 resolve the account.
 
-`npm run verify:login` walks this path against the running fleet, and
 `compass open-as name 'Adrian Vance'` opens the web already signed in as a
 persona.
 
@@ -183,9 +165,7 @@ persona.
 
 This work is deferred, and the structure anticipates it. The web client talks to
 an HTTP API and holds no token, so a Tauri or Electron shell can host the same
-bundle unchanged. The BFF would either ship alongside it or be replaced by a
-thin host that uses `@ores/wire-protocol` directly. That is why that package is
-separate from the server that currently drives it.
+bundle unchanged and point it at a gateway.
 
 ## Generated types
 

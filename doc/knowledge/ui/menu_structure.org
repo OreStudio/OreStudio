@@ -516,10 +516,10 @@ Operations. They are drawn, and the server serves them, for a person who holds
   installation code, because a tenant's administrator holds =*= and would then
   see the installation. Only the code itself, or =installation::*=, grants one.
   The rule is stated once for the services (=grants= in =ores.security=) and once
-  for the browser and the BFF (=permissionCovers= in =@ores/contracts=).
+  for the browser (=permissionCovers= in =@ores/contracts=).
 - The super administrator role holds the code by name. Another role is given it
   the same way, and a person asks for that role through a request.
-- The BFF reads the caller's roles for each call and refuses a caller who does
+- The gateway reads the caller's roles for each call and refuses a caller who does
   not hold the code. A grant the caller lost stops the next read.
 
 ** How today's menu differs
@@ -531,7 +531,7 @@ trail Home, Market data, Synthetic, Feed tree, the folders down to the feed, the
 ** Not built yet
 
 The Trades area has its first screen: the trade list at =/trades=, read through
-the BFF's trading route and the trade summary read model. It is drawn for a
+the gateway's trading route and the trade summary read model. It is drawn for a
 person who holds the reads it needs. Structures and packages, the trade page and
 Book a trade follow, and the area becomes a page of cards when the second screen
 exists, as every other area is.

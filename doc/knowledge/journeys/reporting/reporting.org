@@ -156,8 +156,8 @@ missing* sections state rather than paper over.
 
 * Where the screens are
 
-No BFF route serves a reporting screen, and nothing in the web application
-shows a report today. Each journey names the route it needs in *What is
+The gateway serves the reporting screens under =/api/reporting=, and the web
+application draws the reports, their runs and their cuts. Each journey names the route it needs in *What is
 missing*, and each carries a wireframe that is the design intent for the
 prototype that will draw it. The prototypes belong under
 =doc/prototypes/reporting/=, one directory per journey, except where two journeys

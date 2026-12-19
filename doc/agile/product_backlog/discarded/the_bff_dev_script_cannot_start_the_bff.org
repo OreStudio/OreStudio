@@ -11,6 +11,12 @@
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
+* Why it is discarded
+
+The script starts a package that the next task of the story deletes. The Vite
+development server now sends its requests to the gateway.
+See [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]].
+
 * What
 
 (One paragraph: the idea.)

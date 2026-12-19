@@ -79,9 +79,9 @@ declaration, so no part repeats it.
 
 | Declaration | Where | What it decides |
 |-------------+-------+-----------------|
-| Resource: key fields, list reply field, subjects, parent field, versioned, writable | =REFDATA_RECORDS= in =wire-protocol/src/records.ts=, or =SYNTHETIC_RECORDS= in =bff/src/synthetic.ts= | What the BFF lets a screen reach |
+| Resource: key fields, list reply field, subjects, parent field, versioned, writable | The entity's model, which generates its routes in =ores.http=, and =REFDATA_RECORDS= in =wire-protocol/src/records.ts= | What the gateway lets a screen reach |
 | Store | =refdataStore= or =syntheticStore= in =web/src/refdata/store.tsx= | Which routes the screen's shared parts read and write |
-| Write schema | =WRITES= in =bff/src/records.ts= | What a write must look like, checked against the generated write type |
+| Write shape | The generated write type, which the route decodes | What a write must look like |
 | Field table | A =FieldSpec[]= beside the screen | The form, the details, the revert and the write |
 | Columns | A column list beside the screen | The list's table |
 | Permissions | =refdata::<plural>:write= and =:delete= | Which actions the screen draws |
@@ -95,7 +95,7 @@ reads them; it never asks a person for them.
 #+begin_src text
   Screen      list, record page, dialogs        web/src/refdata/*.tsx
   Query       reads, writes, cache              React Query, keyed ['records', kind, parent?]
-  Route       HTTP, checked at the boundary     bff/src/records.ts  (/api/refdata/...)
+  Route       HTTP, checked at the boundary     ores.http           (/api/refdata/...)
   Protocol    subjects, request and reply       wire-protocol/src/records.ts
 #+end_src
 
@@ -104,8 +104,8 @@ table. The shared parts read and write through a /record store/: the refdata
 store by default, or the store a screen gives them with =RecordStoreProvider=.
 A store names its permission namespace, so its wildcard, such as
 =synthetic::*=, grants every kind it holds. A picker field names its own store,
-because a synthetic feed picks its currencies from reference data. The BFF answers only the record kinds its registry names. Adding a
-record kind adds a registry entry, a write schema, a field table and a screen.
+because a synthetic feed picks its currencies from reference data. The gateway answers only the record kinds whose models declare its routes. Adding a
+record kind adds that declaration, a field table and a screen.
 It never edits another kind's code; if it has to, a shared part is missing, and
 adding that part is the first task.
 
@@ -559,7 +559,7 @@ the owner asked for one standard pair across the screens).
   returns what the import would do; =ore.v1.ops.import_<document>= writes with
   the person's choices and returns what it saved and the item errors. The
   kind's own component holds no XML; the ORE service reads and writes the kind
-  through that component's messages, as its bundle import does today. The BFF
+  through that component's messages, as its bundle import does today. The gateway
   serves the triple as =GET /api/<kind>/ore-document=,
   =POST /api/<kind>/ore-import/preview= and =POST /api/<kind>/ore-import=.
 - *RS-ORE-07* One shared module carries the two buttons, the Export dialog
@@ -583,7 +583,7 @@ in the desktop client's image cache.
   minutes, and reads it again after any record write, so a table of a hundred
   flags costs one read.
 - *RS-FLAG-03* /Images fetched once./ Each image's bytes are read from its own address,
-  =/api/images/:id=. The BFF keeps them in its tenant image cache, and the
+  =/api/images/:id=. The gateway keeps them in its tenant image cache, and the
   browser keeps them for a year, because an image's identifier is its identity.
 - *RS-FLAG-04* /Declared, not drawn./ A screen names the flag source and the shared parts
   draw the flag: =flag= on a field (=FieldSpec=), on a list column
@@ -688,7 +688,7 @@ refused.
 |-------+------+---------|
 | Record kind key | Plural, kebab case | =currency-pairs= |
 | Address | Area, then the kind key | =/refdata/currency-pairs/EUR%2FUSD= |
-| BFF route | =/api/refdata/<kind key>= | =/api/refdata/currency-pairs= |
+| Route | =/api/refdata/<kind key>= | =/api/refdata/currency-pairs= |
 | Query key | =['records', kind, parent?]= | =['records', 'calendar-rules', 'ACME_LDN']= |
 | Screen components | =<Plural>Page= and =<Singular>Page= | =CalendarsPage=, =CalendarPage= |
 | Path helper | =<singular>Path(key?)= | =calendarPath('TARGET')= |
@@ -773,10 +773,10 @@ component carries it today.
 | People | Conforms: the shared list over the accounts, and a page per person with details, contact, roles and sign-ins as tabs; roles are read one person at a time, as the server has no joined read |
 | Tenants | Conforms: the roster searches and sorts, the page has a History tab, and the tenant's parties and people are shared record tables in its tabs that search and sort |
 | Parties | Conforms as an entity: the shared list, and a page per party with its details, identifiers, contacts, memberships, structure and history, each changed in a dialog. A party has no Delete, because it is retired by its status. Its History tab is the timeline. A new party is provisioned by a workflow, listed in the Workflows menu. A change writes directly until the four-eyes approval of party changes is built. The tabs are drawn for what the reader may read, an opened tab stays drawn, and Refresh reads only what the page shows. It lacks a type and a status filter on the list, because the record list contract has no filter yet |
-| Reports | Conforms to the list and the record page over the report definitions of the parties the session sees: the server's page and total, the party tag by name, the party filter, the shared states and pager, and the record dialog, all from the shared parts. It differs where the server does not answer: there is no search over definitions and no sortable column, because the generated read declares neither; there is no tally by health and no filter on it, because nothing counts the rows by health; there is no History tab, because the versions are looked up by the name the model declares as the key, and a name is shared by the same report in every party, so the tab would answer with another party's versions (the story's task "Key the report definition event by id" carries the model change); and the page offers no Delete and no Add, because no BFF route removes or creates one. An amend of a definition of a party other than the session's acting party is refused by the store with a duplicate-key fault, because the write's row-level scope cannot see the row the trigger must close (the story's task "Amend a definition that belongs to another party" carries that fix). The badge seed has no definition for the health word *completed with errors*, so that word draws the catalogue's unmapped badge until the seed gains one |
+| Reports | Conforms to the list and the record page over the report definitions of the parties the session sees: the server's page and total, the party tag by name, the party filter, the shared states and pager, and the record dialog, all from the shared parts. It differs where the server does not answer: there is no search over definitions and no sortable column, because the generated read declares neither; there is no tally by health and no filter on it, because nothing counts the rows by health; there is no History tab, because the versions are looked up by the name the model declares as the key, and a name is shared by the same report in every party, so the tab would answer with another party's versions (the story's task "Key the report definition event by id" carries the model change); and the page offers no Delete and no Add, because no route removes or creates one. An amend of a definition of a party other than the session's acting party is refused by the store with a duplicate-key fault, because the write's row-level scope cannot see the row the trigger must close (the story's task "Amend a definition that belongs to another party" carries that fix). The badge seed has no definition for the health word *completed with errors*, so that word draws the catalogue's unmapped badge until the seed gains one |
 | Roles | Their own list and page layout; the list reads every role, and the role page reads every account with its roles |
 | Synthetic feeds | Conforms to the [[id:303D85B2-0039-4B1C-83BD-BB866BC0AEE1][Feed screen standard]], which extends this one for feeds |
-| Subscriptions | Conforms to the list's header, refresh, states and words for the subscriptions and the routes of the party it acts in, and builds both tables from the shared column and cell rules. It differs where the server does not answer: the lists are two record kinds read whole rather than paged, so there is no search, no server order and no pager; there is no row that opens a record page, so Add and Delete are dialogs over the list and there is no Details tab and no History tab, because no BFF route reads the versions of a subscription or a route; and the deletion names the provider the service keys the row by, because the party is the session's |
+| Subscriptions | Conforms to the list's header, refresh, states and words for the subscriptions and the routes of the party it acts in, and builds both tables from the shared column and cell rules. It differs where the server does not answer: the lists are two record kinds read whole rather than paged, so there is no search, no server order and no pager; there is no row that opens a record page, so Add and Delete are dialogs over the list and there is no Details tab and no History tab, because no route reads the versions of a subscription or a route; and the deletion names the provider the service keys the row by, because the party is the session's |
 | Market data sources | A board and not a record screen: it reads one adapter status per source and draws the tiles, the alert, the table and the detail panel of its prototype. It has no Add, no Edit and no Delete, because nothing on the web writes a source, and the fields the status does not carry are stated as gaps |
 | Cut types | Conform: the shared list over the kinds, server paged, searched and ordered on the server; the record page with the details, the cuts of the kind and the history; the record dialog for the amend and the remove dialog for the delete. It lacks Add, because a kind's retention destination is a tier no lookup states, so a new one would have to invent the value; and the retention destination is stated on the page and carried over by the write rather than offered as a field, for the same reason |
 | Reference data coverage, and a dataset's page | Conform as a read-only pair over the roster operation: the list groups the bundles by level and pages the chosen bundle's datasets in the browser, because the roster answers the whole roster in one request and the tree needs every bundle to draw; the dataset page is the record page with Details and Publications as tabs in the address, and it states the published count and the last publication as they stand and the Publications tab as the log rows of each run, each row opening the run that wrote it. It offers no Publish to a caller whose roles carry the read and not the write, because an action nobody may take is not drawn. It has no History tab, no Add, no Edit and no Delete: a dataset is authored by the seed, and its versions are a screen of their own |
@@ -792,7 +792,7 @@ last step tries the screen on the running server.
 
 1. Name the record kind, its key, its display field and its natural order. Say
    whether it is versioned and writable, and whether it is an exception.
-2. Add the registry entry and the write schema, with a test that the BFF
+2. Add the registry entry and the write schema, with a test that the gateway
    refuses a bad row and a read-only write.
 3. Write the field table and the column list.
 4. Build the list from the shared parts: header, search, =RecordTable=, =Pager=.

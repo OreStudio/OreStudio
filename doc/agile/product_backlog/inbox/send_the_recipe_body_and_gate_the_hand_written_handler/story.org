@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: D035065E-BAB4-45DB-B4E7-8CB6128C7F35
+:END:
+#+title: Story: Send the body of an HTTP recipe and gate the hand-written handler
+#+description: Two gaps found while the gateway replaced the BFF, and neither concerns the BFF: the generated HTTP recipes send no request body, and no check finds a hand-written handler that checks no permission. Both wait for a compass-ng release.
+#+type: story
+#+level: s2
+#+filetags: :http:recipe:permission:codegen:inbox:product_backlog:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every generated HTTP recipe that writes sends the body its route takes, and a handler that checks no permission fails a check unless the code states why.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
+| Now           | Both tasks are blocked. |
+| Waiting on    | A compass-ng release that carries the two handovers in =evidence/=. |
+| Next          | Raise =build/scripts/compass_ng.pin= to that release, then start the recipe task. |
+| Last touched  | 2026-12-19                               |
+
+* Acceptance
+
+- Every generated write recipe sends the body its route takes, and a check fails when one sends none.
+- A hand-written handler with no permission check fails a check, and each exemption is a line in the code with its reason.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:60BBB3B1-6083-4A78-B51D-4FD2E81C54C2][Generated HTTP recipes send no request body]] | BLOCKED | 2026-11-25 | | Every write endpoint answers 400 where its recipe asserts 200: neither the template nor the compass-ng data it renders carries a request body, so 280 of the 453 generated recipes never reach the handler they exist to check. |
+| [[id:CCB1D9D1-B5F8-43D5-B5E5-A6A3A5BDC9E7][Nothing gates a hand-written operation handler]] | BLOCKED | 2026-11-24 | | check_handler_permissions.py compares only the four components in its registry, and only their generated messaging handlers. An operation model generates no handler, so its handler is hand-written and can ship with no permission check at all: ores.scheduler's operation handlers call has_permission zero times. The HTTP server has no route-level permission hook either, and only iam_routes checks codes. |
+
+* Decisions
+
+- *The two tasks leave the parity story* (2026-12-19). They were found while the
+  gateway replaced the BFF, but both gaps exist with one server. On that day none
+  of the 289 write requests of the generated Hurl library carried a body.
+
+* Out of scope
+
+- The permission codes that no populate script seeds. The check for those exists.

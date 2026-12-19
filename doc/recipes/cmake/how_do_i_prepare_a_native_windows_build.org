@@ -110,7 +110,7 @@ by path or add its directory to the current process PATH.
 
 =compass services start/stop/status= continue to use =systemctl --user= on
 Linux. Windows has a separate development entry point; it reads the same
-service registry and starts native executables and the Node BFF. PostgreSQL
+service registry and starts the native executables. PostgreSQL
 may run in a local Linux Docker container. NATS must already be running.
 
 #+begin_src powershell :results verbatim
@@ -133,10 +133,9 @@ See =external/ore/packages/README.md= for pinned source checkout, Windows
 build/package commands, and the compute-grid acceptance test. Starting the
 application services alone does not verify pricing.
 
-Stop any independently started BFF before running the full fleet, since
+Stop any independently started gateway before running the full fleet, since
 both would otherwise bind the same HTTP port. The launcher generates a
-checkout-specific BFF site configuration with local NATS settings and
-certificate paths. Its environment ID uses the lowercase checkout label.
+checkout-specific site configuration and passes it to the gateway. Its environment ID uses the lowercase checkout label.
 
 The web build can be checked independently:
 
@@ -147,9 +146,9 @@ npm.cmd run build
 Pop-Location
 #+end_src
 
-When running the BFF separately, use =ORES_WEB_SITE_CONFIG= and
+When running the gateway separately, use =ORES_WEB_SITE_CONFIG= and
 =ORES_WEB_ENV= to select a local configuration with the generated NATS
-port, subject prefix, and certificate paths. Environment IDs must be
+port and subject prefix. Environment IDs must be
 lowercase and match =[a-z][a-z0-9_]*=; the default folder name =OreStudio=
 is not a valid ID.
 

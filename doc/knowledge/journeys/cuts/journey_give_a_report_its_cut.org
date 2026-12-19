@@ -276,7 +276,7 @@ cut — a run does — because a selection is a rule and a resolution is an even
 | Step 12, the run's record | Record the cut, its timepoint and the selection | =reporting.v1.ops.record_run_pricing= records the date and the note | exists; the cut is missing |
 | Step 16, the history | Read the versions of a definition | =reporting.v1.report_definitions_versions.list= | exists |
 | Step 17, the consumers | List the runs that priced from a cut | =reporting.v1.cuts.get= would carry them | missing |
-| The screen itself | Read and choose a cut from the browser | (no BFF route serves reporting, and none serves cuts) | missing |
+| The screen itself | Read and choose a cut from the browser | =GET /api/reporting/cuts= and =GET /api/reporting/choices= | exists |
 
 The resolution is one call and it is the same call for a preview and for a run.
 That is the point of it: a preview computed by a second code path is a preview of

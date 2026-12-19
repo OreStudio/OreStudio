@@ -225,7 +225,7 @@ an immutable event.
 | Read the past runs | List the runs the schedule already produced | =reporting.v1.report_instances.list= | exists |
 | Read the firing | Read when the schedule last fired, and what it triggered | (no read of =report_trigger_event= over NATS) | missing |
 | Read the scheduler job | Read the job's state or its next due time | (no scheduler read is named in this set) | missing |
-| The screen itself | Read and change a schedule from the browser | (no BFF route) | missing |
+| The screen itself | Read and change a schedule from the browser | =POST /api/reporting/reports/schedule=, =POST /api/reporting/reports/unschedule= and =POST /api/reporting/reports/{id}/run= | exists |
 
 Three operations are this journey's writes, and run now is one of them. The two
 schedule operations are served by the reporting service, which asks the
@@ -251,18 +251,16 @@ therefore trigger a run today. The definition read is gated by
 be granted for the schedule writes, and needs none at all for run now, which
 *What is missing* records.
 
-No BFF route serves this screen. The prototype adds one, for example
-=GET /api/reporting/reports/<definition-id>/schedule= for the read,
-=PUT /api/reporting/reports/<definition-id>/schedule= for the schedule and
-unschedule writes, and =POST /api/reporting/reports/<definition-id>/runs= for
-run now, which calls =trigger_report_instance=. The handler authenticates the
-caller's token and checks the definition read and run write codes.
+The gateway serves this screen: =POST /api/reporting/reports/schedule= and
+=POST /api/reporting/reports/unschedule= for the schedule, and
+=POST /api/reporting/reports/<definition-id>/run= for run now, which calls
+=trigger_report_instance=. Each forwards the caller's token, so the service checks
+the permission.
 
 * What is missing
 
-1. *A route and a screen.* No BFF route serves reporting, and nothing in the web
-   application shows a report today. The schedule panel, its editor and its
-   confirmations are new.
+1. *The route and the screen.* Closed. The gateway serves the schedule, and the
+   web application draws it on the report's page.
 2. *The firing is stored and unreadable.* =report_trigger_event= records every
    firing with its definition, its trigger type, its scheduler job and its time.
    There is no read of it over NATS. The screen can say a definition is

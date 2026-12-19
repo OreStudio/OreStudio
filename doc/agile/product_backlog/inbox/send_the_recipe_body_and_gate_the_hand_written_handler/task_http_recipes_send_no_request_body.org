@@ -5,7 +5,7 @@
 #+description: Every write endpoint answers 400 where its recipe asserts 200: neither the template nor the compass-ng data it renders carries a request body, so 280 of the 453 generated recipes never reach the handler they exist to check.
 #+type: task
 #+level: s1
-#+filetags: :close_the_route_parity_between_http_and_the_bff:inbox:product_backlog:
+#+filetags: :send_the_recipe_body_and_gate_the_hand_written_handler:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr: 5096
@@ -16,7 +16,7 @@
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D035065E-BAB4-45DB-B4E7-8CB6128C7F35][Send the body of an HTTP recipe and gate the hand-written handler]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -40,7 +40,7 @@ type, so the token is written straight into request URLs, as in
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BLOCKED                              |
-| Parent story | [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] |
+| Parent story | [[id:D035065E-BAB4-45DB-B4E7-8CB6128C7F35][Send the body of an HTTP recipe and gate the hand-written handler]] |
 | Now          | Blocked before any code: neither the body nor the sentinel can be written on this side. |
 | Waiting on   | A compass-ng release carrying the handover in =evidence/compass_handover_send_the_request_body.md=. |
 | Next         | When that release is installed: bump =build/scripts/compass_ng.pin=, change the template, enable the new check, regenerate, measure. |

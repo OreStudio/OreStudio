@@ -171,7 +171,7 @@ The wrapper panel reads =telemetry.v1.services.list=, the same read the
 services screen uses, filtered to the compute wrapper service. The heartbeat's
 host id joins each wrapper row to its node.
 
-The browser reads the summary through a hand-written BFF route on the
+The browser reads the summary through a hand-written route of the gateway on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
 the operations screens yet; the prototype adds =GET /api/operations/grid=,
 which reads the summary, joins the host list as the shell's own grid command

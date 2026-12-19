@@ -142,7 +142,7 @@ Its filter record carries a search over the code, the name and the hostname,
 a type and a status, and a list of the types a row may have; its response
 carries one page in code order and the total that match.
 
-The browser reads it through the BFF route =GET /api/tenants=. The route names
+The browser reads it through the gateway's route =GET /api/tenants=. The route names
 the types a row may have from the deployment's own type rows, leaving out the
 automation type unless asked, and reports how many tenants that hid. It reads the type and
 status rows through =GET /api/tenant-types= and =GET /api/tenant-statuses=,

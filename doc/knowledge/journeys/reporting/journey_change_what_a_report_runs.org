@@ -346,7 +346,7 @@ configuration.
 | Not sent here | Write a configuration's market roles | =reporting.v1.configuration_market_bindings.put= | exists |
 | Not sent here | Write the definition itself | =reporting.v1.report_definitions.put= | exists |
 | Which runs ran with which configuration | Name the configuration version behind a run | (no operation returns it) | missing |
-| The screen itself | Read and change analytics from the browser | (no BFF route) | missing |
+| The screen itself | Read and change analytics from the browser | =GET /api/reporting/configurations/{id}= reads them, and no route writes them | missing |
 
 Two operations are this journey's writes, and =configuration_analytics.put_many=
 carries the set. A person toggles rows, adds one with the switch, and the shared
@@ -364,16 +364,16 @@ old configuration running for whoever else binds it. A person who wants that has
 not asked to change what a report runs; they have asked to change which
 configuration it uses, or what the definition says.
 
-No BFF route serves reporting. The shared screen adds one, for example
-=GET /api/reporting/configurations/<configuration-id>/analytics= for the read and
-=PUT /api/reporting/configurations/<configuration-id>/analytics= for the write,
-which calls =configuration_analytics.put_many= and the parameter write behind it.
+The gateway reads a configuration with its analytics at
+=GET /api/reporting/configurations/<configuration-id>=. The write is missing, for
+example =PUT /api/reporting/configurations/<configuration-id>/analytics=, which
+calls =configuration_analytics.put_many= and the parameter write behind it.
 
 * What is missing
 
-1. *A route and a screen for reporting.* No BFF route serves reporting, and
-   nothing in the web application shows a report today. The wizard, the summary,
-   the shared analytics screen and the read-back are new.
+1. *A write for the analytics.* The gateway and the web application show a report
+   and its configurations, and neither changes the analytics. The wizard, the
+   summary and the shared analytics screen are new.
 2. *No screen exists for four of the five configuration types.* Step 1 names the
    five configurations the definition binds, says what each supplies, and links
    each to the screen that holds its data. **Only conventions has a screen

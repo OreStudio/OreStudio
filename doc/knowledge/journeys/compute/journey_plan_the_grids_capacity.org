@@ -188,7 +188,7 @@ range read, which does not exist. The requirements matrix reads two entity
 lists that already exist. The allocation chart's reads live with the watch
 screen's Usage tab, which owns that chart now.
 
-The browser reads the screen through a hand-written BFF route on the
+The browser reads the screen through a hand-written route of the gateway on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
 a compute screen yet.
 

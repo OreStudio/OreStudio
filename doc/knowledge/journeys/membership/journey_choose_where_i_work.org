@@ -141,14 +141,14 @@ the member's path.
    menu entry and no *Where I work* screen. =TopBar.tsx= says party switching
    belongs with the account, and leaves it there.
 3. *No default-party call at all in the web client.* =set-default-party= exists
-   on the server and is mapped to no method, no BFF route and no control.
+   on the server and is mapped to no method, no route and no control.
 4. *Clearing the default is not expressible.* The wireframe shows *Clear
    default*, but =set_my_default_party_request= carries only =party_id=, so
    there is no way to state "no default". The candidate is a nullable body, or a
    =clear-default-party= subject. Until then the screen leaves the button out.
 5. *No client-side wrapper for the association read.* The generated protocol has
    =account_parties.list_by_account_id=; =wire-protocol/src/operations.ts= and
-   the BFF do not speak it, so the screen would have to add the call.
+   the gateway do not speak it, so the screen would have to add the call.
 
 * Related journeys
 

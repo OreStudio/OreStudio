@@ -236,7 +236,7 @@ reads is a different decision from correcting it, and nothing checks that a
 document is unreferenced before it is closed.
 
 =PUT /api/conventions/<family>= exists and sends the =put= with
-=must_match_version= when the body carries the version that was read. The BFF
+=must_match_version= when the body carries the version that was read. The gateway
 opens it for the deposit and swap families only. No route reads one document by
 its key, so the journey takes the current version from the page it read. This
 journey opens the other kinds.

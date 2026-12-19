@@ -121,9 +121,9 @@ is not a trade. The reference data the take reads — the named cut times — is
 list that changes by the month and sits in Reference data, which is the one area
 for such a list.
 
-No BFF route serves reporting and no reporting screen exists, so every surface
-these journeys name is new. Each journey records that gap, and the prototype draws
-what the screens would be.
+The gateway serves the cuts under =/api/reporting/cuts=, and the web application
+draws their list and their record page. What a journey still lacks is recorded in
+that journey.
 
 * The prototype
 

@@ -21,7 +21,7 @@ title Tenant provisioning journey: request to running instance
 
 actor "Person" as person
 participant "ores.web" as web
-participant "BFF" as bff
+participant "ores.http" as http
 participant "ores.iam" as iam
 participant "workflow engine" as engine
 database "the platform's store" as db
@@ -29,29 +29,29 @@ database "the platform's store" as db
 == The setup screen closes bootstrap mode ==
 
 person -> web : create the first administrator\non the setup screen
-web -> bff : request the administrator's creation
-bff -> iam : create the first administrator
+web -> http : request the administrator's creation
+http -> iam : create the first administrator
 iam -> db : create the first administrator's account;\nclear the bootstrap flag
-iam --> bff : the account identifier, the tenant identifier
-bff --> web : the administrator exists
+iam --> http : the account identifier, the tenant identifier
+http --> web : the administrator exists
 note over iam, db : bootstrap mode is closed
 
 == The person picks a starting point and fills the form ==
 
 person -> web : choose a starting point
-web -> bff : read the registered starting points
-bff -> iam : list the starting points,\ntheir operations and their parameters
+web -> http : read the registered starting points
+http -> iam : list the starting points,\ntheir operations and their parameters
 iam -> db : read the registered starting points
 db --> iam : the starting points
-iam --> bff : the starting points
-bff --> web : the cards
+iam --> http : the starting points
+http --> web : the cards
 person -> web : describe the tenant\nand its administrator
 
 == The person confirms ==
 
 person -> web : confirm
-web -> bff : request tenant provisioning
-bff -> iam : provision_tenant_command\n(iam.v1.ops.provision_tenant)
+web -> http : request tenant provisioning
+http -> iam : provision_tenant_command\n(iam.v1.ops.provision_tenant)
 iam -> db : read the starting point and its declared parameters
 iam -> iam : validate every field and every parameter
 note over iam : a refusal is answered here;\nnothing is created
@@ -59,8 +59,8 @@ iam -> db : create the tenant and its administrator\n(synchronous)
 db --> iam : the tenant identifier, the account identifier
 iam -> iam : mint the instance identifier
 iam -> engine : publish start_workflow_message\n(workflow.v1.ops.start_workflow, the instance identifier)
-iam --> bff : the instance identifier, the tenant identifier,\nthe account identifier
-bff --> web : the instance identifier, the tenant identifier,\nthe account identifier
+iam --> http : the instance identifier, the tenant identifier,\nthe account identifier
+http --> web : the instance identifier, the tenant identifier,\nthe account identifier
 web --> person : the run has started;\nthe tenant and its administrator exist
 
 == The engine runs the starting point's operations, in order ==
@@ -79,12 +79,12 @@ iam --> engine : step completed
 == The page follows the run through the read ==
 
 loop while the run is in progress
-    web -> bff : read the run's progress
-    bff -> engine : read the run's progress\n(workflow.v1.ops.get_workflow_steps)
+    web -> http : read the run's progress
+    http -> engine : read the run's progress\n(workflow.v1.ops.get_workflow_steps)
     engine -> db : read the run and its steps
     db --> engine : the status, the steps
-    engine --> bff : the status, the steps
-    bff --> web : the status, the steps
+    engine --> http : the status, the steps
+    http --> web : the status, the steps
     note over web : render the rail: pending,\nrunning, done, failed
 end
 
@@ -93,15 +93,15 @@ end
 alt the run completed
     web --> person : the tenant is ready;\nhand off to the tenant administrator
 else a step failed
-    engine --> bff : the failed status, the failed step\nand its error
-    bff --> web : the failed status
+    engine --> http : the failed status, the failed step\nand its error
+    http --> web : the failed status
     web --> person : offer retry and discard
     alt the person retries
-        web -> bff : retry the run
-        bff -> engine : resume the run from the failed step
+        web -> http : retry the run
+        http -> engine : resume the run from the failed step
     else the person discards
-        web -> bff : discard the run
-        bff -> iam : reset the tenant\n(iam.v1.ops.reset_tenant)
+        web -> http : discard the run
+        http -> iam : reset the tenant\n(iam.v1.ops.reset_tenant)
     end
 end
 

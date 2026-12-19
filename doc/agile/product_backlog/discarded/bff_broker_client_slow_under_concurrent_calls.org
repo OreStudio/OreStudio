@@ -11,6 +11,13 @@
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
+* Why it is discarded
+
+The BFF has left the fleet, and the next task of its story deletes the package. The
+gateway holds one NATS connection for all sessions, so the client of a session that
+this capture describes does not exist there.
+See [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]].
+
 * What
 
 The ores.web BFF sends every request of a session through that session's broker client. Twenty-eight concurrent requests on one session, the row counts of the classification catalogue, took about eight seconds; the same twenty-eight requests sent one after another took about 0.2 seconds. Each request alone answers in about ten milliseconds. Find what serialises or stalls concurrent requests on one client (the reply inbox, the token refresh, or a lock) and make concurrent calls cost what they should.

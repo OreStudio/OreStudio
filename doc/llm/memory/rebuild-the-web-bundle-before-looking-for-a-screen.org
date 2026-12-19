@@ -2,7 +2,7 @@
 :ID: C6056DBA-EE04-40A3-A95B-488A9F658E37
 :END:
 #+title: Rebuild the web bundle before looking for a screen
-#+description: A merged web change is invisible in the browser until the bundle is rebuilt: the gateway and the BFF serve a build, not the TypeScript tree.
+#+description: A merged web change is invisible in the browser until the bundle is rebuilt: the gateway serves a build, not the TypeScript tree.
 #+type: memory
 #+memory_subtype: feedback
 #+level: cross
@@ -10,7 +10,7 @@
 #+created: 2026-11-28
 #+updated: 2026-11-28
 
-After merging or pulling a change to projects/ores.web, rebuild the bundle before anyone looks for the screen: the gateway serves publish/web and the BFF serves packages/web/dist, and neither follows the sources.
+After merging or pulling a change to projects/ores.web, rebuild the bundle before anyone looks for the screen: the gateway serves publish/web, which does not follow the sources.
 
 *Why:* Two days of screens were missing from a browser because the published bundle was built before they landed. The web's dist and publish/web are build outputs: a merged card or route does not appear until the bundle is rebuilt, and a page loaded before the rebuild keeps running the old one until it is reloaded. The source looked correct the whole time, so the tree was blamed for a stale build.
 

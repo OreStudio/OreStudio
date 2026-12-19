@@ -149,7 +149,7 @@ second opinion at the published set.
    not give back the grid.
 2. *The slice has no screen.* =marketdata.v1.ops.get_series_slice= is served,
    by =series_slice_handler= reading one component's term structure through
-   =series_slice_reader=, and both the gateway and the BFF route
+   =series_slice_reader=, and the gateway routes
    =/api/curves/slice= to it. No web screen calls the route: the steps above
    read the grid whole, and the smile is one row of that grid. The first caller
    would be a view that wants one expiry on its own.

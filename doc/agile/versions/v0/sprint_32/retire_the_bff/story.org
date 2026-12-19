@@ -23,9 +23,9 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The agile and QA screens are removed. The curve family routes are served, and wait for a live check. |
-| Waiting on    | Nothing.                               |
-| Next          | The live check, then the parity evidence. |
+| Now           | The BFF has left the fleet, and the documentation names the gateway. |
+| Waiting on    | A compass-ng release that does not read or write =packages/bff=. |
+| Next          | Delete the package and its gates. |
 | Last touched  | 2026-12-18                               |
 
 * Acceptance
@@ -46,7 +46,7 @@ ores.http is the one server behind ores.web. Every screen that stays in the prod
 | [[id:33C22E93-7612-4093-9123-994E7C14387F][Prove the parity while the BFF still runs]] | DONE | 2026-12-18 | 2026-12-19 | The inventory and the shape check both understate the parity: 13 served routes are listed as gaps, and 19 BFF routes are skipped. Correct both and record a last comparison. |
 | [[id:4A7ED6C7-563E-4B94-BE85-E8D1948A41AE][Take the BFF out of the fleet]] | DONE | 2026-12-18 | 2026-12-19 | Stop running ores.web.service: the service registry, the environment format, the unit generation, the CORS origins, the Windows launcher and the server switch. |
 | [[id:48A1C296-C826-4769-89C2-98A660552090][Delete the BFF package and its gates]] | BACKLOG | | | Delete packages/bff, then the checks, generated tables, npm scripts and shared TypeScript that exist only for it. |
-| [[id:D2B03C86-B18B-4D0C-831A-C42FECD6F371][Remove the BFF from the documentation]] | BACKLOG | | | Make the knowledge pages, models, recipes, memories and backlog describe ores.http as the one server. |
+| [[id:D2B03C86-B18B-4D0C-831A-C42FECD6F371][Remove the BFF from the documentation]] | DONE | 2026-12-19 | 2026-12-19 | Make the knowledge pages, models, recipes, memories and backlog describe ores.http as the one server. |
 
 * Decisions
 

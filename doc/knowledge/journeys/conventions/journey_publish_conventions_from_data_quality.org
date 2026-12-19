@@ -248,7 +248,7 @@ service's =publish_from_dq_handler=, one handler for every
 function. The counts reach the caller through the workflow step's result and not
 through a service read of the tenant's own tables.
 
-No BFF route serves DQ. This journey adds one, for example
+No route reads a dataset's conventions. This journey adds one, for example
 =GET /api/dq/datasets/<code>/conventions=, which returns the kinds the dataset
 covers, the artefact suite count, the bundle and the scope, and the last
 publication's counts per kind. That read has to be built on a per-kind count and

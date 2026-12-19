@@ -238,7 +238,7 @@ party-scoped.
 
 * What is missing
 
-1. *The tabs.* The BFF routes under =/api/reporting/pricing-engines= serve the list
+1. *The tabs.* The routes under =/api/reporting/pricing-engines= serve the list
    and the document, and the list and the page exist. The page draws Details,
    Products and Settings as stacked sections, not the five tabs of the prototype,
    and it has no *Global parameters*, *Reports* or *History* tab.

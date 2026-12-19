@@ -179,10 +179,8 @@ where the table names the party's set the desk's answers under
 three junctions were declared and unserved until their request handlers were
 registered in =ores.refdata/core=, which the harness found.
 
-Each subject is answered by both surfaces while the BFF is being retired: the
-BFF serves the screen today and =ores.http= is growing the same route beside it.
-[[id:34CB899A-D114-4B54-9A0E-E3BEE5FF49F2][The route inventory]] counts the pair, so a resource the screens need is
-not done until both answer it.
+The gateway serves a route for each subject, and
+[[id:34CB899A-D114-4B54-9A0E-E3BEE5FF49F2][the route inventory]] lists them.
 
 * What is missing
 

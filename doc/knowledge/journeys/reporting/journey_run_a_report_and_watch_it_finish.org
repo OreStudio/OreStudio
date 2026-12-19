@@ -210,7 +210,7 @@ press produced, if a read served it.
 | Terminal state | Read the run's errors | =reporting.v1.report_error_events.list_by_report_instance_id= | exists |
 | Progress | Read which step the run is on | (no reporting read; the steps live in =ores.workflow=) | missing |
 | The trigger | Read the trigger event the press wrote | (no read of =report_trigger_event= over NATS) | missing |
-| The screen itself | Trigger a run and follow it from the browser | (no BFF route) | missing |
+| The screen itself | Trigger a run and follow it from the browser | =POST /api/reporting/reports/{id}/run= and =GET /api/reporting/runs/{id}= | exists |
 
 The workflow steps are invoked by the workflow engine, not by the screen. They
 are listed because the journey follows them and the phase ladder draws them; the
@@ -223,16 +223,14 @@ The run events are the canonical change events for =report_instance=. They carry
 the subject and the key, so a subscriber can tell a run it is showing from one
 it is not. No event exists for a step completion, and that is the gap in step 5.
 
-No BFF route serves this screen. The prototype adds one, for example
-=POST /api/reporting/reports/<definition-id>/runs= for the press and
-=GET /api/reporting/runs/<run-id>= for the follow, and it keeps the event
-subscription on the server rather than exposing the bus to the browser.
+The gateway serves this screen: =POST /api/reporting/reports/<definition-id>/run=
+for the press and =GET /api/reporting/runs/<run-id>= for the follow. It keeps the
+event subscription on the server rather than exposing the bus to the browser.
 
 * What is missing
 
-1. *A route and a screen.* No BFF route serves reporting, and nothing in the web
-   application shows a report today. The definition summary, the confirmation,
-   the run page and its terminal panel are all new.
+1. *The route and the screen.* Closed. The gateway serves the press and the run,
+   and the web application draws the report's page and the run's page.
 2. *No per-step progress.* The reporting service states the run's state and its
    times. The step the workflow is on lives in =ores.workflow=, and no reporting
    read serves it. The phase ladder therefore marks the plan and the run's

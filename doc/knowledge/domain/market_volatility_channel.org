@@ -275,7 +275,7 @@ No new verb and no new service. The pieces that exist carry the new number:
   and Active move the rate and the volatility together, because a person pressing
   Active expects the prices to move, not only the clock.
 - *The read.* =get_market_regime_response= gains the volatility multiplier beside
-  the rate multiplier, so the shell's =synthetic regime get= and the BFF's route
+  the rate multiplier, so the shell's =synthetic regime get= and the gateway's route
   report both without a new subject.
 - *The screen.* The Market regime tab shows both multipliers and the same raster;
   a feed's Arrivals tab gains one field, =volatility sensitivity=, beside

@@ -45,7 +45,6 @@ The trade screens use the standard entity operations of the [[id:C650CBC9-FDED-4
 
 * What blocks all of them
 
-- The BFF and the web app have no trading route.
 - The trade list filters only by trade id, and most child tables have no by-trade read.
 - No operation writes an activity together with the versions it causes, except booking.
 - The economic digest leaves out the option exercise prices and a composite trade's legs.

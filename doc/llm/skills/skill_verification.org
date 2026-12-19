@@ -112,8 +112,8 @@ is the interface now. The rung stays in the ladder because that client
 needs it, and the rule below is what governs it.
 
 =projects/ores.web= holds the TypeScript browser client in =packages/web=
-and its BFF in =packages/bff=, with =packages/wire-protocol= and
-=packages/contracts= beside them. The
+with =packages/wire-protocol=, =packages/contracts= and
+=packages/harness= beside it. The gateway, =ores.http=, serves it. The
 [[id:CDE625E2-96AE-4644-9921-282339925F3E][TypeScript Clean Standard]]
 governs all four packages. A change that touches them must be verified at
 this rung.

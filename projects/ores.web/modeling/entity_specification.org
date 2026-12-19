@@ -27,7 +27,7 @@ Screens that list and maintain records now follow the
 this page's scope without the generated entity screens.
 
 Read =component_specification.org= for the current specification of the component:
-the shell, the session, the transport to the BFF, the i18n catalogue, and the
+the shell, the session, the transport to the gateway, the i18n catalogue, and the
 wire-protocol package.
 
 The original specification follows unchanged as history.
@@ -140,7 +140,7 @@ Five layers, each with one job. Every entity has all five.
 #+begin_src text
   Screen        list, detail, history                React
   Query         server state, cache, mutations       React Query
-  Endpoint      HTTP, validated at the boundary      BFF
+  Endpoint      HTTP, validated at the boundary      gateway
   Protocol      subjects, request and reply shapes   @ores/wire-protocol
 #+end_src
 

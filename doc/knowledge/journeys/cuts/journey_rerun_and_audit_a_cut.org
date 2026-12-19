@@ -231,7 +231,7 @@ audits would be worth nothing.
 | Steps 11 to 12, the comparison | Read the figures of two runs and compare them | (nothing reads a run's figures as rows: =report_instance= gives the archive's location) | missing |
 | Step 12, the engine version | Read the engine version each run used | (the run records the date and not the version) | missing |
 | Steps 14 to 15, the day | List the cuts of a scope over a range of dates | =reporting.v1.cuts.list= | missing |
-| The screen itself | Read a cut and its runs from the browser | (no BFF route serves cuts) | missing |
+| The screen itself | Read a cut and its runs from the browser | =GET /api/reporting/cuts/{id}= and =GET /api/reporting/cuts/{id}/runs= | exists |
 
 The comparison reads the two runs' results as rows. The output of a run is an
 archive, and the last journey of the reporting group states the same gap from its

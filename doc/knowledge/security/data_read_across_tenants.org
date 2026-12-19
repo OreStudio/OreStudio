@@ -81,7 +81,7 @@ The six blocks share a row of the system tenant with every tenant. The opposite 
 The compute grid shows the rule at work. The fleet (hosts, nodes, node samples) belongs to the installation, and the policy that exposes it is the shared-reference shape. The work (batches, workunits and results) belongs to the tenant that owns it. The operator still needs to see which tenant uses what share of the grid, and the answer is to read each tenant from inside it.
 
 - The usage read counts the session's own tenant and groups it by party. It names no tenant, and a session of the system tenant reads the system tenant's work and no other tenant's.
-- The BFF builds the operator's breakdown. It lists the tenants, enters each one with =readInsideTenant=, reads the usage there, and totals it. The server records each entry and each exit.
+- The gateway builds the operator's breakdown. It lists the tenants, enters each one, reads the usage there, and totals it. The server records each entry and each exit.
 - A tenant that cannot be entered or read is listed as unavailable. It is never shown as empty.
 - The operator's usage is read when the tab opens and when the person asks. It is not polled, because every read enters every tenant.
 - The system tenant's load series takes the job counters from the work totals, a table of the installation that only the system tenant reads. The poller writes it by entering each tenant and summing the counters there. The table names no tenant, so a tenant session that reads it gets nothing.

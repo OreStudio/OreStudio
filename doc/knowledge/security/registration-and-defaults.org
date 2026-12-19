@@ -96,7 +96,7 @@ address needs the flag.
 
 ** The person types a username, not a tenant
 
-The tenant is not a field on either Entry screen. The BFF forwards the hostname
+The tenant is not a field on either Entry screen. The gateway forwards the hostname
 the request arrived at, and the service resolves the tenant from it. The login
 path takes the same treatment: the sign-in journey already says the tenant is
 not typed, because the address states it, so both journeys resolve it the same
@@ -273,7 +273,7 @@ decides what it opens onto.
    destination is known, and the closed notice with its reason when it does not.
 3. The form takes a username, an email address, a password and its confirmation,
    and states the password rules from =iam.v1.ops.get_password_policy=.
-4. The BFF posts to its registration route, under the same limiter family the
+4. The gateway posts to its registration route, under the same limiter family the
    sign-in route uses, and forwards the hostname.
 5. The service resolves the tenant, reads both flags, validates the username,
    the email and the password, creates the account with the status the defaults
@@ -341,7 +341,7 @@ administrator can, which does not make the other two theirs.
 | SQL | The columns, the lookup and its seeds, the partial unique indexes, and the history and validation the entity pattern requires |
 | Services | Registration reads the flags and the defaults and writes the status; login sets a code on every refusal and refuses a pending account before a party-less one |
 | Variability | A settings read and a settings write, permission-gated |
-| BFF | A registration-policy route, a registration route under the limiter, and the hostname forwarded |
+| Gateway | A registration-policy route, a registration route under the limiter, and the hostname forwarded |
 | Wire protocol | The browser-safe exports and the operation entries the two subjects need |
 | Clients | The sign-up screen and the sign-in screen changes, on the same subjects from the shell. Every dialog carries the ORE Studio banner, the sign-in screen included |
 | Journeys | [[id:84C231B8-C861-44CF-89FB-D7A840D3EBDE][First run]] gains the registration step and nominates the tenant administrator's defaults; [[id:4C062ECC-D6D4-4BA4-8F96-10E141663D9C][New tenant]] and [[id:9AB6C90E-5338-435A-9559-4E426D612EB6][New party]] ask the same questions when they create a tenant or a party |

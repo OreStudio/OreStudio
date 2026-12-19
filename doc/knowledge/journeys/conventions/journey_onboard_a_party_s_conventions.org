@@ -213,7 +213,7 @@ are the same rows and the policy is what narrows them.
 | Verify | Read the party's own total against an expected total | (no read states a party's expected convention count) | missing |
 | Verify | Read that a party's conventions were published | (nothing records it; the workflow step's counts are the only trace) | missing |
 | Verify | Read one publish's counts per kind | (the function returns one total) | missing |
-| The screen itself | Verify a party's conventions from the browser | (no BFF route) | missing |
+| The screen itself | Verify a party's conventions from the browser | (no route) | missing |
 
 The provisioning engine dispatches every plan step to one subject,
 =iam.v1.ops.provision_tenant_step=, and the publish operation is one of the
@@ -221,7 +221,7 @@ operations that subject performs. The publish step's own command subject is
 =refdata.v1.ops.publish_conventions_from_dq=, which is what the workflow step
 records and what the person reads.
 
-No BFF route serves this screen. This journey adds one, for example
+No route serves this screen. This journey adds one, for example
 =GET /api/refdata/parties/<party-id>/conventions/verification=, which returns
 the party's per-kind counts, the tenant's counts for the four shared kinds, the
 expected total for a party published from =party_essentials=, and the last

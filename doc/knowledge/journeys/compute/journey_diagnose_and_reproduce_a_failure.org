@@ -197,7 +197,7 @@ published them under.
 user JWT, so the submit carries the =result_id=, =host_id=, =output_uri=,
 =outcome= and =error_message=, and the service records them on the run.
 
-The browser reads the screen through a hand-written BFF route on the
+The browser reads the screen through a hand-written route of the gateway on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
 a compute screen yet.
 

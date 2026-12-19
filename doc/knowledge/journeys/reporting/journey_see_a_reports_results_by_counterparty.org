@@ -240,7 +240,7 @@ are the names of the run and not of today's edit.
 | Open one counterparty | Read the errors recorded against a counterparty | (the error scopes carry no counterparty) | missing |
 | Notice a name with no result | List the party's counterparties, to find the ones the run omits | =refdata.v1.party_counterparties.list_by_party_id= | exists |
 | Notice a trade with no name | Find the trades whose =counterparty_id= is null | =trading.v1.trades.list= | exists |
-| The screen itself | Read a run's results by counterparty from the browser | (no BFF route) | missing |
+| The screen itself | Read a run's results by counterparty from the browser | =GET /api/reporting/runs/{id}/results= | exists |
 
 The run, the definition and the errors are reads the reporting service already
 serves. The counterparty records are reference data reads. The trades and their
@@ -268,10 +268,9 @@ rows resolve to. The error reads are held by no role below =TenantAdmin= and
 counterparty and its trades therefore cannot read why one of them failed, which
 *What is missing* states rather than paper over.
 
-No BFF route serves reporting. The prototype adds one, for example
-=GET /api/reporting/runs/<run-id>/counterparties=, which returns the run's
-counterparty rows with their aggregates, the grouping, and the stated cases. The
-handler authenticates the caller's token and checks the read codes above.
+The gateway serves this screen at =GET /api/reporting/runs/<run-id>/results=, which
+answers the rows at the level the screen asks for, with their aggregates. It
+forwards the caller's token, so the service checks the read codes above.
 
 * What is missing
 
@@ -304,9 +303,8 @@ handler authenticates the caller's token and checks the read codes above.
    the counterparty contributed. An error recorded against an analytic alone
    cannot be attributed to a counterparty at all, and the screen says so instead
    of dividing it across names.
-4. *No BFF route serves reporting.* Nothing in the web application shows a report
-   today, so the counterparty view is a new route and a new screen as well as a
-   new read.
+4. *The route and the screen.* Closed. The gateway serves a run's results by
+   counterparty, and the web application draws them on the run's page.
 5. *No read rolls a group up.* =parent_counterparty_id= is on the counterparty
    record, and =counterparties.list= carries it, so the screen can build the
    group tree. No operation sums a group, and there is no read of the

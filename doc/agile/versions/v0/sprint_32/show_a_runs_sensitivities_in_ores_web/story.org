@@ -41,7 +41,7 @@ A person who opens a finished Greeks run in ores.web reads its delta, gamma, veg
 |------+-------+-------+-----+-------------|
 | [[id:1DF6FDA4-62E2-4E8B-975A-A8F788DB28A2][Write the journeys of reading a run's sensitivities]] | BACKLOG | | | State how a person finds a Greeks run, reads its ladder, narrows it to a trade or a book, and exports it, as user journeys the prototype and the screen follow. |
 | [[id:B5CE8A08-4706-4AEC-8CD0-B3A004145C68][Prototype the sensitivity ladder on the run page]] | BACKLOG | | | A prototype of the ladder grid on the run page, built from a real run's rows, for the owner to accept or change before the screen is built. |
-| [[id:52E1ECBB-E4C2-4F89-831C-F2ED469A56F1][Build the sensitivity ladder screen]] | BACKLOG | | | Build the accepted ladder grid on the run page: the bff read over the canonical rows, the screen, and its harness test. |
+| [[id:52E1ECBB-E4C2-4F89-831C-F2ED469A56F1][Build the sensitivity ladder screen]] | BACKLOG | | | Build the accepted ladder grid on the run page: the ores.http read over the canonical rows, the screen, and its harness test. |
 
 * Decisions
 

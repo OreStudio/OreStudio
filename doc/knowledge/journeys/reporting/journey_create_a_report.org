@@ -58,7 +58,7 @@ no row that answers the question, and presses Create.
 This journey writes a definition and the bindings it makes, and creates no run.
 The analytic rows and their settings belong to the configuration and are written
 on Manage the analytics, which this journey links. Nothing in the application
-creates a report today: no BFF route serves reporting, and the definitions that
+creates a report today: no route creates a definition, and the definitions that
 exist were seeded. The screen this journey describes does not exist, and the
 operations below are the ones it would send.
 
@@ -495,7 +495,7 @@ row stays readable.
 | The run settings it binds | Read what a portfolio scope is | (no operation reads =risk_report_config='s scope) | missing |
 | What it runs, the shared screen, and the save | Refuse =pfe= without =simulation= | (no service check; the rule lives in the ACME seeder) | missing |
 | What it is | Ask what else a run requires, beyond the configuration types | (no operation answers it) | missing |
-| (no step) | Create a report from the browser | (no BFF route) | missing |
+| (no step) | Create a report from the browser | (no route creates a definition) | missing |
 
 This journey writes two things here: a definition and its bindings. A person
 creating the next report runs the same writes again. The definition write is the
@@ -519,12 +519,12 @@ operation warns about it. Each configuration step states how many definitions
 already bind the configuration the person picks, and *What it runs* repeats the
 count for the run settings the analytics came from.
 
-No BFF route serves this screen. The prototype adds one, for example
-=POST /api/reporting/reports= for the definition and its bindings,
-=GET /api/reporting/reports/<definition-id>= for the read-back, and
+No route creates a definition. This journey adds one, for example
+=POST /api/reporting/reports= for the definition and its bindings, and
 =GET /api/reporting/report-types/<report-type>/configuration-types= for the
-checklist half the screen can show. The handler authenticates the caller's token
-and checks a report-definition write code, which does not exist yet.
+checklist half the screen can show. The read-back exists at
+=GET /api/reporting/reports/by-name/<name>=. The create needs a permission that
+names the right to create a definition, which does not exist yet.
 
 * What is missing
 
@@ -562,8 +562,7 @@ and checks a report-definition write code, which does not exist yet.
    check exists, and a second client would have to keep it again. Consolidating
    the analytic interaction into one prototype removes the third copy, and it does
    not remove the second: the save is still this journey's.
-6. *No BFF route serves reporting, and nothing in the application creates a
-   report today.* Every definition that exists was seeded. This journey's screen,
+6. *No route and no screen creates a report today.* Every definition that exists was seeded. This journey's screen,
    its review, its read-back and its refusals are new, and it has no row in any
    build to attach to.
 7. *No write permission is named for creating a definition.* The reads in this

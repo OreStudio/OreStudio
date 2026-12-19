@@ -141,7 +141,7 @@ somebody else's action.
 
 * What is missing
 
-The door itself is built. The policy read answers, the BFF serves
+The door itself is built. The policy read answers, the gateway serves
 =GET /api/registration-policy= and =POST /api/signup=, the wire client reaches
 both, and the screen renders the closed notice or the rail and states which of
 the two accounts a registration produced. Three things it still waits on.

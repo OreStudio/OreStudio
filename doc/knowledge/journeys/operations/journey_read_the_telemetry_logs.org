@@ -188,10 +188,8 @@ reach a deployed run, because the generated unit does not carry it;
 [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the
 telemetry store]] still carries that half.
 
-Both servers answer =GET /api/operations/logs= and
-=GET /api/operations/logs/histogram= at the same address and in the same
-shape: ores.http serves the browser bundle and the routes, and the BFF answers
-them until it retires. The histogram takes the list's filters without its page.
+The gateway answers =GET /api/operations/logs= and
+=GET /api/operations/logs/histogram=. The histogram takes the list's filters without its page.
 
 * What is missing
 

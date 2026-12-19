@@ -84,8 +84,7 @@ All four are [[id:B079DA67-8408-4BD0-A93C-D108AC780872][facets]] of this technic
 Component: =ores.web= (the browser interface).
 
 TypeScript implements the web interface. Most of the component is authored
-by hand: the BFF that holds the NATS connection and the session, the browser
-client, and the wire-protocol plumbing. Two families are generated instead,
+by hand: the browser client and the wire-protocol plumbing. Two families are generated instead,
 from the same org entity models that drive the C++ facets, so the two
 projections cannot drift:
 

@@ -30,8 +30,7 @@ A model executes nothing itself: every effect passes through the caller that
 runs its tool calls, which decides whether to permit it ([[id:0D919421-2B73-4322-9F79-9FDA38A67EA1][Large language models]],
 /Tool use/). For an agent acting in ORE, =ores.http= is that caller, and an
 agent reaches ORE through the =/mcp= endpoint of =ores.http= and through
-no other door: not through NATS, not through the database and not through the
-BFF. The rule follows from what an agent is. A person's access is decided by
+no other door: not through NATS and not through the database. The rule follows from what an agent is. A person's access is decided by
 the roles the person holds and enforced by the services and by row-level
 security ([[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]]); a second door would need a second copy of those
 checks, and two copies drift. The prototype that preceded this design held

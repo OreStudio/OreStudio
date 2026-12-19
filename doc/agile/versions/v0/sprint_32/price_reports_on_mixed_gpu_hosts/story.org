@@ -40,7 +40,7 @@ Any host of the grid can price on its GPU through OpenCL, whatever its maker and
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:2E2BFF94-6915-4B4A-ACB8-B4A452B8B09E][Scaffold story: Price reports on hosts with mixed GPU hardware]] | STARTED | 2026-12-19 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:2E2BFF94-6915-4B4A-ACB8-B4A452B8B09E][Scaffold story: Price reports on hosts with mixed GPU hardware]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]] | BACKLOG | | | Find out whether the NVIDIA card of newton under WSL and the AMD card of goedel can price through OpenCL, and with which driver. |
 | [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages of ORE without CUDA]] | BACKLOG | | | Build ORE-gpu and ORE-intraday-gpu with OpenCL only, so they start on a host of any maker and no longer carry the CUDA libraries. |
 | [[id:29A6B222-2F91-4724-B808-C8B6496E544C][Put OpenCL in the compute wrapper image]] | BACKLOG | | | Give the wrapper image the OpenCL loader and a way to take the driver of each maker, because it holds neither today. |

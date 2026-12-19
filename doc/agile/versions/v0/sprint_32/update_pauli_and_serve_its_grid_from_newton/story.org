@@ -49,7 +49,7 @@ on the tailnet, but its profile now points at other environments.
 | [[id:4F1811E1-0FF6-4116-890F-62D284ED7AA6][Deploy the newest published images to pauli]] | BACKLOG | | | Pull the newest nightly images onto pauli, recreate its database, provision Acme and run a report end to end. |
 | [[id:B14319A2-0BCF-4D2E-8B5C-ECE6B97F8E8C][Run pauli's reports on newton's compute nodes]] | BACKLOG | | | Give newton a compute profile that serves pauli over the tailnet, so its nodes reach pauli's broker and storage and complete pauli's report runs. |
 | [[id:3EDBCF31-43B2-4A9A-BF9F-DDE2E6C2571A][Mount the vault credentials into remote containers]] | DONE | 2026-12-19 | 2026-12-19 | A remote container deploy gives each service the vault credentials it reads and builds the pooler's user list from the remote database. |
-| [[id:D50D63F4-27F8-43D4-92D1-F76AA4D224EA][Read the Treasury yields through the FRED API]] | STARTED | 2026-12-19 | | FRED refuses the keyless chart download the official adapter reads the US Treasury par yields from, so every environment stops at the snapshot horizon. Read them through FRED's API with a publisher key. |
+| [[id:D50D63F4-27F8-43D4-92D1-F76AA4D224EA][Read the Treasury yields through the FRED API]] | DONE | 2026-12-19 | 2026-12-19 | FRED refuses the keyless chart download the official adapter reads the US Treasury par yields from, so every environment stops at the snapshot horizon. Read them through FRED's API with a publisher key. |
 
 * Decisions
 

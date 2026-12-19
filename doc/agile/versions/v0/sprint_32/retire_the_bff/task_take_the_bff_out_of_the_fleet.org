@@ -77,6 +77,8 @@ task and name that file in the Command column.
 | The browser harness on ores.http | 709 passed, 129 failed, 181 skipped | =npm run harness= | be0e9dc62a |
 | The 129 failed tests on a BFF, same bundle and data | 7 passed, 122 failed | =playwright test --last-failed= | be0e9dc62a |
 | The 7 tests on ores.http after the repair | 7 passed | =playwright test --last-failed= | this branch |
+| The browser harness on ores.http after the repair | 715 passed, 128 failed, 176 skipped | =npm run harness= | this branch |
+| The 9 of the 128 that did not fail on the BFF | 7 passed, 2 skipped when repeated | =playwright test --last-failed= | this branch |
 | The history kinds of the two servers | 98 and 96, now 98 and 98 | a script that reads both lists | this branch |
 | The core tests of the gateway | 113 cases passed | =ores.http.core.tests= | this branch |
 | The refdata tests of the gateway | 607 of 608 cases passed | =ores.http.refdata.tests= | this branch |

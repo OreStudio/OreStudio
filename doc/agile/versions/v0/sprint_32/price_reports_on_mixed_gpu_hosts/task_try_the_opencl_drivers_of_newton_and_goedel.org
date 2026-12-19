@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :compute:gpu:opencl:wsl:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/try-the-opencl-drivers-of-newton-and-goedel
+#+pr: 5790
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -26,11 +26,11 @@ We know, from a run on each host, which OpenCL driver serves its card, in which 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -41,9 +41,12 @@ We know, from a run on each host, which OpenCL driver serves its card, in which 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- List the OpenCL devices of each host from a temporary container: Mesa on both hosts, and
+  PoCL with its CUDA backend on newton.
+- Price scripted trades of a captured job on each card that is listed, in both precisions.
+  Compare the figures with the CPU and with the RTX 2080 Ti.
+- Time the card against the CPU of the same host, with one run at a time.
+- Remove the containers and their files from the hosts.
 
 * Measurements
 
@@ -55,13 +58,28 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+The engine is =ORE-gpu 1.8.18.0-gpu= without CUDA, as vendored at =d85592cbef=. The two trades
+are the FX window barrier option and the FX rainbow option of a captured job, with 463
+scenarios. The wrappers of newton ran during the timings, with a load average near 5.
+
+| What                                   | Window barrier option | Rainbow option |
+|----------------------------------------+-----------------------+----------------|
+| NPV, CPU                               | 27300322.77           | 83277011.59    |
+| NPV, RTX 3060 Ti of newton, single     | 27273463.84           | 83305431.27    |
+| NPV, RTX 3060 Ti of newton, double     | 27273462.67           | 83305417.61    |
+| NPV, RTX 2080 Ti, single               | 27273465.46           | 83305441.93    |
+| Pricing on the CPU of newton, seconds  | 3.11, 3.08            | 1.27, 1.24     |
+| Pricing on its card, single, seconds   | 0.73, 0.38, 0.33      | 0.40, 0.24, 0.27 |
+| Pricing on its card, double, seconds   | 1.28, 0.56            | 0.58, 0.38     |
+
+The first value of each card row includes the compilation of the kernels. The times are
+those of =pricingstats.csv=, and
+=evidence/price_through_pocl_under_wsl.sh= is the command for newton. The whole job took 11 s on the CPU and 7.5 to 9.2 s on the
+card, because most of a job this small is not pricing.
 
 * Notes
 
-Read on both hosts on 2026-12-19. No driver has been tried yet.
+Read on both hosts on 2026-12-19, before a driver was tried.
 
 - newton has an NVIDIA GeForce RTX 3060 Ti with 8 GB, under WSL2. The WSL files of
   the NVIDIA driver hold =libcuda.so.1= for Linux and OpenCL only as Windows DLLs.
@@ -75,6 +93,20 @@ Read on both hosts on 2026-12-19. No driver has been tried yet.
   cores and 7 GB of memory, so the card may work and still not be worth using.
 - No Intel card has been looked at. Name a host that has one, or record that Intel
   is untested.
+
+What the test showed:
+
+- newton, PoCL 7.1 with its CUDA backend: the card is listed as
+  =OpenCL/Portable Computing Language/NVIDIA GeForce RTX 3060 Ti=, with double precision. ORE's
+  kernels did not build until =libdevice.10.bc= of the CUDA toolkit was added.
+- newton, four trades: two priced in both precisions. The basket variance swap and the
+  generic barrier option abort the engine. See [[id:FF1C13D0-C6B8-49AF-8820-4026A09593B3][PoCL aborts ORE on a large kernel under WSL]].
+- newton, Mesa of Debian sid: =rusticl= lists no device with =radeonsi=, =zink= or =d3d12=.
+- goedel, Mesa of Debian sid: =rusticl= lists no device, because the user may not open
+  =/dev/dri/renderD128=. The card itself was therefore not tried. The host needs
+  =sudo usermod -aG render <user>= and a new login.
+- The card and the CPU differ by about 0.1 % of the NPV or less. They use different random
+  numbers, and the two NVIDIA cards agree with each other.
 
 * Test Scenarios
 
@@ -91,12 +123,29 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5790][#5790]] | [compute] Record which GPU hosts can price reports |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The capture has no tags and an empty See also | the capture on PoCL | Accept | Tags and a link added |
+| 2 | The measurements name no command | task page | Accept | The evidence script is the command, and the text names it |
+| 3 | The failure cannot be reproduced from the capture | the capture on PoCL | Accept | The evidence script names the job, the trades and the container |
+| 4 | Nobody owns the licence question | the capture on PoCL | Accept | It is now a condition of the work |
+| 5 | "Do not use" is stronger than the story | the GPU recipe | Accept | The recipe now says to keep the host on the CPU |
+| 6 | Track the open acceptance points as tasks | story.org | Accept | One new task covers them |
+| 7 | The gain in double precision is nearer 3 to 5 times | task page | Accept | 3 to 6 times: 3.3 for one trade and 5.5 for the other |
 
 * Result
+
+Neither host can serve reports on its card today.
+
+- newton: the card works through PoCL under WSL and is worth using. Pricing is about 7 times
+  faster than its CPU in single precision and 3 to 6 times in double, by trade, after the
+  kernels are compiled. But a larger kernel aborts the engine, so the host stays on the CPU until
+  [[id:FF1C13D0-C6B8-49AF-8820-4026A09593B3][that defect]] is solved.
+- goedel: the card is not proved either way. The user of the host may not open it.
+- Intel: untested. No host with an Intel card is known.
+
+The GPU recipe states which makers and systems work.

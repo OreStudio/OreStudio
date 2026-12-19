@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID: FF1C13D0-C6B8-49AF-8820-4026A09593B3
+:END:
+#+title: PoCL aborts ORE on a large kernel under WSL
+#+description: The NVIDIA card of a WSL host prices some scripted trades through PoCL, but a larger kernel aborts the engine, so the host cannot serve reports yet.
+#+type: capture
+#+level: cross
+#+filetags: :compute:gpu:opencl:wsl:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Make the card of a WSL host with an NVIDIA card serve reports through PoCL, or decide that
+such a host stays on the CPU. Three parts are missing:
+
+- The larger kernels of ORE fail at launch with =CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES=. PoCL
+  then aborts the process, so a job loses every trade and not one. The setting
+  =POCL_MAX_WORK_GROUP_SIZE= at 512, 256, 128 and 64 did not change that.
+- No wrapper image holds PoCL.
+- PoCL needs =libdevice.10.bc= of the CUDA toolkit, which its conda package does not bring.
+  No image may hold that file until the product owner has accepted its licence.
+
+* Why
+
+On the RTX 3060 Ti of newton, two of four scripted trades priced in both precisions, with
+the figures of an RTX 2080 Ti. The card took about 0.6 s of pricing where the CPU took
+4.3 s. The trades that failed are the basket variance swap and the generic barrier option.
+
+* References
+
+- [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]]
+- PoCL 7.1 of conda-forge, driver 617.42 on Windows, WSL2.
+- To reproduce: =evidence/price_through_pocl_under_wsl.sh= beside that task, with the trades
+  =cd8247c4= and =a69c9ced=.
+
+* See also
+
+- [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]]

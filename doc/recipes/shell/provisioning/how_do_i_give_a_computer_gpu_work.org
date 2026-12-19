@@ -23,8 +23,16 @@ How do I make a computer with a GPU price reports on it?
 
 The computer needs the driver of its card with OpenCL, the OpenCL loader
 =libOpenCL.so.1=, and about 700 MB of free memory on the card. The packages are in git,
-and a build puts them in its =vendor-packages= directory. An NVIDIA card is the only
-one that has priced a report so far.
+and a build puts them in its =vendor-packages= directory.
+
+These cards were tried:
+
+| Card and system                  | Driver            | State                                                             |
+|----------------------------------+-------------------+-------------------------------------------------------------------|
+| NVIDIA on Linux                  | NVIDIA            | Works, in both precisions (RTX 2080 Ti)                           |
+| NVIDIA on WSL                    | PoCL on CUDA      | Keep the host on the CPU: some trades abort the engine (RTX 3060 Ti). See [[id:FF1C13D0-C6B8-49AF-8820-4026A09593B3][the capture]] |
+| AMD on Linux                     | Mesa, =rusticl=   | Not tried on a card. The user must be in the group =render=       |
+| Intel on Linux                   | Mesa, =rusticl=   | Not tried                                                         |
 
 1. Set the device in =.env=, with the exact name that ORE gives it. If the computer
    has no device of that name, the wrapper logs the names it found and takes no GPU

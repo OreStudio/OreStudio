@@ -164,7 +164,7 @@ const FEED_KEPT = ['folder_id'];
  */
 const FEED_EDIT_FIELDS = FEED_FIELDS.filter((spec) => spec.field !== 'process_type');
 
-/** The fields a feed write carries, as the BFF takes them. */
+/** The fields a feed write carries, as the gateway takes them. */
 const FEED_WRITE_FIELDS = [
     'id',
     'config_id',

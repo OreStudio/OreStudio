@@ -47,7 +47,7 @@ export function CurvePublishExtras({ request }: { readonly request: InboxRequest
     if (subject === null) {
         // A refused read and a read that found nothing are different facts: the
         // first says the person lacks the read, the second says the component
-        // holds no set for this request. The BFF knows which one happened.
+        // holds no set for this request. The gateway knows which one happened.
         return (
             <Notice tone="info">
                 {request.publishedSubjectState === 'refused'

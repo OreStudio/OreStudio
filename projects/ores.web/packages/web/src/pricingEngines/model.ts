@@ -404,7 +404,7 @@ export function blocked(findings: readonly Finding[]): boolean {
     return findings.some((finding) => finding.level === 'error');
 }
 
-/** One reason the service refused a document, as the BFF states it beside the message. */
+/** One reason the service refused a document, as the gateway states it beside the message. */
 export interface Refusal {
     readonly code: string;
     /** The product the refusal is about, empty when it is about no product. */

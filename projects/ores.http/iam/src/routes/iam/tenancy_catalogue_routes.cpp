@@ -64,7 +64,7 @@ std::string coded_row(const std::string& code,
            ",\"badge\":" + badge_json(row.badge_code, badges) + "}";
 }
 
-/// The badge catalogue, read as the BFF read it: one page of 200, which holds
+/// The badge catalogue: one page of 200, which holds
 /// every badge the platform defines.
 std::vector<ores::dq::domain::badge_definition> badges_of(const http_request& req,
                                                           nats_client& session) {

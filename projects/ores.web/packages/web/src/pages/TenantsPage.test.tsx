@@ -51,7 +51,7 @@ const acme: TenantSummary = {
 
 const RUN = '55555555-5555-5555-5555-555555555555';
 
-/** The active status as the BFF answers it: its own words, the badge's colours. */
+/** The active status as the gateway answers it: its own words, the badge's colours. */
 const activeStatus = {
     code: 'active',
     name: 'Active',
@@ -66,7 +66,7 @@ const activeStatus = {
     },
 };
 
-/** The types as the BFF answers them: their own words, each with its badge. */
+/** The types as the gateway answers them: their own words, each with its badge. */
 const tenantTypes = [
     {
         code: 'system',

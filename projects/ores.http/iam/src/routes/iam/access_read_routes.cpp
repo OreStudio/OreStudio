@@ -72,9 +72,8 @@ std::optional<bool> flag_of(const http_request& req, const std::string& name) {
     return std::nullopt;
 }
 
-/// A query text, or nothing when it is longer than the BFF allowed. The limit
-/// counts characters, as the BFF did, so a byte of UTF-8 that continues a
-/// character is not counted.
+/// A query text, or nothing when it is longer than the limit, which
+/// counts characters, so a byte of UTF-8 that continues a character is not counted.
 std::optional<std::string>
 text_of(const http_request& req, const std::string& name, std::size_t most) {
     auto text = req.get_query_param(name);

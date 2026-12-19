@@ -25,7 +25,7 @@
  * It walks the journey the way the browser walks it: the same client
  * (`packages/web/src/api/client.ts`), the same request-building
  * (`journeys/state.ts`), the same password rules (`ui/passwordPolicy.ts`), in
- * the same order, against the real BFF and the real services behind it. The two
+ * the same order, against the real gateway and the real services behind it. The two
  * things a browser provides and Node does not -- a base address for the
  * relative paths, and a jar for the session cookie -- are the only parts
  * supplied here, so an answer the browser could not parse fails this run.
@@ -71,7 +71,7 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 // The checkout's environment file is the authority. A variable already in the
-// process environment wins, as it does for the BFF started with --env-file.
+// process environment wins, as it does for the gateway started with --env-file.
 try {
     process.loadEnvFile(resolve(REPO_ROOT, '.env'));
 } catch {

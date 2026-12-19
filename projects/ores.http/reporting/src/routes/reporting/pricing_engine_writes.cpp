@@ -144,7 +144,7 @@ constexpr std::string_view pricing_configuration_type = "pricing_engines";
 /// The component that owns the configuration a pricing engine document fills.
 constexpr std::string_view pricing_owning_component = "ores.analytics";
 
-/// How many products and parameters one document may hold, as the BFF stated it.
+/// How many products and parameters one document may hold.
 constexpr std::size_t max_products = 500;
 constexpr std::size_t max_parameters = 5000;
 

@@ -117,7 +117,7 @@ std::string key_of(std::string_view text) {
  *
  * A session in the system tenant is the installation's own; every other session
  * reads its tenant's corner. This is the one thing the gateway can tell without
- * asking another service, and it is what the BFF's session mode states.
+ * asking another service.
  */
 bool reads_the_installation(const http_request& req) {
     const auto& claims = req.authenticated_user;

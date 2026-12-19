@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :web:codegen:compass:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/delete-the-bff-package-and-its-gates
+#+pr: 5784
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -26,12 +26,12 @@ The repository holds no BFF code. The package goes first, and everything that on
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -46,9 +46,13 @@ The repository holds no BFF code. The package goes first, and everything that on
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Delete the package and the gates that compare the two servers.
+2. Delete the exports of =wire-protocol= and =contracts= that only the package
+   imported, with the NATS client.
+3. Cut the route inventory to the gateway.
+4. Reword the comments that explain the gateway by the BFF, and regenerate.
+5. Raise =build/scripts/compass_ng.pin= to the release that stops reading and writing
+   the package's files.
 
 * Measurements
 
@@ -62,9 +66,41 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Files changed, lines added and lines deleted | 486, 638 and 104525 | =git show --shortstat= | 1c4d137609 |
+| Web tests | 3183 in web, 47 in wire-protocol and 14 in contracts pass | =npx vitest run= in each package | 1c4d137609 |
+| C++ suites | 113 of 116 pass | =compass check --only ctest= | 1c4d137609 |
+| SQL suites | one suite fails, one test of 25 | =compass check --only pgtap= | 1c4d137609 |
+| Python tests of compass and the build scripts | 852 passed, 1 skipped | =pytest= | 1c4d137609 |
+| New diagnostics of the ratchet, compass-ng v0.0.18 | 2, both from compass-ng's own paths | =compass-ng check --ratchet= | 1c4d137609 |
+| New diagnostics of the ratchet, compass-ng v0.0.19 | 0 | =compass-ng check --ratchet= | this branch with main at 78c048741c |
 
 * Notes
+
+- =check_answer_shapes.py= and its corpus are deleted. The check compared the answers
+  of two servers, and one is left.
+- The curation file =engine-settings-groups.json= of =ores.seeder= keeps its
+  =source_ref= lines. They state where the data came from, and the history of the
+  repository holds that file.
+- The history table of the environment format keeps the variables that the BFF read,
+  because an older =.env= can still hold them.
+- compass-ng v0.0.18 names two files of the package in its own code.
+  =curve_sections_wiring.cpp= writes =curve-sections.generated.ts= on every generate,
+  and =value_sets.cpp= reads =pricing-engines.ts=. compass-ng v0.0.19 reads these
+  paths from =.compass.org= and =compass/checks/value_sets.org=, so this change
+  raises the pin and states the paths. Removing a project is now an edit here.
+- A checkout that has compass-ng v0.0.19 but not these rows runs the three codecs
+  as no-ops, and =compass check= prints an =unconfigured= warning for each.
+- The route inventory codec stops without writing when the =Pairs= or =Families=
+  table is absent, and the ratchet reported 0 new diagnostics while it did. The two
+  tables stay, with no rows, so the page is written and checked. The sections the
+  codec still writes for them have a capture:
+  [[id:A830DBFA-0255-452A-8D68-EB3E1E633CC0][The route inventory page still has two empty BFF sections]].
+
+- Five failures of the checks are on main without this change. Each has a capture,
+  except the benchmark, whose check asks for a row after commit bcc74a8347:
+  =ores.http.refdata.tests=, =ores.iam.core.tests=, =ores.reporting.core.tests=,
+  =reporting_file_types_test.sql= and =xml-benchmark-recorded=.
+- =ores.telemetry.core.tests= fails in some runs. It passed in the full suite.
 
 * Test Scenarios
 
@@ -81,12 +117,30 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5784][#5784]] | [web] Delete the BFF package and its gates |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | No test reads a site file that still has the =tls= key. | site_routes_tests.cpp | Accept | Added a test with the old keys at both levels; the reader ignores them. |
+| 2 | Confirm that nothing outside C++ reads =tls=. | backend.ts | No change | A search of the tree finds no reader of the site file's key. The agent's own broker settings are separate. |
+| 3 | The build, ctest and pgtap results come from the deletion commit. | PR description | No change | The last merge of main brought no C++ or SQL. The suite this review changed was built and run again. |
+| 4 | The empty route inventory tables stay. | route_inventory.org | No change | The capture A830DBFA tracks it. |
+| 5 | Confirm =npm ci= and the typecheck. | package-lock.json | No change | The =web= check runs =npm ci=, the typecheck, the format check and the tests, and passes. |
 
 * Result
+
+The repository holds no BFF package. The deletion takes out =packages/bff=, the NATS
+client and the exports that only it used, the answer-shapes check with its corpus, the
+BFF rows of the route inventory, the generated list request table, and the two client
+methods that no screen called. Comments and templates describe the gateway by what it
+does.
+
+compass-ng v0.0.19 reads the paths of three codecs from this repository, and the pin
+names that release. The ratchet reports no new diagnostic, and =generate= does not
+write the package back.
+
+One acceptance item is met in part. The =Pairs= and =Families= tables have no rows, but
+their headings stay, because the codec requires them. The =answer_shapes= check is
+deleted, because it compared two servers and one is left.

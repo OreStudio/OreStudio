@@ -143,14 +143,15 @@ options_description make_options_description() {
         "Site configuration the served client reads. Empty reads ORES_WEB_SITE_CONFIG.")(
         site_env_arg.c_str(),
         value<std::string>()->default_value(""),
-        "Environment of the site configuration to serve. Empty chooses it as the BFF does.")(
+        "Environment of the site configuration to serve. Empty takes ORES_WEB_ENV, then the "
+        "checkout's environment, then the file's active one.")(
         web_session_name_arg.c_str(),
         value<std::string>()->default_value("ores_web_session"),
         "Name of the session cookie, which carries the deployment's environment.")(
         web_session_path_arg.c_str(),
         value<std::string>()->default_value("/"),
         "Path the session cookie is scoped to, which is the prefix this server is "
-        "served under when a screen of the port runs beside the BFF.");
+        "served under.");
 
     options_description nod("HTTP service discovery");
     nod.add_options()(http_base_url_arg.c_str(),

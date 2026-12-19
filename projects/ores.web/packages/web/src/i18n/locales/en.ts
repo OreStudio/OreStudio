@@ -8167,7 +8167,7 @@ export const en: SourceCatalogue = {
                 },
                 history: {
                     title: 'The history of a subscription',
-                    body: 'The service keeps the versions of a subscription and of a route. No BFF route reads them yet, so there is no History tab.',
+                    body: 'The service keeps the versions of a subscription and of a route. No route of the gateway reads them yet, so there is no History tab.',
                 },
                 usage: {
                     title: 'The usage and the cost',

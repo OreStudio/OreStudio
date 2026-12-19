@@ -70,8 +70,8 @@ adapter_routes::adapters_json(const marketdata_messaging::list_adapter_status_re
             json::write(adapter),
             {{"kind", json::write(kind)}, {"service", json::write(service)}}));
     }
-    /* The answer keeps the service's success and message beside the rows, as the
-     * BFF forwarded them, so a screen that reads either keeps working. */
+    /* The answer keeps the service's success and message beside the rows, so a screen that reads
+     * either keeps working. */
     return "{\"adapters\":" + rr::array_of(rows) + ",\"success\":" + json::write(reply.success) +
            ",\"message\":" + json::write(reply.message) + "}";
 }

@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 8CD85BD5-DA41-4930-934D-656873AC1ED7
+:END:
+#+title: The log sink threshold test loses its line
+#+description: The telemetry test of the sink's level filter expects one delivered line and finds none in about 2 runs of 5, and the cause is not found yet.
+#+type: capture
+#+level: cross
+#+filetags: :telemetry:test:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The test in =projects/ores.telemetry/core/tests/log_exporter_tests.cpp= that ends at
+line 268 writes a debug line and an info line, removes the sink, flushes it and stops
+it. It then expects the info line. It finds an empty list in some runs: 2 of 5 direct
+runs of =ores.telemetry.core.tests= on 2026-12-19, and one run under ctest.
+
+The cause is not found. The test order is random, and the sink takes its level from
+the process, so a level that another test sets is one candidate. The sink's own thread
+is another.
+
+* Why
+
+A suite that fails without a change hides a real failure, and each failure costs a
+person the time to attribute it.
+
+* References
+
+- =projects/ores.telemetry/core/tests/log_exporter_tests.cpp=.
+
+* See also
+
+- [[id:48A1C296-C826-4769-89C2-98A660552090][Delete the BFF package and its gates]], the task whose test run found it.

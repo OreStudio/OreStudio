@@ -49,7 +49,7 @@ export function CutAuthorisationExtras({
     const subject = request.cutSubject ?? null;
     if (subject === null) {
         // A refused read and a read that found nothing are different facts, and
-        // the BFF knows which one happened.
+        // the gateway knows which one happened.
         return (
             <Notice tone="info">
                 {request.cutSubjectState === 'refused'

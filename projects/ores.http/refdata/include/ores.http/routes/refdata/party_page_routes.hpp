@@ -43,7 +43,7 @@ namespace ores::http::routes::refdata {
  *
  * Each row names its parent, read in one more call when the parent is on
  * another page, and the flag of its business centre's country. A page whose
- * flags cannot be read goes out without them, as the BFF sent it.
+ * flags cannot be read goes out without them.
  */
 class party_page_routes {
 private:
@@ -67,7 +67,7 @@ private:
 
 public:
     /**
-     * @brief What one page asks for, as the BFF took it from the address.
+     * @brief What one page asks for.
      */
     struct page_query final {
         std::string search;

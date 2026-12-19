@@ -114,8 +114,7 @@ struct asset_class_calibration final {
     /**
      * @brief The class's interest-rate curves, empty for a class that has none.
      *
-     * The BFF stated this member only for interest rates; the gateway answers an
-     * empty list instead, which the screen reads as the same thing.
+     * An asset class without it answers an empty list.
      */
     std::vector<ir_curve_coverage_row> ir_curves;
 };

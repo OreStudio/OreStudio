@@ -72,7 +72,7 @@ http_response setup_answer(http_method method, const std::string& pattern, std::
 
 }
 
-TEST_CASE("bootstrap_screen_routes_read_the_host_as_the_bff_did", "[bootstrap_screen]") {
+TEST_CASE("bootstrap_screen_routes_read_the_host", "[bootstrap_screen]") {
     CHECK(bootstrap_screen_routes::hostname_of("acme.io:8443") == "acme.io");
     CHECK(bootstrap_screen_routes::hostname_of("acme.io") == "acme.io");
     CHECK(bootstrap_screen_routes::hostname_of("[::1]:443") == "[::1]");

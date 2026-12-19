@@ -26,7 +26,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '
 
 /**
  * The checkout's .env is the authority for where the web listens, as it is
- * for the BFF and for compass open-as. A variable already in the process
+ * for the gateway and for compass open-as. A variable already in the process
  * environment wins, so a run can point at another host.
  */
 try {

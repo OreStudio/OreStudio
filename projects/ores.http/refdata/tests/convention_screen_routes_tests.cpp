@@ -54,7 +54,7 @@ TEST_CASE("convention_families_are_the_registry_less_what_a_composite_stands_for
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing the families the screen lists against the registry";
 
-    // The registry families each composite stands for, as the BFF stated them.
+    // The registry families each composite stands for.
     const std::set<std::string> absorbed{"convention",
                                          "commodity_future_averaging_terms",
                                          "commodity_future_contract_terms",

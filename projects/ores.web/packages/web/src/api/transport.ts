@@ -39,7 +39,7 @@ export class ApiFailure extends Error {
     readonly status: number;
     /** What was being done: the method and the path, without the query a person typed. */
     readonly operation: string;
-    /** The id the BFF gave the request, which is on its log lines for it. */
+    /** The id the gateway gave the request, which is on its log lines for it. */
     readonly requestId: string;
     /**
      * The body as it arrived, when there was one.

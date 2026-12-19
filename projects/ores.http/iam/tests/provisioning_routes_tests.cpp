@@ -121,7 +121,7 @@ TEST_CASE("provisioning_routes_read_a_json_list_column", "[provisioning]") {
     CHECK_THROWS_AS(provisioning_routes::profiles_json({bad}), std::runtime_error);
 }
 
-TEST_CASE("provisioning_routes_read_the_tenant_command_as_the_bff_did", "[provisioning]") {
+TEST_CASE("provisioning_routes_read_the_tenant_command", "[provisioning]") {
     const auto plain = provisioning_routes::read_tenant_command(full_tenant + "}");
     REQUIRE(plain);
     CHECK(plain->profile_code == "eval");

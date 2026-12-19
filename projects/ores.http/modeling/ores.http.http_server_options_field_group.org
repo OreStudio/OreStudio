@@ -262,7 +262,7 @@ A screen asks for many reads as it opens, so the burst is generous.
 :END:
 
 The sign-in and sign-up attempts one client address may make in a minute, one
-budget shared by both, as the BFF counted them.
+budget shared by both.
 
 ** registration_policy_reads_per_minute
 :PROPERTIES:

@@ -20,26 +20,17 @@
  */
 
 import { z } from 'zod';
-import type { AuthenticatedCaller } from './account-operations.js';
-import { OperationFailedError } from './errors.js';
 import {
-    type ListStoreBoundsResponse,
-    type ListStoreSamplesResponse,
     type StoreBound,
     type StoreBoundAction,
     type StoreLastRun,
     type StoreSample,
     type StoreSize,
-    subjects as schedulingSubjects,
 } from './generated/scheduler/protocol/scheduling_operations_protocol.js';
-import type { RetentionPolicyWrite } from './generated/scheduler/protocol/retention_policy_protocol.js';
 
 // The rows the read answers with are the service's own generated types, re-stated
 // here so a screen imports a store from the module that reads it.
 export type { StoreBound, StoreSample };
-import { subjects as policySubjects } from './generated/scheduler/protocol/retention_policy_protocol.js';
-import { resultEnvelopeSchema } from './operations.js';
-import { outcomeOf, preconditionFor, type WriteIntent, type WriteOutcome } from './records.js';
 import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
 
 /**
@@ -108,31 +99,6 @@ export const storeBoundSchema = z.object({
     size: storeSizeSchema,
 }) satisfies z.ZodType<StoreBound>;
 
-const listStoreBoundsReplySchema = z.object({
-    success: z.boolean().default(false),
-    message: text,
-    stores: z.array(storeBoundSchema).default([]),
-}) satisfies z.ZodType<ListStoreBoundsResponse>;
-
-/**
- * Every store the installation keeps, in catalogue order.
- *
- * A refusal is an error rather than an empty catalogue: an empty answer reads as
- * an installation that keeps nothing, which is the opposite of what a refused
- * read means.
- */
-export async function readStoreBounds(caller: AuthenticatedCaller): Promise<readonly StoreBound[]> {
-    const reply = await caller.callAuthenticated(
-        schedulingSubjects.list_store_bounds_request,
-        {},
-        listStoreBoundsReplySchema,
-    );
-    if (!reply.success) {
-        throw new OperationFailedError(schedulingSubjects.list_store_bounds_request, reply.message);
-    }
-    return reply.stores;
-}
-
 /** One measurement of one store, at the instant it was taken. */
 export const storeSampleSchema = z.object({
     sampled_at: wireTimestampSchema,
@@ -151,115 +117,11 @@ export const STORE_RANGES = ['1h', '24h', '7d'] as const;
 
 export type StoreRange = (typeof STORE_RANGES)[number];
 
-const listStoreSamplesReplySchema = z.object({
-    success: z.boolean().default(false),
-    message: text,
-    samples: z.array(storeSampleSchema).default([]),
-    from_at: wireTimestampSchema,
-    to_at: wireTimestampSchema,
-}) satisfies z.ZodType<ListStoreSamplesResponse>;
-
-/** One store's measurements over a window, and the window the read covered. */
-export interface StoreSampleSeries {
-    /** The points, oldest first, so a plot reads left to right. */
-    readonly samples: readonly StoreSample[];
-    /** Where the window opens, in the deployment's clock. */
-    readonly fromAt: string;
-    /** The instant the read ran, which is where the window closes. */
-    readonly toAt: string;
-}
-
-/** The measurements of one store over a range, oldest first. */
-export async function readStoreSamples(
-    caller: AuthenticatedCaller,
-    storeCode: string,
-    range: StoreRange = '24h',
-): Promise<StoreSampleSeries> {
-    const reply = await caller.callAuthenticated(
-        schedulingSubjects.list_store_samples_request,
-        { store_code: storeCode, range },
-        listStoreSamplesReplySchema,
-    );
-    if (!reply.success) {
-        throw new OperationFailedError(
-            schedulingSubjects.list_store_samples_request,
-            reply.message,
-        );
-    }
-    return { samples: reply.samples, fromAt: reply.from_at, toAt: reply.to_at };
-}
-
-/**
- * The two fields of a policy a person changes, and nothing else.
- *
- * A policy states the store it bounds, the shape of the store's target and the
- * action to take, and none of those is a decision a form makes: the catalogue
- * states them and the publish keeps them. A screen that sent them back would be
- * able to retarget a bound, so the write names only what a person decided.
- */
-export interface StoreBoundChange {
-    readonly enabled: boolean;
-    readonly retentionDays: number;
-    readonly cadenceHours: number;
-}
-
-/**
- * Writes one store's bound, taking the contract fields from the store itself.
- *
- * The version is the one the read answered: zero creates a policy where none
- * exists, and any other value is refused when the policy moved in the meantime.
- * A store the catalogue says no period can bound has no action to send, so it
- * cannot be written at all, and the screen says so instead of offering a form.
- *
- * The policy's code is the store's code when the screen creates it: a policy is
- * named once and its name is what the runs ledger records, so the name comes
- * from the store rather than from the attempt.
- */
-export async function saveStoreBound(
-    caller: AuthenticatedCaller,
-    store: StoreBound,
-    change: StoreBoundChange,
-    intent: WriteIntent,
-): Promise<WriteOutcome> {
-    const action = store.bound.action;
-    if (action === null || action === '') {
-        throw new OperationFailedError(
-            policySubjects.put_retention_policy_request,
-            `The catalogue states no action that bounds ${store.code}.`,
-        );
-    }
-    const write: RetentionPolicyWrite = {
-        code: store.bound.policy_code ?? store.code,
-        target_kind: store.target_kind,
-        target: store.target,
-        store_code: store.code,
-        action,
-        retention_days: change.retentionDays,
-        cadence_hours: change.cadenceHours,
-        enabled: change.enabled,
-        description: store.bound.policy_description ?? '',
-    };
-    const reply = await caller.callAuthenticated(
-        policySubjects.put_retention_policy_request,
-        {
-            change: {
-                write,
-                precondition: preconditionFor(
-                    store.bound.policy_version === 0 ? null : store.bound.policy_version,
-                ),
-            },
-            intent: { reason_code: intent.reasonCode, commentary: intent.commentary },
-        },
-        z.object({ result: resultEnvelopeSchema }),
-    );
-    return outcomeOf(reply.result);
-}
-
 /**
  * What the browser reads from the housekeeping list: every store as the read
- * answered it, with the moment the BFF asked.
+ * answered it, with the moment the gateway asked.
  *
- * The moment is the BFF's clock, not the browser's, so a screen that says how
+ * The moment is the gateway's clock, not the browser's, so a screen that says how
  * long ago a store was measured is stating the deployment's age.
  */
 export const storeBoundsViewSchema = z.object({
@@ -325,8 +187,6 @@ export const relationSizePointSchema = z.object({
     sampled_at: wireTimestampSchema,
     size_bytes: z.int().nonnegative().default(0),
 });
-
-export type RelationSizePoint = z.infer<typeof relationSizePointSchema>;
 
 export const largestRelationSchema = z.object({
     relation_name: text,

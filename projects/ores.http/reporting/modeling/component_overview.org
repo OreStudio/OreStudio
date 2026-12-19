@@ -23,7 +23,7 @@
 
 =ores.http.reporting= is the adapter part that projects the reporting domain
 onto the HTTP server's REST surface. It holds the units the reporting screens
-call at the addresses the BFF answered: the codes a report's edit form offers,
+call: the codes a report's edit form offers,
 the report definitions and the runs they raise, one run's page and the problems
 it recorded.
 

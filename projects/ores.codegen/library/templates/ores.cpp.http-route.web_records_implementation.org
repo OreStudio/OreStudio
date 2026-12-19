@@ -2,7 +2,7 @@
 :ID: EC1C7FB0-E08C-47FD-AB18-46DD1C749ABF
 :END:
 #+title: ores.cpp.http-route.web_records_implementation
-#+description: Record route unit implementation: the screens' record routes for one resource, in the shapes and refusals the BFF answered with.
+#+description: Record route unit implementation: the screens' record routes for one resource, in the shapes and refusals the screens read.
 #+type: archetype
 #+output: projects/ores.http/{component}/src/routes/{component}/{web_entity}_routes.cpp
 #+facet: ores.cpp.http-route
@@ -12,11 +12,10 @@
 #+created: 2026-11-10
 #+updated: 2026-11-10
 
-The record routes of one resource, answered the way the BFF answered them. The
-screens read every resource through the same six addresses, so each route
-keeps the BFF's request and reply shapes and its refusals. A route checks
-what the BFF checked before it forwards, then forwards the canonical request
-with the caller's own token and maps the reply.
+The record routes of one resource. The screens read every resource through the
+same six addresses, so every resource has the same request and reply shapes and
+the same refusals. A route checks the request, then forwards the canonical
+request with the caller's own token and maps the reply.
 
 * What each route answers
 
@@ -35,7 +34,7 @@ with the caller's own token and maps the reply.
 
 A row is written as the service sends it. A junction keeps no versions, and
 the screens read a version on every row, so a junction row carries
-=version: 0=, as the BFF's reader defaulted it.
+=version: 0=.
 
 A refusal carries ={code, message}=, which is what the browser reads: 400
 =invalid-request=, 403 =forbidden=, 404 =not-found=, 409 =conflict=, 401

@@ -22,8 +22,8 @@
 * Summary
 
 =ores.http.marketdata= is the adapter part that projects the market data domain onto
-the HTTP server's REST surface. It holds the units the market data screens call
-at the addresses the BFF answered: the adapters' status, the subscriptions and
+the HTTP server's REST surface. It holds the units the market data screens call:
+the adapters' status, the subscriptions and
 routes a desk follows, the public rates, the curves, and the ORE URI codec.
 
 The units speak the canonical protocol over NATS and hold no service,

@@ -46,7 +46,7 @@
  * instances it runs.
  *
  * Times are the entries' UTC emission times, labelled as such. The read time
- * is the deployment's, stamped by the BFF, because no entry carries it and a
+ * is the deployment's, stamped by the gateway, because no entry carries it and a
  * browser's own clock would date the reading by a time the deployment never
  * measured.
  */

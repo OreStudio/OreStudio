@@ -71,7 +71,7 @@ export const AUDIT_TABS: readonly AuditTab[] = [
     'events',
 ];
 
-/** The period presets the filter offers, mapped to the BFF's window. */
+/** The period presets the filter offers, mapped to the gateway's window. */
 export const AUDIT_PERIODS: readonly AuditPeriod[] = ['hour', 'day', 'week', 'all'];
 
 /**
@@ -112,7 +112,7 @@ export const AUDIT_ACCOUNTS_QUERY_KEY = 'audit-account-names' as const;
  *
  * The active-sessions read takes no time bound, so the period is applied in
  * this browser to the rows it answered. The event and statistics reads take the
- * period as a preset, and the BFF turns it into a window on the deployment's
+ * period as a preset, and the gateway turns it into a window on the deployment's
  * clock.
  */
 const PERIOD_SECONDS: Readonly<Record<AuditPeriod, number>> = {

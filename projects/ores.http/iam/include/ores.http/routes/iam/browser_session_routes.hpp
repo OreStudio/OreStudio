@@ -39,7 +39,7 @@
 namespace ores::http::routes::iam {
 
 /**
- * @brief The browser's session, at the BFF's addresses: sign in, read the
+ * @brief The browser's session: sign in, read the
  * session, sign out, choose the party a login waits on, move to another party,
  * and change the account's own password.
  *

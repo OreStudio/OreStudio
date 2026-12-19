@@ -181,7 +181,7 @@ struct http_server_options final {
     std::uint32_t authenticated_requests_per_minute{1200};
     /**
      * @brief The sign-in and sign-up attempts one client address may make in a minute, one
-     * budget shared by both, as the BFF counted them.
+     * budget shared by both.
      */
     std::uint32_t credential_attempts_per_minute{10};
     /**

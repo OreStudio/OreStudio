@@ -98,7 +98,7 @@ TEST_CASE("tenancy_catalogue_routes_answer_exactly_for_empty_and_escaped_rows", 
         R"({"statuses":[{"code":"s","name":"A \"quoted\" name","description":"line\nbreak","badge":null}]})");
 }
 
-TEST_CASE("tenancy_catalogue_routes_read_the_search_limit_as_the_bff_passed_it", "[tenancy]") {
+TEST_CASE("tenancy_catalogue_routes_read_the_search_limit", "[tenancy]") {
     CHECK(tenancy_catalogue_routes::lei_limit("") == 20);
     CHECK(tenancy_catalogue_routes::lei_limit("5") == 5);
     CHECK(tenancy_catalogue_routes::lei_limit("0") == 20);

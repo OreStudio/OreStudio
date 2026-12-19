@@ -42,7 +42,7 @@ class deployment_access {
 public:
     /**
      * @brief The permission that says a caller acts on the deployment, as the
-     * browser and the BFF name it.
+     * browser names it.
      */
     static constexpr std::string_view deployment_read = "installation::deployment:read";
 

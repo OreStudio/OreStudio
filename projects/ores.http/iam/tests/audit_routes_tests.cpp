@@ -80,7 +80,7 @@ const std::initializer_list<std::string_view> window_keys{"accountId", "period",
 
 }
 
-TEST_CASE("audit_routes_read_a_window_as_the_bff_did", "[audit]") {
+TEST_CASE("audit_routes_read_a_window", "[audit]") {
     const auto now = std::chrono::system_clock::now();
     const auto day = audit_routes::read_query(audit_request({}), window_keys, now);
     REQUIRE(day);

@@ -17,9 +17,9 @@
 # Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
 # The TypeScript web interface has no compiled targets of its own, so this
-# file only wires the npm build into the CMake build: `compass services start`
-# runs the built BFF from packages/bff/dist, and the fleet expects it to exist
-# after a build, in the same way it expects the C++ binaries in publish/bin.
+# file only wires the npm build into the CMake build: the gateway serves the
+# built bundle, and the fleet expects it to exist after a build, in the same way
+# it expects the C++ binaries in publish/bin.
 #
 # A build host without npm skips the component with a warning rather than
 # failing the configure or the build, because the C++ tree neither links nor
@@ -61,8 +61,7 @@ if(ORES_WEB_ENABLED)
         VERBATIM)
 
     # A server serves the bundle from the publish tree, beside the binaries, as
-    # it does everything else it runs: the BFF reads packages/web/dist while a
-    # developer runs it, and ores.http serves the copy here. The copy is a
+    # it does everything else it runs. The copy is a
     # target of its own so it follows a rebuild of the bundle and never a stale
     # one.
     add_custom_target(ores_web_bundle ALL
@@ -86,7 +85,7 @@ if(ORES_WEB_ENABLED)
     #
     # They share a resource lock so ctest never runs them together. The
     # typecheck rebuilds the wire package's dist with tsc --build --force, and
-    # the BFF suites import that dist; run side by side, a suite loads a module
+    # the browser's suites import that dist; run side by side, a suite loads a module
     # while tsc rewrites it and reads its exports as undefined.
     add_test(NAME ores.web.typecheck
         COMMAND ${ORES_NPM_EXECUTABLE} run typecheck

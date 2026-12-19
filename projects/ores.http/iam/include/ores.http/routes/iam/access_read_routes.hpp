@@ -38,7 +38,7 @@ namespace ores::http::routes::iam {
  * Who holds which roles, what those roles let an account do, a page of the
  * tenant's roles and who holds one. Each read forwards the caller's own token, so
  * the IAM service's permission check governs, and each answer is the camelCase
- * shape the BFF gave.
+ * shape the screens read.
  */
 class access_read_routes final {
 public:

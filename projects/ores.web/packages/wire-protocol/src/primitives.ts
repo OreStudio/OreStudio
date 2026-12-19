@@ -46,10 +46,5 @@ export function uuid(value: string): Uuid {
     return value as Uuid;
 }
 
-/** Narrows an arbitrary string to {@link Uuid} without throwing. */
-export function isUuid(value: string): value is Uuid {
-    return UUID_PATTERN.test(value);
-}
-
 /** The system tenant, {@code ffffffff-ffff-ffff-ffff-ffffffffffff}. */
 export const SYSTEM_TENANT_ID = uuid('ffffffff-ffff-ffff-ffff-ffffffffffff');

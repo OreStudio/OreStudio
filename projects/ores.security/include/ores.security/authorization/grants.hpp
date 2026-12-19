@@ -37,7 +37,7 @@ namespace ores::security::authorization {
  * The wildcard =*= does not cover a code of the =installation= component. Those
  * codes say a session acts on the deployment as a whole, across every tenant,
  * and a tenant's administrator holds =*=. Only the code itself, or
- * =installation::*=, grants one. The browser and the BFF state the same rule
+ * =installation::*=, grants one. The browser states the same rule
  * (=permissionCovers= in =@ores/contracts=).
  */
 inline bool grants(std::span<const std::string> granted, std::string_view required) {

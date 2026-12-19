@@ -29,24 +29,21 @@ import { useTranslation } from '../i18n/Provider.js';
 import { ReadFailure } from '../operations/GridJobs.js';
 import { Field, Notice, Select } from '../ui/Primitives.js';
 
-export const partyDeviceKey = (partyId: string): readonly string[] => [
-    'party-report-device',
-    partyId,
-];
+export const SYSTEM_DEVICE_KEY: readonly string[] = ['system-report-device'];
 
-/** What the reports of one party price on, and the switch between the choices. */
-export function PartyDevice({ partyId }: { readonly partyId: string }): ReactNode {
+/** What every report of the system prices on, and the switch between the choices. */
+export function SystemDevice(): ReactNode {
     const { t } = useTranslation();
     const holds = useHolds();
     const queries = useQueryClient();
     const device = useQuery({
-        queryKey: partyDeviceKey(partyId),
-        queryFn: () => api.partyReportDevice(partyId),
+        queryKey: SYSTEM_DEVICE_KEY,
+        queryFn: () => api.reportDevice(),
         meta: { quiet: true },
     });
     const change = useMutation({
-        mutationFn: (next: ReportDevice) => api.switchPartyReportDevice(partyId, next),
-        onSuccess: (now) => queries.setQueryData(partyDeviceKey(partyId), now),
+        mutationFn: (next: ReportDevice) => api.switchReportDevice(next),
+        onSuccess: (now) => queries.setQueryData(SYSTEM_DEVICE_KEY, now),
     });
     if (device.isPending) {
         return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;

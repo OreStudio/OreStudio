@@ -21,7 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "main.cpp"
-    "party_setting_tests.cpp"
     "system_onboarding_tests.cpp"
     "system_setting_eventing_integration_tests.cpp"
+    "system_wide_setting_tests.cpp"
 )

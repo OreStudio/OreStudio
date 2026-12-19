@@ -31,7 +31,7 @@ namespace ores::reporting::domain {
 enum class run_device { cpu, gpu_double, gpu_single };
 
 /**
- * @brief The party setting that names the device of the party's runs.
+ * @brief The setting of the system that names the device of every run.
  */
 inline constexpr std::string_view run_device_setting = "reporting.device";
 

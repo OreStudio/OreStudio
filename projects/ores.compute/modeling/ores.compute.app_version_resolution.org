@@ -102,7 +102,7 @@ the run resolves once, and the cut and the compute step both read the result.
 
 #+begin_src cpp :name comment
 /**
- * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+ * @brief The device the system prefers, empty for cpu. A pinned build that cannot
  * serve it keeps its own device.
  */
 #+end_src

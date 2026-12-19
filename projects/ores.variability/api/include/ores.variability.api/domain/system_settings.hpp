@@ -38,6 +38,9 @@ struct system_setting_definition {
     std::string_view data_type; // "boolean" | "integer" | "string" | "json"
     std::string_view default_value;
     std::string_view description;
+    /// One value for the whole system, which the system tenant holds. A row of another tenant
+    /// or of a party is never read.
+    bool system_wide = false;
 };
 
 /**
@@ -135,8 +138,9 @@ inline constexpr std::array system_setting_definitions = {
                               .data_type = "string",
                               .default_value = "cpu",
                               .description =
-                                  "The device the party's reports price on: cpu, gpu_double or "
-                                  "gpu_single. Party-scoped. Default is cpu."}};
+                                  "The device every report prices on: cpu, gpu_double or "
+                                  "gpu_single. Default is cpu.",
+                              .system_wide = true}};
 
 /**
  * @brief Looks up a setting definition by name.

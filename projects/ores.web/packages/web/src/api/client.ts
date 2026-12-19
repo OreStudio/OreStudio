@@ -5836,18 +5836,17 @@ export const api = {
         );
     },
 
-    /** The device the reports of a party price on. */
-    async partyReportDevice(partyId: string): Promise<ReportDevice> {
+    /** The device every report prices on. */
+    async reportDevice(): Promise<ReportDevice> {
         return z
             .object({ device: reportDeviceSchema })
-            .parse(await request(`/api/reporting/parties/${partyId}/device`, { method: 'GET' }))
-            .device;
+            .parse(await request('/api/reporting/device', { method: 'GET' })).device;
     },
 
-    /** Switches the device the next runs of a party price on. */
-    async switchPartyReportDevice(partyId: string, device: ReportDevice): Promise<ReportDevice> {
+    /** Switches the device the next run of every report prices on. */
+    async switchReportDevice(device: ReportDevice): Promise<ReportDevice> {
         return z.object({ device: reportDeviceSchema }).parse(
-            await request(`/api/reporting/parties/${partyId}/device`, {
+            await request('/api/reporting/device', {
                 method: 'PUT',
                 headers: JSON_HEADERS,
                 body: JSON.stringify({ device }),

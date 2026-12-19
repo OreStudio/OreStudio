@@ -10801,7 +10801,7 @@ const pt: SourceCatalogue = {
         device: {
             label: 'Calculado em',
             title: 'Onde os relatórios são avaliados',
-            lead: 'A próxima execução de cada relatório desta parte usa-o. A precisão simples é a mais rápida. Use o CPU ou a precisão dupla quando os valores têm de ser exatos.',
+            lead: 'A próxima execução de cada relatório, em todos os inquilinos, usa-o. A precisão simples é a mais rápida. Use o CPU ou a precisão dupla quando os valores têm de ser exatos.',
             failed: 'A escolha não foi alterada.',
             names: {
                 cpu: 'CPU',

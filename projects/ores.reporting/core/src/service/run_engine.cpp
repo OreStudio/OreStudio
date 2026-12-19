@@ -33,21 +33,18 @@ namespace ores::reporting::service {
 
 namespace {
 
-/// The device the party's setting names, empty when neither it nor its tenant has one.
-std::expected<std::string, std::string>
-party_device(ores::nats::service::nats_client& session,
-             const ores::reporting::domain::report_definition& def) {
+/// The device the setting of the system names, empty when it has none.
+std::expected<std::string, std::string> system_device(ores::nats::service::nats_client& session) {
     const ores::variability::messaging::get_setting_request request{
-        .name = std::string(domain::run_device_setting),
-        .party_id = boost::uuids::to_string(def.party_id)};
+        .name = std::string(domain::run_device_setting)};
     std::string error;
     const auto answer = nats_call(session, request, error);
     if (!answer)
-        return std::unexpected("The party's device setting could not be read: " + error);
+        return std::unexpected("The device setting of the system could not be read: " + error);
     if (answer->result.outcome == ores::utility::domain::outcome::missing)
         return std::string{};
     if (answer->result.outcome != ores::utility::domain::outcome::ok)
-        return std::unexpected("The party's device setting could not be read: " +
+        return std::unexpected("The device setting of the system could not be read: " +
                                answer->result.message);
     if (!domain::run_device_of(answer->value))
         return std::unexpected(std::format("The setting {} is {}, and it must be cpu, gpu_double "
@@ -75,7 +72,7 @@ resolve_run_engine(ores::nats::service::nats_client session,
         request.app_id = boost::uuids::to_string(*def.app_id);
     request.device = run_device.empty() ? def.device.value_or("") : run_device;
     if (request.device.empty()) {
-        auto preferred = party_device(session, def);
+        auto preferred = system_device(session);
         if (!preferred)
             return std::unexpected(preferred.error());
         request.preferred_device = std::move(*preferred);

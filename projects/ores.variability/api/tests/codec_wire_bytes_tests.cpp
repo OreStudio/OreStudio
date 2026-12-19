@@ -120,6 +120,6 @@ TEST_CASE("the variability operations survive the wire", tags) {
     survives_the_wire(clear_bootstrap_mode_request{});
     survives_the_wire(complete_party_onboarding_request{an_id()});
     survives_the_wire(get_setting_request{"iam.token.access_lifetime_seconds"});
-    survives_the_wire(set_party_setting_request{"reporting.device", an_id(), "gpu_single"});
+    survives_the_wire(set_system_setting_request{"reporting.device", "gpu_single"});
     survives_the_wire(get_setting_response{result{outcome::ok, "", "", {}}, "900", "integer"});
 }

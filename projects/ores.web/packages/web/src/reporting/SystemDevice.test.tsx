@@ -19,27 +19,22 @@
  *
  */
 
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Route } from 'react-router';
 import { accessOf, renderRecords } from '../refdata/testSupport.js';
+import { GridPage } from '../operations/GridPage.js';
 import { textOf } from '../textOf.js';
-import { PartyDevice, partyDeviceKey } from './PartyDevice.js';
+import { SYSTEM_DEVICE_KEY, SystemDevice } from './SystemDevice.js';
 
-const PARTY = '11111111-1111-1111-1111-111111111111';
-
-function card(permissionCodes: string[]): string {
-    return renderRecords(
-        '/',
-        [],
-        <Route path="/" element={<PartyDevice partyId={PARTY} />} />,
-        (client) => {
-            client.setQueryData(['my-access'], accessOf(permissionCodes));
-            client.setQueryData(partyDeviceKey(PARTY), 'gpu_single');
-        },
-    );
+function card(permissionCodes: string[], screen: ReactNode = <SystemDevice />): string {
+    return renderRecords('/', [], <Route path="/" element={screen} />, (client) => {
+        client.setQueryData(['my-access'], accessOf(permissionCodes));
+        client.setQueryData(SYSTEM_DEVICE_KEY, 'gpu_single');
+    });
 }
 
-describe('the device a party prices on', () => {
+describe('the device every report prices on', () => {
     it('offers the three devices and selects the one in force', () => {
         const html = card(['variability::system_settings:write']);
 
@@ -54,5 +49,16 @@ describe('the device a party prices on', () => {
 
         expect(html).toMatch(/<option value="gpu_single" selected="">/);
         expect(html).toMatch(/<select[^>]* disabled=""/);
+    });
+
+    it('is on the grid screen of an operator before the grid has loaded', () => {
+        const html = card([], <GridPage mode="system-administration" />);
+
+        expect(html).toContain('What reports price on');
+        expect(html).toContain('Loading');
+    });
+
+    it('is not on the grid screen of a tenant', () => {
+        expect(card([], <GridPage mode="application" />)).not.toContain('What reports price on');
     });
 });

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :reporting:compute:gpu:settings:web:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/choose-the-device-once-for-the-system
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ One setting of the system chooses CPU, GPU double or GPU single for every report
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -41,9 +41,17 @@ One setting of the system chooses CPU, GPU double or GPU single for every report
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The registry of settings marks =reporting.device= as a setting of the whole system. A
+  read of such a setting takes the row of the system tenant, and a row of a tenant or of a
+  party is never read.
+- =set_system_setting= replaces =set_party_setting=. It refuses any session that is not of
+  the system tenant, and any setting that the registry does not mark.
+- The gateway serves =/api/reporting/device=, and the switch moves from the Reporting page
+  to the compute grid that an operator of the system sees.
+- A run and a report definition may still state a device. The comparison of the CPU and
+  the GPU needs it.
+- A run never changes its device by itself. When no live node can price on the device, a
+  person is told at once, and a scheduled run is recorded as failed with the reason.
 
 * Measurements
 
@@ -57,19 +65,32 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Device on a run of London with the system on =cpu=, while the rows of London and of Acme still say =gpu_single= | =cpu= | =system_settings set=, then =trigger-report-instance= with no device, then a query of the run | this task's change on 0f17fe4278 |
+| Device on the next run, with the system back on =gpu_single= | =gpu_single= | the same | the same |
+| Rows of the setting after three switches in the web | 1, at version 4, signed =super_admin= | =report-schedule.spec.ts=, then a query of the history | the same |
+| Suites that pass: variability api and core, http reporting | 3 of 3 | =ctest -R= on their names | the same |
+| Test cases of the reporting core suite that pass | 334 of 335. =repository_run_result_repository_tests.cpp= fails, and it failed before this task | =ctest -R= on its name | the same |
 
 * Notes
 
 - The order today is run, report definition, party, tenant, platform, then the CPU. The
   platform value exists already, so the work is mostly removal: the switch on the
   Reporting page, the gateway route of the party device, and the party settings.
-- Decide whether a single run and a report definition may still state a device. The
-  comparison of the CPU and the GPU uses that choice.
-- Double precision matched the CPU on every row of 23 inputs, so a fall back from it
-  keeps the figures. Single precision does not match, so its fall back needs a
-  choice by the product owner before this task starts. The evidence is in
+- No run falls back to the CPU. Single precision does not match the CPU, so a fall back
+  would change the figures with no one choosing it. Double precision matched the CPU on
+  every row of 23 inputs, so a fall back from it would keep the figures and change only
+  the time. The same rule holds for both, because one rule is easier to know. The product
+  owner can still ask for another. The evidence is in
   [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]].
+- A scheduled run that was refused left no run before this task, only a line in the log of
+  the service. Nobody reads the answer that the scheduler gets.
+- The refusal of a scheduled run is proved by a test on a database, and not by a real
+  schedule. The two runs above were recorded and not started, because an earlier run of
+  the same report was in flight.
+- One other test of =report-schedule.spec.ts= fails here. It opens a report with no
+  schedule, and the list that it reads has none.
+- Rows of =reporting.device= that a tenant or a party wrote before this task stay in the
+  database. Nothing reads them.
 
 * Test Scenarios
 
@@ -95,3 +116,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+One setting of the system decides what every report prices on. An operator of the system
+changes it on the compute grid, and no tenant or party has a value of its own. A run or a
+report definition may still state a device, which the comparison of the CPU and the GPU
+needs.
+
+A run never changes its device by itself. When no live node can price on it, a person is
+told at once, and a scheduled run is recorded as failed with the reason.

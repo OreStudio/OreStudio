@@ -28,9 +28,9 @@
 namespace ores::http::routes::reporting {
 
 /**
- * @brief The device a party's reports price on: reading it and switching it.
+ * @brief The device every report prices on: reading it and switching it.
  *
- * The device is a setting of the party. A run reads it when it starts, so a switch
+ * The device is one setting of the whole system. A run reads it when it starts, so a switch
  * changes the next run and no run already started.
  */
 class device_routes final {

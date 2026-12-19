@@ -120,7 +120,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two archives of 62 MB stay in the history of git | external/ore/packages | Decline | The CPU archives beside them are 52 to 59 MB, and the rule is the same for all |
+| 2 | "OpenCL only" reads better than "without CUDA" | compute_ore_app_seed.sql | Decline | Style only, and the note states the build flag |
+| 3 | Update the recipe when an AMD or an Intel card prices | how_do_i_give_a_computer_gpu_work.org | No change | That belongs to the task on newton and goedel |
+| 4 | No AMD or Intel card ran the packages | - | No change | The result states it |
+| 5 | The Engine workflow still turns CUDA on | - | Accept | Captured in the inbox |
 
 * Result
 

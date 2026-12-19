@@ -1,0 +1,34 @@
+:PROPERTIES:
+:ID: 06F39592-83D7-45AA-ABC0-9243C5D29C27
+:END:
+#+title: The Engine workflow still builds the GPU packages with CUDA
+#+description: The packaging workflow of the Engine repository turns CUDA on, so the next release would bring back 1 GB packages that need an NVIDIA driver.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Build the GPU flavours of ORE with =ORE_ENABLE_CUDA=OFF= in the packaging workflow of the
+Engine repository. Remove the steps that install the CUDA toolkit, and take CUDA out of
+the text that =Tools/Packaging/release_notes.sh= writes.
+
+* Why
+
+The packages of 1.8.18.0 were built by hand with CUDA off. The workflow still sets
+=ORE_ENABLE_CUDA=ON= for each GPU flavour, so the next release would bring back packages of
+over 1 GB that start only beside an NVIDIA driver.
+
+* References
+
+- =.github/workflows/package-ore.yml= and =Tools/Packaging/release_notes.sh= in the Engine
+  repository.
+- [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages of ORE without CUDA]]
+
+* See also
+
+-

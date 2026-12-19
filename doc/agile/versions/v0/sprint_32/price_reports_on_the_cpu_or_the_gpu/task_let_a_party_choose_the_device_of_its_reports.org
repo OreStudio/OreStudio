@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :reporting:gpu:party:web:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/let-a-party-choose-the-device-of-its-reports
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A user changes one setting on the party, and every later report run of that part
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -65,6 +65,11 @@ The device is decided once, when the run starts, and everything after reads the 
 5. *Node.* The OpenCL device name differs for each host, so it cannot be a constant in the
    package builder. The node must state the name of its device, and a GPU run must go only
    to a node that states one.
+
+6. *Switch.* The gateway reads and switches the device of a party, and the Reporting page
+   of the web has the switch. The entity write of a setting takes the party of the session
+   and keeps an empty row id, so a second party would replace the first party's row. The
+   switch therefore needs an operation that finds the row by its name and party.
 
 The engine choice is in =run_engine.cpp= and =app_version_resolution.cpp=; the package is
 built in =report_package_handler.cpp=.

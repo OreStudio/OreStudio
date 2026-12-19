@@ -33,6 +33,8 @@
 #include <utility>
 #include <vector>
 
+namespace ores::variability::tests::party_setting {
+
 namespace {
 
 using ores::testing::decode_reply;
@@ -131,4 +133,6 @@ TEST_CASE("a_switch_needs_the_permission_to_write_settings", "[variability][part
 TEST_CASE("a_setting_that_is_not_registered_is_refused", "[variability][party_setting]") {
     fixture f;
     CHECK(f.set("no.such.setting", f.party, "1", may_write) == outcome::failed);
+}
+
 }

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :reporting:gpu:comparison:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/compare-every-report-on-the-cpu-and-the-gpu
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ We know, for every report, how far its figures move when the GPU prices it, in d
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

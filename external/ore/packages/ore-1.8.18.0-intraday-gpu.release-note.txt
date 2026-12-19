@@ -1,9 +1,8 @@
 ORE 1.8.18.0-intraday-gpu: v1.8.18.0-intraday (c04c6c31ed),
-built with QL_HIGH_RESOLUTION_DATE=ON, ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON
+built with QL_HIGH_RESOLUTION_DATE=ON and ORE_ENABLE_OPENCL=ON, and without CUDA
 (x64 Linux only). Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
-or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
-ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
-with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the intraday engine.
+device. Needs the OpenCL ICD loader and the driver of the card on the host:
+neither is bundled. Otherwise the same as the intraday engine.
 
 Changes on top of v1.8.18.0:
 - Parse ISO 8601 datetimes in parseDate for intraday builds

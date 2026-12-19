@@ -3,7 +3,7 @@ Package         : ore-1.8.18.0-gpu-x64-linux
 ORE commit      : 9453346261be64ca8cc9348f28b0a7d908bbeef7 (v1.8.18.0, 2026-12-02T10:08:49Z)
 Sample          : Examples/Academy/TA002_IR_Swap
 Expected output : Examples/Academy/TA002_IR_Swap/ExpectedOutput
-Compared        : 2026-12-17T23:31:12Z
+Compared        : 2026-12-19T14:55:17Z
 Tolerance       : rtol=1e-6
 
 curves.csv:

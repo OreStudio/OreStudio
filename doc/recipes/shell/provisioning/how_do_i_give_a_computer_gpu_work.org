@@ -21,19 +21,12 @@ How do I make a computer with a GPU price reports on it?
 
 * Answer
 
-The computer needs the NVIDIA driver with its OpenCL library, and about 700 MB
-of free memory on the card.
+The computer needs the driver of its card with OpenCL, the OpenCL loader
+=libOpenCL.so.1=, and about 700 MB of free memory on the card. The packages are in git,
+and a build puts them in its =vendor-packages= directory. An NVIDIA card is the only
+one that has priced a report so far.
 
-1. Fetch the packages. Each is over 1 GB, so git does not hold them and a normal
-   build does not fetch them. The target checks each one against the sha256 in
-   =external/ore/packages/manifest.json=, and keeps one copy per user for every
-   checkout.
-
-   #+begin_src sh :eval no
-   ./compass.sh build vendor_gpu_packages
-   #+end_src
-
-2. Set the device in =.env=, with the exact name that ORE gives it. If the computer
+1. Set the device in =.env=, with the exact name that ORE gives it. If the computer
    has no device of that name, the wrapper logs the names it found and takes no GPU
    work. The generator keeps the value when it writes =.env= again.
 
@@ -41,19 +34,19 @@ of free memory on the card.
    ORES_COMPUTE_OPENCL_DEVICE="OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti"
    #+end_src
 
-   Use the OpenCL device and never the CUDA one: ORE's CUDA device returns wrong
-   figures with no error.
+   The word CUDA is part of the name that NVIDIA gives its OpenCL platform. The packages
+   hold no CUDA code.
 
    For a remote host, set it in the profile of that host, =.env.<host>=, and deploy
    the compute role. See
    [[id:98D8986A-3EF0-4BE3-AFB7-441B81ACA94C][How do I deploy the service runtime to a remote WSL host?]]
 
-3. Deploy the services and start them. Only the first wrapper gets the device,
+2. Deploy the services and start them. Only the first wrapper gets the device,
    because each job loads its own program and data onto the card. Its log states
    whether the card prices in double precision. A card that does not is sent work in
    single precision only.
 
-4. Publish the packages as =super_admin=, after the system is provisioned. The same
+3. Publish the packages as =super_admin=, after the system is provisioned. The same
    script sets =gpu_single= as the device of the system. Every report then prices in
    single precision, which is the usual choice for development. For exact figures, see
    [[id:EEAD0E79-1212-45E1-83EE-7813EA2FD488][How do I choose the device of reports?]]

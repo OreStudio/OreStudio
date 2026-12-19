@@ -3,7 +3,7 @@ Package         : ore-1.8.18.0-intraday-gpu-x64-linux
 ORE commit      : c04c6c31ed70eb7b582f736d48dc61ef7230ec5f (v1.8.18.0-intraday, 2026-12-15T21:11:19Z)
 Sample          : Examples/Academy/TA002_IR_Swap
 Expected output : Examples/Academy/TA002_IR_Swap/ExpectedOutput
-Compared        : 2026-12-18T10:57:30Z
+Compared        : 2026-12-19T15:57:48Z
 Tolerance       : rtol=1e-6
 
 curves.csv:

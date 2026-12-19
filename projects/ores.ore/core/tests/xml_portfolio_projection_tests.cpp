@@ -29,6 +29,7 @@
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
 #include "test_suite.hpp"
 #include <boost/uuid/nil_generator.hpp>
+#include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
@@ -5300,6 +5301,72 @@ TEST_CASE("a_portfolio_document_projects_a_composite_trade_and_its_components",
     REQUIRE(reread != nullptr);
     CHECK(reread->instrument.identity.trade_type_code == "CompositeTrade");
     CHECK(reread->instrument.description == "ACME-BASKET");
+}
+
+TEST_CASE("a_composite_trade_exports_its_component_inside_itself",
+          "[ore][xml][portfolio][projection]") {
+    auto lg(make_logger(test_suite));
+
+    const auto items = portfolio_projection::map(portfolio_projection::read(composite_document_text),
+                                                 ores::testing::seeded_calendar_names());
+    REQUIRE(!items.empty());
+    const auto& composite = items[0];
+    REQUIRE(composite.anchor.trade_type == "CompositeTrade");
+
+    const auto structure_id =
+        boost::uuids::string_generator{}("11111111-2222-3333-4444-555555555555");
+    const auto composite_id = boost::uuids::random_generator{}();
+    const auto component_id = boost::uuids::random_generator{}();
+    ores::trading::domain::instrument_batch batch;
+
+    auto composite_instrument = composite.instrument;
+    ores::trading::domain::stamp_ids(composite_instrument, composite_id);
+    ores::trading::domain::append_instrument(batch, composite_instrument);
+
+    ores::trading::domain::fx_forward_instrument forward;
+    forward.identity.trade_id = component_id;
+    forward.bought_currency = "EUR";
+    forward.sold_currency = "GBP";
+    forward.bought_amount = ores::utility::decimal::decimal::from_double(1000000.0).value();
+    forward.sold_amount = ores::utility::decimal::decimal::from_double(850000.0).value();
+    forward.value_date = date_of(2026, 7, 15);
+    forward.settlement = "Cash";
+    batch.fx_forward_instruments.push_back(forward);
+
+    std::vector<ores::trading::messaging::trade_export_item> exports(2);
+    exports[0].ore_id = composite.ore_id;
+    exports[0].anchor.id = composite_id;
+    exports[0].anchor.trade_type = "CompositeTrade";
+    exports[0].envelope = composite.envelope;
+    exports[1].ore_id = "component-fx";
+    exports[1].anchor.id = component_id;
+    exports[1].anchor.trade_type = "FxForward";
+
+    const std::pair<boost::uuids::uuid, std::string> members[] = {
+        {composite_id, "composite"}, {component_id, "sub_trade"}};
+    int sequence_number = 0;
+    for (const auto& [trade_id, role] : members) {
+        ores::trading::domain::structure_member member;
+        member.trade_id = trade_id;
+        member.structure_id = structure_id;
+        member.role = role;
+        member.sequence_number = ++sequence_number;
+        batch.structure_members.push_back(member);
+    }
+
+    const auto written = portfolio_projection::write(
+        portfolio_projection::reverse(exports, batch, ores::testing::seeded_calendar_names()));
+    ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << written;
+    // The component is written once, inside the composite, and not again at
+    // the top level.
+    const auto reread = portfolio_projection::map(portfolio_projection::read(written),
+                                                  ores::testing::seeded_calendar_names());
+    REQUIRE(reread.size() == 2);
+    CHECK(reread[0].anchor.trade_type == "CompositeTrade");
+    CHECK(!reread[0].membership);
+    CHECK(reread[1].ore_id == "component-fx");
+    REQUIRE(reread[1].membership);
+    CHECK(reread[1].membership->parent_ore_id == reread[0].ore_id);
 }
 
 TEST_CASE("a_portfolio_document_projects_a_total_return_swap_and_a_contract_for_difference",

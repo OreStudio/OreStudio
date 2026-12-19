@@ -8,7 +8,7 @@
 #+filetags: :web:codegen:compass:retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/delete-the-bff-package-and-its-gates
-#+pr:
+#+pr: 5784
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -117,7 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5784][#5784]] | [web] Delete the BFF package and its gates |
 
 * Review
 

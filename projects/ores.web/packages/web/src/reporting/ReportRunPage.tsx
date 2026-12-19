@@ -181,6 +181,12 @@ function RunDetails({ run }: { readonly run: ReportRunDetailView }): ReactNode {
                 <Detail label={t(`${FIELD}.batch`)} value={batch} />
                 <Detail label={t(`${FIELD}.engine`)} value={run.engine_version ?? none} />
                 <Detail
+                    label={t('reporting.device.label')}
+                    value={
+                        run.device === null ? none : t(`reporting.device.names.${run.device}`)
+                    }
+                />
+                <Detail
                     label={t(`${FIELD}.cut`)}
                     value={run.cut_id === null ? none : (run.cut_label ?? run.cut_id.slice(0, 8))}
                 />

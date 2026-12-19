@@ -24,6 +24,8 @@ import { useTranslation } from '../i18n/Provider.js';
 import { AreaCards } from '../shell/AreaCards.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { PageHeader } from '../ui/Primitives.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
+import { PartyDevice } from './PartyDevice.js';
 
 /**
  * Reporting, the area: what a party has run and how each run went. Its cards
@@ -32,6 +34,7 @@ import { PageHeader } from '../ui/Primitives.js';
  */
 export function ReportingPage(): ReactNode {
     const { t } = useTranslation();
+    const partyId = useActingPartyId();
     return (
         <div className="space-y-6">
             <div>
@@ -42,6 +45,7 @@ export function ReportingPage(): ReactNode {
                 />
             </div>
             <AreaCards area="reporting" />
+            {partyId !== undefined && <PartyDevice partyId={partyId} />}
         </div>
     );
 }

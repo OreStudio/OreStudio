@@ -10801,6 +10801,17 @@ const pt: SourceCatalogue = {
             pricedAt: 'Avaliado em',
             plural: 'execuções',
         },
+        device: {
+            label: 'Calculado em',
+            title: 'Onde os relatórios são avaliados',
+            lead: 'A próxima execução de cada relatório desta parte usa-o. A precisão simples é a mais rápida. Use o CPU ou a precisão dupla quando os valores têm de ser exatos.',
+            failed: 'A escolha não foi alterada.',
+            names: {
+                cpu: 'CPU',
+                gpu_double: 'GPU, precisão dupla',
+                gpu_single: 'GPU, precisão simples',
+            },
+        },
         area: {
             title: 'Relatórios',
             lead: 'Os relatórios que uma parte executa, e como correu a última execução de cada um.',

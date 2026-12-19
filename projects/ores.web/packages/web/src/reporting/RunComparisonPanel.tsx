@@ -297,6 +297,14 @@ function Side({
                     label={t(`${FIELD}.engine`)}
                     value={detail?.engine_version ?? t(`${FIELD}.noEngine`)}
                 />
+                <Detail
+                    label={t('reporting.device.label')}
+                    value={
+                        detail === undefined || detail.device === null
+                            ? '—'
+                            : t(`reporting.device.names.${detail.device}`)
+                    }
+                />
                 <Detail label={t(`${FIELD}.cut`)} value={cut} />
             </dl>
         </section>

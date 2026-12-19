@@ -35,6 +35,9 @@
 #include "ores.reporting.core/repository/report_definition_repository.hpp"
 #include "ores.reporting.core/repository/report_instance_repository.hpp"
 #include "ores.reporting.core/service/report_run_grant_service.hpp"
+#include "ores.scheduler.api/generators/job_definition_generator.hpp"
+#include "ores.scheduler.core/repository/job_definition_repository.hpp"
+#include "ores.scheduler.core/repository/job_instance_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.testing/handler_test_support.hpp"
 #include "ores.testing/make_generation_context.hpp"
@@ -506,4 +509,64 @@ TEST_CASE("a run whose engine cannot be resolved is refused and admits nothing",
     const auto instances = report_instance_repository().read_latest(f.party_ctx());
     CHECK(std::ranges::none_of(instances,
                                [&def](const auto& i) { return i.definition_id == def.id; }));
+}
+
+TEST_CASE("a scheduled run whose engine cannot be resolved is recorded as failed with the reason",
+          "[run_grant][trigger][handler][engine]") {
+    auto lg(ores::logging::make_logger(test_suite));
+
+    service_report_run_grant_fixture f;
+    auto def = f.make_definition();
+    f.bind_configurations(def.id);
+    f.engine.resolves = false;
+
+    auto gen = ores::testing::make_generation_context(f.db);
+    auto job = ores::scheduler::generators::generate_synthetic_job_definition(gen);
+    job.tenant_id = f.db.tenant_id();
+    job.party_id = f.party;
+    ores::scheduler::repository::job_definition_repository().write(f.party_ctx(), job);
+    ores::scheduler::domain::job_instance firing;
+    firing.tenant_id = f.db.tenant_id().to_uuid();
+    firing.party_id = f.party;
+    firing.job_definition_id = job.id;
+    firing.action_type = job.action_type;
+    firing.status = ores::scheduler::domain::job_status::starting;
+    firing.triggered_at = std::chrono::system_clock::now();
+    firing.started_at = firing.triggered_at;
+    const auto firing_id =
+        ores::scheduler::repository::job_instance_repository().write_started(f.party_ctx(), firing);
+    def.scheduler_job_id = job.id;
+    def.version = 1;
+    report_definition_repository().write(f.party_ctx(), def);
+
+    const auto states = ores::workflow::service::load_fsm_states(
+        f.party_ctx().with_tenant(ores::utility::uuid::tenant_id::system(), f.db.db_user()),
+        "report_instance_lifecycle");
+    ores::reporting::messaging::report_instance_trigger_handler handler(
+        f.nats, f.db.context(), std::optional(f.keys.verifier()), states, f.svc);
+    f.subs.push_back(
+        f.nats.queue_subscribe(trigger_subject(), "ores.test", [&handler](ores::nats::message m) {
+            handler.trigger(std::move(m));
+        }));
+    f.answer_engine_calls();
+
+    const ores::reporting::messaging::trigger_report_instance_request req{
+        .report_definition_id = def.id,
+        .tenant_id = f.db.tenant_id().to_uuid(),
+        .job_instance_id = firing_id,
+        .kind = "package"};
+    const auto triggered =
+        decode_reply<ores::reporting::messaging::trigger_report_instance_response>(
+            request(f.nats, trigger_subject(), f.person_token, req));
+    REQUIRE(triggered);
+
+    INFO(triggered->result.message);
+    CHECK(triggered->result.code == "engine_not_resolved");
+    const auto runs = report_instance_repository().read_latest(f.party_ctx());
+    const auto run =
+        std::ranges::find(runs, def.id, &ores::reporting::domain::report_instance::definition_id);
+    REQUIRE(run != runs.end());
+    CHECK(boost::uuids::to_string(run->id) == triggered->report_instance_id);
+    CHECK(run->fsm_state_id == states.require("failed"));
+    CHECK(run->output_message.find("No app version can be chosen") != std::string::npos);
 }

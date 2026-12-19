@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 30257B59-053E-4484-A03E-E87B44DC722C
+:END:
+#+title: A submit step delivered twice fails its run
+#+description: The compute submit step of a report run inserts its batch without looking for the one it already made, so a restart of the services fails the run.
+#+type: capture
+#+level: cross
+#+filetags: :compute:reporting:workflow:capture:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The submit step of a report run writes a new batch with the id of the run as its
+=external_ref=, and that reference is unique. The step does not look for a batch that it
+already made. When the step is delivered a second time, the insert fails with
+=duplicate key value violates unique constraint "batches_external_ref_uniq_idx"= and the run
+is marked failed.
+
+This was seen on 2026-12-19 after a restart of the services of brave_hopper. Two runs in
+flight failed this way: a Headline Position and a Bump and Reprice Surface Vega Ladder.
+
+* Why
+
+A restart of the services should not fail a run in flight. The step must give the same
+end state however many times it is delivered: take the batch that exists, write the jobs
+that are missing, and write the link to the workflow.
+
+* References
+
+- =projects/ores.compute/core/src/messaging/report_submit_handler.cpp=, where the batch is made.
+
+* See also
+
+- [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]], the story that found it.

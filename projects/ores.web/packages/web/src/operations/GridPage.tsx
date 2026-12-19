@@ -55,6 +55,7 @@ import {
 import { GRID_SERIES_QUERY_KEY, GridLoadTab, GridNodeLoad } from './GridSeries.js';
 import { GRID_JOBS_QUERY_KEY, GridJobsTab, type PartyChoice } from './GridJobs.js';
 import { GRID_USAGE_QUERY_KEY, GridUsageTab } from './GridUsage.js';
+import { SystemDevice } from '../reporting/SystemDevice.js';
 import { RelatedJourneys, type JourneyId } from './RelatedJourneys.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { gridMachinePath, gridNodePath } from '../shell/paths.js';
@@ -720,6 +721,9 @@ function OperatorGridPage({ parties }: { readonly parties: readonly PartyChoice[
         titleOf: (candidate) => t(`operations.grid.tabs.${candidate}`),
     });
 
+    // The switch does not need the grid, so it stays usable while the grid loads or fails.
+    const device = tab === 'overview' && <SystemDevice />;
+
     if (grid.isPending || grid.isError) {
         return (
             <ScreenFrame
@@ -727,6 +731,7 @@ function OperatorGridPage({ parties }: { readonly parties: readonly PartyChoice[
                 title={t('operations.grid.title')}
                 description={t('operations.grid.description')}
             >
+                {device}
                 {grid.isError ? (
                     <Notice tone="error">{grid.error.message}</Notice>
                 ) : (
@@ -762,6 +767,7 @@ function OperatorGridPage({ parties }: { readonly parties: readonly PartyChoice[
 
             {bar}
 
+            {device}
             {tab === 'overview' && <GridLoadTab range={range} onRange={setRange} />}
 
             {tab === 'usage' && <GridUsageTab />}

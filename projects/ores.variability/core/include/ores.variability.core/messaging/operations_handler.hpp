@@ -28,6 +28,8 @@
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
+#include "ores.variability.api/domain/system_settings.hpp"
 #include "ores.variability.api/messaging/operations_protocol.hpp"
 #include "ores.variability.core/repository/system_setting_repository.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
@@ -216,9 +218,7 @@ public:
         }
         try {
             get_setting_response resp;
-            // A service reads the setting of a party it does not act for, such as the device of
-            // a report it starts, so the reach of the session does not limit a read.
-            const auto found = setting_in_scope(ctx, *req);
+            const auto found = setting_in_scope(ctx, req->name);
             if (!found) {
                 resp.result.outcome = ores::utility::domain::outcome::missing;
                 resp.result.code = "no_such_setting";
@@ -240,12 +240,11 @@ public:
     }
 
     /**
-     * @brief Gives one registered setting of one party a value.
+     * @brief Gives a setting of the whole system its value.
      *
-     * The row is found by its name and party, so a second switch replaces the
-     * first. Row security refuses a party outside the session's reach.
+     * The row is found by its name, so a second switch replaces the first.
      */
-    void set_party_setting(ores::nats::message msg) {
+    void set_system_setting(ores::nats::message msg) {
         using namespace ores::logging;
         ORES_LOG_SEV(operations_handler_lg(), debug) << "Handling " << msg.subject;
 
@@ -255,7 +254,7 @@ public:
             return;
         }
 
-        auto req = ores::service::messaging::decode<set_party_setting_request>(msg);
+        auto req = ores::service::messaging::decode<set_system_setting_request>(msg);
         if (!req) {
             ORES_LOG_SEV(operations_handler_lg(), warn) << "Failed to decode: " << msg.subject;
             ores::service::messaging::error_reply(
@@ -264,24 +263,25 @@ public:
         }
 
         const auto& ctx = *ctx_expected;
-        set_party_setting_response resp;
-        if (!ores::service::messaging::has_permission(ctx, "variability::system_settings:write")) {
+        set_system_setting_response resp;
+        if (!ores::service::messaging::has_permission(ctx, "variability::system_settings:write") ||
+            !ctx.tenant_id().is_system()) {
             resp.result.outcome = ores::utility::domain::outcome::denied;
             resp.result.code = "permission_denied";
-            resp.result.message =
-                "Writing a system setting needs variability::system_settings:write.";
+            resp.result.message = "Only an administrator of the system may switch a setting of the "
+                                  "whole system.";
             ores::service::messaging::reply(nats_, msg, resp);
             return;
         }
-        // Row security refuses the write as well, but its message quotes the statement.
-        if (!in_reach(ctx, req->party_id)) {
-            resp.result = out_of_reach();
+        if (!is_system_wide(req->name)) {
+            resp.result.outcome = ores::utility::domain::outcome::invalid;
+            resp.result.code = "not_a_system_wide_setting";
+            resp.result.message = "No setting of the whole system is named " + req->name + ".";
             ores::service::messaging::reply(nats_, msg, resp);
             return;
         }
         try {
-            service::system_settings_service svc(
-                ctx, ctx.tenant_id().to_string(), boost::uuids::to_string(req->party_id));
+            service::system_settings_service svc(ctx, ctx.tenant_id().to_string());
             namespace codes = ores::dq::domain::change_reason_constants::codes;
             const auto rows = svc.get_all();
             const bool replaces =
@@ -290,7 +290,7 @@ public:
                           req->value,
                           ctx.actor().empty() ? ctx.service_account() : ctx.actor(),
                           replaces ? codes::non_material_update : codes::new_record,
-                          "Setting of the party changed");
+                          "Setting of the system changed");
         } catch (const std::exception& e) {
             ORES_LOG_SEV(operations_handler_lg(), error) << msg.subject << " failed: " << e.what();
             resp.result.outcome = ores::utility::domain::outcome::failed;
@@ -301,37 +301,24 @@ public:
     }
 
 private:
-    /// A session with no list of parties is not limited to any.
-    static bool in_reach(const ores::database::context& ctx, const boost::uuids::uuid& party) {
-        const auto& reach = ctx.visible_party_ids();
-        return reach.empty() || std::ranges::find(reach, party) != reach.end();
-    }
-
-    static ores::utility::domain::result out_of_reach() {
-        ores::utility::domain::result r;
-        r.outcome = ores::utility::domain::outcome::denied;
-        r.code = "party_out_of_reach";
-        r.message = "The session does not act for the party of the setting.";
-        return r;
+    static bool is_system_wide(const std::string& name) {
+        const auto& all = domain::system_setting_definitions;
+        const auto found = std::ranges::find(all, name, &domain::system_setting_definition::name);
+        return found != all.end() && found->system_wide;
     }
 
     static std::optional<domain::system_setting>
-    setting_in_scope(const ores::database::context& ctx, const get_setting_request& req) {
-        if (req.party_id.empty()) {
+    setting_in_scope(const ores::database::context& ctx, const std::string& name) {
+        if (!is_system_wide(name)) {
             repository::system_setting_repository repo;
-            auto rows = repo.read_latest_by_name(ctx, req.name);
+            auto rows = repo.read_latest_by_name(ctx, name);
             return rows.empty() ? std::nullopt : std::optional{std::move(rows.front())};
         }
-        const auto tenant = ctx.tenant_id().to_string();
-        const auto platform = ores::utility::uuid::tenant_id::system().to_string();
-        const std::pair<std::string, std::string> scopes[] = {
-            {tenant, req.party_id}, {tenant, ""}, {platform, ""}};
-        for (const auto& [scope_tenant, scope_party] : scopes) {
-            service::system_settings_service settings(ctx, scope_tenant, scope_party);
-            for (auto& row : settings.get_all())
-                if (row.name == req.name)
-                    return std::move(row);
-        }
+        service::system_settings_service settings(
+            ctx, ores::utility::uuid::tenant_id::system().to_string());
+        for (auto& row : settings.get_all())
+            if (row.name == name)
+                return std::move(row);
         return std::nullopt;
     }
 

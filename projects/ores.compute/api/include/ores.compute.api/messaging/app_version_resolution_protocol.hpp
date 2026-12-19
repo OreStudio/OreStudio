@@ -67,7 +67,7 @@ struct resolve_app_version_request {
      */
     std::string device = "";
     /**
-     * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+     * @brief The device the system prefers, empty for cpu. A pinned build that cannot
      * serve it keeps its own device.
      */
     std::string preferred_device = "";

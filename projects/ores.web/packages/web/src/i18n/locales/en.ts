@@ -10742,7 +10742,7 @@ export const en: SourceCatalogue = {
         device: {
             label: 'Priced on',
             title: 'What reports price on',
-            lead: 'The next run of each report in this party uses it. Single precision is the fastest. Use the CPU or double precision when the figures must be exact.',
+            lead: 'The next run of every report, in every tenant, uses it. Single precision is the fastest. Use the CPU or double precision when the figures must be exact.',
             failed: 'The device was not changed.',
             names: {
                 cpu: 'CPU',

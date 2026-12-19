@@ -10888,7 +10888,7 @@ const fr: SourceCatalogue = {
         device: {
             label: 'Calculé sur',
             title: 'Où les rapports sont valorisés',
-            lead: 'La prochaine exécution de chaque rapport de cette partie l’utilise. La simple précision est la plus rapide. Utilisez le CPU ou la double précision quand les chiffres doivent être exacts.',
+            lead: 'La prochaine exécution de chaque rapport, chez tous les locataires, l’utilise. La simple précision est la plus rapide. Utilisez le CPU ou la double précision quand les chiffres doivent être exacts.',
             failed: 'Le choix n’a pas été modifié.',
             names: {
                 cpu: 'CPU',

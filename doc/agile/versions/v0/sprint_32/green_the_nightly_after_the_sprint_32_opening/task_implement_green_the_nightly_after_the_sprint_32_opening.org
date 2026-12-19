@@ -72,12 +72,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| HTTP reference-data suite | 3686 assertions in 608 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.http.refdata.tests= | 79e4e04796 |
-| Telemetry core suite | 2348 assertions in 96 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.telemetry.core.tests= | 79e4e04796 |
-| IAM core suite | 1439 assertions in 331 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.iam.core.tests= | 79e4e04796 |
-| Reporting core suite | 1997 assertions in 334 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.reporting.core.tests= | 79e4e04796 |
-| Analytics quant suite | 2,344,720 assertions in 1032 cases, 1030 passed and 2 skipped | =build/output/linux-clang-debug-ninja/publish/bin/ores.analytics.quant.tests= | 79e4e04796 |
-| Schema validation, strict | 0 warnings, passed | =./projects/ores.sql/utility/validate_schemas.sh= | 79e4e04796 |
+| HTTP reference-data suite | 3686 assertions in 608 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.http.refdata.tests= | e6342978b0 |
+| Telemetry core suite | 2348 assertions in 96 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.telemetry.core.tests= | e6342978b0 |
+| IAM core suite | 1632 assertions in 331 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.iam.core.tests= | e6342978b0 |
+| Reporting core suite | 1997 assertions in 334 cases, all passed | =build/output/linux-clang-debug-ninja/publish/bin/ores.reporting.core.tests= | e6342978b0 |
+| Analytics quant suite | 2,344,720 assertions in 1032 cases, 1030 passed and 2 skipped | =build/output/linux-clang-debug-ninja/publish/bin/ores.analytics.quant.tests= | e6342978b0 |
+| Schema validation, strict | 0 warnings, passed | =./projects/ores.sql/utility/validate_schemas.sh= | e6342978b0 |
 
 * Notes
 
@@ -112,7 +112,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The logging switch is not restored when the test fails | projects/ores.telemetry/core/tests/log_exporter_tests.cpp | Fixed | A scope guard restores the switch on every exit path, including a failed REQUIRE or a throw while the sink starts (=d3d4192383=). |
+| 2 | The run-result view test may rely on transitive includes | projects/ores.reporting/core/tests/repository_run_result_repository_tests.cpp | Fixed | Added the direct include of =ores.reporting.api/messaging/run_result_protocol.hpp=; =boost/uuid/string_generator.hpp= was already direct (=e6342978b0=). |
+| 3 | Confirm the calendar unit slugs drop "convention" | projects/ores.http/refdata/src/routes/refdata/convention_screen_routes.cpp | Declined | No change: the unit slugs are the registry =convention_family= keys hyphenated (=cross_currency_basis_calendar=, =cross_currency_fix_float_calendar=, =ibor_index_fixing_calendar=, =swap_fixed_calendar=), and the convention screen test derives the same keys. |
+| 4 | Confirm agent keys may raise comparison sign-offs | projects/ores.iam/core/tests/agent_key_and_permissions_tests.cpp | Declined | No change: the seeded-write test's rule is the maker's raise that approval then holds, so the raise is a reviewed write, not a withheld one. |
+| 5 | Confirm =:no_history_exclusion:= is literal | projects/ores.sql/utility/validation_ignore.txt | Declined | No change: it is the junction model flag (=:no_history_exclusion: true= in =projects/ores.refdata/modeling/ores.refdata.calendar_date.org=), documented in =ores.codegen/modeling/entity_meta_model_sql.org=. |
 
 * Result
 

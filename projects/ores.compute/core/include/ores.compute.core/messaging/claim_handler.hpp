@@ -41,11 +41,13 @@
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <chrono>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace ores::compute::messaging {
 
@@ -122,7 +124,7 @@ private:
                 << " were never reported and went back to the queue";
         }
         for (int dropped = 0; dropped <= max_dropped; ++dropped) {
-            const auto entry = ledger.claim(ctx_, host, req.platform, lease);
+            const auto entry = ledger.claim(ctx_, host, req.platforms, lease);
             if (!entry) {
                 claim_work_response none;
                 none.success = true;
@@ -130,7 +132,7 @@ private:
             }
             std::optional<claim_work_response> assignment;
             try {
-                assignment = complete(ledger, *entry, host, req.platform);
+                assignment = complete(ledger, *entry, host, req.platforms);
             } catch (...) {
                 // The entry was taken and the claim failed for a reason not handled below, such as
                 // a database error. Give the entry back, so it is not left claimed with no node
@@ -163,7 +165,7 @@ private:
     std::optional<claim_work_response> complete(repository::work_ledger_repository& ledger,
                                                 const repository::claimed_entry& entry,
                                                 const boost::uuids::uuid& host,
-                                                const std::string& platform) {
+                                                const std::vector<std::string>& platforms) {
         const auto tenant = boost::uuids::to_string(entry.work_tenant_id);
         const auto tenant_ctx = ores::database::service::tenant_context::with_tenant(ctx_, tenant);
 
@@ -192,9 +194,12 @@ private:
 
         repository::app_version_platform_repository avp_repo(tenant_ctx);
         std::optional<domain::app_version_platform> package;
-        for (auto& candidate : avp_repo.read_latest_by_app_version(workunit->app_version_id)) {
-            if (candidate.platform_code == platform) {
-                package = std::move(candidate);
+        const auto packages = avp_repo.read_latest_by_app_version(workunit->app_version_id);
+        for (const auto& platform : platforms) {
+            const auto found =
+                std::ranges::find(packages, platform, &domain::app_version_platform::platform_code);
+            if (found != packages.end()) {
+                package = *found;
                 break;
             }
         }
@@ -213,8 +218,8 @@ private:
             // No node of this platform can ever run it. End it as a failure that a person
             // sees, and take it out of the queue, so it cannot hold the head of the line.
             ORES_LOG_SEV(claim_handler_lg(), ores::logging::error)
-                << "Result " << result_id << " cannot be run on platform " << platform
-                << ": no package or no storage path";
+                << "Result " << result_id << " cannot be run by host "
+                << boost::uuids::to_string(host) << ": no package or no storage path";
             auto ended = *result;
             ended.server_state = 5;
             ended.outcome = 3;

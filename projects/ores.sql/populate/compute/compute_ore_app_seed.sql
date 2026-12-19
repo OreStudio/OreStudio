@@ -972,3 +972,511 @@ where a.name = 'ORE-intraday'
       and d.tenant_id = ores_utility_system_tenant_id_fn()
       and d.valid_to = ores_utility_infinity_timestamp_fn()
   );
+
+-- -------------------------------------------------------------------------
+-- ORE GPU Application
+--
+-- The regular engine built with OpenCL and CUDA, so a scripted trade that opts
+-- into an external compute device can price on a GPU. It is an app of its own,
+-- as ORE-intraday is: only a host with the NVIDIA driver can run it, so a run
+-- must ask for it and never reach it through a version of ORE.
+-- -------------------------------------------------------------------------
+insert into ores_compute_apps_tbl (
+    id,
+    tenant_id,
+    version,
+    name,
+    description,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    'ORE-gpu',
+    'Open Source Risk Engine built for GPUs, for scripted trades that price '
+    'on an OpenCL device.',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_apps_tbl
+    where name = 'ORE-gpu'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-gpu App Version 1.8.18.0-gpu
+--
+-- See external/ore/packages/manifest.json for the engine commit and build.
+-- -------------------------------------------------------------------------
+with ore_app as (
+    select id from ores_compute_apps_tbl
+    where name = 'ORE-gpu'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+),
+new_version_id as (
+    select gen_random_uuid() as uuid
+),
+inserted_version as (
+    insert into ores_compute_app_versions_tbl (
+        id,
+        tenant_id,
+        version,
+        app_id,
+        wrapper_version,
+        engine_version,
+        min_ram_mb,
+        release_note,
+        modified_by,
+        performed_by,
+        change_reason_code,
+        change_commentary,
+        valid_from,
+        valid_to
+    )
+    select
+        new_version_id.uuid,
+        ores_utility_system_tenant_id_fn(),
+        1,
+        ore_app.id,
+        '1.0.0',
+        '1.8.18.0-gpu',
+        512,
+        'ORE 1.8.18.0-gpu: upstream v1.8.18.0 (9453346261),
+built with ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON (x64 Linux only).
+Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
+or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
+ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
+with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the regular engine.
+
+Changes for the 18th ORE release:
+=================================
+
+ORE v18 includes the following notable changes (August 2026 to October 2026)
+
+ORE v18 contains a breaking change regarding the premium input for swaption straddles. See below.
+
+Analytics:
+
+- introduce par curves in scenario simulation market for sensitivity calculation and stress testing
+- add support for SIMM 2.9+2606
+- add AllocatedFBA,FCA to xva report
+- add quadratic Gaussian model for exposure simulation
+- add commodity 2f model for exposure simulation
+- add Heston model to exposure simulation
+- speed up in some areas of exposure simulation
+- support calibration of LGM Credit calibration for exposure simulation
+- configurable window to exclude cashflows from npv
+- support P measure in exposure simulation
+- support FRTB-SBM aggregation
+
+Instrument Coverage and Pricing:
+
+- swaption straddle to be constructed with full premium for the whole straddle (breaking change, ore expected
+  the halved premium before)
+- swaption straddle is now generating flows in the cashflow report
+- support cap / floor in non-standard ibor legs
+- support indexing node for cashflow legs
+- lagged volatility swap
+- optional variables in scripted trades
+- capped floored variance swap, Heston pricing of variance swaps
+
+Market Data:
+
+- support convexity adjustments in future segments of rate curve configuration
+- improve representation of FX settlement conventions
+
+Interfaces and Reports:
+
+- Support Linux ARM Python Wheels
+- Package ORE schema files in Python Wheels
+- Allow python callers to inspect full ORE log',
+        current_user,
+        current_user,
+        'system.new_record',
+        '',
+        current_timestamp,
+        ores_utility_infinity_timestamp_fn()
+    from ore_app
+    cross join new_version_id
+    where not exists (
+        select 1 from ores_compute_app_versions_tbl av
+        join ore_app on av.app_id = ore_app.id
+        where av.engine_version = '1.8.18.0-gpu'
+          and av.wrapper_version = '1.0.0'
+          and av.tenant_id = ores_utility_system_tenant_id_fn()
+          and av.valid_to = ores_utility_infinity_timestamp_fn()
+    )
+    returning id
+),
+app_version_id as (
+    select id from inserted_version
+    union all
+    select av.id
+    from ores_compute_app_versions_tbl av
+    join ore_app on av.app_id = ore_app.id
+    where av.engine_version = '1.8.18.0-gpu'
+      and av.wrapper_version = '1.0.0'
+      and av.tenant_id = ores_utility_system_tenant_id_fn()
+      and av.valid_to = ores_utility_infinity_timestamp_fn()
+    limit 1
+)
+-- -------------------------------------------------------------------------
+-- ORE-gpu App Version Platform Package (x64-linux-opencl)
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_version_platforms_tbl (
+    tenant_id,
+    app_version_id,
+    platform_id,
+    package_uri,
+    sha256,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    ores_utility_system_tenant_id_fn(),
+    app_version_id.id,
+    p.id,
+    '/api/v1/storage/ores/compute/packages/ORE-gpu-1.8.18.0-gpu/ORE-gpu-1.8.18.0-gpu-x64-linux-opencl.tar.gz',
+    '6b04323197244bfbcb05d63fd6054689fa73f2781535eebdaef0c99ec6e639d3',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from app_version_id
+join ores_compute_platforms_tbl p
+    on p.code = 'x64-linux-opencl'
+   and p.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_app_version_platforms_tbl avp
+    join ores_compute_platforms_tbl pl
+        on pl.id = avp.platform_id
+       and pl.code = 'x64-linux-opencl'
+       and pl.valid_to = ores_utility_infinity_timestamp_fn()
+    where avp.app_version_id = app_version_id.id
+      and avp.tenant_id = ores_utility_system_tenant_id_fn()
+      and avp.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-gpu platform default: 1.8.18.0-gpu
+--
+-- A report that names ORE-gpu as its app, and pins no version, runs
+-- this row's version unless its tenant holds a default of its own.
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_defaults_tbl (
+    id,
+    tenant_id,
+    version,
+    app_id,
+    app_version_id,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    a.id,
+    av.id,
+    current_user,
+    current_user,
+    'system.new_record',
+    'Platform default for ORE-gpu',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_compute_apps_tbl a
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.18.0-gpu'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where a.name = 'ORE-gpu'
+  and a.tenant_id = ores_utility_system_tenant_id_fn()
+  and a.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+    select 1 from ores_compute_app_defaults_tbl d
+    where d.app_id = a.id
+      and d.tenant_id = ores_utility_system_tenant_id_fn()
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+  );
+
+-- -------------------------------------------------------------------------
+-- ORE intraday GPU Application
+--
+-- The intraday engine built with OpenCL and CUDA: ORE-intraday's dates and
+-- ORE-gpu's devices in one build.
+-- -------------------------------------------------------------------------
+insert into ores_compute_apps_tbl (
+    id,
+    tenant_id,
+    version,
+    name,
+    description,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    'ORE-intraday-gpu',
+    'Open Source Risk Engine built with intraday dates and for GPUs, for '
+    'options that expire on the valuation date.',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_apps_tbl
+    where name = 'ORE-intraday-gpu'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-intraday-gpu App Version 1.8.18.0-intraday-gpu
+--
+-- See external/ore/packages/manifest.json for the engine commit and build.
+-- -------------------------------------------------------------------------
+with ore_app as (
+    select id from ores_compute_apps_tbl
+    where name = 'ORE-intraday-gpu'
+      and tenant_id = ores_utility_system_tenant_id_fn()
+      and valid_to = ores_utility_infinity_timestamp_fn()
+),
+new_version_id as (
+    select gen_random_uuid() as uuid
+),
+inserted_version as (
+    insert into ores_compute_app_versions_tbl (
+        id,
+        tenant_id,
+        version,
+        app_id,
+        wrapper_version,
+        engine_version,
+        min_ram_mb,
+        release_note,
+        modified_by,
+        performed_by,
+        change_reason_code,
+        change_commentary,
+        valid_from,
+        valid_to
+    )
+    select
+        new_version_id.uuid,
+        ores_utility_system_tenant_id_fn(),
+        1,
+        ore_app.id,
+        '1.0.0',
+        '1.8.18.0-intraday-gpu',
+        512,
+        'ORE 1.8.18.0-intraday-gpu: v1.8.18.0-intraday (c04c6c31ed),
+built with QL_HIGH_RESOLUTION_DATE=ON, ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON
+(x64 Linux only). Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
+or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
+ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
+with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the intraday engine.
+
+Changes on top of v1.8.18.0:
+- Parse ISO 8601 datetimes in parseDate for intraday builds
+- Read the option expiry cut from the trade envelope in intraday builds
+- Build FX volatility pillars from tenor and date expiries
+- Add IntradayOptions examples
+- Add the Intraday Options document
+- Cite the Intraday Power document and its author
+- Keep one FX vol pillar per date when tenors and dates coincide
+- Simplify FX vol pillar ordering and report decreasing ATM variance consistently
+
+Changes for the 18th ORE release:
+=================================
+
+ORE v18 includes the following notable changes (August 2026 to October 2026)
+
+ORE v18 contains a breaking change regarding the premium input for swaption straddles. See below.
+
+Analytics:
+
+- introduce par curves in scenario simulation market for sensitivity calculation and stress testing
+- add support for SIMM 2.9+2606
+- add AllocatedFBA,FCA to xva report
+- add quadratic Gaussian model for exposure simulation
+- add commodity 2f model for exposure simulation
+- add Heston model to exposure simulation
+- speed up in some areas of exposure simulation
+- support calibration of LGM Credit calibration for exposure simulation
+- configurable window to exclude cashflows from npv
+- support P measure in exposure simulation
+- support FRTB-SBM aggregation
+
+Instrument Coverage and Pricing:
+
+- swaption straddle to be constructed with full premium for the whole straddle (breaking change, ore expected
+  the halved premium before)
+- swaption straddle is now generating flows in the cashflow report
+- support cap / floor in non-standard ibor legs
+- support indexing node for cashflow legs
+- lagged volatility swap
+- optional variables in scripted trades
+- capped floored variance swap, Heston pricing of variance swaps
+
+Market Data:
+
+- support convexity adjustments in future segments of rate curve configuration
+- improve representation of FX settlement conventions
+
+Interfaces and Reports:
+
+- Support Linux ARM Python Wheels
+- Package ORE schema files in Python Wheels
+- Allow python callers to inspect full ORE log',
+        current_user,
+        current_user,
+        'system.new_record',
+        '',
+        current_timestamp,
+        ores_utility_infinity_timestamp_fn()
+    from ore_app
+    cross join new_version_id
+    where not exists (
+        select 1 from ores_compute_app_versions_tbl av
+        join ore_app on av.app_id = ore_app.id
+        where av.engine_version = '1.8.18.0-intraday-gpu'
+          and av.wrapper_version = '1.0.0'
+          and av.tenant_id = ores_utility_system_tenant_id_fn()
+          and av.valid_to = ores_utility_infinity_timestamp_fn()
+    )
+    returning id
+),
+app_version_id as (
+    select id from inserted_version
+    union all
+    select av.id
+    from ores_compute_app_versions_tbl av
+    join ore_app on av.app_id = ore_app.id
+    where av.engine_version = '1.8.18.0-intraday-gpu'
+      and av.wrapper_version = '1.0.0'
+      and av.tenant_id = ores_utility_system_tenant_id_fn()
+      and av.valid_to = ores_utility_infinity_timestamp_fn()
+    limit 1
+)
+-- -------------------------------------------------------------------------
+-- ORE-intraday-gpu App Version Platform Package (x64-linux-opencl)
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_version_platforms_tbl (
+    tenant_id,
+    app_version_id,
+    platform_id,
+    package_uri,
+    sha256,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    ores_utility_system_tenant_id_fn(),
+    app_version_id.id,
+    p.id,
+    '/api/v1/storage/ores/compute/packages/ORE-intraday-gpu-1.8.18.0-intraday-gpu/ORE-intraday-gpu-1.8.18.0-intraday-gpu-x64-linux-opencl.tar.gz',
+    '01f8017fca52657ca43e7c5b36e1e5b61f2c8c1cfd5df673bf9a1fc6b696f2f6',
+    current_user,
+    current_user,
+    'system.new_record',
+    '',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from app_version_id
+join ores_compute_platforms_tbl p
+    on p.code = 'x64-linux-opencl'
+   and p.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_compute_app_version_platforms_tbl avp
+    join ores_compute_platforms_tbl pl
+        on pl.id = avp.platform_id
+       and pl.code = 'x64-linux-opencl'
+       and pl.valid_to = ores_utility_infinity_timestamp_fn()
+    where avp.app_version_id = app_version_id.id
+      and avp.tenant_id = ores_utility_system_tenant_id_fn()
+      and avp.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+-- -------------------------------------------------------------------------
+-- ORE-intraday-gpu platform default: 1.8.18.0-intraday-gpu
+--
+-- A report that names ORE-intraday-gpu as its app, and pins no version, runs
+-- this row's version unless its tenant holds a default of its own.
+-- -------------------------------------------------------------------------
+insert into ores_compute_app_defaults_tbl (
+    id,
+    tenant_id,
+    version,
+    app_id,
+    app_version_id,
+    modified_by,
+    performed_by,
+    change_reason_code,
+    change_commentary,
+    valid_from,
+    valid_to
+)
+select
+    gen_random_uuid(),
+    ores_utility_system_tenant_id_fn(),
+    1,
+    a.id,
+    av.id,
+    current_user,
+    current_user,
+    'system.new_record',
+    'Platform default for ORE-intraday-gpu',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_compute_apps_tbl a
+join ores_compute_app_versions_tbl av
+    on av.app_id = a.id
+   and av.engine_version = '1.8.18.0-intraday-gpu'
+   and av.wrapper_version = '1.0.0'
+   and av.tenant_id = ores_utility_system_tenant_id_fn()
+   and av.valid_to = ores_utility_infinity_timestamp_fn()
+where a.name = 'ORE-intraday-gpu'
+  and a.tenant_id = ores_utility_system_tenant_id_fn()
+  and a.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+    select 1 from ores_compute_app_defaults_tbl d
+    where d.app_id = a.id
+      and d.tenant_id = ores_utility_system_tenant_id_fn()
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+  );

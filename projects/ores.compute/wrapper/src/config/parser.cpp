@@ -40,6 +40,7 @@ const std::string host_id_arg("host-id");
 const std::string tenant_id_arg("tenant-id");
 const std::string work_dir_arg("work-dir");
 const std::string package_dir_arg("package-dir");
+const std::string opencl_device_arg("opencl-device");
 const std::string heartbeat_interval_arg("heartbeat-interval-seconds");
 const std::string telemetry_interval_arg("telemetry-interval-seconds");
 const std::string claim_poll_arg("claim-poll-seconds");
@@ -76,6 +77,9 @@ options_description make_options_description() {
         value<std::string>()->default_value(""),
         "Directory for the engine package cache, shared by the wrappers on a host "
         "(default: packages under --work-dir)")(
+        opencl_device_arg.c_str(),
+        value<std::string>()->default_value(""),
+        "OpenCL device this node prices on, as ORE names it (default: none)")(
         heartbeat_interval_arg.c_str(),
         value<std::uint32_t>()->default_value(30),
         "Seconds between heartbeat messages while a job runs")(
@@ -154,6 +158,7 @@ std::optional<options> parse_arguments(const std::vector<std::string>& arguments
     r.tenant_id = vm[tenant_id_arg].as<std::string>();
     r.work_dir = vm[work_dir_arg].as<std::string>();
     r.package_dir = vm[package_dir_arg].as<std::string>();
+    r.opencl_device = vm[opencl_device_arg].as<std::string>();
     r.heartbeat_interval_seconds = vm[heartbeat_interval_arg].as<std::uint32_t>();
     r.telemetry_interval_seconds = vm[telemetry_interval_arg].as<std::uint32_t>();
     r.claim_poll_seconds = vm[claim_poll_arg].as<std::uint32_t>();

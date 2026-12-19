@@ -98,19 +98,22 @@ public:
     void enqueue(const context& ctx, const ledger_entry& entry);
 
     /**
-     * @brief Take the next waiting entry that a node of a platform can run.
+     * @brief Take the next waiting entry that a node can run.
      *
      * One statement picks the entry and marks it claimed for the host, sets its
      * lease and adds one to its attempts. It skips an entry that another claim
-     * holds. Among the waiting entries it prefers the tenant with the fewest
-     * entries claimed, so a tenant with a deep queue cannot hold the others back,
-     * and then the higher priority and then the older entry.
+     * holds. Among the waiting entries it prefers one for the earliest platform
+     * in the list, so a node with a GPU does not take work any node can run while
+     * GPU work waits. Then it prefers the tenant with the fewest entries claimed,
+     * so a tenant with a deep queue cannot hold the others back, and then the
+     * higher priority and then the older entry.
      *
-     * @return The entry, or nothing when none waits for the platform.
+     * @param platforms The platforms the node serves, the scarcest first.
+     * @return The entry, or nothing when none waits for any of the platforms.
      */
     std::optional<claimed_entry> claim(const context& ctx,
                                        const boost::uuids::uuid& host_id,
-                                       const std::string& platform,
+                                       const std::vector<std::string>& platforms,
                                        std::chrono::seconds lease);
 
     /**

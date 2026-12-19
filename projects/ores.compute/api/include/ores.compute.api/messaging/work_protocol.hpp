@@ -143,6 +143,10 @@ struct heartbeat_message {
      */
     std::int64_t ram_mb = 0;
     /**
+     * @brief The OpenCL device the node prices on, as ORE names it, or empty when it has none.
+     */
+    std::string gpu_type = "";
+    /**
      * @brief The result the node is running, or empty when it runs none.
      *
      * The service extends the lease of this one job and no other the host holds. A node runs one
@@ -176,9 +180,9 @@ struct reap_work_message {
  * @brief A free node asks the service for its next job.
  *
  * The node sends it when it has no job to run. The service takes the next
- * waiting job for the node's platform from the work ledger, marks it as taken
- * under a lease, and replies with everything the node needs to run it. A node
- * therefore never holds a job it is not running. Like the heartbeat and the
+ * waiting job for one of the node's platforms from the work ledger, marks it as
+ * taken under a lease, and replies with everything the node needs to run it. A
+ * node therefore never holds a job it is not running. Like the heartbeat and the
  * submit, the channel is trusted at the transport layer, because a node holds
  * no user JWT.
  */
@@ -197,10 +201,13 @@ struct claim_work_request {
      */
     std::string host_id;
     /**
-     * @brief The platform triplet of the node, such as x64-linux. The job named in the reply has a
-     * package for it.
+     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl then
+     * x64-linux.
+     *
+     * The job named in the reply has a package for one of them. A job for an earlier
+     * platform goes first, because fewer nodes can take it.
      */
-    std::string platform;
+    std::vector<std::string> platforms;
 
     friend bool operator==(const claim_work_request&, const claim_work_request&) = default;
 };
@@ -429,6 +436,7 @@ struct submit_result_response {
         ::ores::utility::codec::field{"host_id", &heartbeat_message::host_id},
         ::ores::utility::codec::field{"cpu_count", &heartbeat_message::cpu_count},
         ::ores::utility::codec::field{"ram_mb", &heartbeat_message::ram_mb},
+        ::ores::utility::codec::field{"gpu_type", &heartbeat_message::gpu_type},
         ::ores::utility::codec::field{"result_id", &heartbeat_message::result_id},
     };
 }
@@ -456,7 +464,7 @@ struct submit_result_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<claim_work_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"host_id", &claim_work_request::host_id},
-        ::ores::utility::codec::field{"platform", &claim_work_request::platform},
+        ::ores::utility::codec::field{"platforms", &claim_work_request::platforms},
     };
 }
 

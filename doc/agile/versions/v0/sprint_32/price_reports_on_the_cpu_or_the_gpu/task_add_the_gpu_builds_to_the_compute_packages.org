@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/add-the-gpu-builds-to-the-compute-packages
+#+pr: 5773
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -26,26 +26,36 @@ Both GPU builds of ORE 1.8.18.0, the regular one and the intraday one, are compu
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
 
 - Both packages come from the ore-packages-1.8.18.0 release assets, with provenance, diff reports and manifest entries; the tarballs, too large for git, are fetched and checked against their sha256.
-- Both are seeded, and neither becomes a platform default.
+- Both are seeded as compute apps of their own, =ORE-gpu= and =ORE-intraday-gpu=, so the default of =ORE= does not change and no run moves to a GPU unless it asks.
 - Only a node that has the OpenCL device takes their work.
 - A run pinned to the regular GPU build completes with the OpenCL device.
 - Never a CUDA device: it gives wrong figures with no error.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Seed =ORE-gpu= and =ORE-intraday-gpu= as apps of their own, for a platform of their
+   own, =x64-linux-opencl=. The work ledger already matches an entry to a node by
+   platform, so a platform code is enough to keep GPU work off the other nodes.
+2. Let a node ask for several platforms, the scarcest first. A node with a device asks
+   for =x64-linux-opencl= and then =x64-linux=. The ledger gives it GPU work before work
+   that any node can run.
+3. Name the device in =.env= (=ORES_COMPUTE_OPENCL_DEVICE=). The service generator gives
+   it to the first wrapper only, because each job loads its own program and data onto
+   the card. The heartbeat reports it on the host row, where the next tasks read it.
+4. Fetch the packages with a target of their own, =vendor_gpu_packages=, which checks the
+   sha256 from the manifest. A normal build does not download 2 GB.
+5. Raise the limit on an upload to 2 GiB, because the packages are over 1 GB.
+6. Publish both packages to a new environment and run a report on the GPU build.
 
 * Measurements
 
@@ -59,7 +69,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| HTTP API tests | 339 of 339 pass | =compass build test_ores.http.api.tests= | =7c99c5103f= |
+| Compute message tests | pass | =compass build test_ores.compute.api.tests= | =7c99c5103f= |
+| Compute wrapper tests | pass | =compass build test_ores.compute.wrapper.tests= | =7c99c5103f= |
+| Compute core tests, with the claim ledger | 95 of 95 pass | =compass build test_ores.compute.core.tests= | =cad118dba4= |
+| Nodes that name a device on their host row | 1 of 5 | =select external_id, gpu_type= on the hosts table | =cad118dba4= |
+| London Headline Position and SA-CCR, pinned to =ORE-gpu= | both complete on node 1; the second waited for it while other nodes were free | =report_operations trigger-report-instance= with =--app_version_id= | =cad118dba4= |
+| London Headline Position, pinned to =ORE-gpu=, with a configuration that names the OpenCL device in single precision | completes on node 1 in 372 s, on a machine at a load of 26 on 8 cores | =report_operations trigger-report-instance= | =cad118dba4= |
+| The same two reports, not pinned | both complete on nodes without the device | =report_operations trigger-report-instance= | =cad118dba4= |
+| pgTAP | 1,563 of 1,564 pass; the failure is on =main= | =compass check --only pgtap= | =7c99c5103f= |
+
+The rows at =7c99c5103f= were measured before the rebase onto PR #5772. That PR changes
+only the market data routes and the curve family tests, so it does not touch this code.
 
 * Notes
 
@@ -130,12 +151,33 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5773][#5773]] | [compute] Add the GPU builds of ORE and send their work to a node with a device |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local review: three ledger tests still pass one platform where the claim takes a list | =repository_work_ledger_repository_tests.cpp= | Fixed | The build found them |
+| L2 | Local review: two pages still say that a claim names one platform | =compute_job_lifecycle.org=, =queueing_and_claiming_in_the_compute_grid.org= | Fixed | |
+| L3 | Local review: a node with a device takes GPU work before it looks at the load of each tenant | =work_ledger_repository.cpp= | Kept | Only that node can run the work, and the other nodes keep the fair order |
+| 1 | State that the platform goes before the tenant load and the priority | =queueing_and_claiming_in_the_compute_grid.org= | Accepted | The claim section has a step for it |
+| 2 | A wrapper from before this change sends the old field | =work_protocol.hpp= | No change | One build deploys the service and its wrappers together |
+| 3 | A wrapper with no device can clear the device of the host row | =work_handler.hpp= | No change | Each replica has its own host id, and a node that loses its device must lose the value too |
+| 4 | The wrapper and the seed agree on the platform name by text only | =application.cpp= | No change | The runs on the grid prove the pair; the party device task adds the service's use of the name |
+| 5 | The fetch has no resume and does not report a full disk | =fetch_engine_packages.py= | No change | The reviewer calls it minor; a failed fetch leaves no bad file |
+| 6 | =application.cpp= has a formatting change | =application.cpp= | No change | The format guard checks the whole of a changed file |
+| 7 | Log every platform at the start of the claim loop | =claim_loop.cpp= | Accepted | |
 
 * Result
+
+Both GPU builds of ORE 1.8.18.0 are compute packages. =ORE-gpu= and =ORE-intraday-gpu=
+are apps of their own for the platform =x64-linux-opencl=, so the default of =ORE= does
+not change. Only a node that was given a device asks for that platform, and it takes GPU
+work first. The host row names the device.
+
+A new environment gets the packages with the target =vendor_gpu_packages= and the recipe
+[[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]].
+
+Two things are left for the next tasks. A run pinned to the GPU build still prices on the
+CPU device until its configuration names the card; the party setting does that. The
+times above come from a busy machine, so the comparison task measures the speed.

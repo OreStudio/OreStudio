@@ -30,6 +30,8 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
+#include <utility>
+#include <vector>
 
 /*
  * A run executes the app version somebody chose: its own pin, its report's pin,
@@ -241,6 +243,26 @@ TEST_CASE("the platform seeds ORE-intraday with a default of its own build",
     REQUIRE(resolved.has_value());
     CHECK(resolved->source == app_version_source::platform_default);
     CHECK(resolved->version.engine_version == "1.8.18.0-intraday");
+}
+
+TEST_CASE("the platform seeds each GPU app with a default of its own build",
+          "[service][app_version_resolution]") {
+    database_helper h;
+    const std::vector<std::pair<std::string, std::string>> builds{
+        {"ORE-gpu", "1.8.18.0-gpu"}, {"ORE-intraday-gpu", "1.8.18.0-intraday-gpu"}};
+
+    for (const auto& [app_name, engine_version] : builds) {
+        INFO(app_name);
+        const auto apps =
+            ores::compute::repository::app_repository{}.read_latest_by_name(h.context(), app_name);
+        REQUIRE(apps.size() == 1);
+
+        const auto resolved = resolve_app_version(h.context(), {.app_id = apps.front().id});
+
+        REQUIRE(resolved.has_value());
+        CHECK(resolved->source == app_version_source::platform_default);
+        CHECK(resolved->version.engine_version == engine_version);
+    }
 }
 
 TEST_CASE("a pin outranks the app a report names", "[service][app_version_resolution]") {

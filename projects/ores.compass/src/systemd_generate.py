@@ -517,7 +517,8 @@ def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
 
 
 def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
-                         log_level="info", log_to_file=False, log_to_telemetry=False):
+                         log_level="info", log_to_file=False, log_to_telemetry=False,
+                         opencl_device=""):
     """ores.compute.wrapper's N hot replicas: N concrete units (not one
     template instantiated N ways), each with a literal replica index,
     host_id and work_dir baked in at generation time -- this checkout's
@@ -526,7 +527,10 @@ def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
     an earlier version of this generator, using '%i' compound instance
     names) did. This also means the wrapper can use EnvironmentFile=
     directly like a singleton unit, since nothing here needs runtime
-    shell-side parsing any more."""
+    shell-side parsing any more.
+
+    opencl_device goes to the first replica alone: every job loads its own
+    program and data onto the card, so two at once can exhaust its memory."""
     bin_dir = f"{checkout_root}/build/output/${{ORES_PRESET}}/publish/bin"
     env_file = f"{checkout_root}/.env"
     keys_dir = f"{checkout_root}/build/keys/nats"
@@ -545,6 +549,8 @@ def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
                                  replica_index=replica, host_id=host_id,
                                  work_dir=work_dir, log_to_file=log_to_file,
                                  log_to_telemetry=log_to_telemetry)
+        if opencl_device and replica == 1:
+            args += f' --opencl-device "{opencl_device}"'
         shell_cmd = (f'cd "{bin_dir}" && '
                      f'exec "./{def_row["binary_name"]}" {args}')
 
@@ -804,7 +810,8 @@ def cmd_generate(project_root: Path, env: dict, args) -> int:
             for name, content in render_wrapper_units(
                     d, deps_on, checkout_root, env_name, target_name,
                     log_level=log_level, log_to_file=log_to_file,
-                    log_to_telemetry=log_to_telemetry):
+                    log_to_telemetry=log_to_telemetry,
+                    opencl_device=env.get("ORES_COMPUTE_OPENCL_DEVICE", "")):
                 write(name, content)
         else:
             write(_unit_basename(d["service_name"], env_name) + ".service",

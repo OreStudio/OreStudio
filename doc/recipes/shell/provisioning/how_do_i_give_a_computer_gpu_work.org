@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: 8C2F4599-6055-411D-9243-74001005C0C3
+:END:
+#+title: How do I give a computer GPU work?
+#+description: Fetch and publish the GPU builds of ORE, and name the OpenCL device that the first compute wrapper prices on.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:provisioning:compute:gpu:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+The GPU builds of ORE are compute apps of their own, =ORE-gpu= and
+=ORE-intraday-gpu=, and their packages are for the platform =x64-linux-opencl=.
+A compute wrapper asks for that platform only when it was given a device, so a
+computer without a GPU never takes the work. See
+[[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]].
+
+* Question
+
+How do I make a computer with a GPU price reports on it?
+
+* Answer
+
+The computer needs the NVIDIA driver with its OpenCL library, and about 700 MB
+of free memory on the card.
+
+1. Fetch the packages. Each is over 1 GB, so git does not hold them and a normal
+   build does not fetch them. The target checks each one against the sha256 in
+   =external/ore/packages/manifest.json=, and keeps one copy per user for every
+   checkout.
+
+   #+begin_src sh :eval no
+   ./compass.sh build vendor_gpu_packages
+   #+end_src
+
+2. Set the device in =.env=, with the exact name that ORE gives it. ORE crashes on
+   a name it does not find. The generator keeps the value when it writes =.env=
+   again.
+
+   #+begin_src sh :eval no
+   ORES_COMPUTE_OPENCL_DEVICE="OpenCL/NVIDIA CUDA/NVIDIA GeForce RTX 2080 Ti"
+   #+end_src
+
+   Use the OpenCL device and never the CUDA one: ORE's CUDA device returns wrong
+   figures with no error.
+
+3. Deploy the services and start them. Only the first wrapper gets the device,
+   because each job loads its own program and data onto the card.
+
+4. Publish the packages as =super_admin=, after the system is provisioned.
+
+#+name: publish-gpu-packages
+#+begin_src ores-shell :exports none
+connect $ORES_NATS_URL
+login super_admin Secure-Password-123
+compute publish-package ORE-gpu 1.8.18.0-gpu x64-linux-opencl --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-gpu-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-gpu.release-note.txt
+compute publish-package ORE-intraday-gpu 1.8.18.0-intraday-gpu x64-linux-opencl --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-gpu-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-gpu.release-note.txt
+logout
+
+exit
+#+end_src
+
+#+begin_src sh :noweb yes :results output :wrap example
+./ores.shell ${log_args} ${connect_args} << 'EOF'
+<<publish-gpu-packages>>
+EOF
+#+end_src
+
+* Script
+
+=projects/ores.shell/scripts/library/provisioning/how_do_i_give_a_computer_gpu_work.ores=
+— generated from this recipe by =compass generate= (do not edit the =.ores= by
+hand).
+
+* Tested by
+
+Manual: =compass shell -f how_do_i_give_a_computer_gpu_work.ores= against an
+environment provisioned with Acme Corporation.
+
+* See also
+
+- [[id:45B89A49-B2B8-4C1C-9BB7-09EB27E4D50C][How do I provision the system with Acme Corporation (holding group)?]]

@@ -69,9 +69,11 @@ struct http_server_options final {
      *
      * Beast's default body_limit for a plain (non-parser) http::read is
      * 1MB, far below the size of a compute engine package upload
-     * (tens of MB) -- storage_routes' PUT handler needs this raised.
+     * (tens of MB, and over 1GB for a GPU build) -- storage_routes' PUT
+     * handler needs this raised. That body is streamed to disk, so the
+     * ceiling bounds the disk an upload takes and not the memory.
      */
-    std::uint64_t max_body_size{256 * 1024 * 1024};
+    std::uint64_t max_body_size{2ull * 1024 * 1024 * 1024};
     /**
      * @brief How much of a streamed body is read at a time, in bytes.
      *

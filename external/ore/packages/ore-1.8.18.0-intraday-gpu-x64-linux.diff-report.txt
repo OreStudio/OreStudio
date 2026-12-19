@@ -1,0 +1,19 @@
+ORE package diff report
+Package         : ore-1.8.18.0-intraday-gpu-x64-linux
+ORE commit      : c04c6c31ed70eb7b582f736d48dc61ef7230ec5f (v1.8.18.0-intraday, 2026-12-15T21:11:19Z)
+Sample          : Examples/Academy/TA002_IR_Swap
+Expected output : Examples/Academy/TA002_IR_Swap/ExpectedOutput
+Compared        : 2026-12-18T10:57:30Z
+Tolerance       : rtol=1e-6
+
+curves.csv:
+  OK: 240 row(s) x 4 shared column(s) match within rtol=1e-06.
+
+flows.csv:
+  NEW COLUMNS (in this build, not in the reference -- review before sign-off):
+    ['EffectiveFloorVolatility', 'EffectiveCapVolatility', 'Amount(Base)', 'DiscountFactor(Base)']
+  OK: 60 row(s) x 25 shared column(s) match within rtol=1e-06.
+
+npv.csv:
+  OK: 1 row(s) x 13 shared column(s) match within rtol=1e-06.
+

@@ -282,10 +282,12 @@ public:
     heartbeat_sender(ores::nats::service::client& nats,
                      const std::string& host_id,
                      std::uint32_t interval_seconds,
+                     std::string gpu_type,
                      node_stats_reporter* reporter = nullptr,
                      std::string result_id = {})
         : nats_(nats)
         , host_id_(host_id)
+        , gpu_type_(std::move(gpu_type))
         , result_id_(std::move(result_id))
         , interval_(interval_seconds)
         , reporter_(reporter) {}
@@ -333,6 +335,7 @@ private:
             msg.result_id = result_id_;
             msg.cpu_count = system.cpu_count;
             msg.ram_mb = system.ram_mb;
+            msg.gpu_type = gpu_type_;
             nats_.publish(compute::messaging::heartbeat_message::nats_subject,
                           ores::nats::default_wire_codec().encode(msg));
             if (reporter_)
@@ -344,6 +347,7 @@ private:
 
     ores::nats::service::client& nats_;
     std::string host_id_;
+    std::string gpu_type_;
     /// The job this sender keeps leased, or empty for the sender that only says the node is alive.
     std::string result_id_;
     std::uint32_t interval_;
@@ -667,7 +671,9 @@ void ensure_package(const fs::path& pkg_cache_dir,
     fs::create_directories(pkg_cache_dir.parent_path());
     const auto cache_key = pkg_cache_dir.filename().string();
     const fs::path lock_path = pkg_cache_dir.parent_path() / (cache_key + ".lock");
-    { std::ofstream create_lock(lock_path, std::ios::app); }
+    {
+        std::ofstream create_lock(lock_path, std::ios::app);
+    }
     boost::interprocess::file_lock file_lock(lock_path.string().c_str());
     boost::interprocess::scoped_lock<boost::interprocess::file_lock> guard(file_lock);
 
@@ -757,7 +763,12 @@ void process_assignment(ores::nats::service::client& nats,
         return;
     }
 
-    heartbeat_sender hb(nats, cfg.host_id, cfg.heartbeat_interval_seconds, reporter, evt.result_id);
+    heartbeat_sender hb(nats,
+                        cfg.host_id,
+                        cfg.heartbeat_interval_seconds,
+                        cfg.opencl_device,
+                        reporter,
+                        evt.result_id);
     hb.start();
 
     // Outcome codes match the domain: 1=Success, 3=ClientError.
@@ -1056,18 +1067,24 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // worker is alive even when no job is running (subject: compute.v1.ops.heartbeat).
     // It notifies the reporter too, so seconds_since_hb keeps counting from the
     // last heartbeat of any kind and not from the last one sent during a job.
-    heartbeat_sender idle_hb(nats, cfg.host_id, cfg.heartbeat_interval_seconds, raw_reporter);
+    heartbeat_sender idle_hb(
+        nats, cfg.host_id, cfg.heartbeat_interval_seconds, cfg.opencl_device, raw_reporter);
 
     // A node takes work by asking for it. The service rings a plain NATS doorbell when it
     // queues work, and the loop also asks every few seconds with jitter. --tenant-id is
     // this node's own identity for its host row and telemetry, not a filter on the work it
     // takes: the fleet is the shared pool for every tenant, and the service chooses fairly
     // across tenants when it hands out a job.
-    const std::string my_triplet(ores::utility::version::platform_triplet());
+    const std::string triplet(ores::utility::version::platform_triplet());
+    std::vector<std::string> platforms{triplet};
+    // A package that prices on a GPU names this platform, so only a node that was given a
+    // device asks for its work.
+    if (!cfg.opencl_device.empty())
+        platforms.insert(platforms.begin(), triplet + "-opencl");
     claim_loop claims(
         nats,
         cfg.host_id,
-        my_triplet,
+        std::move(platforms),
         std::chrono::seconds(std::max<std::uint32_t>(1, cfg.claim_poll_seconds)),
         [&nats, &cfg, raw_reporter](const compute::messaging::work_assignment_event& job) {
             process_assignment(nats, job, cfg, raw_reporter, lg());

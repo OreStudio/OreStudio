@@ -30,6 +30,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace ores::compute::wrapper::app {
 
@@ -37,7 +38,7 @@ namespace ores::compute::wrapper::app {
  * @brief Asks the compute service for work whenever the node is free.
  *
  * A node holds no job it is not running. When it is idle it sends a claim request,
- * and the service replies with the next job for the node's platform, or with none.
+ * and the service replies with the next job for one of the node's platforms, or with none.
  * With a job the loop runs the handler to the end and asks again at once. With none
  * it waits for the doorbell, which the service rings when it queues work, or for the
  * poll interval, spread by random jitter so the nodes do not ask in step. A failed
@@ -51,7 +52,7 @@ public:
 
     claim_loop(ores::nats::service::client& nats,
                std::string host_id,
-               std::string platform,
+               std::vector<std::string> platforms,
                std::chrono::milliseconds poll_interval,
                handler on_job);
     ~claim_loop();
@@ -74,7 +75,7 @@ private:
 
     ores::nats::service::client& nats_;
     std::string host_id_;
-    std::string platform_;
+    std::vector<std::string> platforms_;
     std::chrono::milliseconds poll_interval_;
     handler on_job_;
     std::thread thread_;

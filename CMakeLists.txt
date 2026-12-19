@@ -93,6 +93,15 @@ add_custom_target(vendor_compute_packages ALL
         ${ORES_VENDOR_PACKAGES_DIRECTORY}/
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# The GPU packages are over 1 GB each, so git does not hold them and a build does
+# not fetch them: ask for this target on a computer that has a GPU.
+add_custom_target(vendor_gpu_packages
+    COMMENT "Fetching the GPU engine packages to ${ORES_VENDOR_PACKAGES_DIRECTORY}" VERBATIM
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/build/scripts/fetch_engine_packages.py
+        ${ORES_VENDOR_PACKAGES_DIRECTORY} 1.8.18.0-gpu 1.8.18.0-intraday-gpu
+    DEPENDS vendor_compute_packages
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # use, i.e. don't skip the full RPATH for the build tree
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
 

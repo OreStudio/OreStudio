@@ -8,7 +8,7 @@
 #+filetags: :http:testing:retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/prove-the-parity-of-ores-http
-#+pr:
+#+pr: 5775
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -213,7 +213,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5775][#5775]] | [http] Prove the parity of ores.http with the BFF |
 
 * Review
 

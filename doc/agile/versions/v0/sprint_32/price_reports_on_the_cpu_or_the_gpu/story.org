@@ -23,11 +23,11 @@ A party chooses, with one setting, the device that prices all its reports: the C
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The comparison is recorded; the party setting is next. |
+| Now           | Nothing.                               |
 | Waiting on    | Nothing.                               |
-| Next          | Let a party choose the device of its reports. |
+| Next          | Nothing.                               |
 | Last touched  | 2026-12-19                               |
 
 * Acceptance
@@ -46,7 +46,7 @@ A party chooses, with one setting, the device that prices all its reports: the C
 | [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]] | DONE | 2026-12-18 | 2026-12-19 | Add the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release to the compute packages, seed them as app versions, and send their work only to a node that has the device. |
 | [[id:4326118F-77A1-4537-B0B1-007C7D4B3E46][Scaffold the GPU and the same-day expiry stories]] | DONE | 2026-12-18 | 2026-12-18 | Move the GPU story from the backlog into sprint 32, promote the same-day expiry capture to a story, and write the tasks of both. |
 | [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]] | DONE | 2026-12-19 | 2026-12-19 | Run each Acme report on the CPU, on the GPU in double precision and on the GPU in single precision, on one data body, and record how far the figures move. |
-| [[id:597D9576-4EB8-42C9-A1F3-97D6D9D46EB7][Let a party choose the device of its reports]] | STARTED | 2026-12-19 | | One setting on the party prices all its reports on the CPU, on the GPU in double precision or on the GPU in single precision. |
+| [[id:597D9576-4EB8-42C9-A1F3-97D6D9D46EB7][Let a party choose the device of its reports]] | DONE | 2026-12-19 | 2026-12-19 | One setting on the party prices all its reports on the CPU, on the GPU in double precision or on the GPU in single precision. |
 
 * Decisions
 
@@ -64,9 +64,11 @@ A party chooses, with one setting, the device that prices all its reports: the C
 - The comparison uses the regular GPU build only. The intraday build waits for
   [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
 
+- A run or a report definition can state a device of its own, which outranks the party's
+  setting. A comparison of two devices needs it.
+
 * Out of scope
 
 - Running reports on the intraday builds: see
   [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
-- A device choice per report. The setting belongs to the party.
 

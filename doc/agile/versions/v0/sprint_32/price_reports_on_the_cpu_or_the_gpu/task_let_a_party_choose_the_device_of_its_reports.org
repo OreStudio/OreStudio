@@ -26,11 +26,11 @@ A user changes one setting on the party, and every later report run of that part
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing.                               |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing.                               |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -86,9 +86,23 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Component test targets that pass | 13 of 13 | =compass build test_ores.<component>.tests= for variability, compute, reporting, scheduler, ore, http and shell | bb422e1e12 |
+| Devices of a London run that the run and its package state alike | 3 of 3 | A report run through the gateway after each switch, then its archived =pricingengine.xml= | bb422e1e12 |
+| Device of a Hong Kong run, with a setting on the platform only | =gpu_single=, engine 1.8.18.0-gpu | A report run through the gateway | bb422e1e12 |
+| Answer to a London session that switches New York | 403, and New York keeps =cpu= | =PUT /api/reporting/parties/{id}/device= | bb422e1e12 |
+| Browser tests of =report-schedule.spec.ts= | 4 of 5 pass | =npx playwright test tests/report-schedule.spec.ts= | bb422e1e12 |
 
 * Notes
+
+*The order of the choice.* The run, the report definition, the party, the tenant, the
+platform, and then =cpu=. The GPU recipe sets =gpu_single= on the platform, so a
+development computer with a GPU starts on it.
+
+*The browser test that fails.* It schedules a report and does not use the device. See
+[[id:59BF9271-0263-4DD7-96EE-F9261E6EEF54][The schedule browser test expects the list to open on the acting party]].
+
+*The test that depends on order.* See
+[[id:32D6690F-98A0-4D4D-8C37-4E3AE5C78866][The run result test reads another test's row]].
 
 * Test Scenarios
 
@@ -114,3 +128,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A user switches the device of a party on the Reporting page of the web, or in the shell.
+The next run of each report of the party uses it. The setting chooses both the ORE build
+and the device in the pricing configuration, so the two agree.
+
+Each run records its device and engine when it starts. The list of runs, the run page and
+the comparison of two runs show them. A run that needs a GPU is refused with the cause when
+no node has one, or when its pinned build cannot use one.

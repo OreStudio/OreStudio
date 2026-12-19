@@ -8,7 +8,7 @@
 #+filetags: :fix_the_home_dashboard:sprint_32:v0:
 #+owner: marco
 #+branch: feature/fix-the-home-dashboard
-#+pr:
+#+pr: 5792
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -72,7 +72,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5792][#5792]] | [web] Show reports on Home and tidy its tabs |
 
 * Review
 

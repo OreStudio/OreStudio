@@ -26,11 +26,11 @@ Both GPU builds of ORE 1.8.18.0, the regular one and the intraday one, are compu
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -69,7 +69,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| HTTP API tests | 339 of 339 pass | =compass build test_ores.http.api.tests= | =7c99c5103f= |
+| Compute message tests | pass | =compass build test_ores.compute.api.tests= | =7c99c5103f= |
+| Compute wrapper tests | pass | =compass build test_ores.compute.wrapper.tests= | =7c99c5103f= |
+| Compute core tests, with the claim ledger | 95 of 95 pass | =compass build test_ores.compute.core.tests= | =cad118dba4= |
+| Nodes that name a device on their host row | 1 of 5 | =select external_id, gpu_type= on the hosts table | =cad118dba4= |
+| London Headline Position and SA-CCR, pinned to =ORE-gpu= | both complete on node 1; the second waited for it while other nodes were free | =report_operations trigger-report-instance= with =--app_version_id= | =cad118dba4= |
+| London Headline Position, pinned to =ORE-gpu=, with a configuration that names the OpenCL device in single precision | completes on node 1 in 372 s, on a machine at a load of 26 on 8 cores | =report_operations trigger-report-instance= | =cad118dba4= |
+| The same two reports, not pinned | both complete on nodes without the device | =report_operations trigger-report-instance= | =cad118dba4= |
+| pgTAP | 1,563 of 1,564 pass; the failure is on =main= | =compass check --only pgtap= | =7c99c5103f= |
+
+The rows at =7c99c5103f= were measured before the rebase onto PR #5772. That PR changes
+only the market data routes and the curve family tests, so it does not touch this code.
 
 * Notes
 
@@ -146,6 +157,20 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local review: three ledger tests still pass one platform where the claim takes a list | =repository_work_ledger_repository_tests.cpp= | Fixed | The build found them |
+| L2 | Local review: two pages still say that a claim names one platform | =compute_job_lifecycle.org=, =queueing_and_claiming_in_the_compute_grid.org= | Fixed | |
+| L3 | Local review: a node with a device takes GPU work before it looks at the load of each tenant | =work_ledger_repository.cpp= | Kept | Only that node can run the work, and the other nodes keep the fair order |
 
 * Result
+
+Both GPU builds of ORE 1.8.18.0 are compute packages. =ORE-gpu= and =ORE-intraday-gpu=
+are apps of their own for the platform =x64-linux-opencl=, so the default of =ORE= does
+not change. Only a node that was given a device asks for that platform, and it takes GPU
+work first. The host row names the device.
+
+A new environment gets the packages with the target =vendor_gpu_packages= and the recipe
+[[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]].
+
+Two things are left for the next tasks. A run pinned to the GPU build still prices on the
+CPU device until its configuration names the card; the party setting does that. The
+times above come from a busy machine, so the comparison task measures the speed.

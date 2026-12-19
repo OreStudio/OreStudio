@@ -28,7 +28,7 @@ import { PERMISSION, type Permission } from '../access/permissions.js';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { readTime } from '../operations/ServicesPage.js';
-import { HEALTH_KEY, healthCount } from '../reporting/shared.js';
+import { HEALTH_KEY, healthCount } from '../reporting/health.js';
 import { Metric } from '../ui/Metric.js';
 import { LinkButton, PageHeader } from '../ui/Primitives.js';
 import { SharePie } from '../ui/SharePie.js';
@@ -75,7 +75,8 @@ function visiblePanels(holds: (code: Permission) => boolean): Visible {
     const signIns = holds(PERMISSION.loginInfoRead) && holds(PERMISSION.sessionsRead);
     const requests = holds(PERMISSION.rolesAssign);
     const parties = holds(PERMISSION.partiesRead);
-    const reports = holds(PERMISSION.reportDefinitionsRead);
+    const reports =
+        holds(PERMISSION.reportDefinitionsRead) && holds(PERMISSION.reportInstancesRead);
     return { people, signIns, requests, parties, reports };
 }
 

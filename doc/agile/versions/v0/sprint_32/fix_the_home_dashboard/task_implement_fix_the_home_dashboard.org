@@ -8,7 +8,7 @@
 #+filetags: :fix_the_home_dashboard:sprint_32:v0:
 #+owner: marco
 #+branch: feature/fix-the-home-dashboard
-#+pr:
+#+pr: 5792
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -38,8 +38,8 @@ Home shows how the reports are doing, and its tabs are Dashboard and Modules.
 - The Reports panel states the total, the clean reports, the reports with errors and the
   failed ones, and draws their shares.
 - The panel asks for attention when a report failed or has errors.
-- A person without the read of report definitions does not see the panel, and the browser does
-  not send the read.
+- A person without the reads of report definitions and of report instances does not see the
+  panel, and the browser does not send the read.
 - An old link to =?tab=active= or =?tab=upcoming= opens Modules.
 - The full web check passes.
 
@@ -81,13 +81,19 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5792][#5792]] | [web] Show reports on Home and tidy its tabs |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A pure status module imports a component module. | dashboardStatus.ts | Accept | The health key and the count are now in =reporting/health.ts=. |
+| 2 | A tenant whose reports never ran shows no problem. | dashboardStatus.ts | Accept | Intended, because a report on demand waits for a person. A comment says so. |
+| 3 | Check the colour of the slice with no word. | ApplicationHome.tsx | No change | Other plots use the same colour, and the slice is rare. |
+| 4 | The pie's label and caption are the same text. | ApplicationHome.tsx | No change | One is read aloud and the other is seen, and both state the same fact. |
+| 5 | Home and the list of reports read the count apart. | ApplicationHome.tsx | No change | The list reads it for its own party and search. |
+| 6 | Confirm that the count has no party filter by default. | report_instance_service.cpp | No change | Read in the code: with no party, the service counts every definition the session can list. |
+| 7 | Found while checking 6: the count needs the read of report instances too. | ApplicationHome.tsx | Fixed | The panel now asks for both permissions, and a test holds it. |
 
 * Result
 

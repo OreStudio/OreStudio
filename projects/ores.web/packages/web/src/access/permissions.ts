@@ -56,6 +56,8 @@ export const PERMISSION = {
     deploymentRead: 'installation::deployment:read',
     reportDefinitionsRead: 'reporting::report_definitions:read',
     reportDefinitionsWrite: 'reporting::report_definitions:write',
+    /** Whether a person may read the runs, which the count of reports by health also needs. */
+    reportInstancesRead: 'reporting::report_instances:read',
     /**
      * Whether a person may start a run of a report.
      *

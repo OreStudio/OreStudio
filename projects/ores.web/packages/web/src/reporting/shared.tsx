@@ -31,6 +31,7 @@ import { useBadge } from '../ui/AccountLockBadge.js';
 import { Label } from '../ui/Label.js';
 import { Button } from '../ui/Primitives.js';
 import { parseTimestamp } from '../ui/Time.js';
+import { HEALTH_KEY, healthCount } from './health.js';
 
 /**
  * What the two reporting screens share: the health word as a badge, the
@@ -97,15 +98,6 @@ export function HealthTag({
     return <HealthBadge word={health} text={t(HEALTH_KEY[health])} />;
 }
 
-/** The translation key of each health word. */
-export const HEALTH_KEY: Readonly<Record<ReportHealthWord, string>> = {
-    failed: 'reporting.health.failed',
-    'completed with errors': 'reporting.health.completedWithErrors',
-    running: 'reporting.health.running',
-    'never run': 'reporting.health.neverRun',
-    'completed clean': 'reporting.health.completedClean',
-};
-
 /** One health word in the badge the catalogue gives it, or the unmapped badge when it has none. */
 function HealthBadge({
     word,
@@ -116,11 +108,6 @@ function HealthBadge({
 }): ReactNode {
     const badge = useBadge(HEALTH_BADGES[word] ?? UNMAPPED);
     return <Label text={text} badge={badge} />;
-}
-
-/** How many reports sit at one health word; the empty word is a state with no word yet. */
-export function healthCount(tally: ReportHealthTally, word: ReportHealthWord | ''): number {
-    return tally.counts.find((entry) => entry.health === word)?.count ?? 0;
 }
 
 /**

@@ -20,7 +20,7 @@
 
 import { fromWireTimestamp, isWireTimestamp } from '@ores/wire-protocol/browser';
 import type { BusView, GridView, LoginInfo, ReportHealthTally } from '@ores/wire-protocol/browser';
-import { healthCount } from '../reporting/shared.js';
+import { healthCount } from '../reporting/health.js';
 
 /**
  * What the dashboard decides from the reads: how each panel is doing, and how
@@ -125,7 +125,11 @@ export function passwordResetsDue(rows: readonly LoginInfo[]): number {
     return rows.filter((row) => row.passwordResetRequired).length;
 }
 
-/** The reports whose latest run failed or ended with errors, which the Reports panel asks about. */
+/**
+ * The reports whose latest run failed or ended with errors, which the Reports panel asks about.
+ *
+ * A report that never ran is not a problem, because a report on demand waits for a person.
+ */
 export function reportsWithProblems(tally: ReportHealthTally): number {
     return healthCount(tally, 'failed') + healthCount(tally, 'completed with errors');
 }

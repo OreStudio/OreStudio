@@ -11191,6 +11191,7 @@ const fr: SourceCatalogue = {
         feedsRun: 'démarrer et arrêter les flux synthétiques',
         reportDefinitionsRead: 'voir les définitions de rapport de vos parties',
         reportDefinitionsWrite: 'changer les définitions de rapport',
+        reportInstancesRead: 'voir les exécutions de vos rapports',
         reportDefinitionsDelete:
             'retirer les définitions de rapport, et leur retirer leur planification',
         pricingEnginesRead: 'voir les configurations de moteur de valorisation',

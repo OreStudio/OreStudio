@@ -834,10 +834,18 @@ describe("the tenant administrator's home", () => {
         expect(html).not.toContain('aria-label="Reports by the health of their latest run"');
     });
 
-    it('leaves the Reports panel out for a person who may not read reports', () => {
-        const html = home('application', undefined, undefined, seedTenant({ mayAnswer: false }));
+    it('shows the Reports panel only to a person who may read both the reports and their runs', () => {
+        const definitions = 'reporting::report_definitions:read';
+        const runs = 'reporting::report_instances:read';
+        const shown = (permissionCodes: readonly string[]) =>
+            home('application', undefined, undefined, (client) => {
+                seedTenant()(client);
+                client.setQueryData(['my-access'], { roles: [{ permissionCodes }] });
+            }).includes('>Reports</h2>');
 
-        expect(html).not.toContain('>Reports</h2>');
+        expect(shown([definitions, runs])).toBe(true);
+        expect(shown([definitions])).toBe(false);
+        expect(shown([runs])).toBe(false);
     });
 
     it('opens the modules for a link to a tab Home no longer has', () => {

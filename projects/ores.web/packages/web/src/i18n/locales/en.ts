@@ -11042,6 +11042,7 @@ export const en: SourceCatalogue = {
         feedsRun: 'start and stop the synthetic feeds',
         reportDefinitionsRead: 'see the report definitions of your parties',
         reportDefinitionsWrite: 'change report definitions',
+        reportInstancesRead: 'see the runs of your reports',
         reportDefinitionsDelete: 'remove report definitions, and take their schedules away',
         pricingEnginesRead: 'see pricing engine configurations',
         pricingEnginesWrite: 'change pricing engine configurations',

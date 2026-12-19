@@ -11100,6 +11100,7 @@ const pt: SourceCatalogue = {
         feedsRun: 'iniciar e parar os feeds sintéticos',
         reportDefinitionsRead: 'ver as definições de relatório das suas partes',
         reportDefinitionsWrite: 'alterar definições de relatório',
+        reportInstancesRead: 'ver as execuções dos seus relatórios',
         reportDefinitionsDelete: 'remover definições de relatório, e retirar-lhes o agendamento',
         pricingEnginesRead: 'ver as configurações de motor de avaliação',
         pricingEnginesWrite: 'alterar as configurações de motor de avaliação',

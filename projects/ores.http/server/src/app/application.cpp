@@ -55,6 +55,8 @@
 #include "ores.http/routes/iam/oauth_token_routes.hpp"
 #include "ores.http/routes/iam/session_renewal.hpp"
 #include "ores.http/routes/marketdata/marketdata_routes.hpp"
+#include "ores.http/routes/marketdata/series_identity_shape_entry_web_routes.hpp"
+#include "ores.http/routes/marketdata/series_identity_shape_web_routes.hpp"
 #include "ores.http/routes/refdata/refdata_routes.hpp"
 #include "ores.http/routes/reporting/reporting_routes.hpp"
 #include "ores.http/routes/scheduler/scheduler_routes.hpp"
@@ -217,7 +219,12 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     ores::http::routes::dq::dq_routes::register_routes(router, registry, service_nats);
     ores::http::routes::scheduler::scheduler_routes::register_routes(
         router, registry, service_nats);
-    ores::http::routes::refdata::refdata_routes::register_routes(router, registry, service_nats);
+    ores::http::routes::refdata::refdata_routes::register_routes(
+        router,
+        registry,
+        service_nats,
+        {&ores::http::routes::marketdata::series_identity_shape_web_routes::catalogue_entry,
+         &ores::http::routes::marketdata::series_identity_shape_entry_web_routes::catalogue_entry});
 
     ores::http::routes::history_routes::register_routes(router, registry, service_nats);
 

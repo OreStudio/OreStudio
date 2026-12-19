@@ -20,22 +20,14 @@
 
 import { classificationRowSchema } from '@ores/wire-protocol/browser';
 import { z } from 'zod';
-import { baseFor } from './servers.js';
 import { request } from './transport.js';
 
 /**
- * The quotes view's reads, which the C++ server answers: the feeds the
+ * The quotes view's reads: the feeds the
  * session may watch, the board's quotes of those feeds, and one provider's series
  * over a span. The server asks the market data service which feeds the session may
  * watch on every read, so the browser never states its own entitlement.
  */
-
-/**
- * The quotes routes are the C++ server's alone. Behind the BFF the build lists the screen
- * in =VITE_ORE_CPP_SCREENS= and the proxy sends =/cpp= on; served by =ores.http= itself,
- * the screen asks with no prefix.
- */
-const CPP = baseFor('quotes');
 
 export const quoteFeedSchema = z.object({
     provider: z.string(),
@@ -105,14 +97,14 @@ export const quotes = {
     async feeds(): Promise<readonly QuoteFeed[]> {
         return z
             .object({ feeds: z.array(quoteFeedSchema) })
-            .parse(await request(`${CPP}/api/marketdata/quotes/feeds`, { method: 'GET' })).feeds;
+            .parse(await request('/api/marketdata/quotes/feeds', { method: 'GET' })).feeds;
     },
 
     /** The quotes that arrived after @p after, or the whole board for zero. */
     async board(after: number): Promise<QuoteBoard> {
         const query = after > 0 ? `?after=${after}` : '';
         return quoteBoardSchema.parse(
-            await request(`${CPP}/api/marketdata/quotes${query}`, { method: 'GET' }),
+            await request(`/api/marketdata/quotes${query}`, { method: 'GET' }),
         );
     },
 
@@ -125,7 +117,7 @@ export const quotes = {
     ): Promise<QuoteHistory> {
         const query = new URLSearchParams({ provider, series, point, from });
         return quoteHistorySchema.parse(
-            await request(`${CPP}/api/marketdata/quotes/history?${query.toString()}`, {
+            await request(`/api/marketdata/quotes/history?${query.toString()}`, {
                 method: 'GET',
             }),
         );
@@ -140,7 +132,7 @@ export const quotes = {
         sources: readonly { readonly name: string; readonly quotes: readonly QuotedVol[] }[],
     ): Promise<VolFits> {
         return volFitsSchema.parse(
-            await request(`${CPP}/api/marketdata/quotes/vols-by-delta`, {
+            await request('/api/marketdata/quotes/vols-by-delta', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ pair_code: pairCode, sources }),
@@ -152,7 +144,7 @@ export const quotes = {
     async assetClasses(): Promise<readonly { readonly code: string; readonly name: string }[]> {
         return z
             .object({ rows: z.array(classificationRowSchema) })
-            .parse(await request(`${CPP}/api/classifications/asset-class-code`, { method: 'GET' }))
+            .parse(await request('/api/classifications/asset-class-code', { method: 'GET' }))
             .rows.map((row) => ({ code: row.code, name: row.name }));
     },
 };

@@ -334,8 +334,8 @@ test('every field the log panel reads is one the log model carries', async () =>
   const { plugin } = await seats()
   const log = plugin.__test.normalizeLogs({
     ok: true,
-    units: ['ores.web.service-brave_hopper'],
-    unit: 'ores.web.service-brave_hopper',
+    units: ['ores.refdata.service-brave_hopper'],
+    unit: 'ores.refdata.service-brave_hopper',
     level: 'warnings',
     count: 2,
     truncated: false,

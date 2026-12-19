@@ -120,6 +120,7 @@ set(files
     "portfolio_routes_tests.cpp"
     "portfolio_web_routes_tests.cpp"
     "purpose_type_classification_routes_tests.cpp"
+    "refdata_routes_tests.cpp"
     "regulatory_book_type_classification_routes_tests.cpp"
     "rounding_type_classification_routes_tests.cpp"
     "series_subclass_code_classification_routes_tests.cpp"

@@ -98,7 +98,6 @@ export function ActiveCards(): ReactNode {
     const { t } = useTranslation();
     const holds = useHeld();
     const { theme } = useTheme();
-    const page = typeof window === 'undefined' ? undefined : window.location;
     const folders: Tile[] = MENU.flatMap((entry) => {
         const folder = FOLDERS.find((candidate) => candidate.to === entry.to);
         return folder !== undefined && offered(entry, holds)
@@ -108,9 +107,7 @@ export function ActiveCards(): ReactNode {
                       body: t(folder.bodyKey),
                       to: folder.to,
                       icon: folder.icon,
-                      ...(folder.external === true
-                          ? { href: apiReaderUrl(folder.to, page, theme) }
-                          : {}),
+                      ...(folder.external === true ? { href: apiReaderUrl(folder.to, theme) } : {}),
                   },
               ]
             : [];

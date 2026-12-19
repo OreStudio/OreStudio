@@ -49,11 +49,12 @@ def test_site_config_uses_lowercase_label_and_local_endpoints(tmp_path):
            "ORES_NATS_PORT": "20005", "ORES_HTTP_PORT": "20000",
            "ORES_NATS_SUBJECT_PREFIX": "ores.dev.OreStudio"}
     destination = tmp_path / "site.json"
-    launcher.write_site_config(tmp_path, env, destination)
+    launcher.write_site_config(env, destination)
     site = json.loads(destination.read_text())
     assert site["active"] == "orestudio"
     assert site["environments"][0]["host"] == "localhost"
     assert site["environments"][0]["subjectPrefix"] == "ores.dev.OreStudio"
+    assert "tls" not in site
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows job API")

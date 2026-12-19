@@ -1171,9 +1171,6 @@ const pt: SourceCatalogue = {
             'Esta instalação não conseguiu indicar os fornecedores que oferece. Inicie sessão com uma palavra-passe ou recarregue a página.',
         providerRefused:
             'Essa entrada não foi concluída. Tente novamente ou fale com um administrador.',
-        server: 'Servidor',
-        serverCpp: 'servidor C++',
-        serverBff: 'BFF',
     },
 
     signUp: {

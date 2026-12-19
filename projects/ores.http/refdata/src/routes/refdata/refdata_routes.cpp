@@ -97,14 +97,18 @@
 #include "ores.http/routes/refdata/tenor_web_routes.hpp"
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ores::http::routes::refdata {
 
 namespace {
 
 /// The catalogue of the resources the screens name, built from each unit's own entry.
-std::string resource_catalogue_body(const ores::http::domain::http_request& req) {
-    const std::string entries[] = {
+std::string
+resource_catalogue_body(const ores::http::domain::http_request& req,
+                        const std::vector<refdata_routes::catalogue_entry_fn>& other_entries) {
+    std::vector<std::string> entries = {
         book_product_type_web_routes::catalogue_entry(req),
         book_web_routes::catalogue_entry(req),
         business_centre_web_routes::catalogue_entry(req),
@@ -138,8 +142,10 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
         party_identifier_web_routes::catalogue_entry(req),
         portfolio_web_routes::catalogue_entry(req),
     };
+    for (const auto& entry : other_entries)
+        entries.push_back(entry(req));
     std::string out = "{\"resources\":[";
-    for (std::size_t i = 0; i < std::size(entries); ++i) {
+    for (std::size_t i = 0; i < entries.size(); ++i) {
         if (i != 0)
             out += ",";
         out += entries[i];
@@ -152,7 +158,8 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
 void refdata_routes::register_routes(
     std::shared_ptr<ores::http::net::router> router,
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
-    ores::nats::service::nats_client& session) {
+    ores::nats::service::nats_client& session,
+    std::vector<catalogue_entry_fn> other_entries) {
 
     book_product_type_routes::register_routes(router, registry, session);
     book_routes::register_routes(router, registry, session);
@@ -242,18 +249,19 @@ void refdata_routes::register_routes(
 
     // The screens read which resources they may name, and what each states,
     // from one catalogue rather than from a list of their own.
-    auto catalogue =
-        router->get("/api/refdata")
-            .catalogue("web_get_refdata", "reference-data", "refdata", false)
-            .summary("List the reference data resources a screen may name")
-            .description("Each resource's key, key fields, search, sortable "
-                         "fields, events and permissions.")
-            .tags({"refdata"})
-            .auth_required()
-            .handler([](const ores::http::domain::http_request& req)
-                         -> boost::asio::awaitable<ores::http::domain::http_response> {
-                co_return ores::http::domain::http_response::json(resource_catalogue_body(req));
-            });
+    auto catalogue = router->get("/api/refdata")
+                         .catalogue("web_get_refdata", "reference-data", "refdata", false)
+                         .summary("List the reference data resources a screen may name")
+                         .description("Each resource's key, key fields, search, sortable "
+                                      "fields, events and permissions.")
+                         .tags({"refdata"})
+                         .auth_required()
+                         .handler([other_entries = std::move(other_entries)](
+                                      const ores::http::domain::http_request& req)
+                                      -> boost::asio::awaitable<ores::http::domain::http_response> {
+                             co_return ores::http::domain::http_response::json(
+                                 resource_catalogue_body(req, other_entries));
+                         });
     const auto catalogue_built = catalogue.build();
     router->add_route(catalogue_built);
     registry->register_route(catalogue_built);

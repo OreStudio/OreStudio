@@ -106,6 +106,26 @@ else
          "containers will report an unknown commit" >&2
 fi
 
+# The gateway serves the browser bundle and its site configuration. The bundle
+# comes from the package's own output and not from publish/web, which keeps the
+# files of every earlier build. A type check writes compiled modules into the same
+# output, so only the page and its assets are taken. Source maps are for a
+# debugger. An image without the bundle starts and serves no application, so the
+# staging stops here instead.
+if [[ -f "$stage/bin/ores.http.server" ]]; then
+    web="$root/projects/ores.web"
+    bundle="$web/packages/web/dist"
+    if [[ ! -f "$bundle/index.html" ]]; then
+        echo "Error: $bundle/index.html not found -- the gateway's image needs" \
+             "the browser bundle, so build the ores_web target first" >&2
+        exit 1
+    fi
+    mkdir -p "$stage/web"
+    cp -a "$bundle/index.html" "$bundle/assets" \
+        "$web/config/environments.json" "$stage/web/"
+    find "$stage/web" -name '*.map' -delete
+fi
+
 # Strip on the host BEFORE podman ever sees the files, so the build
 # context itself carries stripped files and the Dockerfiles only COPY
 # them. --strip-all drops .symtab and .strtab, which are about a third of

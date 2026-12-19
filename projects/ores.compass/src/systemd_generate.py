@@ -70,8 +70,7 @@ MemorySwapMax=1G"""
 # official rates adapter kept ending up inactive while the service it needs came
 # up on its own restart a minute later. A Type=notify unit waits for READY=1; the
 # nats-server and pooler units are Type=simple but their ExecStartPost= and
-# ExecStartPre= probes run inside the start job. The node unit is Type=simple
-# with neither, so it takes systemd's default and states no budget.
+# ExecStartPre= probes run inside the start job.
 START_TIMEOUT = "TimeoutStartSec=300"
 
 # tenant_id::system().to_string() -- the max UUID sentinel (RFC 9562), always
@@ -92,9 +91,8 @@ DEFAULT_ARGS_TEMPLATE = (
 # for every compiled service: how much a deployment logs is a property of the
 # deployment, not of one service, and a single knob is what makes "turn logging
 # up everywhere, restart, look" one edit instead of twenty. Only the compiled
-# services take it -- ores.web reads ORES_WEB_LOG_LEVEL itself, and nats-server
-# has its own config -- so it lives here, in the renderer that bakes the
-# literal into each unit's ExecStart.
+# services take it -- nats-server has its own config -- so it lives here, in
+# the renderer that bakes the literal into each unit's ExecStart.
 SERVICE_LOG_LEVEL_VARIABLE = "ORES_SERVICE_LOG_LEVEL"
 DEFAULT_SERVICE_LOG_LEVEL = "info"
 
@@ -223,7 +221,6 @@ def _substitute_args(args_template, def_row, keys_dir, log_level="info",
     tmpl = tmpl.replace("{replica_index}", str(replica_index))
     tmpl = tmpl.replace("{http_port}", "${ORES_HTTP_PORT}")
     tmpl = tmpl.replace("{web_port}", "${ORES_WEB_PORT}")
-    tmpl = tmpl.replace("{bff_port}", "${ORES_BFF_PORT}")
     tmpl = tmpl.replace("{provider_port}", "${ORES_TEST_OIDC_PORT}")
     if host_id is not None:
         tmpl = tmpl.replace("{host_id}", str(host_id))
@@ -431,86 +428,6 @@ WantedBy={target_name}
     return unit
 
 
-def render_interpreter_unit(def_row, ordering, workdir, env_file, exec_line,
-                            env_name, target_name):
-    """A unit whose process is an interpreter and a script.
-
-    Two runtimes share this shape, =node= and =script=, and they differ only in
-    the interpreter, the directory it runs from and whether the fleet's own
-    ordering applies. A script that nothing in the fleet feeds states no
-    ordering at all, rather than an ordering against a unit it never speaks to.
-
-    Type=simple, not Type=notify: an interpreter speaks no sd_notify protocol,
-    so systemd cannot wait for a readiness datagram, and readiness is whatever
-    the process logs or answers. No StandardOutput or StandardError: systemd's
-    default is the journal, which is where this fleet's console output belongs.
-    """
-    ordering_lines = ""
-    if ordering:
-        line = " ".join(ordering)
-        ordering_lines = f"After={line}\nRequires={line}\n"
-    unit = UNIT_HEADER
-    unit += f"""
-[Unit]
-Description=ORE Studio {def_row['service_name']} (environment {env_name})
-{ordering_lines}PartOf={target_name}
-StartLimitIntervalSec=60
-StartLimitBurst=5
-
-[Service]
-Type=simple
-WorkingDirectory={workdir}
-EnvironmentFile={env_file}
-ExecStart=/bin/sh -c '{exec_line}'
-Restart=always
-RestartSec=2
-{FLEET_MEMORY_LIMITS}
-
-[Install]
-WantedBy={target_name}
-"""
-    return unit
-
-
-def render_node_unit(def_row, deps_on, checkout_root, env_name, target_name,
-                     preset):
-    """A TypeScript service: one Node process, one concrete unit per
-    environment.
-
-    Type=simple, not Type=notify: a Node process speaks no sd_notify
-    protocol, so systemd cannot wait for a readiness datagram. Readiness is
-    the 'Service ready' line the process logs once it has bound, which is
-    what `compass services start` polls for. systemd appends that output to
-    the same log file compass reads, so the application needs no logging
-    configuration of its own.
-
-    The per-service NATS certificate is exported in a shell wrapper rather
-    than passed with Environment=, because EnvironmentFile= wins over
-    Environment= and this checkout's .env carries the shared client
-    identity. This is the same idiom the compiled services use for their
-    own certificates."""
-    component = def_row["service_name"].removesuffix(".service")
-    component_dir = f"{checkout_root}/projects/{component}"
-    entry_point = f"{component_dir}/{def_row['entry_point']}"
-    env_file = f"{checkout_root}/.env"
-    keys_dir = f"{checkout_root}/build/keys/nats"
-    # No StandardOutput or StandardError: systemd's default is the journal,
-    # which is where this fleet's console output belongs. Redirecting to a file
-    # here is what made ores.web the second of three logging mechanisms.
-    node = shutil.which("node") or "/usr/bin/node"
-
-    ordering = [_unit_basename("nats-server", env_name) + ".service"] + \
-        [_unit_basename(d, env_name) + ".service" for d in deps_on]
-
-    shell_cmd = (
-        f'export ORES_NATS_TLS_CERT="{keys_dir}/{def_row["service_name"]}.crt"; '
-        f'export ORES_NATS_TLS_KEY="{keys_dir}/{def_row["service_name"]}.key"; '
-        f'exec "{node}" "{entry_point}"')
-
-    return render_interpreter_unit(def_row, ordering, component_dir, env_file,
-                                   shell_cmd, env_name, target_name)
-
-
 def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
     """A service the fleet runs as an interpreter script.
 
@@ -523,7 +440,12 @@ def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
     Type=simple with no readiness protocol: an interpreter speaks no sd_notify,
     and nothing waits on this unit before the fleet is up, because nothing
     depends on it. The checkout is its working directory so the entry point is
-    stated once, relative to the root."""
+    stated once, relative to the root.
+
+    A script that nothing in the fleet feeds states no ordering at all, rather
+    than an ordering against a unit it never speaks to. No StandardOutput or
+    StandardError: systemd's default is the journal, which is where this fleet's
+    console output belongs."""
     entry_point = f"{checkout_root}/{def_row['entry_point']}"
     env_file = f"{checkout_root}/.env"
     python = shutil.which("python3") or "/usr/bin/python3"
@@ -532,9 +454,31 @@ def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
     suffix = (" " + args) if args.strip() else ""
     exec_line = f'exec "{python}" "{entry_point}"{suffix}'
 
-    ordering = [_unit_basename(d, env_name) + ".service" for d in deps_on]
-    return render_interpreter_unit(def_row, ordering, checkout_root, env_file,
-                                   exec_line, env_name, target_name)
+    ordering_lines = ""
+    if deps_on:
+        line = " ".join(_unit_basename(d, env_name) + ".service" for d in deps_on)
+        ordering_lines = f"After={line}\nRequires={line}\n"
+    unit = UNIT_HEADER
+    unit += f"""
+[Unit]
+Description=ORE Studio {def_row['service_name']} (environment {env_name})
+{ordering_lines}PartOf={target_name}
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory={checkout_root}
+EnvironmentFile={env_file}
+ExecStart=/bin/sh -c '{exec_line}'
+Restart=always
+RestartSec=2
+{FLEET_MEMORY_LIMITS}
+
+[Install]
+WantedBy={target_name}
+"""
+    return unit
 
 
 def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
@@ -823,10 +767,6 @@ def cmd_generate(project_root: Path, env: dict, args) -> int:
             write(_unit_basename(d["service_name"], env_name) + ".service",
                   render_script_unit(d, deps_on, checkout_root, env_name,
                                      target_name))
-        elif d.get("runtime") == "node":
-            write(_unit_basename(d["service_name"], env_name) + ".service",
-                  render_node_unit(d, deps_on, checkout_root, env_name,
-                                   target_name, env.get("ORES_PRESET", "")))
         elif d["desired_replicas"] > 1:
             for name, content in render_wrapper_units(
                     d, deps_on, checkout_root, env_name, target_name,
@@ -1273,11 +1213,6 @@ def cmd_quadlet(project_root: Path, env: dict, args) -> int:
     services = load_service_registry(project_root)
     defs = fetch_service_definitions(services)
     deps = fetch_dependencies(services)
-    node_services = [d["service_name"] for d in defs
-                     if d.get("runtime") == "node"]
-    if node_services:
-        print("  no Quadlet image yet for: " + ", ".join(node_services))
-    defs = [d for d in defs if d.get("runtime") != "node"]
 
     out_dir = project_root / "systemd/quadlet"
     out_dir.mkdir(parents=True, exist_ok=True)

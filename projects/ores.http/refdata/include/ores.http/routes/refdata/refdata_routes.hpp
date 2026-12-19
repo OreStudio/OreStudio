@@ -20,11 +20,15 @@
 #ifndef ORES_HTTP_ROUTES_REFDATA_REFDATA_ROUTES_HPP
 #define ORES_HTTP_ROUTES_REFDATA_REFDATA_ROUTES_HPP
 
+#include "ores.http.api/domain/http_request.hpp"
 #include "ores.http.api/net/router.hpp"
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace ores::http::routes::refdata {
 
@@ -47,16 +51,24 @@ private:
     }
 
 public:
+    /// One resource's entry in the catalogue, as JSON, stated for a request.
+    using catalogue_entry_fn = std::function<std::string(const ores::http::domain::http_request&)>;
+
     /**
      * @brief Register every refdata route unit on the router and registry.
      *
      * @param session The NATS client each unit forwards on. A unit holds the
      * reference and delegates the caller's own token on every request, so the
      * service's permission check governs.
+     *
+     * @param other_entries The catalogue entries of the resources that another
+     * component serves under /api/refdata. The screens draw a resource's search
+     * and its writes only when the catalogue names it, so the host states them.
      */
     static void register_routes(std::shared_ptr<ores::http::net::router> router,
                                 std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
-                                ores::nats::service::nats_client& session);
+                                ores::nats::service::nats_client& session,
+                                std::vector<catalogue_entry_fn> other_entries);
 };
 
 }

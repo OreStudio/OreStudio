@@ -19,18 +19,13 @@
  *
  */
 
-import { originOf, type page } from '../api/servers.js';
-
 /**
  * Where the API reader is, from the screen that offers it.
  *
- * The reader is a page of the server that composes the API, so it is named by that
- * server's origin and not by a path relative to this one: the BFF serves this bundle
- * today and is being retired, and asking it for a reader would ask a server that has
- * none. It is a page of its own, so the palette it is read in travels in the query
- * rather than being inherited from the screen that opened it.
+ * The reader is a page of the server that composes the API. It is a page of its own, so
+ * the palette it is read in travels in the query rather than being inherited from the
+ * screen that opened it.
  */
-export function apiReaderUrl(path: string, at: page | undefined, theme: string): string {
-    const base = at === undefined ? path : `${originOf('cpp', __ORE_SERVER_PORTS__, at)}${path}`;
-    return `${base}?theme=${encodeURIComponent(theme)}`;
+export function apiReaderUrl(path: string, theme: string): string {
+    return `${path}?theme=${encodeURIComponent(theme)}`;
 }

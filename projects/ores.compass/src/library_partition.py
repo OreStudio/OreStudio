@@ -31,9 +31,13 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from collections import defaultdict
 from pathlib import Path
+
+# The service that serves the browser bundle, so its image carries it.
+GATEWAY_SERVICE = "ores.http.server"
 
 # System libraries excluded from consideration because they are provided
 # by the chainguard/glibc-dynamic base image (or the kernel).  We only
@@ -161,6 +165,7 @@ def stage_for_build(
         libs/lib/         ← shared_libs (SONAME symlink + real file)
         services/<svc>/bin/<svc>       ← service binary
         services/<svc>/bin/version.manifest ← the build record it reads
+        services/ores.http.server/web  ← the browser bundle it serves
 
     Each lib is copied as both the unversioned SONAME symlink **and** its
     real file (following the symlink), matching the convention in
@@ -201,6 +206,11 @@ def stage_for_build(
         if entrypoint.exists():
             entrypoint.unlink()
         entrypoint.symlink_to(f"./{svc}")
+
+    # -- The browser bundle ------------------------------------------------
+    bundle = stage_dir / "web"
+    if bundle.is_dir() and GATEWAY_SERVICE in services:
+        shutil.move(bundle, services_root / GATEWAY_SERVICE / "web")
 
 
 def _copy_file(src: Path, dst: Path) -> None:

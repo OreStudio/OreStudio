@@ -15,59 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import systemd_generate
 import systemctl_bus
 
-PRESET = "linux-clang-debug-make"
 TARGET = "ores-eager-maxwell.target"
-
-
-def _node_def():
-    return {
-        "service_name": "ores.web.service",
-        "binary_name": "ores.web.service",
-        "desired_replicas": 1,
-        "enabled": True,
-        "args_template": "",
-        "runtime": "node",
-        "entry_point": "packages/bff/dist/main.js",
-    }
-
-
-def _render(deps_on=()):
-    return systemd_generate.render_node_unit(
-        _node_def(), list(deps_on), "/checkout", "eager_maxwell", TARGET, PRESET)
-
-
-class TestRenderNodeUnit:
-    def test_runs_the_entry_point_from_the_component_directory(self):
-        unit = _render()
-        assert "Type=simple" in unit
-        assert "WorkingDirectory=/checkout/projects/ores.web" in unit
-        assert "/checkout/projects/ores.web/packages/bff/dist/main.js" in unit
-        assert "EnvironmentFile=/checkout/.env" in unit
-
-    def test_per_service_certificate_overrides_the_shared_one(self):
-        unit = _render()
-        assert ('export ORES_NATS_TLS_CERT='
-                '"/checkout/build/keys/nats/ores.web.service.crt"') in unit
-        assert ('export ORES_NATS_TLS_KEY='
-                '"/checkout/build/keys/nats/ores.web.service.key"') in unit
-
-    def test_the_node_unit_is_left_to_the_journal(self):
-        """The fleet logs to the console and systemd captures it.
-
-        Redirecting this unit to a file is what made ores.web the second of
-        three logging mechanisms, so the absence of both lines is the point:
-        systemd's own default is the journal."""
-        unit = _render()
-        assert "StandardOutput" not in unit
-        assert "StandardError" not in unit
-        assert "Type=simple" in unit
-
-    def test_requires_nats_and_the_declared_dependencies(self):
-        unit = _render(deps_on=["ores.iam.service"])
-        assert ("Requires=nats-server-eager_maxwell.service "
-                "ores.iam.service-eager_maxwell.service") in unit
-        assert f"PartOf={TARGET}" in unit
-        assert f"WantedBy={TARGET}" in unit
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -122,8 +70,8 @@ class TestRenderScriptUnit:
     def test_a_script_that_nothing_feeds_states_no_ordering(self):
         """The provider speaks to no other unit, so it orders against none.
 
-        The compiled and node units order against nats-server because they use
-        the bus; a unit that does not should not claim it does."""
+        The compiled units order against nats-server because they use the bus; a
+        unit that does not should not claim it does."""
         unit = systemd_generate.render_script_unit(
             _script_def(), [], "/checkout", "brave_hopper", TARGET)
         assert "After=" not in unit
@@ -139,8 +87,7 @@ class TestRenderScriptUnit:
 class TestRenderTarget:
     def _defs(self, enabled):
         return systemd_generate.fetch_service_definitions([
-            {"name": "ores.web.service", "replicas": 1, "enabled": True,
-             "runtime": "node", "entry_point": "packages/bff/dist/main.js"},
+            {"name": "ores.iam.service", "replicas": 1, "enabled": True},
             _provider_row(enabled)])
 
     def test_a_disabled_unit_is_generated_and_the_target_does_not_want_it(self):
@@ -150,7 +97,7 @@ class TestRenderTarget:
         defs = self._defs(enabled=False)
         target = systemd_generate.render_target(defs, "brave_hopper")
         wants = [line for line in target.splitlines() if line.startswith("Wants=")][0]
-        assert "ores.web.service" in wants
+        assert "ores.iam.service" in wants
         assert "ores.test.provider" not in wants
 
     def test_an_enabled_unit_is_wanted(self):
@@ -166,12 +113,10 @@ class TestFetchServiceDefinitions:
             [{"name": "ores.iam.service", "replicas": 1, "enabled": True}])
         assert defs[0]["runtime"] == "native"
 
-    def test_node_runtime_and_entry_point_survive(self):
-        defs = systemd_generate.fetch_service_definitions(
-            [{"name": "ores.web.service", "replicas": 1, "enabled": True,
-              "runtime": "node", "entry_point": "packages/bff/dist/main.js"}])
-        assert defs[0]["runtime"] == "node"
-        assert defs[0]["entry_point"] == "packages/bff/dist/main.js"
+    def test_script_runtime_and_entry_point_survive(self):
+        defs = systemd_generate.fetch_service_definitions([_provider_row()])
+        assert defs[0]["runtime"] == "script"
+        assert defs[0]["entry_point"] == "build/scripts/test_oidc_provider.py"
 
 
 class TestTransportSelection:
@@ -316,7 +261,8 @@ def _fleet_units():
     units = [
         systemd_generate.render_singleton_unit(
             _native_def(), [], "/checkout", "eager_maxwell", TARGET),
-        _render(),
+        systemd_generate.render_script_unit(
+            _script_def(), [], "/checkout", "eager_maxwell", TARGET),
         systemd_generate.render_nats_unit(
             "/checkout", "eager_maxwell", TARGET, 4222),
         systemd_generate.render_quadlet_singleton_unit(
@@ -483,7 +429,9 @@ class TestStartBudget:
         assert unit.count("TimeoutStartSec=300") == 1
         assert "ExecStartPost=" in unit
 
-    def test_the_node_unit_states_no_budget(self):
+    def test_the_script_unit_states_no_budget(self):
         """Type=simple with no ExecStartPost=: systemd marks the unit started
         when the process forks, so a budget would bound nothing."""
-        assert "TimeoutStartSec" not in _render()
+        unit = systemd_generate.render_script_unit(
+            _script_def(), [], "/checkout", "eager_maxwell", TARGET)
+        assert "TimeoutStartSec" not in unit

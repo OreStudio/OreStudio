@@ -36,7 +36,6 @@ import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protoc
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetPreviewResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_preview_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
-import { baseFor } from './servers.js';
 import { request } from './transport.js';
 
 /**
@@ -48,12 +47,7 @@ import { request } from './transport.js';
  * bundles and the members are not read as separate collections: the roster
  * resolves both against the store's own discovery functions, which is where the
  * staged count comes from and what lets a tenant read a shared bundle.
- *
- * The screen names the module in VITE_ORE_CPP_SCREENS, so a build can send this
- * call to the C++ server while the rest of the application stays where it is.
  */
-
-const CPP = baseFor('dq');
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
@@ -77,7 +71,7 @@ export async function readBundleRoster(
         params.set('dataset_code', datasetCode);
     }
     const query = params.size === 0 ? '' : `?${params.toString()}`;
-    const page = await request(`${CPP}/api/v1/dq/bundle_roster${query}`, { method: 'GET' });
+    const page = await request(`/api/v1/dq/bundle_roster${query}`, { method: 'GET' });
     const answer = z
         .object({
             success: z.boolean(),
@@ -102,7 +96,7 @@ export async function readDatasetPublications(
     datasetCode: string,
 ): Promise<readonly DatasetPublication[]> {
     const page = await request(
-        `${CPP}/api/v1/dq/dataset_publications?dataset_code=${encodeURIComponent(datasetCode)}`,
+        `/api/v1/dq/dataset_publications?dataset_code=${encodeURIComponent(datasetCode)}`,
         { method: 'GET' },
     );
     const answer = z
@@ -190,7 +184,7 @@ export async function readBundlePublishPlan(
             entries: z.array(z.looseObject({})),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/bundle_publish_plan?${params.toString()}`, {
+            await request(`/api/v1/dq/bundle_publish_plan?${params.toString()}`, {
                 method: 'GET',
             }),
         ) as unknown as BundlePublishPlanResponse;
@@ -234,7 +228,7 @@ export async function publishBundle(input: PublishBundleInput): Promise<PublishB
             datasets_dispatched: z.number(),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/publish_bundle`, {
+            await request('/api/v1/dq/publish_bundle', {
                 method: 'POST',
                 headers: JSON_HEADERS,
                 body: JSON.stringify({
@@ -278,7 +272,7 @@ export async function publishDataset(input: PublishDatasetInput): Promise<Publis
             datasets_dispatched: z.number(),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/publish_datasets`, {
+            await request('/api/v1/dq/publish_datasets', {
                 method: 'POST',
                 headers: JSON_HEADERS,
                 body: JSON.stringify({
@@ -303,7 +297,7 @@ export async function readRunPublications(
     instanceId: string,
 ): Promise<readonly DatasetPublication[]> {
     const page = await request(
-        `${CPP}/api/v1/dq/dataset_publications?instance_id=${encodeURIComponent(instanceId)}`,
+        `/api/v1/dq/dataset_publications?instance_id=${encodeURIComponent(instanceId)}`,
         { method: 'GET' },
     );
     const answer = z
@@ -349,7 +343,7 @@ export async function readPublicationRuns(
             runs: z.array(z.looseObject({})),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/publication_runs?${params.toString()}`, {
+            await request(`/api/v1/dq/publication_runs?${params.toString()}`, {
                 method: 'GET',
             }),
         ) as unknown as PublicationRunsResponse;
@@ -368,7 +362,7 @@ export async function readPublicationRuns(
  */
 export async function readRunProgress(instanceId: string): Promise<WorkflowProgress> {
     return workflowProgressSchema.parse(
-        await request(`${CPP}/api/workflow/${encodeURIComponent(instanceId)}`, { method: 'GET' }),
+        await request(`/api/workflow/${encodeURIComponent(instanceId)}`, { method: 'GET' }),
     );
 }
 
@@ -402,7 +396,7 @@ export type DatasetRowColumnKind = 'text' | 'image';
  * JSON. A route and not a data url: the same flag on six rows is one request.
  */
 export function imageSrc(code: string): string {
-    return `${CPP}/api/images/by-code/${encodeURIComponent(code)}`;
+    return `/api/images/by-code/${encodeURIComponent(code)}`;
 }
 
 /** One page of a table's rows, with the columns the rows carry. */
@@ -466,7 +460,7 @@ async function readContents(
             rows: z.string(),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/dataset_contents?${params.toString()}`, {
+            await request(`/api/v1/dq/dataset_contents?${params.toString()}`, {
                 method: 'GET',
             }),
         );
@@ -558,9 +552,7 @@ export async function readDatasetRow(
             columns: z.string(),
             row: z.string(),
         })
-        .parse(
-            await request(`${CPP}/api/v1/dq/dataset_rows?${params.toString()}`, { method: 'GET' }),
-        );
+        .parse(await request(`/api/v1/dq/dataset_rows?${params.toString()}`, { method: 'GET' }));
     if (!answer.success) {
         throw new Error(answer.error_message);
     }
@@ -587,7 +579,7 @@ export async function updateDatasetRow(input: DatasetRowCorrection): Promise<Dat
             row: z.string(),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/dataset_rows`, {
+            await request('/api/v1/dq/dataset_rows', {
                 method: 'PUT',
                 headers: JSON_HEADERS,
                 body: JSON.stringify({
@@ -704,7 +696,7 @@ export async function readArtefactType(code: string): Promise<ArtefactType | nul
                 .nullable(),
         })
         .parse(
-            await request(`${CPP}/api/v1/dq/artefact_types/${encodeURIComponent(code)}`, {
+            await request(`/api/v1/dq/artefact_types/${encodeURIComponent(code)}`, {
                 method: 'GET',
             }),
         );
@@ -742,7 +734,7 @@ export async function readDatasetPreview(datasetCode: string): Promise<DatasetPr
         })
         .parse(
             await request(
-                `${CPP}/api/v1/dq/dataset_preview?dataset_code=${encodeURIComponent(datasetCode)}`,
+                `/api/v1/dq/dataset_preview?dataset_code=${encodeURIComponent(datasetCode)}`,
                 { method: 'GET' },
             ),
         ) as unknown as DatasetPreviewResponse;
@@ -755,7 +747,7 @@ export async function readDatasetPreview(datasetCode: string): Promise<DatasetPr
 export async function readDatasetProfile(datasetCode: string): Promise<DatasetProfileResponse> {
     const answer = datasetProfileSchema.parse(
         await request(
-            `${CPP}/api/v1/dq/dataset_profile?dataset_code=${encodeURIComponent(datasetCode)}`,
+            `/api/v1/dq/dataset_profile?dataset_code=${encodeURIComponent(datasetCode)}`,
             { method: 'GET' },
         ),
     );

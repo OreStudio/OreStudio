@@ -85,14 +85,11 @@ BASE_PORT_STEP = 200
 # top offset would land at or past this floor rather than silently
 # reproducing the exact collision BASE_PORT_START was moved to avoid.
 EPHEMERAL_PORT_FLOOR = 32768
-# The TypeScript web interface (ores.web). Offset 2 held the retired Wt
-# client, so it is free again: the BFF listens here and serves both the HTTP
-# API and the built browser bundle.
 NATS_PORT_OFFSET = 5
 NATS_MONITOR_PORT_OFFSET = 6
 
 # The ores.web site config declares one entry per environment instance. The
-# BFF resolves its entry by id, so a checkout binds its label to a declared
+# gateway resolves its entry by id, so a checkout binds its label to a declared
 # id through ORES_WEB_ENV.
 WEB_ENVIRONMENTS_RELATIVE_PATH = (Path("projects") / "ores.web" / "config"
                                   / "environments.json")
@@ -163,7 +160,7 @@ def _resolve_web_env_id(checkout_root: Path, nats_port: int,
                         subject_prefix: str, env_name: str) -> str | None:
     """Id of the ores.web environment instance this checkout serves.
 
-    The BFF resolves its site configuration by id, and it falls back to
+    The gateway resolves its site configuration by id, and it falls back to
     ORES_ENV_NAME -- the checkout label, which is not necessarily an id the
     web config declares. So a checkout whose label differs from its declared
     id (e.g. a label 'curie' against a declared 'curie_local') cannot start the

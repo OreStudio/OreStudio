@@ -66,63 +66,50 @@ class TestClassification:
         """The compiled services are Type=notify, so ActiveState is the whole
         readiness rule and no log is consulted for them."""
         _states(monkeypatch, {"u": "active"})
-        assert compass_services.classify_unit(ctx, "u") == ("running", "active")
-
-    def test_the_node_unit_still_needs_its_readiness_line(self, ctx,
-                                                          monkeypatch):
-        _states(monkeypatch, {"u": "active"}, journal=["Service ready"])
-        assert compass_services.classify_unit(ctx, "u", "node") == \
-            ("running", "active")
-
-    def test_the_node_unit_without_the_readiness_line_is_starting(
-            self, ctx, monkeypatch):
-        _states(monkeypatch, {"u": "active"}, journal=['{"m":"Listening"}'])
-        state, detail = compass_services.classify_unit(ctx, "u", "node")
-        assert state == "starting"
-        assert detail == '{"m":"Listening"}'
+        assert compass_services.classify_unit("u") == ("running", "active")
 
     def test_a_failed_unit_is_failed_and_that_is_the_point(self, ctx,
                                                            monkeypatch):
         """Folding failed into stopped hid a crashed service behind a
         deliberate shutdown, which is the defect this state exists for."""
         _states(monkeypatch, {"u": "failed"}, journal=["bind: address in use"])
-        state, detail = compass_services.classify_unit(ctx, "u")
+        state, detail = compass_services.classify_unit("u")
         assert state == "failed"
         assert detail == "bind: address in use"
 
     def test_an_unknown_unit_is_missing(self, ctx, monkeypatch):
         _states(monkeypatch, {})
-        assert compass_services.classify_unit(ctx, "u") == \
+        assert compass_services.classify_unit("u") == \
             ("missing", "unit not loaded")
 
     def test_an_inactive_unit_is_stopped_not_failed(self, ctx, monkeypatch):
         _states(monkeypatch, {"u": "inactive"})
-        assert compass_services.classify_unit(ctx, "u") == ("stopped", "inactive")
+        assert compass_services.classify_unit("u") == ("stopped", "inactive")
 
     def test_an_activating_unit_is_starting(self, ctx, monkeypatch):
         _states(monkeypatch, {"u": "activating"})
-        assert compass_services.classify_unit(ctx, "u")[0] == "starting"
+        assert compass_services.classify_unit("u")[0] == "starting"
 
     def test_nats_is_reported_on_active_state_alone(self, ctx, monkeypatch):
         """nats-server is not a compiled service, so no readiness line is
         looked for. Its unit's port check is what the start path waits on."""
         _states(monkeypatch, {"nats-server": "active"})
-        assert compass_services.classify_unit(ctx, "nats-server") == \
+        assert compass_services.classify_unit("nats-server") == \
             ("running", "active")
 
     def test_a_service_log_line_is_trimmed_to_its_message(self, ctx,
                                                           monkeypatch):
-        _states(monkeypatch, {"u": "active"},
+        _states(monkeypatch, {"u": "activating"},
                 journal=['{"timestamp":"now","level":"info"] service started'])
-        state, detail = compass_services.classify_unit(ctx, "u", "node")
+        state, detail = compass_services.classify_unit("u")
         assert (state, detail) == ("starting", "service started")
 
 
 class TestGatherUnits:
     def test_failed_is_counted_apart_from_stopped(self, ctx, monkeypatch):
-        _definitions(monkeypatch, ("ores.web.service", 1),
+        _definitions(monkeypatch, ("ores.refdata.service", 1),
                      ("ores.iam.service", 1))
-        _states(monkeypatch, {"ores.web.service-eager_maxwell": "failed",
+        _states(monkeypatch, {"ores.refdata.service-eager_maxwell": "failed",
                               "ores.iam.service-eager_maxwell": "inactive"})
         counts = compass_services.gather_units(ctx)["counts"]
         assert counts == {"running": 0, "starting": 0, "stopped": 1,
@@ -138,7 +125,7 @@ class TestGatherUnits:
 
     def test_nats_is_reported_apart_from_the_service_counts(self, ctx,
                                                             monkeypatch):
-        _definitions(monkeypatch, ("ores.web.service", 1))
+        _definitions(monkeypatch, ("ores.refdata.service", 1))
         _states(monkeypatch, {"nats-server-eager_maxwell": "active"})
         gathered = compass_services.gather_units(ctx)
         assert gathered["nats"]["state"] == "running"
@@ -180,8 +167,8 @@ def _gather(monkeypatch, root, *, counts=None, drift=None, bootstrap=False,
     monkeypatch.setattr(compass_services, "gather_units", lambda _ctx: {
         "nats": {"unit": "nats", "label": "nats-server", "state": "running",
                  "detail": "active", "service": "", "replica": 0, "log": ""},
-        "units": [{"unit": "u", "service": "ores.web.service", "replica": 0,
-                   "label": "web", "log": "web.log", "state": "running",
+        "units": [{"unit": "u", "service": "ores.refdata.service", "replica": 0,
+                   "label": "refdata", "log": "refdata.log", "state": "running",
                    "detail": "active"}],
         "counts": counts, "service_total": 2})
     monkeypatch.setattr(compass_db, "database_info",

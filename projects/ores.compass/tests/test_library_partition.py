@@ -331,6 +331,22 @@ class TestStageForBuild:
 
         assert not (self.stage / "base").exists()
 
+    def test_the_browser_bundle_lands_in_the_gateway_alone(self):
+        """The gateway serves the bundle, so its image carries it and no
+        other image grows by it."""
+        self._make_binary("ores.http.server")
+        self._make_binary("ores.iam.service")
+        bundle = self.stage / "web"
+        bundle.mkdir()
+        (bundle / "index.html").write_text("<!doctype html>", encoding="utf-8")
+
+        stage_for_build(self.stage, self.bin_dir, self.lib_dir,
+                        ["ores.http.server", "ores.iam.service"], set())
+
+        services = self.stage / "services"
+        assert (services / "ores.http.server/web/index.html").is_file()
+        assert not (services / "ores.iam.service/web").exists()
+
     def test_preserves_executable_bit_on_binary(self):
         self._make_binary("ores.iam.service")
 

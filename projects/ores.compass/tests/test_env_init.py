@@ -47,10 +47,10 @@ class TestEnvValue:
 
 
 class TestWebEnvironmentBinding:
-    """The ores.web BFF resolves its site configuration by id.
+    """The gateway resolves its site configuration by id.
 
     It falls back to ORES_ENV_NAME, which is the checkout label and not
-    necessarily a declared id, so .env must carry the id the BFF needs or the
+    necessarily a declared id, so .env must carry the id the gateway needs or the
     web service refuses to start."""
 
     @staticmethod

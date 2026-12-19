@@ -25,14 +25,13 @@ class TestImageNames:
         monkeypatch.setattr(image_build, "runtime_services", lambda root: [])
         assert image_names(Path(".")) == [
             "ores-service-base", "ores-service-libs", "ores-nats",
-            "ores-pgbouncer", "ores-compute-wrapper", "ores-web",
-            "ores-shell"]
+            "ores-pgbouncer", "ores-compute-wrapper", "ores-shell"]
 
     def test_every_runtime_service_is_a_name(self, monkeypatch):
         monkeypatch.setattr(
             image_build, "runtime_services",
             lambda root: ["ores.iam.service", "ores.trade.service"])
-        assert image_names(Path("."))[7:] == [
+        assert image_names(Path("."))[6:] == [
             "ores.iam.service", "ores.trade.service"]
 
 
@@ -52,7 +51,7 @@ class TestPublish:
             pushed = publish(Path("."), "ghcr.io/orestudio", "1.0.0-abc",
                              "main")
 
-        assert pushed == 8
+        assert pushed == 7
         pushes = [c for c in calls if "push" in c]
         assert [c[-1] for c in pushes] == [
             "ghcr.io/orestudio/ores-service-base:1.0.0-abc",
@@ -65,8 +64,6 @@ class TestPublish:
             "ghcr.io/orestudio/ores-pgbouncer:main",
             "ghcr.io/orestudio/ores-compute-wrapper:1.0.0-abc",
             "ghcr.io/orestudio/ores-compute-wrapper:main",
-            "ghcr.io/orestudio/ores-web:1.0.0-abc",
-            "ghcr.io/orestudio/ores-web:main",
             "ghcr.io/orestudio/ores-shell:1.0.0-abc",
             "ghcr.io/orestudio/ores-shell:main",
             "ghcr.io/orestudio/ores.iam.service:1.0.0-abc",
@@ -103,8 +100,8 @@ class TestPublish:
             pushed = publish(Path("."), "ghcr.io/orestudio", "1.0.0-abc",
                              dry_run=True)
 
-        # base, libraries, NATS, the pooler, the compute wrapper, web and shell
-        assert pushed == 7
+        # base, libraries, NATS, the pooler, the compute wrapper and shell
+        assert pushed == 6
         assert calls == []
 
 

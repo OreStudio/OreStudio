@@ -110,8 +110,7 @@ def main():
         elif key.endswith("_DB_PORT"):
             env[key] = os.environ["PGPORT"]
     services = [dict(s, replicas=1) for s in registry.load_service_registry(ROOT)
-                if s["enabled"] and s["name"] not in (
-                    "ores.web.service", "ores.marketdata.official")]
+                if s["enabled"] and s["name"] != "ores.marketdata.official"]
     for service in services:
         if service["name"] in ("ores.inbox.service", "ores.reporting.service"):
             service["depends_on"] = [*service.get("depends_on", []), "ores.scheduler.service"]

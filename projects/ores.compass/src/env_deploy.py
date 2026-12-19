@@ -73,7 +73,6 @@ IMAGE_PGBOUNCER = "localhost/ores-pgbouncer"
 IMAGE_COMPUTE = "localhost/ores-compute-wrapper"
 IMAGE_BASE = "localhost/ores-service-base"
 IMAGE_LIBS = "localhost/ores-service-libs"
-IMAGE_WEB = "localhost/ores-web"
 
 _COMPUTE_REQUIRED = (
     "ORES_COMPUTE_TENANT_ID",
@@ -182,14 +181,6 @@ def _version_tag(project_root: Path) -> str:
         cwd=project_root, capture_output=True, text=True)
     commit = result.stdout.strip() if result.returncode == 0 else "unknown"
     return f"{version}-{commit}"
-
-
-def _web_services(project_root: Path) -> list:
-    """Enabled services that run on Node, and therefore ship their own image
-    rather than a binary. Delegates to image_build for the same reason the
-    compiled list does."""
-    import image_build  # noqa: PLC0415
-    return image_build.web_services(project_root)
 
 
 def _runtime_services(project_root: Path) -> list:
@@ -382,21 +373,18 @@ def _stream_images(project_root, host, images):
     nats_images = [i for i in images if "ores-nats" in i]
     pgbouncer_images = [i for i in images if "ores-pgbouncer" in i]
     compute_images = [i for i in images if "ores-compute-wrapper" in i]
-    # The web image is standalone: it carries its own Node runtime, so it is
-    # transferred whole rather than built on the host.
-    web_images = [i for i in images if "ores-web" in i]
     # Everything else is a per-service image (localhost/<service_name>).
     overlay_images = [i for i in images
                       if i not in base_images + libs_images
                       + nats_images + pgbouncer_images
-                      + compute_images + web_images]
+                      + compute_images]
 
     # -- Phase 1: Transfer base and library images (once) -----------------
     for img in base_images + libs_images:
         _transfer_one_image(project_root, host, img)
 
     # -- Phase 2: Transfer standalone images (NATS, compute) --------------
-    for img in nats_images + pgbouncer_images + compute_images + web_images:
+    for img in nats_images + pgbouncer_images + compute_images:
         _transfer_one_image(project_root, host, img)
 
     # -- Phase 3: Remote-build per-service overlays -----------------------
@@ -695,8 +683,7 @@ def _deploy_runtime(project_root, host, profile_env, remote_root, tag=None):
         encoding="utf-8")
     _remote_script(host, script,
                    {"REMOTE_ROOT": remote_root, "ROLE": "runtime",
-                    "IMAGE_TAG": tag, "SERVICES": services_arg,
-                    "WEB_ENABLED": "1" if _web_services(project_root) else "0"})
+                    "IMAGE_TAG": tag, "SERVICES": services_arg})
 
 
 def _deploy_compute(project_root, host, remote_root, label, tag=None):
@@ -976,8 +963,6 @@ def _cmd_deploy(argv, project_root):
         if _pooler_enabled(project_root):
             pulled.append("ores-pgbouncer")
         pulled += _runtime_services(project_root)
-        if _web_services(project_root):
-            pulled.append("ores-web")
         _pull_images(project_root, remote_host, args.registry, tag, pulled)
     else:
         svc_images = [f"localhost/{s}:{tag}"

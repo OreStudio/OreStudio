@@ -90,11 +90,11 @@ CPU. Double precision is identical to the CPU on every row of every report.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Distinct inputs compared in the second round | 23 | =evidence/device_cash_by_report.py= into =evidence/cash_amounts_by_report.txt= | 91c8481789 |
-| Rows that move in double precision | 0 | The same | 91c8481789 |
-| London Headline Position rows, archived sensitivity.csv and compared | 2,435 and 2,435 | The same | 91c8481789 |
-| Trades that the card priced, at least: London, New York, Hong Kong, group | 20, 10, 8, 0 | The same | 91c8481789 |
-| First inputs and London Delta and Gamma | See the files | =evidence/device_compare.py= into =evidence/cpu_and_gpu_figures.txt= and =evidence/cpu_and_gpu_cash_amounts.txt= | 5dc03cc7e1 |
+| Distinct inputs compared in the second round | 23 | =evidence/device_cash_by_report.py= into =evidence/cash_amounts_by_report.txt= | 76144dc5e8 |
+| Rows that move in double precision | 0 | The same | 76144dc5e8 |
+| London Headline Position rows, archived sensitivity.csv and compared | 2,435 and 2,435 | The same | 76144dc5e8 |
+| Trades that the card priced, at least: London, New York, Hong Kong, group | 20, 10, 8, 0 | The same | 76144dc5e8 |
+| First inputs and London Delta and Gamma | See the files | =evidence/device_compare.py= into =evidence/cpu_and_gpu_figures.txt= and =evidence/cpu_and_gpu_cash_amounts.txt= | 8e2dd8c6d1 |
 
 * Notes
 

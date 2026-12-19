@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 809A7E97-0DD6-4DEA-AA6C-1CA1AD1B367E
+:END:
+#+title: A GPU run short of memory loses sensitivities
+#+description: When the card has no memory left, ORE drops every sensitivity of the trade, exits with 0 and the run counts as completed.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+ORE allocates memory on the card for each scripted trade. When an allocation fails in a
+sensitivity run, ORE writes an alert, drops every sensitivity of that trade and
+continues. It exits with 0, so the run counts as completed.
+
+The platform must treat this alert as a failure of the run, or run the report again on
+the CPU. The run page must name the trades that have no sensitivities.
+
+* Why
+
+On 2026-12-19 the London Headline Position in double precision lost 54 rows of two basket
+variance swaps. The summed change was 71,688 GBP. The rows that ORE wrote were identical
+to the CPU. The card had 967 MiB free beside another program.
+
+* References
+
+- The alert: =OpenClContext::finalizeCalculation(): enqueue kernel fails:
+  CL_MEM_OBJECT_ALLOCATION_FAILURE=
+- [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]]
+
+* See also
+
+-

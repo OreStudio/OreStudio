@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: E7A3BF3A-8972-4D15-BFFC-DC75567CF2D8
+:END:
+#+title: The shell echoes another row after a set
+#+description: The set commands of two entities print a row that is not the one they wrote.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=pricing_model_product_parameters set= and =report_configurations set= write the row
+they are given, and then print another one. The printed row has another id and belongs
+to another configuration or report.
+
+The likely cause is the read after the write. It finds the row by its natural key, and
+that key also matches rows of other parents. This cause is not proven.
+
+* Why
+
+A person who copies a configuration sees a row of the original and can think that the
+command changed it. On 2026-12-18 and 2026-12-19 the copies of the London configuration
+were right in the database, and the printed rows were not.
+
+* References
+
+- =projects/ores.analytics/core/src/service/=
+- =projects/ores.reporting/core/src/service/=
+
+* See also
+
+-

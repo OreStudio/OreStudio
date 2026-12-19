@@ -25,17 +25,18 @@ A party chooses, with one setting, the device that prices all its reports: the C
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The GPU packages are in; the comparison is next. |
+| Now           | The comparison is recorded; the party setting is next. |
 | Waiting on    | Nothing.                               |
-| Next          | Compare every report on the CPU and the GPU. |
-| Last touched  | 2026-12-18                               |
+| Next          | Let a party choose the device of its reports. |
+| Last touched  | 2026-12-19                               |
 
 * Acceptance
 
 - The gpu and intraday-gpu builds of ORE 1.8.18.0 are available to ORE Studio as compute packages.
 - Every report that completes on the CPU runs on the GPU in double and in single precision, on one data body, and the differences are recorded for each report.
 - A report that fails on the CPU, or that gives the GPU no work, is listed with its reason.
-- One setting on the party chooses CPU, GPU double or GPU single for all its reports, and a run records the device it used.
+- One setting on the party chooses CPU, GPU double or GPU single for all its reports, and one action switches it.
+- The run list and the run page show the device, the precision and the engine version of each run.
 - A run that needs a GPU reaches only a node that has one.
 
 * Tasks
@@ -44,7 +45,7 @@ A party chooses, with one setting, the device that prices all its reports: the C
 |------+-------+-------+-----+-------------|
 | [[id:9EBB0650-B920-4B12-80D0-B28684E2BB94][Add the GPU builds to the compute packages]] | DONE | 2026-12-18 | 2026-12-19 | Add the gpu and intraday-gpu builds of ORE 1.8.18.0 from the release to the compute packages, seed them as app versions, and send their work only to a node that has the device. |
 | [[id:4326118F-77A1-4537-B0B1-007C7D4B3E46][Scaffold the GPU and the same-day expiry stories]] | DONE | 2026-12-18 | 2026-12-18 | Move the GPU story from the backlog into sprint 32, promote the same-day expiry capture to a story, and write the tasks of both. |
-| [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]] | BACKLOG | | | Run each Acme report on the CPU, on the GPU in double precision and on the GPU in single precision, on one data body, and record how far the figures move. |
+| [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]] | DONE | 2026-12-19 | 2026-12-19 | Run each Acme report on the CPU, on the GPU in double precision and on the GPU in single precision, on one data body, and record how far the figures move. |
 | [[id:597D9576-4EB8-42C9-A1F3-97D6D9D46EB7][Let a party choose the device of its reports]] | BACKLOG | | | One setting on the party prices all its reports on the CPU, on the GPU in double precision or on the GPU in single precision. |
 
 * Decisions
@@ -56,6 +57,10 @@ A party chooses, with one setting, the device that prices all its reports: the C
   before a user can choose the GPU. Settled with the product owner on 2026-12-18.
 - The setting has three values: CPU, GPU double precision and GPU single precision.
   Settled with the product owner on 2026-12-18.
+- GPU single precision is the usual setting. Development and end-to-end tests need the
+  fastest run that gives Greeks, and do not need precise figures. Integration and
+  production probably need the CPU or GPU double precision. Settled with the product owner
+  on 2026-12-18.
 - The comparison uses the regular GPU build only. The intraday build waits for
   [[id:0BA5289D-8AE8-4512-984E-B83298482C14][Report on same-day expiries with the intraday build]].
 

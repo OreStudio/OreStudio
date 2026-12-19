@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :reporting:gpu:comparison:price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/compare-every-report-on-the-cpu-and-the-gpu
+#+pr: 5776
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
-#+updated: 2026-12-18
+#+updated: 2026-12-19
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ We know, for every report, how far its figures move when the GPU prices it, in d
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-18                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19                               |
 
 * Acceptance
 
@@ -43,25 +43,103 @@ We know, for every report, how far its figures move when the GPU prices it, in d
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Let the platform run each report on the CPU, and keep the input package and the
+   output files of its grid job.
+2. Price the same input package with the GPU build of ORE, once in double and once in
+   single precision. Change only the device and the precision settings. A live run reads
+   new quotes each time, so two platform runs never share one data body.
+3. Compare every row of npv.csv and sensitivity.csv by trade and risk factor, and
+   compare the other files byte by byte. Read the files, because the comparison page
+   holds no sensitivities.
+4. Run one report for each distinct pair of pricing configuration and risk configuration
+   of a party. The definitions that share the pair give ORE the same work.
+5. Run one GPU job at a time, because the card has less than 1 GB free.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
+The amounts are in the currency of each report. Single precision is compared with the
+CPU. Double precision is identical to the CPU on every row of every report.
+The share is the sum of the absolute changes divided by the sum of the absolute deltas, so
+it is not a limit on one sensitivity.
+
+| Report | Summed deltas | Summed change | Net change | Largest change | Share |
+|--------+---------------+---------------+------------+----------------+-------|
+| London Headline Position (GBP, first input) | 24,145,667 | 10,285 | -6,258 | 1,063 | 0.0426% |
+| London Headline Position (GBP, second input) | 25,861,070 | 1,178 | 169 | 86 | 0.0046% |
+| London Delta and Gamma, delta (GBP) | 27,372,010 | 1,409 | 1,180 | 915 | 0.0051% |
+| London Delta and Gamma, gamma (GBP) | 6,761,894 | 2,989 | 2,563 | 917 | 0.0442% |
+| London FRTB SA Capital (GBP) | 22,010,183 | 3,168 | -560 | 574 | 0.0144% |
+| London Intraday Risk Monitor (GBP) | 19,896,384 | 510 | 262 | 86 | 0.0026% |
+| London Triple Vol Spot Ladder (GBP) | 21,011,571 | 1,456 | 927 | 484 | 0.0069% |
+| London ATM Vega Ladder (GBP) | 1,605,780 | 1,000 | 501 | 484 | 0.0623% |
+| London Surface Vega Ladder (GBP) | 1,660,718 | 807 | 537 | 491 | 0.0486% |
+| New York Headline Position (USD, first input) | 15,005,610 | 46 | -9 | 6 | 0.0003% |
+| New York Headline Position (USD, second input) | 8,721,891 | 90 | -29 | 48 | 0.0010% |
+| New York Delta and Gamma, delta (USD) | 7,601,773 | 514 | 506 | 139 | 0.0068% |
+| New York Delta and Gamma, gamma (USD) | 650,151 | 1,024 | 1,020 | 279 | 0.1575% |
+| New York FRTB SA Capital (USD) | 8,213,304 | 236 | -163 | 94 | 0.0029% |
+| New York Intraday Risk Monitor (USD) | 7,865,831 | 83 | 52 | 47 | 0.0011% |
+| New York ATM Vega Ladder (USD) | 387,516 | 151 | -150 | 148 | 0.0390% |
+| New York Surface Vega Ladder (USD) | 380,861 | 3 | -1 | 1 | 0.0007% |
+| Hong Kong Headline Position (HKD, first input) | 216,221,224 | 4,393 | -3,550 | 1,072 | 0.0020% |
+| Hong Kong Headline Position (HKD, second input) | 150,640,546 | 4,461 | 2,279 | 757 | 0.0030% |
+| Hong Kong Delta and Gamma, delta (HKD) | 148,994,569 | 2,239 | 835 | 388 | 0.0015% |
+| Hong Kong Delta and Gamma, gamma (HKD) | 1,663,613 | 3,819 | 1,552 | 672 | 0.2295% |
+| Hong Kong FRTB SA Capital (HKD) | 149,691,378 | 2,908 | 1,280 | 388 | 0.0019% |
+| Hong Kong Intraday Risk Monitor (HKD) | 149,081,092 | 3,146 | 1,810 | 760 | 0.0021% |
+| Hong Kong ATM Vega Ladder (HKD) | 374,151 | 1,606 | 1,561 | 703 | 0.4292% |
+| Hong Kong Surface Vega Ladder (HKD) | 373,555 | 1,216 | 923 | 674 | 0.3255% |
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Distinct inputs compared in the second round | 23 | =evidence/device_cash_by_report.py= into =evidence/cash_amounts_by_report.txt= | 76144dc5e8 |
+| Sensitivity rows that differ in any column in double precision | 0 | The same | 76144dc5e8 |
+| CPU inputs that name a device other than =BasicCpu= | 0 | =grep= for =ExternalComputeDevice= in each pricingengine.xml | 76144dc5e8 |
+| London Headline Position rows, archived sensitivity.csv and compared | 2,435 and 2,435 | The same | 76144dc5e8 |
+| Trades that the card priced, at least: London, New York, Hong Kong, group | 20, 10, 8, 0 | The same | 76144dc5e8 |
+| First inputs and London Delta and Gamma | See the files | =evidence/device_compare.py= into =evidence/cpu_and_gpu_figures.txt= and =evidence/cpu_and_gpu_cash_amounts.txt= | 8e2dd8c6d1 |
 
 * Notes
+
+*Reports with no difference to record.* Each row gives the reason.
+
+| Report | Party | Reason |
+|--------+-------+--------|
+| NPV, Cashflows, Credit Curves, Yield Curves, Audit Trail Summary | London | Every file is identical. ORE switches the device off outside a sensitivity run. |
+| Intraday Change | London | The NPVs are identical and the report has no sensitivities. |
+| SA-CCR Exposure | London | ORE writes no saccr.csv on any device. It does not support the trade data of FX exotics. |
+| Board Risk Dashboard, Cross-Entity Counterparty Concentration | Group | The NPVs are identical and the reports have no sensitivities. |
+| ATM and Surface Vega Ladder | Group | The book is 31 FX forwards, so sensitivity.csv has no rows and the card gets no work. |
+| P&L Attribution | London, New York, Hong Kong | It fails on the CPU: "no calendar implementation provided". |
+| Stressed VaR | London, New York, Hong Kong | It fails on the CPU: "ScenarioReader Required". |
+| Exposure, CVA/DVA/FVA, Model Calibration | London | They failed on the CPU: "px != 0". |
+| Exposure, CVA/DVA/FVA, Model Calibration | New York, Hong Kong | Not run. They have the same analytics as the London reports that fail. |
+| Every report on the EOD cut | All | A new database has no approved EOD quotes. Their configurations price the same trades as the live reports. |
+
+*Reports that were not run.* These share the analytics of a report above and do not ask
+for sensitivities, so ORE gives the card no work. That they are identical is inferred and
+was not measured: NPV, Cashflows, Credit Curves, curve and spot reports, trade reporting
+and audit reports of New York, Hong Kong and the group, and their SA-CCR, Large Exposures
+and Leverage Ratio. Definitions with the configurations of a report in the table, such as
+Vega, Spot Greeks, Bucketed DV01 and the other live ladders, take its result.
+
+*Products that are not on the opt-in list.* =FxAccumulator= and =FxKIKOBarrierOption= are
+scripted and stay on the CPU in the London, New York and Hong Kong books.
+=FxAsianOption= and =FxEuropeanBarrierOption= are on the list under the names of their
+scripts. The group book has no scripted product. =FxPairwiseVarianceSwap= is on the list
+but no figure of it moves, so nothing here shows that the card prices it.
+
+*How the trades were counted.* A trade is counted when its single precision figures
+differ from the CPU. The card can also price a trade to the same printed figure. Such a
+trade is not counted, so the number is a lower limit.
+
+*The lost sensitivities.* The first double precision run of the second London Headline
+Position lost 54 rows of two basket variance swaps, because the card had no memory left.
+A repeat on the same input is identical to the CPU. See
+[[id:809A7E97-0DD6-4DEA-AA6C-1CA1AD1B367E][A GPU run short of memory loses sensitivities]].
+
+*Run times.* Other environments loaded the computer during all these runs, so this task
+makes no claim about speed.
 
 * Test Scenarios
 
@@ -78,12 +156,28 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5776][#5776]] | [agile] Compare every report on the CPU and the GPU |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | State which script backs the claim on every row | =device_cash_by_report.py= | Fixed | The script now compares every column. No row differs in double precision. |
+| 2 | A repeated key hides a row | =device_cash_by_report.py= | Fixed | The key has a counter. No amount changed, so no key repeats. |
+| 3 | Missing figures, unknown trades and the main guard | =device_cash_by_report.py= | Fixed | A figure on one side only is counted apart; there is none. |
+| 4 | The CPU run does not check its device | =device_compare.py= | Fixed | It stops when the input names a GPU. All 23 CPU inputs name =BasicCpu=. |
+| 5 | Say that the share is a ratio of sums | Task | Fixed | |
+| 6 | Table widths look off | Task | Declined | The lint guard passes. |
+| 7 | One long sentence | Task | Fixed | |
 
 * Result
+
+GPU double precision gives the CPU figures exactly, on every report that the card can
+change. GPU single precision leaves every reported NPV the same and moves the summed
+sensitivities by at most 0.43% of a report. The largest change of one sensitivity is
+1,072 HKD in Hong Kong, 1,063 GBP in London and 279 USD in New York. This agrees with the
+choice of single precision for development and double precision for integration and
+production.
+
+Four defects were captured: two in the shell, one in the comparison of live runs, and the
+sensitivities that a run loses when the card is full.

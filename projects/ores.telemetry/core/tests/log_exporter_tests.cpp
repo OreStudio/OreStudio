@@ -243,6 +243,14 @@ TEST_CASE("a_sink_with_a_threshold_drops_the_levels_below_it", "[log_sink]") {
     std::vector<std::string> delivered;
     std::mutex mu;
 
+    // The listener disables logging for the run when ORES_TEST_LOG_ENABLED is
+    // unset, and a case that installs its own lifecycle manager leaves the core
+    // enabled. This case has to see records whatever order it runs in, so it
+    // states the switch and puts it back.
+    auto& core(*boost::log::core::get());
+    const bool was_enabled = core.get_logging_enabled();
+    core.set_logging_enabled(true);
+
     auto resource(
         std::make_shared<domain::resource>(domain::resource::from_environment("ores.test", "")));
     auto sink = log::make_telemetry_sink(
@@ -259,11 +267,12 @@ TEST_CASE("a_sink_with_a_threshold_drops_the_levels_below_it", "[log_sink]") {
     ORES_LOG_SEV(lg, debug) << "a debug line";
     ORES_LOG_SEV(lg, info) << "an info line";
 
-    boost::log::core::get()->remove_sink(sink);
+    core.remove_sink(sink);
     sink->flush();
     sink->stop();
 
     // The level filter belongs to the sink, so a sink that states none keeps the
     // trace and debug lines the file was told to drop.
     REQUIRE(delivered == std::vector<std::string>{"an info line"});
+    core.set_logging_enabled(was_enabled);
 }

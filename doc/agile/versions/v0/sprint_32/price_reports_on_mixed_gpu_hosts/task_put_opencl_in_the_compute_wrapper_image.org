@@ -8,7 +8,7 @@
 #+filetags: :compute:gpu:opencl:container:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
 #+branch: feature/put-opencl-in-the-compute-wrapper-image
-#+pr:
+#+pr: 5788
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -112,7 +112,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5788][#5788]] | [compute] Put OpenCL in the compute wrapper image |
 
 * Review
 

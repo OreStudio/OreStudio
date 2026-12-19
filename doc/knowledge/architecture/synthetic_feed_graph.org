@@ -260,7 +260,7 @@ so a message lines up with the Market tab's charts without merging the records.
 - /Adopted: A, with a filter by node./ The graph is small, so the whole read is
   cheap: 188 feed nodes and 8 sources in the seeded datasets today, counted
   from the system tenant. The filter answers one node's upstreams and
-  downstreams for its page. Both the BFF and ores.http serve it.
+  downstreams for its page. The gateway serves it.
 
 ** What the screens show
 

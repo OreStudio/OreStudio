@@ -111,14 +111,14 @@ party of the tenant as visible, the administrator as subject and actor, and a
 claim that names the tenant the administrator acts from, so audit columns and
 the banner can say who is really acting.
 
-The browser reaches the tenant's data through the BFF, as
+The browser reaches the tenant's data through the gateway, as
 =GET /api/tenants/:code/parties= and =GET /api/tenants/:code/people=. For each
-request the BFF enters the tenant, reads, and leaves, whether or not the read
+request the gateway enters the tenant, reads, and leaves, whether or not the read
 succeeds. The tenant token is held for that read alone and never put on the
 browser's session, so any other request the browser makes meanwhile is answered
 as system administration. Each read therefore records one entry and one exit
 in the tenant's audit trail. The pictures and flags a page names are read in
-that same visit and kept by the BFF, so the browser fetches each one from
+that same visit and kept by the gateway, so the browser fetches each one from
 =GET /api/tenants/:code/images/:id= with no further entry. Leaving does not
 revoke the tenant token, because no token is revoked in this system; it lasts
 at most one access lifetime.

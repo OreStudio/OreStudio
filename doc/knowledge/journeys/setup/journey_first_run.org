@@ -184,7 +184,7 @@ answered by the three reads =iam.v1.seed_profiles.list=,
 =iam.v1.seed_profile_parameters.list-by-seed-profile-id=, which the browser
 composes into one card per profile. =workflow.v1.ops.get_workflow_steps= and
 =workflow.v1.ops.retry_workflow_instance= are not in the generated web protocol: the
-generator emits no =workflow= package for the browser, so the BFF adds a route
+generator emits no =workflow= package for the browser, so the gateway adds a route
 for each and the wire client parses the reply.
 
 The one verb that provisions a tenant is =iam.v1.ops.provision_tenant=. It takes

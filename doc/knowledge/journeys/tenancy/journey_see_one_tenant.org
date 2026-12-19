@@ -101,7 +101,7 @@ they sit together on one page.
 | Go inside for the tenant's data | Enter the tenant, reading only | =iam.v1.ops.enter_tenant= | exists |
 | A tenant that does not exist | Answer an empty read | =iam.v1.tenants.get= | exists |
 
-The browser reads the screen through one BFF route, =GET /api/tenants/:code=.
+The browser reads the screen through one route of the gateway, =GET /api/tenants/:code=.
 It refuses a session outside system administration, as =/api/tenants= does.
 It joins the tenant and its setup run into one answer.
 
@@ -113,7 +113,7 @@ It joins the tenant and its setup run into one answer.
    which row-level security scopes from the session's token, in
    [[id:0CD07C06-080B-4BBE-83DE-F6C3841BD209][Act inside a tenant]].
 2. *The tenant read checks no permission.* =iam.v1.tenants.get= checks none,
-   like =iam.v1.tenants.list=. The BFF's refusal of a session outside system
+   like =iam.v1.tenants.list=. The gateway's refusal of a session outside system
    administration is the boundary, as on the roster.
 3. *The tenant's administrators are not shown.* No read joins a tenant to the
    accounts that run it. This is the gap the roster names too.

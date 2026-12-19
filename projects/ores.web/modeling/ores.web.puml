@@ -25,23 +25,21 @@ actor "Person" as person
 
 package "ores.web — TypeScript, npm workspaces" #F2F2F2 {
     component "@ores/web\nReact browser client" as web
-    component "@ores/bff\nFastify backend-for-frontend\nsession cookie and mTLS" as bff
-    component "@ores/contracts\nshared HTTP shapes" as contracts
-    component "@ores/wire-protocol\nmsgpack codec, subjects, schemas, mTLS" as wire
+    component "@ores/contracts\nschemas of the site, curves and series" as contracts
+    component "@ores/wire-protocol\ngenerated shapes, schemas of the answers" as wire
 }
 
+component "ores.http\ngateway: session cookie, bundle, /api" as http
 component "NATS broker" as nats
 component "ores.iam.service" as iam
 component "ores.refdata.service" as refdata
 component "other ores.* services" as others
 
 person --> web : HTTP
-web --> bff : HTTP /api
+web --> http : HTTP /api
 web --> contracts
-web --> wire : browser subset
-bff --> contracts
-bff --> wire
-bff --> nats : request/reply over mTLS
+web --> wire
+http --> nats : request/reply over mTLS
 nats --> iam
 nats --> refdata
 nats --> others

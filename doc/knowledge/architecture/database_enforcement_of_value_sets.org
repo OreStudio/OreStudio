@@ -23,7 +23,7 @@ the value is in it. The engine settings sign-off path asks that one before a
 person is asked to sign.
 
 The reason for the database rather than the services is that the writers are
-plural: the shell, a screen through the BFF, an import job and a publish
+plural: the shell, a screen through the gateway, an import job and a publish
 function all reach the same table, and only a trigger sees all four.
 
 The same guard states what is stored. A set names the form a configuration holds

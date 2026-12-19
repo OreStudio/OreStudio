@@ -160,7 +160,7 @@ request of its own: the last step of the run the provision request starts acts
 on the tenant the run provisions, marks it /active/, clears its bootstrap mode
 and completes its onboarding. =workflow.v1.ops.get_workflow_steps= and
 =workflow.v1.ops.retry_workflow_instance= are not in the generated web protocol: the
-generator emits no =workflow= package for the browser, so the BFF adds a route
+generator emits no =workflow= package for the browser, so the gateway adds a route
 for each and the wire client parses the reply.
 
 =iam.v1.ops.provision_tenant= is the one verb that provisions a tenant. It takes

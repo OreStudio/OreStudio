@@ -208,7 +208,7 @@ of one document; =refdata.v1.history.get= reads them with a diff.
 
 =PUT /api/conventions/<family>= exists. It takes a version and a change intent,
 sends the =put= with =must_not_exist= when the version is null, and returns the
-written document. The BFF opens it for the deposit and swap families only, and
+written document. The gateway opens it for the deposit and swap families only, and
 refuses the other families with "not drawn yet". This journey opens the other
 kinds and validates the person's terms against the term lists before the write.
 The route carries no party id in its path.

@@ -96,7 +96,7 @@ So =partial= here means the operation exists and the caller may not use it.
    own profile. The candidate is =iam.v1.ops.update_self_account=, restricted to
    the caller's own account and to the fields a member owns: =full_name=,
    =job_title=, =image_id=, and the contact record.
-2. *No image upload.* The BFF serves =/api/images/:id= as a read only. Nothing uploads a new image, so the photo cannot be changed at
+2. *No image upload.* The gateway serves =/api/images/:id= as a read only. Nothing uploads a new image, so the photo cannot be changed at
    all. The candidate is an upload path into =ores.assets= that returns an image
    id.
 3. *No size or format rule.* Nothing states the accepted image formats or the

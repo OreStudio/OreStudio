@@ -38,15 +38,12 @@ evidence that proves it. The kinds are:
 
 - *All*: every TypeScript package in the tree.
 - *Shared*: a package the browser can reach without pulling in Node. That
-  is =@ores/wire-protocol= through its =/browser= entry, whose root entry
-  does carry the NATS client, and =@ores/contracts=, whose shipped source
-  imports nothing from Node; its =devDependencies= do carry =@types/node=
-  for the build, which is a different claim. Only the BFF imports
-  =@ores/contracts= today, and closing that gap is one of the defects
-  [[id:FC08DD66-DB25-4B4F-8A26-572A513393FF][the architecture audit]]
-  records.
+  is =@ores/wire-protocol= and =@ores/contracts=, whose shipped source
+  imports nothing from Node; the =devDependencies= of =@ores/contracts= do
+  carry =@types/node= for the build, which is a different claim.
 - *Browser*: code the browser runs, in =packages/web=.
-- *Server*: code Node runs, in =packages/bff=.
+- *Server*: code Node runs. No package holds any since the gateway serves the
+  browser.
 - *Generated*: a file =ores.codegen= writes into
   =packages/wire-protocol/src/generated/=.
 
@@ -123,12 +120,12 @@ value, and there is no second representation downstream.
 #+ATTR_HTML: :class hug-leading
 | Id    | Applies to | Item | Evidence |
 |-------+------------+------+----------|
-| TS-A01 | All | The dependency direction is one way: =web= and =bff= depend on =wire-protocol=, =contracts= is a leaf, and nothing depends on =web=. | A dependency check over the workspace; review |
+| TS-A01 | All | The dependency direction is one way: =web= depends on =contracts= and =wire-protocol=, =contracts= depends on =wire-protocol=, and nothing depends on =web=. | A dependency check over the workspace; review |
 | TS-A02 | All | A package exposes named entry points, and nothing imports across a package boundary except through them. | The package =exports= map; dependency-cruiser or =eslint-plugin-boundaries= |
 | TS-A03 | All | No import cycle. A cycle is a design fault that surfaces as an initialisation-order bug. | =import/no-cycle= or dependency-cruiser =no-circular= |
 | TS-A04 | All | No barrel file that re-exports a directory. It hides the dependency graph and defeats tree shaking. | =no-restricted-syntax= on =ExportAllDeclaration=; review |
 | TS-A05 | All | One module, one reason to change. When a file's exports do not share a subject, split it. | Review |
-| TS-A06 | Browser | The browser learns nothing about where the server is: no host, no port, no namespace, no certificate. The BFF is its only HTTP surface. | Route review; no deployment detail in a browser response |
+| TS-A06 | Browser | The browser learns nothing about where the server is: no host, no port, no namespace, no certificate. The gateway is its only HTTP surface. | Route review; no deployment detail in a browser response |
 | TS-A07 | Browser | The browser never holds the bearer token. The session is an opaque cookie, and only the server can read it. | The session provider; review |
 
 ** Components and rendering

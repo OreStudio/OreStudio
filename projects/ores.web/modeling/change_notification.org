@@ -17,7 +17,7 @@ may be reloaded out from under a person mid-sentence. This is the language for
 that, derived from what the Qt client does, written down so it is not reinvented
 per entity.
 
-*Status.* The transport is built: the BFF streams the events and holds the shared,
+*Status.* The transport is built: the gateway streams the events and holds the shared,
 routed subscriptions. The registry listens on each collection's canonical
 subject, =<component>.v1.<resource>_events.>=, and hands on the time of the change.
 A published event names its tenant, and its party on a party-owned table, in the
@@ -101,7 +101,7 @@ interface invents.
 
 ** A channel to the browser
 
-The browser never reaches NATS, so the BFF carries the news. One long-lived stream
+The browser never reaches NATS, so the gateway carries the news. One long-lived stream
 per session, not one per screen: a screen opening and closing must not churn
 connections, and a person with six lists open wants one stream.
 
@@ -161,14 +161,14 @@ page shows one, and a pulse for another person's record teaches the reader to
 ignore the pulse. Found in the live test: Diane changed her job title, and
 Hazel's own page pulsed.
 
-Every event already carries the key of its record in the payload. The BFF now
+Every event already carries the key of its record in the payload. The gateway now
 passes it on:
 
 #+begin_src ts
 { event: 'entity-changed', data: { component, entity, at, keys?: [{ username: 'diane.kay' }] } }
 #+end_src
 
-- The BFF joins the events of one entity that arrive within 150 ms into one
+- The gateway joins the events of one entity that arrive within 150 ms into one
   message for each session that may hear them, so a bulk import is one message and
   not a thousand. The window is
   fixed from the first event and is not extended, so a very long burst is a series
@@ -215,7 +215,7 @@ One subscription per screen would be wrong twice over: a deployment with a hundr
 people watching accounts would open a hundred NATS subscriptions to the same
 subject, and every one of them would carry the same message.
 
-So a subscription is shared, keyed by the tenant and the entity, and the BFF keeps
+So a subscription is shared, keyed by the tenant and the entity, and the gateway keeps
 a map from that key to the sessions watching it:
 
 #+begin_src text
@@ -342,7 +342,7 @@ and it teaches people to ignore the mark.
 
 Named rather than assumed, because they change the shape.
 
-/Does the BFF subscribe per session, or once per deployment?/ Decided: one
+/Does the gateway subscribe per session, or once per deployment?/ Decided: one
 subscription for each tenant and entity, shared by the sessions that watch it, and
 closed with the last watcher.
 

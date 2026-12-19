@@ -2,11 +2,11 @@
 :ID: 7E3659C3-356E-4F0F-B4BA-C54050F39A98
 :END:
 #+title: Send only the members a filter declares
-#+description: A trading filter refuses a request that names a member its struct does not declare, and the BFF swallows the refusal.
+#+description: A trading filter refuses a request that names a member its struct does not declare, and the screen's route can swallow the refusal.
 #+type: memory
 #+memory_subtype: feedback
 #+level: cross
-#+filetags: :llm:memory:feedback:bff:wire:
+#+filetags: :llm:memory:feedback:wire:
 #+created: 2026-10-28
 #+updated: 2026-10-28
 

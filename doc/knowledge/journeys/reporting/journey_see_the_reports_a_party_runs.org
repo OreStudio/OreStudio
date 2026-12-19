@@ -202,7 +202,7 @@ two can differ.
 | Watch the screen | Learn that a run was created | =reporting.v1.events.report_instances.created= | exists |
 | Watch the screen | Learn that a run changed | =reporting.v1.events.report_instances.updated= | exists |
 | Read the schedule firing | Learn when a schedule last fired | (no read of =report_trigger_event= over NATS) | missing |
-| The screen itself | Read the definitions and their latest runs in one answer | (no BFF route) | missing |
+| The screen itself | Read the definitions and their latest runs in one answer | =GET /api/reporting/reports= and =GET /api/reporting/report-health= | exists |
 
 The reads are the reporting service's generated operations, and each is gated
 by a permission. The definition read checks
@@ -218,17 +218,15 @@ carry the subject and the key. The screen uses them to refresh a row; it does
 not poll. No event exists for =report_error_event=, so a run that gains errors
 without changing state is caught by the run's own update or by the next read.
 
-No BFF route serves this screen. The prototype adds one, for example
-=GET /api/reporting/reports=, which reads the definitions, the latest run of
-each and the error counts, and returns the five health words already derived.
-The handler authenticates the caller's token and checks the read codes above,
-and the row-level policy narrows every read to the session's party.
+The gateway serves this screen at =GET /api/reporting/reports= and
+=GET /api/reporting/report-health=. Both forward the caller's token, so the service
+checks the read codes above, and the row-level policy narrows every read to the
+session's party.
 
 * What is missing
 
-1. *A route and a screen.* No BFF route serves reporting, and nothing in the web
-   application shows a report today. The screen, its summary and its health
-   filter are all new.
+1. *The route and the screen.* Closed. The gateway serves the reports and their
+   health, and the web application draws the list.
 2. *No read returns a definition with its latest run.* The definitions and the
    runs are two lists, and the latest run of each definition is a join the
    screen performs. A read of definitions with their latest run, and the count

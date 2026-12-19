@@ -310,7 +310,7 @@ data and a better answer than a version of the row that named it.
 | Step 15, the run's record | Record the publish record the run priced from | =reporting.v1.report_instances.put= gains the field | missing |
 | The audit, the bindings | List the versions of one binding | =reporting.v1.configuration_market_bindings_versions.list= | exists |
 | The audit, the set's side | Name the reports bound to a set, and the runs that priced from it | (no operation reads a set's consumers) | missing |
-| The screen itself | Read and change bindings from the browser | (no BFF route serves reporting) | missing |
+| The screen itself | Read and change bindings from the browser | =GET /api/reporting/reports/{id}/configurations= reads them, and no route writes them | missing |
 
 The write is one call carrying the rows of the document, as a collection is
 written, so a role changed, a role pinned and a role cleared land together and a
@@ -348,10 +348,9 @@ work this journey needs.
    the screen offers a select over the roles the run document already names plus
    the codes the seed uses, and states that the list is not a vocabulary. A role
    typed by hand is a role no screen can group or refuse.
-6. *No route and no screen for reporting.* No BFF route serves reporting and no
-   reporting screen exists in the web application, so the *Market bindings* tab,
-   the picker and the run's market card are all new. The run settings configuration
-   has no screen either, so the tab's home does not exist yet.
+6. *No write and no tab for the bindings.* The gateway reads the configurations a
+   report binds, and no route writes a binding. The *Market bindings* tab, the
+   picker and the run's market card are new.
 7. *The derived name's spelling is unsettled.* The decision says the ORE document
    carries a name derived from the set's curve, and no rule states how the curve,
    the party and the as-of fold into a name that =todaysmarket.xml= accepts. The

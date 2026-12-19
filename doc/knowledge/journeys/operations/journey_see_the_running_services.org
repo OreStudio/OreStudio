@@ -170,7 +170,7 @@ sample per reporting instance. The read keeps the latest sample per
 =(service_name, instance_id)= among the rows of the last five minutes, so it
 answers *active instances*, not *all instances*.
 
-The browser reads it through a hand-written BFF route, on the
+The browser reads it through a hand-written route of the gateway, on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
 the operations screens yet; the prototype adds =GET /api/operations/services=,
 which reads the list and marks each row's age. The handler authenticates the

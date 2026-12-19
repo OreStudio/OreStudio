@@ -21,45 +21,45 @@ title Sign up: an account that works, or an account that waits
 
 actor Person
 participant "ores.web" as web
-participant BFF as bff
+participant "ores.http" as http
 participant "IAM auth handler" as auth
 participant "account service" as acct
 participant "authorization service" as rbac
 database "PostgreSQL\n(tenant and party RLS)" as db
 
 Person -> web : username, email and password,\nagainst the rules the policy read stated
-web -> bff : POST /api/signup
-bff -> bff : rate limit the attempt
-bff -> auth : iam.v1.ops.signup {principal, email, hostname}
+web -> http : POST /api/signup
+http -> http : rate limit the attempt
+http -> auth : iam.v1.ops.signup {principal, email, hostname}
 
 auth -> db : read system.user_signups at system scope
 alt sign-ups are closed, or need an approval nothing performs
-    auth --> bff : refusal signup_disabled,\nor signup_requires_authorization
+    auth --> http : refusal signup_disabled,\nor signup_requires_authorization
 else the door is open
     auth -> db : resolve the tenant by the address,\nelse the tenant flagged is_registration_default
     alt no tenant resolves
-        auth --> bff : refusal no_registration_destination
+        auth --> http : refusal no_registration_destination
     else a tenant is named
         auth -> db : is the username free, the email well formed and unused
         auth -> db : does the password meet the policy
         auth -> db : read the tenant's flagged role
         alt no role is nominated
-            auth --> bff : refusal no_default_role
+            auth --> http : refusal no_default_role
         else a role is nominated
             acct -> db : create the account of type user, and its login record
             rbac -> db : assign the nominated role
             auth -> db : read the tenant's flagged party
             alt a party is nominated
                 auth -> db : write the association,\naccount_status = active
-                auth --> bff : success, active,\nwith the party and the role named
+                auth --> http : success, active,\nwith the party and the role named
             else no party is nominated
-                auth --> bff : success, pending, with the role named
+                auth --> http : success, pending, with the role named
             end
         end
     end
 end
 
-bff --> web : the answer, with its code
+http --> web : the answer, with its code
 web --> Person : the confirmation: what the account holds,\nand what it still waits for
 note over Person, web
   A pending account is refused at the door with

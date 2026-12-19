@@ -107,7 +107,7 @@ operation exists and the caller may not use it.
    show the contact panel read-only and say that a tenant administrator makes
    the change.
 2. *No image upload.* If the screen shows the photo, the member cannot change
-   it: the BFF serves =/api/images/:id= as a read only, and
+   it: the gateway serves =/api/images/:id= as a read only, and
    nothing uploads a new image. The candidate is an upload path into
    =ores.assets= that returns an image id.
 3. *Two email fields.* =account.email= is the login address and

@@ -147,7 +147,7 @@ fixture.
 | 5, the difference | Read the target document | =analytics.v1.pricing_engines_documents.get= | exists |
 | 7, save a draft | Write the document | =analytics.v1.pricing_engines_documents.put= | exists |
 | 7, a proposal | Hold the new version apart from the version in force | (no operation) | missing |
-| The screen | Import from the browser | (no BFF route) | missing |
+| The screen | Import from the browser | =POST /api/reporting/pricing-engines/ore-import/preview= and =POST /api/reporting/pricing-engines/ore-import= | exists |
 
 * What is missing
 

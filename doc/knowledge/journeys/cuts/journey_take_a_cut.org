@@ -330,7 +330,7 @@ own: the model, then the store, then the operations, and the screens last.
 | Steps 16 to 18, the decision | Approve, refuse or hold a request, with a comment | =inbox.v1.ops.decide_approval= | exists |
 | Step 17, the apply | Write the cut's authorisation when the request reaches approved | (the reporting service would reconcile on the request's change event) | missing |
 | Step 19, the history | Read the versions of a cut | =reporting.v1.cuts_versions.list= | missing |
-| The screen itself | Read and write cuts from the browser | (no BFF route serves cuts) | missing |
+| The screen itself | Read and write cuts from the browser | the routes under =/api/reporting/cuts=, and =POST /api/reporting/cuts/take= | exists |
 
 The take is one call and not three, because the body, the request and the cut's
 state land together or not at all. A take that wrote the body and then raised the
@@ -374,9 +374,9 @@ record, the rules and the queue, so neither reimplements the other.
    nothing to raise. Each row is small — a code, a decide permission, one approval, no
    hold, no expiry, no apply workflow — and the queue and the request page take it
    without a change of their own.
-7. *No route and no screen.* No BFF route serves reporting, and no reporting screen
-   exists in the web application, so the cuts list, the take flow and the record
-   are all new.
+7. *The route and the screen.* Closed. The gateway serves the cuts and the take
+   under =/api/reporting/cuts=, and the web application draws the list and the
+   record page.
 8. *The cut's approval detail row and its descriptor exist; the subject link and the
    apply do not.* The inbox draws a kind through a detail row keyed by the request
    and, on the web, through a =KindDescriptor= that names the kind, its words and

@@ -132,7 +132,7 @@ build and reads mock data only. The page marks each server gap this journey name
 | Read the rule | Read the decisions so far | =inbox.v1.approval_decisions.list_by_request_id= | exists |
 | Decide | Approve, decline, hold or resume | =inbox.v1.ops.decide_approval= | exists |
 | Read the outcome | Apply the change when the last decider approves | (no apply workflow for a convention) | missing |
-| The screen itself | Decide a convention change from the browser | (no BFF route) | missing |
+| The screen itself | Decide a convention change from the browser | =POST /api/requests/{id}/decision=, with no convention kind to decide | missing |
 
 * What is missing
 
@@ -178,7 +178,7 @@ build and reads mock data only. The page marks each server gap this journey name
    the seeded roles and the tenant's grants to confirm the assumption.
 6. *No run records the version it read.* The reach panel states the scope and
    cannot name the runs.
-7. *No BFF route serves the queue for conventions.* The inbox subjects exist and
+7. *No panel draws a convention in the queue.* The inbox subjects exist and
    the browser reaches them through the inbox, so the journey adds the panel and
    no route.
 

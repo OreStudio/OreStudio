@@ -221,7 +221,7 @@ own record even after the definition changes.
 | Watch the errors | Learn that a run gained errors | =reporting.v1.events.report_instances.updated= | exists |
 | Watch the errors | Learn that an error row was written | (no event for =report_error_event=) | missing |
 | The failed step | Read why a run failed before the engine saw it | (no reporting read; the steps live in =ores.workflow=) | missing |
-| The screen itself | Read a run's errors from the browser | (no BFF route) | missing |
+| The screen itself | Read a run's errors from the browser | =GET /api/reporting/runs/{id}/errors= | exists |
 
 The error reads are generated from =report_error_event=, and the list by report
 instance is the one this journey uses. The scopes are a simple lookup. Every read
@@ -237,16 +237,13 @@ event for an error row, so a screen showing a finished run finds new errors only
 by re-reading the list. And there is no read that says which workflow step
 failed, so a =Report= row says the run failed and not where.
 
-No BFF route serves this screen. The prototype adds one, for example
-=GET /api/reporting/runs/<run-id>/errors=, which returns the rows with their
-scope labels and the summary by severity and scope. The handler authenticates
-the caller's token and checks the error read codes.
+The gateway serves this screen at =GET /api/reporting/runs/<run-id>/errors=. It
+forwards the caller's token, so the service checks the error read codes.
 
 * What is missing
 
-1. *A route and a screen.* No BFF route serves reporting, and nothing in the web
-   application shows a report today. The errors screen, its summary and its
-   subject filter are new.
+1. *The route and the screen.* Closed. The gateway serves a run's errors, and the
+   web application draws them on the run's page.
 2. *The error permissions sit too high.* =reporting::report_error_events:read=
    and =reporting::report_error_scopes:read= are held by no role below
    =TenantAdmin= and =SuperAdmin=, which hold =*=. The trading desk and the

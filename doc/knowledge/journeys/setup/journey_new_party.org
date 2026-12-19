@@ -156,10 +156,10 @@ party; the run the provision request starts joins the caller on its own.
 entity models. All of them exist in the generated web protocol.
 =dq.v1.ops.search_lei_entities= matches a name or an LEI over the legal entities the
 deployment holds and states, per match, how many parties the hierarchy would
-create; the BFF adds a route to it and the wire client parses the reply.
+create; the gateway adds a route to it and the wire client parses the reply.
 =workflow.v1.ops.get_workflow_steps= and =workflow.v1.ops.retry_workflow_instance= are not in the
 generated web protocol: the generator emits no =workflow= package for the
-browser, so the BFF adds a route for each and the wire client parses the reply.
+browser, so the gateway adds a route for each and the wire client parses the reply.
 
 The party stage is one request, =iam.v1.ops.provision_party=. It takes a party,
 by its identifier or its exact full name, the starting point whose party stage
@@ -185,7 +185,7 @@ writes it with a client scoped to the party it is provisioning.
 
 Every subject in the table exists on the wire, and the shell's =provision party=
 sends =iam.v1.ops.provision_party= and follows the same progress read. The browser
-reaches the search and the request that starts a party's run through the BFF, and
+reaches the search and the request that starts a party's run through the gateway, and
 =POST /api/provision-party= is that request: it adds the party row, places it
 under the tenant's own party, and starts the run.
 
@@ -225,7 +225,7 @@ each part turned out to be.
    the deployment holds, and states, per match, how many parties the hierarchy
    would create. The deployment's records are the ones a tenant is built from;
    no live proxy to the public register is needed. The browser reaches the
-   search through a BFF route, and the party named by hand is the same journey
+   search through a route of the gateway, and the party named by hand is the same journey
    with the search skipped.
 2. *No journey record, and none is added.* A journey is a definition, not a
    server-side object. Its progress state is a workflow instance in

@@ -30,7 +30,7 @@ audit that gets repeated.
 
 Produced by reading the specification in full against the implementation of
 =country= — the shared machinery, the country screens, the generated declaration,
-the BFF routes, the wire protocol and the verification — and judging every
+the gateway routes, the wire protocol and the verification — and judging every
 normative statement in the specification. Everything below is a finding from that
 reading. Nothing here is speculation.
 
@@ -243,7 +243,7 @@ behaviour should be reconsidered.
 - A "Choose columns" menu labelled "Provenance" in the table header.
 - The breadcrumb naming mechanism, which shows a record's name rather than its
   identifier.
-- The BFF substituting =tenant_id= and =recorded_at= for a create, which is a
+- The gateway substituting =tenant_id= and =recorded_at= for a create, which is a
   concrete application of the placeholder rule in §7 but is not described.
 - Translations catalogued for behaviour that does not exist: =history.initial=,
   =feedback.saved=, =feedback.deleted=, =confirmation.unsavedTitle=,

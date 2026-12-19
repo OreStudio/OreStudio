@@ -2,18 +2,18 @@
 :ID: 6A63AAC7-4869-493A-97E7-55B919874784
 :END:
 #+title: Journey runtime
-#+description: The client half of a journey: what a step definition is, how one page derives the rail from the same list, how a step reaches the server through one BFF route, and what the browser may not do.
+#+description: The client half of a journey: what a step definition is, how one page derives the rail from the same list, how a step reaches the server through one route of the gateway, and what the browser may not do.
 #+type: knowledge
 #+level: cross
-#+filetags: :architecture:journey:web:bff:runtime:
+#+filetags: :architecture:journey:web:runtime:
 #+created: 2026-09-27
 #+updated: 2026-09-27
 
 A journey runs in the browser as an ordered list of step definitions.
 One page renders the rail from that same list, so the rail and the steps
 cannot disagree, and a second journey is a list of steps rather than a
-new page. A step reaches the server through exactly one hand-written BFF
-route, and never by naming a subject, because the browser is not told
+new page. A step reaches the server through exactly one hand-written
+gateway route, and never by naming a subject, because the browser is not told
 what the broker or the services are called.
 
 This page is the client half of the contract.
@@ -108,19 +108,19 @@ lookup would answer with the wrong step, quietly.
 
 ** How a step reaches the server
 
-One hand-written BFF route per step. The route parses its request with a
-generated schema, calls one wire-protocol client method, and parses the
-reply with the same kind of schema. The browser posts to a path it knows
+One hand-written route of the gateway per step. The route parses its request with a
+generated codec, calls one service operation, and answers in the shape the
+screen reads, which the browser parses with a schema. The browser posts to a path it knows
 and never names a subject.
 
 There is no generic forwarding route. A route that took a subject and a
-payload from the browser would hand the browser the one thing the BFF
+payload from the browser would hand the browser the one thing the gateway
 exists to withhold: the ability to name anything on the broker. The
-route list is therefore the BFF's authority, and it is enumerated in
+route list is therefore the gateway's authority, and it is enumerated in
 [[id:DD0C6CEB-A285-40F5-8A97-B39DA6953B20][The component specification]].
 
 A route is added by modelling the operation if it is not modelled
-already, adding the wire-protocol client method, adding the route, and
+already, adding the route in =ores.http=, adding the browser's schema, and
 listing the route. A step that needs an operation no route exposes is a
 missing route, not a reason to widen an existing one.
 
@@ -129,12 +129,10 @@ missing route, not a reason to widen an existing one.
 - It may not name a subject, a host, a port, a namespace or a
   certificate.
 - It may not hold the bearer token. The session is an opaque cookie, and
-  only the BFF can read it.
+  only the gateway can read it.
 - It may not reach the broker. Mutual TLS is not available to a browser,
-  which is why the BFF exists at all.
-- It may not reach =ores.http=. That component is the platform's REST
-  gateway for callers outside the browser, and the browser has one HTTP
-  surface.
+  which is why the gateway holds the connection.
+- It may not reach any other server. The gateway is its one HTTP surface.
 - It may not carry a business rule the server does not also enforce. The
   shared password policy is the standing exception, and it is one because
   the screen has to react before the request is sent.
@@ -158,7 +156,7 @@ runtime does not deduplicate, and it does not claim to.
 ** The bootstrap gate
 
 The installation is in bootstrap mode while =system.bootstrap_mode= is
-set. The BFF reads it through =iam.v1.ops.bootstrap_status=, and while it is
+set. The gateway reads it through =iam.v1.ops.bootstrap_status=, and while it is
 set:
 
 - the only page is */setup*, which runs the first run journey;
@@ -185,7 +183,7 @@ org entity model
 The generated tree is committed and drift-gated, so the projection cannot
 wander from the model. Nothing in that chain is edited by hand, and the
 browser imports the =/browser= entry point rather than the package root,
-because the root carries the Node transport.
+because that entry names every shape the browser may read.
 
 ** The packages, and the direction between them
 
@@ -193,20 +191,13 @@ because the root carries the Node transport.
 | Package | May import |
 |---------+------------|
 | =@ores/wire-protocol= | nothing of ours. It is the floor. |
-| =@ores/contracts= | nothing of ours. It is a leaf. |
-| =@ores/bff= | =wire-protocol=, =contracts= |
-| =@ores/web= | =wire-protocol= (the =/browser= entry), =contracts= |
+| =@ores/contracts= | =wire-protocol= (the =/time= entry) |
+| =@ores/web= | =wire-protocol=, =contracts= |
+| =@ores/harness= | =wire-protocol= (the =/browser= entry) |
 
 The direction is one way. Nothing imports =@ores/web=, because the
 browser is the end of the chain, and a cycle among these four means one
 of them is doing another's job.
-
-One row of that table is a permission rather than a description.
-=@ores/web= may import =@ores/contracts=, and it does not today: the
-package is the BFF's, and the browser parses with
-=@ores/wire-protocol/browser=. Either the browser starts importing it or
-the package's stated job changes; which one is recorded as a defect in
-[[id:FC08DD66-DB25-4B4F-8A26-572A513393FF][the audit]].
 
 * See also
 

@@ -231,7 +231,7 @@ two kinds of write, and no operation composes them.
 * What is missing
 
 1. *There is no web screen and no route.* No page, HTTP route or shell verb
-   reaches this record: the BFF's record registry names neither the config nor
+   reaches this record: the gateway's record registry names neither the config nor
    the pillar. The candidate is a registry entry, a write schema, a field table
    and a screen. Until then the journey runs only from the shell.
 2. *Nothing writes the config and its pillars together.* Two generated

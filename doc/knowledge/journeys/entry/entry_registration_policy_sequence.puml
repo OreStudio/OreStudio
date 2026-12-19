@@ -21,14 +21,14 @@ title Registration: what the deployment offers the door
 
 actor Person
 participant "ores.web" as web
-participant BFF as bff
+participant "ores.http" as http
 participant "IAM auth handler" as auth
 participant "system settings" as settings
 database PostgreSQL as db
 
 Person -> web : open the door at the address the deployment serves
-web -> bff : GET /api/registration-policy
-bff -> auth : iam.v1.ops.registration_policy {hostname}
+web -> http : GET /api/registration-policy
+http -> auth : iam.v1.ops.registration_policy {hostname}
 auth -> settings : is_user_signups_enabled()
 settings -> db : read system.user_signups at system scope
 db --> settings : false by default
@@ -36,8 +36,8 @@ auth -> db : resolve the tenant by hostname,\nelse the tenant flagged is_registr
 db --> auth : the tenant, or nothing
 auth -> db : read the tenant's flagged party and role
 db --> auth : a party and a role, or nothing
-auth --> bff : policy {signups_enabled, authorization_required,\ntenant, party, role, usable_now}
-bff --> web : the policy
+auth --> http : policy {signups_enabled, authorization_required,\ntenant, party, role, usable_now}
+http --> web : the policy
 alt sign-ups refused, or no destination
     web --> Person : the closed notice, naming the reason
 else the door is open

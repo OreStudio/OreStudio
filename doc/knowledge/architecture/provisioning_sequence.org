@@ -33,7 +33,7 @@ Source: [[proj:doc/knowledge/architecture/provisioning_sequence.puml][=provision
 Provisioning opens on the setup screen, the only screen in bootstrap mode. The person creates the
 first administrator there, and the server clears the bootstrap flag, so a second creation is refused.
 
-The person chooses a starting point. The page reads the registered starting points through the BFF,
+The person chooses a starting point. The page reads the registered starting points through the gateway,
 and each starting point arrives with the operations it orders and the parameters its form declares.
 The person then describes the tenant and confirms.
 

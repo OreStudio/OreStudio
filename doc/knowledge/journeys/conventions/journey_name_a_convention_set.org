@@ -135,7 +135,7 @@ build and reads mock data only. The page marks each server gap this journey name
 | Ask for approval | A request kind for a convention set | (no kind is seeded) | missing |
 | Read it back | Read my own requests | =inbox.v1.ops.list_my_approval_requests= | exists |
 | Create the set when approved | Write the set and its kinds | (no apply workflow) | missing |
-| The screen itself | Name a set from the browser | (no BFF route) | missing |
+| The screen itself | Name a set from the browser | (no route) | missing |
 
 =reporting.v1.configurations.put= exists, and it writes a name, a type code and
 an owning component. It cannot carry a purpose or a kind.
@@ -169,7 +169,7 @@ an owning component. It cannot carry a purpose or a kind.
    rely on the publish to bring the correction to a tenant.
 7. *A set that names a tenant kind reaches every party.* The screen can say so.
    Nothing in the server reports the scope.
-8. *No BFF route serves a set.* The journey adds one, for example
+8. *No route serves a set.* The journey adds one, for example
    =POST /api/refdata/convention-sets=, which validates the name, reads the named
    documents and raises the request.
 

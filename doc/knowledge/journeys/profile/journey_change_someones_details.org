@@ -110,7 +110,7 @@ both writes carry the shared change intent.
 * What is missing
 
 1. *No image upload.* The administrator can set =image_id=, but nothing puts a
-   new image there: the BFF serves =/api/images/:id= as a read only. The candidate is an upload path into =ores.assets= that returns an
+   new image there: the gateway serves =/api/images/:id= as a read only. The candidate is an upload path into =ores.assets= that returns an
    image id. Until it exists, the picker can only offer images the tenant
    already holds.
 2. *Two records, two writes, no single save.* The profile and the contact

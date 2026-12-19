@@ -137,11 +137,9 @@ service polls the NATS HTTP monitoring API on a timer and stores what it
 finds. The endpoint and the interval are configuration, with
 =http://localhost:8222= and 30 seconds as the defaults.
 
-The browser reads them through hand-written BFF routes on the
-[[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. Both surfaces
-answer =GET /api/operations/bus=, which reads both lists and marks the running
-totals: the BFF until the screens move, and =ores.http= at the same address and
-in the same shape beside it.
+The browser reads them through a hand-written route of the gateway, on the
+[[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. The route is
+=GET /api/operations/bus=, which reads both lists and marks the running totals.
 
 * What is missing
 

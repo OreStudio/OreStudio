@@ -14,4 +14,4 @@ Release-note screenshots are captured by the agent against the running GUI, with
 
 *Why:* Screenshots were filed as test scenarios and waited on a person to run them. The agent can drive the browser, so the wait was the cost and the doc added nothing.
 
-*How to apply:* When a release note or a doc needs an image of the running GUI: log in over the BFF with curl, add the ores_web_session cookie to a Playwright context at 1600 pixels with colorScheme dark, open the route, dismiss the setup banner, and screenshot. Save under assets/images/ with the release prefix. Do not create a test_scenario doc for it.
+*How to apply:* When a release note or a doc needs an image of the running GUI: log in over the gateway with curl, add the ores_web_session cookie to a Playwright context at 1600 pixels with colorScheme dark, open the route, dismiss the setup banner, and screenshot. Save under assets/images/ with the release prefix. Do not create a test_scenario doc for it.

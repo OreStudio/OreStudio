@@ -476,7 +476,7 @@ calibration. The screen draws what the server answers.
 | The save dialog | =marketdata/SavePartsDialog.tsx= | The reason, the order of writes, the restart, in the words of the kind |
 | The process rules | =marketdata/mixture.ts=, =marketdata/processHelp.ts= | Draft, save plan, changes, shares, profiles |
 | Charts | =marketdata/LineChart.tsx= | Lines, the price chart, measured width |
-| Ticks, FX | =marketdata/TicksPanel.tsx=, =marketdata/ticks.ts=, =bff/src/feed-ticks.ts= | The strip, the chart, the EMA, the CSV, the BFF buffer |
+| Ticks, FX | =marketdata/TicksPanel.tsx=, =marketdata/ticks.ts=, =feed_tick_buffers.hpp= in =ores.http= | The strip, the chart, the EMA, the CSV, the gateway's buffer |
 | Ticks, IR | =marketdata/IrTicksPanel.tsx=, =marketdata/irTicks.ts= | The curves, the slope, the tenor over time, the CSV |
 | History | =marketdata/FeedHistory.tsx= with =Timeline= | One stream of the feed and every kind of part it owns |
 | Conversion | =ores.synthetic.api/feeds/fx_mixture_conversion.hpp= | The engine change, on the server |

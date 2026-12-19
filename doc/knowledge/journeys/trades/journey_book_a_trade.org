@@ -102,8 +102,6 @@ is written with a plain =s=. A table whose plural is irregular, such as
   repair of a half-booked trade must be defined.
 - No operation tells a client which fields a trade type needs. The client would have to
   read the model. A catalogue read would remove that.
-- The web app and the BFF have no trading route. Nothing here is reachable from a browser
-  yet.
 - The four-eyes rule for a trade, if any, is not stated for booking. The activity types
   carry a =requires_confirmation= flag, which is the counterparty's confirmation and not an
   internal approval. No journey covers the counterparty's confirmation. The story [[id:DFA36716-D1F7-47F5-833C-A5EBC48198B3][Build the four-eyes framework]] owns any escalation.

@@ -948,7 +948,7 @@ tenant concerns every tenant, because system rows (change reasons,
 classification lists) are shared.
 
 A subscriber that serves people applies the headers before it passes news on.
-The web BFF passes an event to a session only when its tenant is the session's
+The gateway passes an event to a session only when its tenant is the session's
 tenant or the system tenant, and, when the event names a party, only when that
 party is one the session may see. A subscriber that serves a service, such as an
 entity cache, keeps the tenants it holds and ignores the rest. A subscriber that
@@ -977,7 +977,7 @@ as a change to records it cannot name.
 
 A relay that serves people may tell its readers which records changed, so that a
 screen showing one record can tell a change to that record from a change to
-another. It names the records only when there are few. The web BFF joins the events
+another. It names the records only when there are few. The gateway joins the events
 of one entity that arrive within 150 ms into one message, names up to 20 records,
 and names none when there are more or when any event had an empty key. A reader
 treats a message that names no records as a change to any record.

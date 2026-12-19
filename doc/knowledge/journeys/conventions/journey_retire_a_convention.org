@@ -165,7 +165,7 @@ here, and the first task of the implementation reads the request shape.
 7. *A close does not travel.* A re-publish from the curated dataset inserts the
    row again where it is absent, for 25 of the 26 kinds. A document retired in a
    tenant can come back with the next publish.
-8. *No BFF route deletes a convention.* =GET= and =PUT /api/conventions/<family>=
+8. *No route deletes a convention.* =GET= and =PUT /api/conventions/<family>=
    exist. The journey adds =DELETE /api/conventions/<family>/<key>=.
 
 * Related journeys

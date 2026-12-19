@@ -958,7 +958,7 @@ lost. The design is in [[id:F489BD14-CB2D-445F-9EDC-0CF4AC7F2A42][Change notific
 - *ES-REFRESH-32* A change to a record that a screen shows by reference, such as a country name
   on a book, is not heard.
 - *ES-REFRESH-33* The classification lists, the staff list and the hierarchy mark no rows yet.
-- *ES-REFRESH-34* The account profile write has no version claim in its protocol. The BFF checks
+- *ES-REFRESH-34* The account profile write has no version claim in its protocol. The gateway checks
   the claim just before it writes, which leaves a very small gap.
 - *ES-REFRESH-35* The notification bell still reads its count on a timer.
 
@@ -995,14 +995,14 @@ is entered, and a screen the reader cannot use is not drawn.
   stale all the same, so the screen that shows it next reads it fresh.
 - *ES-NEEDS-07* /Every failed request names its operation/ (the method and the path, with no
   query), its status, the server's code, and the request id. The banner shows the
-  operation and the first eight characters of the id. The BFF puts the same id on
+  operation and the first eight characters of the id. The gateway puts the same id on
   its own lines for that request.
-- *ES-NEEDS-08* /The path a person took is in the log./ The browser sends a trail to the BFF:
+- *ES-NEEDS-08* /The path a person took is in the log./ The browser sends a trail to the gateway:
   =screen entered=, =screen left=, =form opened=, =form closed=, =save requested=,
-  =saved=, =save refused=, =save failed=, =request failed=. The BFF writes each in
+  =saved=, =save refused=, =save failed=, =request failed=. The gateway writes each in
   the line form of the services, under =ores.web.client.<area>=, with the
   session id: =time [LEVEL] [logger] message key=value=. A search on the session id
-  follows the person through the browser, the BFF and the services. The trail
+  follows the person through the browser, the gateway and the services. The trail
   holds no value a person typed and no secret.
 
 ** The shared components

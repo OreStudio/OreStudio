@@ -232,7 +232,7 @@ storage, and no browser upload path exists: the shell is the only client today.
 policy is a property of a report definition, and the grid reads the definition's
 policy code to explain why a run of the same definition did or did not start.
 
-The browser reads the screen through a hand-written BFF route on the
+The browser reads the screen through a hand-written route of the gateway on the
 [[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
 a compute screen yet.
 

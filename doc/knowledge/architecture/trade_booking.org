@@ -249,7 +249,7 @@ differences are only data.
 
 *** UX trade booking
 
-The browser app sends the request through the BFF to the trading service. The
+The browser app sends the request through the gateway to the trading service. The
 page is one form with four tabs. Each tab fills a part of the request: the
 Trade tab fills the anchor and the booking, the Instrument tab fills the batch,
 the Identifiers tab fills identifiers and classification, and the Review tab

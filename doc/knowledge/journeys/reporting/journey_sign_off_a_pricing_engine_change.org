@@ -196,7 +196,7 @@ no new subject. The kind, two parts, a policy row and the detail are the new wor
 | 10, rebase | Move a proposal onto the version in force | (no operation) | missing |
 | 11, withdraw | Close an open proposal | =inbox.v1.ops.withdraw_approval= | exists |
 | 12, the history | Read the events of a proposal | the request's versions and decisions | exists as data |
-| The screen | Sign off from the browser | (no BFF route) | missing |
+| The screen | Sign off from the browser | (no route) | missing |
 
 * What is missing
 

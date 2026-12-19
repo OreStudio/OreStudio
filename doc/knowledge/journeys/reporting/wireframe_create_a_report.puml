@@ -265,8 +265,8 @@ salt
   the run settings. Four of the five configuration types have no screen. No
   operation stages an analytic set for one definition, so the rail is a view over
   rows already written to a shared configuration. The rail primitive cannot mark
-  an unfit step, group its entries or collapse them. No BFF route serves
-  reporting, and nothing in the application creates a report today.
+  an unfit step, group its entries or collapse them. No route and no
+  screen creates a report today.
 }
 
 @enduml

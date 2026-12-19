@@ -338,7 +338,7 @@ the output of a run from last week.
 | Take the archive | List the files inside the run's archive | (no operation lists an archive's contents) | missing |
 | Take the archive | Read or stream the archive's bytes | (no reporting operation serves the archive) | missing |
 | Take the package | Read the exported ORE package, or list its files | (no operation in the set returns it) | missing |
-| The screen itself | Read a run's outputs from the browser | (no BFF route) | missing |
+| The screen itself | Read a run's outputs from the browser | the routes under =/api/reporting/runs/{id}/files= | exists |
 
 The output message and the storage key are fields of the run, so the read that
 opens the run already answers "where did it land". A per-trade result names a
@@ -370,23 +370,22 @@ The reads are gated by =reporting::report_instances:read= and
 =reporting::report_error_events:read= and =reporting::report_error_scopes:read=.
 The error codes are held by no role below =TenantAdmin= and =SuperAdmin=.
 
-No BFF route serves this screen. The prototype adds one, for example
-=GET /api/reporting/runs/<run-id>/outputs=, which returns the run's output
-message, its storage key, the package it used and the error summary, and a
-second route that streams the archive by its key. The handler authenticates the
-caller's token and checks the read codes above.
+The gateway serves this screen: =GET /api/reporting/runs/<run-id>= answers the
+run, =GET /api/reporting/runs/<run-id>/files= lists its files, and
+=GET /api/reporting/runs/<run-id>/files/<file>= streams one. Each forwards the
+caller's token, so the service checks the read codes above.
 
 * What is missing
 
-1. *A route and a screen.* No BFF route serves reporting, and nothing in the web
-   application shows a report today. The run's outputs screen is new.
+1. *The route and the screen.* Closed. The gateway serves a run's files, and the
+   web application lists and opens them from the run's page.
 2. *No file list for the archive.* The run names one archive,
    =reporting/runs/<instance-id>/output.tar.gz=, and no operation lists the
    files inside it. A person who wants one CSV must download the archive and
    open it. A read of the archive's entries is the missing piece, and the
    screen states the absence rather than showing an empty list.
 3. *No read of the archive itself.* Reporting states the key; no reporting
-   operation returns the bytes. The download is a BFF and storage concern, and
+   operation returns the bytes. The download is a gateway and storage concern, and
    it is not designed here. The screen can quote the key today and cannot hand
    the object over without that route.
 4. *No read of the exported ORE package.* =ore.v1.ops.prepare_ore_package= is

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/value-the-generated-trades-in-a-report
 #+pr: 4708
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-09
-#+updated: 2026-12-18
-#+environment: jolly_knuth
+#+updated: 2026-12-19
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A report run over the generated trades shows they value correctly according to O
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Kept at the 2026-12-18 reconciliation: the population values, and the comparison against ORE is not started. |
+| Now          | The sample value harness covers the rates samples, and the first report over Acme is measured: 590 of 735 scoped trades value, and 145 do not. |
 | Waiting on   | Nothing.                               |
-| Next         | Build the comparison for the types the population holds, in parallel with the rates option books. |
-| Last touched | 2026-12-18 |
+| Next         | Fix the causes of the 145 trades that do not value, starting with the 32 lost after the input bundle and the three rates exotics. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -46,6 +46,15 @@ A report run over the generated trades shows they value correctly according to O
 
 Run the report as [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]] describes, then compare =npv.csv=. Report each type as a row: built, valued, reference NPV, our NPV, difference.
 
+The round trip of the recorded portfolio is already lossless, so a comparison
+of exported against imported trades tests nothing. Correctness is tested at
+the builder instead: a tagged test builds each type from the terms of ORE's
+own sample, values both in one engine run, and holds the built trade to the
+sample's NPV. The work is split by family. This task carries the rates phase
+and the report over Acme; [[id:62AA057E-C4BF-48E4-8FB2-3931569176B3][Compare every sampled type's builder with its ORE sample]]
+carries the other families, and [[id:729205A4-474F-4E10-BB1A-158E39AA34F0][Bound the value of each type ORE ships no sample of]]
+carries the types with no sample.
+
 
 * Measurements
 
@@ -59,9 +68,25 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Rates samples that agree with ORE | 4 of 5: Swap, ForwardRateAgreement, CapFloor, Swaption; BalanceGuaranteedSwap differs | =ores.synthetic.core.tests "[ore_sample]" -s= with the ORE engine | bbea54f2f4 |
+| Recorded types with a sample case or a stated reason | 119 of 119 | =ores.synthetic.core.tests "[ore_sample]"= | bbea54f2f4 |
+| Scoped trades valued by the NPV report over Acme | 590 of 735: 324 of 423 UK, 137 of 156 US, 129 of 156 HK | =evidence/npv_report_over_acme_2026_12_19.org= | 8a69ebac07 |
+| Scoped trades the engine refused | 94 | =evidence/npv_report_over_acme_2026_12_19.org= | 8a69ebac07 |
+| Scoped trades lost after the input bundle, never named by the engine | 32 | =evidence/npv_report_over_acme_2026_12_19.org= | 8a69ebac07 |
+| Types in scope that value in no run | 8 of 45 | =evidence/npv_report_over_acme_2026_12_19.org= | 8a69ebac07 |
 
 * Notes
+
+- The export replaced five day count fraction codes with the A360 default,
+  because ORE's schema spells them differently: =ActAct(ISDA)=,
+  =ActAct(ISMA)=, =ActAct(AFB)=, =30E/360(ISDA)= and =Business252=. Every leg
+  on one of them was valued on the wrong day count. The swaption sample found
+  it; the export now writes ORE's spelling.
+- The balance guaranteed swap builder books one tranche that never amortises,
+  and ORE's sample amortises two: -287,456 against -80,644. It is listed in
+  =data/ore_sample_value_differences.txt= and moves to the family task.
+- The report run used services built before the day count fix, so it measures
+  whether trades value, not whether the ActAct legs value correctly.
 
 - PR #4708 (merged 2026-11-14) was recorded on this task. It states a pricing engine for every product type ORE documents, so a report over 1,000 generated trades completes with no pricing engine errors. It did not compare a value with ORE, so no acceptance item here is met. The remaining errors it found are market data, which the earlier tasks of the parent story supply.
 

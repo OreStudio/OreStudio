@@ -56,23 +56,37 @@ namespace ores::marketdata::official::domain {
     parse_fred_cmt(std::string_view text, std::span<const std::string_view> series);
 
 /**
+ * @brief The observations one answer of the FRED API holds for the series @p series.
+ *
+ * The answer is JSON: an object whose =observations= array holds one object a day, such as
+ * ={"date": "2026-12-17", "value": "4.99"}=, with the date ISO and the rate in percent. A day
+ * the series does not state has the value ".", and holds no fixing. The answer does not name
+ * its series, so each fixing is named @p series, the series the request asked for.
+ */
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
+    std::expected<std::vector<published_fixing>, std::string>
+    parse_fred_observations(std::string_view json, std::string_view series);
+
+/**
  * @brief Reads the Fed's daily Treasury constant maturity rates, the whole curve a request.
  *
- * The only key is =CMT=, whose universe is every series of fred_cmt_series. The series need
- * no key, and the service states the window itself, so a window is one request:
- * =?id=<series>,...&cosd=<from>,...&coed=<to>,...=, with one first and one last day for each
- * series. One answer holds every series of a day, which is what the cache of the history
- * keeps and replays.
+ * The only key is =CMT=, whose universe is every series of fred_cmt_series. A window is read
+ * through the FRED API, one request a series:
+ * =/fred/series/observations?series_id=<series>&observation_start=<from>&observation_end=<to>
+ * &file_type=json&api_key=<key>=. The API needs a key, which a free registration gives, and a
+ * logged address masks it. Without a key, each read is an error that names why.
  *
- * The Fed answers a series that holds no day of the window with that series' whole history,
- * so an answer may hold days outside the window. A read keeps the days of its window only.
+ * The cache of the history holds the curve as the Fed's keyless CSV download answered it, one
+ * document with every series of a day, so parse reads that form and not the API's.
  *
  * The Fed is a supplier of the US Treasury's curve, not a second publisher of it: the values
  * are the Treasury's constant maturity par yields, and the items they fill are the Treasury's.
  */
 class ORES_MARKETDATA_OFFICIAL_EXPORT fred_cmt_fetcher final : public fetcher {
 public:
-    fred_cmt_fetcher(http::client::net::transport& transport, std::string base_url);
+    fred_cmt_fetcher(http::client::net::transport& transport,
+                     std::string base_url,
+                     std::expected<std::string, std::string> api_key);
 
     [[nodiscard]] std::string_view adapter_code() const override {
         return "fred_cmt";
@@ -86,11 +100,11 @@ public:
         return "par_yield";
     }
 
-    /// The series ids of the curve, when @p key is =CMT=.
+    /// The series ids of the curve, when @p key is =CMT=. The cache replays them without a key.
     [[nodiscard]] std::expected<std::vector<std::string>, std::string>
     universe(std::string_view key) override;
 
-    /// The rates of every series from @p from to @p to, both included.
+    /// The rates of every series from @p from to @p to, both included, read with the API key.
     [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
     fixings(std::string_view key,
             std::chrono::year_month_day from,
@@ -103,6 +117,7 @@ public:
 private:
     http::client::net::transport& transport_;
     std::string base_url_;
+    std::expected<std::string, std::string> api_key_;
 };
 
 }

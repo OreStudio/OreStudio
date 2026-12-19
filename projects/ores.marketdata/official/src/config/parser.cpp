@@ -129,9 +129,9 @@ options_description make_options_description() {
         value<std::string>()->default_value("csv"),
         "Format the US Treasury's par yield curve is read in: csv, one file a year")(
         fred_url_arg.c_str(),
-        value<std::string>()->default_value("https://fred.stlouisfed.org"),
-        "Address of the Federal Reserve's economic data service, which serves the daily Treasury "
-        "constant maturity rates")(
+        value<std::string>()->default_value("https://api.stlouisfed.org"),
+        "Address of the FRED API of the Federal Reserve Bank of St. Louis, which serves the daily "
+        "Treasury constant maturity rates")(
         account_arg.c_str(),
         value<std::string>()->default_value(""),
         "The IAM account to sign in as. Empty takes ORES_DB_MARKETDATA_OFFICIAL_USER, the name "

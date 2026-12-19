@@ -230,7 +230,10 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
     domain::treasury_fetcher treasury(transport, cfg.treasury_url, cfg.treasury_format);
-    domain::fred_cmt_fetcher fred_cmt(transport, cfg.fred_url);
+    domain::fred_cmt_fetcher fred_cmt(
+        transport,
+        cfg.fred_url,
+        domain::resolve_secret("vault:publishers/fred_api_key", process_environment(), vault));
     adapter_timing timing;
     timing.poll_interval = std::chrono::minutes(cfg.poll_minutes);
     official_adapter adapter(nats,

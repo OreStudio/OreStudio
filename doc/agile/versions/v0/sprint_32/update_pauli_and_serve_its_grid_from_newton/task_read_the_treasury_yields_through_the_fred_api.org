@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: D50D63F4-27F8-43D4-92D1-F76AA4D224EA
+:END:
+#+title: Task: Read the Treasury yields through the FRED API
+#+description: FRED refuses the keyless chart download the official adapter reads the US Treasury par yields from, so every environment stops at the snapshot horizon. Read them through FRED's API with a publisher key.
+#+type: task
+#+level: s1
+#+filetags: :update_pauli_and_serve_its_grid_from_newton:sprint_32:v0:
+#+owner: marco
+#+branch: feature/read-the-treasury-yields-through-the-fred-api
+#+pr: 5787
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The official adapter reads the US Treasury par yields through FRED's API, with the key held in the vault as publishers/fred_api_key, so the derived interest rate source has current USD inputs again.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:6FA588AF-A2DC-4E5C-9CC1-B01FC4DC069A][Update pauli and serve its grid from newton]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The fred_cmt fetcher reads api.stlouisfed.org with the key, and its unit tests cover the API answer, a missing value and a refused key.
+- The registry declares fred_api_key among the official adapter's publisher keys, and the adapter resolves it from the vault.
+- A local run reads Treasury yields after the snapshot horizon, and the derived interest rate source keeps and sends quotes for a recent day.
+
+* Plan
+
+FRED answered the keyless =graph/fredgraph.csv= with 403 "Access Denied" on pauli, newton
+and wiener, while its API answered with a registered key. The fetcher keeps its id
+scheme, its universe and its cache replay, and changes only its live read:
+
+- One API request a series, =fred/series/observations= as JSON, because the API states one
+  series a request. Eleven requests a poll is well under the API's limit of 120 a minute.
+- The key comes from the vault as =publishers/fred_api_key=, as Banxico's does, and the
+  address carries it as =api_key=, which =redacted= masks in every logged address.
+- A fetcher without a key still serves its universe, so the cached history replays; only a
+  live read fails, with the vault's reason.
+- The cached snapshot keeps the CSV form the keyless download wrote, so =parse= still reads
+  CSV. The default =--fred-url= becomes =https://api.stlouisfed.org=.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| FRED unit tests | 22 cases, 89 assertions, all pass | =ores.marketdata.official.tests "[fred]"= | 127588bd77 |
+| Official adapter suite | 202 cases, 901 assertions, all pass | =ores.marketdata.official.tests= | 127588bd77 |
+| First live read after the horizon | 110 fixings, 2026-12-04 to 2026-12-19, 6.8s | official adapter log, local fleet | 127588bd77 |
+| Newest derived-ir-vol point | 180 points dated 2026-12-17 17:00 | =compass sql= on the ticks of the derived feeds | 127588bd77 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5787][#5787]] | [marketdata] Read the Treasury yields through the FRED API |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the changed C++ was not clang-formatted | fred.cpp, domain_fred_tests.cpp | Accept | Fixed in 86ec187389. |
+| 2 | Local review: the knowledge page said the Treasury series need no key | free_public_sources_for_synthetic_price_calibration.org | Accept | The row names the API and the key. |
+| 3 | Local review: tools/fetch_fred_history.py still reads the keyless download | tools/fetch_fred_history.py | Decline | The tool builds the cached snapshot, which keeps its CSV form; moving it to the API changes the snapshot format and is its own change. |
+| 4 | Local review: misspell-fixer on the changed files | all | Accept | Clean. |
+| 5 | @claude: percent-encode the key in the address | fred.cpp | Decline | The key comes from our own vault; a malformed one is refused by FRED with 400, which fails the read, and the request is a read-only GET. |
+| 6 | @claude: eleven requests a window may meet FRED's rate limit | fred.cpp | Decline | The count is eleven a window whatever its length, a backfill included, so a poll a minute stays far under 120 a minute. |
+| 7 | @claude: the window filter repeats what the API's bounds do | fred.cpp | Decline | It is kept as a guard: the fetcher contract is the days of the window, and it costs nothing. |
+| 8 | @claude: follow up the history tool's keyless download | tools/fetch_fred_history.py | Decline here | Already listed under limitations; it changes the snapshot format and is its own change. |
+
+* Result
+
+The official adapter reads the eleven Treasury constant maturity series through the FRED
+API with the key the vault holds as =publishers/fred_api_key=. Every acceptance item holds:
+
+- The fetcher reads =api.stlouisfed.org= with the key. New tests cover the API answer, a
+  day with the value ".", an answer that is not a series, a missing key and a refused key
+  (400), and check that the key never appears in an error.
+- The registry lists =fred_api_key= among the adapter's publisher keys, and the local
+  adapter logged "Resolved publishers/fred_api_key for marketdata_official".
+- On the local fleet, the first read after the cache horizon returned 110 fixings for
+  2026-12-04 to 2026-12-19. The derived interest rate source then kept 495 quotes and sent
+  180, and the store holds 180 derived-ir-vol points dated 2026-12-17, the newest day FRED
+  states.
+
+The local gate: format, build, the official adapter's suite and a ticks smoke rerun pass.
+Four checks fail for reasons in main and outside this diff: =ores.iam.core.tests=
+(=reporting::comparison_signoffs:raise= is not classified), =ores.http.refdata.tests=
+(=swap-fixed-calendar= convention screens), the pgTAP =reporting_file_types_test= and the
+answer-shapes inventory parse. The fresh ticks smoke timed out after 2400s; the rerun on the
+same fleet passed with nothing reported broken.
+
+Pauli needs the key in its vault and a redeploy before its derived interest rate source has
+current inputs.
+

@@ -1,0 +1,69 @@
+:PROPERTIES:
+:ID: 29B05349-1455-4CA2-804F-6BAE95115EF9
+:END:
+#+title: Story: Green the nightly after the sprint 32 opening
+#+description: The 2026-12-18 runs report four unit test failures, a schema validation failure and a quant case: fix each at its cause and leave the suites green.
+#+type: story
+#+level: s2
+#+filetags: :sprint_32:v0:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: eager_maxwell
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The nightly is green: each unit test failure the 2026-12-18 runs report is fixed at its cause, and the schema validator passes in strict mode.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | Nothing. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-19                               |
+
+* Acceptance
+
+- The convention screen lists the four calendar families the registry holds.
+- The comparison sign-off raise is classified for agents.
+- The run-result view test and the sink threshold test do not depend on another test or on the run order.
+- The schema validator passes in strict mode.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:16D0C353-40CB-4356-B667-F6F8E929C2FE][Scaffold story: Green the nightly after the sprint 32 opening]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:97D48E12-707D-47AD-8E5B-A8EB429566C9][Fix the failures the 2026-12-18 runs report]] | DONE | 2026-12-19 | 2026-12-19 | Fix each unit test failure and the schema validation failure the 2026-12-18 nightly runs report, at its cause, and leave the affected suites green. |
+
+* Decisions
+
+- The four calendar families join the convention screen's units table as plain
+  families. Making the swap and IBOR index composites carry their parts would
+  change the screen's contract more than the missing families need.
+- The ten schema warnings are excused with their reasons in
+  =validation_ignore.txt=. Each shape is deliberate in the owning table's
+  comment, so the validator's ignore file lacked the exception; the schema does
+  not need another constraint.
+- The comparison sign-off raise is a reviewed agent write: it is the maker's
+  raise that approval then holds.
+
+* Out of scope
+
+- The gcc-asan build timeout and the valgrind runs: no code defect was found in
+  either, and this story changes no CI workflow.
+
+* Result
+
+The 2026-12-18 nightly failures are fixed at their causes: the convention
+screen lists the four calendar families, the comparison sign-off raise is
+classified for agents, the two order-dependent tests state their own setup, and
+the schema validator passes in strict mode. The affected suites pass on the
+debug preset, and the quant surface case passes on main with the portable
+draws.

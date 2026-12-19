@@ -70,3 +70,13 @@ TEST_CASE("ores::variability::messaging::get_setting_request", "[codec][roundtri
 TEST_CASE("ores::variability::messaging::get_setting_response", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::variability::messaging::get_setting_response>();
 }
+
+TEST_CASE("ores::variability::messaging::set_party_setting_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::variability::messaging::set_party_setting_request>();
+}
+
+TEST_CASE("ores::variability::messaging::set_party_setting_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::variability::messaging::set_party_setting_response>();
+}

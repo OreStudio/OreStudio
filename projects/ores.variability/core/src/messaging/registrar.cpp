@@ -43,8 +43,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
 
     // The component's own operations, which are not entity verbs: clearing a
     // tenant's bootstrap window, completing one party's onboarding, recording
-    // that the system provisioner wizard finished, and answering a component
-    // that asks for one setting by name.
+    // that the system provisioner wizard finished, answering a component that
+    // asks for one setting by name, and giving one party's setting a value.
     {
         auto ops = std::make_shared<operations_handler>(nats, ctx, verifier);
         subs.push_back(nats.queue_subscribe(
@@ -63,6 +63,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
             std::string(get_setting_request::nats_subject),
             "ores.variability.service",
             [ops](ores::nats::message msg) { ops->get_setting(std::move(msg)); }));
+        subs.push_back(nats.queue_subscribe(
+            std::string(set_party_setting_request::nats_subject),
+            "ores.variability.service",
+            [ops](ores::nats::message msg) { ops->set_party_setting(std::move(msg)); }));
     }
 
     return subs;

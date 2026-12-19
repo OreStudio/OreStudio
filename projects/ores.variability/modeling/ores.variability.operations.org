@@ -14,7 +14,7 @@
 #+created: 2026-09-26
 #+updated: 2026-09-26
 
-Four operations act on settings without being entity verbs, so they live in the
+Five operations act on settings without being entity verbs, so they live in the
 component's reserved =ops= namespace rather than in the resource grammar
 [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]] § "Domain operations" defines for
 entities.
@@ -48,6 +48,12 @@ the installation's configuration -- how often a sweep runs, how long a token
 lives -- so it is deliberately narrow: one name in, one value out, and no way
 to list or write anything.
 
+=set_party_setting= gives one registered setting of one party a value. The
+entity's write takes the party of the session and the identifier of the row. A
+caller that switches another party's setting holds neither, so it names the
+setting and the party, and the store's row security decides whether the session
+may write that party's rows.
+
 A component that needs a setting reads it over the wire rather than reaching
 into this component's tables. The alternative would put one component's schema
 in another's query, and the point of a service boundary is that it does not
@@ -59,7 +65,7 @@ The shell commands are switched off. Three of these messages change platform
 state rather than read or write a row: one clears bootstrap mode once the first
 administrator exists, one completes a party's onboarding, and one records that
 the system provisioner wizard finished. The shell renders the
-=system_setting= entity's unit, and nothing in the shell sends these four.
+=system_setting= entity's unit, and nothing in the shell sends these five.
 
 * Includes
 
@@ -199,6 +205,47 @@ derived from the token.
  * @brief The setting's declared type, an empty string when it does not exist.
  */
 #+end_src
+
+** set_party_setting_request
+:PROPERTIES:
+:subject: variability.v1.ops.set_party_setting
+:response: set_party_setting_response
+:END:
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name of a registered setting, whose type and description the
+ * service already knows.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party that takes the value, which can differ from the session's.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** set_party_setting_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
 
 * See also
 

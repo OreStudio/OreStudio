@@ -234,6 +234,57 @@ public:
         }
     }
 
+    /**
+     * @brief Gives one registered setting of one party a value.
+     *
+     * The row is found by its name and party, so a second switch replaces the
+     * first. Row security refuses a party outside the session's reach.
+     */
+    void set_party_setting(ores::nats::message msg) {
+        using namespace ores::logging;
+        ORES_LOG_SEV(operations_handler_lg(), debug) << "Handling " << msg.subject;
+
+        auto ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!ctx_expected) {
+            ores::service::messaging::error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+
+        auto req = ores::service::messaging::decode<set_party_setting_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(operations_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            ores::service::messaging::error_reply(
+                nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        const auto& ctx = *ctx_expected;
+        set_party_setting_response resp;
+        if (!ores::service::messaging::has_permission(ctx, "variability::system_settings:write")) {
+            resp.result.outcome = ores::utility::domain::outcome::denied;
+            resp.result.code = "permission_denied";
+            resp.result.message =
+                "Writing a system setting needs variability::system_settings:write.";
+            ores::service::messaging::reply(nats_, msg, resp);
+            return;
+        }
+        try {
+            service::system_settings_service svc(
+                ctx, ctx.tenant_id().to_string(), boost::uuids::to_string(req->party_id));
+            svc.set_value(req->name,
+                          req->value,
+                          ctx.actor().empty() ? ctx.service_account() : ctx.actor(),
+                          std::string(ores::dq::domain::change_reason_constants::codes::new_record),
+                          "Setting of the party changed");
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(operations_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.code = "operation_failed";
+            resp.result.message = e.what();
+        }
+        ores::service::messaging::reply(nats_, msg, resp);
+    }
+
 private:
     static std::optional<domain::system_setting>
     setting_in_scope(const ores::database::context& ctx, const get_setting_request& req) {

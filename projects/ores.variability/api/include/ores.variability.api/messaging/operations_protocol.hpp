@@ -154,6 +154,38 @@ struct get_setting_response {
     friend bool operator==(const get_setting_response&, const get_setting_response&) = default;
 };
 
+struct set_party_setting_request {
+    using response_type = struct set_party_setting_response;
+    static constexpr std::string_view nats_subject = "variability.v1.ops.set_party_setting";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The name of a registered setting, whose type and description the
+     * service already knows.
+     */
+    std::string name;
+    /**
+     * @brief The party that takes the value, which can differ from the session's.
+     */
+    boost::uuids::uuid party_id;
+    std::string value;
+
+    friend bool operator==(const set_party_setting_request&,
+                           const set_party_setting_request&) = default;
+};
+
+struct set_party_setting_response {
+    ores::utility::domain::result result;
+
+    friend bool operator==(const set_party_setting_response&,
+                           const set_party_setting_response&) = default;
+};
+
 /**
  * @brief The members of clear_bootstrap_mode_request, named as the wire names them and in the order
  * the type declares them.
@@ -265,6 +297,36 @@ struct get_setting_response {
     };
 }
 
+/**
+ * @brief The members of set_party_setting_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<set_party_setting_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"name", &set_party_setting_request::name},
+        ::ores::utility::codec::field{"party_id", &set_party_setting_request::party_id},
+        ::ores::utility::codec::field{"value", &set_party_setting_request::value},
+    };
+}
+
+/**
+ * @brief The members of set_party_setting_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<set_party_setting_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &set_party_setting_response::result},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -370,6 +432,32 @@ struct ORES_VARIABILITY_API_EXPORT wire_traits<ores::variability::messaging::get
     static ores::variability::messaging::get_setting_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::variability::messaging::get_setting_response& v);
     static ores::variability::messaging::get_setting_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VARIABILITY_API_EXPORT
+    wire_traits<ores::variability::messaging::set_party_setting_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::variability::messaging::set_party_setting_request& v);
+    static ores::variability::messaging::set_party_setting_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::variability::messaging::set_party_setting_request& v);
+    static ores::variability::messaging::set_party_setting_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VARIABILITY_API_EXPORT
+    wire_traits<ores::variability::messaging::set_party_setting_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::variability::messaging::set_party_setting_response& v);
+    static ores::variability::messaging::set_party_setting_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::variability::messaging::set_party_setting_response& v);
+    static ores::variability::messaging::set_party_setting_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

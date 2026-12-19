@@ -79,11 +79,29 @@ export interface GetSettingResponse {
     data_type: string;
 }
 
+export interface SetPartySettingRequest {
+    /**
+     * @brief The name of a registered setting, whose type and description the
+     * service already knows.
+     */
+    name: string;
+    /**
+     * @brief The party that takes the value, which can differ from the session's.
+     */
+    party_id: string;
+    value: string;
+}
+
+export interface SetPartySettingResponse {
+    result: Result;
+}
+
 export const subjects = {
     clear_bootstrap_mode_request: 'variability.v1.ops.clear_bootstrap_mode',
     complete_system_onboarding_request: 'variability.v1.ops.complete_system_onboarding',
     complete_party_onboarding_request: 'variability.v1.ops.complete_party_onboarding',
     get_setting_request: 'variability.v1.ops.get_setting',
+    set_party_setting_request: 'variability.v1.ops.set_party_setting',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -95,4 +113,5 @@ export const requiresSession = {
     complete_system_onboarding_request: true,
     complete_party_onboarding_request: true,
     get_setting_request: true,
+    set_party_setting_request: true,
 } as const;

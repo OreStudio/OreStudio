@@ -217,4 +217,48 @@ wire_traits<ores::variability::messaging::get_setting_response>::read_msgpack(
     return object::read_msgpack<ores::variability::messaging::get_setting_response>(data);
 }
 
+std::string wire_traits<ores::variability::messaging::set_party_setting_request>::write_json(
+    const ores::variability::messaging::set_party_setting_request& v) {
+    return object::write_json(v);
+}
+
+ores::variability::messaging::set_party_setting_request
+wire_traits<ores::variability::messaging::set_party_setting_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::variability::messaging::set_party_setting_request>(text);
+}
+
+std::string wire_traits<ores::variability::messaging::set_party_setting_request>::write_msgpack(
+    const ores::variability::messaging::set_party_setting_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::variability::messaging::set_party_setting_request
+wire_traits<ores::variability::messaging::set_party_setting_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::variability::messaging::set_party_setting_request>(data);
+}
+
+std::string wire_traits<ores::variability::messaging::set_party_setting_response>::write_json(
+    const ores::variability::messaging::set_party_setting_response& v) {
+    return object::write_json(v);
+}
+
+ores::variability::messaging::set_party_setting_response
+wire_traits<ores::variability::messaging::set_party_setting_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::variability::messaging::set_party_setting_response>(text);
+}
+
+std::string wire_traits<ores::variability::messaging::set_party_setting_response>::write_msgpack(
+    const ores::variability::messaging::set_party_setting_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::variability::messaging::set_party_setting_response
+wire_traits<ores::variability::messaging::set_party_setting_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::variability::messaging::set_party_setting_response>(data);
+}
+
 }

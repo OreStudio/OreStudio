@@ -5,7 +5,7 @@
 #+description: The NVIDIA card of a WSL host prices some scripted trades through PoCL, but a larger kernel aborts the engine, so the host cannot serve reports yet.
 #+type: capture
 #+level: cross
-#+filetags: 
+#+filetags: :compute:gpu:opencl:wsl:
 #+created: 2026-12-19
 #+updated: 2026-12-19
 
@@ -21,7 +21,7 @@ such a host stays on the CPU. Three parts are missing:
   =POCL_MAX_WORK_GROUP_SIZE= at 512, 256, 128 and 64 did not change that.
 - No wrapper image holds PoCL.
 - PoCL needs =libdevice.10.bc= of the CUDA toolkit, which its conda package does not bring.
-  Check the licence of that file before an image holds it.
+  No image may hold that file until the product owner has accepted its licence.
 
 * Why
 
@@ -33,7 +33,9 @@ the figures of an RTX 2080 Ti. The card took about 0.6 s of pricing where the CP
 
 - [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]]
 - PoCL 7.1 of conda-forge, driver 617.42 on Windows, WSL2.
+- To reproduce: =evidence/price_through_pocl_under_wsl.sh= beside that task, with the trades
+  =cd8247c4= and =a69c9ced=.
 
 * See also
 
--
+- [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]]

@@ -73,7 +73,8 @@ scenarios. The wrappers of newton ran during the timings, with a load average ne
 | Pricing on its card, double, seconds   | 1.28, 0.56            | 0.58, 0.38     |
 
 The first value of each card row includes the compilation of the kernels. The times are
-those of =pricingstats.csv=. The whole job took 11 s on the CPU and 7.5 to 9.2 s on the
+those of =pricingstats.csv=, and
+=evidence/price_through_pocl_under_wsl.sh= is the command for newton. The whole job took 11 s on the CPU and 7.5 to 9.2 s on the
 card, because most of a job this small is not pricing.
 
 * Notes
@@ -128,15 +129,21 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The capture has no tags and an empty See also | the capture on PoCL | Accept | Tags and a link added |
+| 2 | The measurements name no command | task page | Accept | The evidence script is the command, and the text names it |
+| 3 | The failure cannot be reproduced from the capture | the capture on PoCL | Accept | The evidence script names the job, the trades and the container |
+| 4 | Nobody owns the licence question | the capture on PoCL | Accept | It is now a condition of the work |
+| 5 | "Do not use" is stronger than the story | the GPU recipe | Accept | The recipe now says to keep the host on the CPU |
+| 6 | Track the open acceptance points as tasks | story.org | Accept | One new task covers them |
+| 7 | The gain in double precision is nearer 3 to 5 times | task page | Accept | 3 to 6 times: 3.3 for one trade and 5.5 for the other |
 
 * Result
 
 Neither host can serve reports on its card today.
 
 - newton: the card works through PoCL under WSL and is worth using. Pricing is about 7 times
-  faster than its CPU in single precision and 4 to 5 times in double, after the kernels are
-  compiled. But a larger kernel aborts the engine, so the host stays on the CPU until
+  faster than its CPU in single precision and 3 to 6 times in double, by trade, after the
+  kernels are compiled. But a larger kernel aborts the engine, so the host stays on the CPU until
   [[id:FF1C13D0-C6B8-49AF-8820-4026A09593B3][that defect]] is solved.
 - goedel: the card is not proved either way. The user of the host may not open it.
 - Intel: untested. No host with an Intel card is known.

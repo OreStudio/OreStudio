@@ -428,7 +428,10 @@ cross join (values
     --
     -- Counts per config, and what each class comes to at a total of eleven
     -- hundred. The planner draws these from the shares, so they are what the
-    -- weights come to, not what a config states:
+    -- weights come to, not what a config states. A class's share is divided
+    -- equally among its configs, the remainder going to the first ones, so
+    -- each of the six rates configs takes 77 of 462 whatever its stated count;
+    -- a config's stated count applies only when the size is left empty:
     --   bonds           11 x 4 entities               44    4%
     --   interest rates  77 x 6 configs               462   42%
     --   FX              35 x 3 + 34 x 5 configs      275   25%

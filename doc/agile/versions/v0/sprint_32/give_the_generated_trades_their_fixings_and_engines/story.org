@@ -26,9 +26,9 @@ A person who runs a report over the trades the generator books for Acme sees eve
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The rates option and exotic books are generated on 2026-12-19; the NPV comparison, the connection and the class decision remain. |
+| Now           | The rates samples are compared with ORE, and the first NPV report over Acme values 590 of 735 scoped trades; the 145 that do not, the connection and the class decision remain. |
 | Waiting on    | Nothing.                               |
-| Next          | Build the NPV comparison, and wire the requirements policy into the demand. |
+| Next          | Fix the causes of the trades that do not value, and wire the requirements policy into the demand. |
 | Last touched  | 2026-12-19 |
 
 * Acceptance
@@ -47,8 +47,10 @@ A person who runs a report over the trades the generator books for Acme sees eve
 | [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]] | BACKLOG | 2026-11-21 |  | Every type can be priced, or leaves the generator with a stated reason. Measured and diagnosed; the FX and IR fix moved to the connection task. |
 | [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] | STARTED | | | A party demands, is entitled to, and reads exactly the market data its trades name: every convention a trade references has a supplier, the supplier is chosen by a stated rank, and a booking that names a convention no entitled supplier covers is refused. |
 | [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]] | ABANDONED | | | A static DQ snapshot holds five years of daily public fixings and seeds every environment, it is refreshed only now and then, and the public sources adapter fills the gap from the latest stored fixing to today. |
-| [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]] | BACKLOG | |  | A report values every type, and each matches ORE's own NPV for its sample. |
+| [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]] | STARTED | 2026-12-19 |  | A report values every type, and each matches ORE's own NPV for its sample. |
 | [[id:82A9E747-CFC7-4471-B0DC-BBD7442B523E][Reconcile the tasks with what sprint 31 delivered]] | DONE | 2026-12-18 | 2026-12-18 | Sprint 31 seeded the public fixings from a DQ snapshot, priced most generated trades and kept the unvaluable ones in a manual valuation book. Check each task of this story against that work, close or narrow what it covers, and leave only open work. |
+| [[id:62AA057E-C4BF-48E4-8FB2-3931569176B3][Compare every sampled type's builder with its ORE sample]] | BACKLOG | | | Give each generated type that ORE's Products example samples a case in the sample value test, family by family, and fix each difference at its cause or state its reason. |
+| [[id:729205A4-474F-4E10-BB1A-158E39AA34F0][Bound the value of each type ORE ships no sample of]] | BACKLOG | | | A generated type with no ORE sample is held to a stated plausibility bound: its NPV against its notional, in a tagged test over the recorded trades. |
 
 * Decisions
 

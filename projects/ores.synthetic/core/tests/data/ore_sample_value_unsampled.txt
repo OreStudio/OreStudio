@@ -1,0 +1,116 @@
+# Generated trade types with no sample case, one line each: the type, then the
+# reason, separated by a tab.
+Ascot	ORE's sample Cash_Ascot has no case yet
+Autocallable_01	ORE ships no sample of the type in its Products example
+Bond	ORE's sample Cash_BondRepo_and_Bond has no case yet
+BondFuture	ORE ships no sample of the type in its Products example
+BondFutureOption	ORE ships no sample of the type in its Products example
+BondOption	ORE's sample BondOption_StrikePrice_StrikeYield has no case yet
+BondPosition	ORE ships no sample of the type in its Products example
+BondRepo	ORE's sample Cash_BondRepo_and_Bond has no case yet
+BondTRS	ORE's sample Credit_Bond_TRS has no case yet
+CBO	ORE ships no sample of the type in its Products example
+CallableBond	ORE's sample Credit_CallableBond has no case yet
+CallableSwap	ORE's sample IR_Callable_Swap_Bermudan has no case yet
+CashPosition	ORE ships no sample of the type in its Products example
+CommodityAccumulator	ORE ships no sample of the type in its Products example
+CommodityAsianOption	ORE ships no sample of the type in its Products example
+CommodityAveragePriceOption	ORE's sample Commodity_APO_NYMEX_CL has no case yet
+CommodityBasketOption	ORE ships no sample of the type in its Products example
+CommodityBasketVarianceSwap	ORE ships no sample of the type in its Products example
+CommodityBestEntryOption	ORE ships no sample of the type in its Products example
+CommodityDigitalAveragePriceOption	ORE ships no sample of the type in its Products example
+CommodityDigitalOption	ORE ships no sample of the type in its Products example
+CommodityForward	ORE's sample Commodity_Forward has no case yet
+CommodityForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
+CommodityGenericBarrierOption	ORE ships no sample of the type in its Products example
+CommodityOption	ORE's sample Commodity_Option has no case yet
+CommodityOptionStrip	ORE's sample Commodity_APO_Strip_NYMEX_CSX has no case yet
+CommodityPosition	ORE ships no sample of the type in its Products example
+CommodityRainbowOption	ORE ships no sample of the type in its Products example
+CommoditySpreadOption	ORE ships no sample of the type in its Products example
+CommodityStrikeResettableOption	ORE ships no sample of the type in its Products example
+CommoditySwap	ORE's sample Commodity_Basis_Swap_NYMEX_CL has no case yet
+CommoditySwaption	ORE's sample Commodity_Swaption_NYMEX_NG has no case yet
+CommodityTaRF	ORE ships no sample of the type in its Products example
+CommodityVarianceSwap	ORE's sample Commodity_Variance_Swap has no case yet
+CommodityWindowBarrierOption	ORE ships no sample of the type in its Products example
+CommodityWorstOfBasketSwap	ORE ships no sample of the type in its Products example
+CompositeTrade	ORE's sample Hybrid_CompositeTrade has no case yet
+ContractForDifference	ORE's sample Hybrid_CFD has no case yet
+ConvertibleBond	ORE's sample Cash_Ascot has no case yet
+CreditDefaultSwap	ORE's sample Credit_Default_Swap has no case yet
+CreditDefaultSwapOption	ORE ships no sample of the type in its Products example
+CreditLinkedSwap	ORE's sample Credit_CreditLinkedSwap has no case yet
+CrossCurrencySwap	ORE's sample IRFX_Cross_Currency_Swap_NDIRS has no case yet
+DoubleDigitalOption	ORE's sample Exotic_Double_Digital_Option has no case yet
+EquityAccumulator	ORE's sample Exotic_EquityAccumulator_single_name has no case yet
+EquityAsianOption	ORE's sample Equity_Asian_Option has no case yet
+EquityAutoDeltaHedgedOption	ORE ships no sample of the type in its Products example
+EquityBarrierOption	ORE's sample Equity_Barrier_Option has no case yet
+EquityBasketOption	ORE ships no sample of the type in its Products example
+EquityBasketVarianceSwap	ORE ships no sample of the type in its Products example
+EquityBestEntryOption	ORE ships no sample of the type in its Products example
+EquityCliquetOption	ORE's sample Exotic_Equity_Cliquet_Option has no case yet
+EquityDigitalOption	ORE's sample Equity_Digital_Option has no case yet
+EquityDoubleBarrierOption	ORE's sample Equity_Double_Barrier_Option has no case yet
+EquityDoubleTouchOption	ORE ships no sample of the type in its Products example
+EquityEuropeanBarrierOption	ORE's sample Equity_European_Barrier_Option has no case yet
+EquityForward	ORE's sample Equity_Forward has no case yet
+EquityForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
+EquityFutureOption	ORE ships no sample of the type in its Products example
+EquityGenericBarrierOption	ORE ships no sample of the type in its Products example
+EquityOption	ORE's sample Equity_Option_European has no case yet
+EquityOptionPosition	ORE ships no sample of the type in its Products example
+EquityOutperformanceOption	ORE's sample Equity_OutperformanceOption has no case yet
+EquityPairwiseVarianceSwap	ORE ships no sample of the type in its Products example
+EquityPosition	ORE ships no sample of the type in its Products example
+EquityRainbowOption	ORE ships no sample of the type in its Products example
+EquityStrikeResettableOption	ORE ships no sample of the type in its Products example
+EquitySwap	ORE's sample Equity_Swap has no case yet
+EquityTaRF	ORE's sample Exotic_EquityTaRF has no case yet
+EquityTouchOption	ORE's sample Equity_OneTouch_Option has no case yet
+EquityVarianceSwap	ORE's sample Equity_Variance_Swap has no case yet
+EquityWindowBarrierOption	ORE ships no sample of the type in its Products example
+EquityWorstOfBasketSwap	ORE's sample Exotic_EquityWorstOfBasketSwap has no case yet
+EuropeanOptionBarrier	ORE ships no sample of the type in its Products example
+FlexiSwap	ORE's sample IR_Flexi_Swap has no case yet
+ForwardBond	ORE's sample Cash_Bonds has no case yet
+FxAccumulator	ORE's sample Exotic_FxAccumulator has no case yet
+FxAsianOption	ORE ships no sample of the type in its Products example
+FxAverageForward	ORE's sample FX_Average_Forward has no case yet
+FxBarrierOption	ORE's sample FX_Barrier_Option has no case yet
+FxBasketOption	ORE ships no sample of the type in its Products example
+FxBasketVarianceSwap	ORE ships no sample of the type in its Products example
+FxBestEntryOption	ORE ships no sample of the type in its Products example
+FxDigitalBarrierOption	ORE's sample FX_Digital_Barrier_Option has no case yet
+FxDigitalOption	ORE's sample FX_Digital_Option has no case yet
+FxDoubleBarrierOption	ORE's sample FX_DoubleBarrierOption has no case yet
+FxDoubleTouchOption	ORE's sample FX_DoubleTouch_Option has no case yet
+FxEuropeanBarrierOption	ORE's sample FX_FxEuropeanBarrierOption has no case yet
+FxForward	ORE's sample FX_Forward has no case yet
+FxForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
+FxGenericBarrierOption	ORE's sample Exotic_FxGenericBarrierOption has no case yet
+FxKIKOBarrierOption	ORE's sample FX_KIKO_Barrier_Option has no case yet
+FxOption	ORE's sample FX_Option_American has no case yet
+FxPairwiseVarianceSwap	ORE ships no sample of the type in its Products example
+FxRainbowOption	ORE ships no sample of the type in its Products example
+FxStrikeResettableOption	ORE ships no sample of the type in its Products example
+FxSwap	ORE's sample FX_Swap has no case yet
+FxTaRF	ORE's sample Exotic_FxTaRF has no case yet
+FxTouchOption	ORE's sample FX_NoTouch_option has no case yet
+FxVarianceSwap	ORE's sample FX_Variance_Swap has no case yet
+FxWindowBarrierOption	ORE ships no sample of the type in its Products example
+FxWorstOfBasketSwap	ORE ships no sample of the type in its Products example
+IndexCreditDefaultSwap	ORE's sample Credit_Index_Credit_Default_Swap has no case yet
+IndexCreditDefaultSwapOption	ORE's sample Credit_Index_CDS_Option has no case yet
+InflationSwap	ORE's sample Inflation_CPI_Swap has no case yet
+IntradayPowerForward	ORE ships no sample of the type in its Products example
+KnockOutSwap	ORE's sample Exotic_KnockOutSwap has no case yet
+PerformanceOption_01	ORE's sample Exotic_PerformanceOption_01_COM has no case yet
+RateDigitalOption	ORE ships no sample of the type in its Products example
+RiskParticipationAgreement	ORE's sample Credit_RiskParticipationAgreement_on_CallableSwap has no case yet
+ScriptedTrade	ORE's sample Exotic_RainbowOption has no case yet
+SwaptionStraddle	ORE ships no sample of the type in its Products example
+SyntheticCDO	ORE's sample Credit_Synthetic_CDO_refdata has no case yet
+TotalReturnSwap	ORE's sample Hybrid_GenericTRS_with_Bond has no case yet

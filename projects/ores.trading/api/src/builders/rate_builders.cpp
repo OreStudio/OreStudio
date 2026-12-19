@@ -187,6 +187,11 @@ cap_floor_builder::cap_floor_builder(conventions_ref conventions, cap_floor_term
     : conventions_(conventions)
     , terms_(std::move(terms)) {}
 
+cap_floor_builder& cap_floor_builder::day_count(std::string value) {
+    day_count_ = std::move(value);
+    return *this;
+}
+
 swap_result cap_floor_builder::build() const {
     const auto swap = swap_of(conventions_, terms_.swap);
     if (!swap)
@@ -201,6 +206,12 @@ swap_result cap_floor_builder::build() const {
     out.facts = std::move(fact);
     take_leg(out, *swap, 2, 1);
     out.legs.front().payer = false;
+    if (day_count_) {
+        const auto code = trade_day_count_of(*day_count_);
+        if (!code)
+            return std::unexpected(build_error{"day_count", "no trade day count for " + *day_count_});
+        out.legs.front().day_count_fraction_code = std::string(*code);
+    }
 
     domain::instrument_strike strike{};
     strike.strike_role = terms_.kind.get() == cap_floor_kind::cap ? "cap" : "floor";

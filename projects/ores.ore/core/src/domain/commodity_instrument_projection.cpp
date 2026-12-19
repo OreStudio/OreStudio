@@ -1337,8 +1337,9 @@ void write_commodity_worst_of_basket_swap(record_writer& trade,
     const auto* funding = commodity_leg_of(carrier, commodity_funding_leg);
     if (funding != nullptr) {
         data.set_text("FloatingIndex", ore_name_of(funding->floating_index_code));
-        data.set_spelling(
-            "FloatingDayCountFraction", funding->day_count_fraction_code, "day counter");
+        data.set_spelling("FloatingDayCountFraction",
+                          option_block::ore_day_counter_of(funding->day_count_fraction_code),
+                          "day counter");
     }
     if (const auto spread = commodity_leg_rate_of(carrier, commodity_funding_leg, "spread"))
         data.set_decimal("FloatingSpread", *spread);

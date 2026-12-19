@@ -69,6 +69,7 @@ using option_block::decimal_of;
 using option_block::decimal_text;
 using option_block::flag_text;
 using option_block::is_flag_on;
+using option_block::ore_day_counter_of;
 using option_block::set_spelling_or;
 using option_block::spelling_of;
 using option_block::stamp_row;
@@ -866,7 +867,11 @@ void write_leg(record_writer& leg,
     leg.set_text("Payer", flag_text(row.payer.value_or(false)));
     set_scalar(leg, "Currency", row.currency);
     if (!row.day_count_fraction_code.empty())
-        set_spelling_or(leg, "DayCounter", row.day_count_fraction_code, "A360", "day counter");
+        set_spelling_or(leg,
+                        "DayCounter",
+                        ore_day_counter_of(row.day_count_fraction_code),
+                        "A360",
+                        "day counter");
     if (!row.business_day_convention_code.empty())
         set_spelling_or(leg,
                         "PaymentConvention",

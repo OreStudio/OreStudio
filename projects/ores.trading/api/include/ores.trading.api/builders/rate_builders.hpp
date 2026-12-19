@@ -109,11 +109,15 @@ public:
     static constexpr std::string_view trade_type = "CapFloor";
     cap_floor_builder(conventions_ref conventions, cap_floor_terms terms);
     cap_floor_builder(marketdata::conventions::convention_lookup&&, cap_floor_terms) = delete;
+    /// Replaces the day count the index's convention states for the capped leg; the build
+    /// refuses a value that names no trade day count.
+    cap_floor_builder& day_count(std::string value);
     [[nodiscard]] swap_result build() const;
 
 private:
     conventions_ref conventions_;
     cap_floor_terms terms_;
+    std::optional<std::string> day_count_;
 };
 
 /// A European option to enter a swap that starts on or after the expiry.

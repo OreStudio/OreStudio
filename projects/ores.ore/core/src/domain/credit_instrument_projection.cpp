@@ -873,7 +873,11 @@ void credit_instrument_projection_write_leg(record_writer& leg,
     leg.set_text("Currency", row.currency);
     if (!row.day_count_fraction_code.empty())
         credit_instrument_projection_set_spelling_or(
-            leg, "DayCounter", row.day_count_fraction_code, "A360", "day counter");
+            leg,
+            "DayCounter",
+            option_block::ore_day_counter_of(row.day_count_fraction_code),
+            "A360",
+            "day counter");
     if (!row.business_day_convention_code.empty())
         credit_instrument_projection_set_spelling_or(leg,
                                                      "PaymentConvention",

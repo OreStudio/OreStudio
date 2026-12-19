@@ -38,6 +38,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -111,6 +113,24 @@ inline void set_spelling_or(record_writer& w,
                             std::string_view fallback,
                             std::string_view what) {
     w.set_spelling(name, accepts_spelling(w, name, value) ? value : fallback, what);
+}
+
+/**
+ * @brief ORE's spelling of a day count fraction type code.
+ *
+ * A trade leg states a code of the day count fraction types. Five of them are
+ * spelled differently in ORE's schema, and the schema check would replace each
+ * with a default; every other code is ORE's own spelling.
+ */
+inline auto ore_day_counter_of(const std::string& code) -> std::string {
+    static const std::map<std::string, std::string, std::less<>> spellings = {
+        {"ActAct(ISDA)", "ACT/ACT.ISDA"},
+        {"ActAct(ISMA)", "ACT/ACT.ISMA"},
+        {"ActAct(AFB)", "ACT/ACT.AFB"},
+        {"30E/360(ISDA)", "30E/360.ISDA"},
+        {"Business252", "BUS/252"}};
+    const auto found = spellings.find(code);
+    return found == spellings.end() ? code : found->second;
 }
 
 inline auto to_ore_date(const std::chrono::year_month_day& d) -> std::string {

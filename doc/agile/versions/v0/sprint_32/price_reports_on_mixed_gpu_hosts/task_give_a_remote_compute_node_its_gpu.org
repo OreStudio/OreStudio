@@ -8,7 +8,7 @@
 #+filetags: :compute:gpu:deploy:wsl:compass:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
 #+owner: marco
 #+branch: feature/give-a-remote-compute-node-its-gpu
-#+pr:
+#+pr: 5783
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5783][#5783]] | [compass] Give a remote compute node its GPU |
 
 * Review
 

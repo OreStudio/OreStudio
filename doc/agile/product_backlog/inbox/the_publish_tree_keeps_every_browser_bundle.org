@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 892B2603-8082-499D-AB4E-DDD91AAC7178
+:END:
+#+title: The publish tree keeps every browser bundle
+#+description: The ores_web_bundle target copies the new bundle into publish/web and removes nothing, so the folder holds the files of every earlier build: 3.0 GB in one checkout, where one bundle is 4.3 MB.
+#+type: capture
+#+level: cross
+#+filetags: :web:build:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The target =ores_web_bundle= in =projects/ores.web/CMakeLists.txt= copies
+=packages/web/dist= into =publish/web=. The name of an asset holds a hash of its
+content, so each build adds new names, and nothing removes the old ones. One
+checkout held 3.0 GB on 2026-12-19, where one bundle without source maps is 4.3 MB.
+
+Replace the files of the earlier build. A browser tab that opened before the build
+can still ask for an old asset, and the gateway lists its files when it starts, so
+state what happens to both before the files go. Copy only the page and its assets,
+because a type check writes compiled modules into =packages/web/dist=.
+
+* Why
+
+The folder grows on every developer's disk. The image of the gateway does not take
+its files from this folder for the same reason.
+
+* References
+
+- =docker/stage-runtime.sh=, which takes the bundle from the package's own output.
+
+* See also
+
+- [[id:4A7ED6C7-563E-4B94-BE85-E8D1948A41AE][Take the BFF out of the fleet]], the task whose image test found the growth.

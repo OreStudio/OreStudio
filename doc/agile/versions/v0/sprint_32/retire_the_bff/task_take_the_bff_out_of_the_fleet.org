@@ -80,6 +80,7 @@ task and name that file in the Command column.
 | The history kinds of the two servers | 98 and 96, now 98 and 98 | a script that reads both lists | this branch |
 | The core tests of the gateway | 113 cases passed | =ores.http.core.tests= | this branch |
 | The refdata tests of the gateway | 607 of 608 cases passed | =ores.http.refdata.tests= | this branch |
+| The bundle in the gateway's image, before and after the repair | 658 MB and 4.3 MB | =du -sh= on the staged folder | this branch |
 
 * Notes
 
@@ -174,7 +175,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A local staging without the bundle only warns | docker/stage-runtime.sh | Accept | The staging now stops when it stages the gateway and finds no bundle. |
+| 2 | The bundle stays in the stage when the gateway is not staged | docker/stage-runtime.sh | Accept | The bundle is now copied only when the gateway is staged. |
+| 3 | Check that nothing else reads the BFF variables | | Accept | A search of the tree finds them in the history of the environment format, in the package and in =check_answer_shapes.py=. The next task deletes the last two. |
+| 4 | Run the whole harness after the repair | | Accept | See the measurements. |
+| 5 | Build one image | docker/service-runtime.Dockerfile | Accept | The image builds and the gateway starts in it. The test found that the bundle held every earlier build, which is repaired. |
 
 * Result
 

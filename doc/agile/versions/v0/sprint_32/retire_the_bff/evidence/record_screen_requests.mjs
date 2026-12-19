@@ -18,6 +18,9 @@ const PEOPLE = [
 ];
 const LINKS_PER_SHAPE = 2;
 const MOST_PAGES = 350;
+const TABS = 4;
+const QUIET_MS = 400;
+const MOST_WAIT_MS = 15_000;
 
 const paths = readFileSync(`${repo}/projects/ores.web/packages/web/src/shell/paths.ts`, 'utf8');
 const screens = ['/', ...paths.matchAll(/^ {4}\w+: '(\/[^']+)'/gm)].map((m) =>
@@ -29,14 +32,43 @@ const shapeOf = (path) =>
         .map((part) => (/[0-9A-F-]{20,}|[A-Z]{2,}|\d|%/.test(part) ? '*' : part))
         .join('/');
 
+const isRead = (request) => {
+    const path = new URL(request.url()).pathname;
+    return path.startsWith('/api/') && !path.startsWith('/api/events');
+};
+
+/** Counts a tab's open /api requests. The event stream never ends, so it is not counted. */
+function watch(page) {
+    const state = { open: 0, changed: Date.now() };
+    const step = (by) => (request) => {
+        if (!isRead(request)) return;
+        state.open = Math.max(0, state.open + by);
+        state.changed = Date.now();
+    };
+    page.on('request', step(1));
+    page.on('requestfinished', step(-1));
+    page.on('requestfailed', step(-1));
+    return state;
+}
+
+/** Waits until the tab has had no open request for a short while. Returns false at the limit. */
+async function settled(state) {
+    const limit = Date.now() + MOST_WAIT_MS;
+    while (Date.now() < limit) {
+        if (state.open === 0 && Date.now() - state.changed >= QUIET_MS) return true;
+        await new Promise((done) => setTimeout(done, 50));
+    }
+    return false;
+}
+
 const browser = await chromium.launch();
 const requests = new Map();
 for (const person of PEOPLE) {
     const context = await browser.newContext({ baseURL: base });
     const page = await context.newPage();
-    page.on('request', (request) => {
+    context.on('request', (request) => {
+        if (!isRead(request)) return;
         const url = new URL(request.url());
-        if (!url.pathname.startsWith('/api/') || url.pathname.startsWith('/api/events')) return;
         const body = request.postData();
         const members = body === null ? '' : Object.keys(JSON.parse(body)).sort().join(',');
         const names = [...url.searchParams.keys()].sort().join(',');
@@ -63,24 +95,52 @@ for (const person of PEOPLE) {
     const queue = [...screens];
     const seen = new Map();
     let opened = 0;
-    while (queue.length > 0 && opened < MOST_PAGES) {
-        const address = queue.shift();
-        const shape = shapeOf(address.split('?')[0]) + (address.includes('tab=') ? address.match(/tab=\w+/)[0] : '');
-        const count = seen.get(shape) ?? 0;
-        if (count >= LINKS_PER_SHAPE) continue;
-        seen.set(shape, count + 1);
-        opened += 1;
-        try {
-            await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-            await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => {});
-            const links = await page.locator('a[href^="/"]').evaluateAll((all) =>
-                all.map((a) => a.getAttribute('href')),
-            );
-            for (const link of new Set(links)) if (!link.startsWith('/api')) queue.push(link);
-        } catch (failure) {
-            console.error(`${address}: ${failure.message.split('\n')[0]}`);
+    let busy = 0;
+    const unsettled = [];
+    const next = () => {
+        while (queue.length > 0 && opened < MOST_PAGES) {
+            const address = queue.shift();
+            const tab = address.match(/tab=\w+/)?.[0] ?? '';
+            const shape = shapeOf(address.split('?')[0]) + tab;
+            const count = seen.get(shape) ?? 0;
+            if (count >= LINKS_PER_SHAPE) continue;
+            seen.set(shape, count + 1);
+            opened += 1;
+            return address;
         }
-    }
+        return null;
+    };
+    const crawl = async () => {
+        const tab = await context.newPage();
+        const state = watch(tab);
+        for (;;) {
+            const address = next();
+            if (address === null) {
+                // Another tab can still find links.
+                if (busy === 0) break;
+                await new Promise((done) => setTimeout(done, 100));
+                continue;
+            }
+            busy += 1;
+            try {
+                state.open = 0;
+                state.changed = Date.now();
+                await tab.goto(address, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+                if (!(await settled(state))) unsettled.push(address);
+                const links = await tab
+                    .locator('a[href^="/"]')
+                    .evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+                for (const link of new Set(links)) if (!link.startsWith('/api')) queue.push(link);
+            } catch (failure) {
+                console.error(`${address}: ${failure.message.split('\n')[0]}`);
+            } finally {
+                busy -= 1;
+            }
+        }
+        await tab.close();
+    };
+    await Promise.all(Array.from({ length: TABS }, crawl));
+    if (unsettled.length > 0) console.log(`still reading at the limit: ${unsettled.join(' ')}`);
     console.log(`${person.name}: ${opened} pages, ${requests.size} requests so far`);
     await context.close();
 }

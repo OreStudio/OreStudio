@@ -55,6 +55,12 @@ using ores::http::domain::http_response;
 using ores::http::domain::http_status;
 using ores::nats::service::nats_client;
 
+/// What each read is of, as its refusal names it.
+constexpr std::string_view services_what = "The services of a deployment";
+constexpr std::string_view catalogue_what = "The catalogue of a deployment";
+constexpr std::string_view bus_what = "The message bus of a deployment";
+constexpr std::string_view logs_what = "The telemetry logs of a deployment";
+
 /// The sentence the logs state when their query is not the one they take.
 constexpr std::string_view logs_refused =
     "The logs read takes a range, the filters the journey names, and a page.";
@@ -530,12 +536,12 @@ void operations_routes::register_routes(
             .description("One row per expected instance, ordered by service name and then slot, "
                          "so a service that never reported keeps its row and its state word. The "
                          "age is the deployment's own subtraction, because its clock is the one "
-                         "the sample was stamped against. The reach of the read is the "
-                         "telemetry service's judgement: it checks the permission the roster "
-                         "names, so the route does not guess at who may read a deployment.")
+                         "the sample was stamped against. The caller must hold the read of the "
+                         "deployment as a whole.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_service_roster_request>([&] {
                     rr::refuse_unknown_params(req, {});
+                    forwarding::require_deployment_read(req, session, services_what);
                     const auto reply = forwarding::forward(
                         req, session, telemetry_messaging::get_service_roster_request{});
                     require_answered(reply.success,
@@ -559,9 +565,8 @@ void operations_routes::register_routes(
                          "the registry states for it: its dependencies, the prefixes its role may "
                          "reach, its database access and the secret references it reads. A name "
                          "with no catalogue row answers with no service, which the screen reads as "
-                         "an unknown service rather than a failed read. The reach of the read is "
-                         "the telemetry service's judgement, so the route does not guess at who "
-                         "may read the catalogue.")
+                         "an unknown service rather than a failed read. The caller must hold the "
+                         "read of the deployment as a whole.")
             .query_param("service", "string", "", true, "The service name the registry states")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_service_details_request>([&] {
@@ -569,6 +574,7 @@ void operations_routes::register_routes(
                     const auto name = req.get_query_param("service");
                     if (name.empty())
                         rr::invalid("The catalogue read names the service it reads.");
+                    forwarding::require_deployment_read(req, session, catalogue_what);
                     telemetry_messaging::get_service_details_request msg;
                     msg.service_name = name;
                     const auto reply = forwarding::forward(req, session, msg);
@@ -584,16 +590,17 @@ void operations_routes::register_routes(
     add(router->get("/api/operations/services/catalogue")
             .catalogue("web_get_operations_services_catalogue", "operations", "services", false)
             .summary("Every catalogue entry, enabled or not")
-            .description("The list the catalogue screen opens on: one row per service the registry "
-                         "describes, ordered by the name a person reads, with the short label, "
-                         "whether the installation runs it and how many instances it expects. A "
-                         "disabled entry keeps its row, because the catalogue describes a process "
-                         "the installation chose not to run rather than one it does not have. The "
-                         "read takes no fields, and the reach is the telemetry service's "
-                         "judgement.")
+            .description(
+                "The list the catalogue screen opens on: one row per service the registry "
+                "describes, ordered by the name a person reads, with the short label, "
+                "whether the installation runs it and how many instances it expects. A "
+                "disabled entry keeps its row, because the catalogue describes a process "
+                "the installation chose not to run rather than one it does not have. The "
+                "read takes no fields. The caller must hold the read of the deployment as a whole.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_service_catalogue_request>([&] {
                     rr::refuse_unknown_params(req, {});
+                    forwarding::require_deployment_read(req, session, catalogue_what);
                     const auto reply = forwarding::forward(
                         req, session, telemetry_messaging::get_service_catalogue_request{});
                     require_answered(reply.success,
@@ -634,6 +641,7 @@ void operations_routes::register_routes(
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_telemetry_logs_request>([&] {
                     const auto asked = logs_of(req);
+                    forwarding::require_deployment_read(req, session, logs_what);
                     telemetry_messaging::get_telemetry_logs_request msg;
                     msg.query.start_time = asked.start;
                     msg.query.end_time = asked.end;
@@ -685,6 +693,7 @@ void operations_routes::register_routes(
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_telemetry_logs_histogram_request>([&] {
                     const auto asked = histogram_of(req);
+                    forwarding::require_deployment_read(req, session, logs_what);
                     telemetry_messaging::get_telemetry_logs_histogram_request msg;
                     msg.query.start_time = asked.start;
                     msg.query.end_time = asked.end;
@@ -726,13 +735,14 @@ void operations_routes::register_routes(
                          "the streams that exist: the five the installation creates are declared "
                          "here, so a stream created after this list was written is not read and "
                          "the screen states that gap. A stream with no sample in the window "
-                         "contributes no row rather than a row of zeros. The telemetry service "
-                         "checks the permission each read names. The answer carries an ETag and "
-                         "stays fresh for 10 seconds.")
+                         "contributes no row rather than a row of zeros. The caller must hold the "
+                         "read of the deployment as a whole. The answer carries an ETag and stays "
+                         "fresh for 10 seconds.")
             .query_param("range", "string", "", true, "The window: 15m, 1h or 6h")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<telemetry_messaging::get_nats_server_samples_request>([&] {
                     const auto window = bus_window_of(req);
+                    forwarding::require_deployment_read(req, session, bus_what);
 
                     telemetry_messaging::get_nats_server_samples_request read;
                     read.query.start_time = window.start;

@@ -1,21 +1,24 @@
 {
   "explanations": [
     {
-      "address": "GET /api/operations/services",
-      "why": "The BFF refused a tenant administrator with 403 for want of installation::deployment:read, and the gateway answers 200: the route delegates the reach to the telemetry service's own check rather than checking the permission itself. The difference is the permission model, not the answer, so it is recorded for the handler-permission task (CCB1D9D1) rather than excused as harmless."
-    },
-    {
       "address": "GET /api/operations/bus",
-      "why": "The gateway refuses the query before it asks who may read (400 for a missing range), where the BFF refused the permission first (403). Same cause as services: the route holds no deployment-read check of its own."
+      "path": "(status)",
+      "why": "The gateway checks the query before it asks who may read, so this request, which states no range, is refused with 400 where the BFF refused the permission first with 403. A well-formed read by the same person is refused with 403 on both servers."
     },
     {
       "address": "GET /api/operations/logs",
-      "why": "Same cause as services and bus: the permission is the service's judgement in the gateway and the route's own check in the BFF."
+      "path": "(status)",
+      "why": "The gateway checks the query before it asks who may read, so this request, which states no range, is refused with 400 where the BFF refused the permission first with 403. A well-formed read by the same person is refused with 403 on both servers."
     },
     {
       "address": "GET /api/operations/logs/histogram",
       "path": "(status)",
-      "why": "Same cause as logs: the gateway refuses the query for a missing range (400) before the telemetry service judges who may read, where the BFF refuses the permission first (403). Both answer the same code and message."
+      "why": "The gateway checks the query before it asks who may read, so this request, which states no range, is refused with 400 where the BFF refused the permission first with 403. A well-formed read by the same person is refused with 403 on both servers."
+    },
+    {
+      "address": "GET /api/operations/services/details",
+      "path": "(status)",
+      "why": "The gateway checks the query before it asks who may read, so this request, which states no service, is refused with 400 where the BFF refused the permission first with 403. A well-formed read by the same person is refused with 403 on both servers."
     },
     {
       "address": "GET /api/conventions/pick-lists",

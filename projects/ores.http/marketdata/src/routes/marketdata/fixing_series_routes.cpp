@@ -413,6 +413,7 @@ void fixing_series_routes::register_routes(
                             ",\"index_label\":" + json::write(one.index_label) +
                             ",\"source\":" + json::write(one.source) +
                             ",\"provider_code\":" + json::write(one.provider_code) +
+                            ",\"provider_name\":" + json::write(one.provider_name) +
                             ",\"latest_value\":" + json::write(one.latest_value) +
                             ",\"latest_date\":" +
                             (one.latest_date ?

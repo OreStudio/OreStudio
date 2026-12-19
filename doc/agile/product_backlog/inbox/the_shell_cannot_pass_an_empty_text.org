@@ -1,0 +1,34 @@
+:PROPERTIES:
+:ID: 82E35083-C64D-479C-AEC6-E24BDD274689
+:END:
+#+title: The shell cannot pass an empty text
+#+description: A set command has no way to state an empty text, and it stores a dash as the value.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A =set= command cannot state an empty text. An empty argument in quotes is refused, and
+a dash means "no value" only for a field that can be absent. For a required text the
+shell stores the dash itself.
+
+The shell needs one way to state an empty text, and it must refuse a dash where the
+field cannot be absent.
+
+* Why
+
+=report_definitions set= has a required =skipped_families=, which is empty for most
+reports. A script that copies a report must name a family that it does not want to skip.
+
+* References
+
+- =doc/recipes/shell/report_definitions/=
+
+* See also
+
+-

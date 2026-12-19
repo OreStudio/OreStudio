@@ -61,7 +61,7 @@ TEST_CASE("the_fed_is_the_default_address_of_the_constant_maturity_rates", "[con
 
     const auto by_default = parser.parse({"ores.marketdata.official"}, info, error);
     REQUIRE(by_default.has_value());
-    CHECK(by_default->fred_url == "https://fred.stlouisfed.org");
+    CHECK(by_default->fred_url == "https://api.stlouisfed.org");
 }
 
 TEST_CASE("the_account_is_empty_until_the_deployment_or_a_person_states_one", "[config][options]") {

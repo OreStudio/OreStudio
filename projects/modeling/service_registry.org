@@ -726,7 +726,7 @@ hold the permission.
 :account_var: marketdata_official_user
 :password_secret: services/marketdata_official_password
 :vault_consumer: marketdata_official
-:publisher_keys: banxico_api_key, bcch_user, bcch_password, riksbank_api_key
+:publisher_keys: banxico_api_key, bcch_user, bcch_password, riksbank_api_key, fred_api_key
 :replicas:    1
 :enabled:     true
 :depends_on:  ores.marketdata.service

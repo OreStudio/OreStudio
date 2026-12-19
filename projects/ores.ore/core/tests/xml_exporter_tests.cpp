@@ -616,6 +616,43 @@ TEST_CASE("a_forward_exports_its_two_currencies", "[ore][xml][exporter]") {
     CHECK(xml.contains("GBP"));
 }
 
+TEST_CASE("each_leg_of_a_package_exports_as_a_trade_of_its_own", "[ore][xml][exporter]") {
+    auto lg(make_logger(test_suite));
+    // A package groups trades that each stand alone; no parent writes its legs inside itself.
+    const auto structure_id = boost::uuids::random_generator{}();
+    std::vector<trade_export_item> items;
+    ores::trading::domain::instrument_batch instruments;
+    for (int leg = 1; leg <= 2; ++leg) {
+        fx_export f("FxForward");
+        f.item.ore_id = "package-leg-" + std::to_string(leg);
+        items.push_back(f.item);
+
+        ores::trading::domain::fx_forward_instrument row;
+        row.identity.trade_id = f.trade_id;
+        row.identity.trade_activity_id = f.activity_id;
+        row.bought_currency = "EUR";
+        row.sold_currency = "GBP";
+        row.bought_amount = ores::utility::decimal::decimal::from_double(1000000.0).value();
+        row.sold_amount = ores::utility::decimal::decimal::from_double(850000.0).value();
+        row.value_date = std::chrono::year{2026} / std::chrono::month{7} / std::chrono::day{15};
+        row.settlement = "Cash";
+        instruments.fx_forward_instruments.push_back(row);
+
+        ores::trading::domain::structure_member member;
+        member.trade_id = f.trade_id;
+        member.structure_id = structure_id;
+        member.role = "leg";
+        member.sequence_number = leg;
+        instruments.structure_members.push_back(member);
+    }
+
+    const auto xml =
+        exporter::export_portfolio(items, instruments, ores::testing::seeded_calendar_names());
+    ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
+    CHECK(xml.contains("<Trade id=\"package-leg-1\">"));
+    CHECK(xml.contains("<Trade id=\"package-leg-2\">"));
+}
+
 TEST_CASE("a_vanilla_option_exports_its_expiry_and_style", "[ore][xml][exporter]") {
     auto lg(make_logger(test_suite));
     fx_export f("FxOption");

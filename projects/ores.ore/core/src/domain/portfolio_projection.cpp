@@ -29,6 +29,7 @@
 #include <span>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace ores::ore::domain {
 
@@ -415,6 +416,17 @@ portfolio_projection::reverse(const std::vector<trading::messaging::trade_export
         member_of;
     for (const auto& member : instruments.structure_members)
         member_of[member.trade_id] = &member;
+    // Only a structure with a parent embeds its other members; the legs of a
+    // package each stand alone and are written at the top level.
+    std::unordered_set<trade_key, boost::hash<trade_key>> embedding_structures;
+    for (const auto& member : instruments.structure_members)
+        if (is_parent_role(member.role))
+            embedding_structures.insert(member.structure_id);
+    const auto is_embedded = [&](const trade_key& id) {
+        const auto found = member_of.find(id);
+        return found != member_of.end() && !is_parent_role(found->second->role) &&
+               embedding_structures.contains(found->second->structure_id);
+    };
     std::unordered_map<trade_key,
                        const trading::messaging::trade_export_item*,
                        boost::hash<trade_key>>
@@ -532,7 +544,7 @@ portfolio_projection::reverse(const std::vector<trading::messaging::trade_export
 
     for (const auto& item : items) {
         const auto role = role_of(item.anchor.id);
-        if (!role.empty() && !is_parent_role(role))
+        if (is_embedded(item.anchor.id))
             continue;
 
         if (!portfolio_projection_accepts_spelling(
@@ -553,7 +565,8 @@ portfolio_projection::reverse(const std::vector<trading::messaging::trade_export
             if (item.envelope)
                 write_envelope(trade, *item.envelope);
             write_instrument(trade, item);
-            if (const auto* e = embedding_of(item.anchor.trade_type); e != nullptr && !role.empty())
+            if (const auto* e = embedding_of(item.anchor.trade_type);
+                e != nullptr && is_parent_role(role))
                 write_embedded(trade, item, *e);
         };
         // A trade is written into a scratch document first when the caller

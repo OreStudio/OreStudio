@@ -137,6 +137,7 @@ via its "Verifies task" field.
 | 6 | The chained setter returns a reference to a temporary | =rate_builders.hpp= | Declined | Every builder setter follows this pattern, and each call site uses it within one expression. |
 | 7 | Only three suites ran; the changed headers reach other projects | — | Accepted | A full build of the tree ran after the review. |
 | 8 | Re-run the report after the fix lands | — | Accepted | The task stays STARTED; the next phase reruns the report on the fixed build. |
+| 9 | Local review: a package leg now reaches the embedding step, which tested for any role | =portfolio_projection.cpp= | Accepted | The step now tests for a parent role, as it meant when only parents reached it. |
 
 * Result
 

@@ -14,6 +14,7 @@
 #   $REMOTE_ROOT/docker/.env                          per-host env profile
 #   $REMOTE_ROOT/build/keys/nats/                     NATS client certs
 #   $REMOTE_ROOT/build/keys/iam-rsa-private.pem       IAM JWT signing key
+#   $REMOTE_ROOT/build/credentials/<service>/         vault credentials, per service
 #   $REMOTE_ROOT/build/config/nats-<label>.conf       rendered NATS config
 #
 # The compute role owns one directory per environment, so several
@@ -224,6 +225,7 @@ keys_dir="$REMOTE_ROOT/build/keys/nats"
 nats_config="$REMOTE_ROOT/build/config/nats-${label}.conf"
 nats_store_dir="${ORES_NATS_STORE_DIR:?ORES_NATS_STORE_DIR not set in remote env — re-run compass env deploy}"
 jwt_key_file="$REMOTE_ROOT/build/keys/iam-rsa-private.pem"
+credentials_dir="$REMOTE_ROOT/build/credentials"
 log_dir="$REMOTE_ROOT/build/output/$ORES_PRESET/publish/log"
 mkdir -p "$log_dir"
 # Storage work dir.  /app/storage in the images is a 0755 placeholder
@@ -367,11 +369,24 @@ for svc in $SERVICES; do
         jwt_args=(--env "ORES_IAM_SERVICE_JWT_PRIVATE_KEY=$(cat "$jwt_key_file")")
     fi
 
+    # The vault material the service reads from CREDENTIALS_DIRECTORY, staged
+    # per service by compass env deploy under the names a systemd unit is given.
+    credential_args=()
+    service_credentials="$credentials_dir/$svc"
+    if [[ -d "$service_credentials" ]]; then
+        credential_args=(-v "$service_credentials:/run/credentials/ores:ro"
+                         --env CREDENTIALS_DIRECTORY=/run/credentials/ores)
+        if [[ -f "$service_credentials.env" ]]; then
+            credential_args+=(--env-file "$service_credentials.env")
+        fi
+    fi
+
     echo -n "  $svc ... "
     cid=$(podman run -d --network=host "${userns_args[@]}" \
         --name "$container" \
         --user "${ORES_REMOTE_USER:-$(id -u)}:${ORES_REMOTE_GROUP:-$(id -g)}" \
         --env-file "$env_file" \
+        "${credential_args[@]}" \
         "${jwt_args[@]}" \
         -v "$certs_volume:$keys_dir:ro" \
         -v "$log_dir:/app/log:rw" \

@@ -265,13 +265,13 @@ TRANSPORT_KEY_CREDENTIAL = "vault-transport.pub"
 SELF_PROVISIONING = SELF_PROVISIONING_SERVICES
 
 
-def _vault_credential_lines(def_row, checkout_root):
-    """The LoadCredential= and Environment= lines a unit needs to resolve its
-    own database password from the vault.
+def _vault_credentials(def_row, keys_dir):
+    """The credentials and environment a unit needs to resolve its own database
+    password from the vault, as (name the unit reads, file) pairs and a dict.
 
-    Written only where compass vault provision has placed the material, so a
-    checkout that never provisioned anything starts from its environment file
-    exactly as before. Returns the credential lines and the environment lines.
+    Empty where compass vault provision has placed no material, so a checkout
+    that never provisioned anything starts from its environment file exactly as
+    before.
     """
     psql_var = def_row.get("psql_var", "")
     account = def_row.get("email", "")
@@ -279,17 +279,15 @@ def _vault_credential_lines(def_row, checkout_root):
     # that holds none names the consumer its key pair was registered under.
     consumer = def_row.get("vault_consumer", "") or account
     if not consumer:
-        return "", ""
-
-    keys_dir = Path(checkout_root) / "build" / "keys"
+        return [], {}
 
     if psql_var in SELF_PROVISIONING:
         # A unit that cannot ask the vault reads its password from the file the
         # deployment placed, by the name the runner looks for.
         password_file = keys_dir / f"{psql_var}.db-password"
         if not password_file.is_file():
-            return "", ""
-        return f"LoadCredential=db-password:{password_file}\n", ""
+            return [], {}
+        return [("db-password", password_file)], {}
 
     # The key pair is filed under the database role where the unit holds one, and
     # under the consumer's own name where it does not.
@@ -297,11 +295,11 @@ def _vault_credential_lines(def_row, checkout_root):
     private = keys_dir / f"{stem}.vault.key"
     transport = keys_dir / "vault.transport.pub"
     if not private.is_file() or not transport.is_file():
-        return "", ""
+        return [], {}
 
-    credentials = (f"LoadCredential={CONSUMER_KEY_CREDENTIAL}:{private}\n"
-                   f"LoadCredential={TRANSPORT_KEY_CREDENTIAL}:{transport}\n")
-    environment = f"Environment=ORES_VAULT_CONSUMER={consumer}\n"
+    credentials = [(CONSUMER_KEY_CREDENTIAL, private),
+                   (TRANSPORT_KEY_CREDENTIAL, transport)]
+    environment = {"ORES_VAULT_CONSUMER": consumer}
     # A unit that holds a database reads the secret made from its role; a unit
     # that holds none states the secret that holds its password, because there
     # is no role to spell one from.
@@ -309,22 +307,45 @@ def _vault_credential_lines(def_row, checkout_root):
     if not secret and psql_var:
         secret = f"services/{psql_var}_password"
     if secret:
-        environment += f"Environment=ORES_VAULT_PASSWORD_SECRET={secret}\n"
+        environment["ORES_VAULT_PASSWORD_SECRET"] = secret
     return credentials, environment
 
 
-def _credential_lines(service_name, checkout_root):
-    """The LoadCredential= lines a service's unit needs, one per key file.
+def _key_credentials(service_name, keys_dir):
+    """The key files a service cannot start without, as (name, file) pairs.
 
     A pattern stands for every file it matches, because a rotation adds a key
     version and the unit has to see the ones already there.
     """
-    keys_dir = Path(checkout_root) / "build" / "keys"
-    lines = ""
-    for pattern in SERVICE_CREDENTIALS.get(service_name, []):
-        for path in sorted(keys_dir.glob(pattern)):
-            lines += f"LoadCredential={path.name}:{path}\n"
-    return lines
+    return [(path.name, path)
+            for pattern in SERVICE_CREDENTIALS.get(service_name, [])
+            for path in sorted(keys_dir.glob(pattern))]
+
+
+def service_credentials(def_row, keys_dir):
+    """Every credential a service reads from CREDENTIALS_DIRECTORY, as (name the
+    service reads, file) pairs, and the environment that goes with them.
+
+    systemd places these with LoadCredential=; a container deploy copies them
+    into a directory it mounts. Both read this one answer.
+    """
+    vault, environment = _vault_credentials(def_row, Path(keys_dir))
+    return _key_credentials(def_row["service_name"], Path(keys_dir)) + vault, environment
+
+
+def _vault_credential_lines(def_row, checkout_root):
+    """The LoadCredential= and Environment= lines a unit needs to resolve its
+    own database password from the vault."""
+    credentials, environment = _vault_credentials(
+        def_row, Path(checkout_root) / "build" / "keys")
+    return ("".join(f"LoadCredential={n}:{f}\n" for n, f in credentials),
+            "".join(f"Environment={k}={v}\n" for k, v in environment.items()))
+
+
+def _credential_lines(service_name, checkout_root):
+    """The LoadCredential= lines a service's unit needs, one per key file."""
+    return "".join(f"LoadCredential={n}:{f}\n" for n, f in
+                   _key_credentials(service_name, Path(checkout_root) / "build" / "keys"))
 
 
 def render_singleton_unit(def_row, deps_on, checkout_root, env_name, target_name,

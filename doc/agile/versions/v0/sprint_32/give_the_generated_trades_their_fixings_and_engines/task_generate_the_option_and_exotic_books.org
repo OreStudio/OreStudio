@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/generate-the-option-and-exotic-books
-#+pr:
+#+pr: 5774
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -155,7 +155,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5774][#5774]] | [seeder,sql] Generate the rates option and exotic books |
 
 * Review
 

@@ -66,7 +66,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Files changed, lines added and lines deleted | 486, 638 and 104525 | =git show --shortstat= | 1c4d137609 |
+| Web tests | 3183 in web, 47 in wire-protocol and 14 in contracts pass | =npx vitest run= in each package | 1c4d137609 |
+| C++ suites | 113 of 116 pass | =compass check --only ctest= | 1c4d137609 |
+| SQL suites | one suite fails, one test of 25 | =compass check --only pgtap= | 1c4d137609 |
+| Python tests of compass and the build scripts | 852 passed, 1 skipped | =pytest= | 1c4d137609 |
+| New diagnostics of the ratchet | 2, both from compass-ng's own paths | =compass-ng check --ratchet= | 1c4d137609 |
 
 * Notes
 
@@ -81,6 +86,12 @@ task and name that file in the Command column.
   =curve_sections_wiring.cpp= writes =curve-sections.generated.ts= on every generate,
   and =value_sets.cpp= reads =pricing-engines.ts=. The ratchet fails on this branch
   until a release stops both.
+
+- Five failures of the checks are on main without this change. Each has a capture,
+  except the benchmark, whose check asks for a row after commit bcc74a8347:
+  =ores.http.refdata.tests=, =ores.iam.core.tests=, =ores.reporting.core.tests=,
+  =reporting_file_types_test.sql= and =xml-benchmark-recorded=.
+- =ores.telemetry.core.tests= fails in some runs. It passed in the full suite.
 
 * Test Scenarios
 

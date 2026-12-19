@@ -8,7 +8,7 @@
 #+filetags: :http:marketdata:retire_the_bff:sprint_32:v0:
 #+owner: marco
 #+branch: feature/serve-the-curve-family-routes
-#+pr:
+#+pr: 5772
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -87,7 +87,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5772][#5772]] | [http] Serve the curve family routes from the gateway |
 
 * Review
 

@@ -78,7 +78,7 @@ task and name that file in the Command column.
 | Scoped trades the engine refused, after the package fix | 80, all UK | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
 | Scoped trades lost after the input bundle, after the package fix | 0 | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
 | Package legs in scope that reach the engine | 32 of 32: 24 value, 8 stop at a market gap | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
-| =ores.ore.core.tests= | 526175 assertions in 660 test cases passed | =ores.ore.core.tests= | after the review of PR #5793 |
+| =ores.ore.core.tests= | 526175 assertions in 660 test cases passed | =ores.ore.core.tests= | 1f5dfe5d42 |
 | =ores.synthetic.core.tests= with the ORE engine | 6693 assertions in 202 test cases passed | =ores.synthetic.core.tests= | be8c23de3d |
 
 * Notes

@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID: 6E2B1A4F-3C8D-4F0E-9B7A-2D5C8E1F4A93
+:END:
+#+title: NPV report over the provisioned Acme on 2026-12-19
+#+filetags: :evidence:sprint_32:
+
+The raw outcome of the NPV report run that measures acceptance item 1 of
+[[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]].
+
+* Run
+
+- Tree: main at 8a69ebac07, the services built from it. The day count export
+  fix of the same branch was not yet in the services.
+- Database recreated and Acme provisioned: 17 of 17 steps, three with warnings
+  (=publish_party_curves=, =publish_party_surfaces=, =schedule_reports=).
+- Definitions: the NPV definition of ACCOUK, ACCOUS and ACCOHK, triggered as
+  [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]]
+  describes, with =account_operations switch-party= to act for each owner.
+- All three instances reached =completed=; each compute result closed with
+  =outcome= 1 and =server_state= 5.
+
+* Outcome per trade
+
+A scoped trade is one in =ores_reporting_report_trade_market_readinesses_tbl=
+for the instance. It is valued when its id is in the run's =npv.csv=, an
+engine error when its id is in =log.txt= but not in =npv.csv=, and not sent
+otherwise.
+
+| Entity | Scoped | Market incomplete | In bundle | Valued | Engine error | Lost after the bundle |
+|--------+--------+-------------------+-----------+--------+--------------+-----------------------|
+| ACCOUK |    423 |                11 |       412 |    324 |           80 |                     8 |
+| ACCOUS |    156 |                 4 |       152 |    137 |            3 |                    12 |
+| ACCOHK |    156 |                 4 |       152 |    129 |           11 |                    12 |
+
+Every value in =npv.csv= is finite, and no row has TradeType =Failed=. Of the
+45 types in scope, 37 value at least once. BondFuture, BondFutureOption,
+BondOption, BondPosition, BondRepo, CallableSwap, FlexiSwap and
+RateDigitalOption value in no run.
+
+* Engine errors by cause
+
+| Trades | Type              | Engine message                                                                 |
+|--------+-------------------+--------------------------------------------------------------------------------|
+|     38 | RateDigitalOption | did not find object 'GBP' or 'USD' of type ibor index                          |
+|     20 | FlexiSwap         | lower notional bounds for currency 'EUR' not given                             |
+|     19 | CallableSwap      | Error while building IrModel LGM for qualifier 'EUR-EURIBOR-1W'                |
+|      5 | FX options (HK)   | FX vol curve USDHKD: no market datum; HKD-HONIA discount curve missing         |
+|      3 | CapFloor          | GBP-LIBOR cap/floor vol curve missing or failed to bootstrap                   |
+|      7 | Bond family       | BondOptionVols-USD missing; px != 0 assertion; a yield curve with no name      |
+
+* Lost after the bundle
+
+32 trades are in the run's input bundle (=ores_reporting_report_input_bundles_tbl.trade_versions=)
+with complete market data, yet the engine's =log.txt= never names them. One
+of them, FxForward =99d57627-8504-5b3e-9f60-bec60551cf48=, settles on
+2028-12-19, after the as-of date of 2026-12-19, so it is not a matured trade.
+The cause is not yet found. Their types are spread one or two per type per
+entity: FxForward, FxSwap, FxAverageForward, Swap, CrossCurrencySwap,
+ForwardRateAgreement and the bond family.

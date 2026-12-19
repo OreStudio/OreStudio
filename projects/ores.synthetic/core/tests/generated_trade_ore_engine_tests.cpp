@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ore_engine_run.hpp"
 #include "ores.ore.core/domain/script_library_projection.hpp"
 #include "ores.ore.core/log/engine_log.hpp"
 #include "ores.ore.core/results/metric_reader.hpp"
@@ -33,11 +34,6 @@
 #include "ores.trading.core/repository/script_result_repository.hpp"
 #include "ores.trading.core/repository/script_variant_repository.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
-#include <boost/asio/io_context.hpp>
-#include <boost/process/v2/environment.hpp>
-#include <boost/process/v2/process.hpp>
-#include <boost/process/v2/start_dir.hpp>
-#include <boost/process/v2/stdio.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
@@ -79,6 +75,9 @@
 namespace {
 
 namespace fs = std::filesystem;
+using ores::synthetic::tests::run_engine;
+using ores::synthetic::tests::valuation;
+using ores::synthetic::tests::valuations_of;
 
 const std::string recorded_dir = "projects/ores.synthetic/core/tests/data/generated_trades";
 const std::string known_errors_file =
@@ -87,7 +86,6 @@ const std::string twin_differences_file =
     "projects/ores.synthetic/core/tests/data/generated_trades_twin_differences.txt";
 const std::string twin_values_file =
     "projects/ores.synthetic/core/tests/data/generated_trades_twin_values.tsv";
-const std::string example_input = "external/ore/examples/Products/Input";
 
 std::string text_of(const fs::path& path) {
     return ores::platform::filesystem::file::read_content(path);
@@ -158,18 +156,8 @@ ores::ore::domain::script_library_rows script_library_from_store() {
 
 /// The example's configuration, pricing only, so the run builds every trade once.
 std::map<std::string, recorded_trade> stage_input(const fs::path& input) {
-    fs::create_directories(input);
-    for (const auto& entry :
-         fs::directory_iterator(ores::testing::project_root::resolve(example_input)))
-        fs::copy_file(entry.path(), input / entry.path().filename());
-
-    const auto ore = input / "ore.xml";
-    const std::regex reports(
-        R"re(<Analytic type="(cashflow|portfolioDetails)">[\s\S]*?</Analytic>)re");
-    ores::platform::filesystem::file::write_content(ore,
-                                                    std::regex_replace(text_of(ore), reports, ""));
     auto merged = merged_portfolio();
-    ores::platform::filesystem::file::write_content(input / "portfolio.xml", merged.portfolio);
+    ores::synthetic::tests::stage_products_input(input, merged.portfolio);
 
     // The run reads the script library the store holds, not the copy ORE ships,
     // so a script the rows lose fails the run that needs it.
@@ -178,32 +166,6 @@ std::map<std::string, recorded_trade> stage_input(const fs::path& input) {
     ores::platform::filesystem::file::write_content(
         input / "scriptlibrary.xml", ores::ore::domain::write_script_library(library));
     return std::move(merged.trades);
-}
-
-int run_engine(const std::string& executable, const fs::path& run_dir) {
-    namespace bp2 = boost::process::v2;
-    std::vector<bp2::environment::key_value_pair> env;
-    const bp2::environment::key library_key("LD_LIBRARY_PATH");
-    std::string libraries =
-        ores::platform::environment::environment::get_value_or_default("ORES_ORE_LIBRARY_PATH", "");
-    for (const auto& entry : bp2::environment::current()) {
-        if (!libraries.empty() && entry.key() == library_key) {
-            libraries += ":" + entry.value().string();
-            continue;
-        }
-        env.emplace_back(entry);
-    }
-    if (!libraries.empty())
-        env.emplace_back("LD_LIBRARY_PATH=" + libraries);
-
-    boost::asio::io_context context;
-    bp2::process engine(context,
-                        executable,
-                        {"Input/ore.xml"},
-                        bp2::process_start_dir(run_dir.string()),
-                        bp2::process_environment(env),
-                        bp2::process_stdio{.in = nullptr, .out = nullptr, .err = nullptr});
-    return engine.wait();
 }
 
 /// What one ORE run over the recorded trades leaves behind.
@@ -334,12 +296,6 @@ std::string lines_of(const std::set<std::string>& lines) {
     return out;
 }
 
-/// The value ORE gives one trade; a trade it could not build has none.
-struct valuation {
-    std::optional<double> npv;
-    std::string currency;
-};
-
 /// A native trade and its scripted twin, as the run values them.
 struct twin_pair {
     std::string trade_type;
@@ -363,24 +319,6 @@ bool agrees(const twin_pair& pair) {
     const auto b = *pair.twin.npv;
     return std::abs(a - b) <=
            std::max(relative_tolerance * std::max(std::abs(a), std::abs(b)), absolute_floor);
-}
-
-/// Each trade's value by its id in the run. ORE names a trade it could not build Failed.
-std::map<std::string, valuation> valuations_of(const std::string& npv_report) {
-    const auto read = ores::ore::results::read_metrics_for_file(npv_report, "npv.csv");
-    INFO("refusals:" << lines_of({read.refusals.begin(), read.refusals.end()}));
-    REQUIRE(read.refusals.empty());
-    std::map<std::string, valuation> out;
-    for (const auto& metric : read.metrics) {
-        if (metric.measure != "NPV")
-            continue;
-        const auto type = std::ranges::find_if(
-            metric.qualifiers, [](const auto& q) { return q.first == "TradeType"; });
-        const bool failed = type != metric.qualifiers.end() && type->second == "Failed";
-        out[metric.subject] =
-            failed ? valuation{} : valuation{.npv = metric.value, .currency = metric.currency};
-    }
-    return out;
 }
 
 /// The pairs the run values, and the natives of a twinned type with no twin recorded.

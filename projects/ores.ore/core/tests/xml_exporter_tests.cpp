@@ -378,9 +378,10 @@ TEST_CASE("a_rate_trade_without_a_fact_row_exports_without_its_legs", "[ore][xml
     CHECK_FALSE(xml.contains("GBP-SONIA"));
 }
 
-TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][exporter]") {
-    auto lg(make_logger(test_suite));
+namespace {
 
+/// A vanilla swap whose two legs state the day count given, exported.
+std::string exported_swap_with_day_count(const std::string& day_count) {
     const auto f = example_path("IR_Swap_Vanilla.xml");
     const auto imported =
         importer::import_portfolio_with_context(f, ores::testing::seeded_calendar_names());
@@ -420,7 +421,7 @@ TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][
         row.identity.trade_activity_id = activity_id;
         row.identity.leg_number = number;
         row.leg_type_code = std::string(type_code);
-        row.day_count_fraction_code = "ActAct(ISDA)";
+        row.day_count_fraction_code = day_count;
         row.business_day_convention_code = "ModifiedFollowing";
         row.payment_frequency_code = "Semiannual";
         row.floating_index_code = std::string(index);
@@ -450,13 +451,45 @@ TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][
     leg(1, "Fixed", "", "fixed", 0.0425);
     leg(2, "Floating", "GBP-SONIA", "spread", 0.001);
 
-    const auto xml =
-        exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
+    return exporter::export_portfolio({item}, instruments, ores::testing::seeded_calendar_names());
+}
+
+}
+
+TEST_CASE("a_rate_trade_that_states_its_fact_row_exports_its_legs", "[ore][xml][exporter]") {
+    auto lg(make_logger(test_suite));
+
+    const auto xml = exported_swap_with_day_count("ActAct(ISDA)");
     ORES_LOG_SEV(lg, debug) << "Exported XML:\n" << xml;
 
     CHECK(xml.contains("<SwapData>"));
     CHECK(xml.contains("GBP-SONIA"));
     CHECK(xml.find("<LegData>") != std::string::npos);
+    // The legs state ActAct(ISDA), which ORE spells ACT/ACT.ISDA, not the default A360.
+    CHECK(xml.contains("<DayCounter>ACT/ACT.ISDA</DayCounter>"));
+    CHECK(!xml.contains("<DayCounter>A360</DayCounter>"));
+}
+
+TEST_CASE("every_seeded_day_count_exports_as_a_spelling_ore_reads", "[ore][xml][exporter]") {
+    // Each code of the seeded day count fraction types, and the spelling ORE's schema reads.
+    const std::vector<std::pair<std::string, std::string>> spellings = {
+        {"A360", "A360"},
+        {"A365F", "A365F"},
+        {"A365", "A365"},
+        {"ActAct(ISDA)", "ACT/ACT.ISDA"},
+        {"ActAct(ISMA)", "ACT/ACT.ISMA"},
+        {"ActAct(AFB)", "ACT/ACT.AFB"},
+        {"30/360", "30/360"},
+        {"30E/360", "30E/360"},
+        {"30E/360(ISDA)", "30E/360.ISDA"},
+        {"Business252", "BUS/252"},
+        {"1/1", "1/1"},
+        {"Simple", "Simple"}};
+    for (const auto& [code, spelling] : spellings) {
+        INFO("day count code " << code);
+        const auto xml = exported_swap_with_day_count(code);
+        CHECK(xml.contains("<DayCounter>" + spelling + "</DayCounter>"));
+    }
 }
 
 TEST_CASE("a_forward_rate_agreement_exports_the_index_its_fact_row_states",

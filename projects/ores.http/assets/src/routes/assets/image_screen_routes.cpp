@@ -116,7 +116,7 @@ namespace {
 /**
  * @brief A refused upload, in the answer shape the screen reads a refusal from.
  *
- * The upload answers 200 with the outcome in its result, as the BFF did, so a
+ * The upload answers 200 with the outcome in its result, so a
  * refusal built in the gateway and one built in the service are the same JSON.
  */
 messaging::upload_image_response
@@ -209,8 +209,8 @@ void image_screen_routes::register_routes(
                          "and the placeholder for a code with none. Four whole reference data "
                          "list reads and one image search. A calendar falls back to its "
                          "country's image, and a business centre always uses its country's. "
-                         "The answer carries an ETag and stays fresh for five minutes, as the "
-                         "BFF kept it: every screen reads it, and a changed flag is rare and "
+                         "The answer carries an ETag and stays fresh for five minutes: "
+                         "every screen reads it, and a changed flag is rare and "
                          "cosmetic.")
             .response<image_map>(),
         "The image map",
@@ -368,7 +368,7 @@ void image_screen_routes::register_routes(
             if (const auto refusal = refusal_of(*image))
                 return http_response::json("{\"result\":" + json::write(refusal->result) +
                                            ",\"imageId\":\"\"}");
-            // The upload answers 200 with the outcome in its result, as the BFF did:
+            // The upload answers 200 with the outcome in its result:
             // the screen reads a refused upload's reason from there.
             return guarded<messaging::upload_image_request>([&] {
                 const auto reply = ores::http::forwarding::forward(

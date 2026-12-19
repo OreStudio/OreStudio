@@ -26,7 +26,7 @@ import { useState, type ReactNode } from 'react';
  *
  * An image of the session's own tenant is read as the session. An image of a
  * tenant read from system administration is named with that tenant, because
- * the BFF reads it inside the tenant that holds it.
+ * the gateway reads it inside the tenant that holds it.
  */
 export function imageUrl(imageId: string, tenantCode?: string): string {
     const id = encodeURIComponent(imageId);

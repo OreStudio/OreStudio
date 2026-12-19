@@ -24,13 +24,13 @@
  *
  * The default entry point pulls in the NATS client and its transport, which
  * reach for Node built-ins. A browser must never load any of that, and the
- * browser also has no business opening a broker connection: the BFF owns it.
+ * browser also has no business opening a broker connection: the gateway owns it.
  * This entry point therefore re-exports only data, schemas, and limits, and
  * deliberately does not re-export the client, the transport, or the codec.
  */
 
 // Data and schemas.
-export { SYSTEM_TENANT_ID, isUuid, uuid } from './primitives.js';
+export { SYSTEM_TENANT_ID, uuid } from './primitives.js';
 export type { Uuid } from './primitives.js';
 
 export {
@@ -40,7 +40,6 @@ export {
     toWireDate,
     toWireTimestamp,
     wireInstantOf,
-    wireMicros,
     wireMillis,
     wireTimestamp,
     wireTimestampSchema,
@@ -54,10 +53,8 @@ export {
     rolePageSchema,
     roleHoldersSchema,
     accountContactInformationSchema,
-    accountPageSchema,
     accountSignInsSchema,
     accountSchema,
-    activePartySchema,
     badgePresentationSchema,
     deploymentOverviewSchema,
     heldRoleSchema,
@@ -83,18 +80,13 @@ export {
 export type {
     Account,
     AccountAccess,
-    PermissionArea,
     PermissionPage,
     RolePage,
     RoleHolder,
     RoleHolders,
     RolePageRow,
-    PermissionRow,
     AccountContactInformation,
-    AccountPage,
     AccountSignIns,
-    AccountType,
-    ActiveParty,
     BadgePresentation,
     DeploymentOverview,
     HeldRole,
@@ -103,12 +95,10 @@ export type {
     RoleSummary,
     ClassificationList,
     ClassificationRow,
-    ClassificationShape,
     HistoryVersion,
     SensitivityTemplate,
     SensitivityTemplateChoices,
     SetupActivity,
-    TenantDetail,
     TenantDetailResponse,
     TenantPage,
     TenantParty,
@@ -135,19 +125,14 @@ export {
     sessionViewSchema,
     signupRequestSchema,
     signupResultSchema,
-    sseEnvelopeSchema,
     tenantSetupRunSchema,
 } from './contracts.js';
 export type {
     ApiError,
-    TenantStatusesResponse,
     BootstrapStatus,
     CreateAdministratorRequest,
-    DatabaseInfo,
     InitialAdministrator,
     LoginResult,
-    LoginSuccess,
-    PartyChoice,
     RegistrationPolicyView,
     SessionMode,
     SessionView,
@@ -161,16 +146,11 @@ export type {
 // states it rather than making a screen reach through the transport.
 export type { ServiceRosterSlot } from './generated/telemetry/protocol/service_samples_protocol.js';
 
-// Subjects, so a browser-side module can name one without importing the
-// transport that would know how to reach it.
-export { SUBJECTS } from './operations.js';
-
 // The result as a form reads it: the outcome and code, and the field failures
 // a profile panel branches on.
 export { decidedResultSchema, fieldFailureSchema } from './operations.js';
-export type { DecidedResult } from './operations.js';
 
-// The profile screen's answers, as the BFF serves them: the writes' results
+// The profile screen's answers, as the gateway serves them: the writes' results
 // and records, and the contact read. The request shapes ride along so the
 // api client can type what it sends.
 export {
@@ -184,7 +164,6 @@ export {
 export type {
     AccountWriteView,
     ClaimedContactWrite,
-    ContactView,
     ContactWrite,
     ContactWriteView,
     ProfileWrite,
@@ -195,32 +174,32 @@ export { imageUploadPolicyViewSchema, imageUploadViewSchema } from './entities/i
 export type { ImageUploadPolicy, ImageUploadView } from './entities/image.js';
 
 // The parties the signed-in member works in, as the Where I work screen reads
-// them from the BFF.
+// them from the gateway.
 export { myPartiesSchema, myPartySchema } from './membership.js';
 export type { MyParties, MyParty, ReportingLineWrite } from './membership.js';
 
-// The reporting shape, as the Reporting lines screen reads it from the BFF.
+// The reporting shape, as the Reporting lines screen reads it from the gateway.
 export { reportingTreeNodeSchema, reportingTreeSchema } from './membership.js';
 export type { ReportingTree, ReportingTreeNode, ReportingTreeParty } from './membership.js';
 
-// The starting-point read, so the browser parses what the BFF served with the
+// The starting-point read, so the browser parses what the gateway served with the
 // definition the server serialised it from.
 export { seedProfileChoiceSchema, seedProfilesResponseSchema } from './operations.js';
-export type { SeedProfileChoice, SeedProfilesResponse } from './operations.js';
+export type { SeedProfileChoice } from './operations.js';
 
 // The legal entities a tenant can be started from, for the search that fills a
 // form rather than making somebody type a code they would have to know.
 export { leiEntityChoiceSchema, leiEntitiesResponseSchema } from './operations.js';
-export type { LeiEntityChoice, LeiEntitiesResponse } from './operations.js';
+export type { LeiEntityChoice } from './operations.js';
 
 // The provision request and its answer, parsed by the browser for the same
-// reason: the BFF serialised them from these definitions.
+// reason: the gateway serialised them from these definitions.
 export { provisionTenantRequestSchema, provisionTenantResultSchema } from './operations.js';
 export type { ProvisionTenantRequest, ProvisionTenantResult } from './operations.js';
 
 // Adding one party of the tenant the person already works in, and the run its
 // data is published by. The party row itself is not here: the browser describes
-// a party and the BFF places it, so no screen needs the tenant's hierarchy.
+// a party and the gateway places it, so no screen needs the tenant's hierarchy.
 export { provisionPartyRequestSchema, provisionPartyResultSchema } from './operations.js';
 export type { ProvisionPartyRequest, ProvisionPartyResult } from './operations.js';
 
@@ -238,10 +217,10 @@ export type {
 export { passwordPolicySchema } from './operations.js';
 export type { PasswordPolicy } from './operations.js';
 
-// The stores the housekeeping screen reads, as the BFF serves them: every store
+// The stores the housekeeping screen reads, as the gateway serves them: every store
 // the installation keeps, with the bound it carries, what that bound last did
 // and how large the store is, and one store's series of measurements. The
-// browser parses what the BFF served with the definition the BFF wrote it from,
+// browser parses what the gateway served with the definition the gateway wrote it from,
 // and the write is the three numbers a person decided beside the reason for it.
 export {
     storeBoundWriteSchema,
@@ -264,30 +243,29 @@ export type {
     CapacityView,
     LargestRelation,
     LargestRelationsView,
-    RelationSizePoint,
     StoreRange,
     StoreSample,
     StoreSamplesView,
 } from './housekeeping.js';
 
-// The services roster the operations screen reads, as the BFF serves it: one
-// row per expected instance, each with the age the BFF marked. The browser
-// parses what the BFF served with the definition the BFF wrote it from.
+// The services roster the operations screen reads, as the gateway serves it: one
+// row per expected instance, each with the age the gateway marked. The browser
+// parses what the gateway served with the definition the gateway wrote it from.
 export { serviceRosterViewSchema } from './operations.js';
-export type { ServiceRosterRow, ServiceRosterView } from './operations.js';
+export type { ServiceRosterRow } from './operations.js';
 
-// The catalogue entry the operations screen reads, as the BFF serves it: one
+// The catalogue entry the operations screen reads, as the gateway serves it: one
 // entry with its child rows, or no entry when the catalogue does not carry the
 // name.
 export { serviceDetailsViewSchema } from './operations.js';
-export type { ServiceDetails, ServiceDetailsView } from './operations.js';
+export type { ServiceDetails } from './operations.js';
 
-// The catalogue list the operations screen opens on, as the BFF serves it: one
+// The catalogue list the operations screen opens on, as the gateway serves it: one
 // row per entry, ordered by the name a person reads.
 export { serviceCatalogueViewSchema } from './operations.js';
-export type { ServiceCatalogueView, ServiceSummary } from './operations.js';
+export type { ServiceSummary } from './operations.js';
 
-// The compute grid the operations screen reads, as the BFF serves it: the
+// The compute grid the operations screen reads, as the gateway serves it: the
 // stored counters with their sample time, and one row per node carrying its
 // hostname and the runner that reports for it.
 export { gridViewSchema, gridNodeRowSchema } from './operations.js';
@@ -295,7 +273,7 @@ export type { GridNodeRow, GridView } from './operations.js';
 export { SERIES_RANGES, gridSeriesViewSchema, gridUsageViewSchema } from './operations.js';
 export type { GridSeriesView, GridUsageGroup, GridUsageView, SeriesRange } from './operations.js';
 
-// The batches, workunits and results the Jobs tab reads, as the BFF serves
+// The batches, workunits and results the Jobs tab reads, as the gateway serves
 // them: a page of rows with the count of everything the read matches.
 export {
     batchPageSchema,
@@ -317,12 +295,7 @@ export type {
 // The app version page: one build of the compute catalogue with its release note,
 // its packages and the other versions of its app.
 export { RELEASE_NOTE_MAX, appVersionPageViewSchema } from './grid-app-versions.js';
-export type {
-    AppVersionPageView,
-    AppVersionView,
-    PackageView,
-    SiblingVersionView,
-} from './grid-app-versions.js';
+export type { AppVersionPageView } from './grid-app-versions.js';
 
 // The report run behind a batch, as the report run page reads it.
 export {
@@ -366,11 +339,8 @@ export type {
     ReportDevice,
     ReportRunRowView,
     ReportBookReadinessView,
-    ReportUnvaluedAddressView,
     ReportUnvaluedTradeView,
-    MarketReadinessGapView,
     MarketReadinessTradeView,
-    MarketReadinessBookView,
     MarketReadinessBreakView,
     MarketReadinessView,
     ComparisonLevel,
@@ -382,12 +352,12 @@ export type {
     RunInputDifferenceView,
 } from './report-runs.js';
 
-// The message bus the operations screen reads, as the BFF serves it: the NATS
+// The message bus the operations screen reads, as the gateway serves it: the NATS
 // server samples and one row per stream, each the newest sample of the range.
 export { busViewSchema } from './operations.js';
 export type { BusView } from './operations.js';
 
-// The telemetry logs the operations screen reads, as the BFF serves them: one
+// The telemetry logs the operations screen reads, as the gateway serves them: one
 // page of entries, the total the filter matches, the limit and offset that
 // produced the page, and the histogram that counts the same filter per bucket
 // and level.
@@ -396,13 +366,13 @@ export type { LogsHistogramView, LogsView } from './operations.js';
 
 // The login record a credentials screen reads. It carries no credential
 // column, so nothing secret travels with it.
-export { loginInfoPageSchema, loginInfoSchema } from './domain.js';
-export type { LoginInfo, LoginInfoPage } from './domain.js';
+export { loginInfoSchema } from './domain.js';
+export type { LoginInfo } from './domain.js';
 
 // The sessions the audit screen reads: one page of every session, and the open
 // ones on their own. A null endTime is what makes a row open.
-export { sessionPageSchema, sessionSchema } from './domain.js';
-export type { Session, SessionPage } from './domain.js';
+export { sessionSchema } from './domain.js';
+export type { Session } from './domain.js';
 
 // The authentication events and the session statistics the audit screen reads.
 // An event's account and session are text: a failed login carries no account,
@@ -410,7 +380,7 @@ export type { Session, SessionPage } from './domain.js';
 export { authEventSchema, sessionStatisticsSchema } from './domain.js';
 export type { AuthEvent, SessionStatisticsRow } from './domain.js';
 
-// What a request proposes and what running it again says, as the BFF answers.
+// What a request proposes and what running it again says, as the gateway answers.
 export {
     bookPreviewViewSchema,
     bookRaiseViewSchema,
@@ -429,16 +399,11 @@ export type {
 } from './request-changes.js';
 
 // The inbox: the requests screen, the requests queue and the notification
-// bell. The BFF drives the transports, so the browser receives only the
+// bell. The gateway drives the transports, so the browser receives only the
 // answers these schemas describe, the operations that name them, and the
 // subjects, so a browser-side module can name one without importing the
 // transport that would know how to reach it.
 export {
-    INBOX_JOIN_SUBJECTS,
-    INBOX_SUBJECTS,
-    askForRoles,
-    clearNotifications,
-    decideRequest,
     inboxNotificationPageSchema,
     inboxNotificationViewSchema,
     inboxPageSchema,
@@ -451,30 +416,15 @@ export {
     inboxRequestStorySchema,
     inboxRequestViewSchema,
     inboxStoryEventSchema,
-    inboxStoryFieldSchema,
-    markNotificationsRead,
-    readMyNotifications,
-    readMyRequests,
-    readRequest,
-    readRequestQueue,
-    readRequestStory,
-    readUnreadNotificationCount,
-    withdrawRequest,
 } from './inbox.js';
 export type {
     InboxNotificationView,
     InboxPage,
-    InboxPublishedSubject,
-    InboxRequestDecisionView,
     InboxRequestPartView,
     InboxRequestQueue,
-    InboxRequestedRole,
-    InboxRequestRoleView,
     InboxRequestStory,
     InboxRequestView,
     InboxStoryEvent,
-    InboxStoryField,
-    RequestViewer,
 } from './inbox.js';
 
 // The timeline the browser parses: the entries, and what the stream cannot show.
@@ -488,7 +438,7 @@ export {
     timelineGapSchema,
     timelineSchema,
 } from './timeline.js';
-export type { Timeline, TimelineEvent, TimelineField, TimelineGap } from './timeline.js';
+export type { Timeline, TimelineEvent, TimelineField } from './timeline.js';
 
 // The cuts: the kinds of cut a person maintains, and the cuts a party holds.
 export {
@@ -512,10 +462,7 @@ export {
     cutsPageSchema,
 } from './cuts.js';
 export type {
-    CutApprovalDetail,
     CutBody,
-    CutBodyPart,
-    CutGap,
     CutKindChoices,
     CutKindRecord,
     CutKindRow,
@@ -541,7 +488,6 @@ export {
     reportDetailSchema,
     reportHealthTallySchema,
     reportHealthWordSchema,
-    reportIdReplySchema,
     reportNameChoiceSchema,
     reportNameChoicesSchema,
     reportRowViewSchema,
@@ -553,17 +499,16 @@ export {
 export type {
     ConfigurationDetail,
     ReportConfigurationBinding,
-    ReportConfigurationBindings,
-    ReportDefinitionView,
     ReportDetail,
     ReportHealthTally,
     ReportHealthWord,
-    ReportId,
     ReportNameChoice,
-    ReportNameChoices,
     ReportRowView,
-    ReportRunView,
     ReportScheduleOutcome,
     ReportUnread,
     ReportsPage,
 } from './reporting.js';
+
+// The tables that name every record and list screen, which the browser harness walks.
+export { REFDATA_RECORDS } from './records.js';
+export { CLASSIFICATION_LISTS } from './classifications.js';

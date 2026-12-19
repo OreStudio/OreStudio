@@ -25,7 +25,7 @@ import { request } from './transport.js';
 /**
  * The blotter's trade list.
  *
- * The BFF reads the trade summary read model and enriches each page, so this
+ * The gateway reads the trade summary read model and enriches each page, so this
  * module states only the HTTP path the screen calls and the shape it parses.
  * A field name is the C++ member name, because that is the key the server
  * serialises.

@@ -33,7 +33,7 @@ import { TranslationProvider } from '../i18n/Provider.js';
  * an address from a seeded query cache.
  */
 
-/** One resource as the BFF's registry lists it, writable, with the permissions its name gives. */
+/** One resource as the gateway's registry lists it, writable, with the permissions its name gives. */
 export function resourceView(
     key: string,
     keyFields: string[],

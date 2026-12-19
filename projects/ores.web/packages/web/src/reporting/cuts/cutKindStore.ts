@@ -39,7 +39,7 @@ export const CUT_KIND_RESOURCE = 'cut-kinds';
 /**
  * The kinds of cut, read one page at a time from the server.
  *
- * A kind is written with the whole of the row the BFF read, because a save
+ * A kind is written with the whole of the row the gateway read, because a save
  * carries the version the form was filled from: a kind somebody else changed in
  * between is a conflict and not a silent overwrite.
  */

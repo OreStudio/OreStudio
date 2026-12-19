@@ -91,7 +91,7 @@ std::string calendar_code_of(const http_request& req) {
                     "A calendar is named by its code, 1 to 100 characters.");
 }
 
-/// A failed operation, answered as the BFF answered it: a conflict with the service's words.
+/// A failed operation: a conflict with the service's words.
 [[noreturn]] void operation_failed(const std::string& message) {
     rr::refuse(http_status::conflict, "invalid-request", message);
 }

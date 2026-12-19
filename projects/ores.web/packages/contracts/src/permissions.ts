@@ -37,7 +37,7 @@ export const DEPLOYMENT_READ = 'installation::deployment:read';
  *
  * A grant covers a code when it is the code itself, the wildcard `*`, or a
  * component wildcard such as `refdata::*`. The wildcard `*` does not cover an
- * `installation::` code. This is the one rule the browser and the BFF use, and
+ * `installation::` code. This is the one rule the browser and the gateway use, and
  * it is the rule `ores::security::authorization::grants` states for the
  * services.
  */

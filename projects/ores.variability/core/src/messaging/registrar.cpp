@@ -64,9 +64,9 @@ registrar::register_handlers(ores::nats::service::client& nats,
             "ores.variability.service",
             [ops](ores::nats::message msg) { ops->get_setting(std::move(msg)); }));
         subs.push_back(nats.queue_subscribe(
-            std::string(set_party_setting_request::nats_subject),
+            std::string(set_system_setting_request::nats_subject),
             "ores.variability.service",
-            [ops](ores::nats::message msg) { ops->set_party_setting(std::move(msg)); }));
+            [ops](ores::nats::message msg) { ops->set_system_setting(std::move(msg)); }));
     }
 
     return subs;

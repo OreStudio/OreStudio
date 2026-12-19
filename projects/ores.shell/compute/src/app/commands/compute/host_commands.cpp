@@ -139,7 +139,7 @@ void host_commands::register_commands(cli::Menu& root_menu, nats_client& session
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <display_name> "
+        "add <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <gpu_double> <display_name> "
         "<credit_total> <reason> <commentary>");
 
     menu->Insert(
@@ -147,8 +147,8 @@ void host_commands::register_commands(cli::Menu& root_menu, nats_client& session
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <display_name> "
-        "<credit_total> <reason> <commentary> [--version <n>]");
+        "set <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type> <gpu_double> "
+        "<display_name> <credit_total> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -156,7 +156,7 @@ void host_commands::register_commands(cli::Menu& root_menu, nats_client& session
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <external_id> <location> <cpu_count> <ram_mb> <gpu_type> "
-        "<display_name> <credit_total> <reason> <commentary>");
+        "<gpu_double> <display_name> <credit_total> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -357,8 +357,8 @@ void host_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -368,6 +368,7 @@ void host_commands::process_add(std::ostream& out,
         host_read_token(req.change.write.cpu_count, parsed->positionals[next++], "cpu_count");
         host_read_token(req.change.write.ram_mb, parsed->positionals[next++], "ram_mb");
         host_read_token(req.change.write.gpu_type, parsed->positionals[next++], "gpu_type");
+        host_read_token(req.change.write.gpu_double, parsed->positionals[next++], "gpu_double");
         host_read_token(req.change.write.display_name, parsed->positionals[next++], "display_name");
         host_read_token(req.change.write.credit_total, parsed->positionals[next++], "credit_total");
         req.intent.reason_code = parsed->positionals[next++];
@@ -414,8 +415,8 @@ void host_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 8 + 2) {
-            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 9 + 2) {
+            fail(out) << "Expected " << (9 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -425,6 +426,7 @@ void host_commands::process_set(std::ostream& out,
         host_read_token(req.change.write.cpu_count, parsed->positionals[next++], "cpu_count");
         host_read_token(req.change.write.ram_mb, parsed->positionals[next++], "ram_mb");
         host_read_token(req.change.write.gpu_type, parsed->positionals[next++], "gpu_type");
+        host_read_token(req.change.write.gpu_double, parsed->positionals[next++], "gpu_double");
         host_read_token(req.change.write.display_name, parsed->positionals[next++], "display_name");
         host_read_token(req.change.write.credit_total, parsed->positionals[next++], "credit_total");
         req.intent.reason_code = parsed->positionals[next++];
@@ -483,8 +485,8 @@ void host_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 8 + 2) {
-            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 9 + 2) {
+            fail(out) << "Expected " << (change_count * 9 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -496,6 +498,7 @@ void host_commands::process_put_many(std::ostream& out,
             host_read_token(change.write.cpu_count, parsed->positionals[next++], "cpu_count");
             host_read_token(change.write.ram_mb, parsed->positionals[next++], "ram_mb");
             host_read_token(change.write.gpu_type, parsed->positionals[next++], "gpu_type");
+            host_read_token(change.write.gpu_double, parsed->positionals[next++], "gpu_double");
             host_read_token(change.write.display_name, parsed->positionals[next++], "display_name");
             host_read_token(change.write.credit_total, parsed->positionals[next++], "credit_total");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;

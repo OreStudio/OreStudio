@@ -686,7 +686,7 @@ export function AppRoutes({
              * route here is gated: any signed-in person who knows the URL
              * reaches them, and the menus decide only what is offered, not who
              * may look. The services, grid, bus and logs reads are refused by
-             * their BFF routes unless the session acts on the deployment, so
+             * their routes unless the session acts on the deployment, so
              * that reachability is enforced where the data is. The hub, the
              * roster, the grid, the bus and the logs are grids, so they take
              * the width; the versions panels are a column of detail, so they

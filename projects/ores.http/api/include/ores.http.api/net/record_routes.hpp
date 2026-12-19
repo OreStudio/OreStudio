@@ -108,7 +108,7 @@ ORES_HTTP_API_EXPORT domain::http_response no_content();
 ORES_HTTP_API_EXPORT std::string trimmed(const std::string& raw);
 
 /**
- * @brief How many characters a text holds, as the BFF counted them: a byte of
+ * @brief How many characters a text holds: a byte of
  * UTF-8 that continues a character is not counted.
  */
 ORES_HTTP_API_EXPORT std::size_t characters_of(std::string_view text);
@@ -138,8 +138,7 @@ ORES_HTTP_API_EXPORT bool is_uuid(std::string_view text);
 ORES_HTTP_API_EXPORT bool has_reason(const std::string& reason);
 
 /**
- * @brief Refuse a query parameter the read does not name, as the BFF's strict
- * reads did.
+ * @brief Refuse a query parameter the read does not name.
  *
  * @throws refusal naming the parameter.
  */
@@ -147,8 +146,7 @@ ORES_HTTP_API_EXPORT void refuse_unknown_params(const domain::http_request& req,
                                                 std::initializer_list<std::string_view> names);
 
 /**
- * @brief Refuse a body member the shape does not name, as the BFF's strict
- * bodies did.
+ * @brief Refuse a body member the shape does not name.
  *
  * A body that is not a JSON object is left to the read that follows, which
  * refuses it.
@@ -251,9 +249,9 @@ object_with_members(const std::string& object,
  * @brief The written document without each named member.
  *
  * An operation's reply carries the protocol's success and message beside the
- * payload, and a screen reads the payload alone: this states that answer, as the
- * BFF's forwarding did. A document that is not a JSON object comes back as it
- * was, because a caller that wrote one meant it.
+ * payload, and a screen reads the payload alone: this states that answer. A
+ * document that is not a JSON object comes back as it was, because a caller that wrote one meant
+ * it.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT std::string
 object_without_members(std::string_view object, std::initializer_list<std::string_view> names);
@@ -266,11 +264,11 @@ object_without_members(std::string_view object, std::initializer_list<std::strin
 ORES_HTTP_API_EXPORT void require_ok(const ores::utility::domain::result& result);
 
 /**
- * @brief Refuse a failed outcome as the BFF refused a failed operation: the
+ * @brief Refuse a failed outcome: the
  * status its outcome names, with a conflict answering invalid-request so a
  * screen reads the service's own words.
  *
- * A route that keeps the BFF's answer uses this, whatever the outcome names.
+ * A screen's write route uses this, whatever the outcome names.
  */
 ORES_HTTP_API_EXPORT void require_done(const ores::utility::domain::result& result);
 

@@ -71,7 +71,7 @@ struct ways_to_hold_view final {
  * A role given to an account or taken away, an account locked or unlocked, a
  * role made, edited or removed, and the permissions a role grants written whole
  * or changed by what to add and remove. Each forwards the caller's own token,
- * so IAM's permission check governs, and states a refusal the way the BFF did.
+ * so IAM's permission check governs.
  */
 class role_write_routes final {
 public:

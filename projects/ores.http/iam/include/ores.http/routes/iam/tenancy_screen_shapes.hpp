@@ -28,7 +28,7 @@
 #include <type_traits>
 
 /**
- * @brief The bodies the tenancy and setup screens send, as the BFF stated them.
+ * @brief The bodies the tenancy and setup screens send.
  *
  * The screens name every field in camelCase, where IAM's protocol names them in
  * snake_case, so each body is read in the screen's own shape. The shapes are

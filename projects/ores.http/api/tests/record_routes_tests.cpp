@@ -184,7 +184,7 @@ TEST_CASE("record_routes_states_a_reply_without_the_protocols_own_words", "[reco
 }
 
 TEST_CASE("record_routes_states_a_screens_write_refusal_by_its_outcome", "[record_routes]") {
-    // A screen's write keeps the BFF's answer, which withheld no outcome's status.
+    // A screen's write withholds no outcome's status.
     const auto status_of = [](outcome o) {
         return record_routes_refusal_of(
             [&] { rr::require_done(result{o, "", "The service said why.", {}}); });

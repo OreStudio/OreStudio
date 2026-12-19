@@ -44,7 +44,7 @@ export interface ResolveAppVersionRequest {
      */
     device: string;
     /**
-     * @brief The device the party prefers, empty for cpu. A pinned build that cannot
+     * @brief The device the system prefers, empty for cpu. A pinned build that cannot
      * serve it keeps its own device.
      */
     preferred_device: string;

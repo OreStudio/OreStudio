@@ -42,7 +42,7 @@ namespace ores::http::routes::synthetic {
  * @brief The record routes the screens read and write gmm-components through.
  *
  * The screens name the resource by its key in the address and read it in the
- * shapes the BFF answered with: rows and a total on a page, every row on a
+ * shapes the screens read: rows and a total on a page, every row on a
  * whole read, one row on a key read, and no body on a write. Each route
  * forwards the caller's own token, so the service's permission check governs.
  */

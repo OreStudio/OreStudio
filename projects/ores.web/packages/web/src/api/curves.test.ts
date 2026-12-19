@@ -27,7 +27,7 @@ import { curves } from './curves.js';
  *
  * The store writes ids whose version and variant nibbles are not the RFC's, so
  * a screen that parsed them with `z.uuid()` failed the whole read on a request
- * error. These tests answer the BFF's series route with such an id and assert
+ * error. These tests answer the gateway's series route with such an id and assert
  * the read parses it, which is what the blueprint and published-curve screens
  * need in order to draw.
  */

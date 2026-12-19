@@ -66,7 +66,7 @@ public:
 
     /**
      * @brief How many legal entities a search asks for: the query's count when
-     * it is a positive whole number, else 20, as the BFF passed it on.
+     * it is a positive whole number, else 20.
      */
     [[nodiscard]] static int lei_limit(const std::string& text);
 

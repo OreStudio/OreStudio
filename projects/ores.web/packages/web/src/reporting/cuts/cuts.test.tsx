@@ -309,7 +309,7 @@ function badge(
  *
  * The screen holds a kind's family code and a boolean, never the badge: the
  * domain, the badge and the mapping from the code are all the catalogue's, and
- * this is the shape the BFF answers with.
+ * this is the shape the gateway answers with.
  */
 const LABELS = {
     labels: [
@@ -506,7 +506,7 @@ describe('the type’s form', () => {
             legal_hold_default: false,
             display_order: 10,
         });
-        // No lookup states the tiers, so the form does not ask for one: the BFF
+        // No lookup states the tiers, so the form does not ask for one: the gateway
         // keeps the destination the kind holds.
         expect(specs.map((spec) => spec.field)).not.toContain('retention_destination_code');
     });

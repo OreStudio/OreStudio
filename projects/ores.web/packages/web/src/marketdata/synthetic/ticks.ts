@@ -21,7 +21,7 @@
 
 import { fromWireTimestamp, type WireTimestamp } from '@ores/wire-protocol/browser';
 
-/** One tick as the BFF serves it: a wire timestamp and the price. */
+/** One tick as the gateway serves it: a wire timestamp and the price. */
 export interface Tick {
     readonly at: WireTimestamp;
     readonly value: number;
@@ -70,7 +70,7 @@ export function emaOf(values: readonly number[], period = EMA_PERIOD): readonly 
     return out;
 }
 
-/** The ticks as CSV, one row each with the feed, the instant and the price, as the BFF gave them. */
+/** The ticks as CSV, one row each with the feed, the instant and the price, as the gateway gave them. */
 export function ticksCsv(sourceName: string, ticks: readonly Tick[]): string {
     const quote = (text: string): string =>
         /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

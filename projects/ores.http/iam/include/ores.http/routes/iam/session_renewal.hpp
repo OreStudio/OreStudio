@@ -32,7 +32,7 @@
 namespace ores::http::routes::iam {
 
 /**
- * @brief Renews a browser session's token through IAM, as the BFF's client did.
+ * @brief Renews a browser session's token through IAM.
  *
  * IAM reads the token it renews from the Authorization header, so the request
  * carries the session's token there rather than as a delegation. A refusal, in

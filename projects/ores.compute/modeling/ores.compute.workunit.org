@@ -108,6 +108,16 @@ Scheduling priority; higher values are dispatched sooner.
 
 Number of independent results required before this workunit is complete.
 
+** device
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: true
+:END:
+
+The device the run prices on: =cpu=, =gpu_double= or =gpu_single=. Work in double precision on a
+GPU goes only to a node whose card has it. NULL when the work states no device.
+
 ** canonical_result_id
 :PROPERTIES:
 :type:     uuid

@@ -38,7 +38,7 @@ const IMAGE_MAP_FRESH_MS = 5 * 60 * 1000;
  * The tenant's image map: the one place every screen learns which image a
  * flagged code uses. It is read once and shared, so a table of a hundred
  * flags costs one read, and each image's bytes are fetched once and kept by
- * the browser and the BFF.
+ * the browser and the gateway.
  */
 export function useImageMap() {
     return useQuery({

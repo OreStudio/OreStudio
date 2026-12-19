@@ -320,10 +320,9 @@ router::match(domain::http_method method,
                               << " method: " << static_cast<int>(method);
 
     /*
-     * A path two patterns match goes to the more specific one, as the BFF's
-     * framework sent it: a literal segment beats a parameter at the first place
-     * they differ, so /parties/children never reaches /parties/{id}. Order of
-     * registration decides only between patterns of equal standing.
+     * A path two patterns match goes to the more specific one: a literal
+     * segment beats a parameter at the first place they differ, so /parties/children never reaches
+     * /parties/{id}. Order of registration decides only between patterns of equal standing.
      *
      * A HEAD is answered by the GET of the same pattern when no HEAD route
      * serves it, which is how every read becomes probeable without a second

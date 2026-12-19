@@ -248,7 +248,7 @@ const UNIQUE_DETAIL: ReportDetail = {
     },
 };
 
-/** The choices a shared name offers, as the BFF answers them. */
+/** The choices a shared name offers, as the gateway answers them. */
 const SHARED_CHOICES = [
     {
         id: AUDIT_AT_HOME,

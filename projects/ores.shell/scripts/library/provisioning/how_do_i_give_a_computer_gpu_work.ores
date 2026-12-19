@@ -8,5 +8,5 @@ connect $ORES_NATS_URL
 login super_admin Secure-Password-123
 compute publish-package ORE-gpu 1.8.18.0-gpu x64-linux-opencl --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-gpu-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-gpu.release-note.txt
 compute publish-package ORE-intraday-gpu 1.8.18.0-intraday-gpu x64-linux-opencl --wrapper-version 1.0.0 --file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-gpu-x64-linux.tar.gz --release-note-file build/output/${ORES_PRESET}/publish/vendor-packages/ore-1.8.18.0-intraday-gpu.release-note.txt
-system_settings add reporting.device 00000000-0000-0000-0000-000000000000 gpu_single string "The device the reports of a party price on." system.new_record "Development runs use the fastest device"
+system_settings add reporting.device 00000000-0000-0000-0000-000000000000 gpu_single string "The device every report prices on." system.new_record "Development runs use the fastest device"
 logout

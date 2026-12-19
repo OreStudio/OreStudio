@@ -42,5 +42,6 @@ set(files
     "result_eventing_integration_tests.cpp"
     "service_app_version_republish_tests.cpp"
     "service_app_version_resolution_tests.cpp"
+    "service_gpu_work_tests.cpp"
     "workunit_eventing_integration_tests.cpp"
 )

@@ -93,6 +93,12 @@ struct workunit final {
     int target_redundancy = 0;
 
     /**
+     * @brief The device the run prices on: cpu, gpu_double or gpu_single. Work in double precision
+     * on a GPU goes only to a node whose card has it. NULL when the work states no device.
+     */
+    std::string device;
+
+    /**
      * @brief FK to the validated canonical result; NULL until the Validator accepts a result.
      */
     boost::uuids::uuid canonical_result_id;

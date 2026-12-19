@@ -21,7 +21,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { isStoreUuid, storeUuidSchema } from './ids.js';
+import { storeUuidSchema } from './ids.js';
 
 /**
  * The identifier shape the store writes.
@@ -37,7 +37,6 @@ describe('a row identifier as the store writes one', () => {
 
     it('accepts an id whose version and variant nibbles are not the RFC’s', () => {
         expect(storeUuidSchema.parse(STORE_ID)).toBe(STORE_ID);
-        expect(isStoreUuid(STORE_ID)).toBe(true);
     });
 
     it('accepts the canonical spelling too, so one schema reads every row', () => {
@@ -57,6 +56,5 @@ describe('a row identifier as the store writes one', () => {
     it('refuses a value that is not a uuid at all', () => {
         expect(storeUuidSchema.safeParse('oresmd://ir/USD').success).toBe(false);
         expect(storeUuidSchema.safeParse('').success).toBe(false);
-        expect(isStoreUuid('00000000000040008000000000000001')).toBe(false);
     });
 });

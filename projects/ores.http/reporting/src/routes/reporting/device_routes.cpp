@@ -25,7 +25,6 @@
 #include "ores.reporting.api/domain/run_device.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.variability.api/messaging/operations_protocol.hpp"
-#include <boost/uuid/string_generator.hpp>
 #include <string>
 
 namespace ores::http::routes::reporting {
@@ -54,13 +53,6 @@ constexpr auto wire_fields(std::type_identity<device_body>) {
     return ores::utility::codec::field_list{field{"device", &device_body::device}};
 }
 
-std::string party_of(const http_request& req) {
-    const auto id = req.get_path_param("id");
-    if (!rr::is_uuid(id))
-        rr::invalid("A party is named by its id.");
-    return id;
-}
-
 http_response device_answer(const std::string& device) {
     return http_response::json("{\"device\":" + json::write(device) + "}");
 }
@@ -78,17 +70,16 @@ void device_routes::register_routes(
         registry->register_route(built);
     };
 
-    add(router->get("/api/reporting/parties/{id}/device")
-            .catalogue("web_get_reporting_parties_id_device", "reporting", "device", false)
-            .summary("The device a party's reports price on")
-            .description("The answer is cpu, gpu_double or gpu_single. A party with no setting "
-                         "takes its tenant's, then the platform's, and then cpu.")
+    add(router->get("/api/reporting/device")
+            .catalogue("web_get_reporting_device", "reporting", "device", false)
+            .summary("The device every report prices on")
+            .description("The answer is cpu, gpu_double or gpu_single. A system with no setting "
+                         "prices on the CPU.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<variability_messaging::get_setting_request>([&] {
                     rr::refuse_unknown_params(req, {});
                     variability_messaging::get_setting_request msg;
                     msg.name = std::string(run_device_setting);
-                    msg.party_id = party_of(req);
                     const auto reply = forwarding::forward(req, session, msg);
                     if (reply.result.outcome == ores::utility::domain::outcome::missing)
                         return device_answer(std::string(to_code(run_device::cpu)));
@@ -102,23 +93,21 @@ void device_routes::register_routes(
                 });
             }));
 
-    add(router->put("/api/reporting/parties/{id}/device")
-            .catalogue("web_put_reporting_parties_id_device", "reporting", "device", true)
+    add(router->put("/api/reporting/device")
+            .catalogue("web_put_reporting_device", "reporting", "device", true)
             .body<device_body>()
-            .summary("Switch the device a party's reports price on")
-            .description("The next run uses the new device. A run already started keeps the one it "
-                         "recorded.")
+            .summary("Switch the device every report prices on")
+            .description("Only an administrator of the system may switch it. The next run uses the "
+                         "new device. A run already started keeps the one it recorded.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return guarded<variability_messaging::set_party_setting_request>([&] {
+                co_return guarded<variability_messaging::set_system_setting_request>([&] {
                     rr::refuse_unknown_params(req, {});
-                    const auto party = party_of(req);
                     const auto body =
                         rr::body_of<device_body>(req, {"device"}, "A switch names the device.");
                     if (!run_device_of(body.device))
                         rr::invalid("A device is cpu, gpu_double or gpu_single.");
-                    variability_messaging::set_party_setting_request msg;
+                    variability_messaging::set_system_setting_request msg;
                     msg.name = std::string(run_device_setting);
-                    msg.party_id = boost::uuids::string_generator()(party);
                     msg.value = body.device;
                     const auto reply = forwarding::forward(req, session, msg);
                     rr::require_done(reply.result);

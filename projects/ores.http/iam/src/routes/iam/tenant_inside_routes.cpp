@@ -54,7 +54,7 @@ using ores::http::routes::refdata::party_page_routes;
 
 namespace {
 
-/// A page bound as the BFF read it: its default when the address leaves it out.
+/// A page bound: its default when the address leaves it out.
 std::optional<std::uint32_t> inside_bound(const http_request& req,
                                           const std::string& name,
                                           std::uint32_t fallback,

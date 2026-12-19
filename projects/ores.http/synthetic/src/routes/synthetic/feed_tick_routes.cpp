@@ -205,7 +205,7 @@ void feed_tick_routes::register_routes(
                     const auto runs = running_sources(req, session);
 
                     // The feeds that run first within the page the service answers,
-                    // its first 120 in label order, as the BFF read them; the
+                    // its first 120 in label order; the
                     // service's label order holds inside each group.
                     auto rows = page.feeds;
                     std::ranges::stable_partition(

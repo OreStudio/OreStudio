@@ -105,7 +105,7 @@ struct stop_body final {
 
 }
 
-/// What narrows the feed table, each member checked as the BFF checked it.
+/// What narrows the feed table.
 struct feed_filter final {
     std::string folder;
     std::string provider;
@@ -148,7 +148,7 @@ feed_filter filter_of(const std::string& folder,
             bounded_text(search, 200)};
 }
 
-/// A truth value named in an address, read as the BFF read it.
+/// A truth value named in an address.
 bool truth_of(const std::string& raw) {
     std::string value = rr::trimmed(raw);
     std::ranges::transform(

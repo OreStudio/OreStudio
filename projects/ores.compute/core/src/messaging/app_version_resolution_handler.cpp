@@ -19,13 +19,14 @@
  */
 #include "ores.compute.core/messaging/app_version_resolution_handler.hpp"
 #include "ores.compute.api/messaging/app_version_resolution_protocol.hpp"
+#include "ores.compute.core/repository/compute_telemetry_repository.hpp"
 #include "ores.compute.core/repository/host_repository.hpp"
 #include "ores.compute.core/service/app_version_resolution.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
-#include <algorithm>
+#include <chrono>
 #include <format>
 #include <optional>
 #include <stdexcept>
@@ -86,8 +87,7 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
     try {
         // The nodes serve every tenant and belong to the system, so they are read as the service.
         const auto hosts = repository::host_repository{}.read_latest(ctx_);
-        const auto gpu_node =
-            std::ranges::any_of(hosts, [](const auto& host) { return !host.gpu_type.empty(); });
+        const auto samples = repository::compute_telemetry_repository{}.latest_node_samples(ctx_);
         const auto resolved = service::resolve_app_version(
             ctx,
             service::app_version_request{
@@ -97,7 +97,7 @@ void app_version_resolution_handler::resolve(ores::nats::message msg) {
                 .device = device_of(req->device),
                 .preferred_device = device_of(req->preferred_device)
                                         .value_or(ores::reporting::domain::run_device::cpu),
-                .gpu_node = gpu_node});
+                .gpus = service::live_gpus(hosts, samples, std::chrono::system_clock::now())});
         if (!resolved) {
             resp.message = resolved.error();
         } else {

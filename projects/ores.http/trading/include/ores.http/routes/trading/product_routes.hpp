@@ -34,8 +34,7 @@ namespace ores::http::routes::trading {
  * fields of its element and of every schema type they reach, the inputs and
  * codes of the scripts its forms run, and the forms.
  *
- * The answers name each field, in the shape the BFF answers the same paths
- * with, so a screen reads one shape from either server.
+ * The answers name each field, in the shape the screens read.
  */
 class product_routes {
 public:

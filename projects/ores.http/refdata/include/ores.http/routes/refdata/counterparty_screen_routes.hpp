@@ -42,7 +42,7 @@ namespace ores::http::routes::refdata {
  * of the list, one counterparty with its identifiers, the children of a page, the composite
  * write, which parties see a counterparty, and its business centres.
  *
- * Each answers as the BFF did. A write answers the service's result whatever
+ * A write answers the service's result whatever
  * its outcome, so the screen shows the field the service refused.
  */
 class counterparty_screen_routes {

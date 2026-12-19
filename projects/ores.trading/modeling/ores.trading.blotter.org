@@ -24,8 +24,7 @@ These operations separate them. Neither takes a list of ids drawn from a
 previous read: the filter is stated here, the page is keyed by the sort key and
 the row id, and the counts are grouped by the store.
 
-The TypeScript facet is off while the screen is served by the BFF. It turns on
-when ores.http serves these reads, and the filter it names is the summary
+The TypeScript facet is off: the filter these reads name is the summary
 protocol's own type, which that facet does not yet project.
 
 The handler stays hand-written beside this model, because an operation model

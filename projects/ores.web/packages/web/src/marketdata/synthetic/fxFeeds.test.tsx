@@ -170,7 +170,7 @@ describe('the synthetic mark', () => {
 });
 
 describe('the feed an engine change writes', () => {
-    it('writes the feed as the BFF takes it, with the new engine and nothing of its provenance', () => {
+    it('writes the feed as the gateway takes it, with the new engine and nothing of its provenance', () => {
         const write = feedWrite({ ...feed, modified_by: 'priya' }, { process_type: 'arithmetic' });
         expect(write['process_type']).toBe('arithmetic');
         expect(write['ticks_per_hour']).toBe(3600);

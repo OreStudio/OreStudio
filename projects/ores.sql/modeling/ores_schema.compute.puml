@@ -292,6 +292,7 @@ package "compute" #EDE7F6 {
         * cpu_count : integer
         * ram_mb : bigint
           gpu_type : text
+        * gpu_double : boolean
           display_name : text
         * credit_total : numeric
         * modified_by : text
@@ -563,6 +564,7 @@ package "compute" #EDE7F6 {
           config_uri : text
         * priority : integer
         * target_redundancy : integer
+          device : text
           canonical_result_id : uuid <<FK>>
         * modified_by : text
         * performed_by : text

@@ -56,7 +56,7 @@ struct run_engine final {
  *        so the tenant's own defaults are read whoever triggered the run.
  * @param run_pin the version the trigger pins, empty for none.
  * @param run_device the device the trigger states, empty for none. The report's own
- *        device comes next, and then the setting of the report's party.
+ *        device comes next, and then the setting of the system.
  * @param def the report, which may pin a version and may name the app whose
  *        default a run that pins nothing takes.
  * @return the version, or the sentence that says why none was chosen.

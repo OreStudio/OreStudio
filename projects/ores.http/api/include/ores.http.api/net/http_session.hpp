@@ -165,8 +165,8 @@ private:
     /**
      * @brief Whether this request's answers must state that they are not storable.
      *
-     * An API answer may carry a person's rows or a refusal that says why, so the BFF
-     * stamped every =/api/= answer that set no cache rule of its own with
+     * An API answer may carry a person's rows or a refusal that says why, so every
+     * =/api/= answer that sets no cache rule of its own is stamped
      * =private, no-store=. Set once from the request target, like the headers above,
      * so a refusal and a served answer both carry it. A refusal the session makes
      * before it has read a target states it too.

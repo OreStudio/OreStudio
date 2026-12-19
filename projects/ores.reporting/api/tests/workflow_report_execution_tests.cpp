@@ -171,6 +171,24 @@ TEST_CASE("submission reads whichever step filled the input role", "[workflow][r
     CHECK(cmd->tarball_uris == std::vector<std::string>{"prepared/input.tar.gz"});
 }
 
+TEST_CASE("the grid is told the device the run prices on", "[workflow][reporting]") {
+    auto req = ores::utility::codec::json::read_expected<msg::report_execution_request>(
+        run_request("execute", "", "execute"));
+    REQUIRE(req.has_value());
+    req->device = "gpu_double";
+    const auto json = ores::utility::codec::json::write(*req);
+    const auto steps = steps_for(json);
+    REQUIRE(steps[5].name == "submit_compute");
+
+    const auto cmd = ores::utility::codec::json::read_expected<msg::submit_compute_request>(
+        steps[5].build_command(
+            json,
+            {{.name = "prepare_ore_package", .response_json = packaging_result("a.tar.gz")}}));
+
+    REQUIRE(cmd.has_value());
+    CHECK(cmd->device == "gpu_double");
+}
+
 TEST_CASE("the substitute is indistinguishable to the step that follows it",
           "[workflow][reporting]") {
     const auto json = run_request("execute", "", "execute");

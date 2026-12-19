@@ -42,8 +42,3 @@ export const STORE_UUID_PATTERN = /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-
  * with it; nothing else about the value is narrowed.
  */
 export const storeUuidSchema = z.string().trim().regex(STORE_UUID_PATTERN);
-
-/** Whether a value is a row identifier as the store writes one. */
-export function isStoreUuid(value: string): boolean {
-    return STORE_UUID_PATTERN.test(value.trim());
-}

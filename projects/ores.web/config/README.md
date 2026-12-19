@@ -1,15 +1,15 @@
 # Site configuration
 
 `environments.json` is the one place this site's configuration lives: which ORE
-Studio environments exist, which one this site serves, the shared certificates,
-and whether the developer surface is offered.
+Studio environments exist, which one this site serves, and whether the developer
+surface is offered. The gateway, `ores.http`, reads it at start.
 
 ## Why configuration rather than a screen
 
 Where the application points is an operator's decision, not a user's. Declaring
 it here means:
 
-- Nobody signing in is asked about namespaces, ports or certificates.
+- Nobody signing in is asked about namespaces or ports.
 - The browser is never told the host, so it cannot ask the server to connect
   anywhere else.
 - Pointing a deployment somewhere else is one line and a restart, which is what
@@ -17,15 +17,9 @@ it here means:
 
 ## Selecting an environment
 
-Pass it at start, either way round:
-
-```sh
-npm run dev:bff -- --env brave_hopper
-ORES_WEB_ENV=brave_hopper npm run dev:bff
-```
-
-Omitting it uses the file's `active` field, or the first environment when
-that is empty.
+Pass `--site-env` to the gateway, or set `ORES_WEB_ENV`. Without either, the
+gateway takes the checkout's `ORES_ENV_NAME`, then the file's `active` field, then
+the first environment.
 
 ## Pointing the site at a different environment
 

@@ -1,0 +1,83 @@
+:PROPERTIES:
+:ID: EEAD0E79-1212-45E1-83EE-7813EA2FD488
+:END:
+#+title: How do I choose the device of reports?
+#+description: Switch every report of the system between the CPU, the GPU in double precision and the GPU in single precision.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:provisioning:compute:gpu:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+One setting of the system, =reporting.device=, decides what every report prices on. A run
+reads it when it starts and records the device it used. The GPU choices need a computer
+that takes GPU work; see
+[[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]].
+
+* Question
+
+How do I make reports price on the CPU or on the GPU?
+
+* Answer
+
+| Value | Prices on | Use it for |
+|-------+-----------+------------|
+| =cpu= | The CPU | A system with no GPU. |
+| =gpu_double= | The GPU in double precision | Integration and production, where the figures must be exact. |
+| =gpu_single= | The GPU in single precision | Development, where the time of a run matters more than its last digits. |
+
+A system with no setting prices on the CPU. Only an administrator of the system may
+change the setting, and no tenant or party has one of its own.
+
+Sign in to the web as =super_admin=, open Operations and then the compute grid, and choose
+the device. The next run of every report uses it. A run that has started keeps the
+device it recorded.
+
+In the shell, sign in as =super_admin=. Add the setting the first time.
+
+#+begin_example
+system_settings add reporting.device 00000000-0000-0000-0000-000000000000 gpu_single string "The device every report prices on." system.new_record "Fast runs for development"
+#+end_example
+
+To change it later, use the id that =system_settings get reporting.device= prints.
+
+#+begin_example
+system_settings set <id> reporting.device 00000000-0000-0000-0000-000000000000 gpu_double string "The device every report prices on." common.non_material_update "Exact figures"
+#+end_example
+
+** When a run differs from the setting
+
+A report definition may state a device, and so may a single run. The choice of the run
+comes first. Use this to compare the CPU with the GPU.
+
+#+begin_example
+report_operations trigger-report-instance <report_definition_id> <tenant_id> --device cpu
+#+end_example
+
+A pinned engine outranks the setting. A pin to a build with no GPU support prices on the
+CPU. A pin to a GPU build prices in double precision when the setting is =cpu=.
+
+** When no computer can price on the device
+
+A run never changes its device by itself, because its figures or its time would change with
+no one choosing it. It is refused when no live compute node has a GPU, and a run in
+double precision is also refused when no live GPU has that precision. The message says
+which of the two is missing. A person sees it at once. A scheduled run is recorded as
+failed, with the message on the run.
+
+Start a computer with a GPU again, run the report with =--device cpu=, or change the
+setting.
+
+* Script
+
+None. The choice belongs to each system, so a script has no value to set.
+
+* Tested by
+
+Manual: switch the system to each device, run the Headline Position of a party of Acme
+Corporation and read the device on the run.
+
+* See also
+
+- [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]]
+- [[id:597D9576-4EB8-42C9-A1F3-97D6D9D46EB7][Let a party choose the device of its reports]]

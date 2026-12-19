@@ -79,8 +79,8 @@ struct options final {
      * @brief The path the session cookie is scoped to.
      *
      * A screen served under a prefix keeps its own session, so the cookie's path is
-     * that prefix. Without it two sessions of one deployment, one from this server and
-     * one from the BFF, would be stored under the same name and overwrite each other.
+     * that prefix. Without it two sessions of one deployment, from two
+     * servers on one host, would be stored under the same name and overwrite each other.
      */
     std::string web_session_path{"/"};
     /**
@@ -92,7 +92,7 @@ struct options final {
      */
     std::string web_dir{"/var/ores/http-server/web"};
     /**
-     * @brief The site configuration the served client reads, the BFF's environments.json.
+     * @brief The site configuration the served client reads, environments.json.
      *
      * Empty reads the file ORES_WEB_SITE_CONFIG names. Without one, the server
      * answers no site routes and logs why.
@@ -101,7 +101,7 @@ struct options final {
     /**
      * @brief The environment of the site configuration this server serves.
      *
-     * Empty chooses it as the BFF does: ORES_WEB_ENV, the checkout's
+     * Empty takes the first of ORES_WEB_ENV, the checkout's
      * ORES_ENV_NAME, the file's active environment, then its first.
      */
     std::string site_env;

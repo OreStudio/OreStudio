@@ -94,7 +94,15 @@ ORES_COMPUTE_NATS_TLS_CA=/path/in/serving/checkout/ca.crt
 ORES_COMPUTE_NATS_TLS_CERT=/path/in/serving/checkout/client.crt
 ORES_COMPUTE_NATS_TLS_KEY=/path/in/serving/checkout/client.key
 ORES_COMPUTE_HTTP_BASE_URL=http://<serving-host>:8080   # optional
+ORES_COMPUTE_OPENCL_DEVICE="OpenCL/<platform>/<card>"   # optional; the GPU of this host
 #+end_src
+
+With =ORES_COMPUTE_OPENCL_DEVICE= set, the first wrapper of the host takes GPU work
+and its container gets the card: =/dev/dxg= and the driver libraries of WSL, the
+NVIDIA devices, or the render devices under =/dev/dri=. The deploy stops before it
+touches the running wrappers when the host has no GPU or the user may not open it.
+A new profile never copies this value, because it names the card of the local host.
+See [[id:8C2F4599-6055-411D-9243-74001005C0C3][How do I give a computer GPU work?]].
 
 The TLS file paths point at the *serving* environment's checkout (the
 compute node authenticates to the serving environment's NATS server);

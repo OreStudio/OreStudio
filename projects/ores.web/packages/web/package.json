@@ -2,7 +2,7 @@
   "name": "@ores/web",
   "version": "0.0.1",
   "private": true,
-  "description": "Browser client for ORE Studio. Talks to the BFF over HTTP; never touches NATS directly.",
+  "description": "Browser client for ORE Studio. Talks to the gateway over HTTP; never touches NATS directly.",
   "type": "module",
   "scripts": {
     "build": "tsc --build && vite build",

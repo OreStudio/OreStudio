@@ -441,7 +441,8 @@ template <typename Command>
                                    .run_grant_id = req.run_grant_id,
                                    .correlation_id = req.correlation_id,
                                    .tarball_uris = input.tarball_uris,
-                                   .app_version_id = req.app_version_id});
+                                   .app_version_id = req.app_version_id,
+                                   .device = req.device});
     };
 
     s.build_compensation = [](const std::string& cmd_json,

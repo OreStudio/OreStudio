@@ -26,7 +26,6 @@ import {
     isWireTimestamp,
     nullableWireTimestampSchema,
     toWireTimestamp,
-    wireMicros,
     wireMillis,
     wireTimestamp,
     wireTimestampSchema,
@@ -147,16 +146,6 @@ describe('reading a wire timestamp as a number', () => {
     it('refuses the space PostgreSQL renders, so no screen places it', () => {
         expect(wireMillis('2026-09-18 15:50:44.512000Z')).toBeNaN();
         expect(wireMillis('')).toBeNaN();
-    });
-
-    it('keeps the six digits of microseconds the server states', () => {
-        const value = wireTimestamp('2026-04-08T10:30:45.652076Z');
-        expect(wireMicros(value)).toBe(Date.UTC(2026, 3, 8, 10, 30, 45) * 1000 + 652_076);
-    });
-
-    it('reads an absent fraction as zero microseconds', () => {
-        const value = wireTimestamp('2026-04-08T10:30:45Z');
-        expect(wireMicros(value)).toBe(Date.UTC(2026, 3, 8, 10, 30, 45) * 1000);
     });
 });
 

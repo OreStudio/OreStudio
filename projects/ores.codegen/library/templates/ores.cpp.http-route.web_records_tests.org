@@ -14,7 +14,7 @@
 
 The tests of one resource's record routes. Each case runs a handler against a
 client that is not connected, so it needs no server, no NATS and no database.
-A request the route refuses comes back with the BFF's status and its
+A request the route refuses comes back with its status and its
 ={code, message}= body. A request the route accepts fails at the forward step,
 which the route answers as 502 =internal=, so a case can tell the two apart.
 

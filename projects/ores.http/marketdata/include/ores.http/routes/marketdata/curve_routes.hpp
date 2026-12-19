@@ -32,7 +32,7 @@ namespace ores::http::routes::marketdata {
  *
  * The identity of a curve is a structure and not a path, so every route is a
  * POST. The server checks the permission and the shape, and a refusal is the
- * server's words at the status the BFF answered them with.
+ * service's words.
  */
 class curve_routes {
 public:

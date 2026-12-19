@@ -206,7 +206,7 @@ std::int64_t limit_of(std::int64_t limit, std::int64_t most) {
 }
 
 /// The answer an operation's reply states: its payload alone, or the service's
-/// refusal at the status the BFF answered it with.
+/// refusal.
 template <typename Reply>
 http_response payload_of(const Reply& reply) {
     if (!reply.success)

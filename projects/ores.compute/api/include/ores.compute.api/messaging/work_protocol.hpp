@@ -147,6 +147,10 @@ struct heartbeat_message {
      */
     std::string gpu_type = "";
     /**
+     * @brief Whether that device prices in double precision as well as in single.
+     */
+    bool gpu_double = false;
+    /**
      * @brief The result the node is running, or empty when it runs none.
      *
      * The service extends the lease of this one job and no other the host holds. A node runs one
@@ -201,8 +205,8 @@ struct claim_work_request {
      */
     std::string host_id;
     /**
-     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl then
-     * x64-linux.
+     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl-fp64,
+     * x64-linux-opencl and x64-linux.
      *
      * The job named in the reply has a package for one of them. A job for an earlier
      * platform goes first, because fewer nodes can take it.
@@ -437,6 +441,7 @@ struct submit_result_response {
         ::ores::utility::codec::field{"cpu_count", &heartbeat_message::cpu_count},
         ::ores::utility::codec::field{"ram_mb", &heartbeat_message::ram_mb},
         ::ores::utility::codec::field{"gpu_type", &heartbeat_message::gpu_type},
+        ::ores::utility::codec::field{"gpu_double", &heartbeat_message::gpu_double},
         ::ores::utility::codec::field{"result_id", &heartbeat_message::result_id},
     };
 }

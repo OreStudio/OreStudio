@@ -20,6 +20,8 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { SUPER_ADMIN } from '../src/acme.js';
+import { signIn } from '../src/signIn.js';
 
 /**
  * Scheduling one report from its own page, and taking the schedule away again.
@@ -117,18 +119,25 @@ test('offers no schedule for a report of a party the session does not act for', 
     await expect(page.getByRole('button', { name: 'Schedule', exact: true })).toBeDisabled();
 });
 
-test("switches the device of a party's reports, and leaves it as it was", async ({ page }) => {
-    await actFor(page, PARTY);
-    await page.goto('/reporting');
-    const device = page.getByRole('combobox', { name: /price on/i });
-    await expect(device).toBeEnabled();
-    const before = await device.inputValue();
+test.describe('the device of every report, switched by a system session', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-    // Each choice is read back on a fresh page, so it is the stored one.
-    for (const next of ['gpu_single', 'gpu_double', before]) {
-        await device.selectOption(next);
-        await expect(device).toBeEnabled();
-        await page.reload();
-        await expect(device).toHaveValue(next);
-    }
+    test('is stored, and left as it was', async ({ page }) => {
+        test.setTimeout(180_000);
+        await signIn(page, SUPER_ADMIN);
+        await page.goto('/operations/grid');
+        const device = page.getByRole('combobox', { name: /price on/i });
+        // The switch opens once the person's permissions are read.
+        await expect(device).toBeEnabled({ timeout: 30_000 });
+        const before = await device.inputValue();
+
+        // Each choice is read back on a fresh page, so it is the stored one.
+        for (const next of ['gpu_single', 'gpu_double', before]) {
+            await device.selectOption(next);
+            await expect(device).toBeEnabled({ timeout: 30_000 });
+            await page.reload();
+            await expect(device).toHaveValue(next, { timeout: 30_000 });
+            await expect(device).toBeEnabled({ timeout: 30_000 });
+        }
+    });
 });

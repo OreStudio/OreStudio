@@ -228,7 +228,7 @@ const IR_KEPT = ['folder_id'];
 /** The fields the edit dialog offers: the engine is changed on the Process tab, with its parameters. */
 const IR_EDIT_FIELDS = IR_FIELDS.filter((spec) => spec.field !== 'process_type');
 
-/** The fields a curve feed write carries, as the BFF takes them. */
+/** The fields a curve feed write carries, as the gateway takes them. */
 const IR_WRITE_FIELDS = [
     'id',
     'config_id',

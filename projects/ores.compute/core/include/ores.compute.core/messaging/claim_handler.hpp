@@ -27,6 +27,7 @@
 #include "ores.compute.core/messaging/submit_decision.hpp"
 #include "ores.compute.core/repository/app_version_platform_repository.hpp"
 #include "ores.compute.core/repository/work_ledger_repository.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.compute.core/service/result_service.hpp"
 #include "ores.compute.core/service/workunit_service.hpp"
 #include "ores.database/domain/context.hpp"
@@ -196,8 +197,9 @@ private:
         std::optional<domain::app_version_platform> package;
         const auto packages = avp_repo.read_latest_by_app_version(workunit->app_version_id);
         for (const auto& platform : platforms) {
-            const auto found =
-                std::ranges::find(packages, platform, &domain::app_version_platform::platform_code);
+            const auto found = std::ranges::find(packages,
+                                                 service::package_platform(platform),
+                                                 &domain::app_version_platform::platform_code);
             if (found != packages.end()) {
                 package = *found;
                 break;

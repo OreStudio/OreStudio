@@ -276,6 +276,18 @@ result. No person types them, and nothing in the shell sends them.
  */
 #+end_src
 
+*** gpu_double
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether that device prices in double precision as well as in single.
+ */
+#+end_src
+
 *** result_id
 :PROPERTIES:
 :cpp_type: std::string
@@ -344,7 +356,7 @@ result. No person types them, and nothing in the shell sends them.
 
 #+begin_src cpp :name comment
 /**
- * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl then x64-linux.
+ * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl-fp64, x64-linux-opencl and x64-linux.
  *
  * The job named in the reply has a package for one of them. A job for an earlier
  * platform goes first, because fewer nodes can take it.

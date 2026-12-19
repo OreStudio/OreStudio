@@ -57,11 +57,6 @@ export interface GetSettingRequest {
      * by looking it up in a list first.
      */
     name: string;
-    /**
-     * @brief The party whose value is read, empty for the tenant's. A party with no
-     * value of its own answers with the tenant's, and then the platform's.
-     */
-    party_id: string;
 }
 
 export interface GetSettingResponse {
@@ -79,20 +74,15 @@ export interface GetSettingResponse {
     data_type: string;
 }
 
-export interface SetPartySettingRequest {
+export interface SetSystemSettingRequest {
     /**
-     * @brief The name of a registered setting, whose type and description the
-     * service already knows.
+     * @brief The name of a registered setting that belongs to the whole system.
      */
     name: string;
-    /**
-     * @brief The party that takes the value, which can differ from the session's.
-     */
-    party_id: string;
     value: string;
 }
 
-export interface SetPartySettingResponse {
+export interface SetSystemSettingResponse {
     result: Result;
 }
 
@@ -101,7 +91,7 @@ export const subjects = {
     complete_system_onboarding_request: 'variability.v1.ops.complete_system_onboarding',
     complete_party_onboarding_request: 'variability.v1.ops.complete_party_onboarding',
     get_setting_request: 'variability.v1.ops.get_setting',
-    set_party_setting_request: 'variability.v1.ops.set_party_setting',
+    set_system_setting_request: 'variability.v1.ops.set_system_setting',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -113,5 +103,5 @@ export const requiresSession = {
     complete_system_onboarding_request: true,
     complete_party_onboarding_request: true,
     get_setting_request: true,
-    set_party_setting_request: true,
+    set_system_setting_request: true,
 } as const;

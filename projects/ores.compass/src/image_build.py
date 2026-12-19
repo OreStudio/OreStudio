@@ -44,6 +44,7 @@ IMAGE_LIBS = "localhost/ores-service-libs"
 IMAGE_NATS = "localhost/ores-nats"
 IMAGE_PGBOUNCER = "localhost/ores-pgbouncer"
 IMAGE_COMPUTE = "localhost/ores-compute-wrapper"
+IMAGE_COMPUTE_MESA = "localhost/ores-compute-wrapper-mesa"
 IMAGE_SHELL = "localhost/ores-shell"
 
 # The compute wrapper is a supervised binary but not a runtime service: it
@@ -219,6 +220,23 @@ def build_compute(project_root: Path, tag: str | None = None,
     return tag
 
 
+def build_compute_mesa(project_root: Path, tag: str | None = None) -> str:
+    """Build the compute-wrapper image of an AMD or an Intel card.
+
+    Requires the compute-wrapper image of the same tag.
+    """
+    if tag is None:
+        tag = _version_tag(project_root)
+    print(f"=== Building compute image for Mesa: {IMAGE_COMPUTE_MESA}:{tag} ===")
+    _run(_build_args([
+          "--build-arg", f"BASE_TAG={tag}",
+          "-t", f"{IMAGE_COMPUTE_MESA}:local",
+          "-t", f"{IMAGE_COMPUTE_MESA}:{tag}",
+          "-f", "docker/service-compute-mesa.Dockerfile", "."]),
+         project_root)
+    return tag
+
+
 def build_all(project_root: Path, tag: str | None = None,
               skip_stage: bool = False) -> str:
     """Stage, strip, compute ldd partition, build base + overlays + NATS."""
@@ -247,16 +265,17 @@ def build_all(project_root: Path, tag: str | None = None,
 # --- Image existence checks (used by env_deploy) --------------------------
 
 def check_images_exist(project_root: Path, role: str = "runtime",
-                       tag: str | None = None) -> bool:
+                       tag: str | None = None, mesa: bool = False) -> bool:
     """Return True if all expected images for *role* are present locally.
 
     *tag* defaults to this checkout's tag. A deploy that pins a tag passes it,
-    so the check covers the images that deploy will ship.
+    so the check covers the images that deploy will ship. *mesa* adds the
+    compute image of an AMD or an Intel card.
 
     Prints a helpful message on failure telling the user what to run.
     """
     tag = tag or _version_tag(project_root)
-    missing = missing_images(project_root, role, tag)
+    missing = missing_images(project_root, role, tag, mesa)
     if not missing:
         return True
     print(f"error: {len(missing)} container image(s) not found locally:",
@@ -266,18 +285,21 @@ def check_images_exist(project_root: Path, role: str = "runtime",
     print(file=sys.stderr)
     print("Run this first:", file=sys.stderr)
     if role == "compute":
-        print("  compass image build --compute", file=sys.stderr)
+        print("  compass image build --compute" + ("-mesa" if mesa else ""),
+              file=sys.stderr)
     else:
         print("  compass image build", file=sys.stderr)
     return False
 
 
-def missing_images(project_root: Path, role: str, tag: str) -> list[str]:
+def missing_images(project_root: Path, role: str, tag: str,
+                   mesa: bool = False) -> list[str]:
     """Return the list of image refs that should exist but don't."""
     import json as _json
     missing = []
     if role == "compute":
-        for img in [f"{IMAGE_COMPUTE}:{tag}"]:
+        for img in [f"{IMAGE_COMPUTE}:{tag}"] + (
+                [f"{IMAGE_COMPUTE_MESA}:{tag}"] if mesa else []):
             if not _image_exists(img):
                 missing.append(img)
     else:
@@ -340,7 +362,8 @@ def image_names(project_root: Path) -> list[str]:
     ores.iam.service.
     """
     names = ["ores-service-base", "ores-service-libs", "ores-nats",
-             "ores-pgbouncer", "ores-compute-wrapper", "ores-shell"]
+             "ores-pgbouncer", "ores-compute-wrapper",
+             "ores-compute-wrapper-mesa", "ores-shell"]
     names += runtime_services(project_root)
     return names
 
@@ -433,6 +456,9 @@ def run(argv: list[str], project_root: Path) -> int:
                     help="Build only the NATS image")
     ap.add_argument("--compute", action="store_true",
                     help="Build the compute-wrapper image")
+    ap.add_argument("--compute-mesa", action="store_true",
+                    help="Build the compute-wrapper image and the one for a "
+                         "node with an AMD or an Intel card")
     ap.add_argument("--base-tag", type=str, default=None,
                     help="Tag of the base image to build FROM "
                          "(default: auto-detected version tag)")
@@ -479,17 +505,20 @@ def run(argv: list[str], project_root: Path) -> int:
                 return 2
             if not args.dry_run:
                 build_all(project_root, tag, skip_stage=args.from_stage)
+                build_compute_mesa(project_root, tag)
             publish(project_root, args.registry, tag, args.alias,
                     dry_run=args.dry_run, force=args.force)
             return 0
 
         # --compute still needs the shared stage: its image is the library
         # image plus the wrapper binary.
-        if args.compute:
+        if args.compute or args.compute_mesa:
             stage_only(project_root)
             build_base(project_root, tag)
             build_libs(project_root, tag)
             build_compute(project_root, tag)
+            if args.compute_mesa:
+                build_compute_mesa(project_root, tag)
             return 0
 
         # --nats is standalone.

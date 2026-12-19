@@ -122,6 +122,10 @@ export interface HeartbeatMessage {
      */
     gpu_type: string;
     /**
+     * @brief Whether that device prices in double precision as well as in single.
+     */
+    gpu_double: boolean;
+    /**
      * @brief The result the node is running, or empty when it runs none.
      *
      * The service extends the lease of this one job and no other the host holds. A node runs one
@@ -154,7 +158,7 @@ export interface ClaimWorkRequest {
      */
     host_id: string;
     /**
-     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl then x64-linux.
+     * @brief The platforms the node serves, the scarcest first, such as x64-linux-opencl-fp64, x64-linux-opencl and x64-linux.
      *
      * The job named in the reply has a package for one of them. A job for an earlier
      * platform goes first, because fewer nodes can take it.

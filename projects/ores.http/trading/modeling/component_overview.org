@@ -22,8 +22,8 @@
 * Summary
 
 =ores.http.trading= is the adapter part that projects the trading domain onto
-the HTTP server's REST surface. It holds the units the trading screens call at
-the addresses the BFF answered: trades and their versions, booking, structures
+the HTTP server's REST surface. It holds the units the trading screens call:
+trades and their versions, booking, structures
 and their legs, and the book writes and book changes.
 
 The units speak the canonical protocol over NATS and hold no service,

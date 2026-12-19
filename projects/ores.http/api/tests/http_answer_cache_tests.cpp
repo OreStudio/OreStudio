@@ -201,7 +201,7 @@ http_server_options cache_options() {
 /**
  * @brief An API answer that states no cache rule is not storable.
  *
- * The BFF stamped every /api/ answer that set none with private, no-store, so a
+ * Every /api/ answer that sets none is stamped private, no-store, so a
  * refusal or a person's rows cannot be served to somebody else from a cache.
  */
 TEST_CASE("an_api_answer_is_not_storable_unless_it_says_otherwise", "[http_api][cache]") {

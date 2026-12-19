@@ -83,7 +83,17 @@ Total system memory in megabytes.
 :nullable: true
 :END:
 
-GPU model identifier, e.g. 'A100' or NULL if no GPU.
+The OpenCL device the node prices on, as ORE names it, or NULL when it has none.
+
+** gpu_double
+:PROPERTIES:
+:type:     boolean
+:cpp_type: bool
+:nullable: false
+:default:  false
+:END:
+
+Whether the GPU prices in double precision. Every GPU prices in single precision.
 
 ** display_name
 :PROPERTIES:

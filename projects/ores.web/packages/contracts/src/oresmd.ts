@@ -34,7 +34,6 @@ export const ORESMD_MAX_TEXT = 2048;
 export const ORESMD_MAX_FIELDS = 64;
 
 export const oresmdFieldSchema = z.object({ name: z.string(), text: z.string() });
-export type OresmdField = z.infer<typeof oresmdFieldSchema>;
 
 export const oresmdFieldSpecSchema = z.object({
     name: z.string(),
@@ -74,10 +73,6 @@ export const oresmdSchemaSchema = z.object({
 });
 export type OresmdSchema = z.infer<typeof oresmdSchemaSchema>;
 
-export const oresmdParseRequestSchema = z.strictObject({
-    uri: z.string().max(ORESMD_MAX_TEXT),
-});
-
 /**
  * The parts of a URI the codec accepts, or the codec's words for refusing it. A
  * refusal is an answer, so the status is still 200 and `success` is false.
@@ -97,20 +92,10 @@ export type OresmdParseResult = z.infer<typeof oresmdParseResultSchema>;
 /** The most URIs one batch read may carry: the widest page a paged list draws. */
 export const ORESMD_MAX_BATCH = 200;
 
-/**
- * Asks the codec to read many URIs in one call. A list of rows names one URI each,
- * and asks about them together rather than once a row.
- */
-export const oresmdParseManyRequestSchema = z.strictObject({
-    uris: z.array(z.string().max(ORESMD_MAX_TEXT)).max(ORESMD_MAX_BATCH),
-});
-export type OresmdParseManyRequest = z.infer<typeof oresmdParseManyRequestSchema>;
-
 /** The parts of each URI, in the order asked. A refused URI takes its own answer. */
 export const oresmdParseManyResultSchema = z.object({
     parts: z.array(oresmdParseResultSchema),
 });
-export type OresmdParseManyResult = z.infer<typeof oresmdParseManyResultSchema>;
 
 /**
  * The parts of a URI to write. The browser states the structure and the codec

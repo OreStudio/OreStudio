@@ -56,6 +56,7 @@ struct workunit_write {
     std::string config_uri;
     int priority{};
     int target_redundancy{};
+    std::string device;
     boost::uuids::uuid canonical_result_id;
 
     friend bool operator==(const workunit_write&, const workunit_write&) = default;
@@ -414,6 +415,7 @@ inline constexpr std::string_view deleted = "compute.v1.events.workunits.deleted
         utility::codec::field{"config_uri", &workunit_write::config_uri},
         utility::codec::field{"priority", &workunit_write::priority},
         utility::codec::field{"target_redundancy", &workunit_write::target_redundancy},
+        utility::codec::field{"device", &workunit_write::device},
         utility::codec::field{"canonical_result_id", &workunit_write::canonical_result_id},
     };
 }

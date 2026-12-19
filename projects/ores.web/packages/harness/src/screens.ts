@@ -19,11 +19,11 @@
  *
  */
 
-import { CLASSIFICATION_LISTS, REFDATA_RECORDS } from '@ores/wire-protocol';
+import { CLASSIFICATION_LISTS, REFDATA_RECORDS } from '@ores/wire-protocol/browser';
 
 /**
  * A screen the harness checks: the list of one record kind and the record page
- * a row opens. The kinds come from the registries, so a kind the BFF can reach
+ * a row opens. The kinds come from the registries, so a kind the gateway can reach
  * is checked without a new test. The address of each kind is the one thing the
  * registry does not know, so this table names it, and a registry key the table
  * does not place stops the harness instead of being skipped in silence.
@@ -104,7 +104,7 @@ export function recordScreens(): readonly Screen[] {
 }
 
 /**
- * The record kinds only the C++ server serves. The BFF's table does not name
+ * The record kinds only the C++ server serves. The gateway's table does not name
  * them, so the registry cannot place them, and this table does. A change to a
  * book or a portfolio is a proposal, so the dialogs of both say Propose.
  */

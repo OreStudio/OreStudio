@@ -57,7 +57,7 @@ struct feed_tick final {
  * that share a pillar, each hear the other's ticks of it. A buffer holds ticks,
  * not a run's state, so a read of a feed that stopped finds whatever was heard
  * while it ran, until a raster read stops listening to the feeds that no longer
- * run, as the BFF's did. At most a thousand sources are heard at once, so reads
+ * run. At most a thousand sources are heard at once, so reads
  * that name feed after feed cannot grow the subscriptions without end.
  *
  * Ticks arrive on the transport's threads and reads on the server's, so each
@@ -113,8 +113,8 @@ public:
      * @brief When a source's ticks arrived from an instant on, at most @p limit of
      * them, in the order they were heard.
      *
-     * The time is the one the feed stamps a tick with, its observation time, as
-     * the BFF's raster read it; a feed stamps it as it publishes.
+     * The time is the one the feed stamps a tick with, its observation
+     * time; a feed stamps it as it publishes.
      */
     [[nodiscard]] std::vector<std::chrono::system_clock::time_point>
     arrival_times(const std::string& source_name,

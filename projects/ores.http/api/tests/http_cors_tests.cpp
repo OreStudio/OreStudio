@@ -172,7 +172,7 @@ namespace asio = boost::asio;
 namespace beast = boost::beast;
 namespace http = beast::http;
 
-/// The one origin the server below admits, which is the BFF's own.
+/// The one origin the server below admits.
 const std::string origin_of_browser("http://localhost:20402");
 
 /**

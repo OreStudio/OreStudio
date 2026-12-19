@@ -113,7 +113,7 @@ tenor_screen_routes::catalogue_of(std::vector<ores::refdata::domain::tenor> teno
                                   std::vector<ores::refdata::domain::tenor_convention> conventions,
                                   std::vector<ores::refdata::domain::tenor_schedule> schedules) {
     // The service will not order a tenor list by its sort order, so the view
-    // puts O/N before T/N before 1M here, as the BFF did.
+    // puts O/N before T/N before 1M here.
     std::ranges::stable_sort(tenors, {}, &ores::refdata::domain::tenor::sort_order);
     return {std::move(tenors), std::move(conventions), std::move(schedules)};
 }

@@ -64,7 +64,7 @@ std::optional<std::uint32_t> page_number(const http_request& req,
 }
 
 /// A number as JSON states it: a value JSON cannot hold, such as an average over
-/// no sessions, is null, as the BFF's JSON.stringify wrote it.
+/// no sessions, is null.
 std::string number_text(double value) {
     return std::isfinite(value) ? std::format("{}", value) : std::string("null");
 }

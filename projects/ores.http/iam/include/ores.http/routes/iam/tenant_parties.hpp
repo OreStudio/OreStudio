@@ -38,8 +38,7 @@ namespace ores::http::routes::iam {
 class tenant_parties final {
 public:
     /**
-     * @throws record_routes::refusal when a page is refused, as the BFF refused
-     * a failed operation.
+     * @throws record_routes::refusal when a page is refused.
      */
     [[nodiscard]] static std::vector<ores::refdata::domain::party>
     every(const ores::http::domain::http_request& req, ores::nats::service::nats_client& session);

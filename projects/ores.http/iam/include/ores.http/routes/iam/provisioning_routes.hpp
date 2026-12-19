@@ -41,7 +41,7 @@ namespace ores::http::routes::iam {
  *
  * Each journey answers the run it started rather than waiting for it, because
  * the steps it orders take minutes. A refusal the service states is an answer
- * with success false, as the BFF sent it, and not an error.
+ * with success false, and not an error.
  */
 class provisioning_routes {
 public:

@@ -75,8 +75,7 @@ std::vector<std::string> includes_of(const std::string& content) {
             return index < content.size() && (content[index] == ' ' || content[index] == '\t' ||
                                               content[index] == '\r' || content[index] == '\n');
         };
-        // The markup names its location first, which is the rule the BFF's own
-        // scanner states; a document that orders its attributes otherwise is
+        // The markup names its location first; a document that orders its attributes otherwise is
         // not a document ORE ships.
         if (!whitespace(cursor)) {
             at = text.find(include_markup, cursor);
@@ -96,7 +95,7 @@ std::vector<std::string> includes_of(const std::string& content) {
 }
 
 /**
- * @brief A name a browser can save the archive as, as the BFF stated it.
+ * @brief A name a browser can save the archive as.
  *
  * The name is built here from the file's code and the version asked for, so it
  * is printable ASCII: the encoded form and the plain form are the same text,

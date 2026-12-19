@@ -40,6 +40,7 @@ create table if not exists "ores_compute_workunits_tbl" (
     "config_uri" text null,
     "priority" integer not null default 1,
     "target_redundancy" integer not null default 1,
+    "device" text null,
     "canonical_result_id" uuid null,
     "modified_by" text not null,
     "performed_by" text not null,

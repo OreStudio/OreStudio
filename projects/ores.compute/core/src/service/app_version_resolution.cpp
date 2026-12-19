@@ -73,18 +73,21 @@ std::expected<reporting::domain::run_device, std::string> settle_device(
                         "or run on the CPU.",
                         to_code(device),
                         engine_version));
-    if (is_gpu(device) && !request.gpu_node)
+    if (is_gpu(device) && !request.gpus.any)
         return std::unexpected(std::format(
-            "The run prices on {}, and no compute node has a GPU. Run on the CPU, or give a node "
-            "a device.",
+            "The run prices on {}, and no live compute node has a GPU. Run on the CPU, or give "
+            "a node a device.",
             to_code(device)));
+    if (device == run_device::gpu_double && !request.gpus.in_double)
+        return std::unexpected(
+            "The run prices on gpu_double, and no live compute node has a GPU with double "
+            "precision. Run on gpu_single or on the CPU.");
     return device;
 }
 
 namespace {
 
 constexpr std::string_view gpu_app_suffix = "-gpu";
-constexpr std::string_view gpu_platform_suffix = "-opencl";
 
 /// The defaults the store holds for an app: the caller's own and the system tenant's.
 app_version_candidates defaults_of(const ores::database::context& ctx,
@@ -140,7 +143,7 @@ bool has_gpu_package(const ores::database::context& ctx, const boost::uuids::uui
     repository::app_version_platform_repository packages(ctx);
     return std::ranges::any_of(
         packages.read_latest_by_app_version(version_id),
-        [](const auto& package) { return package.platform_code.ends_with(gpu_platform_suffix); });
+        [](const auto& package) { return is_gpu_platform(package.platform_code); });
 }
 
 }

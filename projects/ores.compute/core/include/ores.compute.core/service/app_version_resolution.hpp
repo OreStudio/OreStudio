@@ -22,6 +22,7 @@
 
 #include "ores.compute.api/domain/app_version.hpp"
 #include "ores.compute.core/export.hpp"
+#include "ores.compute.core/service/gpu_work.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.reporting.api/domain/run_device.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -87,10 +88,10 @@ struct app_version_request final {
     std::optional<boost::uuids::uuid> definition_pin;
     /** @brief The device the run or its report states. */
     std::optional<reporting::domain::run_device> device;
-    /** @brief The device the party prefers when neither states one. */
+    /** @brief The device the system prefers when neither states one. */
     reporting::domain::run_device preferred_device = reporting::domain::run_device::cpu;
-    /** @brief Whether a node of the grid has a GPU. */
-    bool gpu_node = false;
+    /** @brief What the GPUs of the live nodes can do. */
+    grid_gpus gpus;
 };
 
 /**
@@ -107,7 +108,7 @@ struct resolved_app_version final {
  *
  * A device the run or its report states is kept, or refused when the build or the
  * grid cannot serve it. Without one the build decides between the CPU and the GPU,
- * and the party's preference decides the precision. A GPU build for a party that
+ * and the preference of the system decides the precision. A GPU build on a system that
  * prefers the CPU prices in double precision, which agrees with the CPU.
  */
 [[nodiscard]] ORES_COMPUTE_CORE_EXPORT std::expected<reporting::domain::run_device, std::string>

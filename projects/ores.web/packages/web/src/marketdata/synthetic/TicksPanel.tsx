@@ -31,7 +31,7 @@ import { describedAs } from './mixture.js';
 import { processTypeOf } from './processHelp.js';
 import { EMA_PERIOD, emaOf, statsOf, ticksCsv, type Tick } from './ticks.js';
 
-/** How many of the newest ticks the plot can show. The BFF keeps 500 for each feed. */
+/** How many of the newest ticks the plot can show. The gateway keeps 500 for each feed. */
 export const TICK_COUNTS = [50, 200, 500] as const;
 
 /** How often a running feed's ticks are read again. */

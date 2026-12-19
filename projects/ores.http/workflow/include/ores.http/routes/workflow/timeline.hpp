@@ -88,7 +88,7 @@ struct timeline_answer final {
 [[nodiscard]] std::string timeline_json(const timeline_answer& answer);
 
 /**
- * @brief One subject's story in one stream, at the BFF's own address.
+ * @brief One subject's story in one stream.
  *
  * The browser names a subject, never an entity type. Which rows make up a
  * person's story is the server's business, and so is which of them this caller

@@ -231,8 +231,7 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     ores::http::routes::change_reason_routes::register_routes(router, registry, service_nats);
 
     /*
-     * The site the served client reads about itself is the BFF's file, chosen the
-     * same way, so a deployment states it once for both. A server with none still
+     * The site the served client reads about itself. A server with none still
      * answers the liveness probe.
      */
     std::optional<http::site::loaded_site> site;
@@ -314,8 +313,8 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     auth_sessions.register_routes(router, registry);
 
     /*
-     * The door to an account held elsewhere, at the BFF's addresses beside the
-     * password one. It answers before there is a session, which is the point.
+     * The door to an account held elsewhere, beside the password one. It answers before there is a
+     * session, which is the point.
      *
      * The one value it needs and must not read back is the client secret the
      * token exchange presents. The provider row names it in the vault, and this
@@ -326,7 +325,7 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
      */
     ores::http::client::net::beast_transport provider_transport;
 
-    // The browser's own session routes, at the BFF's addresses, beside the door.
+    // The browser's own session routes, beside the door.
     http::routes::iam::browser_session_routes browser_sessions(
         service_nats,
         server.sessions(),

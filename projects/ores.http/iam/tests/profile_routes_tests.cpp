@@ -78,7 +78,7 @@ http_response profile_call(nats_client& session,
 
 }
 
-TEST_CASE("profile_routes_read_the_bodies_as_the_bff_did", "[profile]") {
+TEST_CASE("profile_routes_read_the_bodies", "[profile]") {
     CHECK(profile_routes::read_profile(""));
     CHECK(profile_routes::read_profile(R"({"fullName":"Alice","expectedVersion":"3"})"));
     CHECK_FALSE(profile_routes::read_profile(R"({"fullName":3})"));

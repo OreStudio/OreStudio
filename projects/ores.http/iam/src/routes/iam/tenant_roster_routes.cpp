@@ -99,7 +99,7 @@ struct tenant_list_query final {
     bool descending = false;
 };
 
-/// A failed read the BFF stated as an internal failure.
+/// A failed read, which is an internal failure.
 [[noreturn]] void unread(const std::string& message, std::string_view fallback) {
     throw std::runtime_error(message.empty() ? std::string(fallback) : message);
 }

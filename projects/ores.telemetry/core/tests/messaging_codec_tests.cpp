@@ -117,7 +117,7 @@ TEST_CASE("a page of logs survives the wire", tags) {
 TEST_CASE("a log publish survives the wire", tags) {
     publish_log_entries_request v;
     v.source_name = "ores.web";
-    v.tag = "bff";
+    v.tag = "browser";
     v.entries = {publish_log_entry_item{"info", 1793551867123, "router", "started"},
                  publish_log_entry_item{"error", -1, "", ""}};
     survives_the_wire(v);

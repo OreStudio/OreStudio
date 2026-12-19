@@ -48,11 +48,10 @@ the installation's configuration -- how often a sweep runs, how long a token
 lives -- so it is deliberately narrow: one name in, one value out, and no way
 to list or write anything.
 
-=set_party_setting= gives one registered setting of one party a value. The
-entity's write takes the party of the session and the identifier of the row. A
-caller that switches another party's setting holds neither, so it names the
-setting and the party, and the store's row security decides whether the session
-may write that party's rows.
+=set_system_setting= gives a setting of the whole system its value. The entity's
+write takes the identifier of the row, which a caller that switches a setting does
+not hold, so it names the setting. Only a session of the system tenant may switch
+one, and every tenant reads the same value.
 
 A component that needs a setting reads it over the wire rather than reaching
 into this component's tables. The alternative would put one component's schema
@@ -159,19 +158,6 @@ derived from the token.
  */
 #+end_src
 
-*** party_id
-:PROPERTIES:
-:cpp_type: std::string
-:default:  ""
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The party whose value is read, empty for the tenant's. A party with no
- * value of its own answers with the tenant's, and then the platform's.
- */
-#+end_src
-
 ** get_setting_response
 :PROPERTIES:
 :END:
@@ -206,10 +192,10 @@ derived from the token.
  */
 #+end_src
 
-** set_party_setting_request
+** set_system_setting_request
 :PROPERTIES:
-:subject: variability.v1.ops.set_party_setting
-:response: set_party_setting_response
+:subject: variability.v1.ops.set_system_setting
+:response: set_system_setting_response
 :END:
 
 *** name
@@ -219,19 +205,7 @@ derived from the token.
 
 #+begin_src cpp :name comment
 /**
- * @brief The name of a registered setting, whose type and description the
- * service already knows.
- */
-#+end_src
-
-*** party_id
-:PROPERTIES:
-:cpp_type: boost::uuids::uuid
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The party that takes the value, which can differ from the session's.
+ * @brief The name of a registered setting that belongs to the whole system.
  */
 #+end_src
 
@@ -240,7 +214,7 @@ derived from the token.
 :cpp_type: std::string
 :END:
 
-** set_party_setting_response
+** set_system_setting_response
 
 *** result
 :PROPERTIES:

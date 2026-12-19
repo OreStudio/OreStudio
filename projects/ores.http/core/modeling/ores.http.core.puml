@@ -140,11 +140,6 @@ namespace ores #F2F2F2 {
             }
         }
         namespace site #F2F2F2 {
-            class environment_tls <<struct>> {
-                +ca : optional<string>
-                +cert : optional<string>
-                +key : optional<string>
-            }
             class environment <<struct>> {
                 +id : string
                 +displayName : string
@@ -153,13 +148,7 @@ namespace ores #F2F2F2 {
                 +port : int64_t
                 +subjectPrefix : string
                 +httpBaseUrl : string
-                +tls : environment_tls
                 +nonProduction : bool
-            }
-            class shared_tls <<struct>> {
-                +ca : string
-                +cert : string
-                +key : string
             }
             class developer_account <<struct>> {
                 +username : string
@@ -169,7 +158,6 @@ namespace ores #F2F2F2 {
             class site_configuration <<struct>> {
                 +active : string
                 +environments : vector<environment>
-                +tls : shared_tls
                 +developerTools : bool
                 +developerAccounts : vector<developer_account>
             }

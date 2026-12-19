@@ -115,7 +115,7 @@ http_response regime_answer(const Reply& reply) {
         ",\"activeMultiplier\":" + json::write(reply.active_multiplier) + "}");
 }
 
-/// The settings a body states, checked as the BFF checked them.
+/// The settings a body states.
 synthetic_messaging::configure_market_request settings_of(const http_request& req) {
     const std::string sentence =
         "The settings state a wake rate, a calm rate, a decay and a speed above zero, a jump of "

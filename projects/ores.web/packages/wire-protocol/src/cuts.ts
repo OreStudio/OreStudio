@@ -28,7 +28,7 @@ import { nullableWireTimestampSchema, wireTimestampSchema } from './time.js';
  *
  * A cut stores no state and no label: both are functions of the facts the cut
  * records, and the reporting service derives them so the list, the record and
- * the resolution cannot disagree. The BFF therefore passes the derived words
+ * the resolution cannot disagree. The gateway therefore passes the derived words
  * through, and the browser classifies them and prints them and derives nothing.
  *
  * The type list and the type record read a kind of cut, which the design calls
@@ -113,8 +113,6 @@ export const cutGapSchema = z.object({
     item: z.string(),
     reason: z.string(),
 });
-
-export type CutGap = z.infer<typeof cutGapSchema>;
 
 /**
  * A kind of cut, as the type list and the type record read it.
@@ -257,8 +255,6 @@ export const cutApprovalDetailSchema = z.object({
     appliedAt: z.string().nullable().default(null),
 });
 
-export type CutApprovalDetail = z.infer<typeof cutApprovalDetailSchema>;
-
 /**
  * One cut as its record page draws it: the body, the derived state and label,
  * the kind's declarations, the gaps the assembly could not fill and the runs
@@ -330,8 +326,6 @@ export const cutBodyPartSchema = z.object({
     remedy: z.string(),
     snapshotNote: z.string(),
 });
-
-export type CutBodyPart = z.infer<typeof cutBodyPartSchema>;
 
 /**
  * The body an assembly answered and the take it wrote.

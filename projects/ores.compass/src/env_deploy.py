@@ -71,6 +71,7 @@ DEFAULT_REMOTE_DB_PORT = "5432"
 IMAGE_NATS = "localhost/ores-nats"
 IMAGE_PGBOUNCER = "localhost/ores-pgbouncer"
 IMAGE_COMPUTE = "localhost/ores-compute-wrapper"
+IMAGE_COMPUTE_MESA = "localhost/ores-compute-wrapper-mesa"
 IMAGE_BASE = "localhost/ores-service-base"
 IMAGE_LIBS = "localhost/ores-service-libs"
 
@@ -358,6 +359,16 @@ def _write_compute_env(project_root, profile_env, label, remote_root, host):
     env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"  Wrote compute env: {env_path}")
     return env_path, keys_stage
+
+
+def _needs_mesa(profile_env):
+    """Whether the card of the host takes Mesa's OpenCL driver.
+
+    Mesa names its OpenCL platform rusticl, so the name of the device says it.
+    docker/remote-run.sh reads the name in the same way.
+    """
+    return profile_env.get("ORES_COMPUTE_OPENCL_DEVICE", "").startswith(
+        "OpenCL/rusticl/")
 
 
 # --- Transfer helpers -----------------------------------------------------
@@ -937,7 +948,8 @@ def _cmd_deploy(argv, project_root):
     # them from the registry instead.
     import image_build  # noqa: PLC0415
     if not args.pull and not image_build.check_images_exist(
-            project_root, args.role, tag=args.image_tag):
+            project_root, args.role, tag=args.image_tag,
+            mesa=_needs_mesa(profile_env)):
         return 1
 
     if args.role == "compute":
@@ -949,12 +961,15 @@ def _cmd_deploy(argv, project_root):
                 "environment's checkout) and re-run")
         tag = args.image_tag or _version_tag(project_root)
         label = _compute_label(profile_env, project_root)
+        images = [IMAGE_COMPUTE]
+        if _needs_mesa(profile_env):
+            images.append(IMAGE_COMPUTE_MESA)
         if args.pull:
             _pull_images(project_root, remote_host, args.registry, tag,
-                         ["ores-compute-wrapper"])
+                         [i.removeprefix("localhost/") for i in images])
         else:
             _stream_images(project_root, remote_host,
-                           [f"{IMAGE_COMPUTE}:{tag}"])
+                           [f"{i}:{tag}" for i in images])
         env_path, keys_stage = _write_compute_env(
             project_root, profile_env, label, remote_root, remote_host)
         _transfer_compute(project_root, remote_host, remote_root, env_path,

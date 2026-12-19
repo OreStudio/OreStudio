@@ -55,6 +55,7 @@ struct host_write {
     int cpu_count{};
     std::int64_t ram_mb{};
     std::string gpu_type;
+    bool gpu_double{};
     std::string display_name;
     double credit_total{};
 
@@ -375,6 +376,7 @@ inline constexpr std::string_view deleted = "compute.v1.events.hosts.deleted";
         utility::codec::field{"cpu_count", &host_write::cpu_count},
         utility::codec::field{"ram_mb", &host_write::ram_mb},
         utility::codec::field{"gpu_type", &host_write::gpu_type},
+        utility::codec::field{"gpu_double", &host_write::gpu_double},
         utility::codec::field{"display_name", &host_write::display_name},
         utility::codec::field{"credit_total", &host_write::credit_total},
     };

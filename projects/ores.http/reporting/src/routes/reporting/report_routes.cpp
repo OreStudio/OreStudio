@@ -114,7 +114,7 @@ bool has_text(const std::string& text) {
 /// The party a row names, or nothing when the read that names parties failed.
 std::string party_field(const std::optional<std::vector<report_routes::party_name>>& parties,
                         const boost::uuids::uuid& id,
-                        std::string report_routes::party_name::*member) {
+                        std::string report_routes::party_name::* member) {
     if (!parties)
         return std::string();
     for (const auto& party : *parties)
@@ -786,7 +786,7 @@ void report_routes::register_routes(
                     /*
                      * A kind the caller may read states its own name. The kinds are a
                      * closed set read whole, and a binding whose kind was refused keeps
-                     * the code and sorts before every kind that has one, as the BFF did.
+                     * the code and sorts before every kind that has one.
                      */
                     const auto kind_at = [&](const std::string& code) {
                         return std::ranges::find_if(

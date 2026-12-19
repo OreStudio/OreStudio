@@ -31,7 +31,7 @@ namespace ores::http::routes::refdata {
  * @brief The option lists the reference data forms offer, one read per form.
  *
  * A form's controls each offer every row of one list. The screens read them in
- * one call, keyed by the control's own name, as the BFF answered them.
+ * one call, keyed by the control's own name.
  */
 class pick_list_routes {
 public:

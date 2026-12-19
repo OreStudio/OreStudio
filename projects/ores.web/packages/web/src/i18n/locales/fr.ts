@@ -8265,7 +8265,7 @@ const fr: SourceCatalogue = {
                 },
                 history: {
                     title: 'L’historique d’une souscription',
-                    body: 'Le service garde les versions d’une souscription et d’une route. Aucune route du BFF ne les lit encore, donc il n’y a pas d’onglet Historique.',
+                    body: 'Le service garde les versions d’une souscription et d’une route. Aucune route de la passerelle ne les lit encore, donc il n’y a pas d’onglet Historique.',
                 },
                 usage: {
                     title: 'L’usage et le coût',
@@ -10888,7 +10888,7 @@ const fr: SourceCatalogue = {
         device: {
             label: 'Calculé sur',
             title: 'Où les rapports sont valorisés',
-            lead: 'La prochaine exécution de chaque rapport de cette partie l’utilise. La simple précision est la plus rapide. Utilisez le CPU ou la double précision quand les chiffres doivent être exacts.',
+            lead: 'La prochaine exécution de chaque rapport, chez tous les locataires, l’utilise. La simple précision est la plus rapide. Utilisez le CPU ou la double précision quand les chiffres doivent être exacts.',
             failed: 'Le choix n’a pas été modifié.',
             names: {
                 cpu: 'CPU',

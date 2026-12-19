@@ -41,6 +41,7 @@ export interface WorkunitWrite {
     config_uri: string;
     priority: number;
     target_redundancy: number;
+    device: string;
     canonical_result_id: string;
 }
 

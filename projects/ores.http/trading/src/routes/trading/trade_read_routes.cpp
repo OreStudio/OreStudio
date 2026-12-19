@@ -166,7 +166,7 @@ std::vector<std::string> enrich(const http_request& req,
         summaries, identifiers, structure_identifiers, books, counterparties, trades);
 }
 
-/// The trade list's query, each member checked as the BFF checked it.
+/// The trade list's query.
 trading_messaging::list_trade_summaries_request page_of(const http_request& req) {
     const std::string sentence =
         "A page of trades names an offset, a limit of 1 to 1000, a search of up to 256 "

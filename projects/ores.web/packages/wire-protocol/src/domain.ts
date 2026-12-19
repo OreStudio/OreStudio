@@ -30,7 +30,6 @@ import { nullableWireTimestampSchema, toWireTimestamp, wireTimestampSchema } fro
  * sessions. See `ores.iam.api/domain/account.hpp`.
  */
 export const ACCOUNT_TYPES = ['user', 'service', 'algorithm', 'llm'] as const;
-export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 const accountTypeSchema = z.enum(ACCOUNT_TYPES);
 
@@ -258,8 +257,6 @@ export const tenantDetailSchema = tenantSummarySchema.extend({
     recordedAt: wireTimestampSchema,
 });
 
-export type TenantDetail = z.infer<typeof tenantDetailSchema>;
-
 /**
  * One party of the session's tenant, as the parties screen lists it.
  *
@@ -357,16 +354,6 @@ export const tenantTypeSchema = tenantStatusSchema;
 
 export type TenantType = TenantStatus;
 
-/** A page of accounts. `totalCount` counts every account the caller can see. */
-export const accountPageSchema = z.object({
-    accounts: z.array(accountSchema),
-    totalCount: z.int().nonnegative(),
-    offset: z.int().nonnegative(),
-    limit: z.int().positive(),
-});
-
-export type AccountPage = z.infer<typeof accountPageSchema>;
-
 /**
  * A login record as a screen reads it.
  *
@@ -387,14 +374,6 @@ export const loginInfoSchema = z.object({
 });
 
 export type LoginInfo = z.infer<typeof loginInfoSchema>;
-
-/** One page of login records. `totalCount` counts every record the caller can see. */
-export const loginInfoPageSchema = z.object({
-    loginInfo: z.array(loginInfoSchema),
-    totalCount: z.int().nonnegative(),
-});
-
-export type LoginInfoPage = z.infer<typeof loginInfoPageSchema>;
 
 /**
  * A session as a screen reads it.
@@ -422,14 +401,6 @@ export const sessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof sessionSchema>;
-
-/** One page of sessions. `totalCount` counts every session the caller can see. */
-export const sessionPageSchema = z.object({
-    sessions: z.array(sessionSchema),
-    totalCount: z.int().nonnegative(),
-});
-
-export type SessionPage = z.infer<typeof sessionPageSchema>;
 
 /**
  * One authentication event, as the log records it.
@@ -471,26 +442,6 @@ export const sessionStatisticsSchema = z.object({
 });
 
 export type SessionStatisticsRow = z.infer<typeof sessionStatisticsSchema>;
-
-/**
- * The live session's selected party, as the handover carries it.
- *
- * The account and tenant identifiers travel alongside the party because the
- * browser needs them to render the shell, and re-deriving them from a token it
- * must not read would be pointless indirection.
- */
-export const activePartySchema = z.object({
-    accountId: uuidSchema,
-    tenantId: uuidSchema,
-    tenantName: z.string(),
-    party: partySummarySchema,
-    sessionId: z.string(),
-    /** When the token was last issued, so the browser can refresh before expiry. */
-    issuedAt: wireTimestampSchema,
-    accessLifetimeSeconds: z.int().positive(),
-});
-
-export type ActiveParty = z.infer<typeof activePartySchema>;
 
 /** Re-exported so consumers do not import the sentinels from two places. */
 export { SYSTEM_TENANT_ID, toWireTimestamp };
@@ -535,14 +486,12 @@ export const permissionRowSchema = z.object({
     /** The roles that grant any of them. */
     roles: z.array(z.string()),
 });
-export type PermissionRow = z.infer<typeof permissionRowSchema>;
 
 /** An area in which an account holds something, and how many resources of it. */
 export const permissionAreaSchema = z.object({
     component: z.string(),
     resources: z.int().nonnegative(),
 });
-export type PermissionArea = z.infer<typeof permissionAreaSchema>;
 
 /**
  * One page of what an account's roles let it do.
@@ -666,8 +615,6 @@ export type AccountSignIns = z.infer<typeof accountSignInsSchema>;
  * carries a description and a display order, but no name.
  */
 export const classificationShapeSchema = z.enum(['named', 'plain', 'ordered']);
-
-export type ClassificationShape = z.infer<typeof classificationShapeSchema>;
 
 /**
  * One classification list as a screen offers it.

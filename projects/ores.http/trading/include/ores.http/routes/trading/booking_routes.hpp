@@ -38,8 +38,8 @@ namespace ores::http::routes::trading {
 
 /**
  * @brief Booking a trade: what the form offers, the links a person records
- * between trades, and the booking write itself, at the addresses and in the
- * shapes the BFF answered.
+ * between trades, and the booking write itself, in the shapes the
+ * screens read.
  *
  * The write is the trading service's operation, so the unit states a request
  * and reads the answer: the service decides whether the book is open, whether

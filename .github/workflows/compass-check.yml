@@ -28,7 +28,7 @@ permissions:
 jobs:
   # compass check runs every gate compass-ng answers for, the generated-code
   # drift checks among them. Locally it runs before a pull request is raised,
-  # but a merge can still leave main stale, as the BFF list request table was
+  # but a merge can still leave main stale, as a generated table was
   # twice, and nothing reported it until the next branch ran the check. This
   # job runs the released compass that build/scripts/compass_ng.pin names on
   # every push to main. A cold run takes under two minutes.

@@ -54,12 +54,11 @@ namespace rr = ores::http::net::record_routes;
 namespace {
 
 
-/// How many starting points the journey reads, as the BFF read them. A
+/// How many starting points the journey reads. A
 /// deployment holds a handful, so one page holds them all.
 constexpr std::uint32_t profile_page = 50;
 
-/// How many steps or parameters one starting point's read takes, as the BFF
-/// read them. A profile declares far fewer.
+/// How many steps or parameters one starting point's read takes. A profile declares far fewer.
 constexpr std::uint32_t profile_child_page = 200;
 
 /// A JSON list column's texts, refused when it holds anything else.

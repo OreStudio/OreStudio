@@ -2,7 +2,7 @@
 :ID: 7A1C4C58-5066-4F2D-AD3C-1E8F4D0C9B22
 :END:
 #+title: ores.cpp.http-route.web_classification_implementation
-#+description: Classification list unit implementation: one code list's routes, in the shapes and refusals the BFF answered with.
+#+description: Classification list unit implementation: one code list's routes, in the shapes and refusals the screens read.
 #+type: archetype
 #+output: projects/ores.http/{component}/src/routes/{component}/{web_classification_entity}_routes.cpp
 #+facet: ores.cpp.http-route
@@ -12,7 +12,7 @@
 #+created: 2026-11-11
 #+updated: 2026-11-11
 
-The routes of one code list, answered the way the BFF answered them.
+The routes of one code list.
 
 - =GET <base>= reads every row and the labels of the list's code domain, and
   answers =rows=, sorted by display order and then by code. A label read that

@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: A90CB8E7-2D58-4F45-B39C-B1337E953721
+:END:
+#+title: Task: Build the GPU packages of ORE without CUDA
+#+description: Build ORE-gpu and ORE-intraday-gpu with OpenCL only, so they start on a host of any maker and no longer carry the CUDA libraries.
+#+type: task
+#+level: s1
+#+filetags: :ore:gpu:opencl:packaging:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The GPU packages hold no CUDA code and no CUDA library, and start on a host with an AMD or an Intel card.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- No binary of either package needs libcuda or another CUDA library.
+- The figures of the new build match those of the old one on the OpenCL device of an NVIDIA card, in both precisions.
+- The manifest, the provenance, the release notes and the GPU recipe no longer offer CUDA.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- The provenance of =ore-1.8.18.0-gpu= states =opencl: true= and =cuda: true=. Its
+  =libQuantExt.so= needs =libcuda.so.1= and =libOpenCL.so.1=, and the package bundles
+  neither. A host without the NVIDIA driver therefore cannot start it.
+- Build with =ORE_ENABLE_OPENCL=ON= and =ORE_ENABLE_CUDA=OFF=. The package script is
+  =Tools/Packaging/package_ore.sh= in the Engine repository.
+- The package is 1,082,435,270 bytes with the CUDA libraries. Measure it again
+  without them: a small package could live in git like the CPU ones.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

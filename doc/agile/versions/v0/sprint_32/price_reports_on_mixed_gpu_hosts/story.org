@@ -1,0 +1,68 @@
+:PROPERTIES:
+:ID: F4E426B1-EA1A-4715-AE94-27619A2CEE69
+:END:
+#+title: Story: Price reports on hosts with mixed GPU hardware
+#+description: Let each host state what its GPU can do, choose the device once for the system, and make the GPU build, image and deployment work on NVIDIA, AMD and Intel cards and on WSL.
+#+type: story
+#+level: s2
+#+filetags: :compute:gpu:opencl:ore:deploy:sprint_32:v0:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Any host of the grid can price on its GPU through OpenCL, whatever its maker and whether or not it runs under WSL. Each host states what its GPU can do, and one system setting chooses the device of every report in place of the switch of each party.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
+| Now           | The story and its tasks are written.   |
+| Waiting on    | Nothing.                               |
+| Next          | Try the OpenCL drivers of newton and goedel. |
+| Last touched  | 2026-12-19                               |
+
+* Acceptance
+
+- The GPU build of ORE starts on a host with no NVIDIA driver, and needs no CUDA library.
+- A remote host deployed with compass prices a report on its GPU from inside the wrapper container.
+- A run in double precision never reaches a card that prices in single precision only.
+- One system setting chooses the device of every report, and no party holds a device setting.
+- The hosts and makers that work, and those that do not, are written in the GPU recipe.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:2E2BFF94-6915-4B4A-ACB8-B4A452B8B09E][Scaffold story: Price reports on hosts with mixed GPU hardware]] | STARTED | 2026-12-19 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:412A03B6-91CD-48B3-B1ED-21CB186CBD8F][Try the OpenCL drivers of newton and goedel]] | BACKLOG | | | Find out whether the NVIDIA card of newton under WSL and the AMD card of goedel can price through OpenCL, and with which driver. |
+| [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages of ORE without CUDA]] | BACKLOG | | | Build ORE-gpu and ORE-intraday-gpu with OpenCL only, so they start on a host of any maker and no longer carry the CUDA libraries. |
+| [[id:29A6B222-2F91-4724-B808-C8B6496E544C][Put OpenCL in the compute wrapper image]] | BACKLOG | | | Give the wrapper image the OpenCL loader and a way to take the driver of each maker, because it holds neither today. |
+| [[id:739F4C62-0BAB-4992-A847-0F37B5F0E27B][Give a remote compute node its GPU]] | BACKLOG | | | Carry the OpenCL device of a host through compass env deploy, and pass the card into the container of its first wrapper. |
+| [[id:26FCB6DD-C60B-474F-9871-0A41955A86AC][Let a compute node state what its GPU can do]] | BACKLOG | | | A node reports whether its GPU prices in single precision only or in both, and the grid sends it only work it can do. |
+| [[id:C5A71F3E-D5C2-42BC-8812-E7BF89C094BB][Choose the device of reports once for the system]] | BACKLOG | | | Replace the device switch of each party with one setting of the system, and state when a GPU run may fall back to the CPU. |
+
+* Decisions
+
+- CUDA is dropped. Nothing uses it: reports price through OpenCL, and the CUDA
+  device of ORE returned wrong figures with no error. The product owner
+  proposed it on 2026-12-19, if OpenCL on an NVIDIA card does not need it.
+  ORE does not: it needs the OpenCL loader only. NVIDIA's OpenCL driver uses
+  =libcuda.so.1=, which is part of the NVIDIA driver and stays on the host. The CUDA
+  toolkit libraries in the package, such as =libcublas= and =libcusolver=, go.
+- The setting of the system replaces the switch of the party that
+  [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]] added. A host states
+  what it can do and does not choose the precision, because the same report would
+  then give different figures on different hosts.
+
+* Out of scope
+
+- The wrappers of goedel that lost NATS and never came back: see
+  [[id:03C3B2EA-3A9C-4A2D-9330-7788D308772C][the capture of that defect]].
+- The CUDA libraries that ores.agent uses for inference. They are not part of ORE.

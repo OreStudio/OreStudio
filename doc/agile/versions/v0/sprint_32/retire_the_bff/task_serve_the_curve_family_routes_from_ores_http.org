@@ -26,12 +26,12 @@ ores.http answers POST /api/curves/families and its build, check-member, add-mem
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | The five routes are served and their tests pass. |
-| Waiting on   | A database that matches the checkout, for the live check. |
-| Next         | Walk the curve families screen on the gateway. |
-| Last touched | 2026-12-18                               |
+| Now          | The curve families screen works on the gateway. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -61,7 +61,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Test cases of the curve and market data routes | 111 pass, 1330 assertions | =ores.http.marketdata.tests= | a9713ff24b |
+| Live check of the curve families screen | passes in 24.0 s | =npm run harness -- curve-families= in =projects/ores.web= | 35ad224b3a |
 
 * Notes
 
@@ -95,3 +96,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=ores.http= serves the five curve family routes, so every route of the BFF now
+has a pair on the gateway. A caller with no session is refused, and a refusal
+from the service keeps its code and its message.
+
+A browser check, =curve-families.spec.ts=, walks the screen against the running
+services on the gateway's port. It signs in as the Hong Kong party, which holds
+two funding curves in EUR, and it lists the families, builds them, checks and
+adds a member, is refused the removal of the anchor, and removes the member.
+
+The live check needs the Hong Kong party because the UK party, which the other
+checks use, holds one family in each currency and so has no projection to copy.
+
+=POST /api/curves/series= is corrected too. It refused every valid body.

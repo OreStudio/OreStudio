@@ -167,6 +167,21 @@ TEST_CASE("a_cap_pays_on_the_floating_leg_alone", rate_tags) {
     CHECK(cap->strikes[0].strike_role == "cap");
 }
 
+TEST_CASE("a_cap_states_the_day_count_it_is_given_as_a_trade_code", rate_tags) {
+    const conv::convention_lookup lookup(rate_conventions());
+    const cap_floor_terms terms{.swap = swap_terms(),
+                                .kind = cap_floor_kind::cap,
+                                .position = option_position::long_option};
+    const auto cap = cap_floor_builder(lookup, terms).day_count("ACT/365.FIXED").build();
+    REQUIRE(cap.has_value());
+    REQUIRE(cap->legs.size() == 1);
+    CHECK(cap->legs[0].day_count_fraction_code == "A365F");
+
+    const auto refused = cap_floor_builder(lookup, terms).day_count("ACT/ACT").build();
+    REQUIRE(!refused.has_value());
+    CHECK(refused.error().term == "day_count");
+}
+
 TEST_CASE("a_swaption_exercises_once_before_its_swap_starts", rate_tags) {
     const conv::convention_lookup lookup(rate_conventions());
     const auto swaption = swaption_builder(lookup,

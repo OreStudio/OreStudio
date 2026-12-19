@@ -45,6 +45,15 @@ same two lines and has to decide again that they are not its own.
 - The route: =projects/ores.http/marketdata/src/routes/marketdata/public_rates_views.cpp=.
 - The coverage statement: =fixing_read_repository::coverage= in ores.marketdata core.
 
+* Outcome
+
+Both differences are explained by [[id:33C22E93-7612-4093-9123-994E7C14387F][Prove the parity of ores.http while the BFF still runs]].
+
+1. The 504 was a defect of the fixings' read policy, which row-level security
+   applies to the service's role and not to a superuser. It is fixed.
+2. The credit curve is data: 4 of the 48 bond issues name one. The corpus now
+   holds both forms.
+
 * See also
 
 - [[id:CBBE0AC6-358E-44ED-82FF-975CCF66452B][Blame: the cross-currency basis leaves a fixture, a shape and two labels behind]],

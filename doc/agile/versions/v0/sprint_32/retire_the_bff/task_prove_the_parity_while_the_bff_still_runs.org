@@ -72,6 +72,12 @@ task and name that file in the Command column.
 | BFF routes, paired, gaps | 362, 332, 30 | The coverage table of =doc/knowledge/architecture/http_route_inventory.org= | 899054d2f2 |
 | Gaps whose method and address ores.http registers | 13 of 30 | The =none= rows of the pairing table, matched to the =ores.http= rows of the inventory table | 899054d2f2 |
 | Inventory rows with an empty Kind | 87: 68 ores.http, 19 BFF | Count of the inventory table's rows by server | 899054d2f2 |
+| Paired write routes, and those a gateway test names | 136, 128; the other 8 are in =feed_operation_routes_tests.cpp= | =evidence/list_write_route_tests.py=, output in =evidence/write_route_tests.txt= | 67ba523a1e |
+| Reads of the screens, replayed on both servers | 196 requests, 128 routes, 7 with a difference | =evidence/compare_screen_requests.py=, output in =evidence/screen_requests_compared.txt= | b256ab415a |
+| Coverage statement as the service's role, old policy and new | 8.5 and 8.6 s, then 3.0 and 2.9 s; same digest of rows | Both policies in one transaction, rolled back, timed with =psql= | 440aa8091d |
+| One page of 1000 fixings of 12 series as Acme, old policy and new | 7.8 to 11.0 s, then 0.12 to 0.43 s; same digest | As above, three rounds of each, host load about 45 | b256ab415a |
+| Ten years of one series as Acme, old policy and new | 2.2 to 3.1 s, then 0.11 to 0.15 s; same digest | As above, host load about 60 | b256ab415a |
+| SQL tests that read the fixings table | 83 pass | =projects/ores.sql/test/run_tests.sh= on five files | 67ba523a1e |
 
 * Notes
 
@@ -131,12 +137,59 @@ which is evaluated once. The statement takes 2.9 s and answers the same rows.
 The BFF times out on this read too, and on =GET /api/marketdata/public-rates=,
 because it asks the service for every fixing.
 
+** The credit curve of a new trade's issues
+
+This is the second difference of capture 27688699, and it is data. Of the 48 bond
+issues in the database, 4 name a credit curve and 44 hold null. The corpus now
+records both forms.
+
+** A trade states its terms in another form
+
+The gateway puts the instrument in =terms.instrument= and keeps the legs beside it.
+The BFF put the instrument's members directly in =terms=. The trade page reads the
+gateway's form: =instrumentTermsOf= takes =terms.instrument= where it is present.
+
+** The refdata suite fails on main
+
+One test of =ores.http.refdata.tests= fails, and this branch does not change the
+code it reads. Capture [[id:6F55E9D9-28CB-4766-B171-A0B8AF09236A][The convention screen test fails on four calendar families]] holds it.
+
+** A late answer closed the connection
+
+The gateway set its write clock before it read the request. A handler that ran for
+longer than the 30 s request timeout left the clock expired, and the write then
+closed the connection. A service that does not reply in 30 s therefore gave the
+caller no status at all, where the BFF gave 504. The clock is now set again before
+the answer is written. The test
+=an_answer_later_than_the_request_timeout_is_still_written= read status 0 before
+the change and 504 after it.
+
+The replay found this through =GET /api/synthetic/calibration/fx=. The service took
+from 24 s to 119 s to calibrate 51 feeds on a host of 8 cores with a load average
+from 44 to 64, and both servers failed. The read policy is not the cause: the
+calibration reads as the system tenant, and a read of one series takes about 0.1 s
+for that tenant under the old policy and the new one.
+
 ** What the BFF cannot answer
 
 =GET /api/synthetic/feed-graph= and =/feed-raster= are refused by the service,
 which cannot read the request that the BFF sends. The gateway answers both.
 
 The corpus keeps the shape of an earlier capture where one exists.
+
+** The seven routes that still differ
+
+None of them lacks something the BFF gave.
+
+| Route | Difference | Reason |
+|-------+------------+--------|
+| =GET /api/conventions/pick-lists= | 502, where the BFF gave 503 | No service answers one of the lists. Each server names that failure with its own status, and the screen treats both as a failure. |
+| =GET /api/marketdata/fixing-series= | More members | The gateway adds the sources of each value. |
+| =GET /api/marketdata/public-rates= | 200, where the BFF gave no answer in 60 s | The BFF reads every fixing. |
+| =GET /api/marketdata/public-rates/coverage= | 200, where the BFF gave no answer in 60 s | The BFF reads every fixing. |
+| =GET /api/synthetic/feed-folders= | More members | The gateway adds the count of running feeds and of idle feeds. |
+| =GET /api/synthetic/feed-graph= | 200, where the BFF gave 400 | The service cannot read the BFF's request. |
+| =GET /api/trades/{id}= | Another form of =terms=, and =parts= | The trade page reads the gateway's form, as stated above. |
 
 ** The eight routes that no test names
 

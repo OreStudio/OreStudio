@@ -47,8 +47,11 @@ def call_of(base: str, person: str):
 
 
 def answer_of(base: str, request: dict):
-    status, raw = call_of(base, request["person"])(
-        request["address"], request["body"], request["method"], 60.0)
+    call = call_of(base, request["person"])
+    try:
+        status, raw = call(request["address"], request["body"], request["method"], 60.0)
+    except TimeoutError:
+        return "no answer in 60 s", None
     try:
         return status, shapes.shape_of(json.loads(raw))
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -58,6 +61,9 @@ def answer_of(base: str, request: dict):
 tally = collections.Counter()
 compared, different = set(), collections.defaultdict(set)
 gateway_only, unsent = set(), set()
+# The BFF goes on reading every fixing after these two time out, which slows
+# whatever is sent next, so they are sent last.
+requests.sort(key=lambda one: one["address"].startswith("/api/marketdata/public-rates"))
 for request in requests:
     path = request["address"].split("?")[0]
     route = route_of(request["method"], path)
@@ -78,6 +84,8 @@ for request in requests:
     tally["compared"] += 1
     if old_status != new_status:
         different[route].add(f"status: BFF {old_status}, gateway {new_status}; {request['address']}")
+    if old is None or new is None:
+        continue
     for found in shapes.differences(old, new):
         different[route].add(f"{found['path']}: BFF {json.dumps(found['expected'])[:160]}, "
                              f"gateway {json.dumps(found['actual'])[:160]}")

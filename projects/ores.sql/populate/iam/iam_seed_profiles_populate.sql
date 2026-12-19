@@ -508,7 +508,7 @@ cross join (values
          "min_tenor_code": "1Y", "max_tenor_code": "10Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 83, "trades_per_book": 44, "structures_per_book": 0},
         {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK euro exotic rates",
-         "description": "The callable, flexi and knock-out swaps the UK entity books, in its euro exotic rates book.",
+         "description": "The callable, flexi, knock-out and balance guaranteed swaps the UK entity books, in its euro exotic rates book.",
          "asset_class_code": "interest_rates", "book": "EUR Exotic Rates",
          "min_tenor_code": "1Y", "max_tenor_code": "10Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 84, "trades_per_book": 33, "structures_per_book": 0},

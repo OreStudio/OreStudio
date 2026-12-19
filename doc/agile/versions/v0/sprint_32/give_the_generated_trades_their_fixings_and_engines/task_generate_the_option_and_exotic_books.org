@@ -26,12 +26,12 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Narrowed on 2026-12-18 to the rates books; the FX option books are generated. |
+| Now          | Done: every interest rate type is planned in a book on a fresh Acme provision. |
 | Waiting on   | Nothing.                               |
-| Next         | Add the generation entries for the three rates books. |
-| Last touched | 2026-12-18 |
+| Next         | Value the generated trades in a report, which covers the new books. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -55,7 +55,10 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 3. Add no options book to New York or Hong Kong. Design rule D8 in
    =generate_data.py= keeps rates option books in London, so the US and HK
    entities book no caps or swaptions after this change.
-4. Prove it on a fresh Acme provision: read the planned by type lines of the
+4. Permit BalanceGuaranteedSwap in EUR Exotic Rates. The first provision
+   showed it as the one rates type with no rates book: only the scripted
+   books permitted it, and the scripted class does not cycle it.
+5. Prove it on a fresh Acme provision: read the planned by type lines of the
    provisioning log for the three books and the vanilla books.
 
 * Measurements
@@ -73,6 +76,9 @@ task and name that file in the Command column.
 | IR types planned at 0 for no book | 6 per rates party | planned by type lines of the provisioning log | 298db841cf |
 | FX types planned at 0 for no book | 23 per FX party | planned by type lines of the provisioning log | 298db841cf |
 | NZD FX volatility curves failing for no convention | 3 pairs | =evidence/inv18.sql= | 298db841cf |
+| IR types planned at 0 for no book, across Acme's rates configs | 0 of 11 | planned by type lines of =tmp/ores_bright_faraday_shell.log= | this branch |
+| Trades written to GBP Rates Options, USD Rates Options, EUR Exotic Rates | 77 each | the book lines of the same log | this branch |
+| CapFloor or Swaption booked in a vanilla swaps book | 0 | the book lines of the same log | this branch |
 
 * Notes
 
@@ -158,3 +164,35 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every interest rate type now has a book on a fresh Acme provision. The UK
+entity has three new generation entries, and at the default population of 1100
+trades each takes 77 of the 462 rates trades:
+
+| Book | Booked |
+|------+--------|
+| GBP Rates Options | CapFloor 20, Swaption 19, SwaptionStraddle 19, RateDigitalOption 19 |
+| USD Rates Options | CapFloor 20, Swaption 19, SwaptionStraddle 19, RateDigitalOption 19 |
+| EUR Exotic Rates | FlexiSwap 20, BalanceGuaranteedSwap 19, CallableSwap 19, KnockOutSwap 19 |
+| GBP, US and HK vanilla swaps | Swap 26, CrossCurrencySwap 26, ForwardRateAgreement 25 each |
+
+The eight books that permitted exactly the five vanilla types (the seven
+vanilla swaps books and CAD Swaps) no longer permit CapFloor or Swaption, and
+the log books neither type in them. EUR Exotic Rates also permits
+BalanceGuaranteedSwap. No book was added in New York or Hong Kong, because
+design rule D8 keeps rates option books in London, so the US and HK entities
+book no caps or swaptions.
+
+No type in the three new books was refused for its market data: each planned a
+share of its book. Whether the new trades value, and match ORE, is the
+acceptance of [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]].
+
+The NZD FX volatility failure noted below belongs to the FX option books, which
+sprint 31 generated on the pairs each party builds a surface for. This task did
+not change it.
+
+The provision ran twice from a recreated database. The first attempt failed
+at =set_staff_passwords= with a request timeout at a load average of 30; the
+second completed all 17 steps, with one warning from =schedule_reports=: IAM
+refused the US entity's run grants with =token_expired=. Neither step reads the
+books or the generation entries.

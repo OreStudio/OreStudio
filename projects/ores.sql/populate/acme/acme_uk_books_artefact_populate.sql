@@ -113,6 +113,7 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '8f309fc2-1597-5787-b5e2-65ac55f9bacc', 'ForwardRateAgreement', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '8f309fc2-1597-5787-b5e2-65ac55f9bacc', 'Swap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fa7800c6-e5d2-5358-81a0-682e96aff27c', 'Ascot', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fa7800c6-e5d2-5358-81a0-682e96aff27c', 'BalanceGuaranteedSwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fa7800c6-e5d2-5358-81a0-682e96aff27c', 'CallableSwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fa7800c6-e5d2-5358-81a0-682e96aff27c', 'FlexiSwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fa7800c6-e5d2-5358-81a0-682e96aff27c', 'KnockOutSwap', 0),

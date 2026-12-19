@@ -126,6 +126,7 @@
     "book_purpose_type": "Trading",
     "product_types": [
       "Ascot",
+      "BalanceGuaranteedSwap",
       "CallableSwap",
       "FlexiSwap",
       "KnockOutSwap",

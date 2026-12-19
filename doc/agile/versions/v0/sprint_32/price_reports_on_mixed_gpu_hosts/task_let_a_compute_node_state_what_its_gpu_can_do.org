@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 26FCB6DD-C60B-474F-9871-0A41955A86AC
+:END:
+#+title: Task: Let a compute node state what its GPU can do
+#+description: A node reports whether its GPU prices in single precision only or in both, and the grid sends it only work it can do.
+#+type: task
+#+level: s1
+#+filetags: :compute:gpu:opencl:dispatch:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The grid knows which precisions each live node can price in, and a run in double precision never reaches a card without it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- A node finds its device and its precisions when it starts, and reports them.
+- A node whose stated device is missing says so and takes no GPU work.
+- Only live nodes count when a run asks whether the grid has a GPU.
+- A run in double precision is sent only to a node whose card supports it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- A wrapper with a device asks for the platform =x64-linux-opencl= whatever the card
+  can do, so a card with no double precision is sent double precision work. ORE then
+  refuses the calculation when it runs.
+- =app_version_resolution_handler.cpp= takes the grid to have a GPU when any host row
+  ever named one. It does not check that the host is alive.
+- ORE crashes on a device name it does not find, so the check belongs in the wrapper.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: C5A71F3E-D5C2-42BC-8812-E7BF89C094BB
+:END:
+#+title: Task: Choose the device of reports once for the system
+#+description: Replace the device switch of each party with one setting of the system, and state when a GPU run may fall back to the CPU.
+#+type: task
+#+level: s1
+#+filetags: :reporting:compute:gpu:settings:web:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One setting of the system chooses CPU, GPU double or GPU single for every report, and the hosts decide where the work can run.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The setting is changed in one place, and the switch of the party and its settings are gone.
+- The behaviour when no live node can price on the chosen device is decided, documented and shown on the run.
+- A run still shows the device it used.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- The order today is run, report definition, party, tenant, platform, then the CPU. The
+  platform value exists already, so the work is mostly removal: the switch on the
+  Reporting page, the gateway route of the party device, and the party settings.
+- Decide whether a single run and a report definition may still state a device. The
+  comparison of the CPU and the GPU uses that choice.
+- Double precision matched the CPU on every row of 23 inputs, so a fall back from it
+  keeps the figures. Single precision does not match, so its fall back needs a
+  choice by the product owner before this task starts. The evidence is in
+  [[id:78AD071C-921A-438D-9943-0C0A6102C6C4][Price reports on the CPU or the GPU, as the party chooses]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

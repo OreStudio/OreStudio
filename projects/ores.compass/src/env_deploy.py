@@ -238,6 +238,9 @@ def _generate_profile(project_root, profile_path, src_env_path, host,
 
     out = []
     for line in src.splitlines():
+        # This names the card of the local host, and ORE crashes on a card it cannot find.
+        if line.startswith("ORES_COMPUTE_OPENCL_DEVICE="):
+            continue
         line = _strip_quotes(line)
         if "=" in line and not line.startswith("#"):
             key, _, value = line.partition("=")
@@ -348,6 +351,10 @@ def _write_compute_env(project_root, profile_env, label, remote_root, host):
     if profile_env.get("ORES_COMPUTE_HTTP_BASE_URL"):
         lines.append(
             f"ORES_COMPUTE_WRAPPER_HTTP_BASE_URL={profile_env['ORES_COMPUTE_HTTP_BASE_URL']}")
+    if profile_env.get("ORES_COMPUTE_OPENCL_DEVICE"):
+        # The remote script sources this file, and the name of a card has spaces.
+        lines.append("ORES_COMPUTE_OPENCL_DEVICE="
+                     + shlex.quote(profile_env["ORES_COMPUTE_OPENCL_DEVICE"]))
     env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"  Wrote compute env: {env_path}")
     return env_path, keys_stage

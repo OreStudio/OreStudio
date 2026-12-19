@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID: 2E2BFF94-6915-4B4A-ACB8-B4A452B8B09E
+:END:
+#+title: Task: Scaffold story: Price reports on hosts with mixed GPU hardware
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
+#+type: task
+#+level: s1
+#+filetags: :price_reports_on_mixed_gpu_hosts:sprint_32:v0:
+#+owner: marco
+#+branch: feature/price-reports-on-mixed-gpu-hosts
+#+pr: 5781
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The story of mixed GPU hosts is in sprint 32 with its goal, acceptance and tasks.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- The story holds its tasks, and the sprint lists the story.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5781][#5781]] | [agile] Add the story of mixed GPU hosts |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The next task is still BACKLOG with no start date | story.org | No change | It moves to STARTED when work on it begins. |
+| 2 | The CUDA decision rests on a claim no build has proved | story.org | Accept | States the source of the claim, the task that confirms it and when to look again. |
+| 3 | No fall back is named if PoCL fails under WSL | task_try_the_opencl_drivers_of_newton_and_goedel.org | Accept | Names the d3d12 driver of Mesa. |
+| 4 | Intel is promised and not required by the acceptance | story.org | Accept | Added an acceptance line. |
+| 5 | Settle the fall back of single precision before its task starts | task_choose_the_device_once_for_the_system.org | Accept | The note now says so. |
+| 6 | Check that the audience check accepts the host names | | No change | The check passed. |
+
+* Result
+
+The story is in sprint 32 with its goal, acceptance, decisions and six tasks. Each
+task holds what was read on newton and goedel and in the code on 2026-12-19.

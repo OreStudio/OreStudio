@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 412A03B6-91CD-48B3-B1ED-21CB186CBD8F
+:END:
+#+title: Task: Try the OpenCL drivers of newton and goedel
+#+description: Find out whether the NVIDIA card of newton under WSL and the AMD card of goedel can price through OpenCL, and with which driver.
+#+type: task
+#+level: s1
+#+filetags: :compute:gpu:opencl:wsl:price_reports_on_mixed_gpu_hosts:sprint_32:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+We know, from a run on each host, which OpenCL driver serves its card, in which precision, and whether the card is worth using.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-19                               |
+
+* Acceptance
+
+- Each host lists its card as an OpenCL device in a container, or the reason it cannot is recorded.
+- A card that is listed prices one scripted trade with ORE, and the figures are compared with the CPU.
+- The story records which makers and systems are supported, and which are not.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Read on both hosts on 2026-12-19. No driver has been tried yet.
+
+- newton has an NVIDIA GeForce RTX 3060 Ti with 8 GB, under WSL2. The WSL files of
+  the NVIDIA driver hold =libcuda.so.1= for Linux and OpenCL only as Windows DLLs.
+  It has =/dev/dxg=, and no OpenCL loader. The candidate is PoCL on its CUDA
+  backend, which uses the =libcuda.so.1= of the driver. That library belongs to the
+  host and not to the ORE package. If PoCL fails there, try the =d3d12= driver of Mesa,
+  which reaches the card through =/dev/dxg=.
+- goedel has an integrated AMD card, device =1002:9874=, under Debian. It has the
+  OpenCL loader and no driver. The candidate is =rusticl= of Mesa. The deploying
+  user is not in the group =render=, which owns the render device. The host has 4
+  cores and 7 GB of memory, so the card may work and still not be worth using.
+- No Intel card has been looked at. Name a host that has one, or record that Intel
+  is untested.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

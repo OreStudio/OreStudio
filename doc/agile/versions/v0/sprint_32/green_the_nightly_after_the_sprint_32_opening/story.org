@@ -51,6 +51,8 @@ The nightly is green: each unit test failure the 2026-12-18 runs report is fixed
   =validation_ignore.txt=. Each shape is deliberate in the owning table's
   comment, so the validator's ignore file lacked the exception; the schema does
   not need another constraint.
+- The comparison sign-off raise is a reviewed agent write: it is the maker's
+  raise that approval then holds.
 
 * Out of scope
 

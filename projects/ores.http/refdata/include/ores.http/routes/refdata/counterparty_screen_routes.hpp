@@ -107,8 +107,9 @@ public:
      * how many it selects in all.
      *
      * A search matches any part of the short code, the full name or the
-     * identifier, whatever the case. The service filters by identifier alone, so
-     * the search and the status are applied here.
+     * identifier, whatever the case of its ASCII letters; an accented letter
+     * matches only itself. The service filters by identifier alone, so the search
+     * and the status are applied here, over every counterparty the caller reads.
      */
     [[nodiscard]] static std::string
     page_json(std::vector<ores::refdata::domain::counterparty> counterparties,

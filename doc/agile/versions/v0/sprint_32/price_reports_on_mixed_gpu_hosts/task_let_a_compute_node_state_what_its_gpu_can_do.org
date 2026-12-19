@@ -70,6 +70,7 @@ task and name that file in the Command column.
 | Jobs of a run in double precision on the card, and the platform they waited under | 1, =x64-linux-opencl-fp64= | =trigger-report-instance … --device gpu_double=, then a query of the work ledger | this task's change on 78c048741c |
 | Jobs of runs in single precision on the same card, and their platform | 2, =x64-linux-opencl= | the same with =gpu_single= | the same |
 | Suites that pass: compute core, compute wrapper, reporting api, shell compute | 4 of 4 | =ctest -R= on their names | the same |
+| pgTAP assertions that pass on a database built from the create scripts | 1563 of 1564 | =recreate_env.sh -e brave_hopper_pgtap=, then =pg_prove= on it. Assertion 5 of =reporting_file_types_test.sql= fails, and it failed before this task | f862702444 |
 
 * Notes
 

@@ -103,7 +103,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | State what the count of 3 pages covers | the whole change | No change | The count leaves out the agile records, the plans and the prototypes, and the measurements say so. =agile.org=, =process.org= and =definition_of_done.org= do not name the BFF. The other matches are records of past work, and backlog items written while the BFF ran. |
+| 2 | A file link may point at a moved task | doc, projects | No change | A search finds no file link to a moved or discarded page. |
+| 3 | The date of the new story is right | story.org | No change | |
+| 4 | A page must not present a planned route as one that exists | the journeys | No change | Each route that the gateway lacks stands in a sentence that says the journey adds it. The vault routes exist, and the inventory writes their parameter in another form. |
 
 * Result
 

@@ -26,11 +26,11 @@ Home shows how the reports are doing, and its tabs are Dashboard and Modules.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:386FE68C-C028-40B3-A183-6ECA8EF4EA92][Show reports on Home and tidy its tabs]] |
-| Now          | The change is ready and checked.       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request.                |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -90,3 +90,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Home of a tenant has a Reports panel. It states the total, the reports without errors, the
+reports with errors and the failed ones, and a pie draws the share of each health word. The
+Upcoming modules tab is gone, and Active modules is Modules, in the three languages.
+
+The panel was checked with sample data only: in the tests, and in screenshots at two widths.
+It was not opened against a running server that holds reports.

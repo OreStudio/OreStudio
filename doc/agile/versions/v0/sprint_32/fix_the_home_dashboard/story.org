@@ -22,11 +22,11 @@ clean, how many have errors and how many failed. Home offers only the places tha
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:A948918C-B2C5-4214-96A0-5C7305B1A1F0][Sprint 32]] |
-| Now           | The change is ready and checked.       |
+| Now           | Nothing.                               |
 | Waiting on    | Nothing.                               |
-| Next          | Raise the pull request.                |
+| Next          | Nothing.                               |
 | Last touched  | 2026-12-19                               |
 
 * Acceptance
@@ -42,7 +42,7 @@ clean, how many have errors and how many failed. Home offers only the places tha
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:ACB3150D-FC6F-4CF5-89FD-FBA4E3D2C926][Scaffold story: Show reports on Home and tidy its tabs]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
-| [[id:D0CAA77A-B344-40A5-898E-518E16C81155][Add the reports card and tidy the Home tabs]] | STARTED | 2026-12-19 | | Add the Reports panel to Home, remove the Upcoming modules tab and rename Active modules to Modules. |
+| [[id:D0CAA77A-B344-40A5-898E-518E16C81155][Add the reports card and tidy the Home tabs]] | DONE | 2026-12-19 | 2026-12-19 | Add the Reports panel to Home, remove the Upcoming modules tab and rename Active modules to Modules. |
 
 * Decisions
 

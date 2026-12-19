@@ -62,7 +62,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | Story | State | Start | End | Description |
 |-------+-------+-------+-----+-------------|
 | [[id:29B05349-1455-4CA2-804F-6BAE95115EF9][Green the nightly after the sprint 32 opening]] | DONE | | 2026-12-19 | The 2026-12-18 runs report four unit test failures, a schema validation failure and a quant case: fix each at its cause and leave the suites green. |
-| [[id:386FE68C-C028-40B3-A183-6ECA8EF4EA92][Show reports on Home and tidy its tabs]] | BACKLOG | | | Home gets a reports card with the outcome of recent runs, loses the Upcoming modules tab, and calls the Active modules tab Modules. |
+| [[id:386FE68C-C028-40B3-A183-6ECA8EF4EA92][Show reports on Home and tidy its tabs]] | DONE | 2026-12-19 | 2026-12-19 | Home gets a reports card with the outcome of recent runs, loses the Upcoming modules tab, and calls the Active modules tab Modules. |
 
 * Achievements
 

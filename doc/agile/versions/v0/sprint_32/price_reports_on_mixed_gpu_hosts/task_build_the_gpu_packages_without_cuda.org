@@ -26,11 +26,11 @@ The GPU packages hold no CUDA code and no CUDA library, and start on a host with
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:F4E426B1-EA1A-4715-AE94-27619A2CEE69][Price reports on hosts with mixed GPU hardware]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -61,9 +61,20 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+The job is a captured one of 140 trades, priced on the OpenCL device of an RTX 2080 Ti by
+the old package and by the new one. Every number of every CSV file was compared, except
+the timings.
+
+| What                                                   | Regular      | Intraday     | Command                              |
+|--------------------------------------------------------+--------------+--------------+--------------------------------------|
+| Engine commit                                          | =9453346261= | =c04c6c31ed= | provenance file                      |
+| Package with CUDA, bytes                               | 1082435270   | 1082475241   | manifest before this task            |
+| Package without CUDA, bytes                            | 62323949     | 62365349     | =stat=                               |
+| GPU libraries that the package needs                   | =libOpenCL.so.1= | =libOpenCL.so.1= | =readelf -d= on the engine and =lib/= |
+| Single precision: numbers compared, cells that differ  | 128654, 0    | 128654, 0    | compare script                       |
+| Double precision: rows of sensitivities compared, rows that differ | 1472, 0 | 1459, 0 | compare script |
+| Double precision, the two trades that the card lost: rows, rows that differ | 43, 0 | 43, 0 | the same job with those trades only, two runs of each package |
+| Academy sample TA002 against its expected output       | OK at 1e-6   | OK at 1e-6   | =package_ore.sh=                     |
 
 * Notes
 
@@ -74,6 +85,19 @@ task and name that file in the Command column.
   =Tools/Packaging/package_ore.sh= in the Engine repository.
 - The package is 1,082,435,270 bytes with the CUDA libraries. Measure it again
   without them: a small package could live in git like the CPU ones.
+- The two precisions of the regular engine differ in 144 rows over 9 trades, so the card
+  did price the scripted trades.
+- In double precision the full job lost rows of one or two basket trades in most runs, with
+  the old packages and with the new ones. The card had under 900 MiB free, because another
+  program held 9.9 GB, and live reports priced at the same time. Those two trades were
+  priced again alone. With a live report on the card, every package lost a trade in most
+  runs. With no live report, no package lost one, and all the files were identical. See
+  [[id:809A7E97-0DD6-4DEA-AA6C-1CA1AD1B367E][A GPU run short of memory loses sensitivities]].
+- The Engine repository still turns CUDA on for its GPU jobs, in
+  =.github/workflows/package-ore.yml= and =Tools/Packaging/release_notes.sh=. These packages
+  were built by hand with CUDA off. The next release needs that change first.
+- The release =ore-packages-1.8.18.0= of the Engine repository still holds the old packages.
+  Nothing in this repository names them now.
 
 * Test Scenarios
 
@@ -99,3 +123,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Both GPU packages are built with OpenCL only. Neither holds CUDA code or needs a CUDA
+library, so each one starts on a host of any maker that has the OpenCL loader. On an
+NVIDIA card they give the figures of the old packages in every cell, in both precisions.
+
+Each package is 62 MB where it was 1,082 MB. Git holds them beside the CPU packages, and
+the download target, its script and its test are gone. The manifest, the provenance, the
+release notes, the seed and the GPU recipe no longer offer CUDA.
+
+In brave_hopper both packages are published. The GPU wrapper fetched the regular one, and
+a Headline Position report completed on it.
+
+Not proved: pricing on an AMD or an Intel card, and a live report on the intraday package.

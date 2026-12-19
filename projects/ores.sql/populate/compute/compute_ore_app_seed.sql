@@ -1409,7 +1409,7 @@ select
     app_version_id.id,
     p.id,
     '/api/v1/storage/ores/compute/packages/ORE-intraday-gpu-1.8.18.0-intraday-gpu/ORE-intraday-gpu-1.8.18.0-intraday-gpu-x64-linux-opencl.tar.gz',
-    '01f8017fca52657ca43e7c5b36e1e5b61f2c8c1cfd5df673bf9a1fc6b696f2f6',
+    'fd218f94eb78abf5287a7bb6008e4591ca3fcf07b9f601efad47368d90c39ddd',
     current_user,
     current_user,
     'system.new_record',

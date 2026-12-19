@@ -30,6 +30,10 @@ to the CPU. The card had 967 MiB free beside another program.
 
 - The alert: =OpenClContext::finalizeCalculation(): enqueue kernel fails:
   CL_MEM_OBJECT_ALLOCATION_FAILURE=
+- The same loss with a second code, =CL_OUT_OF_HOST_MEMORY=, so a check must match the
+  text =enqueue kernel fails= and not one code. Two programs on one card are enough: a job
+  of two trades lost one of them while another report priced, and lost none alone. See
+  [[id:A90CB8E7-2D58-4F45-B39C-B1337E953721][Build the GPU packages of ORE without CUDA]]
 - [[id:208599E9-1F45-4125-8847-7ACFD6625382][Compare every report on the CPU and the GPU]]
 
 * See also

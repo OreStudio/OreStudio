@@ -431,8 +431,13 @@ std::string listed(const std::set<std::string>& keys) {
 
 namespace osv = ore_sample_values;
 
+#endif
+
 TEST_CASE("each built trade values as ORE values its own sample",
           "[synthetic][ore_engine][ore_sample]") {
+#if !defined(__linux__)
+    SKIP("The ORE engine is built only for Linux.");
+#else
     const auto executable =
         ores::platform::environment::environment::get_value("ORES_ORE_EXECUTABLE");
     if (!executable || executable->empty())
@@ -460,9 +465,13 @@ TEST_CASE("each built trade values as ORE values its own sample",
     INFO("differ and are not known:" << osv::listed(fresh));
     INFO("known and now agree, so remove them:" << osv::listed(fixed));
     CHECK(differing == known);
+#endif
 }
 
 TEST_CASE("each generated type has a sample case or a stated reason", "[synthetic][ore_sample]") {
+#if !defined(__linux__)
+    SKIP("The sample cases are built only for Linux.");
+#else
     std::set<std::string> sampled;
     for (const auto& c : osv::sample_cases())
         sampled.insert(c.trade_type);
@@ -477,6 +486,5 @@ TEST_CASE("each generated type has a sample case or a stated reason", "[syntheti
     INFO("have no case and no reason:" << osv::listed(fresh));
     INFO("have a case now, so remove them:" << osv::listed(stale));
     CHECK(unsampled == listed_types);
-}
-
 #endif
+}

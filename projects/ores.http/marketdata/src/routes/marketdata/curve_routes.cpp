@@ -842,7 +842,7 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
 
     add(router->post("/api/curves/families")
             .catalogue("web_post_curves_families", "market-data", "families", true)
-            .body<families_body>()
+            .body<families_body>(nullptr, false)
             .summary("The curve families one party holds in one currency")
             .description("The members come in the order the build plans them, each with what its "
                          "last build and publish left. No currency asks for the currencies "

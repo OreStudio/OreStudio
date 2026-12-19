@@ -8,7 +8,7 @@
 #+filetags: :price_reports_on_the_cpu_or_the_gpu:sprint_32:v0:
 #+owner: marco
 #+branch: feature/add-the-gpu-builds-to-the-compute-packages
-#+pr:
+#+pr: 5773
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-18
@@ -151,7 +151,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5773][#5773]] | [compute] Add the GPU builds of ORE and send their work to a node with a device |
 
 * Review
 

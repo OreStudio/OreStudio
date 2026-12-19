@@ -48,7 +48,7 @@ The web screens read once and never learn that a record changed elsewhere. Add l
 | [[id:708FDAB5-D9F2-40F8-914C-35924974325D][Declare what each screen and form needs, and report failures by operation]] | BACKLOG | 2026-10-10 | | Task for: Keep the record screens up to date |
 | [[id:7B502802-07D4-4A32-9EE4-88AE093318B6][Carry the tenant in a header on every entity event]] | BACKLOG | 2026-10-10 | | Task for: Keep the record screens up to date |
 | [[id:10DA4C60-4E4D-4C8A-A49B-971061BF8669][Carry the party in a header on party-owned events]] | BACKLOG | 2026-10-10 | | Task for: Keep the record screens up to date |
-| [[id:0BFCA44C-59DC-4D79-AB16-EC186C717C87][Listen by tenant and party in the BFF]] | BACKLOG | 2026-10-10 | | Task for: Keep the record screens up to date |
+| [[id:0BFCA44C-59DC-4D79-AB16-EC186C717C87][Listen by tenant and party in the BFF]] | ABANDONED | 2026-10-10 | 2026-12-19 | Task for: Keep the record screens up to date |
 | [[id:8D03C5D3-6C63-4334-96B7-9AF57D7B44FB][Listen by tenant in ores.qt]] | ABANDONED | | 2026-11-08 | Task for: Keep the record screens up to date |
 | [[id:C62FBCB2-DE3A-4F05-972B-2B59F4B5372D][Show when a dialog's record was loaded, everywhere]] | BACKLOG | | | Task for: Keep the record screens up to date |
 

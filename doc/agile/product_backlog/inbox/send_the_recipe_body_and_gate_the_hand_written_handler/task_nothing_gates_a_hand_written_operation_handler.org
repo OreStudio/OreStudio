@@ -5,7 +5,7 @@
 #+description: check_handler_permissions.py compares only the four components in its registry, and only their generated messaging handlers. An operation model generates no handler, so its handler is hand-written and can ship with no permission check at all: ores.scheduler's operation handlers call has_permission zero times. The HTTP server has no route-level permission hook either, and only iam_routes checks codes.
 #+type: task
 #+level: s1
-#+filetags: :close_the_route_parity_between_http_and_the_bff:inbox:product_backlog:
+#+filetags: :send_the_recipe_body_and_gate_the_hand_written_handler:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr: 5110
@@ -16,7 +16,7 @@
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D035065E-BAB4-45DB-B4E7-8CB6128C7F35][Send the body of an HTTP recipe and gate the hand-written handler]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -52,7 +52,7 @@ then checks nothing. The only route file in the server that checks a code is
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | BLOCKED                              |
-| Parent story | [[id:FBF532B1-01B3-458D-ADC2-72F96027946E][Close the route parity between ores.http and the BFF]] |
+| Parent story | [[id:D035065E-BAB4-45DB-B4E7-8CB6128C7F35][Send the body of an HTTP recipe and gate the hand-written handler]] |
 | Now          | Nothing. |
 | Waiting on   | A compass release for the rule that fails an unchecked handler, and a decision per code on which role is granted it. |
 | Next         | Nothing. |

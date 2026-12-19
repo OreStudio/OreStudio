@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-10-10
-#+updated: 2026-11-08
+#+updated: 2026-12-19
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ The BFF passes an event to a session only when =X-Tenant-Id= is the session's te
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED |
 | Parent story | [[id:AAAB325D-DF76-41D9-AEE4-70F54060760A][Keep the record screens up to date — the remaining work]] |
-| Now          | Not yet started.                       |
+| Now          | The gateway already scopes each event, so the task has no work left. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-10-10                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -86,14 +86,8 @@ via its "Verifies task" field.
 
 * Result
 
-Built and tested (=change-events.test.ts=, 14 tests; wire-protocol 40).
-
-- The transport hands the envelope's tenant and party to =subscribeToEvents=.
-- The registry keeps one subscription per entity. =mayHear= decides, for each
-  session, whether an event is its own tenant's or the system tenant's, and for a
-  member whether it is a party they work in. An event with no tenant is told to
-  nobody. An administrator hears every party of the tenant.
-- The party list is read when an event arrives, so a switch of party counts.
-- Assumption to check live: an administrator session (tenant or system mode) sees
-  every party of its tenant. If row security limits an administrator by party,
-  =everyParty= must follow it.
+Abandoned on 2026-12-19, because the BFF is removed and =ores.http= already does
+what this task asks. =change_hub= in =projects/ores.http/core= passes an event
+to a stream only when its tenant is the stream's own or the system tenant. An
+event that names a party passes only to that party, or to a stream that sees
+all parties. =change_stream_tests.cpp= tests the tenant and the party cases.

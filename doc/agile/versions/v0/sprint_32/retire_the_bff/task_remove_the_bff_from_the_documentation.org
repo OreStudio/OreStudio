@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :doc:retire_the_bff:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/remove-the-bff-from-the-documentation
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A reader of the current documentation meets one server, ores.http. The 113 pages
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:5BE7FEA8-3757-477D-A1BB-839622E963E7][Retire the BFF and remove its code]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-18                               |
 
 * Acceptance
@@ -43,9 +43,14 @@ A reader of the current documentation meets one server, ores.http. The 113 pages
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Correct each page that names the BFF. Name the gateway where the gateway does the
+   same work, state the route where a page said that a route was missing, and remove
+   the sentence where the subject has gone.
+2. Render the changed sequence diagrams again.
+3. Settle the backlog: discard the captures about the BFF, close the parity story, and
+   give its two open tasks an owner.
+4. Search the pages for the word again, and compare the routes they name with the
+   route inventory.
 
 * Measurements
 
@@ -59,9 +64,23 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Pages outside the agile records, the plans and the prototypes that name the BFF, before | 97 | =git grep -lIiE '\bbff\b' -- doc= without those three folders | 497ee2896f |
+| The same pages, after | 3 | the same command | this branch |
+| Routes the changed pages name, and those the inventory does not hold | 73 and 16 | a script over both | this branch |
 
 * Notes
+
+- Three pages still name the BFF. The route inventory and the check inventory change
+  with the package, in the next task. The memory about task results names the story
+  of a past sprint.
+- The option pages of =ores.http= also name the BFF. They generate headers, so they
+  change with the code in the next task.
+- Of the 16 routes that the inventory does not hold, some are routes that a journey
+  plans to add, and the page says so. The others are written with another parameter
+  form.
+- The comparison found claims that were wrong for the gateway, and they are
+  corrected: it holds one NATS connection for all sessions, it has no function named
+  =readInsideTenant=, and a member's own sessions are read at =GET /api/me/sessions=.
 
 * Test Scenarios
 
@@ -87,3 +106,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The current documentation names one server, =ores.http=. The pages under
+=doc/knowledge=, =doc/recipes=, =doc/manual=, =doc/meta= and =doc/llm= name the
+gateway, and the six sequence diagrams that changed are rendered again. The README,
+the component overview, the specification and the diagram of ores.web show the
+browser, the gateway and the services. The journeys state the routes that exist.
+
+The memory B36F92CC is deleted. The captures 0EC36793, 025784A4 and E5CBCBA4 are
+discarded with a reason each, and the task 0BFCA44C is abandoned. The parity story
+FBF532B1 is closed. Its two open tasks, 60BBB3B1 and CCB1D9D1, now belong to
+[[id:D035065E-BAB4-45DB-B4E7-8CB6128C7F35][Send the body of an HTTP recipe and gate the hand-written handler]].
+
+The route inventory, the check inventory and the option pages of =ores.http= still
+name the BFF. They change with the package in the next task.

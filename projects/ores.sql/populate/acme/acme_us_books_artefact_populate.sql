@@ -79,16 +79,12 @@ begin
         dataset_id, tenant_id, book_id, product_type_code, version
     )
     values
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1527465b-d190-5808-8795-baa728637d17', 'CapFloor', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1527465b-d190-5808-8795-baa728637d17', 'CrossCurrencySwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1527465b-d190-5808-8795-baa728637d17', 'ForwardRateAgreement', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '1527465b-d190-5808-8795-baa728637d17', 'Swap', 0),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), '1527465b-d190-5808-8795-baa728637d17', 'Swaption', 0),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cb65873c-1a62-50bd-9bd3-f44ca16770ab', 'CapFloor', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cb65873c-1a62-50bd-9bd3-f44ca16770ab', 'CrossCurrencySwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cb65873c-1a62-50bd-9bd3-f44ca16770ab', 'ForwardRateAgreement', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cb65873c-1a62-50bd-9bd3-f44ca16770ab', 'Swap', 0),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 'cb65873c-1a62-50bd-9bd3-f44ca16770ab', 'Swaption', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '536492af-72d4-5c53-ad0b-65aad3bdc183', 'CreditDefaultSwap', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '536492af-72d4-5c53-ad0b-65aad3bdc183', 'CreditDefaultSwapOption', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), '536492af-72d4-5c53-ad0b-65aad3bdc183', 'CreditLinkedSwap', 0),

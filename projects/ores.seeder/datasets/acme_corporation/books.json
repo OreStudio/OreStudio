@@ -49,11 +49,9 @@
     "rates_centre_code": "GBLO",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -108,11 +106,9 @@
     "rates_centre_code": "FRPA",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -130,6 +126,7 @@
     "book_purpose_type": "Trading",
     "product_types": [
       "Ascot",
+      "BalanceGuaranteedSwap",
       "CallableSwap",
       "FlexiSwap",
       "KnockOutSwap",
@@ -151,11 +148,9 @@
     "rates_centre_code": "USNY",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -192,11 +187,9 @@
     "rates_centre_code": "CHZU",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -946,11 +939,9 @@
     "rates_centre_code": "USNY",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -967,11 +958,9 @@
     "rates_centre_code": "CATO",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -1178,11 +1167,9 @@
     "rates_centre_code": "JPTO",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {
@@ -1199,11 +1186,9 @@
     "rates_centre_code": "HKHK",
     "book_purpose_type": "Trading",
     "product_types": [
-      "CapFloor",
       "CrossCurrencySwap",
       "ForwardRateAgreement",
-      "Swap",
-      "Swaption"
+      "Swap"
     ]
   },
   {

@@ -8,12 +8,12 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/generate-the-option-and-exotic-books
-#+pr:
+#+pr: 5774
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-18
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Narrowed on 2026-12-18 to the rates books; the FX option books are generated. |
+| Now          | Done: every interest rate type is planned in a book on a fresh Acme provision. |
 | Waiting on   | Nothing.                               |
-| Next         | Add the generation entries for the three rates books. |
-| Last touched | 2026-12-18 |
+| Next         | Value the generated trades in a report, which covers the new books. |
+| Last touched | 2026-12-19 |
 
 * Acceptance
 
@@ -41,9 +41,25 @@ Every Acme book that permits an interest rate option or exotic type receives a g
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Add three generation entries to Acme's =generate_trades= step in
+   =iam_seed_profiles_populate.sql=, all for ACME Corporation UK plc and the
+   =interest_rates= class: GBP Rates Options, USD Rates Options and EUR Exotic
+   Rates. Each states no trade types, so each books every rates type its book
+   permits. The stated counts, 44, 44 and 33, hold the eleven rates codes the
+   planner cycles; the default run of 1100 trades replaces them with its own
+   share, 462 rates trades across six configs, 77 each.
+2. Remove CapFloor and Swaption from every book that permits exactly the five
+   vanilla rates types, in =books.json=, and regenerate the books SQL with
+   =generate_sql.py=. That is eight books: the seven vanilla swaps books and
+   CAD Swaps, which permits the same five types.
+3. Add no options book to New York or Hong Kong. Design rule D8 in
+   =generate_data.py= keeps rates option books in London, so the US and HK
+   entities book no caps or swaptions after this change.
+4. Permit BalanceGuaranteedSwap in EUR Exotic Rates. The first provision
+   showed it as the one rates type with no rates book: only the scripted
+   books permitted it, and the scripted class does not cycle it.
+5. Prove it on a fresh Acme provision: read the planned by type lines of the
+   provisioning log for the three books and the vanilla books.
 
 * Measurements
 
@@ -60,6 +76,9 @@ task and name that file in the Command column.
 | IR types planned at 0 for no book | 6 per rates party | planned by type lines of the provisioning log | 298db841cf |
 | FX types planned at 0 for no book | 23 per FX party | planned by type lines of the provisioning log | 298db841cf |
 | NZD FX volatility curves failing for no convention | 3 pairs | =evidence/inv18.sql= | 298db841cf |
+| IR types planned at 0 for no book, across Acme's rates configs | 0 of 11 | planned by type lines of =tmp/ores_bright_faraday_shell.log= | this branch |
+| Trades written to GBP Rates Options, USD Rates Options, EUR Exotic Rates | 77 each | the book lines of the same log | this branch |
+| CapFloor or Swaption booked in a vanilla swaps book | 0 | the book lines of the same log | this branch |
 
 * Notes
 
@@ -136,12 +155,47 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5774][#5774]] | [seeder,sql] Generate the rates option and exotic books |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The stated 44, 44 and 33 do not tie to the 77 trades written | =iam_seed_profiles_populate.sql= | Accept | The comment states the equal split of a class's share among its configs. |
+| 2 | The table gives 77 x 6 without saying why each config is 77 | =iam_seed_profiles_populate.sql= | Accept | Same fix as row 1. |
+| 3 | The pgTAP failure on main is unverified | PR body | Decline | The test reads the ORE Setup file types, which this branch does not touch; its data came to main in 7c4af4b10d. |
+| 4 | The token_expired warning is unrelated | PR body | No change | Agreed. |
 
 * Result
+
+Every interest rate type now has a book on a fresh Acme provision. The UK
+entity has three new generation entries, and at the default population of 1100
+trades each takes 77 of the 462 rates trades:
+
+| Book | Booked |
+|------+--------|
+| GBP Rates Options | CapFloor 20, Swaption 19, SwaptionStraddle 19, RateDigitalOption 19 |
+| USD Rates Options | CapFloor 20, Swaption 19, SwaptionStraddle 19, RateDigitalOption 19 |
+| EUR Exotic Rates | FlexiSwap 20, BalanceGuaranteedSwap 19, CallableSwap 19, KnockOutSwap 19 |
+| GBP, US and HK vanilla swaps | Swap 26, CrossCurrencySwap 26, ForwardRateAgreement 25 each |
+
+The eight books that permitted exactly the five vanilla types (the seven
+vanilla swaps books and CAD Swaps) no longer permit CapFloor or Swaption, and
+the log books neither type in them. EUR Exotic Rates also permits
+BalanceGuaranteedSwap. No book was added in New York or Hong Kong, because
+design rule D8 keeps rates option books in London, so the US and HK entities
+book no caps or swaptions.
+
+No type in the three new books was refused for its market data: each planned a
+share of its book. Whether the new trades value, and match ORE, is the
+acceptance of [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]].
+
+The NZD FX volatility failure noted below belongs to the FX option books, which
+sprint 31 generated on the pairs each party builds a surface for. This task did
+not change it.
+
+The provision ran twice from a recreated database. The first attempt failed
+at =set_staff_passwords= with a request timeout at a load average of 30; the
+second completed all 17 steps, with one warning from =schedule_reports=: IAM
+refused the US entity's run grants with =token_expired=. Neither step reads the
+books or the generation entries.

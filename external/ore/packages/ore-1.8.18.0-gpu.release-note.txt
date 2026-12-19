@@ -1,9 +1,8 @@
 ORE 1.8.18.0-gpu: upstream v1.8.18.0 (9453346261),
-built with ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON (x64 Linux only).
+built with ORE_ENABLE_OPENCL=ON and without CUDA (x64 Linux only).
 Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
-or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
-ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
-with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the regular engine.
+device. Needs the OpenCL ICD loader and the driver of the card on the host:
+neither is bundled. Otherwise the same as the regular engine.
 
 Changes for the 18th ORE release:
 =================================

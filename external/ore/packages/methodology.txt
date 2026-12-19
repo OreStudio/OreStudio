@@ -32,9 +32,9 @@ Tools/Packaging/.
    directory's manifest.json, with the values from its provenance file:
    engine commit, build, sha256 and size. Keep the entries of earlier
    versions. Never hand-edit an archive.
-   A GPU archive is over GitHub's 100 MB file limit. Vendor its other
-   files and its manifest.json entry only, and publish the archive from
-   the directory you downloaded it to.
+   A GPU package must state "cuda": false in its provenance file. The
+   CUDA libraries take an archive over GitHub's 100 MB file limit, and
+   reports price through OpenCL.
 
 4. UPDATE THE COMPUTE APP SEED
    projects/ores.sql/populate/compute/compute_ore_app_seed.sql seeds one

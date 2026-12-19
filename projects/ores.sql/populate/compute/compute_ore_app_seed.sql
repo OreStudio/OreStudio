@@ -976,10 +976,10 @@ where a.name = 'ORE-intraday'
 -- -------------------------------------------------------------------------
 -- ORE GPU Application
 --
--- The regular engine built with OpenCL and CUDA, so a scripted trade that opts
--- into an external compute device can price on a GPU. It is an app of its own,
--- as ORE-intraday is: only a host with the NVIDIA driver can run it, so a run
--- must ask for it and never reach it through a version of ORE.
+-- The regular engine built with OpenCL, so a scripted trade that opts into an
+-- external compute device can price on a GPU. It is an app of its own, as
+-- ORE-intraday is: only a host with an OpenCL loader can run it, so a run must
+-- ask for it and never reach it through a version of ORE.
 -- -------------------------------------------------------------------------
 insert into ores_compute_apps_tbl (
     id,
@@ -1054,11 +1054,10 @@ inserted_version as (
         '1.8.18.0-gpu',
         512,
         'ORE 1.8.18.0-gpu: upstream v1.8.18.0 (9453346261),
-built with ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON (x64 Linux only).
+built with ORE_ENABLE_OPENCL=ON and without CUDA (x64 Linux only).
 Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
-or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
-ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
-with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the regular engine.
+device. Needs the OpenCL ICD loader and the driver of the card on the host:
+neither is bundled. Otherwise the same as the regular engine.
 
 Changes for the 18th ORE release:
 =================================
@@ -1153,7 +1152,7 @@ select
     app_version_id.id,
     p.id,
     '/api/v1/storage/ores/compute/packages/ORE-gpu-1.8.18.0-gpu/ORE-gpu-1.8.18.0-gpu-x64-linux-opencl.tar.gz',
-    '6b04323197244bfbcb05d63fd6054689fa73f2781535eebdaef0c99ec6e639d3',
+    '11c85a4d110d754ec8e2e305b2719694b58a589a26bf183ac3d7c4afaadb7447',
     current_user,
     current_user,
     'system.new_record',
@@ -1226,7 +1225,7 @@ where a.name = 'ORE-gpu'
 -- -------------------------------------------------------------------------
 -- ORE intraday GPU Application
 --
--- The intraday engine built with OpenCL and CUDA: ORE-intraday's dates and
+-- The intraday engine built with OpenCL: ORE-intraday's dates and
 -- ORE-gpu's devices in one build.
 -- -------------------------------------------------------------------------
 insert into ores_compute_apps_tbl (
@@ -1302,11 +1301,10 @@ inserted_version as (
         '1.8.18.0-intraday-gpu',
         512,
         'ORE 1.8.18.0-intraday-gpu: v1.8.18.0-intraday (c04c6c31ed),
-built with QL_HIGH_RESOLUTION_DATE=ON, ORE_ENABLE_OPENCL=ON and ORE_ENABLE_CUDA=ON
+built with QL_HIGH_RESOLUTION_DATE=ON and ORE_ENABLE_OPENCL=ON, and without CUDA
 (x64 Linux only). Scripted trades with UseCG and UseExternalComputeDevice can run on an OpenCL
-or CUDA device. Needs the NVIDIA driver on the host: libcuda and the OpenCL
-ICD loader are not bundled. Known issue: the CUDA device returned wrong NPVs,
-with no error, in our acceptance test; use the OpenCL device. Otherwise the same as the intraday engine.
+device. Needs the OpenCL ICD loader and the driver of the card on the host:
+neither is bundled. Otherwise the same as the intraday engine.
 
 Changes on top of v1.8.18.0:
 - Parse ISO 8601 datetimes in parseDate for intraday builds

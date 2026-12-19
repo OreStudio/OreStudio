@@ -41,9 +41,15 @@ The GPU packages hold no CUDA code and no CUDA library, and start on a host with
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Build both engines from the commits of the old packages, with =ORE_ENABLE_OPENCL=ON= and
+  =ORE_ENABLE_CUDA=OFF=, and package them with the same script.
+- Price one captured job of a report with the old and the new engine on the same card, in
+  both precisions, and compare every number of every file that they write.
+- Keep the version and the app of each package. The commit and the figures do not change,
+  and a wrapper takes a package by its checksum, so it fetches the new one.
+- Put the packages in git beside the CPU ones, because they are now under the 100 MB limit
+  of GitHub. Remove the target that downloaded them, its script and its test.
+- Take CUDA out of the manifest, the release notes, the seed, the recipe and the method.
 
 * Measurements
 

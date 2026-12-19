@@ -78,7 +78,7 @@ task and name that file in the Command column.
 | Scoped trades the engine refused, after the package fix | 80, all UK | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
 | Scoped trades lost after the input bundle, after the package fix | 0 | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
 | Package legs in scope that reach the engine | 32 of 32: 24 value, 8 stop at a market gap | =evidence/npv_report_over_acme_after_the_package_fix.org= | be8c23de3d |
-| =ores.ore.core.tests= | 526167 assertions in 659 test cases passed | =ores.ore.core.tests= | be8c23de3d |
+| =ores.ore.core.tests= | 526175 assertions in 660 test cases passed | =ores.ore.core.tests= | after the review of PR #5793 |
 | =ores.synthetic.core.tests= with the ORE engine | 6693 assertions in 202 test cases passed | =ores.synthetic.core.tests= | be8c23de3d |
 
 * Notes
@@ -139,6 +139,10 @@ via its "Verifies task" field.
 | 7 | Only three suites ran; the changed headers reach other projects | — | Accepted | A full build of the tree ran after the review. |
 | 8 | Re-run the report after the fix lands | — | Accepted | The task stays STARTED; the next phase reruns the report on the fixed build. |
 | 9 | Local review: a package leg now reaches the embedding step, which tested for any role | =portfolio_projection.cpp= | Accepted | The step now tests for a parent role, as it meant when only parents reached it. |
+| 10 | PR #5793: a parent role on a type with no embedding still hides its structure's other members | =portfolio_projection.cpp= | Declined | The behaviour predates this change, and no generated or sampled structure has such a parent. |
+| 11 | PR #5793: =member_of= keeps one structure per trade | =portfolio_projection.cpp= | Declined | The limit predates this change; no generated trade is in two structures. |
+| 12 | PR #5793: no test holds a parent and its embedded child to one trade | =xml_portfolio_projection_tests.cpp= | Accepted | A test exports a composite with an FX forward component and finds the component once, inside the composite. It fails when the skip is removed: 3 trades against 2. |
+| 13 | PR #5793: the test comment sits above the code | =xml_exporter_tests.cpp= | No change | An observation, not a request. |
 
 * Result
 

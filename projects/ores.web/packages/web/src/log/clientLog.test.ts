@@ -20,7 +20,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { ClientLog, type Entry } from './clientLog.js';
+import { ClientLog, clientLog, type Entry } from './clientLog.js';
 
 const NOW = new Date('2026-10-10T18:00:00.000Z');
 
@@ -82,5 +82,20 @@ describe('the client trail', () => {
         up = true;
         await log.flush();
         expect(sent).toEqual(['a']);
+    });
+
+    it('sends the header the server asks of a cookie write', async () => {
+        const fetched = vi.fn(async (_path: string, _init: RequestInit) => new Response('{}'));
+        vi.stubGlobal('fetch', fetched);
+        try {
+            clientLog.write('info', 'route', 'entered');
+            await clientLog.flush();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        expect(fetched).toHaveBeenCalledOnce();
+        const [path, init] = fetched.mock.calls[0]!;
+        expect(path).toBe('/api/client-log');
+        expect(new Headers(init.headers).get('x-ores-request')).toBe('1');
     });
 });

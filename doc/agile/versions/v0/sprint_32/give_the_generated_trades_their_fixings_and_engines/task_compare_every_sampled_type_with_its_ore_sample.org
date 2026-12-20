@@ -100,9 +100,15 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                              | File                                | Decision | Notes                                                                                         |
+|---+--------------------------------------------------------------+-------------------------------------+----------+-----------------------------------------------------------------------------------------------|
+| 1 | Bond option strike divided in double leaves a long fraction  | bond_builders.cpp                   | Accept   | 2530 of the strikes 50.00 to 150.00 did; the strike now shifts its decimal digits exactly     |
+| 1 | Variance root of a perfect square may print with noise       | equity_builders.cpp, commodity_*    | Decline  | sqrt of 0.04, 0.09, 0.16 and 0.25 is exact in double; the goldens show 0.2                    |
+| 1 | Confirm the equity variance builder refuses a negative strike | equity_builders.cpp                 | Decline  | It refuses a strike that is not positive before it takes the root                             |
+| 1 | The variance term field now feeds a volatility row           | equity_builders.hpp, commodity_*    | Accept   | The term notes that the row stores its root                                                   |
+| 1 | BGS leg amounts are replaced without notice                  | rate_builders.cpp                   | Accept   | A comment states that the tranche balances replace the swap's own amounts                     |
+| 1 | Each known difference needs a distinct reason                | ore_sample_value_differences.txt    | Decline  | Each of the 29 lines states its own structural cause                                          |
+| 1 | The PR is large for one review                               |                                     | Decline  | The task is one comparison; the builder fixes are separate commits                            |
 
 * Result
 

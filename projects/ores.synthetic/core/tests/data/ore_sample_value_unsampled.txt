@@ -76,18 +76,14 @@ EquityWorstOfBasketSwap	ORE's sample Exotic_EquityWorstOfBasketSwap has no case 
 EuropeanOptionBarrier	ORE ships no sample of the type in its Products example
 FlexiSwap	ORE's sample IR_Flexi_Swap has no case yet
 ForwardBond	ORE's sample Cash_Bonds has no case yet
-FxAccumulator	ORE's sample Exotic_FxAccumulator has no case yet
 FxAsianOption	ORE ships no sample of the type in its Products example
 FxBasketOption	ORE ships no sample of the type in its Products example
 FxBasketVarianceSwap	ORE ships no sample of the type in its Products example
 FxBestEntryOption	ORE ships no sample of the type in its Products example
 FxForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
-FxGenericBarrierOption	ORE's sample Exotic_FxGenericBarrierOption has no case yet
-FxOption	ORE's sample FX_Option_American has no case yet
 FxPairwiseVarianceSwap	ORE ships no sample of the type in its Products example
 FxRainbowOption	ORE ships no sample of the type in its Products example
 FxStrikeResettableOption	ORE ships no sample of the type in its Products example
-FxTaRF	ORE's sample Exotic_FxTaRF has no case yet
 FxWindowBarrierOption	ORE ships no sample of the type in its Products example
 FxWorstOfBasketSwap	ORE ships no sample of the type in its Products example
 IndexCreditDefaultSwap	ORE's sample Credit_Index_Credit_Default_Swap has no case yet

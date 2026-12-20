@@ -459,6 +459,67 @@ const std::vector<sample_case>& sample_cases() {
                                                         .position = option_position::long_option})
                                   .build());
              }},
+        {.trade_type = "FxOption",
+         .sample_file = "FX_Option_American",
+         .trade_id = "AMERICAN_FX_CALL_OPTION",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_option_builder(
+                                  fx_long(eur_usd_exchange(), option_kind::put, 2033y / 2 / 20))
+                                  .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "FxGenericBarrierOption",
+         .sample_file = "Exotic_FxGenericBarrierOption",
+         .trade_id = "generic_fx_barrier_option",
+         .notional = 100'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const fx_exchange exchange{.bought_currency = std::string("EUR"),
+                                            .bought_amount = number("100000000"),
+                                            .sold_currency = std::string("USD"),
+                                            .sold_amount = number("120000000")};
+                 return built(fx_generic_barrier_option_builder(
+                                  {.option = fx_long(exchange, option_kind::call, 2028y / 12 / 20),
+                                   .barrier = fx_barrier{"DownAndOut", {number("1.1")}},
+                                   .fx_index = reference(eur_usd_tr20h),
+                                   .monitoring_start = 2027y / 1 / 24})
+                                  .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "FxTaRF",
+         .sample_file = "Exotic_FxTaRF",
+         .trade_id = "FX_TARF",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_tarf_builder({.fx_index = reference(eur_usd_tr20h),
+                                               .currency = std::string("USD"),
+                                               .fixing_amount = number("1000000"),
+                                               .strike = number("1.1"),
+                                               .target_amount = number("100000"),
+                                               .start = 2024y / 8 / 12,
+                                               .end = 2033y / 8 / 11,
+                                               .position = option_position::long_option})
+                                  .build());
+             }},
+        {.trade_type = "FxAccumulator",
+         .sample_file = "Exotic_FxAccumulator",
+         .trade_id = "FX_Accumulator-AKO",
+         .notional = 350'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_accumulator_builder({.fx_index = reference(eur_jpy_tr20h),
+                                                      .currency = std::string("JPY"),
+                                                      .fixing_amount = number("350000"),
+                                                      .strike = number("122"),
+                                                      .knock_out = number("126"),
+                                                      .start = 2026y / 1 / 12,
+                                                      .end = 2026y / 3 / 3,
+                                                      .position = option_position::long_option})
+                                  .build());
+             }},
     };
     return cases;
 }

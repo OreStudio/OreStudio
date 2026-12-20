@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/compare-every-sampled-type-with-its-ore-sample
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ Every generated type with an ORE sample is built from the sample's terms and val
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

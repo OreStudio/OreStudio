@@ -1,3 +1,4 @@
 # Sample cases whose built trade does not value as ORE values the sample, one
 # line each: the case, sample file and trade id, then the reason, separated by a tab.
 IR_BalanceGuaranteedSwap/BGS1	The builder books one tranche, the whole security, at a notional that never amortises; the sample amortises two tranches each year, so its swap shrinks and the built one does not. The builder states no amortisation term.
+FX_Forward/FXFWD_EURUSD_10Y	The sample settles in cash on 2033-02-24, four days after its value date, on the FX-TR20H-EUR-USD fixing; the builder states no settlement data, so the built forward pays on its value date.

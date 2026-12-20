@@ -2,17 +2,17 @@
 :ID: 9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC
 :END:
 #+title: Task: Give every generated trade type its market data and pricing engines
-#+description: Every generated trade type has the market data and the pricing engine configuration ORE needs to value it, or is left out of the generator with the reason stated.
+#+description: Every generated trade type has the market data and the pricing engine configuration ORE needs to value it, or is kept in a manual valuation book with the reason stated.
 #+type: task
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/give-every-trade-type-its-market-data-and-engines
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-09
-#+updated: 2026-12-18
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,21 +26,20 @@ Every generated trade type can be priced: its market data and its pricing engine
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Unblocked and narrowed on 2026-12-18: the FX and IR trades value; the class decision, the soft foreign keys and the ORE names remain. |
+| Now          | Complete. The address keys and the ORE names moved to a capture. |
 | Waiting on   | Nothing. |
-| Next         | Decide, per class, whether equity, commodity, credit, inflation and security get a market data source or leave the generator, which is independent of the connection. |
-| Last touched | 2026-12-18 |
+| Next         | Nothing. |
+| Last touched | 2026-12-20 |
 
 * Acceptance
 
-- Each row of the review's table has its market data, the market configuration that names it, and its pricing engine configuration, or the type leaves the generator with the reason stated. The equity, commodity, inflation and credit configuration moved here on 2026-11-17 from [[id:EB839A7A-0EB6-4FD2-85E8-9847CA0D8634][Name every market object the generated trades use in the party's market configuration]].
-- Each trade column that holds an oresmd address is checked by a soft foreign key against the party's series catalogue, by kind, as =ores_marketdata_validate_curve_series_fn= checks a curve today.
+- Each row of the review's table has its market data, the market configuration that names it, and its pricing engine configuration, or the type is kept out of the valued books with the reason stated. The equity, commodity, inflation and credit configuration moved here on 2026-11-17 from [[id:EB839A7A-0EB6-4FD2-85E8-9847CA0D8634][Name every market object the generated trades use in the party's market configuration]].
 
-- No stored trade reference holds an ORE name when the key lands, so readers handle one form. A name the address cannot write back, such as =UK RPI=, is resolved here.
-
-- An imported curve name becomes an address when the series catalogue or market configuration resolves it, and stays as written otherwise. Credit curve series are in the catalogue.
+The soft foreign keys on the address columns and the ORE names in stored trade
+references moved on 2026-12-20 to [[id:CC7F8A57-D97B-4E54-AA28-FE4B5A979645][Check each stored market data address by kind]],
+because the measurement below shows neither can land as stated.
 
 ** Reconciled on 2026-12-18
 
@@ -136,6 +135,10 @@ task and name that file in the Command column.
 | FX fixing items in the feed scopes | 140, in four bases only: ECB 44 (EUR), IMF 48 (USD), BOC 27 (CAD), TCMB 21 (TRY); 13 named overnight rates beside them | =compass sql -- -c "select f.publisher_code, count(*), count(*) filter (where s.item like '%type=fixing&index=fx%') from ores_marketdata_feeds_tbl f join ores_marketdata_feed_scopes_tbl s on s.feed_id = f.id and s.valid_to > now() where f.valid_to > now() and f.publisher_code <> 'ore' group by 1 order by 2 desc"= | b0add7a53e |
 | FX pairs, of the 24 the population names | 9 have a fixing under some source, 11 are priced by the party, and the two sets overlap on 8 | =compass sql -- -c "..."= as recorded in =evidence/generated_population_gap.txt= sections 3 | 7bb52278f6 |
 
+| Address columns of the trading tables, by form, on a provisioned Acme | 60 columns hold only addresses; 4 hold an ORE name the codec cannot hold (14 rows) | the scan in [[id:B376205C-6B58-4DFD-90E9-000BEA8FAF6A][Stored market data addresses on the provisioned Acme]] | b19497fc15 |
+| Distinct stored addresses a series of the trade's own tenant answers | 3 of 74 tested, all bond reference curves; 0 of 29 swap indices; 0 credit, equity, inflation or commodity | the same scan | b19497fc15 |
+| Generated trades of the five classes with no market data source, on a provisioned Acme (UK) | 67, all in manual valuation books, each left out of the valued book with "no generator it is routed to publishes it": equity 31, commodity 24, credit 7, scripted 4, inflation 1 | the generate_trades step of the Acme provision | b19497fc15 |
+
 * Notes
 
 - From the baseline run of 2026-11-17 (=evidence/run_674d2887_errors.txt=):
@@ -188,3 +191,18 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every generated trade type is either valued or kept in a manual valuation book
+with its reason stated, which is the narrowed acceptance.
+
+- The class decision is taken, per class, by the planner: equity, commodity,
+  credit, inflation and the scripted types go to the party's manual valuation
+  books, and the generation log states for each type that no generator the
+  party routes to publishes its market data. Building a source for a class is
+  a story of its own.
+- The FX, rates and bond types value, apart from the bond options and bond
+  futures recorded in the captures of the bond build task.
+- The two remaining acceptance points do not hold as stated. A key against the
+  party's catalogue refuses the fixings the system tenant holds and the manual
+  valuation trades, and a grammar key refuses the ORE names the import keeps.
+  Both moved to [[id:CC7F8A57-D97B-4E54-AA28-FE4B5A979645][Check each stored market data address by kind]], with the scan.

@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: CC7F8A57-D97B-4E54-AA28-FE4B5A979645
+:END:
+#+title: Check each stored market data address by kind
+#+description: About sixty trade columns store an oresmd address, and only the bond reference curve is checked. A check against the party's series catalogue refuses most bookings, and a grammar check refuses the ORE names the import keeps when the codec cannot hold them, so the check needs the codec to hold those names and a lookup that knows where each kind of series lives.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:trading:sql:
+#+created: 2026-12-20
+#+updated: 2026-12-20
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Check each trade column that stores a market data address with a soft foreign
+key that knows the kind of series the address names and where that kind lives.
+A curve lives in the party's own catalogue, a fixing in the system tenant's, and
+a credit, equity, inflation or commodity address may have no series at all while
+its trade sits in a manual valuation book, so the check states which of these it
+asserts. Before the check can refuse an ORE name, the address codec must hold
+the names the import keeps as written today: =BondOptionVols-GBP=, =.NDX=,
+=.STOXX50= and =UK RPI=.
+
+* Why
+
+About sixty trade columns store an oresmd address, and only
+=bond_issues.reference_curve_id= is checked, against the party's curve series.
+The scan in [[id:B376205C-6B58-4DFD-90E9-000BEA8FAF6A][Stored market data addresses on the provisioned Acme]] shows
+the party's own catalogue answers 3 of the distinct addresses it tested: none of
+the 29 swap indices, whose fixing series are the system tenant's, and none of the
+credit, equity, inflation or commodity addresses. A party-catalogue key on every
+column would refuse almost every booking. A grammar key, which
+=ores_marketdata_validate_oresmd_uri_fn= already provides, would refuse the four
+columns that hold an ORE name, and the import keeps such a name by design
+(=address_of_index_or_stored= in =index_reference.hpp=).
+
+* References
+
+- =projects/ores.sql/create/marketdata/marketdata_validate_curve_series_fn_create.sql=, the one check today.
+- =projects/ores.ore/core/include/ores.ore.core/domain/index_reference.hpp=, the names the import keeps.
+
+* See also
+
+- [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]], whose acceptance this carries forward.
+- [[id:B376205C-6B58-4DFD-90E9-000BEA8FAF6A][Stored market data addresses on the provisioned Acme]], the scan.

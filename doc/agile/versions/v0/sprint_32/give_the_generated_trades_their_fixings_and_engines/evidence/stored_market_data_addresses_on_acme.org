@@ -1,0 +1,68 @@
+:PROPERTIES:
+:ID: B376205C-6B58-4DFD-90E9-000BEA8FAF6A
+:END:
+#+title: Stored market data addresses on the provisioned Acme
+#+filetags: :evidence:sprint_32:
+
+The raw outcome of the scan that tests the soft foreign key acceptance of
+[[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]].
+
+* Run
+
+- Tree: main at b19497fc15, the database recreated and Acme provisioned: 17 of
+  17 steps.
+- Scan: every text column of an =ores_trading_*_tbl= table whose name holds
+  curve, index, underlying, volatility, fixing, source or ends in =_id=, 101
+  columns. For each current row, the count of values that are an oresmd address
+  and the count that are not.
+
+* Columns that hold a market reference
+
+Columns whose values are all addresses, with the count of current rows:
+
+| Column | Addresses |
+|--------+-----------|
+| swap_legs.floating_index_code | 453 |
+| fra_instruments.rate_index | 76 |
+| bond_issues.reference_curve_id | 47 |
+| fx_asian_forward_instruments.fx_index | 39 |
+| rate_digital_option_instruments.index_name | 39 |
+| fx_barrier_option_instruments.barrier_fixing_index | 36 |
+| commodity_basket_constituents.underlying_code | 24 |
+| equity_option_instruments.underlying_name | 10 |
+| fx_digital_option_instruments.barrier_fixing_index | 9 |
+| fx_variance_swap_instruments.underlying_code | 9 |
+| bond_issues.credit_curve_id, income_curve_id | 4 each |
+| cds_instruments, index_cds_instruments credit_curve_id | 4 each |
+| other equity, FX, inflation and credit columns | 1 to 7 each |
+
+Columns that hold an ORE name the address codec cannot hold:
+
+| Column | ORE names | Example |
+|--------+-----------+---------|
+| bond_issues.volatility_curve_id | 6 | =BondOptionVols-GBP= |
+| equity_basket_constituents.underlying_name | 4 | =.NDX= |
+| equity_position_instruments.underlying_name | 2 of 9 | =.STOXX50= |
+| equity_position_option_underlyings.underlying_name | 2 of 6 | =.STOXX50= |
+
+* Which catalogue answers an address
+
+Distinct addresses per column, those a series of the trade's own tenant
+answers, and those a series of any tenant answers:
+
+| Column | Distinct | Own tenant | Any tenant |
+|--------+----------+------------+------------|
+| swap_legs.floating_index_code | 29 | 0 | 24 |
+| fra_instruments.rate_index | 7 | 0 | 7 |
+| bond_issues.reference_curve_id | 3 | 3 | 3 |
+| fx_asian_forward_instruments.fx_index | 11 | 0 | 10 |
+| bond_issues.credit_curve_id | 4 | 0 | 0 |
+| cds_instruments.credit_curve_id | 4 | 0 | 0 |
+| equity_option_instruments.underlying_name | 5 | 0 | 0 |
+| inflation_swap_instruments.inflation_index_code | 1 | 0 | 0 |
+| commodity_basket_constituents.underlying_code | 6 | 0 | 0 |
+
+A fixing series is the system tenant's, so a trade's index is answered by
+another tenant's catalogue. The credit, equity, inflation and commodity
+addresses have no series in any tenant; their trades are in the manual
+valuation books.

@@ -85,6 +85,8 @@ const std::string unsampled_file =
 constexpr auto euribor_6m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
 constexpr auto euribor_3m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
+constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
+constexpr auto eur_jpy_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=JPY";
 
 using built_trade = std::expected<ores::trading::domain::trade_instrument, std::string>;
 
@@ -151,6 +153,15 @@ fx_exchange eur_usd_exchange() {
             .bought_amount = number("1000000"),
             .sold_currency = std::string("USD"),
             .sold_amount = number("1100000")};
+}
+
+/// An FX option on the samples' exchange, bought, with the given kind and expiry.
+fx_option_terms
+fx_long(fx_exchange exchange, option_kind kind, std::chrono::year_month_day expiry) {
+    return {.exchange = std::move(exchange),
+            .kind = kind,
+            .expiry = expiry,
+            .position = option_position::long_option};
 }
 
 /// The text with every element of the name removed.
@@ -313,6 +324,140 @@ const std::vector<sample_case>& sample_cases() {
                           .barriers = std::vector<fx_barrier>{{"UpAndIn", {number("1.2")}}},
                           .fx_index = reference(eur_usd_tr20h)})
                          .build());
+             }},
+        {.trade_type = "FxTouchOption",
+         .sample_file = "FX_NoTouch_option",
+         .trade_id = "FX_NO-TOUCH_OPTION",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_digital_option_builder<fx_digital_product::touch>(
+                                  {.foreign_currency = std::string("JPY"),
+                                   .domestic_currency = std::string("USD"),
+                                   .payoff_amount = number("10000000"),
+                                   .kind = option_kind::put,
+                                   .expiry = 2027y / 7 / 24,
+                                   .position = option_position::long_option,
+                                   .strike = std::nullopt,
+                                   .barriers = {{"DownAndOut", {number("0.009")}}},
+                                   .fx_index = reference(jpy_usd_tr20h)})
+                                  .build());
+             }},
+        {.trade_type = "FxDoubleTouchOption",
+         .sample_file = "FX_DoubleTouch_Option",
+         .trade_id = "FX_DOUBLE_ONE-TOUCH_OPTION",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_digital_option_builder<fx_digital_product::double_touch>(
+                                  {.foreign_currency = std::string("JPY"),
+                                   .domestic_currency = std::string("USD"),
+                                   .payoff_amount = number("10000000"),
+                                   .kind = option_kind::call,
+                                   .expiry = 2026y / 2 / 12,
+                                   .position = option_position::long_option,
+                                   .strike = std::nullopt,
+                                   .barriers = {{"KnockIn", {number("0.008"), number("0.01025")}}},
+                                   .fx_index = reference(jpy_usd_tr20h)})
+                                  .build());
+             }},
+        {.trade_type = "FxDoubleBarrierOption",
+         .sample_file = "FX_DoubleBarrierOption",
+         .trade_id = "FX_DOUBLE_BARRIER_OPTION",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     fx_barrier_option_builder<fx_barrier_product::double_barrier>(
+                         {.option = fx_long(eur_usd_exchange(), option_kind::call, 2031y / 9 / 15),
+                          .barriers =
+                              std::vector<fx_barrier>{{"KnockOut", {number("1.0"), number("1.3")}}},
+                          .fx_index = reference(eur_usd_tr20h)})
+                         .build());
+             },
+         // The generator books no premium, so the sample is valued without its own.
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "FxDigitalBarrierOption",
+         .sample_file = "FX_Digital_Barrier_Option",
+         .trade_id = "FX_UPIN_DIGITAL_BARRIER_CALL_OPTION_EURUSD_10Y",
+         .notional = 100,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_digital_option_builder<fx_digital_product::digital_barrier>(
+                                  {.foreign_currency = std::string("EUR"),
+                                   .domestic_currency = std::string("USD"),
+                                   .payoff_amount = number("100"),
+                                   .kind = option_kind::call,
+                                   .expiry = 2033y / 2 / 20,
+                                   .position = option_position::long_option,
+                                   .strike = number("1.1"),
+                                   .barriers = {{"UpAndIn", {number("1.2")}}},
+                                   .fx_index = reference(eur_usd_tr20h)})
+                                  .build());
+             }},
+        {.trade_type = "FxEuropeanBarrierOption",
+         .sample_file = "FX_FxEuropeanBarrierOption",
+         .trade_id = "FX_EUROPEAN_BARRIER_OPTION",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const fx_exchange exchange{.bought_currency = std::string("EUR"),
+                                            .bought_amount = number("1000000"),
+                                            .sold_currency = std::string("JPY"),
+                                            .sold_amount = number("125000000")};
+                 return built(
+                     fx_barrier_option_builder<fx_barrier_product::european_barrier>(
+                         {.option = fx_long(exchange, option_kind::call, 2027y / 12 / 24),
+                          .barriers = std::vector<fx_barrier>{{"UpAndIn", {number("130")}}},
+                          .fx_index = reference(eur_jpy_tr20h)})
+                         .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "FxKIKOBarrierOption",
+         .sample_file = "FX_KIKO_Barrier_Option",
+         .trade_id = "FX_BARRIER_OPTION",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     fx_barrier_option_builder<fx_barrier_product::kiko>(
+                         {.option = fx_long(eur_usd_exchange(), option_kind::call, 2031y / 2 / 21),
+                          .barriers = std::vector<fx_barrier>{{"UpAndIn", {number("1.3")}},
+                                                              {"DownAndOut", {number("1.1")}}},
+                          .fx_index = reference(eur_usd_tr20h)})
+                         .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "FxAverageForward",
+         .sample_file = "FX_Average_Forward",
+         .trade_id = "FX_AVG_FWD",
+         .notional = 10'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_average_forward_builder({.fx_index = reference(eur_usd_tr20h),
+                                                          .reference_currency = std::string("EUR"),
+                                                          .reference_notional = number("8614"),
+                                                          .settlement_currency = std::string("USD"),
+                                                          .settlement_notional = number("10000"),
+                                                          .start = 2025y / 9 / 2,
+                                                          .payment_date = 2025y / 9 / 30,
+                                                          .fixed_payer = true})
+                                  .build());
+             }},
+        {.trade_type = "FxVarianceSwap",
+         .sample_file = "FX_Variance_Swap",
+         .trade_id = "Fx_Vol_Swap",
+         .notional = 50'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(fx_variance_swap_builder({.fx_index = reference(eur_usd_tr20h),
+                                                        .currency = std::string("USD"),
+                                                        .start = 2025y / 10 / 22,
+                                                        .end = 2026y / 4 / 26,
+                                                        .strike = 0.02,
+                                                        .notional = number("50000"),
+                                                        .position = option_position::long_option})
+                                  .build());
              }},
     };
     return cases;

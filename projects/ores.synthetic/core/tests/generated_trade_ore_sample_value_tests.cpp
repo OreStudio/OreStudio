@@ -30,6 +30,7 @@
 #include "ores.trading.api/builders/commodity_builders.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include "ores.trading.api/builders/fx_builders.hpp"
+#include "ores.trading.api/builders/multi_asset_builders.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
@@ -94,6 +95,11 @@ constexpr auto uk_rpi = "oresmd://inflation/UKRPI?type=fixing&index=inflation";
 constexpr auto gold = "oresmd://commodity/PM:XAUUSD?type=fixing&index=commodity";
 constexpr auto wti = "oresmd://commodity/NYMEX:CL?type=fixing&index=commodity";
 constexpr auto henry_hub = "oresmd://commodity/NYMEX:NG?type=fixing&index=commodity";
+constexpr auto brent = "oresmd://commodity/ICE:B?type=fixing&index=commodity";
+constexpr auto ndx = "oresmd://equity/RIC:.NDX?type=fixing&index=equity";
+constexpr auto stoxx50 = "oresmd://equity/RIC:.STOXX50?type=fixing&index=equity";
+constexpr auto stoxx50e = "oresmd://equity/RIC:.STOXX50E?type=fixing&index=equity";
+constexpr auto usd_libor_1m = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=1M";
 constexpr auto spx = "oresmd://equity/RIC:.SPX?type=fixing&index=equity";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
@@ -941,6 +947,143 @@ const std::vector<sample_case>& sample_cases() {
                          .build());
              },
          .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "EquitySwap",
+         .sample_file = "Equity_Swap",
+         .trade_id = "EqSwap",
+         .notional = 2'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const conv::convention_lookup lookup(with_swap(
+                     "USD-LIBOR-1M-SAMPLE", "USD-LIBOR-1M", usd_libor_1m, "Monthly", "MF", "A360"));
+                 return built(
+                     equity_swap_builder(lookup,
+                                         {.underlying = reference(spx),
+                                          .quantity = 1000.0,
+                                          .position = option_position::short_option,
+                                          .funding = {.notional = number("2000000"),
+                                                      .currency = std::string("USD"),
+                                                      .start = 2025y / 10 / 16,
+                                                      .maturity = 2025y / 12 / 31,
+                                                      .fixed_rate = number("0"),
+                                                      .index = reference(usd_libor_1m),
+                                                      .fixed_side = side::pay,
+                                                      .convention = "USD-LIBOR-1M-SAMPLE"}})
+                         .build());
+             }},
+        {.trade_type = "EquityOutperformanceOption",
+         .sample_file = "Equity_OutperformanceOption",
+         .trade_id = "OutperformanceOption1#KnockIn",
+         .notional = 500'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_outperformance_option_builder({.underlying_1 = reference(spx),
+                                                           .underlying_2 = reference(ndx),
+                                                           .currency = std::string("USD"),
+                                                           .notional = number("500000"),
+                                                           .kind = option_kind::call,
+                                                           .expiry = 2025y / 3 / 3,
+                                                           .position = option_position::long_option,
+                                                           .initial_price_1 = number("11500"),
+                                                           .initial_price_2 = number("14000"),
+                                                           .strike_return = number("0.01"),
+                                                           .knock_in_price = number("12000")})
+                         .build());
+             }},
+        {.trade_type = "EquityAccumulator",
+         .sample_file = "Exotic_EquityAccumulator_single_name",
+         .trade_id = "EQ_DECUMULATOR",
+         .notional = 30 * 4000 * 12,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(equity_accumulator_builder({.underlying = reference(stoxx50),
+                                                          .currency = std::string("EUR"),
+                                                          .fixing_amount = number("30"),
+                                                          .strike = number("4000"),
+                                                          .knock_out = number("3500"),
+                                                          .start = 2025y / 2 / 5,
+                                                          .expiry = 2026y / 2 / 5,
+                                                          .position = option_position::long_option})
+                                  .build());
+             }},
+        {.trade_type = "EquityTaRF",
+         .sample_file = "Exotic_EquityTaRF",
+         .trade_id = "EquityTaRF",
+         .notional = 775 * 2900 * 5,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(equity_tarf_builder({.underlying = reference(spx),
+                                                   .currency = std::string("USD"),
+                                                   .fixing_amount = number("775"),
+                                                   .strike = number("2900"),
+                                                   .target_amount = number("100"),
+                                                   .start = 2024y / 8 / 12,
+                                                   .expiry = 2033y / 8 / 11,
+                                                   .position = option_position::long_option})
+                                  .build());
+             }},
+        {.trade_type = "EquityWorstOfBasketSwap",
+         .sample_file = "Exotic_EquityWorstOfBasketSwap",
+         .trade_id = "EQ_WorstOfBasketSwap",
+         .notional = 1'955'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     equity_worst_of_basket_swap_builder(
+                         lookup,
+                         {.basket =
+                              std::vector<equity_basket_member>{
+                                  {reference(stoxx50e), number("3481.44")},
+                                  {reference(spx), number("3714.24")}},
+                          .observation_dates =
+                              std::vector<std::chrono::year_month_day>{
+                                  2025y / 1 / 22, 2025y / 7 / 25, 2026y / 1 / 22, 2026y / 7 / 27},
+                          .funding_index = reference(euribor_3m),
+                          .currency = std::string("EUR"),
+                          .notional = number("1955000"),
+                          .start = 2024y / 7 / 25,
+                          .maturity = 2026y / 7 / 27,
+                          .position = option_position::long_option})
+                         .build());
+             }},
+        {.trade_type = "DoubleDigitalOption",
+         .sample_file = "Exotic_Double_Digital_Option",
+         .trade_id = "DOUBLEDIGITALOPTION",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     double_digital_option_builder({.expiry = 2027y / 7 / 24,
+                                                    .settlement = 2027y / 7 / 26,
+                                                    .binary_payout = number("1000000"),
+                                                    .binary_level_1 = number("1.2"),
+                                                    .binary_level_2 = number("0.009"),
+                                                    .kind_1 = digital_kind::call,
+                                                    .kind_2 = digital_kind::put,
+                                                    .position = option_position::long_option,
+                                                    .pay_currency = std::string("USD"),
+                                                    .underlying_1 = reference(eur_usd_tr20h),
+                                                    .underlying_2 = reference(jpy_usd_tr20h)})
+                         .build());
+             }},
+        {.trade_type = "PerformanceOption_01",
+         .sample_file = "Exotic_PerformanceOption_01_COM",
+         .trade_id = "Commodity_Spread_PERFORMANCEOPTION_01",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(performance_option_builder(
+                                  {.notional = number("1000000"),
+                                   .participation_rate = number("1.0"),
+                                   .valuation_date = 2025y / 5 / 16,
+                                   .settlement_date = 2025y / 5 / 18,
+                                   .strike_prices = std::vector{number("1"), number("1")},
+                                   .strike = number("-10"),
+                                   .position = option_position::long_option,
+                                   .pay_currency = std::string("USD"),
+                                   .underlyings = std::vector{reference(wti), reference(brent)}})
+                                  .build());
+             }},
     };
     return cases;
 }

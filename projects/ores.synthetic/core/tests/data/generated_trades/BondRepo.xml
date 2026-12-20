@@ -7,6 +7,7 @@
         <IssuerId>Export Bank Two Plc</IssuerId>
         <SecurityId>POPMKXYS6FUC6</SecurityId>
         <ReferenceCurveId>EUR-EURIBOR-6M</ReferenceCurveId>
+        <IncomeCurveId>EUR-EURIBOR-6M</IncomeCurveId>
         <SettlementDays>2</SettlementDays>
         <Calendar>TARGET</Calendar>
         <IssueDate>2025-07-02</IssueDate>
@@ -76,6 +77,7 @@
         <IssuerId>Export Bank One Plc</IssuerId>
         <SecurityId>POPFEZE4LNAU6</SecurityId>
         <ReferenceCurveId>EUR-EURIBOR-6M</ReferenceCurveId>
+        <IncomeCurveId>EUR-EURIBOR-6M</IncomeCurveId>
         <SettlementDays>2</SettlementDays>
         <Calendar>TARGET</Calendar>
         <IssueDate>2025-07-02</IssueDate>

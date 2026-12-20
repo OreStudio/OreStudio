@@ -2,7 +2,7 @@
 :ID: 068BBD52-D347-4BC7-A6E7-82AE8DD7099F
 :END:
 #+title: Write the ORE reference data of each bond position
-#+description: ORE builds a bond position's underlying from a bond reference datum, and the run bundle carries no reference data file, so every bond position fails with 'BondFactory: could not build bond'. The bundle needs a reference data file, generated from ORE's schema, that holds each position's security terms; and a standalone position should not require its security's price fixing, because ORE forecasts today's price from the bond's curves.
+#+description: ORE builds a bond position's underlying from a bond reference datum, and a bond future's contract from a bond future reference datum, and the run bundle carries no reference data file, so every bond position fails with 'BondFactory: could not build bond'. The bundle needs a reference data file, generated from ORE's schema, that holds each position's security terms; and a standalone position should not require its security's price fixing, because ORE forecasts today's price from the bond's curves.
 #+type: capture
 #+level: cross
 #+filetags: :ore:bonds:codegen:
@@ -26,7 +26,9 @@ it already requires the security's curves through the issue it links to.
 ORE builds a bond position's underlying from a bond reference datum named by its
 security, and refuses the position when none exists. The three generated
 positions of the Acme NPV reports therefore cannot value, whatever their market
-holds. A local ORE run on the UK input bundle values a position once a
+holds. A bond future reads its delivery basket and expiry dates from a bond
+future reference datum named by its contract, and fails with "Boost assertion
+failed: px != 0" when none exists, as do the bond future options on it. A local ORE run on the UK input bundle values a position once a
 reference datum holds its bond's terms, with no price fixing.
 
 * References
@@ -36,4 +38,5 @@ reference datum holds its bond's terms, with no price fixing.
 * See also
 
 - [[id:F1252582-9372-4975-B77F-707E1C804BC8][Publish the bond price fixings each bond position names]], the task that found this.
+- [[id:849DB8A6-0E00-4F6E-9DBF-11C81145CF08][Make the bond options, bond future options and bond repos build]], which found the bond future cause.
 - [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]], its story.

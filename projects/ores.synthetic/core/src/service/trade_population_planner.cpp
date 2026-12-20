@@ -797,6 +797,13 @@ bond_trade_planner::plan(const domain::trade_generation_scope& scope) const {
         if (entry.trade_type_code == "BondOption")
             security->issue.volatility_curve_id = "BondOptionVols-" + entry.currency;
         /*
+         * ORE's discounting repo engine discounts the repo on the income curve
+         * its security names, and finds no curve when the security names none.
+         * The repo funds at the rate the bond itself is discounted at.
+         */
+        if (entry.trade_type_code == "BondRepo" && !scope.reference_curve_id.empty())
+            security->issue.income_curve_id = scope.reference_curve_id;
+        /*
          * A callable bond's engine reads its default curve, recovery and
          * spread from the credit curve its bond names, and dereferences an
          * empty handle when it names none. The curve is the one a credit trade

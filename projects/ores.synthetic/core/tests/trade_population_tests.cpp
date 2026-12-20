@@ -1764,6 +1764,28 @@ TEST_CASE("a_forward_bond_matures_before_its_bond_does", "[trade_population]") {
     CHECK(forwards > 0u);
 }
 
+TEST_CASE("a_bond_repo_funds_on_the_curve_its_bond_is_discounted_on", "[trade_population]") {
+    const std::string reference =
+        "oresmd://ir/"
+        "GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-6M-UNSECURED";
+    auto scope = bond_scope();
+    scope.reference_curve_id = reference;
+    scope.trade_type_codes = {"BondRepo", "Bond", "BondOption"};
+    scope.trades_per_book = 12;
+    std::size_t repos = 0;
+    for (const auto& slot : plan_of(scope).slots) {
+        REQUIRE(slot.bond_issue.has_value());
+        INFO(slot.trade_type_code);
+        if (slot.trade_type_code == "BondRepo") {
+            CHECK(slot.bond_issue->income_curve_id == reference);
+            ++repos;
+        } else {
+            CHECK_FALSE(slot.bond_issue->income_curve_id.has_value());
+        }
+    }
+    CHECK(repos > 0u);
+}
+
 TEST_CASE("a_securitys_maturity_is_its_issue_date_plus_its_term", "[trade_population]") {
     const auto plan = plan_of(bond_scope());
 

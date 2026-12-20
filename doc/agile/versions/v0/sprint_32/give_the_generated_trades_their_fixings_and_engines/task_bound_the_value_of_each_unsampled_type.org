@@ -93,9 +93,16 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                             | File                                 | Decision | Notes                                                                                     |
+|---+-------------------------------------------------------------+--------------------------------------+----------+-------------------------------------------------------------------------------------------|
+| 1 | Pin a ratio ceiling on each breaches line                   | generated_trades_unsampled_bounds.txt | Decline  | A ceiling would have no economic basis; the line exists to flip when strikes are fixed     |
+| 1 | A type with some trades failed reads as within              | generated_trade_ore_engine_tests.cpp | Accept   | A valued type must value every recorded trade, or the case fails                           |
+| 1 | Duplicate bound lines overwrite each other                  | generated_trade_ore_engine_tests.cpp | Accept   | A repeated type fails the read                                                            |
+| 1 | stated_amount takes the first Notional and no attributes    | generated_trade_ore_engine_tests.cpp | Decline  | Four types use the fallback, and a miss fails loudly                                      |
+| 1 | stod throws on a malformed bound                            | generated_trade_ore_engine_tests.cpp | Accept   | The read requires the whole field to parse                                                |
+| 1 | Vector copy, blank line, BondPosition bound reason          | both                                 | Accept   | The loop takes a reference; the reason states why the bound is 1.5                         |
+| 1 | Name each unvalued type's own error                         | generated_trades_unsampled_bounds.txt | Accept   | Each unvalued line states its error                                                       |
+| 1 | State that per-unit bounds are market specific              | generated_trades_unsampled_bounds.txt | Accept   | The header says so                                                                        |
 
 * Result
 

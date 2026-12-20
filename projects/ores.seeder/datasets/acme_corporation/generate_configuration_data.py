@@ -109,6 +109,9 @@ PRODUCTS = {
     }),
     "CapFloor": ("IborCapModel", {}, "IborCapEngine", {}),
     "EuropeanSwaption": ("BlackBachelier", {}, "BlackBachelierSwaptionEngine", {}),
+    # ORE 1.8.18 stops with signal 11 while it builds the one model a global basket shares, so
+    # each swaption the flexi swap replicates into gets its own model.
+    "FlexiSwap": ("Replication", {"GlobalModel": "false"}, "Replication", {}),
 }
 
 # The pairs and settings ORE documents for every product type, extracted from the ORE user
@@ -475,6 +478,20 @@ SWAPTION_SURFACES = {
         "short_swap_index_base": "GBP-CMS-SONIA-1Y",
         "swap_index_base": "GBP-CMS-SONIA-30Y",
         "keys": ["GBP", "GBP-SONIA"],
+    },
+    # The surface quotes swaps on ESTER. A EURIBOR swaption, and a callable or flexi swap whose
+    # model calibrates on a EURIBOR index, reads it too, and is priced without the basis between
+    # the two.
+    "EUR": {
+        "curve_id": "EUR_SW_N",
+        "quote_tag": "SURFACE-EUR",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "TARGET",
+        "short_swap_index_base": "EUR-CMS-ESTER-1Y",
+        "swap_index_base": "EUR-CMS-ESTER-30Y",
+        "keys": ["EUR", "EUR-ESTER", "EUR-EURIBOR-1W", "EUR-EURIBOR-1M", "EUR-EURIBOR-3M",
+                 "EUR-EURIBOR-6M", "EUR-EURIBOR-12M"],
     },
     # No vendor curve projects HIBOR, so an HKD-HIBOR swaption takes the HONIA surface and is
     # priced without the basis between the two. The convention catalogue holds no HONIA swap

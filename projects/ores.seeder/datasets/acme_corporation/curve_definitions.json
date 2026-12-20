@@ -1507,6 +1507,17 @@
     "position": 2
   },
   {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "d9394d4e-c4fd-587f-99fc-3ed494df4a06",
+    "curve_configuration_id": "8b56a295-a1a9-52aa-8064-26fad58bfa65",
+    "section_code": "SwaptionVolatilities",
+    "curve_id": "EUR_SW_N",
+    "description": "EUR normal swaption volatilities at the money, read from the published SURFACE-EUR surface",
+    "position": 3
+  },
+  {
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -1521,12 +1532,23 @@
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c2ffedcd-842e-5b47-aaef-6a5760f29f48",
+    "curve_configuration_id": "04fb9b73-c17d-536f-ab92-afe92a42cd64",
+    "section_code": "SwaptionVolatilities",
+    "curve_id": "EUR_SW_N",
+    "description": "EUR normal swaption volatilities at the money, read from the published SURFACE-EUR surface",
+    "position": 1
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "25fac72b-e776-5ee9-b97b-d315f44272bb",
     "curve_configuration_id": "04fb9b73-c17d-536f-ab92-afe92a42cd64",
     "section_code": "SwaptionVolatilities",
     "curve_id": "USD_SW_N",
     "description": "USD normal swaption volatilities at the money, read from the published SURFACE-USD surface",
-    "position": 1
+    "position": 2
   },
   {
     "company_code": "acme_us",
@@ -1543,12 +1565,23 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3ddf8069-0a14-5d96-8f3d-3eba9f3d2964",
+    "curve_configuration_id": "58ced6e2-665a-539f-b0af-fb2fcf83d9e7",
+    "section_code": "SwaptionVolatilities",
+    "curve_id": "EUR_SW_N",
+    "description": "EUR normal swaption volatilities at the money, read from the published SURFACE-EUR surface",
+    "position": 1
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "9ecf0f20-0814-5606-b881-767f33f70f58",
     "curve_configuration_id": "58ced6e2-665a-539f-b0af-fb2fcf83d9e7",
     "section_code": "SwaptionVolatilities",
     "curve_id": "GBP_SW_N",
     "description": "GBP normal swaption volatilities at the money, read from the published SURFACE-GBP surface",
-    "position": 1
+    "position": 2
   },
   {
     "company_code": "acme_hk",

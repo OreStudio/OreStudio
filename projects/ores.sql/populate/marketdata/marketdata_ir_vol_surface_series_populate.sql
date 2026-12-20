@@ -119,7 +119,7 @@ where s.tenant_id = ores_utility_system_tenant_id_fn()
         and j.asset_class_code = 'interest_rates'
         and j.valid_to = ores_utility_infinity_timestamp_fn());
 
--- The GBP and HKD swaption series. No history derives either currency, so the quotes
+-- The GBP, HKD and EUR swaption series. No history derives any of them, so the quotes
 -- series names Bloomberg, the first vendor of the house's order, as a cap blueprint's
 -- does: a party reads its own vendor's quotes of the same URI, and a party with no
 -- swaption vendor has a provider to wait on. The surface series is the platform's own,
@@ -150,7 +150,15 @@ from (values
     ('f7364f58-23d6-410c-8b2f-f6e0798943dd'::uuid, 'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
      'ba8edec6-4af5-4b23-8d73-38f4cf20abab'::uuid, 1,
      'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-HKD',
-     'The HKD swaption surface the calibration fits, on the grid its blueprint states')
+     'The HKD swaption surface the calibration fits, on the grid its blueprint states'),
+    ('9d47c88e-c33a-40b5-ba89-1e2ea98b07f0'::uuid, 'bloomberg', 'OBSERVED',
+     ores_utility_nil_uuid_fn(), 0,
+     'oresmd://ir/EUR?type=series&instrument=swaption&quote=rate_nvol',
+     'The EUR swaption quotes'),
+    ('46c54304-9520-4a9f-a214-bde821d88421'::uuid, 'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
+     '315e1716-7027-4e33-8f70-7a611dabbbc0'::uuid, 1,
+     'oresmd://ir/EUR?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-EUR',
+     'The EUR swaption surface the calibration fits, on the grid its blueprint states')
 ) as x(id, provider, kind, blueprint, blueprint_version, uri, commentary)
 where not exists (
     select 1 from ores_marketdata_market_series_tbl s
@@ -167,7 +175,7 @@ insert into ores_marketdata_market_series_asset_classes_tbl (
 )
 select s.id, s.tenant_id, 'interest_rates', 0,
        current_user, current_user, 'system.initial_load',
-       'A GBP or HKD swaption series is an interest rates series'
+       'A GBP, HKD or EUR swaption series is an interest rates series'
 from ores_marketdata_market_series_tbl s
 where s.tenant_id = ores_utility_system_tenant_id_fn()
   and s.valid_to = ores_utility_infinity_timestamp_fn()
@@ -177,7 +185,9 @@ where s.tenant_id = ores_utility_system_tenant_id_fn()
       'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol',
       'oresmd://ir/GBP?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-GBP',
       'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol',
-      'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-HKD')
+      'oresmd://ir/HKD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-HKD',
+      'oresmd://ir/EUR?type=series&instrument=swaption&quote=rate_nvol',
+      'oresmd://ir/EUR?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-EUR')
   and not exists (
       select 1 from ores_marketdata_market_series_asset_classes_tbl j
       where j.tenant_id = s.tenant_id

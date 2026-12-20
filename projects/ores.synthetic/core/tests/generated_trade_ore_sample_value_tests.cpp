@@ -32,6 +32,7 @@
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/builders/bond_builders.hpp"
 #include "ores.trading.api/builders/commodity_builders.hpp"
+#include "ores.trading.api/builders/composite_builders.hpp"
 #include "ores.trading.api/builders/credit_builders.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include "ores.trading.api/builders/fx_builders.hpp"
@@ -119,6 +120,16 @@ constexpr auto eur_jpy_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20
 /// The rows of a built trade, keyed when the case exports them.
 using built_trade = std::expected<ores::trading::domain::instrument_batch, std::string>;
 
+using security_source =
+    std::function<std::expected<ores::trading::domain::bond_security, std::string>()>;
+
+/// A trade a container holds, built by its own builder.
+struct sample_member {
+    std::string trade_type;
+    std::function<built_trade(const conv::convention_lookup&)> build;
+    security_source security = nullptr;
+};
+
 /// One ORE sample and the builder that makes the same trade from its terms.
 struct sample_case {
     std::string trade_type;
@@ -129,8 +140,10 @@ struct sample_case {
     /// The edit the case makes to the sample, for a term the generator never books.
     std::function<std::string(std::string)> edit_sample = nullptr;
     /// The security a bond trade holds, which the export joins to the trade's rows.
-    std::function<std::expected<ores::trading::domain::bond_security, std::string>()> security =
-        nullptr;
+    security_source security = nullptr;
+    /// The role a container takes in its structure, and the trades it holds.
+    std::string structure_role = {};
+    std::vector<sample_member> members = {};
 
     [[nodiscard]] std::string name() const {
         return sample_file + "/" + trade_id;
@@ -1412,6 +1425,92 @@ const std::vector<sample_case>& sample_cases() {
                                     2029y / 5 / 15,
                                     "TARGET",
                                     "EUR-EURIBOR-6M")},
+        {.trade_type = "CompositeTrade",
+         .sample_file = "Hybrid_CompositeTrade",
+         .trade_id = "EQ_SYNTHETIC_FORWARD_RIC:.SPX",
+         .notional = 775 * 2147.56,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(composite_trade_builder({.currency = std::string("USD"),
+                                                       .notional_calculation = std::string("Mean")})
+                                  .build());
+             },
+         .structure_role = "composite",
+         .members = {{.trade_type = "EquityOption",
+                      .build =
+                          [](const conv::convention_lookup&) {
+                              return built(equity_option_builder(spx_option("775",
+                                                                            option_kind::call,
+                                                                            "2147.56",
+                                                                            2025y / 10 / 10))
+                                               .build());
+                          }},
+                     {.trade_type = "EquityOption",
+                      .build =
+                          [](const conv::convention_lookup&) {
+                              return built(
+                                  equity_option_builder(spx_option("775",
+                                                                   option_kind::put,
+                                                                   "2147.56",
+                                                                   2025y / 10 / 10,
+                                                                   option_position::short_option))
+                                      .build());
+                          }}}},
+        {.trade_type = "ContractForDifference",
+         .sample_file = "Hybrid_CFD",
+         .trade_id = "EquityCFD",
+         .notional = 1000 * 3399.20,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(contract_for_difference_builder({.return_side = side::receive,
+                                                               .currency = std::string("EUR"),
+                                                               .start = 2021y / 5 / 29,
+                                                               .end = 2025y / 2 / 11,
+                                                               .initial_price = number("3399.20")})
+                                  .build());
+             },
+         .structure_role = "total_return_swap",
+         .members = {{.trade_type = "EquityPosition",
+                      .build =
+                          [](const conv::convention_lookup&) {
+                              return built(
+                                  equity_position_builder({.underlying = reference(stoxx50e),
+                                                           .currency = std::string("EUR"),
+                                                           .quantity = 1000.0,
+                                                           .price = number("3399.20")})
+                                      .build());
+                          }}}},
+        {.trade_type = "TotalReturnSwap",
+         .sample_file = "Hybrid_GenericTRS_with_Bond",
+         .trade_id = "TRS_with_Bond",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     total_return_swap_builder(lookup,
+                                               {.return_leg = {.return_side = side::receive,
+                                                               .currency = std::string("EUR"),
+                                                               .start = 2022y / 9 / 4,
+                                                               .end = 2025y / 9 / 4,
+                                                               .initial_price = number("1.05")},
+                                                .funding_notional = number("1000000"),
+                                                .funding_index = reference(euribor_6m)})
+                         .build());
+             },
+         .structure_role = "total_return_swap",
+         .members = {{.trade_type = "Bond",
+                      .build =
+                          [](const conv::convention_lookup&) {
+                              return built(bond_builder(sample_holding("1000000", "EUR")).build());
+                          },
+                      .security = fixed_security("ISIN:IE00BH3SQ895",
+                                                 "IRELAND (GOVERNMENT)",
+                                                 "EUR",
+                                                 "0.011",
+                                                 2019y / 1 / 16,
+                                                 2029y / 5 / 15,
+                                                 "TARGET",
+                                                 "EUR-EURIBOR-6M")}}},
     };
     return cases;
 }
@@ -1441,10 +1540,11 @@ trade_renamed(const std::string& commented, const std::string& id, const std::st
     return {};
 }
 
-std::string exported(const sample_case& c, ores::trading::domain::instrument_batch batch) {
-    static boost::uuids::random_generator ids;
-    const auto id = ids();
-    const ores::trading::service::instrument_keys keys{id, c.trade_type, boost::uuids::nil_uuid()};
+/// States the trade's keys on every row of the batch.
+void key_rows(ores::trading::domain::instrument_batch& batch,
+              const boost::uuids::uuid& id,
+              const std::string& trade_type) {
+    const ores::trading::service::instrument_keys keys{id, trade_type, boost::uuids::nil_uuid()};
     ores::utility::codec::apply_fields(
         [&](const auto&... fields) {
             (
@@ -1455,17 +1555,79 @@ std::string exported(const sample_case& c, ores::trading::domain::instrument_bat
                 ...);
         },
         wire_fields(std::type_identity<ores::trading::domain::instrument_batch>{}));
+}
+
+/// Appends every row of one batch to another.
+void append_rows(ores::trading::domain::instrument_batch& into,
+                 const ores::trading::domain::instrument_batch& from) {
+    ores::utility::codec::apply_fields(
+        [&](const auto&... fields) {
+            ((into.*(fields.member))
+                 .insert((into.*(fields.member)).end(),
+                         (from.*(fields.member)).begin(),
+                         (from.*(fields.member)).end()),
+             ...);
+        },
+        wire_fields(std::type_identity<ores::trading::domain::instrument_batch>{}));
+}
+
+/**
+ * @brief The ORE XML of the built trade. A container's members are keyed by
+ * trades of their own and joined to it through its structure, as booking
+ * states them.
+ */
+std::string exported(const sample_case& c,
+                     ores::trading::domain::instrument_batch batch,
+                     const conv::convention_lookup& lookup) {
+    static boost::uuids::random_generator ids;
+    const auto id = ids();
+    key_rows(batch, id, c.trade_type);
     if (c.security) {
         const auto security = c.security();
         REQUIRE(security);
         join_security(batch, *security);
     }
-    ores::trading::messaging::trade_export_item item;
-    item.anchor.id = id;
-    item.anchor.trade_type = c.trade_type;
-    item.ore_id = "built";
+    std::vector<ores::trading::messaging::trade_export_item> items(1);
+    items[0].anchor.id = id;
+    items[0].anchor.trade_type = c.trade_type;
+    items[0].ore_id = "built";
+    if (!c.members.empty()) {
+        const auto structure_id = ids();
+        ores::trading::domain::trade_envelope_data envelope;
+        envelope.counter_party = "CPTY_A";
+        items[0].envelope = std::move(envelope);
+        const auto join = [&](const boost::uuids::uuid& trade, std::string role, int sequence) {
+            ores::trading::domain::structure_member member;
+            member.trade_id = trade;
+            member.structure_id = structure_id;
+            member.role = std::move(role);
+            member.sequence_number = sequence;
+            batch.structure_members.push_back(std::move(member));
+        };
+        join(id, c.structure_role, 1);
+        int sequence = 0;
+        for (const auto& m : c.members) {
+            auto rows = m.build(lookup);
+            INFO("member " << m.trade_type << " of " << c.name());
+            REQUIRE(rows);
+            const auto member_id = ids();
+            key_rows(*rows, member_id, m.trade_type);
+            if (m.security) {
+                const auto security = m.security();
+                REQUIRE(security);
+                join_security(*rows, *security);
+            }
+            append_rows(batch, *rows);
+            ores::trading::messaging::trade_export_item item;
+            item.anchor.id = member_id;
+            item.anchor.trade_type = m.trade_type;
+            item.ore_id = "member" + std::to_string(++sequence);
+            items.push_back(std::move(item));
+            join(member_id, "sub_trade", sequence);
+        }
+    }
     return ores::ore::xml::exporter::export_portfolio(
-        {item}, batch, ores::testing::seeded_calendar_names(), sample_curve_names());
+        items, batch, ores::testing::seeded_calendar_names(), sample_curve_names());
 }
 
 /// What one case came to: both values, or why the built trade has none.
@@ -1507,7 +1669,8 @@ const value_run& the_value_run(const std::string& executable) {
                 out.outcomes[c.name()].refusal = "the builder refuses: " + instrument.error();
                 continue;
             }
-            const auto twin = trade_renamed(exported(c, *instrument), "", c.name() + "-built");
+            const auto twin =
+                trade_renamed(exported(c, *instrument, lookup), "", c.name() + "-built");
             REQUIRE(!twin.empty());
             portfolio += twin + "\n";
         }

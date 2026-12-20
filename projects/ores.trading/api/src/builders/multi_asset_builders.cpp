@@ -65,6 +65,23 @@ void add_multi_asset_underlying(domain::multi_asset_instrument_data& out,
     out.instrument_underlyings.push_back(std::move(row));
 }
 
+/// The type ORE names the underlying's asset class by, from the family of its address.
+std::string_view ore_underlying_type(const marketdata::datum::market_reference& address) {
+    using marketdata::datum::index_family;
+    const auto* index = address.index();
+    if (index == nullptr)
+        return "Equity";
+    switch (index->family()) {
+        case index_family::fx:
+            return "FX";
+        case index_family::commodity:
+        case index_family::power:
+            return "Commodity";
+        default:
+            return "Equity";
+    }
+}
+
 void add_multi_asset_values(domain::multi_asset_instrument_data& out,
                             std::string_view role,
                             const std::vector<decimal>& values) {
@@ -124,8 +141,14 @@ multi_asset_result double_digital_option_builder::build() const {
     row.long_short = long_short_of(terms_.position.get());
     row.pay_currency = terms_.pay_currency.get();
     out.double_digital_options.push_back(std::move(row));
-    add_multi_asset_underlying(out, "underlying1", terms_.underlying_1.get(), "Equity");
-    add_multi_asset_underlying(out, "underlying2", terms_.underlying_2.get(), "Equity");
+    add_multi_asset_underlying(out,
+                               "underlying1",
+                               terms_.underlying_1.get(),
+                               ore_underlying_type(terms_.underlying_1.get()));
+    add_multi_asset_underlying(out,
+                               "underlying2",
+                               terms_.underlying_2.get(),
+                               ore_underlying_type(terms_.underlying_2.get()));
     return out;
 }
 
@@ -157,7 +180,7 @@ multi_asset_result performance_option_builder::build() const {
     row.pay_currency = terms_.pay_currency.get();
     out.performance_options.push_back(std::move(row));
     for (const auto& underlying : terms_.underlyings.get())
-        add_multi_asset_underlying(out, "underlying", underlying, "Equity");
+        add_multi_asset_underlying(out, "underlying", underlying, ore_underlying_type(underlying));
     add_multi_asset_values(out, "strike_price", terms_.strike_prices.get());
     return out;
 }

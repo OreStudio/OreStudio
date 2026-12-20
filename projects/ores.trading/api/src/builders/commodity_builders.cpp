@@ -465,7 +465,8 @@ commodity_result commodity_variance_swap_builder::build() const {
                                 terms_.currency.get(),
                                 terms_.notional.get(),
                                 terms_.unit);
-    row.variance_strike = strike;
+    // ORE quotes a variance swap's strike as a volatility, the root of the variance.
+    row.variance_strike = std::sqrt(strike);
     row.start_date = terms_.start.get();
     row.maturity_date = terms_.maturity.get();
     domain::commodity_instrument_data out{};
@@ -883,7 +884,8 @@ commodity_result commodity_basket_variance_swap_builder::build() const {
         return std::unexpected(std::move(*refusal));
     auto row = commodity_row_of(
         trade_type, basket.front().underlying, terms_.currency.get(), terms_.notional.get(), {});
-    row.variance_strike = terms_.variance_strike.get();
+    // ORE's basket variance script squares its strike, so the row holds the volatility.
+    row.variance_strike = std::sqrt(variance);
     row.moment_type = "Variance";
     row.start_date = terms_.start.get();
     row.maturity_date = terms_.maturity.get();

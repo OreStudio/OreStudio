@@ -4,7 +4,7 @@
     <TradeType>CommodityBasketVarianceSwap</TradeType>
     <CommodityBasketVarianceSwapData>
       <LongShort>Long</LongShort>
-      <Strike>0.13</Strike>
+      <Strike>0.36055512754639896</Strike>
       <Notional>47923.91</Notional>
       <Underlyings>
         <Underlying>
@@ -37,7 +37,7 @@
     <TradeType>CommodityBasketVarianceSwap</TradeType>
     <CommodityBasketVarianceSwapData>
       <LongShort>Short</LongShort>
-      <Strike>0.19</Strike>
+      <Strike>0.43588989435406733</Strike>
       <Notional>75022.91</Notional>
       <Underlyings>
         <Underlying>

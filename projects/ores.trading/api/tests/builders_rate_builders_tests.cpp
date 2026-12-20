@@ -247,6 +247,13 @@ TEST_CASE("a_flexi_swap_states_its_lower_notional_bound_in_its_currency", rate_t
     CHECK(swap->lower_notionals[0].currency == std::optional<std::string>("EUR"));
     CHECK(swap->lower_notionals[0].notional == *decimal::from_string("5000000"));
 
+    auto zero = terms;
+    zero.lower_notional_bound = decimal{};
+    CHECK(flexi_swap_builder(lookup, zero).build().has_value());
+    auto whole = terms;
+    whole.lower_notional_bound = *decimal::from_string("10000000");
+    CHECK(flexi_swap_builder(lookup, whole).build().has_value());
+
     auto above = terms;
     above.lower_notional_bound = *decimal::from_string("10000001");
     CHECK(flexi_swap_builder(lookup, above).build().error().term == "lower_notional_bound");

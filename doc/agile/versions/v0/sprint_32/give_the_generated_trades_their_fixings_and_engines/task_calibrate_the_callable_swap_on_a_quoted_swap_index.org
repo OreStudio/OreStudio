@@ -2,7 +2,7 @@
 :ID: 3B42C17B-29FB-45D0-9BE8-EFA2AF7D40E2
 :END:
 #+title: Task: Calibrate the callable swap on a swap index the market quotes
-#+description: The 19 CallableSwap trades in the EUR Exotic Rates book fail because ORE cannot build their LGM model for the short swap index EUR-EURIBOR-1W, which the market does not quote.
+#+description: The 19 CallableSwap and 20 FlexiSwap trades in the EUR Exotic Rates book fail because ORE cannot build their LGM model: the UK market holds no EUR swaption volatility configuration, so it finds no swaption index bases for their EUR indices.
 #+type: task
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -36,7 +36,7 @@ Each generated callable swap calibrates its model on a swap index whose swaption
 * Acceptance
 
 - The pricing engine configuration or the trade names a short swap index with quoted swaption volatilities for EUR, and the model builds for every callable swap.
-- The NPV report over a provisioned Acme values every trade of the type, with no Trade error naming it.
+- The NPV report over a provisioned Acme values every callable swap and every flexi swap, with no Trade error naming either type.
 
 * Plan
 

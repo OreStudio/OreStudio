@@ -50,6 +50,7 @@
 #include <chrono>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <map>
 #include <span>
 #include <stdexcept>
@@ -438,6 +439,9 @@ struct swap_choice final {
     /// Whether the swap floats on an Ibor index rather than an overnight one,
     /// which is what the index's own address says.
     bool ibor = false;
+    /// Whether the party's market builds a cap and floor volatility surface on the
+    /// index, which an option on one of its fixings needs.
+    bool cap_floor_quoted = false;
 };
 
 struct swap_choices final {
@@ -451,6 +455,10 @@ struct swap_choices final {
 
 swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
     namespace md = ores::marketdata::datum;
+    const auto& surfaces = scope.cap_floor_volatility_indices;
+    const auto cap_floor_quoted = [&](const md::market_reference& index) {
+        return surfaces.empty() || surfaces.contains(md::ore_index_codec::write(*index.index()));
+    };
     const auto legs_of = [&](const ores::refdata::domain::swap_convention& c) {
         return std::format("{}|{}|{}|{}|{}|{}|{}|{}",
                            *c.oresmd_uri,
@@ -489,7 +497,11 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
         if (!index || index->index() == nullptr || index->index()->get("tenor") == nullptr)
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.domestic : out.foreign;
-        pool.push_back(swap_choice{std::move(*index), swap->id, floats_on_an_ibor(swap->index)});
+        const bool on_quoted = cap_floor_quoted(*index);
+        pool.push_back(swap_choice{.index = std::move(*index),
+                                   .convention = swap->id,
+                                   .ibor = floats_on_an_ibor(swap->index),
+                                   .cap_floor_quoted = on_quoted});
     }
     /*
      * An overnight swap is named by its index alone, so conventions that state
@@ -509,7 +521,11 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.overnight_domestic :
                                                                         out.overnight_foreign;
-        pool.push_back(swap_choice{std::move(*index), ois->id, false});
+        const bool on_quoted = cap_floor_quoted(*index);
+        pool.push_back(swap_choice{.index = std::move(*index),
+                                   .convention = ois->id,
+                                   .ibor = false,
+                                   .cap_floor_quoted = on_quoted});
     }
     return out;
 }
@@ -1793,15 +1809,29 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         return built(tb::swaption_straddle_builder(conventions, terms).build());
     }
     if (type == "RateDigitalOption") {
-        // The digital fixes on the domestic index a year out and pays two days later.
-        const auto* index = domestic[slot % domestic.size()].index.index();
-        if (index == nullptr)
-            throw trade_population_error("A RateDigitalOption fixes on an index, and the drawn "
-                                         "swap convention names a datum.");
+        /*
+         * The digital fixes on an index a year out and pays two days later. ORE
+         * values it off the index's cap and floor volatility surface, so it draws
+         * only an index the party's market builds one for.
+         */
+        const auto quoted = [](const std::vector<swap_choice>& pool) {
+            std::vector<swap_choice> out;
+            std::ranges::copy_if(pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);
+            return out;
+        };
+        const auto quoted_ibor = quoted(domestic);
+        const auto quoted_overnight = quoted(swaps.overnight_domestic);
+        if (quoted_ibor.empty() && quoted_overnight.empty())
+            throw trade_population_error("A RateDigitalOption needs a cap and floor volatility "
+                                         "surface, and the party's market builds none on an "
+                                         "index in " +
+                                         scope.currency_code + ".");
+        const auto& chosen =
+            modern(quoted_ibor.empty() ? quoted_overnight : quoted_ibor, quoted_overnight);
         const auto fixing = add_years(scope.as_of_date, 1);
         auto digital =
             tb::rate_digital_option_builder(
-                {.index = index->subject(),
+                {.index = chosen.index,
                  .strike = fixed_rate,
                  .payoff_amount = money(std::max(1.0, std::round(entry.notional / 100.0))),
                  .payoff_currency = scope.currency_code,

@@ -985,6 +985,32 @@ TEST_CASE("an_overnight_index_the_party_does_not_expect_is_never_drawn", "[trade
             CHECK(leg.floating_index_code != sonia);
 }
 
+TEST_CASE("a_rate_digital_option_fixes_only_on_an_index_with_a_cap_floor_surface",
+          "[trade_population]") {
+    constexpr auto quoted = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
+    constexpr auto unquoted = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M";
+    auto scope = rate_scope();
+    auto three_month = scope.conventions.swaps.front();
+    three_month.id = "EUR-EURIBOR-3M-SWAP";
+    three_month.index = "EUR-EURIBOR-3M";
+    three_month.oresmd_uri = unquoted;
+    scope.conventions.swaps.push_back(three_month);
+    scope.expected_market_data.insert(unquoted);
+    scope.cap_floor_volatility_indices = {"EUR-EURIBOR-6M"};
+    scope.trades_per_book = 22;
+
+    const auto plan = plan_of(scope);
+    std::size_t digitals = 0;
+    for (const auto& slot : plan.slots) {
+        if (slot.trade_type_code != "RateDigitalOption")
+            continue;
+        ++digitals;
+        REQUIRE(slot.instruments.rate_digital_option_instruments.size() == 1u);
+        CHECK(slot.instruments.rate_digital_option_instruments[0].index_name == quoted);
+    }
+    CHECK(digitals > 1u);
+}
+
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {
     const auto scope = rate_scope();
     const auto plan = plan_of(scope);
@@ -997,6 +1023,10 @@ TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_popu
             CHECK(slot.instruments.rate_instruments.size() == 1u);
             CHECK(slot.instruments.rate_digital_option_instruments.size() == 1u);
             CHECK(slot.instruments.swap_legs.empty());
+            // ORE builds the option only on an Ibor index of the book currency.
+            const auto& index = slot.instruments.rate_digital_option_instruments[0].index_name;
+            CHECK(index.starts_with("oresmd://ir/" + scope.currency_code + "?"));
+            CHECK(index.contains("index=ibor"));
             continue;
         }
         /*

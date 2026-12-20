@@ -28,6 +28,7 @@
 #include "ores.marketdata.api/messaging/party_demand_operations_protocol.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
+#include "ores.refdata.api/messaging/cap_floor_volatility_config_protocol.hpp"
 #include "ores.refdata.api/messaging/cds_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/commodity_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
@@ -397,6 +398,17 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
             continue;
         scope.fx_volatility_pairs.emplace(std::string(rest.substr(0, slash)),
                                           std::string(rest.substr(slash + 1)));
+    }
+
+    ores::refdata::messaging::list_cap_floor_volatility_configs_request cap_floor_req;
+    cap_floor_req.limit = page;
+    for (const auto& vol : read(cap_floor_req).cap_floor_volatility_configs) {
+        if (vol.party_id != scope.party_id)
+            continue;
+        // ORE's cap and floor configuration names its index under Index, or under
+        // IborIndex in the older form, so a row holds one or the other.
+        if (const auto& index = vol.index ? vol.index : vol.ibor_index)
+            scope.cap_floor_volatility_indices.insert(*index);
     }
 
     /*

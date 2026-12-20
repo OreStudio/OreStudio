@@ -11,7 +11,7 @@
           <ExerciseDate>2027-01-02</ExerciseDate>
         </ExerciseDates>
       </OptionData>
-      <Index>EUR</Index>
+      <Index>EUR-EURIBOR-6M</Index>
       <Strike>0.0141</Strike>
       <PayoffAmount>10369</PayoffAmount>
       <PayoffCurrency>EUR</PayoffCurrency>
@@ -30,7 +30,7 @@
           <ExerciseDate>2027-01-02</ExerciseDate>
         </ExerciseDates>
       </OptionData>
-      <Index>EUR</Index>
+      <Index>EUR-EURIBOR-6M</Index>
       <Strike>0.0285</Strike>
       <PayoffAmount>87742</PayoffAmount>
       <PayoffCurrency>EUR</PayoffCurrency>

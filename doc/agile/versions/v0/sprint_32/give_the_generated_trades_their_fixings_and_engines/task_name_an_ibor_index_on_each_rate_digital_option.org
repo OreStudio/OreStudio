@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/name-an-ibor-index-on-each-rate-digital-option
+#+pr: 5794
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ Each generated rate digital option names an Ibor index the market publishes, so 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete: 38 of 38 rate digital options value. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
@@ -40,9 +40,31 @@ Each generated rate digital option names an Ibor index the market publishes, so 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The engine log named the first cause: =did not find object 'USD' of type ibor
+index=. The planner passed the drawn swap index's subject, its currency, to the
+builder, and the builder took any text as the index.
+
+- The builder takes the index as a =market_reference= and refuses any address that
+  is not an Ibor index. A bare currency cannot reach the stored trade.
+- The planner passes the drawn swap choice's own address, and the ORE export
+  writes it as its ORE name, such as GBP-SONIA.
+
+The first report run with that fix valued 23 of the 38 digitals. The other 15
+named GBP-LIBOR-1W, 1M, 6M and 12M, and ORE refused them with =did not find
+capfloor curve=: ORE values a rate digital off its index's cap and floor
+volatility surface, and the UK market builds one only for GBP-SONIA and
+GBP-LIBOR-3M among the GBP indices.
+
+- The scope carries the indices the party's cap and floor volatility
+  configurations name, the same way it carries the pairs of its FX volatility
+  configurations.
+- The digital draws only a swap choice on one of those indices, overnight or
+  Ibor as the scope's Ibor share decides. A party with no such configuration
+  constrains nothing.
+
+A first attempt read the cap and floor quotes from the party's expected market
+data. That set holds curves, FX spots and FX surfaces only, so every digital was
+refused. The configurations are what ORE itself reads, so the scope reads them.
 
 * Measurements
 
@@ -56,7 +78,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Rate digital options valued, UK NPV report over a provisioned Acme | 38 of 38, no Trade error naming the type | UK NPV report instance eae4b180; npv.csv and log.txt summarised | branch at 2cadf53e98 plus the surface draw |
+| Digital NPVs within the payoff amount | 38 of 38, all nonzero | the same npv.csv, NPV column against Notional | the same |
+| UK report trades | 423 scoped, 11 market incomplete, 372 valued, 40 engine errors | the same report and its readiness rows | the same |
+| All three entities | 656 of 735 valued, up from 616 | UK eae4b180, US 6ac2ff61, HK e4a6c6dd | the same |
+| ores.trading.api.tests | 5760 cases passed | built and run with the .env loaded | 2cadf53e98 |
+| ores.synthetic.core.tests with the ORE engine | 203 of 203 passed | built and run with ORES_ORE_EXECUTABLE set | the surface draw |
+| The new planner test with the surface filter taken out | FAILED, 2 of 9 assertions | mutant build, then restored | the surface draw |
 
 * Notes
 
@@ -75,12 +103,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5794][#5794]] | [synthetic] Value the rate digital options on an Ibor index with a cap floor surface |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the first surface draw read cap floor quotes from the expected market data, which holds none | trade_population_planner.cpp | Accepted | The report run refused every digital; the scope now reads the cap floor volatility configs |
+| 2 | Claude: the config read takes one page and could drop indices | trading_trade_population_writer.cpp | Declined | The page is 10000 rows and Acme holds 20 configs; the FX volatility read above it takes the same single page |
+| 3 | Claude: say why a config holds Index or IborIndex | trading_trade_population_writer.cpp | Accepted | Comment added above the read |
+| 4 | Claude: comment the fallback when the Ibor pool holds no quoted index | trade_population_planner.cpp | Declined | The conditional reads plainly, and the block comment states the rule |
+| 5 | Claude: use designated initialisers for swap_choice | trade_population_planner.cpp | Accepted | Both new constructions name their fields |
+| 6 | Claude: the test's count of digitals depends on the type mix | trade_population_tests.cpp | Declined | The neighbouring overnight test uses the same sized scope; a change to the mix that drops the digital should fail the test |
 
 * Result
+
+Every generated rate digital option names an Ibor index the market publishes and
+whose cap and floor surface the party's market builds, and all 38 in the UK
+books value.
+
+- The rate digital option builder takes its index as a market reference and
+  refuses anything but an Ibor index. The builder test holds a bare or non-Ibor
+  index to that refusal.
+- The planner draws the digital only on an index named by one of the party's cap
+  and floor volatility configurations. A planner test holds every digital to the
+  quoted index when an unquoted one is also drawable.
+- The recorded generated trades now state EUR-EURIBOR-6M as the digital's index,
+  not EUR.
+- The NPV report over a freshly provisioned Acme values 38 of 38 digitals with no
+  Trade error naming the type. Across the three entities 656 of 735 trades value.
+
+The one CapFloor still failing names GBP-LIBOR-1M, which has no surface. The
+scope's new set of surface indices is what the GBP caps task needs to draw caps
+the same way.

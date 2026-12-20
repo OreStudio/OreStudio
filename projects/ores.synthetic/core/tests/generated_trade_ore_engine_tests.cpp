@@ -86,15 +86,20 @@ const std::string twin_differences_file =
     "projects/ores.synthetic/core/tests/data/generated_trades_twin_differences.txt";
 const std::string twin_values_file =
     "projects/ores.synthetic/core/tests/data/generated_trades_twin_values.tsv";
+const std::string unsampled_file =
+    "projects/ores.synthetic/core/tests/data/ore_sample_value_unsampled.txt";
+const std::string unsampled_bounds_file =
+    "projects/ores.synthetic/core/tests/data/generated_trades_unsampled_bounds.txt";
 
 std::string text_of(const fs::path& path) {
     return ores::platform::filesystem::file::read_content(path);
 }
 
-/// A recorded trade: its type and the id it is recorded with.
+/// A recorded trade: its type, the id it is recorded with and its text.
 struct recorded_trade {
     std::string trade_type;
     std::string id;
+    std::string text;
 };
 
 /// The merged portfolio, and each trade it holds by its id in the run.
@@ -129,7 +134,7 @@ merged_trades merged_portfolio() {
             REQUIRE(std::regex_search(trade, opening, id_pattern));
             std::smatch type;
             REQUIRE(std::regex_search(trade, type, type_pattern));
-            out.trades[id] = {.trade_type = type.str(1), .id = opening.str(1)};
+            out.trades[id] = {.trade_type = type.str(1), .id = opening.str(1), .text = trade};
             const auto tag = opening.str();
             out.portfolio += tag.substr(0, tag.rfind("id=\"")) + "id=\"" + id + "\"" +
                              trade.substr(tag.size()) + "\n";
@@ -449,6 +454,111 @@ std::set<std::string> recorded_agreement() {
     return out;
 }
 
+/// The lines of a tab-separated data file, without its comments, each split at its tabs.
+std::vector<std::vector<std::string>> fields_of(const std::string& file) {
+    std::vector<std::vector<std::string>> out;
+    std::istringstream text(text_of(ores::testing::project_root::resolve(file)));
+    for (std::string line; std::getline(text, line);) {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        if (line.empty() || line.starts_with("#"))
+            continue;
+        std::vector<std::string> fields;
+        std::istringstream split(line);
+        for (std::string field; std::getline(split, field, '\t');)
+            fields.push_back(field);
+        out.push_back(std::move(fields));
+    }
+    return out;
+}
+
+/// Whether every recorded trade of a type values within its bound, beyond it, or not at all.
+enum class bound_state { within, breaches, unvalued };
+
+/// The bound a type ORE ships no sample of is held to, and why.
+struct value_bound {
+    double bound = 0.0;
+    bound_state state = bound_state::within;
+    std::string reason;
+};
+
+std::map<std::string, value_bound> unsampled_bounds() {
+    const std::map<std::string, bound_state> states = {{"within", bound_state::within},
+                                                       {"breaches", bound_state::breaches},
+                                                       {"unvalued", bound_state::unvalued}};
+    std::map<std::string, value_bound> out;
+    for (const auto& fields : fields_of(unsampled_bounds_file)) {
+        INFO("bound line: " << fields.front());
+        REQUIRE(fields.size() == 4u);
+        const auto state = states.find(fields[2]);
+        REQUIRE(state != states.end());
+        REQUIRE_FALSE(fields[3].empty());
+        out[fields[0]] = {
+            .bound = std::stod(fields[1]), .state = state->second, .reason = fields[3]};
+    }
+    return out;
+}
+
+/// A recorded trade's absolute NPV against its notional, and where the notional came from.
+struct value_ratio {
+    std::string trade;
+    double ratio = 0.0;
+    std::string notional_source;
+};
+
+/// The first amount a trade states in the element, if it states one.
+std::optional<double> stated_amount(const std::string& trade, const std::string& element) {
+    std::smatch match;
+    if (!std::regex_search(trade, match, std::regex("<" + element + R"(>\s*(-?[0-9.]+)\s*<)")))
+        return std::nullopt;
+    return std::stod(match.str(1));
+}
+
+/*
+ * Each valued trade of the run's unsampled types, as the ratio of its absolute
+ * NPV to its notional. The notional is the one ORE reports, against the NPV in
+ * the base currency; where ORE reports none, it is the trade's own Notional, or
+ * else its Quantity, against the NPV in the trade's currency.
+ */
+std::map<std::string, std::vector<value_ratio>>
+unsampled_ratios(const engine_run& run, const std::set<std::string>& types) {
+    const auto read = ores::ore::results::read_metrics_for_file(run.npv_report, "npv.csv");
+    REQUIRE(read.refusals.empty());
+    std::map<std::string, std::map<std::string, double>> measures;
+    std::set<std::string> failed;
+    for (const auto& metric : read.metrics) {
+        measures[metric.subject][metric.measure] = metric.value;
+        for (const auto& [name, value] : metric.qualifiers)
+            if (name == "TradeType" && value == "Failed")
+                failed.insert(metric.subject);
+    }
+    std::map<std::string, std::vector<value_ratio>> out;
+    for (const auto& [run_id, trade] : run.trades) {
+        if (!types.contains(trade.trade_type) || failed.contains(run_id) ||
+            !measures.contains(run_id))
+            continue;
+        const auto& m = measures.at(run_id);
+        const auto measure = [&](const std::string& name) -> std::optional<double> {
+            const auto it = m.find(name);
+            return it == m.end() ? std::nullopt : std::optional<double>(it->second);
+        };
+        auto ratio = value_ratio{.trade = run_id};
+        if (const auto notional = measure("Notional(Base)"); notional && *notional != 0.0) {
+            ratio.ratio = std::abs(measure("NPV(Base)").value_or(0.0) / *notional);
+            ratio.notional_source = "ORE";
+        } else {
+            const auto stated = stated_amount(trade.text, "Notional");
+            const auto amount = stated ? stated : stated_amount(trade.text, "Quantity");
+            INFO(run_id << " has no notional ORE reports, and states no Notional or Quantity");
+            REQUIRE(amount);
+            REQUIRE(*amount != 0.0);
+            ratio.ratio = std::abs(measure("NPV").value_or(0.0) / *amount);
+            ratio.notional_source = stated ? "Notional" : "Quantity";
+        }
+        out[trade.trade_type].push_back(ratio);
+    }
+    return out;
+}
 }
 #endif
 
@@ -552,5 +662,66 @@ TEST_CASE("each scripted twin values as its native trade does, or is known to di
     // The report a reader reviews states the pairs the run values.
     INFO("rerun with ORES_UPDATE_GENERATED_TRADES=1 to record the report again");
     CHECK(agreement == recorded_agreement());
+#endif
+}
+
+TEST_CASE("each type ORE ships no sample of values within its stated bound",
+          "[synthetic][ore][generated][ore_engine][external]") {
+#if !defined(__linux__)
+    SKIP("The ORE engine is built only for Linux.");
+#else
+    const auto executable =
+        ores::platform::environment::environment::get_value("ORES_ORE_EXECUTABLE");
+    if (!executable || executable->empty())
+        SKIP("ORES_ORE_EXECUTABLE names no ORE engine.");
+
+    const auto& run = the_engine_run(*executable);
+    INFO("run directory, kept when the run fails: " << run.dir.string());
+    REQUIRE(run.exit_code == 0);
+    REQUIRE_FALSE(run.npv_report.empty());
+
+    std::set<std::string> unsampled;
+    for (const auto& fields : fields_of(unsampled_file))
+        unsampled.insert(fields.front());
+    const auto bounds = unsampled_bounds();
+    std::set<std::string> bounded;
+    for (const auto& [type, bound] : bounds)
+        bounded.insert(type);
+    std::set<std::string> unbounded;
+    std::set<std::string> not_unsampled;
+    std::ranges::set_difference(unsampled, bounded, std::inserter(unbounded, unbounded.end()));
+    std::ranges::set_difference(
+        bounded, unsampled, std::inserter(not_unsampled, not_unsampled.end()));
+    INFO("unsampled types with no bound:" << lines_of(unbounded));
+    INFO("bounds of types the unsampled list does not name:" << lines_of(not_unsampled));
+    CHECK(unbounded.empty());
+    CHECK(not_unsampled.empty());
+
+    const auto ratios = unsampled_ratios(run, unsampled);
+    std::string report;
+    std::set<std::string> wrong_state;
+    for (const auto& [type, bound] : bounds) {
+        const auto it = ratios.find(type);
+        const auto valued = it == ratios.end() ? std::vector<value_ratio>{} : it->second;
+        // A cent's rounding on a ratio of exactly the bound, as cash gives, stays within it.
+        const auto beyond = std::ranges::count_if(
+            valued, [&](const auto& r) { return r.ratio > bound.bound * (1.0 + 1e-9); });
+        for (const auto& r : valued)
+            report += std::format("\n  {} {} {:.4g} against {} bound {:g}",
+                                  type,
+                                  r.trade,
+                                  r.ratio,
+                                  r.notional_source,
+                                  bound.bound);
+        const auto state = valued.empty() ? bound_state::unvalued :
+                           beyond > 0     ? bound_state::breaches :
+                                            bound_state::within;
+        if (state != bound.state)
+            wrong_state.insert(type);
+    }
+    INFO("ratios:" << report);
+    INFO("types whose recorded trades are not in the state their bound states:"
+         << lines_of(wrong_state));
+    CHECK(wrong_state.empty());
 #endif
 }

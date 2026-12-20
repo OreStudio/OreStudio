@@ -5,7 +5,7 @@
 #+description: ORE builds a bond position's underlying from a bond reference datum, and the run bundle carries no reference data file, so every bond position fails with 'BondFactory: could not build bond'. The bundle needs a reference data file, generated from ORE's schema, that holds each position's security terms; and a standalone position should not require its security's price fixing, because ORE forecasts today's price from the bond's curves.
 #+type: capture
 #+level: cross
-#+filetags: 
+#+filetags: :ore:bonds:codegen:
 #+created: 2026-12-20
 #+updated: 2026-12-20
 
@@ -13,16 +13,27 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+Write an ORE reference data file into each run bundle that holds a bond
+position, with one bond reference datum per security the positions hold. The
+datum carries the security's terms from its bond issue, as a bond trade carries
+them inline. ORE Studio generates every ORE file it writes from ORE's schema.
+It has no generated support for reference data yet, so the schema codegen comes
+first. A standalone position then stops requiring its security's price fixing:
+it already requires the security's curves through the issue it links to.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+ORE builds a bond position's underlying from a bond reference datum named by its
+security, and refuses the position when none exists. The three generated
+positions of the Acme NPV reports therefore cannot value, whatever their market
+holds. A local ORE run on the UK input bundle values a position once a
+reference datum holds its bond's terms, with no price fixing.
 
 * References
 
--
+- ORE User Guide, Products catalogue, [[https://github.com/OpenSourceRisk/Engine/blob/master/Docs/UserGuide/tradedata/bondposition.tex][bondposition.tex]].
 
 * See also
 
--
+- [[id:F1252582-9372-4975-B77F-707E1C804BC8][Publish the bond price fixings each bond position names]], the task that found this.
+- [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]], its story.

@@ -2,7 +2,7 @@
 :ID: F1252582-9372-4975-B77F-707E1C804BC8
 :END:
 #+title: Task: Publish the bond price fixings each bond position names
-#+description: Three BondPosition trades, one per entity, never reach the engine because the bond price fixings of their securities are missing.
+#+description: Three BondPosition trades, one per entity, never reach the engine. Their market lacks the price fixings of their securities, and ORE would still refuse them, because the run bundle holds no reference data for those securities.
 #+type: task
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ Each bond position finds the price fixing of its security, so it is sent to the 
 | Now          | Investigated: a price fixing would not make the positions value. |
 | Waiting on   | [[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]] |
 | Next         | Re-scope once the reference data capture is planned. |
-| Last touched | 2026-12-19                               |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
@@ -52,16 +52,15 @@ input bundle beside a bond on the same security, a position fails with
 With a reference data file holding the bond's own terms, and still no fixing,
 ORE values the position. A quantity of 1000 gives 1024.87, which is the bond's
 own NPV over its notional (9947104.03 over 9705712.39, or 1.0249) times the
-quantity. ORE forecasts today's price of a bond index from the bond's curves
-when no fixing for today exists, so the fixing is not an input of a standalone
-position. A published fixing for today would override that forecast with a
-price the bond's curves did not produce.
+quantity. ORE therefore priced the security from the bond's curves, with no
+fixing, so the fixing is not an input of a standalone position. Whether a
+published fixing for today would replace that price is not tested here.
 
 Two changes make the positions value, and neither is a fixing:
 
 - The run bundle writes a reference data file that holds the terms of each
   security a bond position holds. ORE Studio generates every ORE file it writes
-  from ORE's schema and has no generated support for reference data, so this
+  from ORE's schema. It has no generated support for reference data, so this
   needs that codegen first.
 - A standalone position stops requiring its security's price fixing. The
   position already requires its security's curves through the issue it links to.
@@ -82,8 +81,8 @@ task and name that file in the Command column.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | BondPosition market gaps, three NPV reports | 3, one per report, each =no_series= on =oresmd://security/<id>?type=fixing&index=bond= | psql over ores_reporting_report_address_market_readinesses_tbl | fff789e25b |
-| Local ORE 1.8.18, one bond and one position on its security, no reference data | Position refused: BondFactory could not build bond | ORE on the UK input bundle of workunit d98c2bf0, portfolio filtered | fff789e25b |
-| The same with a reference datum from the bond's terms, no fixing | Position NPV 1024.87 GBP for quantity 1000; bond NPV over notional 1.0249 | the same, with referenceDataFile set | fff789e25b |
+| Local ORE 1.8.18, one bond and one position on its security, no reference data | Position refused: BondFactory could not build bond | =compute download-input d98c2bf0-3aab-447a-b882-b7f4c78b17fd= in ores.shell; the portfolio cut to its first Bond and one BondPosition of quantity 1000 on that bond's SecurityId; =ore Input/ore.xml= | fff789e25b |
+| The same with a reference datum from the bond's terms, no fixing | Position NPV 1024.87 GBP for quantity 1000; bond NPV over notional 1.0249 | the same, plus =Input/referencedata.xml= holding one Bond ReferenceDatum whose BondReferenceData is the bond's BondData less SecurityId and BondNotional, and =referenceDataFile= set in ore.xml | fff789e25b |
 
 * Notes
 
@@ -108,6 +107,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The capture is an unfilled template | write_the_ore_reference_data_of_each_bond_position.org | Accepted | What, Why, References and See also filled. |
+| 2 | Last touched is stale | this task | Accepted | Set to 2026-12-20. |
+| 3 | The description and story row still state the old cause | this task, story.org | Accepted | Both now name the missing reference data. |
+| 4 | The override claim has no measurement | this task | Accepted | Labelled as not tested. |
+| 5 | The hash length, and the runs cannot be repeated | this task | Partly accepted | The rows name the download, the portfolio cut, the reference datum and the ORE call. The hash stays as git printed it. |
+| 6 | The capture has no tags | write_the_ore_reference_data_of_each_bond_position.org | Accepted | Tagged ore, bonds, codegen. |
+| 7 | One sentence is long | this task | Accepted | Split in two. |
 
 * Result

@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/calibrate-the-callable-swap-on-a-quoted-swap-index
-#+pr:
+#+pr: 5796
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -110,7 +110,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5796][#5796]] | [marketdata] Serve a EUR swaption surface so the callable and flexi swaps value |
 
 * Review
 

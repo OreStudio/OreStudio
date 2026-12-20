@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/publish-the-wmr-usd-dkk-and-usd-sek-fixings
-#+pr:
+#+pr: 5797
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5797][#5797]] | [marketdata] Publish the WM/R fixings of USD/DKK, USD/NOK and USD/SEK |
 
 * Review
 

@@ -43,22 +43,14 @@ CreditDefaultSwapOption	ORE ships no sample of the type in its Products example
 CreditLinkedSwap	ORE's sample Credit_CreditLinkedSwap has no case yet
 DoubleDigitalOption	ORE's sample Exotic_Double_Digital_Option has no case yet
 EquityAccumulator	ORE's sample Exotic_EquityAccumulator_single_name has no case yet
-EquityAsianOption	ORE's sample Equity_Asian_Option has no case yet
 EquityAutoDeltaHedgedOption	ORE ships no sample of the type in its Products example
-EquityBarrierOption	ORE's sample Equity_Barrier_Option has no case yet
 EquityBasketOption	ORE ships no sample of the type in its Products example
 EquityBasketVarianceSwap	ORE ships no sample of the type in its Products example
 EquityBestEntryOption	ORE ships no sample of the type in its Products example
-EquityCliquetOption	ORE's sample Exotic_Equity_Cliquet_Option has no case yet
-EquityDigitalOption	ORE's sample Equity_Digital_Option has no case yet
-EquityDoubleBarrierOption	ORE's sample Equity_Double_Barrier_Option has no case yet
 EquityDoubleTouchOption	ORE ships no sample of the type in its Products example
-EquityEuropeanBarrierOption	ORE's sample Equity_European_Barrier_Option has no case yet
-EquityForward	ORE's sample Equity_Forward has no case yet
 EquityForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
 EquityFutureOption	ORE ships no sample of the type in its Products example
 EquityGenericBarrierOption	ORE ships no sample of the type in its Products example
-EquityOption	ORE's sample Equity_Option_European has no case yet
 EquityOptionPosition	ORE ships no sample of the type in its Products example
 EquityOutperformanceOption	ORE's sample Equity_OutperformanceOption has no case yet
 EquityPairwiseVarianceSwap	ORE ships no sample of the type in its Products example
@@ -67,8 +59,6 @@ EquityRainbowOption	ORE ships no sample of the type in its Products example
 EquityStrikeResettableOption	ORE ships no sample of the type in its Products example
 EquitySwap	ORE's sample Equity_Swap has no case yet
 EquityTaRF	ORE's sample Exotic_EquityTaRF has no case yet
-EquityTouchOption	ORE's sample Equity_OneTouch_Option has no case yet
-EquityVarianceSwap	ORE's sample Equity_Variance_Swap has no case yet
 EquityWindowBarrierOption	ORE ships no sample of the type in its Products example
 EquityWorstOfBasketSwap	ORE's sample Exotic_EquityWorstOfBasketSwap has no case yet
 EuropeanOptionBarrier	ORE ships no sample of the type in its Products example

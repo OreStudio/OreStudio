@@ -27,6 +27,7 @@
 #include "ores.platform/process/pid.hpp"
 #include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
+#include "ores.trading.api/builders/equity_builders.hpp"
 #include "ores.trading.api/builders/fx_builders.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
@@ -89,6 +90,7 @@ constexpr auto usd_sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
 constexpr auto usd_libor_3m = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
 constexpr auto clp_camara = "oresmd://ir/CLP?type=fixing&index=ibor&name=CAMARA";
 constexpr auto uk_rpi = "oresmd://inflation/UKRPI?type=fixing&index=inflation";
+constexpr auto spx = "oresmd://equity/RIC:.SPX?type=fixing&index=equity";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto eur_jpy_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=JPY";
@@ -203,6 +205,21 @@ conv::convention_set with_uk_rpi() {
     rpi.oresmd_uri = uk_rpi;
     out.inflation_swaps.push_back(std::move(rpi));
     return out;
+}
+
+/// An option on the S&P 500 in dollars, bought, as the equity samples state it.
+equity_option_terms spx_option(const char* quantity,
+                               option_kind kind,
+                               const char* strike,
+                               std::chrono::year_month_day expiry,
+                               option_position position = option_position::long_option) {
+    return {.underlying = reference(spx),
+            .currency = std::string("USD"),
+            .quantity = number(quantity),
+            .kind = kind,
+            .strike = number(strike),
+            .expiry = expiry,
+            .position = position};
 }
 
 /// The text with every element of the name removed.
@@ -666,6 +683,144 @@ const std::vector<sample_case>& sample_cases() {
                                                   .base_cpi = 210.0,
                                                   .fixed_side = side::pay};
                  return built(inflation_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "EquityOption",
+         .sample_file = "Equity_Option_European",
+         .trade_id = "EquityOption",
+         .notional = 775 * 2800,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(equity_option_builder(
+                                  spx_option("775", option_kind::call, "2800", 2025y / 2 / 20))
+                                  .build());
+             }},
+        {.trade_type = "EquityBarrierOption",
+         .sample_file = "Equity_Barrier_Option",
+         .trade_id = "EQBarrierOption",
+         .notional = 1000 * 3200,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_barrier_option_builder<equity_barrier_product::barrier>(
+                         {.option = spx_option("1000", option_kind::call, "3200", 2026y / 8 / 15),
+                          .barrier_type = std::string("UpAndOut"),
+                          .levels = std::vector{number("3500")}})
+                         .build());
+             }},
+        {.trade_type = "EquityEuropeanBarrierOption",
+         .sample_file = "Equity_European_Barrier_Option",
+         .trade_id = "EQEuropeanBarrierOption",
+         .notional = 1000 * 3200,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_barrier_option_builder<equity_barrier_product::european_barrier>(
+                         {.option = spx_option("1000", option_kind::call, "3200", 2026y / 8 / 15),
+                          .barrier_type = std::string("UpAndOut"),
+                          .levels = std::vector{number("3500")}})
+                         .build());
+             }},
+        {.trade_type = "EquityDoubleBarrierOption",
+         .sample_file = "Equity_Double_Barrier_Option",
+         .trade_id = "EQDoubleBarrierOption",
+         .notional = 1000 * 3200,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_barrier_option_builder<equity_barrier_product::double_barrier>(
+                         {.option = spx_option("1000", option_kind::call, "3200", 2026y / 8 / 15),
+                          .barrier_type = std::string("KnockOut"),
+                          .levels = std::vector{number("3000"), number("3500")}})
+                         .build());
+             }},
+        {.trade_type = "EquityDigitalOption",
+         .sample_file = "Equity_Digital_Option",
+         .trade_id = "EQDigitalOption",
+         .notional = 1000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_digital_option_builder(
+                         {.option = spx_option("1000", option_kind::call, "3300", 2026y / 7 / 17),
+                          .payout = number("1000")})
+                         .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "EquityTouchOption",
+         .sample_file = "Equity_OneTouch_Option",
+         .trade_id = "EQOneTouchOption",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_touch_option_builder({.underlying = reference(spx),
+                                                  .currency = std::string("USD"),
+                                                  .payout = number("1000000"),
+                                                  .barrier_type = std::string("UpAndIn"),
+                                                  .level = number("3300"),
+                                                  .expiry = 2026y / 7 / 17,
+                                                  .position = option_position::long_option})
+                         .build());
+             }},
+        {.trade_type = "EquityAsianOption",
+         .sample_file = "Equity_Asian_Option",
+         .trade_id = "EQAsianOption",
+         .notional = 3100,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     equity_asian_option_builder(
+                         {.option = spx_option("1", option_kind::call, "3100", 2026y / 1 / 28),
+                          .averaging_start = 2025y / 7 / 12})
+                         .build());
+             }},
+        {.trade_type = "EquityForward",
+         .sample_file = "Equity_Forward",
+         .trade_id = "EqForward",
+         .notional = 775 * 2800,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(equity_forward_builder({.underlying = reference(spx),
+                                                      .currency = std::string("USD"),
+                                                      .quantity = 775.0,
+                                                      .forward_price = number("2800"),
+                                                      .maturity = 2025y / 2 / 20,
+                                                      .position = option_position::long_option})
+                                  .build());
+             }},
+        {.trade_type = "EquityVarianceSwap",
+         .sample_file = "Equity_Variance_Swap",
+         .trade_id = "Var_Swap",
+         .notional = 50'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 // The sample states its strike as a volatility of 0.20, which is a variance of
+                 // 0.04.
+                 return built(
+                     equity_variance_swap_builder({.underlying = reference(spx),
+                                                   .currency = std::string("USD"),
+                                                   .notional = number("50000"),
+                                                   .variance_strike = 0.04,
+                                                   .start = 2025y / 2 / 20,
+                                                   .maturity = 2025y / 5 / 20,
+                                                   .position = option_position::long_option})
+                         .build());
+             }},
+        {.trade_type = "EquityCliquetOption",
+         .sample_file = "Exotic_Equity_Cliquet_Option",
+         .trade_id = "EQ_CLIQUET_SPX",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(equity_cliquet_option_builder(
+                                  {.option = spx_option("1000000",
+                                                        option_kind::call,
+                                                        "1",
+                                                        2028y / 7 / 16,
+                                                        option_position::short_option),
+                                   .start = 2023y / 7 / 17,
+                                   .reset_tenor = std::string("1Y")})
+                                  .build());
              }},
     };
     return cases;

@@ -360,6 +360,47 @@ void join_security(ores::trading::domain::instrument_batch& batch,
     }
 }
 
+/// The two tranches of the balance guaranteed swap sample, each amortising yearly.
+std::vector<balance_guaranteed_tranche> sample_bgs_tranches() {
+    const auto schedule = [](std::vector<std::pair<std::chrono::year_month_day, const char*>> steps,
+                             const char* initial) {
+        std::vector<tranche_balance> out{{.start = std::nullopt, .notional = number(initial)}};
+        for (const auto& [start, notional] : steps)
+            out.push_back({.start = start, .notional = number(notional)});
+        return out;
+    };
+    return {{.security_id = "ISIN:XS0983610930",
+             .description = std::string("Class A"),
+             .balances = schedule({{2022y / 12 / 27, "1000000"},
+                                   {2023y / 12 / 28, "900000"},
+                                   {2024y / 12 / 27, "800000"},
+                                   {2025y / 12 / 27, "700000"},
+                                   {2026y / 12 / 27, "600000"},
+                                   {2027y / 12 / 28, "500000"},
+                                   {2028y / 12 / 27, "400000"},
+                                   {2029y / 12 / 27, "300000"},
+                                   {2030y / 12 / 27, "200000"},
+                                   {2031y / 12 / 28, "100000"},
+                                   {2032y / 12 / 27, "0"}},
+                                  "1500000")},
+            {.security_id = "NA",
+             .description = std::string("Class B"),
+             .balances = schedule({{2022y / 12 / 27, "300000"},
+                                   {2023y / 12 / 28, "300000"},
+                                   {2024y / 12 / 27, "300000"},
+                                   {2025y / 12 / 27, "300000"},
+                                   {2026y / 12 / 27, "300000"},
+                                   {2027y / 12 / 28, "300000"},
+                                   {2028y / 12 / 27, "300000"},
+                                   {2029y / 12 / 27, "300000"},
+                                   {2030y / 12 / 27, "300000"},
+                                   {2031y / 12 / 28, "300000"},
+                                   {2032y / 12 / 27, "200000"},
+                                   {2033y / 12 / 27, "100000"},
+                                   {2034y / 12 / 27, "0"}},
+                                  "350000")}};
+}
+
 /// An option on the S&P 500 in dollars, bought, as the equity samples state it.
 equity_option_terms spx_option(const char* quantity,
                                option_kind kind,
@@ -466,17 +507,31 @@ const std::vector<sample_case>& sample_cases() {
          .trade_id = "BGS1",
          .notional = 1'500'000,
          .build =
-             [](const conv::convention_lookup& lookup) {
-                 const balance_guaranteed_swap_terms terms{.swap = {.notional = number("1500000"),
-                                                                    .currency = std::string("EUR"),
-                                                                    .start = 2021y / 12 / 27,
-                                                                    .maturity = 2035y / 12 / 28,
-                                                                    .fixed_rate = number("0.004"),
-                                                                    .index = reference(euribor_6m),
-                                                                    .fixed_side = side::receive},
-                                                           .reference_security =
-                                                               std::string("ISIN:XS0983610930")};
+             [](const conv::convention_lookup&) {
+                 // The sample's fixed leg pays semiannually on A360.
+                 const conv::convention_lookup lookup(with_swap("EUR-EURIBOR-6M-SAMPLE",
+                                                                "EUR-EURIBOR-6M",
+                                                                euribor_6m,
+                                                                "Semiannual",
+                                                                "F",
+                                                                "A360"));
+                 const balance_guaranteed_swap_terms terms{
+                     .swap = {.notional = number("1500000"),
+                              .currency = std::string("EUR"),
+                              .start = 2021y / 12 / 27,
+                              .maturity = 2035y / 12 / 28,
+                              .fixed_rate = number("0.004"),
+                              .index = reference(euribor_6m),
+                              .fixed_side = side::receive,
+                              .convention = "EUR-EURIBOR-6M-SAMPLE"},
+                     .reference_security = std::string("ISIN:XS0983610930"),
+                     .tranches = sample_bgs_tranches()};
                  return built(balance_guaranteed_swap_builder(lookup, terms).build());
+             },
+         // The generator books no spread or floor on the floating leg.
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(without_element(std::move(text), "Spreads"), "Floors");
              }},
         {.trade_type = "FxForward",
          .sample_file = "FX_Forward",

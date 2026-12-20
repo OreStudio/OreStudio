@@ -33,6 +33,7 @@
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
 #include "ores.refdata.api/messaging/party_counterparty_protocol.hpp"
@@ -197,6 +198,31 @@ stated_books(const std::vector<ores::synthetic::domain::book_population_outcome>
         stated.push_back(std::move(entry));
     }
     return stated;
+}
+
+/**
+ * @brief The output series of the party's unsecured funding curve, from the
+ * unsecured funding curves of one currency.
+ *
+ * A party bootstraps one unsecured funding curve per currency, and a bond in
+ * that currency is priced off it. A party with none gets nothing, so its bonds
+ * state no reference curve. A party with two is refused, because picking one
+ * would make the reference depend on the order of the list.
+ */
+[[nodiscard]] inline std::optional<boost::uuids::uuid> unsecured_funding_series_of(
+    const std::vector<ores::refdata::domain::ir_curve_bootstrap_config>& configs,
+    const boost::uuids::uuid& party_id) {
+    std::optional<boost::uuids::uuid> found;
+    for (const auto& c : configs) {
+        if (c.party_id != party_id)
+            continue;
+        if (found)
+            throw std::runtime_error("The party " + boost::uuids::to_string(party_id) +
+                                     " holds more than one unsecured funding curve in " +
+                                     c.currency_code + ", so no bond reference is unambiguous.");
+        found = c.output_series_id;
+    }
+    return found;
 }
 
 /**
@@ -737,20 +763,17 @@ private:
         const auto listed = ask(client, configs);
         require_read(listed.result, "the unsecured funding curves in " + currency);
 
-        const auto funding = std::ranges::find_if(
-            listed.bootstrap_configs, [&](const auto& c) { return c.party_id == party_id; });
-        if (funding == listed.bootstrap_configs.end())
+        const auto series = unsecured_funding_series_of(listed.bootstrap_configs, party_id);
+        if (!series)
             return {};
 
         ores::marketdata::messaging::list_market_series_request request;
-        request.limit = 10000;
+        request.filter =
+            ores::marketdata::messaging::market_series_filter{.id_one_of = std::vector{*series}};
         const auto response = ask(client, request);
-        require_read(response.result, "the market series of the tenant");
-
-        const auto output = std::ranges::find_if(response.market_series, [&](const auto& s) {
-            return s.id == funding->output_series_id;
-        });
-        return output == response.market_series.end() ? std::string{} : output->oresmd_uri;
+        require_read(response.result, "the output series of the unsecured funding curve");
+        return response.market_series.empty() ? std::string{} :
+                                                response.market_series.front().oresmd_uri;
     }
 
     /// Records the trade types the entry states, each once. A type already

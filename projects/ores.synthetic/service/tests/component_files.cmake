@@ -35,4 +35,5 @@ set(files
     "simulated_source_handler_tests.cpp"
     "simulator_adapter_tests.cpp"
     "simulator_faults_tests.cpp"
+    "unsecured_funding_series_tests.cpp"
 )

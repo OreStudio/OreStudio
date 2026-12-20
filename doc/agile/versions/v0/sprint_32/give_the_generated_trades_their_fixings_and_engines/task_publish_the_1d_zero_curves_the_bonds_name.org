@@ -108,7 +108,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The series lookup lists the whole tenant to find one id | provisioning_step_handler.hpp | Accepted | The request filters by the output series id. |
+| 2 | Pass the party in the config filter | provisioning_step_handler.hpp | Declined | The bootstrap config filter has no party field; the currency, role and basis already narrow the list to one curve per party. |
+| 3 | Refuse a party with two unsecured funding curves in a currency | provisioning_step_handler.hpp | Accepted | unsecured_funding_series_of throws rather than pick by list order. |
+| 4 | Give the lookup a pure seam and test it | unsecured_funding_series_tests.cpp | Accepted | Three tests: the party's own curve, none, and two refused. |
+| 5 | Confirm the removed curve_series include is unused | provisioning_step_handler.hpp | Confirmed | No symbol of datum remains in the header, and it builds. |
 
 * Result
 

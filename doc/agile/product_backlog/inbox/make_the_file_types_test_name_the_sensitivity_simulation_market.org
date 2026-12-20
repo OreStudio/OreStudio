@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 70265895-A56E-4E73-ABC3-DBCA89B28E76
+:END:
+#+title: Make the file types test name the sensitivity simulation market
+#+description: pgTAP reporting_file_types_test test 5 fails on main: the seed gives sensitivity.marketConfigFile the configuration type simulation, and the test expects only the four setup documents.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-20
+#+updated: 2026-12-20
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

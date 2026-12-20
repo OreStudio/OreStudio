@@ -2660,7 +2660,7 @@
     "pricing_model_product_id": "d75e7762-0a05-546d-ac0e-31b1f078a76c",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -6728,7 +6728,7 @@
     "pricing_model_product_id": "1d748a53-02cf-5e77-be23-02315cbe0d72",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -10796,7 +10796,7 @@
     "pricing_model_product_id": "99b5305c-aa28-5302-9369-4f1567c36214",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -14768,7 +14768,7 @@
     "pricing_model_product_id": "05635c6c-405d-57d5-ab85-ff105a4359e7",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -18740,7 +18740,7 @@
     "pricing_model_product_id": "85baedee-7637-5eba-8335-c391767fcab3",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -22712,7 +22712,7 @@
     "pricing_model_product_id": "bf359c70-9559-530f-9d9b-1a896c7b74f1",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -26792,7 +26792,7 @@
     "pricing_model_product_id": "68c66495-b156-5cb1-a74c-13c9bac4413c",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -30860,7 +30860,7 @@
     "pricing_model_product_id": "15af6924-0b76-55a2-b5be-87dd5b10d327",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -34844,7 +34844,7 @@
     "pricing_model_product_id": "db699d0b-5c6a-52b1-9d39-15ea738300e7",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -38828,7 +38828,7 @@
     "pricing_model_product_id": "b4e994ad-79c0-57d2-9fba-0d89972c8cf9",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -42800,7 +42800,7 @@
     "pricing_model_product_id": "46ee563a-0064-5252-818c-18f462809c4a",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -46868,7 +46868,7 @@
     "pricing_model_product_id": "2c3a4a64-e819-501b-b1da-40b4d0d14755",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -50840,7 +50840,7 @@
     "pricing_model_product_id": "8ed84846-e77a-537c-8b1f-c459abf46149",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -54812,7 +54812,7 @@
     "pricing_model_product_id": "0373a39d-2aa2-5888-bdd4-b4a222e43881",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -58880,7 +58880,7 @@
     "pricing_model_product_id": "7a2a7957-914f-52f5-b074-8c746111c2ce",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -62948,7 +62948,7 @@
     "pricing_model_product_id": "4272a521-7516-505d-ba1c-92e59e0c7820",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -66932,7 +66932,7 @@
     "pricing_model_product_id": "ab9c0f2d-4a76-5f32-9991-f40323f60139",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -70904,7 +70904,7 @@
     "pricing_model_product_id": "8c50469e-275e-5e37-8c78-91b31d7be3a3",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -74876,7 +74876,7 @@
     "pricing_model_product_id": "3fb8301c-d7e8-542a-8448-7033cd3bc0d8",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -78848,7 +78848,7 @@
     "pricing_model_product_id": "504dfcc0-65a0-5d5f-a4d2-71e043d1a31f",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -82916,7 +82916,7 @@
     "pricing_model_product_id": "cc1dd3e1-1828-5665-8dd3-a1b2a9e54e4a",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -86984,7 +86984,7 @@
     "pricing_model_product_id": "f5b9013c-9246-598e-ac1e-890808b3b102",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {
@@ -90968,7 +90968,7 @@
     "pricing_model_product_id": "5294c590-97ad-5226-b42d-6cc7032a09b8",
     "parameter_scope": "model",
     "parameter_name": "GlobalModel",
-    "parameter_value": "true",
+    "parameter_value": "false",
     "position": 0
   },
   {

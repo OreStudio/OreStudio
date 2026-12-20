@@ -19,7 +19,7 @@
 /**
  * Interest Rate Volatility Surface Blueprint Population Script
  *
- * Seeds the swaption blueprints of USD, GBP and HKD and the cap blueprints of the indices
+ * Seeds the swaption blueprints of USD, GBP, HKD and EUR and the cap blueprints of the indices
  * the Headline Position's caps reference. The USD swaption blueprint reads the currency's
  * swaption quotes, which the derived source states,
  * and writes the fitted grid to the surface series beside them; both series are seeded
@@ -72,8 +72,8 @@ where src.tenant_id = ores_utility_system_tenant_id_fn()
         and b.valid_to = ores_utility_infinity_timestamp_fn()
         and (b.id = 'b2540879-be66-4c54-abb4-431132ced848'::uuid or b.output_series_id = out.id));
 
--- A GBP and an HKD swaption blueprint, on the USD grid. No history derives either
--- currency, so each reads the Bloomberg quotes series of its currency
+-- A GBP, an HKD and a EUR swaption blueprint, on the USD grid. No history derives any
+-- of them, so each reads the Bloomberg quotes series of its currency
 -- (marketdata_ir_vol_surface_series_populate.sql), and a party's copy reads its own
 -- first vendor's quotes of the same URI.
 insert into ores_refdata_ir_vol_surface_blueprints_tbl (
@@ -96,7 +96,8 @@ select x.id,
        'Initial population of interest rate volatility surface blueprints'
 from (values
     ('aaf75d92-a349-4a52-825a-9b091194bdd3'::uuid, 'GBP'),
-    ('ba8edec6-4af5-4b23-8d73-38f4cf20abab'::uuid, 'HKD')
+    ('ba8edec6-4af5-4b23-8d73-38f4cf20abab'::uuid, 'HKD'),
+    ('315e1716-7027-4e33-8f70-7a611dabbbc0'::uuid, 'EUR')
 ) as x(id, ccy)
 join ores_marketdata_market_series_tbl src
   on src.tenant_id = ores_utility_system_tenant_id_fn()

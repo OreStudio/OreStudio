@@ -783,6 +783,97 @@
     "company_code": "acme_group",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5ff327fc-76be-5bf8-95a9-8f169aa2e165",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 12
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "4a7bdbb5-8c4c-5a21-8cc2-5ab0c0d984b2",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-ESTER",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 13
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "558aebfe-2c7d-511e-a2a8-a575cccf8c48",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-EURIBOR-1W",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 14
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "51f784bf-1d3d-56e9-9c32-078ba33eba30",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-EURIBOR-1M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 15
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "49786ef4-6698-55bd-8b83-662dc253168a",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-EURIBOR-3M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 16
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "a0a83fc5-9b3c-5593-af15-5d9373f7422e",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-EURIBOR-6M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 17
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "64c8f14b-993c-5396-bb7a-38c717bc6c46",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "13de6a81-d9fa-5ee3-bab6-614452a91552",
+    "key_value": "EUR-EURIBOR-12M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 18
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "0cdbf011-1c8f-5590-abf3-8932360385db",
     "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
     "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
@@ -856,6 +947,32 @@
     "target": "",
     "discounting": "HKD-HONIA",
     "position": 5
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fd3045bf-c58c-5def-ba9e-53578b3d4449",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "EUR-CMS-ESTER-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 6
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "44af2bf0-dde0-59eb-9839-b8e92ffff707",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "9bbedda9-6f8b-5243-ba98-42e4a60f96f0",
+    "key_value": "EUR-CMS-ESTER-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 7
   },
   {
     "company_code": "acme_group",
@@ -2850,6 +2967,97 @@
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "747df47c-2fb2-58a8-9787-6752fa4f512d",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "90f2dbdb-5c74-595d-8a6f-e9dc7854ffcd",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-ESTER",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5b1f929d-cc50-577c-85fa-05d55b9f2ad9",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-EURIBOR-1W",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "478cf9cd-1252-5ec6-9ce7-cb7760b2cd26",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-EURIBOR-1M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 5
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "bda4f1c6-0c19-5e68-a22a-f134f0ed0f4e",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-EURIBOR-3M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 6
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "78eaaaba-df90-5fc8-979c-f88960f2298a",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-EURIBOR-6M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 7
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "2316923c-f3eb-532c-8e43-2ca4c8ee6646",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
+    "key_value": "EUR-EURIBOR-12M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 8
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "5944dc94-40d4-5d42-88eb-00f08096a9af",
     "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
     "todays_market_collection_id": "0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf",
@@ -2857,7 +3065,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 2
+    "position": 9
   },
   {
     "company_code": "acme_uk",
@@ -2870,7 +3078,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 3
+    "position": 10
   },
   {
     "company_code": "acme_uk",
@@ -2883,7 +3091,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 4
+    "position": 11
   },
   {
     "company_code": "acme_uk",
@@ -2896,7 +3104,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 5
+    "position": 12
   },
   {
     "company_code": "acme_uk",
@@ -2909,7 +3117,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/USD/USD_SW_N",
     "discounting": null,
-    "position": 6
+    "position": 13
   },
   {
     "company_code": "acme_uk",
@@ -2941,6 +3149,32 @@
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "f35c153a-d93b-5020-82d6-fa15d41b2aca",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "c16952bc-af2c-5a70-853b-a63daf3251fd",
+    "key_value": "EUR-CMS-ESTER-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 2
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e478b29d-c60a-51f1-b8e7-2cdd1b6d9b19",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "c16952bc-af2c-5a70-853b-a63daf3251fd",
+    "key_value": "EUR-CMS-ESTER-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "43eea26a-22a1-55fd-85c9-db0c93a04723",
     "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
     "todays_market_collection_id": "c16952bc-af2c-5a70-853b-a63daf3251fd",
@@ -2948,7 +3182,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 2
+    "position": 4
   },
   {
     "company_code": "acme_uk",
@@ -2961,7 +3195,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
-    "position": 3
+    "position": 5
   },
   {
     "company_code": "acme_uk",
@@ -4696,6 +4930,97 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "cb430da1-b739-5574-8edb-786e8fb9dfb2",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 5
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "7b0aaddd-b7be-544a-99eb-ef51f0455a58",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-ESTER",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 6
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "549970a7-2512-508b-85ac-f624bacf5f8a",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-EURIBOR-1W",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 7
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "b318d9c9-669e-5788-bafd-fe595001b811",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-EURIBOR-1M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 8
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "94facf3b-183c-5047-8302-dff05458be1b",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-EURIBOR-3M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 9
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "71f79feb-4a23-5e7b-b5b0-9b01f74d75c3",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-EURIBOR-6M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 10
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ebe79b43-d226-52e7-b6be-37b3fac0524f",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
+    "key_value": "EUR-EURIBOR-12M",
+    "key_value_2": null,
+    "target": "SwaptionVolatility/EUR/EUR_SW_N",
+    "discounting": null,
+    "position": 11
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "e410df5d-bc1a-5f1f-ab48-0d053500e428",
     "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
     "todays_market_collection_id": "a1932de8-6ba6-5182-b5f8-89b80234f63c",
@@ -4703,7 +5028,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/GBP/GBP_SW_N",
     "discounting": null,
-    "position": 5
+    "position": 12
   },
   {
     "company_code": "acme_us",
@@ -4716,7 +5041,7 @@
     "key_value_2": null,
     "target": "SwaptionVolatility/GBP/GBP_SW_N",
     "discounting": null,
-    "position": 6
+    "position": 13
   },
   {
     "company_code": "acme_us",
@@ -4748,6 +5073,32 @@
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "fb45c986-2be4-5cfd-a5a0-f0f2aed8a6bb",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
+    "key_value": "EUR-CMS-ESTER-1Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 2
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "1d68afdb-f819-5fdf-bec2-b372264286cf",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
+    "key_value": "EUR-CMS-ESTER-30Y",
+    "key_value_2": null,
+    "target": "",
+    "discounting": "EUR-ESTER",
+    "position": 3
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
     "id": "4b228a0a-23c5-51b0-aa6f-77ff1e20c88d",
     "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
     "todays_market_collection_id": "4303cda0-48d1-524e-bc6a-7ffc28ab2665",
@@ -4755,7 +5106,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "GBP-SONIA",
-    "position": 2
+    "position": 4
   },
   {
     "company_code": "acme_us",
@@ -4768,7 +5119,7 @@
     "key_value_2": null,
     "target": "",
     "discounting": "GBP-SONIA",
-    "position": 3
+    "position": 5
   },
   {
     "company_code": "acme_us",

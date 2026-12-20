@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/calibrate-the-callable-swap-on-a-quoted-swap-index
+#+pr: 5796
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -26,12 +26,12 @@ Each generated callable swap calibrates its model on a swap index whose swaption
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete: all 19 callable swaps and 20 flexi swaps value. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
@@ -40,9 +40,36 @@ Each generated callable swap calibrates its model on a swap index whose swaption
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+ORE builds the LGM model of a callable swap and of a flexi swap by calibrating it
+to swaptions on the trade's index. It looks up the swaption volatility and the
+swap index bases under that index's name, such as =EUR-EURIBOR-1W= or
+=EUR-EURIBOR-12M=. The UK market holds swaption surfaces in GBP and USD only, so
+every EUR trade of the two types fails with =did not find swaption index bases=.
+
+The fix gives EUR a swaption surface along the path the GBP and HKD surfaces
+took in sprint 31:
+
+- A EUR swaption blueprint on the USD grid. No history derives EUR, so it reads
+  a Bloomberg quotes series. The platform's surface series holds the fit under
+  the tag =SURFACE-EUR=.
+- The latent EUR swaption feed follows from the blueprint and the Bloomberg
+  ESTER curve. =tools/vendor_catalogue= regenerates the vendor ids of its points.
+- The ORE configuration maps the surface under =EUR=, =EUR-ESTER= and each
+  EURIBOR tenor, with the swap index bases =EUR-CMS-ESTER-1Y= and
+  =EUR-CMS-ESTER-30Y=. A EURIBOR trade is thus priced on the ESTER surface,
+  without the basis between the two, as an HKD HIBOR trade is on HONIA.
+
+Two further causes surfaced on the way:
+
+- The EUR surface broke the butterfly condition at 7Yx30Y and 10Yx30Y, so the
+  calibration held it back for every party. The EUR ESTER curve kept an authored
+  mean reversion of 0.35. GBP and HKD had met the same failure and took USD's
+  kappa and a sigma scaled to USD's short rate volatility at theta. EUR now takes
+  the same law: 0.0502 * sqrt((0.04 + 0.0082) / (0.03 + 0.01)) = 0.0551.
+- With the surface in place, ORE 1.8.18 stopped with signal 11 in
+  =FlexiSwap::build= while it built the global model of the flexi swap's
+  replication, and took the whole UK run down. With =GlobalModel= false, each
+  replicating swaption gets its own model, and every flexi swap values.
 
 * Measurements
 
@@ -56,7 +83,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Callable swaps valued, UK NPV report over a provisioned Acme | 19 of 19, up from 0 | UK NPV report instance ae3c8946; npv.csv rows by type | dd0c15aa3c |
+| Flexi swaps valued, the same report | 20 of 20, up from 0 | the same | dd0c15aa3c |
+| Largest absolute NPV over notional | 0.18 flexi, 0.21 callable; every value nonzero | npv.csv NPV and Notional columns | dd0c15aa3c |
+| UK trades valued | 411 of 423 scoped, up from 372; 11 market incomplete, 1 Trade error (CapFloor, GBP-LIBOR-1W) | npv_summary.py over the run output | dd0c15aa3c |
+| US and HK trades valued | 142 of 156 each, 14 market incomplete, 0 Trade errors | readiness rows and npv.csv by instance | dd0c15aa3c |
+| All three reports | 695 of 735 valued, up from 656 | the sums above | dd0c15aa3c |
+| Swaption surfaces published per party | 45 of 45, EUR included; 44 of 45 with the old ESTER law, EUR held back for a butterfly at 7Yx30Y and 10Yx30Y | provisioning log, publish_party_surfaces | dd0c15aa3c |
+| Flexi swaps on Replication with GlobalModel true | ORE exits on signal 11 in FlexiSwap::build; 20 of 20 value with GlobalModel false | ORE 1.8.18 run locally on the UK input, cut to the 20 flexi swaps | dd0c15aa3c |
+| Vendor ids per swaption vendor | 720, up from 540 (EUR adds 180 each) | tools/vendor_catalogue over the staged surfaces | dd0c15aa3c |
 
 * Notes
 
@@ -75,12 +110,32 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5796][#5796]] | [marketdata] Serve a EUR swaption surface so the callable and flexi swaps value |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Claude: the ESTER law change moves every EUR consumer; say what was checked | task file | Accepted | The Result says the three reports value every EUR trade with no EUR Trade error |
+| 2 | Claude: track the EURIBOR and ESTER basis as a follow-up, beside HIBOR and HONIA | backlog | Accepted | Captured as price_euribor_and_hibor_options_on_their_own_volatilities |
+| 3 | Claude: point the GlobalModel comment at the task, for a retest after an ORE upgrade | generate_configuration_data.py | Declined | The comment names the ORE version; the commit message holds the reproduction, and code comments carry no task pointers |
+| 4 | Claude: the pgTAP failure is pre-existing and captured | none | No change | Agreed |
 
 * Result
+
+Every generated callable swap and flexi swap values in the UK NPV report.
+
+- EUR has a swaption surface, published to every party that trades EUR. ORE
+  reads it under EUR, EUR-ESTER and each EURIBOR tenor, so a EURIBOR trade is
+  priced on ESTER volatilities without the basis between the two.
+- The EUR ESTER curve follows USD's law, as GBP and HKD do, so its surface
+  passes the arbitrage checks.
+- A flexi swap's replicating swaptions each get their own model, which avoids an
+  ORE 1.8.18 crash that took the whole UK run down.
+
+The new ESTER law moves every EUR price that reads the Bloomberg ESTER curve,
+not only the swaption surface. The three NPV reports above value every EUR trade
+the books hold, and no Trade error names a EUR index.
+
+The acceptance is met. The model builds for every callable swap and flexi swap,
+and the NPV report values all 39 with no Trade error naming either type.

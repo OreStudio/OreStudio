@@ -191,14 +191,15 @@ begin
 
     -- currency, overnight benchmark, annual kappa, annual sigma, theta (the
     -- mean and the start level). USD's kappa and sigma are fitted, with its
-    -- shift, by fit_curve_process.py. GBP and HKD, whose swaption and cap
+    -- shift, by fit_curve_process.py. GBP, HKD and EUR, whose swaption
     -- surfaces follow their curve's law, take USD's kappa and a sigma scaled so
     -- the short rate's normal volatility at theta is USD's:
-    -- 0.0502 * sqrt((0.04 + 0.0082) / (0.045 + 0.01)) = 0.0470. Every other row
-    -- is authored.
+    -- 0.0502 * sqrt((0.04 + 0.0082) / (0.045 + 0.01)) = 0.0470 for GBP and HKD,
+    -- and 0.0502 * sqrt((0.04 + 0.0082) / (0.03 + 0.01)) = 0.0551 for EUR. Every
+    -- other row is authored.
     insert into t_bloomberg_ir values
         ('USD', 'sofr',    0.01, 0.0502, 0.0400),
-        ('EUR', 'estr',    0.35, 0.010, 0.0300),
+        ('EUR', 'estr',    0.01, 0.0551, 0.0300),
         ('JPY', 'tona',    0.20, 0.006, 0.0025),
         ('GBP', 'sonia',   0.01, 0.0470, 0.0450),
         ('CHF', 'saron',   0.30, 0.009, 0.0100),
@@ -242,7 +243,7 @@ begin
         'Simulated Bloomberg curve on ' || c.currency_code || '-' || upper(c.index_family)
         || ': ' || case when c.currency_code = 'USD'
                         then 'a Cox-Ingersoll-Ross short rate on the rate plus a 0.82% shift, with kappa, sigma and the shift fitted by projects/ores.synthetic/tools/fit_curve_process.py to the US Treasury par yield curve fixings from 2016-12-02 to 2026-11-27: the shift to the square-root law of the 5Y term, kappa and sigma to the realised volatility of the 2Y to 30Y terms, RMSE 7.7 bp, with kappa at its floor of 0.01'
-                        when c.currency_code in ('GBP', 'HKD')
+                        when c.currency_code in ('GBP', 'HKD', 'EUR')
                         then 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, with the kappa of the USD curve fitted by projects/ores.synthetic/tools/fit_curve_process.py and its sigma scaled so the normal volatility of the short rate at theta is the USD one; no public term-structure source fits the currency'
                         else 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, below the lowest overnight rate any of these currencies has published; its parameters are authored, no public term-structure source' end
         || ', from deposits to a 10Y swap, starting at '

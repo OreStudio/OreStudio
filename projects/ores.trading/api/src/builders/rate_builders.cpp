@@ -384,17 +384,69 @@ swap_result balance_guaranteed_swap_builder::build() const {
     fact.reference_security = security;
     out->facts = std::move(fact);
 
-    // One tranche, the whole security, amortising on the fixed leg's schedule.
-    domain::balance_guaranteed_swap_tranche tranche{};
-    tranche.sequence_number = 1;
-    tranche.security_id = security;
-    tranche.seniority = 1;
-    out->tranches.push_back(std::move(tranche));
-    domain::balance_guaranteed_swap_tranche_notional notional{};
-    notional.tranche_number = 1;
-    notional.sequence_number = 1;
-    notional.notional = terms_.swap.notional.get();
-    out->tranche_notionals.push_back(std::move(notional));
+    auto tranches = terms_.tranches;
+    if (tranches.empty())
+        tranches.push_back(
+            {.security_id = security,
+             .description = std::nullopt,
+             .balances = {{.start = std::nullopt, .notional = terms_.swap.notional.get()}}});
+    for (std::size_t i = 0; i < tranches.size(); ++i) {
+        const auto& stated = tranches[i];
+        if (stated.security_id.empty())
+            return std::unexpected(build_error{"tranches", "each must name its security"});
+        if (stated.balances.empty() || stated.balances.front().start)
+            return std::unexpected(
+                build_error{"tranches", "each must state its balance from the swap's start"});
+        const auto tranche_number = static_cast<int>(i) + 1;
+        domain::balance_guaranteed_swap_tranche tranche{};
+        tranche.sequence_number = tranche_number;
+        tranche.description = stated.description;
+        tranche.security_id = stated.security_id;
+        tranche.seniority = tranche_number;
+        out->tranches.push_back(std::move(tranche));
+        std::optional<std::chrono::year_month_day> previous;
+        for (std::size_t j = 0; j < stated.balances.size(); ++j) {
+            const auto& balance = stated.balances[j];
+            if (balance.notional < decimal{})
+                return std::unexpected(build_error{"tranches", "balances must not be negative"});
+            if (j > 0 && (!balance.start || (previous && *balance.start <= *previous)))
+                return std::unexpected(
+                    build_error{"tranches", "each later balance must start after the one before"});
+            previous = balance.start;
+            domain::balance_guaranteed_swap_tranche_notional notional{};
+            notional.tranche_number = tranche_number;
+            notional.sequence_number = static_cast<int>(j) + 1;
+            notional.start_date = balance.start;
+            notional.notional = balance.notional;
+            out->tranche_notionals.push_back(std::move(notional));
+        }
+    }
+
+    // ORE requires each leg's notional to follow the balance of the tranche the swap references.
+    const auto referenced = std::ranges::find_if(
+        tranches, [&](const auto& tranche) { return tranche.security_id == security; });
+    if (referenced == tranches.end())
+        return std::unexpected(
+            build_error{"tranches", "one must be the security the swap references"});
+    std::vector<int> leg_numbers;
+    for (const auto& amount : out->leg_amounts)
+        if (std::ranges::find(leg_numbers, amount.leg_number) == leg_numbers.end())
+            leg_numbers.push_back(amount.leg_number);
+    // Each leg's amounts become the referenced tranche's balances, replacing the swap's own.
+    std::vector<domain::swap_leg_amount> amounts;
+    for (const auto leg_number : leg_numbers) {
+        const auto& first = *std::ranges::find_if(
+            out->leg_amounts, [&](const auto& amount) { return amount.leg_number == leg_number; });
+        int sequence = 0;
+        for (const auto& balance : referenced->balances) {
+            auto amount = first;
+            amount.sequence_number = ++sequence;
+            amount.start_date = balance.start;
+            amount.amount = balance.notional;
+            amounts.push_back(std::move(amount));
+        }
+    }
+    out->leg_amounts = std::move(amounts);
     auto schedule = out->schedules.front();
     schedule.owner_role = "tranches";
     schedule.owner_number = 1;

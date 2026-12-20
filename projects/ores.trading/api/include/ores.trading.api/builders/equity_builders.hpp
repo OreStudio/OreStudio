@@ -458,7 +458,8 @@ struct equity_variance_swap_terms final {
     required<marketdata::datum::market_reference> underlying;
     required<std::string> currency;
     required<utility::decimal::decimal> notional;
-    /// The strike as a variance, such as 0.04 for a twenty per cent volatility.
+    /// The strike as a variance, such as 0.04 for a twenty per cent volatility. The row
+    /// stores its root, the volatility ORE reads.
     required<double> variance_strike;
     required<std::chrono::year_month_day> start;
     required<std::chrono::year_month_day> maturity;

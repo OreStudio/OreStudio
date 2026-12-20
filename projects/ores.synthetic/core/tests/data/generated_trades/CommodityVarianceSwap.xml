@@ -8,7 +8,7 @@
       <Currency>USD</Currency>
       <Name>NYMEX:CL</Name>
       <LongShort>Long</LongShort>
-      <Strike>0.12</Strike>
+      <Strike>0.34641016151377546</Strike>
       <Notional>14539.72</Notional>
       <Calendar>USD</Calendar>
     </CommodityVarianceSwapData>
@@ -21,7 +21,7 @@
       <Currency>USD</Currency>
       <Name>NYMEX:CL</Name>
       <LongShort>Long</LongShort>
-      <Strike>0.11</Strike>
+      <Strike>0.33166247903553997</Strike>
       <Notional>76967.06</Notional>
       <Calendar>USD</Calendar>
     </CommodityVarianceSwapData>

@@ -22,8 +22,11 @@
 #include "refusals.hpp"
 #include <boost/uuid/nil_generator.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <expected>
 #include <format>
 #include <functional>
+#include <string>
 #include <utility>
 
 namespace ores::trading::builders {
@@ -32,6 +35,23 @@ namespace {
 
 using utility::decimal::decimal;
 using ymd = std::chrono::year_month_day;
+
+/// A price per hundred as a fraction of par, shifted in its digits so no binary rounding enters.
+std::expected<decimal, std::string> fraction_of_par(const decimal& per_hundred) {
+    auto text = per_hundred.to_string();
+    const bool negative = text.starts_with('-');
+    if (negative)
+        text.erase(0, 1);
+    const auto point = text.find('.');
+    const auto whole = text.substr(0, point);
+    const auto digits = point == std::string::npos ? whole : whole + text.substr(point + 1);
+    const auto shifted = static_cast<std::ptrdiff_t>(whole.size()) - 2;
+    const auto fraction = shifted > 0 ?
+                              digits.substr(0, static_cast<std::size_t>(shifted)) + "." +
+                                  digits.substr(static_cast<std::size_t>(shifted)) :
+                              "0." + std::string(static_cast<std::size_t>(-shifted), '0') + digits;
+    return decimal::from_string((negative ? "-" : "") + fraction);
+}
 
 std::optional<build_error> holding_refusal(const bond_holding& holding) {
     if (holding.issue_id.get() == boost::uuids::nil_uuid())
@@ -274,7 +294,12 @@ bond_result bond_option_builder::build() const {
 
     domain::bond_option option{};
     option.option_type = option_type_of(terms_.kind.get());
-    option.option_strike = terms_.strike.get();
+    // ORE reads a bond option's strike as a fraction of par, where the term states a price per
+    // hundred.
+    const auto strike = fraction_of_par(terms_.strike.get());
+    if (!strike)
+        return std::unexpected(build_error{"strike", strike.error()});
+    option.option_strike = *strike;
     option.redemption = "100";
     option.price_type = "Clean";
     option.knocks_out = "false";

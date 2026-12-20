@@ -94,6 +94,25 @@ TEST_CASE("a_bond_option_states_its_option_block_and_one_exercise_date", bond_ta
     CHECK(option->schedule_dates[0].schedule_date == 2027y / 1 / 2);
     REQUIRE(option->options.size() == 1);
     CHECK(option->options[0].option_type == "Call");
+    CHECK(option->options[0].option_strike == bond_amount("1.01"));
+}
+
+TEST_CASE("a_bond_option_strike_becomes_the_exact_fraction_of_par", bond_tags) {
+    const auto strike_of = [](const char* per_hundred) {
+        return bond_option_builder({.holding = holding(),
+                                    .kind = option_kind::put,
+                                    .strike = bond_amount(per_hundred),
+                                    .expiry = 2027y / 1 / 2,
+                                    .position = option_position::long_option})
+            .build()
+            ->options[0]
+            .option_strike.to_string();
+    };
+    CHECK(strike_of("50.13") == "0.5013");
+    CHECK(strike_of("100") == "1");
+    CHECK(strike_of("7.5") == "0.075");
+    CHECK(strike_of("0.25") == "0.0025");
+    CHECK(strike_of("1234.5") == "12.345");
 }
 
 TEST_CASE("a_forward_bond_states_its_side_as_ore_reads_it", bond_tags) {

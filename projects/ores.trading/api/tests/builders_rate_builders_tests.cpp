@@ -22,6 +22,7 @@
 #include "ores.refdata.api/domain/ibor_index_convention_fixing_calendar.hpp"
 #include "ores.refdata.api/domain/swap_convention_fixed_calendar.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <string>
@@ -273,6 +274,44 @@ TEST_CASE("a_balance_guaranteed_swap_states_one_tranche_of_its_security", rate_t
     CHECK(swap->tranches[0].security_id == "SEC-1");
     REQUIRE(swap->tranche_notionals.size() == 1);
     CHECK(swap->schedules.back().owner_role == "tranches");
+}
+
+TEST_CASE("a_balance_guaranteed_swap_amortises_each_tranche_it_states", rate_tags) {
+    const conv::convention_lookup lookup(rate_conventions());
+    const auto amount = [](const char* text) {
+        return *decimal::from_string(text);
+    };
+    balance_guaranteed_swap_terms terms{
+        .swap = swap_terms(),
+        .reference_security = std::string("SEC-1"),
+        .tranches = {{.security_id = "SEC-1",
+                      .description = std::string("Class A"),
+                      .balances = {{.start = std::nullopt, .notional = amount("1500000")},
+                                   {.start = 2027y / 1 / 5, .notional = amount("1000000")}}},
+                     {.security_id = "NA",
+                      .description = std::nullopt,
+                      .balances = {{.start = std::nullopt, .notional = amount("350000")}}}}};
+    const auto swap = balance_guaranteed_swap_builder(lookup, terms).build();
+    REQUIRE(swap.has_value());
+    REQUIRE(swap->tranches.size() == 2);
+    CHECK(swap->tranches[1].seniority == 2);
+    REQUIRE(swap->tranche_notionals.size() == 3);
+    CHECK(swap->tranche_notionals[1].tranche_number == 1);
+    CHECK(swap->tranche_notionals[1].start_date == 2027y / 1 / 5);
+    CHECK(swap->tranche_notionals[1].notional == amount("1000000"));
+    CHECK(swap->tranche_notionals[2].tranche_number == 2);
+    const auto amortising = std::ranges::count_if(swap->leg_amounts, [](const auto& amount) {
+        return amount.start_date == 2027y / 1 / 5 &&
+               amount.amount == *decimal::from_string("1000000");
+    });
+    CHECK(amortising == 2);
+
+    auto unordered = terms;
+    unordered.tranches[0].balances.push_back({.start = 2026y / 6 / 5, .notional = amount("1")});
+    CHECK(balance_guaranteed_swap_builder(lookup, unordered).build().error().term == "tranches");
+    auto unreferenced = terms;
+    unreferenced.tranches[0].security_id = "SEC-2";
+    CHECK(balance_guaranteed_swap_builder(lookup, unreferenced).build().error().term == "tranches");
 }
 
 TEST_CASE("an_inflation_swap_takes_its_lag_and_calendar_from_the_convention", rate_tags) {

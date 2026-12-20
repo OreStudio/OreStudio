@@ -8,7 +8,7 @@
       <Currency>EUR</Currency>
       <Name>RIC:.STOXX50E</Name>
       <LongShort>Long</LongShort>
-      <Strike>0.04</Strike>
+      <Strike>0.2</Strike>
       <Notional>6103286.3</Notional>
       <Calendar>USD</Calendar>
       <MomentType>Variance</MomentType>
@@ -22,7 +22,7 @@
       <Currency>EUR</Currency>
       <Name>RIC:DHER.DE</Name>
       <LongShort>Long</LongShort>
-      <Strike>0.04</Strike>
+      <Strike>0.2</Strike>
       <Notional>7858889.55</Notional>
       <Calendar>USD</Calendar>
       <MomentType>Variance</MomentType>

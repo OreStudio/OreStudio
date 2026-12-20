@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/compare-every-sampled-type-with-its-ore-sample
+#+pr: 5804
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ Every generated type with an ORE sample is built from the sample's terms and val
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete.                              |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-20                             |
 
 * Acceptance
 
@@ -41,9 +41,20 @@ Every generated type with an ORE sample is built from the sample's terms and val
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Add cases family by family: FX, rates, equity, commodity, credit, bond,
+  then the containers and the scripted trade. Run =[ore_sample]= after each
+  family.
+- Fix a difference at its cause when the builder or the export is wrong for
+  every trade it makes, not only for the sample: a strike ORE reads in other
+  units, an underlying written as the wrong asset class, a curve the export
+  leaves as an address.
+- Record a difference with its structural reason when the sample states a
+  term the generator never books, such as a collar, a callable underlying or
+  a security from ORE's reference data.
+- Extend the test, not the builders, for what the export reader does in
+  production: name credit curves as a market configuration does, join a
+  bond's security to its trade rows, and join a container's members through
+  its structure.
 
 * Measurements
 
@@ -55,9 +66,18 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                       | Value     | Command                                                                       | Commit      |
+|----------------------------+-----------+-------------------------------------------------------------------------------+-------------|
+| Sample cases on main       | 5         | count of =.sample_file= cases in =generated_trade_ore_sample_value_tests.cpp= | origin/main |
+| Types with no case on main | 63        | =grep -c "has no case yet" ore_sample_value_unsampled.txt=                    | origin/main |
+| Sample cases               | 68        | count of =.sample_file= cases in =generated_trade_ore_sample_value_tests.cpp= | ebed42b8f0  |
+| Types with no case         | 0         | =grep -c "has no case yet" ore_sample_value_unsampled.txt=                    | ebed42b8f0  |
+| Known differences          | 29        | non-comment lines of =ore_sample_value_differences.txt=                       | ebed42b8f0  |
+| Cases that agree           | 39        | 68 cases less 29 known differences                                            | ebed42b8f0  |
+| Sample value test          | 237/237   | =ores.synthetic.core.tests "[ore_sample]"= with ORE 1.8.18                    | ebed42b8f0  |
+| Synthetic suite            | 206/206   | =ores.synthetic.core.tests=                                                   | ebed42b8f0  |
+| Trading api suite          | 5762/5762 | =ores.trading.api.tests=                                                      | ebed42b8f0  |
+| ORE core suite             | 660/660   | =ores.ore.core.tests=                                                         | a90ef74957  |
 
 * Notes
 
@@ -76,12 +96,44 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5804][#5804]] | [synthetic] Compare every sampled type's builder with its ORE sample |
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                              | File                                | Decision | Notes                                                                                         |
+|---+--------------------------------------------------------------+-------------------------------------+----------+-----------------------------------------------------------------------------------------------|
+| 1 | Bond option strike divided in double leaves a long fraction  | bond_builders.cpp                   | Accept   | 2530 of the strikes 50.00 to 150.00 did; the strike now shifts its decimal digits exactly     |
+| 1 | Variance root of a perfect square may print with noise       | equity_builders.cpp, commodity_*    | Decline  | sqrt of 0.04, 0.09, 0.16 and 0.25 is exact in double; the goldens show 0.2                    |
+| 1 | Confirm the equity variance builder refuses a negative strike | equity_builders.cpp                 | Decline  | It refuses a strike that is not positive before it takes the root                             |
+| 1 | The variance term field now feeds a volatility row           | equity_builders.hpp, commodity_*    | Accept   | The term notes that the row stores its root                                                   |
+| 1 | BGS leg amounts are replaced without notice                  | rate_builders.cpp                   | Accept   | A comment states that the tranche balances replace the swap's own amounts                     |
+| 1 | Each known difference needs a distinct reason                | ore_sample_value_differences.txt    | Decline  | Each of the 29 lines states its own structural cause                                          |
+| 1 | The PR is large for one review                               |                                     | Decline  | The task is one comparison; the builder fixes are separate commits                            |
 
 * Result
+
+Every type ORE's Products example samples now has a case. The unsampled
+list names no type whose sample exists. Of the 68 cases, 39 value as ORE
+values their samples. The known differences list gives the structural
+reason for each of the other 29.
+
+The comparison found six defects that affected every generated trade of
+their types, and each is fixed at its cause:
+
+- An equity variance swap, a commodity variance swap and a commodity basket
+  variance swap stored the variance as the strike. ORE reads a volatility.
+- A bond option stored a price per hundred as the strike. ORE reads a
+  fraction of par, so every generated bond option valued at zero.
+- A double digital or performance option wrote an FX or commodity underlying
+  as an equity, so ORE could not build the trade.
+- The export left a synthetic CDO's qualifier as an address, so ORE could not
+  find the index reference data.
+
+The balance guaranteed swap builder now takes the security's tranches and
+their balances, and amortises both legs on the referenced tranche. Its case
+agrees.
+
+The test now does three things the export reader does in production. It
+names credit curves through a projection. It joins a bond's security to the
+trade's rows. It joins a container's members through its structure. It also
+ignores XML comments in a sample.

@@ -1012,6 +1012,29 @@ TEST_CASE("a_rate_digital_option_fixes_only_on_an_index_with_a_cap_floor_surface
     CHECK(digitals > 1u);
 }
 
+TEST_CASE("a_cap_floats_only_on_an_index_with_a_cap_floor_surface", "[trade_population]") {
+    constexpr auto quoted = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
+    constexpr auto unquoted = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M";
+    auto scope = rate_scope();
+    auto three_month = scope.conventions.swaps.front();
+    three_month.id = "EUR-EURIBOR-3M-SWAP";
+    three_month.index = "EUR-EURIBOR-3M";
+    three_month.oresmd_uri = unquoted;
+    scope.conventions.swaps.push_back(three_month);
+    scope.expected_market_data.insert(unquoted);
+    scope.cap_floor_volatility_indices = {"EUR-EURIBOR-6M"};
+    scope.trade_type_codes = {"CapFloor"};
+    scope.trades_per_book = 12;
+
+    const auto plan = plan_of(scope);
+    REQUIRE(!plan.slots.empty());
+    for (const auto& slot : plan.slots) {
+        REQUIRE(slot.trade_type_code == "CapFloor");
+        REQUIRE(slot.instruments.swap_legs.size() == 1u);
+        CHECK(slot.instruments.swap_legs[0].floating_index_code == quoted);
+    }
+}
+
 TEST_CASE("a_flexi_swap_may_reduce_to_half_its_notional_in_the_book_currency",
           "[trade_population]") {
     auto scope = rate_scope();

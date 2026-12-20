@@ -1748,6 +1748,26 @@ build_rate_trade(const domain::trade_generation_scope& scope,
     const auto built = [&](auto result) {
         return swap_batch_of(std::move(result), type, "Generated interest rate trade.");
     };
+    /*
+     * ORE values a cap, and a digital, off the cap and floor volatility surface
+     * of its index, so either draws only an index the party's market builds one
+     * for.
+     */
+    const auto cap_floor_quoted = [&](const std::string& what) {
+        const auto quoted = [](const std::vector<swap_choice>& pool) {
+            std::vector<swap_choice> out;
+            std::ranges::copy_if(pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);
+            return out;
+        };
+        const auto quoted_ibor = quoted(domestic);
+        const auto quoted_overnight = quoted(swaps.overnight_domestic);
+        if (quoted_ibor.empty() && quoted_overnight.empty())
+            throw trade_population_error("A " + what +
+                                         " needs a cap and floor volatility surface, and the "
+                                         "party's market builds none on an index in " +
+                                         scope.currency_code + ".");
+        return modern(quoted_ibor.empty() ? quoted_overnight : quoted_ibor, quoted_overnight);
+    };
 
     if (type == "Swap")
         return built(tb::vanilla_swap_builder(conventions, modern_swap).build());
@@ -1786,12 +1806,14 @@ build_rate_trade(const domain::trade_generation_scope& scope,
                 .build());
     }
     if (type == "CapFloor")
-        return built(tb::cap_floor_builder(conventions,
-                                           {.swap = modern_swap,
-                                            .kind = first_way(entry, 2) ? tb::cap_floor_kind::cap :
-                                                                          tb::cap_floor_kind::floor,
-                                            .position = position})
-                         .build());
+        return built(
+            tb::cap_floor_builder(
+                conventions,
+                {.swap = terms_with(
+                     cap_floor_quoted(type), start, add_years(start, static_cast<int>(years))),
+                 .kind = first_way(entry, 2) ? tb::cap_floor_kind::cap : tb::cap_floor_kind::floor,
+                 .position = position})
+                .build());
     if (type == "Swaption" || type == "SwaptionStraddle") {
         /*
          * An option is exercised after the population is written, and the
@@ -1809,25 +1831,8 @@ build_rate_trade(const domain::trade_generation_scope& scope,
         return built(tb::swaption_straddle_builder(conventions, terms).build());
     }
     if (type == "RateDigitalOption") {
-        /*
-         * The digital fixes on an index a year out and pays two days later. ORE
-         * values it off the index's cap and floor volatility surface, so it draws
-         * only an index the party's market builds one for.
-         */
-        const auto quoted = [](const std::vector<swap_choice>& pool) {
-            std::vector<swap_choice> out;
-            std::ranges::copy_if(pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);
-            return out;
-        };
-        const auto quoted_ibor = quoted(domestic);
-        const auto quoted_overnight = quoted(swaps.overnight_domestic);
-        if (quoted_ibor.empty() && quoted_overnight.empty())
-            throw trade_population_error("A RateDigitalOption needs a cap and floor volatility "
-                                         "surface, and the party's market builds none on an "
-                                         "index in " +
-                                         scope.currency_code + ".");
-        const auto& chosen =
-            modern(quoted_ibor.empty() ? quoted_overnight : quoted_ibor, quoted_overnight);
+        // The digital fixes on an index a year out and pays two days later.
+        const auto chosen = cap_floor_quoted(type);
         const auto fixing = add_years(scope.as_of_date, 1);
         auto digital =
             tb::rate_digital_option_builder(

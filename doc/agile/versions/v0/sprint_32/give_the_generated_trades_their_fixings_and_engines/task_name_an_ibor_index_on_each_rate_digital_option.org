@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/name-an-ibor-index-on-each-rate-digital-option
-#+pr:
+#+pr: 5794
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -103,7 +103,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5794][#5794]] | [synthetic] Value the rate digital options on an Ibor index with a cap floor surface |
 
 * Review
 

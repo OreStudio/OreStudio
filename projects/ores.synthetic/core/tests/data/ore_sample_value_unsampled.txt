@@ -1,12 +1,10 @@
 # Generated trade types with no sample case, one line each: the type, then the
 # reason, separated by a tab.
-Ascot	ORE's sample Cash_Ascot has no case yet
 Autocallable_01	ORE ships no sample of the type in its Products example
 BondFuture	ORE ships no sample of the type in its Products example
 BondFutureOption	ORE ships no sample of the type in its Products example
 BondPosition	ORE ships no sample of the type in its Products example
 CBO	ORE ships no sample of the type in its Products example
-CallableBond	ORE's sample Credit_CallableBond has no case yet
 CashPosition	ORE ships no sample of the type in its Products example
 CommodityAccumulator	ORE ships no sample of the type in its Products example
 CommodityAsianOption	ORE ships no sample of the type in its Products example
@@ -24,7 +22,6 @@ CommodityStrikeResettableOption	ORE ships no sample of the type in its Products 
 CommodityTaRF	ORE ships no sample of the type in its Products example
 CommodityWindowBarrierOption	ORE ships no sample of the type in its Products example
 CommodityWorstOfBasketSwap	ORE ships no sample of the type in its Products example
-ConvertibleBond	ORE's sample Cash_Ascot has no case yet
 CreditDefaultSwapOption	ORE ships no sample of the type in its Products example
 EquityAutoDeltaHedgedOption	ORE ships no sample of the type in its Products example
 EquityBasketOption	ORE ships no sample of the type in its Products example

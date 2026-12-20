@@ -1511,6 +1511,74 @@ const std::vector<sample_case>& sample_cases() {
                                                  2029y / 5 / 15,
                                                  "TARGET",
                                                  "EUR-EURIBOR-6M")}}},
+        {.trade_type = "CallableBond",
+         .sample_file = "Credit_CallableBond",
+         .trade_id = "CallableBondTrade_Call",
+         .notional = 100'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const auto call = [](std::chrono::year_month_day date) {
+                     return bond_call{.date = date, .style = "American"};
+                 };
+                 return built(callable_bond_builder({.holding = sample_holding("100000000", "EUR"),
+                                                     .calls = std::vector{call(2026y / 10 / 25),
+                                                                          call(2027y / 10 / 25),
+                                                                          call(2028y / 10 / 25)}})
+                                  .build());
+             },
+         .security = fixed_security("CallableBond_CALL",
+                                    "CPTY_C",
+                                    "EUR",
+                                    "0.025",
+                                    2024y / 2 / 26,
+                                    2030y / 2 / 25,
+                                    "TARGET",
+                                    "EUR-EURIBOR-3M")},
+        {.trade_type = "ConvertibleBond",
+         .sample_file = "Cash_Ascot",
+         .trade_id = "ConvertibleBond",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(convertible_bond_builder({.holding = sample_holding("1000000", "USD"),
+                                                        .share = std::string("RIC:LYV.N"),
+                                                        .conversion_ratio = 0.009532})
+                                  .build());
+             },
+         .security = fixed_security("ISIN:US531229AR32",
+                                    "SIRIUS XM HOLDINGS INC",
+                                    "USD",
+                                    "0.02375",
+                                    2023y / 9 / 14,
+                                    2053y / 9 / 30,
+                                    "UnitedStates.NYSE",
+                                    "USD-SOFR")},
+        {.trade_type = "Ascot",
+         .sample_file = "Cash_Ascot",
+         .trade_id = "Ascot",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     ascot_builder({.convertible = {.holding = sample_holding("1000000", "EUR"),
+                                                    .share = std::string("RIC:DHER.DE"),
+                                                    .conversion_ratio = 0.0001},
+                                    .kind = option_kind::call,
+                                    .position = option_position::long_option,
+                                    .funding_index = reference(euribor_3m),
+                                    .recall_spread = number("0.02"),
+                                    .start = 2021y / 10 / 8,
+                                    .end = 2030y / 10 / 8})
+                         .build());
+             },
+         .security = fixed_security("ISIN:DE000A3H2WP2",
+                                    "DELIVERY HERO SE",
+                                    "EUR",
+                                    "0.00875",
+                                    2020y / 7 / 15,
+                                    2025y / 7 / 15,
+                                    "TARGET",
+                                    "EUR-EURIBOR-3M")},
     };
     return cases;
 }

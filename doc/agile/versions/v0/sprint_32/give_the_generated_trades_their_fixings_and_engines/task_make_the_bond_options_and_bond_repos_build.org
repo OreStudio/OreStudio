@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/make-the-bond-options-and-bond-repos-build
-#+pr:
+#+pr: 5801
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -100,7 +100,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5801][#5801]] | [synthetic] Fund each bond repo on the curve its bond is discounted on |
 
 * Review
 

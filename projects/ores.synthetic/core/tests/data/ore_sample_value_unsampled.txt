@@ -31,7 +31,6 @@ CommodityWorstOfBasketSwap	ORE ships no sample of the type in its Products examp
 CompositeTrade	ORE's sample Hybrid_CompositeTrade has no case yet
 ContractForDifference	ORE's sample Hybrid_CFD has no case yet
 ConvertibleBond	ORE's sample Cash_Ascot has no case yet
-CreditDefaultSwap	ORE's sample Credit_Default_Swap has no case yet
 CreditDefaultSwapOption	ORE ships no sample of the type in its Products example
 CreditLinkedSwap	ORE's sample Credit_CreditLinkedSwap has no case yet
 EquityAutoDeltaHedgedOption	ORE ships no sample of the type in its Products example
@@ -60,8 +59,6 @@ FxRainbowOption	ORE ships no sample of the type in its Products example
 FxStrikeResettableOption	ORE ships no sample of the type in its Products example
 FxWindowBarrierOption	ORE ships no sample of the type in its Products example
 FxWorstOfBasketSwap	ORE ships no sample of the type in its Products example
-IndexCreditDefaultSwap	ORE's sample Credit_Index_Credit_Default_Swap has no case yet
-IndexCreditDefaultSwapOption	ORE's sample Credit_Index_CDS_Option has no case yet
 IntradayPowerForward	ORE ships no sample of the type in its Products example
 RateDigitalOption	ORE ships no sample of the type in its Products example
 RiskParticipationAgreement	ORE's sample Credit_RiskParticipationAgreement_on_CallableSwap has no case yet

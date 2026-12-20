@@ -20,7 +20,10 @@
 #include "ore_engine_run.hpp"
 #include "ore_example_conventions.hpp"
 #include "ores.marketdata.api/conventions/convention_lookup.hpp"
+#include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/market_reference.hpp"
+#include "ores.marketdata.api/datum/ore_key_codec.hpp"
+#include "ores.marketdata.api/projection/ore_projection.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.platform/environment/environment.hpp"
 #include "ores.platform/filesystem/file.hpp"
@@ -28,6 +31,7 @@
 #include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
 #include "ores.trading.api/builders/commodity_builders.hpp"
+#include "ores.trading.api/builders/credit_builders.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include "ores.trading.api/builders/fx_builders.hpp"
 #include "ores.trading.api/builders/multi_asset_builders.hpp"
@@ -49,6 +53,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 /**
@@ -100,6 +105,7 @@ constexpr auto ndx = "oresmd://equity/RIC:.NDX?type=fixing&index=equity";
 constexpr auto stoxx50 = "oresmd://equity/RIC:.STOXX50?type=fixing&index=equity";
 constexpr auto stoxx50e = "oresmd://equity/RIC:.STOXX50E?type=fixing&index=equity";
 constexpr auto usd_libor_1m = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=1M";
+constexpr auto credit_lei = "529900T8BM49AURSDO55";
 constexpr auto spx = "oresmd://equity/RIC:.SPX?type=fixing&index=equity";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
@@ -215,6 +221,39 @@ conv::convention_set with_uk_rpi() {
     rpi.oresmd_uri = uk_rpi;
     out.inflation_swaps.push_back(std::move(rpi));
     return out;
+}
+
+/// The spread series of a credit curve, as ORE keys its quotes.
+ores::marketdata::datum::market_reference credit_curve(const std::string& entity) {
+    namespace md = ores::marketdata::datum;
+    const auto quote = md::ore_key_codec::read("CDS/CREDIT_SPREAD/" + entity + "/SNRFOR/USD/5Y");
+    return *md::market_reference::of(md::series_of(*quote));
+}
+
+/// The single name and index curves of the credit samples, as their curve configurations name them.
+const ores::marketdata::projection::ore_projection& sample_curve_names() {
+    static const ores::marketdata::projection::ore_projection names(
+        std::unordered_map<std::string, std::string>{
+            {credit_curve(credit_lei).uri(), "RED:08CAD7|SNRFOR|USD|MR14"},
+            {credit_curve("2I65BYEG6").uri(), "RED:2I65BYEG6"}});
+    return names;
+}
+
+/// Protection bought in dollars, a running premium against the named curve.
+credit_protection_terms bought_protection(const char* notional,
+                                          std::chrono::year_month_day start,
+                                          std::chrono::year_month_day maturity,
+                                          const char* spread,
+                                          const std::string& curve_entity) {
+    return {.notional = number(notional),
+            .currency = std::string("USD"),
+            .start = start,
+            .maturity = maturity,
+            .running_spread = number(spread),
+            .reference_entity = std::string(credit_lei),
+            .credit_curve = credit_curve(curve_entity),
+            .side = protection::buy,
+            .convention = std::string("CDS-STANDARD-CONVENTIONS")};
 }
 
 /// An option on the S&P 500 in dollars, bought, as the equity samples state it.
@@ -1084,6 +1123,49 @@ const std::vector<sample_case>& sample_cases() {
                                    .underlyings = std::vector{reference(wti), reference(brent)}})
                                   .build());
              }},
+        {.trade_type = "CreditDefaultSwap",
+         .sample_file = "Credit_Default_Swap",
+         .trade_id = "CDS",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     credit_default_swap_builder(
+                         lookup,
+                         bought_protection(
+                             "10000000", 2023y / 1 / 27, 2033y / 1 / 27, "0.01", credit_lei))
+                         .build());
+             }},
+        {.trade_type = "IndexCreditDefaultSwap",
+         .sample_file = "Credit_Index_Credit_Default_Swap",
+         .trade_id = "INDEX_CDS",
+         .notional = 300'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     index_credit_default_swap_builder(
+                         lookup,
+                         bought_protection(
+                             "300000", 2024y / 9 / 20, 2034y / 12 / 20, "0.01", "2I65BYEG6"))
+                         .build());
+             }},
+        {.trade_type = "IndexCreditDefaultSwapOption",
+         .sample_file = "Credit_Index_CDS_Option",
+         .trade_id = "INDEX_CDS_OPTION",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     index_credit_default_swap_option_builder(
+                         lookup,
+                         {.swap = bought_protection(
+                              "10000000", 2025y / 7 / 27, 2030y / 7 / 25, "0.005", "2I65BYEG6"),
+                          .expiry = 2025y / 7 / 26,
+                          .strike = number("1.0"),
+                          .index_term = std::string("5Y"),
+                          .position = option_position::long_option})
+                         .build());
+             }},
     };
     return cases;
 }
@@ -1124,7 +1206,7 @@ std::string exported(const sample_case& c, ores::trading::domain::trade_instrume
     item.anchor.trade_type = c.trade_type;
     item.ore_id = "built";
     return ores::ore::xml::exporter::export_portfolio(
-        {item}, batch, ores::testing::seeded_calendar_names());
+        {item}, batch, ores::testing::seeded_calendar_names(), sample_curve_names());
 }
 
 /// What one case came to: both values, or why the built trade has none.

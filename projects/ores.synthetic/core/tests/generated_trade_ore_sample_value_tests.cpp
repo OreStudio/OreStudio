@@ -38,6 +38,7 @@
 #include "ores.trading.api/builders/fx_builders.hpp"
 #include "ores.trading.api/builders/multi_asset_builders.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
+#include "ores.trading.api/builders/scripted_builders.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
 #include "ores.trading.api/domain/bond_instrument_rows.hpp"
 #include "ores.trading.api/domain/bond_product_batch.hpp"
@@ -59,6 +60,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -1579,6 +1581,47 @@ const std::vector<sample_case>& sample_cases() {
                                     2025y / 7 / 15,
                                     "TARGET",
                                     "EUR-EURIBOR-3M")},
+        {.trade_type = "ScriptedTrade",
+         .sample_file = "Exotic_RainbowOption",
+         .trade_id = "BestOfAssetOrCashRainbowOption#1",
+         .notional = 2000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 // The inputs the library's script reads, in the order it states them.
+                 std::vector<ores::trading::domain::script_input> inputs;
+                 for (const auto& [name, type, array] :
+                      std::vector<std::tuple<std::string, std::string, bool>>{
+                          {"Expiry", "Event", false},
+                          {"Settlement", "Event", false},
+                          {"LongShort", "Number", false},
+                          {"Notional", "Number", false},
+                          {"Strike", "Number", false},
+                          {"Underlyings", "Index", true},
+                          {"Weights", "Number", true},
+                          {"PayCcy", "Currency", false}}) {
+                     ores::trading::domain::script_input input;
+                     input.script_name = "BestOfAssetOrCashRainbowOption";
+                     input.sequence_number = static_cast<int>(inputs.size()) + 1;
+                     input.input_name = name;
+                     input.data_type = type;
+                     input.is_array = array;
+                     inputs.push_back(std::move(input));
+                 }
+                 return built(
+                     scripted_trade_builder(
+                         {.script_name = std::string("BestOfAssetOrCashRainbowOption"),
+                          .inputs = std::move(inputs),
+                          .variables =
+                              {{"Expiry", "Event", std::string("2025-08-31")},
+                               {"Settlement", "Event", std::string("2025-09-05")},
+                               {"LongShort", "Number", std::string("1")},
+                               {"Notional", "Number", std::string("1")},
+                               {"Strike", "Number", std::string("2000")},
+                               {"Underlyings", "Index", std::vector<std::string>{spx, stoxx50e}},
+                               {"Weights", "Number", std::vector<std::string>{"1.0", "1.0"}},
+                               {"PayCcy", "Currency", std::string("USD")}}})
+                         .build());
+             }},
     };
     return cases;
 }

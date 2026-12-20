@@ -50,5 +50,4 @@ FxWindowBarrierOption	ORE ships no sample of the type in its Products example
 FxWorstOfBasketSwap	ORE ships no sample of the type in its Products example
 IntradayPowerForward	ORE ships no sample of the type in its Products example
 RateDigitalOption	ORE ships no sample of the type in its Products example
-ScriptedTrade	ORE's sample Exotic_RainbowOption has no case yet
 SwaptionStraddle	ORE ships no sample of the type in its Products example

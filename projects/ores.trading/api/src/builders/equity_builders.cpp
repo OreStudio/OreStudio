@@ -20,6 +20,7 @@
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include "leg_rows.hpp"
 #include "refusals.hpp"
+#include <cmath>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -727,7 +728,8 @@ equity_result equity_variance_swap_builder::build() const {
     row.underlying_name = terms_.underlying.get().uri();
     row.currency = terms_.currency.get();
     row.notional = terms_.notional.get();
-    row.variance_strike = terms_.variance_strike.get();
+    // ORE quotes a variance swap's strike as a volatility, the root of the variance.
+    row.variance_strike = std::sqrt(terms_.variance_strike.get());
     row.start_date = terms_.start.get();
     row.maturity_date = terms_.maturity.get();
     row.long_short = long_short_of(terms_.position.get());

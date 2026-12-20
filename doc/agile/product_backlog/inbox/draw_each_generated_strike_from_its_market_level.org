@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 586B4A1B-17D3-479B-B597-3FAB0304552B
+:END:
+#+title: Draw each generated strike from its underlying's market level
+#+description: The trade planner draws strikes, barriers and commodity prices without the market level of the underlying, so seven unsampled types value deep in the money and break their value bounds.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:trading:
+#+created: 2026-12-20
+#+updated: 2026-12-20
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The trade planner draws each strike, barrier and commodity reference price
+without the market level of the underlying. The equity family draws a level
+between 10 and 4990 whatever the index. The scripted family draws a strike
+between 0.8 and 1.2 and states it as an index level. The commodity family
+draws a price between 40 and 120 for every commodity, natural gas included.
+Draw each of these as a fraction of the underlying's market level instead, so
+a generated option starts near the money.
+
+* Why
+
+On the market of ORE's Products example, seven types ORE ships no sample of
+value far beyond their bounds: CommodityAccumulator, CommodityTaRF and
+CommodityBestEntryOption on natural gas, EquityBasketOption,
+EquityRainbowOption, EquityWindowBarrierOption and EuropeanOptionBarrier,
+whose NPV reaches 21,552 times its notional. The trades value correctly by
+ORE's own engines, but no desk books them, and they hide the value of every
+other trade in a report total. The planner holds no market level today, so
+the fix needs the level of each underlying the tenant's market quotes.
+
+* References
+
+- =projects/ores.synthetic/core/tests/data/generated_trades_unsampled_bounds.txt=,
+  whose =breaches= lines this would turn to =within=.
+
+* See also
+
+- [[id:729205A4-474F-4E10-BB1A-158E39AA34F0][Bound the value of each type ORE ships no sample of]]

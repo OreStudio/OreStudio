@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/bound-the-value-of-each-unsampled-type
+#+pr: 5805
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ No generated type values without a check: a type with no ORE sample is held to a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete.                              |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-20                             |
 
 * Acceptance
 
@@ -40,9 +40,17 @@ No generated type values without a check: a type with no ORE sample is held to a
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Value the recorded trades of the 51 unsampled types on the Products market
+  and read each type's ratio of absolute NPV to notional.
+- Put the check in the engine test, which already values every recorded trade
+  in one ORE run and lists the errors of the types that do not build, so the
+  check costs no second run.
+- Take the notional ORE reports. Where ORE reports none, take the trade's own
+  Notional, or else its Quantity, and state the bound as a value per unit.
+- State each bound from the type's economics, not from its measured ratio. A
+  type whose trades break an economic bound is listed as =breaches= with its
+  cause, and the test fails when it comes back within the bound, as the other
+  known lists of the engine test do.
 
 * Measurements
 
@@ -54,9 +62,15 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                               | Value         | Command                                                                     | Commit     |
+|------------------------------------+---------------+-----------------------------------------------------------------------------+------------|
+| Unsampled types with a bound       | 51 of 51      | the bound test's set comparison against =ore_sample_value_unsampled.txt=    | 0d48598984 |
+| Types within their bound           | 30            | =grep -c within generated_trades_unsampled_bounds.txt=                      | 0d48598984 |
+| Types that breach their bound      | 7             | =grep -c breaches generated_trades_unsampled_bounds.txt=                    | 0d48598984 |
+| Types the Products run cannot value | 14           | =grep -c unvalued generated_trades_unsampled_bounds.txt=                    | 0d48598984 |
+| Largest ratio, EuropeanOptionBarrier | 21552       | ORE 1.8.18 on the recorded trades with the Products input                   | 0d48598984 |
+| Engine test                        | 4/4 cases     | =ores.synthetic.core.tests "[ore_engine]"= with ORE 1.8.18                  | 0d48598984 |
+| Test catches a wrong state         | 3 of 3 caught | the bound test after a bound, a state and a breach were changed by hand     | 0d48598984 |
 
 * Notes
 
@@ -75,12 +89,35 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5805][#5805]] | [synthetic] Bound the value of each type ORE ships no sample of |
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| # | Comment summary                                             | File                                 | Decision | Notes                                                                                     |
+|---+-------------------------------------------------------------+--------------------------------------+----------+-------------------------------------------------------------------------------------------|
+| 1 | Pin a ratio ceiling on each breaches line                   | generated_trades_unsampled_bounds.txt | Decline  | A ceiling would have no economic basis; the line exists to flip when strikes are fixed     |
+| 1 | A type with some trades failed reads as within              | generated_trade_ore_engine_tests.cpp | Accept   | A valued type must value every recorded trade, or the case fails                           |
+| 1 | Duplicate bound lines overwrite each other                  | generated_trade_ore_engine_tests.cpp | Accept   | A repeated type fails the read                                                            |
+| 1 | stated_amount takes the first Notional and no attributes    | generated_trade_ore_engine_tests.cpp | Decline  | Four types use the fallback, and a miss fails loudly                                      |
+| 1 | stod throws on a malformed bound                            | generated_trade_ore_engine_tests.cpp | Accept   | The read requires the whole field to parse                                                |
+| 1 | Vector copy, blank line, BondPosition bound reason          | both                                 | Accept   | The loop takes a reference; the reason states why the bound is 1.5                         |
+| 1 | Name each unvalued type's own error                         | generated_trades_unsampled_bounds.txt | Accept   | Each unvalued line states its error                                                       |
+| 1 | State that per-unit bounds are market specific              | generated_trades_unsampled_bounds.txt | Accept   | The header says so                                                                        |
 
 * Result
+
+Each of the 51 types ORE ships no sample of now has a stated bound on the
+absolute NPV of its recorded trades against their notional, with its reason, in
+=generated_trades_unsampled_bounds.txt=. A tagged case in the engine test reads
+the one ORE run the other cases read and fails when a type leaves the state its
+line states. Changing a bound, a state and a breach by hand made the case fail
+on each of the three.
+
+Thirty types value within their bounds. Fourteen do not build in the Products
+run, for the reasons the known errors list states. Seven breach their bounds
+because the planner draws strikes without the underlying's market level:
+CommodityAccumulator, CommodityTaRF, CommodityBestEntryOption,
+EquityBasketOption, EquityRainbowOption, EquityWindowBarrierOption and
+EuropeanOptionBarrier. The capture
+[[id:586B4A1B-17D3-479B-B597-3FAB0304552B][Draw each generated strike from its underlying's market level]]
+holds that fix.

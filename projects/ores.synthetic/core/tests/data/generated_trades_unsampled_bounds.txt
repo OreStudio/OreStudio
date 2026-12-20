@@ -1,0 +1,64 @@
+# The value bound of each generated type ORE ships no sample of, one line each:
+# the type, the bound, the state and the reason, separated by a tab.
+#
+# The bound holds the absolute NPV of each recorded trade of the type against its
+# notional. The notional is the one ORE reports; where ORE reports none, it is
+# the trade's own Notional element, or else its Quantity, and the reason then
+# states what the bound means per unit. A per-unit bound rests on the levels of
+# the market of ORE's Products example, which the test values on; another
+# market needs its own.
+#
+# within: every recorded trade of the type values within the bound.
+# breaches: a recorded trade values beyond it, for the reason the line states.
+# unvalued: the Products run builds no trade of the type.
+Autocallable_01	1	within	An autocallable pays its notional and a coupon at most.
+BondFuture	1	unvalued	No pricing engine configuration for the type in the Products run.
+BondFutureOption	1	unvalued	No pricing engine configuration for the type in the Products run.
+BondPosition	1.5	unvalued	A bond position may trade above par, so its bound is half again its face. The Products reference data holds none of the securities it names.
+CBO	1	unvalued	The Products reference data holds none of the bonds in its basket.
+CashPosition	1	within	A cash position is worth its amount, which ORE reports as its notional.
+CommodityAccumulator	2	breaches	A strip of forwards struck near the market is worth no more than twice its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+CommodityAsianOption	1	unvalued	No pricing engine configuration for the arithmetic average price commodity option in the Products run.
+CommodityBasketOption	1	within	An option struck within the market's range is worth less than its notional.
+CommodityBasketVarianceSwap	2	within	Its notional is the vega notional; a volatility up to twice the strike gives no more than its notional twice over.
+CommodityBestEntryOption	1	breaches	An option struck within the market's range is worth less than its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+CommodityDigitalAveragePriceOption	1	within	A digital pays at most its payout, which is its notional.
+CommodityDigitalOption	1	within	A digital pays at most its payout, which is its notional.
+CommodityForwardVolatilityAgreement	100	within	Its notional is a quantity, so the bound is a value per unit: a straddle on a commodity the market quotes below 100.
+CommodityGenericBarrierOption	1	within	An option struck within the market's range is worth less than its notional.
+CommodityPosition	150	within	It states only a quantity, so the bound is a price per unit: the market quotes its commodities below 150.
+CommodityRainbowOption	1	within	An option struck within the market's range is worth less than its notional.
+CommoditySpreadOption	1	unvalued	The Products market holds no correlation between the two commodities.
+CommodityStrikeResettableOption	1	within	An option struck within the market's range is worth less than its notional.
+CommodityTaRF	2	breaches	A strip of forwards struck near the market is worth no more than twice its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+CommodityWindowBarrierOption	1	within	An option struck within the market's range is worth less than its notional.
+CommodityWorstOfBasketSwap	1	within	A return swap on a basket the market quotes is worth less than its notional.
+CreditDefaultSwapOption	1	unvalued	The recorded trade names its credit curve by address, and the Products market holds no curve of that name.
+EquityAutoDeltaHedgedOption	1	unvalued	No pricing engine configuration for the type in the Products run.
+EquityBasketOption	1	breaches	An option struck within the market's range is worth less than its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+EquityBasketVarianceSwap	2	within	Its notional is the vega notional; a volatility up to twice the strike gives no more than its notional twice over.
+EquityBestEntryOption	1	within	An option struck within the market's range is worth less than its notional.
+EquityDoubleTouchOption	1	unvalued	No pricing engine configuration for the type in the Products run.
+EquityForwardVolatilityAgreement	12000	within	Its notional is a quantity, so the bound is a value per unit: half the highest index level the market quotes, 21328 for the NASDAQ 100.
+EquityFutureOption	1	unvalued	No pricing engine configuration for the type in the Products run.
+EquityGenericBarrierOption	1	within	An option struck within the market's range is worth less than its notional.
+EquityOptionPosition	25000	within	It states only a quantity, so the bound is a value per unit: an option is worth less than its underlying, and the market quotes no index above 25000.
+EquityPairwiseVarianceSwap	2	unvalued	No pricing engine configuration for the type in the Products run.
+EquityPosition	25000	within	It states only a quantity, so the bound is a price per unit: the market quotes no index above 25000.
+EquityRainbowOption	1	breaches	An option struck within the market's range is worth less than its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+EquityStrikeResettableOption	1	within	An option struck within the market's range is worth less than its notional.
+EquityWindowBarrierOption	1	breaches	An option struck within the market's range is worth less than its notional. The planner draws the strike without the underlying's market level, so the trade is deep in the money.
+EuropeanOptionBarrier	1	breaches	An option struck within the market's range is worth less than its notional. The planner draws the strike and the barrier as a fraction of the spot and states them as index levels, so the trade is deep in the money.
+FxAsianOption	1	within	An option struck within the market's range is worth less than its notional.
+FxBasketOption	1	within	An option struck within the market's range is worth less than its notional.
+FxBasketVarianceSwap	2	within	Its notional is the vega notional; a volatility up to twice the strike gives no more than its notional twice over.
+FxBestEntryOption	1	within	An option struck within the market's range is worth less than its notional.
+FxForwardVolatilityAgreement	1	within	Its notional is an amount of the foreign currency, and a straddle on a rate near one is worth less than that amount.
+FxPairwiseVarianceSwap	2	unvalued	No pricing engine configuration for the type in the Products run.
+FxRainbowOption	1	within	An option struck within the market's range is worth less than its notional.
+FxStrikeResettableOption	1	within	An option struck within the market's range is worth less than its notional.
+FxWindowBarrierOption	1	within	An option struck within the market's range is worth less than its notional.
+FxWorstOfBasketSwap	1	within	A return swap on a basket the market quotes is worth less than its notional.
+IntradayPowerForward	1	unvalued	The Products market holds no intraday power index for the commodity it names.
+RateDigitalOption	1	unvalued	No pricing engine configuration for the type in the Products run.
+SwaptionStraddle	1	within	A straddle on a swap is worth less than the swap's notional.

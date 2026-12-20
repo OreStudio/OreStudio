@@ -498,8 +498,8 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.domestic : out.foreign;
         const bool on_quoted = cap_floor_quoted(*index);
-        pool.push_back(swap_choice{
-            std::move(*index), swap->id, floats_on_an_ibor(swap->index), on_quoted});
+        pool.push_back(
+            swap_choice{std::move(*index), swap->id, floats_on_an_ibor(swap->index), on_quoted});
     }
     /*
      * An overnight swap is named by its index alone, so conventions that state
@@ -1811,8 +1811,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
          */
         const auto quoted = [](const std::vector<swap_choice>& pool) {
             std::vector<swap_choice> out;
-            std::ranges::copy_if(
-                pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);
+            std::ranges::copy_if(pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);
             return out;
         };
         const auto quoted_ibor = quoted(domestic);
@@ -1822,8 +1821,8 @@ build_rate_trade(const domain::trade_generation_scope& scope,
                                          "surface, and the party's market builds none on an "
                                          "index in " +
                                          scope.currency_code + ".");
-        const auto& chosen = modern(quoted_ibor.empty() ? quoted_overnight : quoted_ibor,
-                                    quoted_overnight);
+        const auto& chosen =
+            modern(quoted_ibor.empty() ? quoted_overnight : quoted_ibor, quoted_overnight);
         const auto fixing = add_years(scope.as_of_date, 1);
         auto digital =
             tb::rate_digital_option_builder(

@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/publish-the-1d-zero-curves-the-bonds-name
-#+pr:
+#+pr: 5799
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -102,7 +102,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5799][#5799]] | [synthetic] Price each bond off its party's unsecured funding curve |
 
 * Review
 

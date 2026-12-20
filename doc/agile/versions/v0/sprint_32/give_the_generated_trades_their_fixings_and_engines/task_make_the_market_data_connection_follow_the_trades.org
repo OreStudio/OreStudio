@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/make-the-market-data-connection-follow-the-trades
-#+pr: 5741
+#+pr: 5803
 #+blocked_on: 835AAB62-E1D4-44E3-A1B5-E4949DB522E5
 #+blocked_since: 2026-12-20
 #+created: 2026-11-21
@@ -370,6 +370,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5803][#5803]] | [agile] Block the market data connection on the closure to the quotes |
 | [[https://github.com/OreStudio/OreStudio/pull/5741][#5741]] | [agile] Land the connection takeover notes and the first population measurement |
 | [[https://github.com/OreStudio/OreStudio/pull/4990][#4990]] | [agile] Scaffold the market data connection and its evidence |
 

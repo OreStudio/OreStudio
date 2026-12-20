@@ -369,7 +369,7 @@ TEST_CASE("a_swaption_straddle_builds_as_a_swaption_under_its_own_type", rate_ta
 }
 
 TEST_CASE("a_rate_digital_option_is_its_fact_with_an_option_exercised_at_the_fixing", rate_tags) {
-    rate_digital_option_terms terms{.index = std::string("EUR-EURIBOR-6M"),
+    rate_digital_option_terms terms{.index = rate_reference(rate_euribor_6m),
                                     .strike = *decimal::from_string("-0.005"),
                                     .payoff_amount = *decimal::from_string("10000"),
                                     .payoff_currency = std::string("EUR"),
@@ -383,7 +383,7 @@ TEST_CASE("a_rate_digital_option_is_its_fact_with_an_option_exercised_at_the_fix
     const auto* fact =
         std::get_if<ores::trading::domain::rate_digital_option_instrument>(&built->facts);
     REQUIRE(fact != nullptr);
-    CHECK(fact->index_name == "EUR-EURIBOR-6M");
+    CHECK(fact->index_name == rate_euribor_6m);
     CHECK(fact->strike == *decimal::from_string("-0.005"));
     CHECK(fact->payment_date == std::optional(2027y / 6 / 20));
     REQUIRE(built->options.size() == 1);
@@ -397,7 +397,7 @@ TEST_CASE("a_rate_digital_option_is_its_fact_with_an_option_exercised_at_the_fix
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().term == "payment_date");
 
-    auto unnamed = terms;
-    unnamed.index = std::string();
-    CHECK(rate_digital_option_builder(unnamed).build().error().term == "index");
+    auto inflation = terms;
+    inflation.index = rate_reference(rate_ukrpi);
+    CHECK(rate_digital_option_builder(inflation).build().error().term == "index");
 }

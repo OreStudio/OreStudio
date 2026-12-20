@@ -274,8 +274,8 @@ private:
  * the strike, which may be negative as a rate may.
  */
 struct rate_digital_option_terms final {
-    /// The index as ORE names it, such as EUR-EURIBOR-6M.
-    required<std::string> index;
+    /// The Ibor index the option fixes on.
+    required<marketdata::datum::market_reference> index;
     required<utility::decimal::decimal> strike;
     required<utility::decimal::decimal> payoff_amount;
     required<std::string> payoff_currency;

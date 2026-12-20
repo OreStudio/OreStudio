@@ -488,8 +488,9 @@ rate_digital_option_builder::rate_digital_option_builder(rate_digital_option_ter
     : terms_(std::move(terms)) {}
 
 swap_result rate_digital_option_builder::build() const {
-    if (terms_.index.get().empty())
-        return std::unexpected(build_error{"index", "must name an index"});
+    const auto* index = terms_.index.get().index();
+    if (index == nullptr || index->family() != marketdata::datum::index_family::ibor)
+        return std::unexpected(build_error{"index", "must name an Ibor index"});
     if (terms_.payoff_currency.get().empty())
         return std::unexpected(build_error{"payoff_currency", "must name a currency"});
     if (!(terms_.payoff_amount.get() > utility::decimal::decimal{}))
@@ -500,7 +501,7 @@ swap_result rate_digital_option_builder::build() const {
     out.header.identity.trade_type_code = std::string(trade_type);
     out.header.maturity_date = terms_.payment_date.get();
     domain::rate_digital_option_instrument fact{};
-    fact.index_name = terms_.index.get();
+    fact.index_name = terms_.index.get().uri();
     fact.strike = terms_.strike.get();
     fact.payoff_amount = terms_.payoff_amount.get();
     fact.payoff_currency = terms_.payoff_currency.get();

@@ -997,6 +997,10 @@ TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_popu
             CHECK(slot.instruments.rate_instruments.size() == 1u);
             CHECK(slot.instruments.rate_digital_option_instruments.size() == 1u);
             CHECK(slot.instruments.swap_legs.empty());
+            // ORE builds the option only on an Ibor index of the book currency.
+            const auto& index = slot.instruments.rate_digital_option_instruments[0].index_name;
+            CHECK(index.starts_with("oresmd://ir/" + scope.currency_code + "?"));
+            CHECK(index.contains("index=ibor"));
             continue;
         }
         /*

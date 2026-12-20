@@ -47,7 +47,7 @@ create temporary table t_fixing_publisher_inventory (
 );
 
 -- BEGIN GENERATED fixing ids: tools/vendor_catalogue writes this block, see the header
-    -- 97 fixing(s), each under the administrator that publishes it
+    -- 100 fixing(s), each under the administrator that publishes it
     insert into t_fixing_publisher_inventory (provider_code, id_scheme, external_id,
         field, oresmd_uri) values
     ('wmr', 'wmr_cut', 'WMR1500TKY AUDJPY', 'value', 'oresmd://fx/AUD?type=fixing&index=fx&source=WMR1500TKY&ccy=JPY'),
@@ -74,6 +74,7 @@ create temporary table t_fixing_publisher_inventory (
     ('wmr', 'wmr_cut', 'WMR1000NYC USDCLP', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CLP'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDCOP', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=COP'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDCZK', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CZK'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDDKK', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=DKK'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDHKD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=HKD'),
     ('wmr', 'wmr_cut', 'WMR1200BUD USDHUF', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1200BUD&ccy=HUF'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDILS', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=ILS'),
@@ -81,7 +82,9 @@ create temporary table t_fixing_publisher_inventory (
     ('wmr', 'wmr_cut', 'WMR1500TKY USDJPY', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1500TKY&ccy=JPY'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDKRW', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=KRW'),
     ('wmr', 'wmr_cut', 'WMR1230NYC USDMXN', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1230NYC&ccy=MXN'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDNOK', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=NOK'),
     ('wmr', 'wmr_cut', 'WMR1100WAR USDPLN', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1100WAR&ccy=PLN'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDSEK', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=SEK'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDSGD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=SGD'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDTRY', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=TRY'),
     ('wmr', 'wmr_cut', 'WMR1000NYC USDTWD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=TWD'),
@@ -148,6 +151,33 @@ create temporary table t_fixing_publisher_inventory (
     ('ice', 'ice_ticker', 'USD.ISR.5Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=5Y'),
     ('ice', 'ice_ticker', 'USD.ISR.7Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=7Y');
 -- END GENERATED fixing ids
+
+-- Every FX pair a spot config quotes fixes at the source of its default cut, and WM/R
+-- publishes it. A pair the block above has no id for stops the seed, rather than leaving
+-- an average or a fixing of that pair without the fixing it reads.
+do $$
+declare
+    v_stale text;
+begin
+    select string_agg(distinct s.base_currency_code || '/' || s.quote_currency_code
+                      || ' at ' || k.fixing_source_code, '; ')
+    into v_stale
+    from ores_dq_fx_spot_generation_configs_artefact_tbl s
+    join ores_dq_currency_pairs_artefact_tbl p
+      on p.base_currency = s.base_currency_code and p.quote_currency = s.quote_currency_code
+    join ores_refdata_cut_codes_tbl k
+      on k.code = p.default_cut_code and k.valid_to = ores_utility_infinity_timestamp_fn()
+    where s.provider_code is not null
+      and not exists (
+          select 1 from t_fixing_publisher_inventory t
+          where t.oresmd_uri = 'oresmd://fx/' || s.base_currency_code
+                               || '?type=fixing&index=fx&source=' || k.fixing_source_code
+                               || '&ccy=' || s.quote_currency_code);
+
+    if v_stale is not null then
+        raise exception 'The FX spot configs quote pairs the fixing publishers seed has no id for: %. Regenerate the seed: see the header of marketdata_vendor_instruments_populate.sql.', v_stale;
+    end if;
+end $$;
 
 insert into ores_marketdata_market_data_vendor_instruments_tbl (
     id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,

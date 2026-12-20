@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 05B7A8C2-108B-47BC-B7BA-972D1BF93B44
+:END:
+#+title: Give the bond options a yield volatility surface
+#+description: ORE prices a bond option on the yield volatility curve its bond names, BondOptionVols followed by its currency, and no Acme market builds one, so every generated bond option fails. Each party needs a yield volatility config, a today's market entry and a feed of yield volatility quotes for its currencies.
+#+type: capture
+#+level: cross
+#+filetags: :ore:bonds:marketdata:
+#+created: 2026-12-20
+#+updated: 2026-12-20
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Give each Acme party a yield volatility surface per currency it books bond
+options in, named as the planner names it on each bond option's security. The
+surface needs a yield volatility curve config, a today's market entry in the
+YieldVolatilities section, and a synthetic feed of ATM yield volatility quotes
+by option tenor and bond tenor. ORE Studio's refdata already holds a yield
+volatility config table; no feed or Acme configuration uses it yet.
+
+* Why
+
+Every generated bond option in the Acme NPV reports fails in ORE with "did not
+find object 'BondOptionVols-USD' of type yield volatility curve", and likewise
+for GBP and HKD. ORE's Products example prices its bond options on such a
+curve, BondOptionVols-EUR, built from ATM lognormal quotes.
+
+* References
+
+- ORE examples, Products, Input/curveconfig.xml, the YieldVolatility BondOptionVols-EUR.
+
+* See also
+
+- [[id:849DB8A6-0E00-4F6E-9DBF-11C81145CF08][Make the bond options, bond future options and bond repos build]], the task that found this.

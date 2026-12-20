@@ -2,17 +2,17 @@
 :ID: 849DB8A6-0E00-4F6E-9DBF-11C81145CF08
 :END:
 #+title: Task: Make the bond options, bond future options and bond repos build
-#+description: Four US and HK bond trades fail in ORE: a BondOption finds no BondOptionVols-USD volatility curve, a BondRepo names a yield curve with no name, and two BondFutureOption trades fail the assertion px != 0.
+#+description: Each generated bond repo fails in ORE to find a yield curve with an empty name, because its security names no income curve. The bond option and bond future failures found beside it have causes of their own, recorded as captures.
 #+type: task
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/make-the-bond-options-and-bond-repos-build
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,29 +20,47 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Each generated bond option, bond future option and bond repo builds, so it values.
+Each generated bond repo builds, so it values.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete. The bond option and bond future causes are captures. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                             |
 
 * Acceptance
 
-- The run's market holds BondOptionVols-USD; the bond repo names its repo curve; the bond future option's underlying future has a price, so px != 0 holds.
-- The NPV report over a provisioned Acme values every trade of the type, with no Trade error naming it.
+- Each generated bond repo's security names the curve its repo is discounted on.
+- The NPV report over a provisioned Acme values every bond repo, with no Trade error naming it.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task named three failures, and each has a different cause. Local ORE runs on
+the UK input bundle separated them.
+
+The bond repo is the only one this task can close. ORE's discounting repo
+engine discounts the repo on the income curve its security names, and the
+generated securities name none, so the engine looks up a yield curve with an
+empty name. With the security's reference curve as its income curve, the same
+engine values the repo. ORE's accrual repo engine also values it without an
+income curve, but the discounting engine is the pair ORE lists first, so the
+planner names the curve and the engine stays. The planner already names a bond
+option's volatility curve on its security in the same way.
+
+The bond option needs a yield volatility curve that no Acme market builds, with
+its own quotes, configs and feed:
+[[id:05B7A8C2-108B-47BC-B7BA-972D1BF93B44][Give the bond options a yield volatility surface]].
+
+The bond future fails on a null pointer, "px != 0", because ORE reads its
+delivery basket and expiry dates from a bond future reference datum that the run
+bundle does not carry, and the bond future option fails with it. That is the
+cause the bond positions share:
+[[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]].
 
 * Measurements
 
@@ -56,7 +74,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Local ORE, UK BondRepo alone, discounting engine, no income curve | Refused: no yield curve with an empty name | =ore Input/ore.xml= on the UK input bundle of workunit d98c2bf0, portfolio cut to the BondRepo | fff789e25b |
+| The same with the accrual repo engine | NPV 453775.98 GBP | the same, BondRepo engine set to Accrual / AccrualRepoEngine | fff789e25b |
+| The same with the discounting engine and IncomeCurveId set to the reference curve | NPV 473541.53 GBP | the same, IncomeCurveId added to the BondData | fff789e25b |
+| Local ORE, UK BondFuture alone | Refused: Boost assertion failed: px != 0, with UseFuturePrice true or false | the same bundle, portfolio cut to the BondFuture | fff789e25b |
+| Bond repos valued, three NPV reports over a provisioned Acme | 3 of 3: 189335.06 GBP, 568445.57 USD, 258072.10 HKD; no Trade error | npv.csv, report instances 70501a0e, 7bd14654, 016397cf | 48b5119d59 |
+| All three reports | 720 of 735 valued, up from 717 | the sums of the three reports | 48b5119d59 |
+| New planner test against a planner that names no income curve | Failed 12 of 49 assertions; passes on the change | ores.synthetic.core.tests, the planner line replaced, rebuilt, then restored | 48b5119d59 |
+| ores.synthetic.core.tests with the ORE engine | 206 of 206 passed; BondRepo.xml golden re-recorded with IncomeCurveId | built and run | 48b5119d59 |
 
 * Notes
 
@@ -84,3 +109,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every generated bond repo values, with no Trade error.
+
+- A bond repo's security names its reference curve as its income curve, so
+  ORE's discounting repo engine finds the curve it discounts the repo on.
+- A planner test holds that a repo's security names the curve and that no other
+  bond's security does.
+
+The narrowed acceptance is met. The bond option and bond future failures have
+causes of their own, recorded in
+[[id:05B7A8C2-108B-47BC-B7BA-972D1BF93B44][Give the bond options a yield volatility surface]] and
+[[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]].

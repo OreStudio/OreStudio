@@ -493,8 +493,11 @@ std::map<std::string, value_bound> unsampled_bounds() {
         const auto state = states.find(fields[2]);
         REQUIRE(state != states.end());
         REQUIRE_FALSE(fields[3].empty());
-        out[fields[0]] = {
-            .bound = std::stod(fields[1]), .state = state->second, .reason = fields[3]};
+        REQUIRE_FALSE(out.contains(fields[0]));
+        std::size_t parsed = 0;
+        const auto bound = std::stod(fields[1], &parsed);
+        REQUIRE(parsed == fields[1].size());
+        out[fields[0]] = {.bound = bound, .state = state->second, .reason = fields[3]};
     }
     return out;
 }
@@ -520,8 +523,13 @@ std::optional<double> stated_amount(const std::string& trade, const std::string&
  * the base currency; where ORE reports none, it is the trade's own Notional, or
  * else its Quantity, against the NPV in the trade's currency.
  */
-std::map<std::string, std::vector<value_ratio>>
-unsampled_ratios(const engine_run& run, const std::set<std::string>& types) {
+/// Each unsampled type's valued trades, and how many trades of it the run holds.
+struct unsampled_values {
+    std::map<std::string, std::vector<value_ratio>> ratios;
+    std::map<std::string, std::size_t> recorded;
+};
+
+unsampled_values unsampled_ratios(const engine_run& run, const std::set<std::string>& types) {
     const auto read = ores::ore::results::read_metrics_for_file(run.npv_report, "npv.csv");
     REQUIRE(read.refusals.empty());
     std::map<std::string, std::map<std::string, double>> measures;
@@ -532,10 +540,12 @@ unsampled_ratios(const engine_run& run, const std::set<std::string>& types) {
             if (name == "TradeType" && value == "Failed")
                 failed.insert(metric.subject);
     }
-    std::map<std::string, std::vector<value_ratio>> out;
+    unsampled_values out;
     for (const auto& [run_id, trade] : run.trades) {
-        if (!types.contains(trade.trade_type) || failed.contains(run_id) ||
-            !measures.contains(run_id))
+        if (!types.contains(trade.trade_type))
+            continue;
+        ++out.recorded[trade.trade_type];
+        if (failed.contains(run_id) || !measures.contains(run_id))
             continue;
         const auto& m = measures.at(run_id);
         const auto measure = [&](const std::string& name) -> std::optional<double> {
@@ -555,7 +565,7 @@ unsampled_ratios(const engine_run& run, const std::set<std::string>& types) {
             ratio.ratio = std::abs(measure("NPV").value_or(0.0) / *amount);
             ratio.notional_source = stated ? "Notional" : "Quantity";
         }
-        out[trade.trade_type].push_back(ratio);
+        out.ratios[trade.trade_type].push_back(ratio);
     }
     return out;
 }
@@ -697,12 +707,18 @@ TEST_CASE("each type ORE ships no sample of values within its stated bound",
     CHECK(unbounded.empty());
     CHECK(not_unsampled.empty());
 
-    const auto ratios = unsampled_ratios(run, unsampled);
+    const auto values = unsampled_ratios(run, unsampled);
+    static const std::vector<value_ratio> none;
     std::string report;
     std::set<std::string> wrong_state;
+    std::set<std::string> partly_valued;
     for (const auto& [type, bound] : bounds) {
-        const auto it = ratios.find(type);
-        const auto valued = it == ratios.end() ? std::vector<value_ratio>{} : it->second;
+        const auto it = values.ratios.find(type);
+        const auto& valued = it == values.ratios.end() ? none : it->second;
+        const auto recorded = values.recorded.contains(type) ? values.recorded.at(type) : 0u;
+        // A type whose trades value is judged on all of them, so a trade that stops building fails.
+        if (!valued.empty() && valued.size() != recorded)
+            partly_valued.insert(std::format("{}: {} of {} value", type, valued.size(), recorded));
         // A cent's rounding on a ratio of exactly the bound, as cash gives, stays within it.
         const auto beyond = std::ranges::count_if(
             valued, [&](const auto& r) { return r.ratio > bound.bound * (1.0 + 1e-9); });
@@ -723,5 +739,7 @@ TEST_CASE("each type ORE ships no sample of values within its stated bound",
     INFO("types whose recorded trades are not in the state their bound states:"
          << lines_of(wrong_state));
     CHECK(wrong_state.empty());
+    INFO("types some of whose recorded trades do not value:" << lines_of(partly_valued));
+    CHECK(partly_valued.empty());
 #endif
 }

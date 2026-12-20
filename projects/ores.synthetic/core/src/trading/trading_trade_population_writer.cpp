@@ -36,6 +36,7 @@
 #include "ores.refdata.api/messaging/cut_code_protocol.hpp"
 #include "ores.refdata.api/messaging/equity_underlying_protocol.hpp"
 #include "ores.refdata.api/messaging/floating_index_type_protocol.hpp"
+#include "ores.refdata.api/messaging/cap_floor_volatility_config_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_volatility_config_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_fixing_calendar_protocol.hpp"
 #include "ores.refdata.api/messaging/ibor_index_convention_protocol.hpp"
@@ -397,6 +398,15 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
             continue;
         scope.fx_volatility_pairs.emplace(std::string(rest.substr(0, slash)),
                                           std::string(rest.substr(slash + 1)));
+    }
+
+    ores::refdata::messaging::list_cap_floor_volatility_configs_request cap_floor_req;
+    cap_floor_req.limit = page;
+    for (const auto& vol : read(cap_floor_req).cap_floor_volatility_configs) {
+        if (vol.party_id != scope.party_id)
+            continue;
+        if (const auto& index = vol.index ? vol.index : vol.ibor_index)
+            scope.cap_floor_volatility_indices.insert(*index);
     }
 
     /*

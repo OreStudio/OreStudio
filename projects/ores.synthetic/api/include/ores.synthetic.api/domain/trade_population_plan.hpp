@@ -206,6 +206,15 @@ struct trade_generation_scope final {
      */
     std::set<std::pair<std::string, std::string>> fx_volatility_pairs;
     /**
+     * @brief The ORE names of the indices the party's market builds a cap and floor
+     * volatility surface for, such as GBP-SONIA.
+     *
+     * An option on a rate fixing prices off its index's surface, so it draws only an
+     * index named here. The set is read from the party's cap and floor volatility
+     * configurations, which ORE reads too. A party that holds none constrains nothing.
+     */
+    std::set<std::string> cap_floor_volatility_indices;
+    /**
      * @brief The equity underlyings the tenant's catalogue holds.
      *
      * A population draws from this list rather than inventing a name, so every

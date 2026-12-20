@@ -26,11 +26,11 @@ Each bond position finds the price fixing of its security, so it is sent to the 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | ABANDONED |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Investigated: a price fixing would not make the positions value. |
-| Waiting on   | [[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]] |
-| Next         | Re-scope once the reference data capture is planned. |
+| Now          | Superseded: [[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]] holds the work that values the positions. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-20                               |
 
 * Acceptance
@@ -116,3 +116,15 @@ via its "Verifies task" field.
 | 7 | One sentence is long | this task | Accepted | Split in two. |
 
 * Result
+
+Abandoned on 2026-12-20, because its premise does not hold. A price fixing for
+each security would clear the three market gaps, and ORE would still refuse
+every bond position: it builds a position's underlying from a bond reference
+datum, and the run bundle holds none. With a reference datum and no fixing, ORE
+values the position. The Plan and Measurements record that evidence.
+
+The work that values the positions is a reference data file in the run bundle,
+which needs schema codegen first, and the removal of the position's fixing
+requirement.
+[[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]]
+holds both.

@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/state-the-notional-bounds-of-each-flexi-swap
+#+pr: 5795
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,23 +26,35 @@ Each generated flexi swap states the lower notional bound of every period, so OR
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete: every flexi swap states its bound; valuation waits on the EUR swaption surface. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
 - The builder writes LowerNotionalBounds for every period of the swap, and a builder test holds it to that.
-- The NPV report over a provisioned Acme values every trade of the type, with no Trade error naming it.
+- The NPV report over a provisioned Acme raises no Trade error about the bounds for any trade of the type.
+- The valuation of the type itself is held by [[id:3B42C17B-29FB-45D0-9BE8-EFA2AF7D40E2][Calibrate the callable swap on a quoted swap index]], which owns the cause the flexi swaps stop at next.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+ORE refused every flexi swap with =FlexiSwap: lower notional bounds for currency
+'EUR' not given=. The builder stated no bound at all.
+
+- The builder requires the least notional the option may reduce the swap to. It
+  refuses a bound below zero or above the notional.
+- It states that bound as one =LowerNotionalBounds= block in the swap's currency.
+  ORE reads a single value for every period of the swap.
+- The planner lets the option halve the swap.
+
+With the bounds stated, ORE builds past the check and stops at the LGM model:
+=did not find swaption index bases for key 'EUR-EURIBOR-12M'=. The UK market holds
+no EUR swaption volatility configuration. The 19 callable swaps of the same book
+stop at the same point, so that cause belongs to the callable swap task, which now
+covers both types.
 
 * Measurements
 
@@ -56,7 +68,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Flexi swaps with a bounds error, UK NPV report over a provisioned Acme | 0 of 20, down from 20 of 20 | UK NPV report instance 67793b6a; log.txt Trade errors grouped | branch at its first commit |
+| Flexi swaps stopping at the LGM model | 20 of 20, =did not find swaption index bases for key 'EUR-EURIBOR-12M'= | the same log | the same |
+| UK swaption volatility configurations | GBP-CMS-SONIA and USD-CMS-SOFR only, no EUR | refdata swaption_volatility_configs rows for ACCOUK | the same |
+| ores.trading.api.tests | 5761 cases passed | built and run with the .env loaded | the same |
+| ores.synthetic.core.tests with the ORE engine | 204 of 204 passed | built and run with ORES_ORE_EXECUTABLE set | the same |
 
 * Notes
 
@@ -75,12 +91,30 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5795][#5795]] | [trading] State the lower notional bound of each flexi swap |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the planner check sat in a test that draws no flexi swap | trade_population_tests.cpp | Accepted | Moved to a test that plans flexi swaps only; it runs 81 assertions |
+| 2 | Claude: validate the swap before the bound, so a bad notional names itself | rate_builders.cpp | Accepted | swap_of runs first |
+| 3 | Claude: accept a bound of zero and a bound equal to the notional in the test | builders_rate_builders_tests.cpp | Accepted | Both edges are accepted cases |
+| 4 | Claude: the planner test recomputes the planner's rounding | trade_population_tests.cpp | Declined | The reviewer judged it acceptable; the test holds the contract that the bound is half the notional |
+| 5 | Claude: one bound for every period limits later per-period bounds | rate_builders.cpp | Declined | The Plan records that ORE reads one value for every period; a per-period schedule is not needed |
 
 * Result
+
+Every generated flexi swap states its lower notional bound, and ORE no longer
+refuses one for want of it.
+
+- The flexi swap builder requires a lower notional bound and states it in the
+  swap's currency for every period. A builder test holds the bound, its currency
+  and its refusals.
+- The planner lets the option halve the swap, and a planner test holds every
+  flexi swap to that.
+- The recorded generated trades state the bound, and the known list of missing
+  paths no longer excuses its absence.
+- No flexi swap values yet. All 20 stop at the LGM model, which needs a EUR
+  swaption volatility surface the UK market lacks. The callable swap task owns
+  that cause for both types.

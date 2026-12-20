@@ -3,6 +3,9 @@
   <Trade id="ce40eb75-6d18-5286-86ba-535d3e568c3f">
     <TradeType>FlexiSwap</TradeType>
     <FlexiSwapData>
+      <LowerNotionalBounds currency="EUR">
+        <Notional>1481310</Notional>
+      </LowerNotionalBounds>
       <OptionLongShort>Long</OptionLongShort>
       <LegData>
         <Payer>true</Payer>
@@ -64,6 +67,9 @@
   <Trade id="91aeed1d-a12c-546c-90e1-5a21011e978b">
     <TradeType>FlexiSwap</TradeType>
     <FlexiSwapData>
+      <LowerNotionalBounds currency="EUR">
+        <Notional>4733031</Notional>
+      </LowerNotionalBounds>
       <OptionLongShort>Short</OptionLongShort>
       <LegData>
         <Payer>true</Payer>

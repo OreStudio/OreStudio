@@ -75,7 +75,6 @@ EquityWorstOfBasketSwap Trade/EquityWorstOfBasketSwapData/FloatingFixingSchedule
 EquityWorstOfBasketSwap Trade/EquityWorstOfBasketSwapData/InitialFixedRate	optional: ORE's schema gives InitialFixedRate minOccurs 0 under EquityWorstOfBasketSwapData
 EquityWorstOfBasketSwap Trade/EquityWorstOfBasketSwapData/KnockInLevel	optional: ORE's schema gives KnockInLevel minOccurs 0 under EquityWorstOfBasketSwapData
 FlexiSwap Trade/FlexiSwapData/LegData/FloatingLegData/Floors	optional: ORE's schema gives Floors minOccurs 0
-FlexiSwap Trade/FlexiSwapData/LowerNotionalBounds	optional: ORE's schema gives LowerNotionalBounds minOccurs 0 under FlexiSwapData
 ForwardBond Trade/ForwardBondData/SettlementData/Amount	optional: ORE's schema gives Amount minOccurs 0 under ForwardBondData/SettlementData
 FxAccumulator Trade/FxAccumulatorData/Barriers/BarrierData/Style	optional: ORE's schema gives Barriers minOccurs 0 under FxAccumulatorData
 FxAccumulator Trade/FxAccumulatorData/ObservationDates/Dates	optional: ORE's schema gives Dates minOccurs 0 under FxAccumulatorData/ObservationDates

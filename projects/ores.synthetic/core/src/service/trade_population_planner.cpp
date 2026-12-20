@@ -1861,8 +1861,13 @@ build_rate_trade(const domain::trade_generation_scope& scope,
                                                  .barrier_start = start})
                          .build());
     if (type == "FlexiSwap")
-        return built(
-            tb::flexi_swap_builder(conventions, {.swap = swap, .position = position}).build());
+        // The option may halve the swap, and no further.
+        return built(tb::flexi_swap_builder(
+                         conventions,
+                         {.swap = swap,
+                          .position = position,
+                          .lower_notional_bound = money(std::round(entry.notional / 2.0))})
+                         .build());
     if (type == "BalanceGuaranteedSwap")
         return built(
             tb::balance_guaranteed_swap_builder(

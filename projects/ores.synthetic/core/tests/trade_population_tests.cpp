@@ -35,6 +35,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <format>
 #include <iterator>
 #include <map>
@@ -1009,6 +1010,26 @@ TEST_CASE("a_rate_digital_option_fixes_only_on_an_index_with_a_cap_floor_surface
         CHECK(slot.instruments.rate_digital_option_instruments[0].index_name == quoted);
     }
     CHECK(digitals > 1u);
+}
+
+TEST_CASE("a_flexi_swap_may_reduce_to_half_its_notional_in_the_book_currency",
+          "[trade_population]") {
+    auto scope = rate_scope();
+    scope.trade_type_codes = {"FlexiSwap"};
+    const auto plan = plan_of(scope);
+
+    REQUIRE(!plan.slots.empty());
+    for (const auto& slot : plan.slots) {
+        REQUIRE(slot.trade_type_code == "FlexiSwap");
+        // ORE refuses a flexi swap that states no lower bound in its currency.
+        const auto& bounds = slot.instruments.flexi_swap_lower_notionals;
+        REQUIRE(bounds.size() == 1u);
+        CHECK(bounds[0].currency == std::optional(scope.currency_code));
+        const auto half =
+            ores::utility::decimal::decimal::from_double(std::round(slot.notional / 2.0));
+        REQUIRE(half.has_value());
+        CHECK(bounds[0].notional == *half);
+    }
 }
 
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {

@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID: 835AAB62-E1D4-44E3-A1B5-E4949DB522E5
+:END:
+#+title: Resolve a party's trades to the quotes their market needs
+#+description: A party's demand should be the items its trades need. Its trades name fixings, curves and surfaces, while its routed providers serve the quotes that build them, and the two sets do not overlap. The closure needs a step through the party's market configuration, from each object a trade names to the quotes that build it.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:demand:
+#+created: 2026-12-20
+#+updated: 2026-12-20
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Give each party a closure from its trades to the items its market data
+providers serve. A trade names a fixing, a curve or a surface; the party's market
+configuration builds each of those from quotes; and the quotes are the items a
+route demands. The closure walks that chain, so a party's demand is the quotes
+its trades need, and an object no configuration builds is named as a gap.
+
+* Why
+
+Step 2 of [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] would set a
+party's demand to the addresses its trades name. On a provisioned Acme those are
+93 distinct addresses, and the providers Acme routes to map 4,061 items; no
+address is in both sets. The routed items are quotes the party builds its market
+from: 2,275 FX option, 720 swaption, 480 cap and floor, 465 swap, 54 cross
+currency basis and 40 FX spot quotes, and 27 rate fixings, none of which is an
+address a trade names. The trades name fixings, curves and surfaces. A route
+demands the items it maps that the requirement holds, so a requirement of the
+trades' own addresses would leave every Acme route demanding nothing.
+
+* References
+
+- =doc/agile/versions/v0/sprint_32/give_the_generated_trades_their_fixings_and_engines/evidence/party_demand_against_trade_references.sql=, the measurement.
+- =ores_trading_market_references_fn=, the trades' addresses.
+
+* See also
+
+- [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]], blocked on this.

@@ -8,12 +8,12 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/make-the-market-data-connection-follow-the-trades
-#+pr: 5741
-#+blocked_on:
-#+blocked_since:
+#+pr: 5803
+#+blocked_on: 835AAB62-E1D4-44E3-A1B5-E4949DB522E5
+#+blocked_since: 2026-12-20
 #+created: 2026-11-21
-#+updated: 2026-12-18
-#+environment: prime_origin
+#+updated: 2026-12-20
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -47,12 +47,12 @@ repeating it. Both live in this story's =evidence/= directory:
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | BLOCKED                                |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Open: send_demand still calls compute_demand with no policy on fa4b299891. Reconciled on 2026-12-18. |
-| Waiting on   | Nothing.                               |
-| Next         | Step 2: wire the requirements policy into =send_demand=. |
-| Last touched | 2026-12-18 |
+| Now          | Blocked: step 2 as planned would leave every Acme route demanding nothing. |
+| Waiting on   | [[id:835AAB62-E1D4-44E3-A1B5-E4949DB522E5][Resolve a party's trades to the quotes their market needs]] |
+| Next         | Step 1 can go ahead now; step 2 waits on the closure. |
+| Last touched | 2026-12-20 |
 
 * The model
 
@@ -228,6 +228,14 @@ verifiable on its own and leaves the next one possible.
    give the consuming parties derived rights. Verify: a trade on one of the
    crosses prices, and its fixing traces to the two driver fixings.
 
+Step 2 cannot use the trades' own addresses as the requirement. Measured on
+2026-12-20, Acme's trades name 93 addresses and its routed providers map 4,061
+items, with none in both: the routes serve the quotes the party's market is built
+from, mostly FX option, swaption, cap and floor and swap quotes, and the trades
+name the objects built from them. The requirement must be
+the closure through the party's market configuration, which
+[[id:835AAB62-E1D4-44E3-A1B5-E4949DB522E5][Resolve a party's trades to the quotes their market needs]] builds.
+
 Steps 1 and 2 are independent. Step 3 needs 1 and 2. Steps 4 and 5 need 3. Step
 6 needs 3, and step 7 needs 2 and 4.
 
@@ -245,6 +253,7 @@ directory, and =market_data_supply.txt= holds their output.
 | The demo's subscription step | 18 (party, source, provider) rows, all vendor or derived, none public, none interest rate | =compass sql -- -c "select jsonb_pretty(s.arguments_json) from ores_iam_seed_profile_steps_tbl s join ores_iam_seed_profiles_tbl p on p.id = s.seed_profile_id where p.code = 'acme_demo' and s.step_kind = 'subscribe_market_data'"= | 7bb52278f6 |
 | The demand's narrowing hook | Present, and called with no policy | =projects/ores.marketdata/service/src/app/adapter_supervisor.cpp:229= and =projects/ores.marketdata/service/src/app/demand_calculator.cpp:54= | 7bb52278f6 |
 | The population's requirement, answered and not | 133 addresses, 124 unanswered, 100 trade type and class rows | =compass sql -- -f doc/agile/versions/v0/sprint_30/run_a_report_with_market_data/evidence/generated_population_gap_class.sql= and =…_gap.sql= | 7bb52278f6 |
+| Trade addresses against routed items, on a provisioned Acme | 93 distinct trade addresses, 4,061 routed items, 0 in both; the routed items are 2,275 FX option, 720 swaption, 480 cap and floor, 465 swap, 54 basis and 40 FX spot quotes and 27 rate fixings | =compass sql -- -f doc/agile/versions/v0/sprint_32/give_the_generated_trades_their_fixings_and_engines/evidence/party_demand_against_trade_references.sql= | b19497fc15 |
 
 * Notes
 
@@ -362,6 +371,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5803][#5803]] | [agile] Block the market data connection on the closure to the quotes |
 | [[https://github.com/OreStudio/OreStudio/pull/5741][#5741]] | [agile] Land the connection takeover notes and the first population measurement |
 | [[https://github.com/OreStudio/OreStudio/pull/4990][#4990]] | [agile] Scaffold the market data connection and its evidence |
 
@@ -369,6 +379,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Round 1 (claude[bot]): the query's tenant match, time filter and empty trade set | evidence query | Accepted | Exact tenant code, the current version as the references function reads it, and an empty array for no trades. |
+| 2 | Round 1: the Next field is ambiguous | task page | Accepted | Step 1 can go ahead now; step 2 waits. |
+| 3 | Round 1: the State cell is not padded | task page | Accepted | Padded. |
+| 4 | Round 1: the claim that the routed items are FX spot quotes is unmeasured | capture, task | Accepted | The query now groups the routed items. The claim was wrong: they are mostly FX option, swaption, cap and floor and swap quotes, and only 40 FX spot quotes. Corrected. |
+| 5 | Round 1: the demand claim needs its rule | capture | Accepted | The sentence now states that a route demands the mapped items the requirement holds. |
 
 * Result

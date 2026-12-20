@@ -432,6 +432,7 @@ swap_result balance_guaranteed_swap_builder::build() const {
     for (const auto& amount : out->leg_amounts)
         if (std::ranges::find(leg_numbers, amount.leg_number) == leg_numbers.end())
             leg_numbers.push_back(amount.leg_number);
+    // Each leg's amounts become the referenced tranche's balances, replacing the swap's own.
     std::vector<domain::swap_leg_amount> amounts;
     for (const auto leg_number : leg_numbers) {
         const auto& first = *std::ranges::find_if(

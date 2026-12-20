@@ -12,7 +12,7 @@
           <ExerciseDate>2027-01-02</ExerciseDate>
         </ExerciseDates>
       </OptionData>
-      <Strike>98.52</Strike>
+      <Strike>0.9852</Strike>
       <Redemption>100</Redemption>
       <PriceType>Clean</PriceType>
       <KnocksOut>false</KnocksOut>
@@ -68,7 +68,7 @@
           <ExerciseDate>2027-01-02</ExerciseDate>
         </ExerciseDates>
       </OptionData>
-      <Strike>97.45</Strike>
+      <Strike>0.9745</Strike>
       <Redemption>100</Redemption>
       <PriceType>Clean</PriceType>
       <KnocksOut>false</KnocksOut>

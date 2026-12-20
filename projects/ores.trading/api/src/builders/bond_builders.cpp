@@ -274,7 +274,12 @@ bond_result bond_option_builder::build() const {
 
     domain::bond_option option{};
     option.option_type = option_type_of(terms_.kind.get());
-    option.option_strike = terms_.strike.get();
+    // ORE reads a bond option's strike as a fraction of par, where the term states a price per
+    // hundred.
+    const auto strike = decimal::from_double(terms_.strike.get().to_double() / 100.0);
+    if (!strike)
+        return std::unexpected(build_error{"strike", strike.error()});
+    option.option_strike = *strike;
     option.redemption = "100";
     option.price_type = "Clean";
     option.knocks_out = "false";

@@ -94,6 +94,7 @@ TEST_CASE("a_bond_option_states_its_option_block_and_one_exercise_date", bond_ta
     CHECK(option->schedule_dates[0].schedule_date == 2027y / 1 / 2);
     REQUIRE(option->options.size() == 1);
     CHECK(option->options[0].option_type == "Call");
+    CHECK(option->options[0].option_strike == bond_amount("1.01"));
 }
 
 TEST_CASE("a_forward_bond_states_its_side_as_ore_reads_it", bond_tags) {

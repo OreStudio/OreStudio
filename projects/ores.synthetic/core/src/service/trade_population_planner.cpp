@@ -1753,7 +1753,7 @@ build_rate_trade(const domain::trade_generation_scope& scope,
      * of its index, so either draws only an index the party's market builds one
      * for.
      */
-    const auto cap_floor_quoted = [&](const std::string& what) {
+    const auto cap_floor_quoted = [&](const std::string& what) -> swap_choice {
         const auto quoted = [](const std::vector<swap_choice>& pool) {
             std::vector<swap_choice> out;
             std::ranges::copy_if(pool, std::back_inserter(out), &swap_choice::cap_floor_quoted);

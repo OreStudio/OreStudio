@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/value-the-generated-trades-in-a-report
-#+pr: 5793
+#+pr: 5806
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-09
@@ -129,6 +129,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5806][#5806]] | [agile] Close the valuation task on the third NPV report over Acme |
 | [[https://github.com/OreStudio/OreStudio/pull/5793][#5793]] | [ore] Write each leg of a package as a trade of its own |
 | [[https://github.com/OreStudio/OreStudio/pull/5791][#5791]] | [ore,trading,synthetic] Value each built trade against ORE's own sample |
 | [[https://github.com/OreStudio/OreStudio/pull/4708][#4708]] | [seeder,ore,iam] Price the whole book, from the pairs ORE registers |

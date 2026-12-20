@@ -1303,6 +1303,9 @@ auto write_credit_instrument(xml::record_writer& trade,
     name_curves(named.credit_linked_swap_instruments);
     name_curves(named.risk_participation_agreement_instruments);
     name_curves(named.constituents);
+    // A synthetic CDO names its index's curve as its qualifier.
+    for (auto& cdo : named.synthetic_cdo_instruments)
+        cdo.qualifier = projection.ore_name_or_stored(cdo.qualifier);
     if (named.wrapped_index_swap)
         named.wrapped_index_swap->credit_curve_id =
             projection.ore_name_or_stored(named.wrapped_index_swap->credit_curve_id);

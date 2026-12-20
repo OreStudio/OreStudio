@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/give-the-gbp-caps-a-volatility-surface-that-builds
+#+pr: 5798
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
-#+updated: 2026-12-19
+#+updated: 2026-12-20
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ Each generated GBP cap or floor names an index with a cap and floor volatility s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete: every cap values. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
@@ -40,9 +40,17 @@ Each generated GBP cap or floor names an index with a cap and floor volatility s
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+ORE values a cap off the cap and floor volatility surface of the index it
+floats on. The planner drew a cap's index from every index of its currency, so a
+GBP cap could float on LIBOR 1W, 1M, 6M or 12M, none of which the UK market
+quotes cap volatilities for. Which index failed varied from run to run, because
+it followed the draw.
+
+The rate digital option met the same cause in
+[[id:8CAB27AD-6FEE-4EA1-BB34-68155221201E][Name an Ibor index on each rate digital option]],
+which reads the indices the party's cap and floor configs name. The cap now
+draws from the same indices, and both types share one picker. The GBP-LIBOR-3M
+bootstrap failure the description names did not recur in any run of this story.
 
 * Measurements
 
@@ -56,7 +64,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Caps valued, UK NPV report over a provisioned Acme | 40 of 40, each nonzero; largest absolute NPV over notional 0.23 | UK NPV report instance 26e7f497; npv.csv rows by type | 1219699172 |
+| UK Trade errors | 0, down from 1 (a cap on an unquoted GBP LIBOR index in each earlier run) | npv_summary.py over the run output | 1219699172 |
+| UK trades valued | 412 of 423 scoped, up from 411; 11 market incomplete | the same | 1219699172 |
+| All three reports | 702 of 735 valued, up from 701 | the sums of the three reports | 1219699172 |
+| New planner test with the cap back on the unfiltered swap | FAILED, 12 of 73 assertions | ores.synthetic.core.tests on the mutant, then restored | 1219699172 |
+| ores.synthetic.core.tests with the ORE engine | 205 of 205 passed | built and run with ORES_ORE_EXECUTABLE set | 1219699172 |
 
 * Notes
 
@@ -75,12 +88,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5798][#5798]] | [synthetic] Float each cap on an index its party quotes volatilities for |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Give the picker an explicit swap_choice return type, so a reader sees it returns a copy | trade_population_planner.cpp | Accepted | The lambda now declares -> swap_choice. |
+| 2 | Confirm that an empty set of cap and floor indices constrains nothing | trade_population_planner.cpp | Confirmed | The index check returns true when the party's set is empty, so a scope with no cap surfaces keeps every index. |
+| 3 | Assert on the index rather than its URI | trade_population_tests.cpp | Declined | The leg stores the index as its oresmd URI, so the URI is the value the contract fixes. |
+| 4 | Twelve slots may be too few to catch a half-quoted pick | trade_population_tests.cpp | Declined | The draw is seeded, so the test is deterministic, and the mutant fails 12 of 73 assertions. |
 
 * Result
+
+Every generated cap and floor floats on an index its party quotes cap
+volatilities for, and the UK NPV report values all 40 with no Trade error.
+
+- The planner draws a cap's index, as it draws a digital's, from the indices the
+  party's cap and floor volatility configs name. Both types share one picker.
+- A planner test holds a cap to the one quoted index of a book that offers two,
+  and fails when the filter is removed.
+
+The acceptance is met.

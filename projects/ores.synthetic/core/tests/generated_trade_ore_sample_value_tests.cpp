@@ -235,7 +235,9 @@ const ores::marketdata::projection::ore_projection& sample_curve_names() {
     static const ores::marketdata::projection::ore_projection names(
         std::unordered_map<std::string, std::string>{
             {credit_curve(credit_lei).uri(), "RED:08CAD7|SNRFOR|USD|MR14"},
-            {credit_curve("2I65BYEG6").uri(), "RED:2I65BYEG6"}});
+            {credit_curve("2I65BYEG6").uri(), "RED:2I65BYEG6"},
+            {credit_curve("46A844").uri(), "RED:46A844|SNRFOR|USD|XR14"},
+            {credit_curve("027A8A").uri(), "RED:027A8A|SNRFOR|USD|XR14"}});
     return names;
 }
 
@@ -1164,6 +1166,63 @@ const std::vector<sample_case>& sample_cases() {
                           .strike = number("1.0"),
                           .index_term = std::string("5Y"),
                           .position = option_position::long_option})
+                         .build());
+             }},
+        {.trade_type = "CreditLinkedSwap",
+         .sample_file = "Credit_CreditLinkedSwap",
+         .trade_id = "CreditLinkedSwap",
+         .notional = 152'350'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 auto terms = bought_protection(
+                     "152350000", 2021y / 7 / 17, 2034y / 6 / 17, "0.066", "46A844");
+                 terms.side = protection::sell;
+                 return built(credit_linked_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "RiskParticipationAgreement",
+         .sample_file = "Credit_RiskParticipationAgreement_on_CallableSwap",
+         .trade_id = "RPA_CALLABLE",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 // The sample's fixed leg pays annually, ACT/ACT, rolling following.
+                 const conv::convention_lookup lookup(with_swap("EUR-EURIBOR-3M-SAMPLE",
+                                                                "EUR-EURIBOR-3M",
+                                                                euribor_3m,
+                                                                "Annual",
+                                                                "F",
+                                                                "ACT/ACT.ISDA"));
+                 return built(risk_participation_agreement_builder(
+                                  lookup,
+                                  {.underlying = {.notional = number("10000000"),
+                                                  .currency = std::string("EUR"),
+                                                  .start = 2032y / 4 / 22,
+                                                  .maturity = 2042y / 4 / 22,
+                                                  .fixed_rate = number("0.05"),
+                                                  .index = reference(euribor_3m),
+                                                  .fixed_side = side::receive,
+                                                  .convention = "EUR-EURIBOR-3M-SAMPLE"},
+                                   .participation_rate = 0.9,
+                                   .reference_entity = std::string(credit_lei),
+                                   .credit_curve = credit_curve("027A8A"),
+                                   .side = protection::buy,
+                                   .fee = number("121171.72"),
+                                   .convention = std::string("CDS-STANDARD-CONVENTIONS")})
+                                  .build());
+             }},
+        {.trade_type = "SyntheticCDO",
+         .sample_file = "Credit_Synthetic_CDO_refdata",
+         .trade_id = "CDO_06_10",
+         .notional = 300'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 return built(
+                     synthetic_cdo_builder(
+                         lookup,
+                         {.protection = bought_protection(
+                              "300000", 2025y / 2 / 20, 2034y / 12 / 20, "0.01", "2I65BYEG6"),
+                          .attachment_point = number("0.06"),
+                          .detachment_point = number("0.09")})
                          .build());
              }},
     };

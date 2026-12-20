@@ -8,7 +8,7 @@
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
 #+branch: feature/bound-the-value-of-each-unsampled-type
-#+pr:
+#+pr: 5805
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5805][#5805]] | [synthetic] Bound the value of each type ORE ships no sample of |
 
 * Review
 

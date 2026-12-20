@@ -106,7 +106,9 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Round 1 (claude[bot], approved): the empty reference curve guard has no test | trade_population_planner.cpp | Declined | A scope with no reference curve leaves every bond without a curve, and the reference curve test of #5799 covers that path; naming an empty income curve would only move the failure. |
+| 2 | Round 1: the test covers only Bond as the non-repo case | trade_population_tests.cpp | Accepted | The test scope now holds BondOption too, so the income curve cannot leak onto it. A bond future option states no security of its own. |
+| 3 | Round 1: REQUIRE on the bond issue stops the test at the first slot without one | trade_population_tests.cpp | Declined | Every slot of these trade types states a security; a slot without one is a defect the test should stop on. |
 
 * Result
 

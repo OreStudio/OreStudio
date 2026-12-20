@@ -1770,7 +1770,7 @@ TEST_CASE("a_bond_repo_funds_on_the_curve_its_bond_is_discounted_on", "[trade_po
         "GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-6M-UNSECURED";
     auto scope = bond_scope();
     scope.reference_curve_id = reference;
-    scope.trade_type_codes = {"BondRepo", "Bond"};
+    scope.trade_type_codes = {"BondRepo", "Bond", "BondOption"};
     scope.trades_per_book = 12;
     std::size_t repos = 0;
     for (const auto& slot : plan_of(scope).slots) {

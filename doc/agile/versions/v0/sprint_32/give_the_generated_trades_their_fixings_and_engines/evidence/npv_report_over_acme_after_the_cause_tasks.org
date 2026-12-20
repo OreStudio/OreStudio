@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID: F0EE8A23-3BB8-48A0-982E-C274BC37E303
+:END:
+#+title: NPV report over the provisioned Acme after the cause tasks
+#+filetags: :evidence:sprint_32:
+
+The raw outcome of the third NPV report run that measures acceptance item 1
+of [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]].
+The second run is recorded in [[id:117D4993-305A-47B5-BAB5-C942B08C7BAE][NPV report over the provisioned Acme after the package fix]].
+
+* Run
+
+- Tree: main at 1bebb4eb8d, after every cause task of the parent story merged.
+  The services were built from that tree.
+- Database recreated from that tree and Acme provisioned: 17 of 17 steps.
+- Definitions: the NPV definition of ACCOUK, ACCOUS and ACCOHK, triggered as
+  [[id:0A7DA00D-EA4E-4EA6-B597-6186A76A9F9E][How do I prove a report runs end to end?]]
+  describes, with =account_operations switch-party= to act for each owner.
+- Report instances 55ccf444 (UK), d07a848f (US) and a3566d04 (HK). Each
+  compute result closed with =outcome= 1 and =server_state= 5.
+
+* Outcome per trade
+
+A scoped trade is one in =ores_reporting_report_trade_market_readinesses_tbl=
+for the instance. It is valued when its id is in the run's =npv.csv=, an
+engine error when its id is in =log.txt= only, and lost when its market data
+is complete and the engine never names it.
+
+| Entity | Scoped | Market incomplete | Valued | Engine error | Lost after the bundle |
+|--------+--------+-------------------+--------+--------------+-----------------------|
+| ACCOUK |    423 |                 1 |    418 |            4 |                     0 |
+| ACCOUS |    156 |                 1 |    151 |            4 |                     0 |
+| ACCOHK |    156 |                 1 |    151 |            4 |                     0 |
+
+720 of 735 scoped trades value. Every value in =npv.csv= is finite. Of the 45
+types in scope, 41 value at least once. BondFuture (0 of 3),
+BondFutureOption (0 of 3), BondOption (0 of 6) and BondPosition (0 of 3)
+value in no run. Every other type values each of its trades.
+
+* Engine errors by cause
+
+| Trades | Type             | Engine message                                                      |
+|--------+------------------+---------------------------------------------------------------------|
+|      6 | BondOption       | did not find object 'BondOptionVols-GBP', '-USD' or '-HKD' of type yield volatility curve |
+|      3 | BondFuture       | Boost assertion failed: px != 0                                     |
+|      3 | BondFutureOption | Boost assertion failed: px != 0                                     |
+
+* Market gaps by cause
+
+| Trades | Gap                                                                    |
+|--------+------------------------------------------------------------------------|
+|      3 | The bond price fixing of the reference security; one BondPosition per entity |
+
+* Causes outside the story
+
+Each of the 15 unvalued trades has its cause in a capture of the product
+backlog, not in a task of the parent story:
+
+- The six bond options need a yield volatility surface that no Acme market
+  builds: [[id:05B7A8C2-108B-47BC-B7BA-972D1BF93B44][Give the bond options a yield volatility surface]].
+- The bond futures, the bond future options and the bond positions need the
+  ORE reference data of their securities in the run bundle:
+  [[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]].

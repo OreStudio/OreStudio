@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/publish-the-1d-zero-curves-the-bonds-name
+#+pr: 5799
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -26,12 +26,12 @@ Each bond-family trade finds the 1D zero curve of its currency, so it is sent to
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
+| Now          | Complete: no bond has a zero curve gap. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-19                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-20                               |
 
 * Acceptance
 
@@ -40,9 +40,28 @@ Each bond-family trade finds the 1D zero curve of its currency, so it is sent to
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+No party lacks the 1D zero curve. Each party's curve configuration builds
+GBP1D, USD1D and HKD1D from overnight swap quotes, and publishing that
+configuration creates an identity series for each curve, so a trade can name it.
+Nothing writes a point into an identity series, so a readiness check finds no
+point and holds back any trade that requires one.
+
+The bonds named it by accident. Provisioning gave each trade generation config,
+as its reference curve, the first market series its party held in the book's
+currency, and that list has no fixed order. A config drew either a bootstrapped
+curve or an identity series, so the incomplete bonds moved between configs from
+run to run.
+
+The Acme market builds every unsecured funding curve as a named yield curve, and
+the Acme generator records that a bond names such a curve as its reference. Each
+party bootstraps exactly one unsecured funding curve per currency that runs a
+population, and its output series holds a point at every build. The lookup now
+reads that curve, by its role and funding basis, and names its output series.
+
+The first run with the new lookup left 39 of 48 issues with no curve. Trade
+generation waited only for the staff and the subscriptions, so it ran while the
+party's curves were still being written. It now also waits for the step that
+publishes them.
 
 * Measurements
 
@@ -56,7 +75,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Bond issues by reference curve, before | 13 GBP1D, 13 HKD1D, 12 USD1D identity series; 11 GBP-LIBOR-3M | psql over ores_trading_bond_issues_tbl, reference_curve_id | 102cc4bc61 |
+| Bond issues by reference curve, lookup only | 10 GBP-LIBOR-6M-UNSECURED; 39 empty | the same, after a provisioned Acme | 98d869e9ee without the step need |
+| Bond issues by reference curve, after | 22 GBP-LIBOR-6M-UNSECURED, 13 HKD-HIBOR-3M-UNSECURED, 13 USD-LIBOR-6M-UNSECURED | the same | 98d869e9ee |
+| Market gaps on a zero curve, three NPV reports | 0, down from 33 | psql over ores_reporting_report_trade_market_gaps_tbl, grouped by address | 98d869e9ee |
+| Bond, ForwardBond and BondTRS valued | 6, 6 and 3 of 6, 6 and 3 scoped, no Trade error | npv.csv rows by type, report instances 1a4713b5, fb841eff, b9b49d75 | 98d869e9ee |
+| All three reports | 717 of 735 valued, up from 702 | the sums of the three reports | 98d869e9ee |
+| ores.iam.api.tests [workflow] | 37 of 37 passed | built and run | 98d869e9ee |
 
 * Notes
 
@@ -77,12 +102,33 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5799][#5799]] | [synthetic] Price each bond off its party's unsecured funding curve |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The series lookup lists the whole tenant to find one id | provisioning_step_handler.hpp | Accepted | The request filters by the output series id. |
+| 2 | Pass the party in the config filter | provisioning_step_handler.hpp | Declined | The bootstrap config filter has no party field; the currency, role and basis already narrow the list to one curve per party. |
+| 3 | Refuse a party with two unsecured funding curves in a currency | provisioning_step_handler.hpp | Accepted | unsecured_funding_series_of throws rather than pick by list order. |
+| 4 | Give the lookup a pure seam and test it | unsecured_funding_series_tests.cpp | Accepted | Three tests: the party's own curve, none, and two refused. |
+| 5 | Confirm the removed curve_series include is unused | provisioning_step_handler.hpp | Confirmed | No symbol of datum remains in the header, and it builds. |
 
 * Result
+
+No bond-family trade has a market gap on a zero curve, and every scoped Bond,
+ForwardBond and BondTRS values with no Trade error.
+
+- Provisioning names, as a config's reference curve, the output series of the
+  party's unsecured funding curve in the book's currency.
+- Trade generation waits for the party's curves to be published, and a workflow
+  test holds that need.
+
+The acceptance is met. With their market complete, the BondOption, BondRepo,
+BondFuture and BondFutureOption trades now reach the engine and fail there:
+BondOption finds no BondOptionVols curve, BondRepo names no yield curve, and
+BondFuture and BondFutureOption fail the assertion px != 0. BondFuture joins that
+list for the first time.
+[[id:849DB8A6-0E00-4F6E-9DBF-11C81145CF08][Make the bond options and bond repos build]]
+covers them. BondPosition waits on the fixings of
+[[id:F1252582-9372-4975-B77F-707E1C804BC8][Publish the bond price fixings of each bond position]].

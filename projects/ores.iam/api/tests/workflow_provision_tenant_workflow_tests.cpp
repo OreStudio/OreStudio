@@ -397,6 +397,23 @@ TEST_CASE("the trade generation waits for the books, the staff and the feeds", "
     CHECK(steps.back().name == complete_provisioning_step_kind);
 }
 
+TEST_CASE("the trade generation waits for the curves its bonds name", "[workflow]") {
+    const auto def = setup_definition();
+    const auto steps = def.build_steps(request_json({declared("provision_party"),
+                                                     declared("load_staff"),
+                                                     declared("subscribe_market_data"),
+                                                     declared("publish_party_curves"),
+                                                     declared("generate_trades")}),
+                                       tenant_id,
+                                       correlation_id);
+
+    const auto trades = std::ranges::find_if(
+        steps, [](const auto& step) { return step.name == "generate_trades"; });
+    REQUIRE(trades != steps.end());
+    CHECK(trades->consumes == (std::vector<std::string>{
+                                  "load_staff", "subscribe_market_data", "publish_party_curves"}));
+}
+
 TEST_CASE("a need the run did not order is answered by the step that did", "[workflow]") {
     const auto def = setup_definition();
     // A run that orders no import step still waits for whatever published the

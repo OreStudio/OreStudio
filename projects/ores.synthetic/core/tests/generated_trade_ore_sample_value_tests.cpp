@@ -27,6 +27,7 @@
 #include "ores.platform/process/pid.hpp"
 #include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
+#include "ores.trading.api/builders/commodity_builders.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
 #include "ores.trading.api/builders/fx_builders.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
@@ -90,6 +91,9 @@ constexpr auto usd_sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
 constexpr auto usd_libor_3m = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
 constexpr auto clp_camara = "oresmd://ir/CLP?type=fixing&index=ibor&name=CAMARA";
 constexpr auto uk_rpi = "oresmd://inflation/UKRPI?type=fixing&index=inflation";
+constexpr auto gold = "oresmd://commodity/PM:XAUUSD?type=fixing&index=commodity";
+constexpr auto wti = "oresmd://commodity/NYMEX:CL?type=fixing&index=commodity";
+constexpr auto henry_hub = "oresmd://commodity/NYMEX:NG?type=fixing&index=commodity";
 constexpr auto spx = "oresmd://equity/RIC:.SPX?type=fixing&index=equity";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
@@ -822,6 +826,121 @@ const std::vector<sample_case>& sample_cases() {
                                    .reset_tenor = std::string("1Y")})
                                   .build());
              }},
+        {.trade_type = "CommodityForward",
+         .sample_file = "Commodity_Forward",
+         .trade_id = "CommodityForward",
+         .notional = 1000 * 1355,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(commodity_forward_builder({.underlying = reference(gold),
+                                                         .currency = std::string("USD"),
+                                                         .quantity = number("1000"),
+                                                         .price = number("1355"),
+                                                         .maturity = 2025y / 6 / 21,
+                                                         .position = option_position::short_option})
+                                  .build());
+             }},
+        {.trade_type = "CommodityOption",
+         .sample_file = "Commodity_Option",
+         .trade_id = "CommodityOption",
+         .notional = 500'000 * 70,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(commodity_option_builder({.underlying = reference(wti),
+                                                        .currency = std::string("USD"),
+                                                        .quantity = number("500000"),
+                                                        .kind = option_kind::put,
+                                                        .strike = number("70"),
+                                                        .expiry = 2026y / 4 / 19,
+                                                        .position = option_position::short_option})
+                                  .build());
+             }},
+        {.trade_type = "CommodityVarianceSwap",
+         .sample_file = "Commodity_Variance_Swap",
+         .trade_id = "Commodity_VarianceSwap_NYMEX_NG",
+         .notional = 1,
+         .build =
+             [](const conv::convention_lookup&) {
+                 // The sample's strike of 0.05 is a volatility, which is a variance of 0.0025.
+                 return built(commodity_variance_swap_builder({.underlying = reference(henry_hub),
+                                                               .currency = std::string("USD"),
+                                                               .notional = number("1"),
+                                                               .variance_strike = 0.0025,
+                                                               .start = 2025y / 5 / 16,
+                                                               .maturity = 2025y / 9 / 20})
+                                  .build());
+             }},
+        {.trade_type = "CommodityAveragePriceOption",
+         .sample_file = "Commodity_APO_NYMEX_CL",
+         .trade_id = "Commodity_APO_NYMEX_CSX",
+         .notional = 6144 * 64.55,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(commodity_average_price_option_builder(
+                                  {.option = {.underlying = reference(wti),
+                                              .currency = std::string("USD"),
+                                              .quantity = number("6144"),
+                                              .kind = option_kind::call,
+                                              .strike = number("64.55"),
+                                              .expiry = 2025y / 6 / 17,
+                                              .position = option_position::short_option},
+                                   .averaging_start = 2025y / 5 / 18})
+                                  .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "CommodityOptionStrip",
+         .sample_file = "Commodity_APO_Strip_NYMEX_CSX",
+         .trade_id = "Commodity_APO_Strip_NYMEX_CL",
+         .notional = 6144 * 64.55,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     commodity_option_strip_builder({.underlying = reference(wti),
+                                                     .currency = std::string("USD"),
+                                                     .quantity = number("6144"),
+                                                     .kind = option_kind::call,
+                                                     .strike = number("64.55"),
+                                                     .start = 2025y / 5 / 18,
+                                                     .maturity = 2026y / 5 / 18,
+                                                     .roll_tenor = std::string("1M"),
+                                                     .position = option_position::short_option})
+                         .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+        {.trade_type = "CommoditySwap",
+         .sample_file = "Commodity_Basis_Swap_NYMEX_CL",
+         .trade_id = "Commodity_Basis_Swap_NYMEX_CL",
+         .notional = 77'500,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(commodity_swap_builder({.underlying = reference(wti),
+                                                      .currency = std::string("USD"),
+                                                      .quantity = number("77500"),
+                                                      .price = number("0.285"),
+                                                      .start = 2025y / 4 / 7,
+                                                      .maturity = 2025y / 10 / 4,
+                                                      .fixed_side = side::receive})
+                                  .build());
+             }},
+        {.trade_type = "CommoditySwaption",
+         .sample_file = "Commodity_Swaption_NYMEX_NG",
+         .trade_id = "Commodity_Swaption_NYMEX_NG",
+         .notional = 10'000 * 3.01 * 365,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     commodity_swaption_builder({.swap = {.underlying = reference(henry_hub),
+                                                          .currency = std::string("USD"),
+                                                          .quantity = number("10000"),
+                                                          .price = number("3.01"),
+                                                          .start = 2026y / 5 / 19,
+                                                          .maturity = 2027y / 5 / 18,
+                                                          .fixed_side = side::pay},
+                                                 .expiry = 2025y / 5 / 9,
+                                                 .position = option_position::long_option})
+                         .build());
+             },
+         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
     };
     return cases;
 }
@@ -832,7 +951,9 @@ std::string text_of(const fs::path& path) {
 
 /// The one Trade element of the text whose id is given, renamed.
 std::string
-trade_renamed(const std::string& text, const std::string& id, const std::string& renamed) {
+trade_renamed(const std::string& commented, const std::string& id, const std::string& renamed) {
+    // A sample may comment out a Trade tag, which would otherwise open the match.
+    const auto text = std::regex_replace(commented, std::regex(R"(<!--[\s\S]*?-->)"), "");
     const std::regex trade_pattern(R"(<Trade\b[\s\S]*?</Trade>)");
     const std::regex id_pattern(R"re(^<Trade\b[^>]*?\bid="([^"]*)")re");
     for (auto it = std::sregex_iterator(text.begin(), text.end(), trade_pattern);

@@ -14,25 +14,18 @@ CallableBond	ORE's sample Credit_CallableBond has no case yet
 CashPosition	ORE ships no sample of the type in its Products example
 CommodityAccumulator	ORE ships no sample of the type in its Products example
 CommodityAsianOption	ORE ships no sample of the type in its Products example
-CommodityAveragePriceOption	ORE's sample Commodity_APO_NYMEX_CL has no case yet
 CommodityBasketOption	ORE ships no sample of the type in its Products example
 CommodityBasketVarianceSwap	ORE ships no sample of the type in its Products example
 CommodityBestEntryOption	ORE ships no sample of the type in its Products example
 CommodityDigitalAveragePriceOption	ORE ships no sample of the type in its Products example
 CommodityDigitalOption	ORE ships no sample of the type in its Products example
-CommodityForward	ORE's sample Commodity_Forward has no case yet
 CommodityForwardVolatilityAgreement	ORE ships no sample of the type in its Products example
 CommodityGenericBarrierOption	ORE ships no sample of the type in its Products example
-CommodityOption	ORE's sample Commodity_Option has no case yet
-CommodityOptionStrip	ORE's sample Commodity_APO_Strip_NYMEX_CSX has no case yet
 CommodityPosition	ORE ships no sample of the type in its Products example
 CommodityRainbowOption	ORE ships no sample of the type in its Products example
 CommoditySpreadOption	ORE ships no sample of the type in its Products example
 CommodityStrikeResettableOption	ORE ships no sample of the type in its Products example
-CommoditySwap	ORE's sample Commodity_Basis_Swap_NYMEX_CL has no case yet
-CommoditySwaption	ORE's sample Commodity_Swaption_NYMEX_NG has no case yet
 CommodityTaRF	ORE ships no sample of the type in its Products example
-CommodityVarianceSwap	ORE's sample Commodity_Variance_Swap has no case yet
 CommodityWindowBarrierOption	ORE ships no sample of the type in its Products example
 CommodityWorstOfBasketSwap	ORE ships no sample of the type in its Products example
 CompositeTrade	ORE's sample Hybrid_CompositeTrade has no case yet

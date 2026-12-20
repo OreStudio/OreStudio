@@ -116,7 +116,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Claude: the ESTER law change moves every EUR consumer; say what was checked | task file | Accepted | The Result says the three reports value every EUR trade with no EUR Trade error |
+| 2 | Claude: track the EURIBOR and ESTER basis as a follow-up, beside HIBOR and HONIA | backlog | Accepted | Captured as price_euribor_and_hibor_options_on_their_own_volatilities |
+| 3 | Claude: point the GlobalModel comment at the task, for a retest after an ORE upgrade | generate_configuration_data.py | Declined | The comment names the ORE version; the commit message holds the reproduction, and code comments carry no task pointers |
+| 4 | Claude: the pgTAP failure is pre-existing and captured | none | No change | Agreed |
 
 * Result
 
@@ -129,6 +132,10 @@ Every generated callable swap and flexi swap values in the UK NPV report.
   passes the arbitrage checks.
 - A flexi swap's replicating swaptions each get their own model, which avoids an
   ORE 1.8.18 crash that took the whole UK run down.
+
+The new ESTER law moves every EUR price that reads the Bloomberg ESTER curve,
+not only the swaption surface. The three NPV reports above value every EUR trade
+the books hold, and no Trade error names a EUR index.
 
 The acceptance is met. The model builds for every callable swap and flexi swap,
 and the NPV report values all 39 with no Trade error naming either type.

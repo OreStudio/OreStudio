@@ -84,6 +84,11 @@ const std::string unsampled_file =
 
 constexpr auto euribor_6m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M";
 constexpr auto euribor_3m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M";
+constexpr auto euribor_1m = "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=1M";
+constexpr auto usd_sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
+constexpr auto usd_libor_3m = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M";
+constexpr auto clp_camara = "oresmd://ir/CLP?type=fixing&index=ibor&name=CAMARA";
+constexpr auto uk_rpi = "oresmd://inflation/UKRPI?type=fixing&index=inflation";
 constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto eur_jpy_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=JPY";
@@ -162,6 +167,42 @@ fx_long(fx_exchange exchange, option_kind kind, std::chrono::year_month_day expi
             .kind = kind,
             .expiry = expiry,
             .position = option_position::long_option};
+}
+
+/**
+ * @brief The example's conventions with the USD SOFR overnight index, and an
+ * overnight swap on it that pays its fixed leg quarterly, as the knock out swap
+ * sample does.
+ */
+conv::convention_set with_sofr_swap() {
+    auto out = ores::synthetic::tests::ore_example_conventions();
+    ores::refdata::domain::overnight_index_convention sofr;
+    sofr.id = "USD-SOFR";
+    sofr.fixing_calendar = "UnitedStates.Settlement";
+    sofr.day_count_fraction = "A360";
+    sofr.oresmd_uri = usd_sofr;
+    out.overnight_indices.push_back(std::move(sofr));
+    ores::refdata::domain::ois_convention ois;
+    ois.id = "USD-SOFR-OIS-SAMPLE";
+    ois.index = "USD-SOFR";
+    ois.spot_lag = 2;
+    ois.fixed_day_count_fraction = "ACT/ACT.ISDA";
+    ois.fixed_frequency = "Quarterly";
+    ois.payment_lag = 0;
+    ois.oresmd_uri = usd_sofr;
+    out.ois_swaps.push_back(std::move(ois));
+    return out;
+}
+
+/// The example's conventions with the UK RPI inflation swap the CPI swap sample states.
+conv::convention_set with_uk_rpi() {
+    auto out = ores::synthetic::tests::ore_example_conventions();
+    auto rpi = out.inflation_swaps.front();
+    rpi.id = "UKRPI_INFLATIONSWAP";
+    rpi.index = "UKRPI";
+    rpi.oresmd_uri = uk_rpi;
+    out.inflation_swaps.push_back(std::move(rpi));
+    return out;
 }
 
 /// The text with every element of the name removed.
@@ -519,6 +560,112 @@ const std::vector<sample_case>& sample_cases() {
                                                       .end = 2026y / 3 / 3,
                                                       .position = option_position::long_option})
                                   .build());
+             }},
+        {.trade_type = "CallableSwap",
+         .sample_file = "IR_Callable_Swap_Bermudan",
+         .trade_id = "CALLABLE_SWAP_withExerciseDate",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const conv::convention_lookup lookup(with_swap("EUR-EURIBOR-3M-SAMPLE",
+                                                                "EUR-EURIBOR-3M",
+                                                                euribor_3m,
+                                                                "Annual",
+                                                                "MF",
+                                                                "ACT/ACT.ISDA"));
+                 const callable_swap_terms terms{
+                     .swap = {.notional = number("10000000"),
+                              .currency = std::string("EUR"),
+                              .start = 2035y / 9 / 30,
+                              .maturity = 2045y / 9 / 29,
+                              .fixed_rate = number("0.05"),
+                              .index = reference(euribor_3m),
+                              .fixed_side = side::receive,
+                              .convention = "EUR-EURIBOR-3M-SAMPLE"},
+                     // The builder calls after the start, so from the sample's second date.
+                     .first_call = 2036y / 9 / 29,
+                     .position = option_position::short_option};
+                 return built(callable_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "FlexiSwap",
+         .sample_file = "IR_Flexi_Swap",
+         .trade_id = "BGS",
+         .notional = 460'656'223.29,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const conv::convention_lookup lookup(with_swap("EUR-EURIBOR-1M-SAMPLE",
+                                                                "EUR-EURIBOR-1M",
+                                                                euribor_1m,
+                                                                "Monthly",
+                                                                "MF",
+                                                                "A360"));
+                 const flexi_swap_terms terms{.swap = {.notional = number("460656223.29"),
+                                                       .currency = std::string("EUR"),
+                                                       .start = 2024y / 12 / 20,
+                                                       .maturity = 2027y / 12 / 21,
+                                                       .fixed_rate = number("0.002"),
+                                                       .index = reference(euribor_1m),
+                                                       .fixed_side = side::receive,
+                                                       .convention = "EUR-EURIBOR-1M-SAMPLE"},
+                                              .position = option_position::short_option,
+                                              .lower_notional_bound = number("451389557.145667")};
+                 return built(flexi_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "KnockOutSwap",
+         .sample_file = "Exotic_KnockOutSwap",
+         .trade_id = "KnockOutSwap_example",
+         .notional = 100'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const conv::convention_lookup lookup(with_sofr_swap());
+                 const knock_out_swap_terms terms{.swap = {.notional = number("100000000"),
+                                                           .currency = std::string("USD"),
+                                                           .start = 2024y / 5 / 2,
+                                                           .maturity = 2029y / 5 / 2,
+                                                           .fixed_rate = number("0.05"),
+                                                           .index = reference(usd_sofr),
+                                                           .fixed_side = side::pay,
+                                                           .convention = "USD-SOFR-OIS-SAMPLE"},
+                                                  .barrier_type = std::string("UpAndOut"),
+                                                  .barrier_level = number("0.05"),
+                                                  .barrier_start = 2027y / 5 / 3};
+                 return built(knock_out_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "CrossCurrencySwap",
+         .sample_file = "IRFX_Cross_Currency_Swap_NDIRS",
+         .trade_id = "NonDeliverable_CCS_CLP_USD_using_CrossCurrencySwap",
+         .notional = 1'000'000,
+         .build =
+             [](const conv::convention_lookup& lookup) {
+                 const cross_currency_swap_terms terms{
+                     .domestic = {.notional = number("1000000"),
+                                  .currency = std::string("USD"),
+                                  .start = 2027y / 4 / 4,
+                                  .maturity = 2037y / 4 / 3,
+                                  .fixed_rate = number("0.015"),
+                                  .index = reference(usd_libor_3m),
+                                  .fixed_side = side::pay},
+                     .foreign_notional = number("851000000"),
+                     .foreign_currency = std::string("CLP"),
+                     .foreign_index = reference(clp_camara)};
+                 return built(cross_currency_swap_builder(lookup, terms).build());
+             }},
+        {.trade_type = "InflationSwap",
+         .sample_file = "Inflation_CPI_Swap",
+         .trade_id = "CPI_Swap_using_InflationSwap",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 const conv::convention_lookup lookup(with_uk_rpi());
+                 const inflation_swap_terms terms{.notional = number("10000000"),
+                                                  .currency = std::string("GBP"),
+                                                  .start = 2023y / 7 / 10,
+                                                  .maturity = 2028y / 7 / 9,
+                                                  .fixed_rate = number("0.02"),
+                                                  .index = reference(uk_rpi),
+                                                  .base_cpi = 210.0,
+                                                  .fixed_side = side::pay};
+                 return built(inflation_swap_builder(lookup, terms).build());
              }},
     };
     return cases;

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :give_the_generated_trades_their_fixings_and_engines:sprint_32:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-the-bond-price-fixings-of-each-bond-position
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Each bond position finds the price fixing of its security, so it is sent to the 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:661F0353-D560-4EB9-B586-85DDA47D624E][Give the generated trades their fixings, books and engines, and value them in a report]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Investigated: a price fixing would not make the positions value. |
+| Waiting on   | [[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]] |
+| Next         | Re-scope once the reference data capture is planned. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
@@ -40,9 +40,34 @@ Each bond position finds the price fixing of its security, so it is sent to the 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The premise does not hold. A price fixing for each security would clear the
+market gap, and the engine would still refuse every bond position.
+
+ORE builds a bond position's underlying from a bond reference datum named by its
+security. The run bundle carries no reference data file, because each bond
+trade states its terms inline and no other trade has needed one. Added to a UK
+input bundle beside a bond on the same security, a position fails with
+=BondFactory: could not build bond=.
+
+With a reference data file holding the bond's own terms, and still no fixing,
+ORE values the position. A quantity of 1000 gives 1024.87, which is the bond's
+own NPV over its notional (9947104.03 over 9705712.39, or 1.0249) times the
+quantity. ORE forecasts today's price of a bond index from the bond's curves
+when no fixing for today exists, so the fixing is not an input of a standalone
+position. A published fixing for today would override that forecast with a
+price the bond's curves did not produce.
+
+Two changes make the positions value, and neither is a fixing:
+
+- The run bundle writes a reference data file that holds the terms of each
+  security a bond position holds. ORE Studio generates every ORE file it writes
+  from ORE's schema and has no generated support for reference data, so this
+  needs that codegen first.
+- A standalone position stops requiring its security's price fixing. The
+  position already requires its security's curves through the issue it links to.
+
+Both are recorded in
+[[id:068BBD52-D347-4BC7-A6E7-82AE8DD7099F][Write the ORE reference data of each bond position]].
 
 * Measurements
 
@@ -56,7 +81,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| BondPosition market gaps, three NPV reports | 3, one per report, each =no_series= on =oresmd://security/<id>?type=fixing&index=bond= | psql over ores_reporting_report_address_market_readinesses_tbl | fff789e25b |
+| Local ORE 1.8.18, one bond and one position on its security, no reference data | Position refused: BondFactory could not build bond | ORE on the UK input bundle of workunit d98c2bf0, portfolio filtered | fff789e25b |
+| The same with a reference datum from the bond's terms, no fixing | Position NPV 1024.87 GBP for quantity 1000; bond NPV over notional 1.0249 | the same, with referenceDataFile set | fff789e25b |
 
 * Notes
 

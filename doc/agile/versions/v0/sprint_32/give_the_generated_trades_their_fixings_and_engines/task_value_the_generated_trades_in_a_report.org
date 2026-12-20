@@ -151,6 +151,9 @@ via its "Verifies task" field.
 | 11 | PR #5793: =member_of= keeps one structure per trade | =portfolio_projection.cpp= | Declined | The limit predates this change; no generated trade is in two structures. |
 | 12 | PR #5793: no test holds a parent and its embedded child to one trade | =xml_portfolio_projection_tests.cpp= | Accepted | A test exports a composite with an FX forward component and finds the component once, inside the composite. It fails when the skip is removed: 3 trades against 2. |
 | 13 | PR #5793: the test comment sits above the code | =xml_exporter_tests.cpp= | No change | An observation, not a request. |
+| 14 | PR #5806: the story row still says a report values every type | =story.org= | Accepted | The row names the four bond-family types and points to the captures. |
+| 15 | PR #5806: the 14 unvalued unsampled types can read against the 4 unvalued report types | this task | Accepted | Phase 3 states that the two counts cover different sets of types. |
+| 16 | PR #5806: the BondOption engine message cell is wide | =evidence/npv_report_over_acme_after_the_cause_tasks.org= | Declined | The cell names the three curves ORE could not find; shortening it drops a fact. |
 
 * Result
 
@@ -205,6 +208,11 @@ Acceptance:
 - Items 2 and 3: met by [[id:62AA057E-C4BF-48E4-8FB2-3931569176B3][Compare every sampled type's builder with its ORE sample]]:
   68 sample cases, 39 agree within tolerance, and each of the 29 others states
   its reason.
+The 41 of 45 types counts the types the report runs. The bound task counts
+a different set: the types ORE ships no sample of, valued in the tagged test,
+not in the report. Its 14 unvalued types are not the 4 types the report does
+not value.
+
 - Item 4: met by [[id:729205A4-474F-4E10-BB1A-158E39AA34F0][Bound the value of each type ORE ships no sample of]]:
   each unsampled type has a stated bound and state, and the breaches and
   unvalued types state their reason.

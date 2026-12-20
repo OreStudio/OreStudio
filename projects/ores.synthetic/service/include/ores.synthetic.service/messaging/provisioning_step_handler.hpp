@@ -26,7 +26,6 @@
 #include "ores.iam.api/workflow/provision_tenant_workflow.hpp"
 #include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.logging/logger.hpp"
-#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -35,6 +34,7 @@
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
+#include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
 #include "ores.refdata.api/messaging/party_counterparty_protocol.hpp"
 #include "ores.refdata.api/messaging/party_protocol.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -709,15 +709,17 @@ private:
         return config_id;
     }
 
-    /// The curve a party's book is discounted on, as the oresmd URI of the
-    /// market series the party's own curve configuration published for the
-    /// book's currency.
+    /// The curve a party's bonds in the book's currency are priced off, as the
+    /// oresmd URI of the series the party's unsecured funding curve publishes.
     ///
-    /// The curve belongs to the market, so the config names the series the
-    /// party holds rather than spelling ORE's name for it: ORE's own name for
-    /// one index differs between the reference data and the market's
-    /// forwarding, and only the latter is what the engine resolves. A party
-    /// with no curve for the book's currency gets an empty name, and the
+    /// A bond is discounted at a funding rate above the overnight rate, and the
+    /// party bootstraps one unsecured funding curve per currency for it. Its
+    /// output series holds a point at every date the curve is built, so a
+    /// readiness check finds the bond's reference answered, and the market
+    /// builds the curve as a yield curve of the same name, so the engine
+    /// resolves it. The config names the series the party holds rather than
+    /// ORE's name for it, because the curve belongs to the market. A party with
+    /// no unsecured funding curve in the currency gets an empty name, and the
     /// population's bonds then state none and are refused by the engine's
     /// builder rather than priced on another party's curve.
     static std::string find_reference_curve_id(ores::nats::service::nats_client& client,
@@ -726,19 +728,29 @@ private:
         if (currency.empty())
             return {};
 
+        ores::refdata::messaging::list_ir_curve_bootstrap_configs_request configs;
+        configs.limit = 1000;
+        configs.filter = ores::refdata::messaging::ir_curve_bootstrap_configs_filter{
+            .currency_code = currency,
+            .curve_family_role = std::string("FUNDING"),
+            .funding_basis_code = std::string("UNSECURED")};
+        const auto listed = ask(client, configs);
+        require_read(listed.result, "the unsecured funding curves in " + currency);
+
+        const auto funding = std::ranges::find_if(
+            listed.bootstrap_configs, [&](const auto& c) { return c.party_id == party_id; });
+        if (funding == listed.bootstrap_configs.end())
+            return {};
+
         ores::marketdata::messaging::list_market_series_request request;
         request.limit = 10000;
         const auto response = ask(client, request);
         require_read(response.result, "the market series of the tenant");
 
-        for (const auto& s : response.market_series) {
-            if (s.party_id != party_id)
-                continue;
-            if (ores::marketdata::datum::curve_series_currency(s.oresmd_uri) != currency)
-                continue;
-            return s.oresmd_uri;
-        }
-        return {};
+        const auto output = std::ranges::find_if(response.market_series, [&](const auto& s) {
+            return s.id == funding->output_series_id;
+        });
+        return output == response.market_series.end() ? std::string{} : output->oresmd_uri;
     }
 
     /// Records the trade types the entry states, each once. A type already

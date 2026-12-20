@@ -662,9 +662,12 @@ make_step(const provision_tenant_workflow_request& run,
         return {provision_party_step_kind, publish_bundle_step_kind};
     // A trade names a book, a counterparty and the person who entered it, so
     // the books and the staff must exist first, and it is booked against the
-    // market data the parties already subscribe to.
+    // market data the parties already subscribe to. A bond names the party's
+    // unsecured funding curve as its reference, so the party's curves must be
+    // published first.
     if (kind == generate_trades_step_kind)
-        return {load_staff_step_kind, subscribe_market_data_step_kind};
+        return {
+            load_staff_step_kind, subscribe_market_data_step_kind, publish_party_curves_step_kind};
     // A party's curves read the quotes its subscriptions deliver into its own series.
     if (kind == publish_party_curves_step_kind)
         return {subscribe_market_data_step_kind};

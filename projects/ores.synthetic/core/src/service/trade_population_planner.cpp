@@ -498,8 +498,10 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
             continue;
         auto& pool = index->index()->subject() == scope.currency_code ? out.domestic : out.foreign;
         const bool on_quoted = cap_floor_quoted(*index);
-        pool.push_back(
-            swap_choice{std::move(*index), swap->id, floats_on_an_ibor(swap->index), on_quoted});
+        pool.push_back(swap_choice{.index = std::move(*index),
+                                   .convention = swap->id,
+                                   .ibor = floats_on_an_ibor(swap->index),
+                                   .cap_floor_quoted = on_quoted});
     }
     /*
      * An overnight swap is named by its index alone, so conventions that state
@@ -520,7 +522,10 @@ swap_choices swap_choices_of(const domain::trade_generation_scope& scope) {
         auto& pool = index->index()->subject() == scope.currency_code ? out.overnight_domestic :
                                                                         out.overnight_foreign;
         const bool on_quoted = cap_floor_quoted(*index);
-        pool.push_back(swap_choice{std::move(*index), ois->id, false, on_quoted});
+        pool.push_back(swap_choice{.index = std::move(*index),
+                                   .convention = ois->id,
+                                   .ibor = false,
+                                   .cap_floor_quoted = on_quoted});
     }
     return out;
 }

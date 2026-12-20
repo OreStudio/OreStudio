@@ -405,6 +405,8 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
     for (const auto& vol : read(cap_floor_req).cap_floor_volatility_configs) {
         if (vol.party_id != scope.party_id)
             continue;
+        // ORE's cap and floor configuration names its index under Index, or under
+        // IborIndex in the older form, so a row holds one or the other.
         if (const auto& index = vol.index ? vol.index : vol.ibor_index)
             scope.cap_floor_volatility_indices.insert(*index);
     }

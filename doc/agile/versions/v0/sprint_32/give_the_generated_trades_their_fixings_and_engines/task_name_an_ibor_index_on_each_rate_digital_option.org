@@ -109,7 +109,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the first surface draw read cap floor quotes from the expected market data, which holds none | trade_population_planner.cpp | Accepted | The report run refused every digital; the scope now reads the cap floor volatility configs |
+| 2 | Claude: the config read takes one page and could drop indices | trading_trade_population_writer.cpp | Declined | The page is 10000 rows and Acme holds 20 configs; the FX volatility read above it takes the same single page |
+| 3 | Claude: say why a config holds Index or IborIndex | trading_trade_population_writer.cpp | Accepted | Comment added above the read |
+| 4 | Claude: comment the fallback when the Ibor pool holds no quoted index | trade_population_planner.cpp | Declined | The conditional reads plainly, and the block comment states the rule |
+| 5 | Claude: use designated initialisers for swap_choice | trade_population_planner.cpp | Accepted | Both new constructions name their fields |
+| 6 | Claude: the test's count of digitals depends on the type mix | trade_population_tests.cpp | Declined | The neighbouring overnight test uses the same sized scope; a change to the mix that drops the digital should fail the test |
 
 * Result
 

@@ -203,6 +203,8 @@ private:
 struct flexi_swap_terms final {
     vanilla_swap_terms swap;
     required<option_position> position;
+    /// The least notional the option lets the swap reduce to, in every period.
+    required<utility::decimal::decimal> lower_notional_bound;
 };
 
 class ORES_TRADING_API_EXPORT flexi_swap_builder final {

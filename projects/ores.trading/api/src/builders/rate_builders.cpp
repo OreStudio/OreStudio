@@ -325,12 +325,24 @@ flexi_swap_builder::flexi_swap_builder(conventions_ref conventions, flexi_swap_t
     , terms_(std::move(terms)) {}
 
 swap_result flexi_swap_builder::build() const {
+    const auto& bound = terms_.lower_notional_bound.get();
+    if (bound < decimal{} || terms_.swap.notional.get() < bound)
+        return std::unexpected(
+            build_error{"lower_notional_bound", "must be between zero and the notional"});
     auto out = swap_of(conventions_, terms_.swap);
     if (!out)
         return out;
     domain::flexi_swap_instrument fact{};
     fact.option_long_short = long_short_of(terms_.position.get());
     out->facts = std::move(fact);
+
+    // ORE reads one bound for every period of the swap.
+    domain::flexi_swap_lower_notional lower{};
+    lower.sequence_number = 1;
+    lower.bound_number = 1;
+    lower.currency = terms_.swap.currency.get();
+    lower.notional = bound;
+    out->lower_notionals.push_back(std::move(lower));
     return out;
 }
 

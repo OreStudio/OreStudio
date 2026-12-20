@@ -236,6 +236,25 @@ TEST_CASE("a_knock_out_swap_with_a_barrier_type_ore_lacks_fails", rate_tags) {
     CHECK(swap.error().term == "barrier_type");
 }
 
+TEST_CASE("a_flexi_swap_states_its_lower_notional_bound_in_its_currency", rate_tags) {
+    const conv::convention_lookup lookup(rate_conventions());
+    const flexi_swap_terms terms{.swap = swap_terms(),
+                                 .position = option_position::short_option,
+                                 .lower_notional_bound = *decimal::from_string("5000000")};
+    const auto swap = flexi_swap_builder(lookup, terms).build();
+    REQUIRE(swap.has_value());
+    REQUIRE(swap->lower_notionals.size() == 1);
+    CHECK(swap->lower_notionals[0].currency == std::optional<std::string>("EUR"));
+    CHECK(swap->lower_notionals[0].notional == *decimal::from_string("5000000"));
+
+    auto above = terms;
+    above.lower_notional_bound = *decimal::from_string("10000001");
+    CHECK(flexi_swap_builder(lookup, above).build().error().term == "lower_notional_bound");
+    auto negative = terms;
+    negative.lower_notional_bound = *decimal::from_string("-1");
+    CHECK(flexi_swap_builder(lookup, negative).build().error().term == "lower_notional_bound");
+}
+
 TEST_CASE("a_balance_guaranteed_swap_states_one_tranche_of_its_security", rate_tags) {
     const conv::convention_lookup lookup(rate_conventions());
     const auto swap =

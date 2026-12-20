@@ -2,13 +2,9 @@
 # reason, separated by a tab.
 Ascot	ORE's sample Cash_Ascot has no case yet
 Autocallable_01	ORE ships no sample of the type in its Products example
-Bond	ORE's sample Cash_BondRepo_and_Bond has no case yet
 BondFuture	ORE ships no sample of the type in its Products example
 BondFutureOption	ORE ships no sample of the type in its Products example
-BondOption	ORE's sample BondOption_StrikePrice_StrikeYield has no case yet
 BondPosition	ORE ships no sample of the type in its Products example
-BondRepo	ORE's sample Cash_BondRepo_and_Bond has no case yet
-BondTRS	ORE's sample Credit_Bond_TRS has no case yet
 CBO	ORE ships no sample of the type in its Products example
 CallableBond	ORE's sample Credit_CallableBond has no case yet
 CashPosition	ORE ships no sample of the type in its Products example
@@ -47,7 +43,6 @@ EquityRainbowOption	ORE ships no sample of the type in its Products example
 EquityStrikeResettableOption	ORE ships no sample of the type in its Products example
 EquityWindowBarrierOption	ORE ships no sample of the type in its Products example
 EuropeanOptionBarrier	ORE ships no sample of the type in its Products example
-ForwardBond	ORE's sample Cash_Bonds has no case yet
 FxAsianOption	ORE ships no sample of the type in its Products example
 FxBasketOption	ORE ships no sample of the type in its Products example
 FxBasketVarianceSwap	ORE ships no sample of the type in its Products example

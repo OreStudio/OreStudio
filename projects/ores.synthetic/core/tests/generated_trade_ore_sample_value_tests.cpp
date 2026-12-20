@@ -30,6 +30,7 @@
 #include "ores.platform/process/pid.hpp"
 #include "ores.testing/calendar_names_seed.hpp"
 #include "ores.testing/project_root.hpp"
+#include "ores.trading.api/builders/bond_builders.hpp"
 #include "ores.trading.api/builders/commodity_builders.hpp"
 #include "ores.trading.api/builders/credit_builders.hpp"
 #include "ores.trading.api/builders/equity_builders.hpp"
@@ -37,9 +38,13 @@
 #include "ores.trading.api/builders/multi_asset_builders.hpp"
 #include "ores.trading.api/builders/rate_builders.hpp"
 #include "ores.trading.api/builders/vanilla_swap_builder.hpp"
+#include "ores.trading.api/domain/bond_instrument_rows.hpp"
+#include "ores.trading.api/domain/bond_product_batch.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
 #include "ores.trading.api/domain/trade_instrument.hpp"
+#include "ores.trading.core/service/instrument_batch_writer.hpp"
 #include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/string_generator.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -111,7 +116,8 @@ constexpr auto eur_usd_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20
 constexpr auto jpy_usd_tr20h = "oresmd://fx/JPY?type=fixing&index=fx&source=TR20H&ccy=USD";
 constexpr auto eur_jpy_tr20h = "oresmd://fx/EUR?type=fixing&index=fx&source=TR20H&ccy=JPY";
 
-using built_trade = std::expected<ores::trading::domain::trade_instrument, std::string>;
+/// The rows of a built trade, keyed when the case exports them.
+using built_trade = std::expected<ores::trading::domain::instrument_batch, std::string>;
 
 /// One ORE sample and the builder that makes the same trade from its terms.
 struct sample_case {
@@ -122,6 +128,9 @@ struct sample_case {
     std::function<built_trade(const conv::convention_lookup&)> build;
     /// The edit the case makes to the sample, for a term the generator never books.
     std::function<std::string(std::string)> edit_sample = nullptr;
+    /// The security a bond trade holds, which the export joins to the trade's rows.
+    std::function<std::expected<ores::trading::domain::bond_security, std::string>()> security =
+        nullptr;
 
     [[nodiscard]] std::string name() const {
         return sample_file + "/" + trade_id;
@@ -132,7 +141,13 @@ template <typename Result>
 built_trade built(Result result) {
     if (!result)
         return std::unexpected(result.error().term + ": " + result.error().message);
-    return ores::trading::domain::trade_instrument{*std::move(result)};
+    ores::trading::domain::instrument_batch batch;
+    if constexpr (std::is_same_v<typename Result::value_type, ores::trading::domain::bond_product>)
+        ores::trading::domain::append(batch, *std::move(result));
+    else
+        ores::trading::domain::append_instrument(
+            batch, ores::trading::domain::trade_instrument{*std::move(result)});
+    return batch;
 }
 
 decimal number(const char* text) {
@@ -256,6 +271,78 @@ credit_protection_terms bought_protection(const char* notional,
             .credit_curve = credit_curve(curve_entity),
             .side = protection::buy,
             .convention = std::string("CDS-STANDARD-CONVENTIONS")};
+}
+
+/// The id every case's bond security is issued under, which its holding names.
+const boost::uuids::uuid& sample_issue_id() {
+    static const auto id = boost::uuids::string_generator()("6f1c0d1e-5b8a-4c4e-9d61-2f0a7e3b9c11");
+    return id;
+}
+
+/// A fixed coupon security, as the builder states one: annual coupons on ACT/ACT.
+std::function<std::expected<ores::trading::domain::bond_security, std::string>()>
+fixed_security(std::string security_id,
+               std::string issuer,
+               std::string currency,
+               const char* coupon,
+               std::chrono::year_month_day issue,
+               std::chrono::year_month_day maturity,
+               std::string calendar,
+               std::string reference_curve) {
+    return [=]() -> std::expected<ores::trading::domain::bond_security, std::string> {
+        auto security = bond_issue_builder({.issue_id = sample_issue_id(),
+                                            .security_id = security_id,
+                                            .issuer = issuer,
+                                            .currency = currency,
+                                            .face_value = number("1"),
+                                            .coupon_rate = number(coupon),
+                                            .issue_date = issue,
+                                            .maturity = maturity,
+                                            .calendar = calendar,
+                                            .reference_curve = reference_curve})
+                            .build();
+        if (!security)
+            return std::unexpected(security.error().term + ": " + security.error().message);
+        return *std::move(security);
+    };
+}
+
+/// A holding of the case's security.
+bond_holding sample_holding(const char* notional, std::string currency) {
+    return {.issue_id = sample_issue_id(), .notional = number(notional), .currency = currency};
+}
+
+/// Joins the security to each bond of the batch, as the export reader does.
+void join_security(ores::trading::domain::instrument_batch& batch,
+                   const ores::trading::domain::bond_security& security) {
+    const auto first = [](const auto& rows) {
+        using row = std::decay_t<decltype(rows.front())>;
+        return rows.empty() ? std::optional<row>{} : std::optional<row>{rows.front()};
+    };
+    for (auto& bond : batch.bond_instruments) {
+        bond.issue = security.issue;
+        ores::trading::domain::bond_trade_rows trade;
+        trade.legs = batch.bond_legs;
+        trade.amounts = batch.bond_leg_amounts;
+        trade.rates = batch.bond_leg_rates;
+        trade.schedules = batch.instrument_schedules;
+        trade.schedule_dates = batch.instrument_schedule_dates;
+        trade.option = first(batch.instrument_options);
+        trade.strike = first(batch.instrument_strikes);
+        trade.forward = first(batch.bond_forwards);
+        trade.bond_option = first(batch.bond_options);
+        trade.trs = first(batch.bond_trs);
+        trade.repo = first(batch.bond_repos);
+        trade.future = first(batch.bond_futures);
+        trade.ascot = first(batch.ascots);
+        trade.underlyings = batch.instrument_underlyings;
+        ores::trading::domain::assemble_bond(bond,
+                                             trade,
+                                             {.legs = security.legs,
+                                              .amounts = security.amounts,
+                                              .rates = security.rates,
+                                              .schedules = security.schedules});
+    }
 }
 
 /// An option on the S&P 500 in dollars, bought, as the equity samples state it.
@@ -1225,6 +1312,106 @@ const std::vector<sample_case>& sample_cases() {
                           .detachment_point = number("0.09")})
                          .build());
              }},
+        {.trade_type = "Bond",
+         .sample_file = "Cash_Bonds",
+         .trade_id = "Bond_Fixed",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(bond_builder(sample_holding("10000000", "EUR")).build());
+             },
+         .security = fixed_security("SECURITY_1",
+                                    "CPTY_C",
+                                    "EUR",
+                                    "0.05",
+                                    2025y / 2 / 3,
+                                    2035y / 2 / 3,
+                                    "TARGET",
+                                    "EUR-EURIBOR-6M")},
+        {.trade_type = "ForwardBond",
+         .sample_file = "Cash_Bonds",
+         .trade_id = "FwdBond_Fixed",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(forward_bond_builder({.holding = sample_holding("10000000", "EUR"),
+                                                    .long_in_forward = true,
+                                                    .forward_maturity = 2016y / 8 / 8,
+                                                    .settlement = 2016y / 7 / 20,
+                                                    .lock_rate = number("0.05")})
+                                  .build());
+             },
+         .security = fixed_security("SECURITY_1",
+                                    "CPTY_C",
+                                    "EUR",
+                                    "0.05",
+                                    2025y / 2 / 1,
+                                    2035y / 2 / 3,
+                                    "TARGET",
+                                    "EUR-EURIBOR-6M")},
+        {.trade_type = "BondRepo",
+         .sample_file = "Cash_BondRepo_and_Bond",
+         .trade_id = "Repo",
+         .notional = 28'371'509.99,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(
+                     bond_repo_builder({.holding = sample_holding("27807597.777444", "USD"),
+                                        .repo_rate = number("0.0178"),
+                                        .start = 2024y / 2 / 12,
+                                        .end = 2026y / 5 / 14})
+                         .build());
+             },
+         .security = fixed_security("ISIN:US912828X703",
+                                    "UNITED STATES TREASURY",
+                                    "USD",
+                                    "0.02",
+                                    2017y / 5 / 1,
+                                    2025y / 4 / 30,
+                                    "UnitedStates.FederalReserve",
+                                    "USD-LIBOR-3M")},
+        {.trade_type = "BondOption",
+         .sample_file = "BondOption_StrikePrice_StrikeYield",
+         .trade_id = "Bond_Call_Option_StrikePrice",
+         .notional = 10'000'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(bond_option_builder({.holding = sample_holding("10000000", "EUR"),
+                                                   .kind = option_kind::call,
+                                                   .strike = number("100"),
+                                                   .expiry = 2028y / 2 / 2,
+                                                   .position = option_position::long_option})
+                                  .build());
+             },
+         .security = fixed_security("ISIN:IE00BH3SQ895",
+                                    "IRELAND (GOVERNMENT)",
+                                    "EUR",
+                                    "0.011",
+                                    2019y / 1 / 16,
+                                    2029y / 5 / 15,
+                                    "TARGET",
+                                    "EUR-EURIBOR-6M")},
+        {.trade_type = "BondTRS",
+         .sample_file = "Credit_Bond_TRS",
+         .trade_id = "BondTRS",
+         .notional = 800'000,
+         .build =
+             [](const conv::convention_lookup&) {
+                 return built(bond_trs_builder({.holding = sample_holding("800000", "EUR"),
+                                                .side = return_side::pay,
+                                                .funding_rate = number("-0.0055"),
+                                                .start = 2025y / 2 / 13,
+                                                .end = 2025y / 5 / 17})
+                                  .build());
+             },
+         .security = fixed_security("ISIN:IE00BH3SQ895",
+                                    "IRELAND (GOVERNMENT)",
+                                    "EUR",
+                                    "0.011",
+                                    2019y / 1 / 16,
+                                    2029y / 5 / 15,
+                                    "TARGET",
+                                    "EUR-EURIBOR-6M")},
     };
     return cases;
 }
@@ -1254,12 +1441,25 @@ trade_renamed(const std::string& commented, const std::string& id, const std::st
     return {};
 }
 
-std::string exported(const sample_case& c, ores::trading::domain::trade_instrument instrument) {
+std::string exported(const sample_case& c, ores::trading::domain::instrument_batch batch) {
     static boost::uuids::random_generator ids;
     const auto id = ids();
-    ores::trading::domain::stamp_ids(instrument, id);
-    ores::trading::domain::instrument_batch batch;
-    ores::trading::domain::append_instrument(batch, instrument);
+    const ores::trading::service::instrument_keys keys{id, c.trade_type, boost::uuids::nil_uuid()};
+    ores::utility::codec::apply_fields(
+        [&](const auto&... fields) {
+            (
+                [&] {
+                    for (auto& row : batch.*(fields.member))
+                        ores::trading::service::state_keys(row, keys);
+                }(),
+                ...);
+        },
+        wire_fields(std::type_identity<ores::trading::domain::instrument_batch>{}));
+    if (c.security) {
+        const auto security = c.security();
+        REQUIRE(security);
+        join_security(batch, *security);
+    }
     ores::trading::messaging::trade_export_item item;
     item.anchor.id = id;
     item.anchor.trade_type = c.trade_type;

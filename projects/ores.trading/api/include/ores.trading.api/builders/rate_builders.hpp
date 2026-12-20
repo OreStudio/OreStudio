@@ -34,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 /**
  * @file rate_builders.hpp
@@ -219,10 +220,28 @@ private:
     flexi_swap_terms terms_;
 };
 
-/// A swap whose notional follows the balance of one tranche of a security.
+/// A tranche's notional from a date on, or from the swap's start when it names none.
+struct tranche_balance final {
+    std::optional<std::chrono::year_month_day> start;
+    utility::decimal::decimal notional;
+};
+
+/// One tranche of the security and how its balance amortises.
+struct balance_guaranteed_tranche final {
+    std::string security_id;
+    std::optional<std::string> description;
+    std::vector<tranche_balance> balances;
+};
+
+/// A swap whose notional follows the balance of a tranche of a security.
 struct balance_guaranteed_swap_terms final {
     vanilla_swap_terms swap;
     required<std::string> reference_security;
+    /**
+     * The security's tranches, most senior first. With none, the security is
+     * one tranche at the swap's notional, which never amortises.
+     */
+    std::vector<balance_guaranteed_tranche> tranches = {};
 };
 
 class ORES_TRADING_API_EXPORT balance_guaranteed_swap_builder final {

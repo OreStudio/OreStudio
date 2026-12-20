@@ -11,39 +11,65 @@ The raw outcome of the scan that tests the soft foreign key acceptance of
 
 - Tree: main at b19497fc15, the database recreated and Acme provisioned: 17 of
   17 steps.
-- Scan: every text column of an =ores_trading_*_tbl= table whose name holds
-  curve, index, underlying, volatility, fixing, source or ends in =_id=, 101
-  columns. For each current row, the count of values that are an oresmd address
-  and the count that are not.
+- Scan: =compass sql -- -f doc/agile/versions/v0/sprint_32/give_the_generated_trades_their_fixings_and_engines/evidence/stored_market_data_addresses.sql=.
+  It tests every text column of an =ores_trading_*_tbl= table whose name holds
+  curve, index, underlying, volatility, fixing or source, or ends in =_id=, and
+  counts the current rows holding an oresmd address and those holding any other
+  value. 57 of the columns hold a value.
 
 * Columns that hold a market reference
 
-Columns whose values are all addresses, with the count of current rows:
+37 columns hold an address: 34 hold nothing else, and 3 also hold other values.
+Two more columns hold only ORE names. =credit_instruments.reference_entity_id=
+holds legal entity identifiers beside its addresses, which name an entity and
+not a market object.
 
-| Column | Addresses |
-|--------+-----------|
-| swap_legs.floating_index_code | 453 |
-| fra_instruments.rate_index | 76 |
-| bond_issues.reference_curve_id | 47 |
-| fx_asian_forward_instruments.fx_index | 39 |
-| rate_digital_option_instruments.index_name | 39 |
-| fx_barrier_option_instruments.barrier_fixing_index | 36 |
-| commodity_basket_constituents.underlying_code | 24 |
-| equity_option_instruments.underlying_name | 10 |
-| fx_digital_option_instruments.barrier_fixing_index | 9 |
-| fx_variance_swap_instruments.underlying_code | 9 |
-| bond_issues.credit_curve_id, income_curve_id | 4 each |
-| cds_instruments, index_cds_instruments credit_curve_id | 4 each |
-| other equity, FX, inflation and credit columns | 1 to 7 each |
+| Column | Addresses | Other values |
+|--------+-----------+--------------|
+| bond_issues.credit_curve_id | 4 | 0 |
+| bond_issues.income_curve_id | 4 | 0 |
+| bond_issues.reference_curve_id | 47 | 0 |
+| bond_issues.volatility_curve_id | 0 | 6 |
+| bond_leg_rates.index | 1 | 0 |
+| cds_instruments.credit_curve_id | 4 | 0 |
+| commodity_basket_constituents.underlying_code | 24 | 0 |
+| credit_instruments.reference_entity_id | 2 | 13 |
+| credit_linked_swap_instruments.credit_curve_id | 2 | 0 |
+| equity_accumulator_instruments.underlying_name | 4 | 0 |
+| equity_asian_option_instruments.underlying_name | 2 | 0 |
+| equity_barrier_option_instruments.underlying_name | 6 | 0 |
+| equity_basket_constituents.underlying_name | 0 | 4 |
+| equity_digital_option_instruments.barrier_fixing_index | 4 | 0 |
+| equity_digital_option_instruments.underlying_name | 6 | 0 |
+| equity_forward_instruments.underlying_name | 2 | 0 |
+| equity_option_instruments.underlying_name | 10 | 0 |
+| equity_pairwise_var_swap_instruments.first_underlying | 2 | 0 |
+| equity_pairwise_var_swap_instruments.second_underlying | 2 | 0 |
+| equity_position_instruments.underlying_name | 7 | 2 |
+| equity_position_option_underlyings.underlying_name | 4 | 2 |
+| equity_swap_instruments.floating_index | 2 | 0 |
+| equity_swap_instruments.underlying_name | 2 | 0 |
+| equity_variance_swap_instruments.underlying_name | 2 | 0 |
+| fra_instruments.rate_index | 76 | 0 |
+| fx_accumulator_instruments.underlying_code | 6 | 0 |
+| fx_asian_forward_instruments.fx_index | 39 | 0 |
+| fx_asian_option_instruments.fx_index | 5 | 0 |
+| fx_barrier_option_instruments.barrier_fixing_index | 36 | 0 |
+| fx_digital_option_instruments.barrier_fixing_index | 9 | 0 |
+| fx_pairwise_variance_swap_instruments.first_underlying | 5 | 0 |
+| fx_pairwise_variance_swap_instruments.second_underlying | 5 | 0 |
+| fx_variance_swap_instruments.underlying_code | 9 | 0 |
+| fx_worst_of_basket_swap_instruments.floating_index | 5 | 0 |
+| index_cds_instruments.credit_curve_id | 4 | 0 |
+| inflation_swap_instruments.inflation_index_code | 2 | 0 |
+| rate_digital_option_instruments.index_name | 39 | 0 |
+| risk_participation_instruments.credit_curve_id | 1 | 0 |
+| swap_legs.floating_index_code | 453 | 0 |
 
-Columns that hold an ORE name the address codec cannot hold:
-
-| Column | ORE names | Example |
-|--------+-----------+---------|
-| bond_issues.volatility_curve_id | 6 | =BondOptionVols-GBP= |
-| equity_basket_constituents.underlying_name | 4 | =.NDX= |
-| equity_position_instruments.underlying_name | 2 of 9 | =.STOXX50= |
-| equity_position_option_underlyings.underlying_name | 2 of 6 | =.STOXX50= |
+The ORE names the address codec cannot hold are =BondOptionVols-GBP= in
+=bond_issues.volatility_curve_id=, =.NDX= in
+=equity_basket_constituents.underlying_name= and =.STOXX50= in the two equity
+position columns.
 
 * Which catalogue answers an address
 
@@ -61,8 +87,11 @@ answers, and those a series of any tenant answers:
 | equity_option_instruments.underlying_name | 5 | 0 | 0 |
 | inflation_swap_instruments.inflation_index_code | 1 | 0 | 0 |
 | commodity_basket_constituents.underlying_code | 6 | 0 | 0 |
+| Total, nine columns | 70 | 3 | 44 |
 
-A fixing series is the system tenant's, so a trade's index is answered by
-another tenant's catalogue. The credit, equity, inflation and commodity
+The nine columns are those with the most rows of each kind. A fixing series is
+the system tenant's, so a trade's index is answered, when it is answered at all,
+by another tenant's catalogue. Five swap indices and one FX index have no series
+in any tenant. The credit, equity, inflation and commodity
 addresses have no series in any tenant; their trades are in the manual
 valuation books.

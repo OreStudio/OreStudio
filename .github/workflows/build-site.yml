@@ -109,7 +109,7 @@ jobs:
           echo "Running Doxygen"
           doxygen build/doxygen/Doxyfile
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: 'build/output/site/OreStudio'
       - name: Deploy to GitHub Pages

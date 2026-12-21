@@ -209,7 +209,8 @@ swap_result cap_floor_builder::build() const {
     if (day_count_) {
         const auto code = trade_day_count_of(*day_count_);
         if (!code)
-            return std::unexpected(build_error{"day_count", "no trade day count for " + *day_count_});
+            return std::unexpected(
+                build_error{"day_count", "no trade day count for " + *day_count_});
         out.legs.front().day_count_fraction_code = std::string(*code);
     }
 

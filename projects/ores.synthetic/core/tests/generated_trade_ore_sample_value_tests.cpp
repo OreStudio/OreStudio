@@ -501,7 +501,10 @@ const std::vector<sample_case>& sample_cases() {
                  return built(swaption_builder(lookup, terms).build());
              },
          // The generator books no premium, so the sample is valued without its own.
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "BalanceGuaranteedSwap",
          .sample_file = "IR_BalanceGuaranteedSwap",
          .trade_id = "BGS1",
@@ -642,7 +645,10 @@ const std::vector<sample_case>& sample_cases() {
                          .build());
              },
          // The generator books no premium, so the sample is valued without its own.
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "FxDigitalBarrierOption",
          .sample_file = "FX_Digital_Barrier_Option",
          .trade_id = "FX_UPIN_DIGITAL_BARRIER_CALL_OPTION_EURUSD_10Y",
@@ -678,7 +684,10 @@ const std::vector<sample_case>& sample_cases() {
                           .fx_index = reference(eur_jpy_tr20h)})
                          .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "FxKIKOBarrierOption",
          .sample_file = "FX_KIKO_Barrier_Option",
          .trade_id = "FX_BARRIER_OPTION",
@@ -693,7 +702,10 @@ const std::vector<sample_case>& sample_cases() {
                           .fx_index = reference(eur_usd_tr20h)})
                          .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "FxAverageForward",
          .sample_file = "FX_Average_Forward",
          .trade_id = "FX_AVG_FWD",
@@ -735,7 +747,10 @@ const std::vector<sample_case>& sample_cases() {
                                   fx_long(eur_usd_exchange(), option_kind::put, 2033y / 2 / 20))
                                   .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "FxGenericBarrierOption",
          .sample_file = "Exotic_FxGenericBarrierOption",
          .trade_id = "generic_fx_barrier_option",
@@ -753,7 +768,10 @@ const std::vector<sample_case>& sample_cases() {
                                    .monitoring_start = 2027y / 1 / 24})
                                   .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "FxTaRF",
          .sample_file = "Exotic_FxTaRF",
          .trade_id = "FX_TARF",
@@ -953,7 +971,10 @@ const std::vector<sample_case>& sample_cases() {
                           .payout = number("1000")})
                          .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "EquityTouchOption",
          .sample_file = "Equity_OneTouch_Option",
          .trade_id = "EQOneTouchOption",
@@ -1091,7 +1112,10 @@ const std::vector<sample_case>& sample_cases() {
                                    .averaging_start = 2025y / 5 / 18})
                                   .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "CommodityOptionStrip",
          .sample_file = "Commodity_APO_Strip_NYMEX_CSX",
          .trade_id = "Commodity_APO_Strip_NYMEX_CL",
@@ -1110,7 +1134,10 @@ const std::vector<sample_case>& sample_cases() {
                                                      .position = option_position::short_option})
                          .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "CommoditySwap",
          .sample_file = "Commodity_Basis_Swap_NYMEX_CL",
          .trade_id = "Commodity_Basis_Swap_NYMEX_CL",
@@ -1144,7 +1171,10 @@ const std::vector<sample_case>& sample_cases() {
                                                  .position = option_position::long_option})
                          .build());
              },
-         .edit_sample = [](std::string text) { return without_element(text, "Premiums"); }},
+         .edit_sample =
+             [](std::string text) {
+                 return without_element(text, "Premiums");
+             }},
         {.trade_type = "EquitySwap",
          .sample_file = "Equity_Swap",
          .trade_id = "EqSwap",

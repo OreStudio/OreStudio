@@ -5307,8 +5307,9 @@ TEST_CASE("a_composite_trade_exports_its_component_inside_itself",
           "[ore][xml][portfolio][projection]") {
     auto lg(make_logger(test_suite));
 
-    const auto items = portfolio_projection::map(portfolio_projection::read(composite_document_text),
-                                                 ores::testing::seeded_calendar_names());
+    const auto items =
+        portfolio_projection::map(portfolio_projection::read(composite_document_text),
+                                  ores::testing::seeded_calendar_names());
     REQUIRE(!items.empty());
     const auto& composite = items[0];
     REQUIRE(composite.anchor.trade_type == "CompositeTrade");
@@ -5342,8 +5343,8 @@ TEST_CASE("a_composite_trade_exports_its_component_inside_itself",
     exports[1].anchor.id = component_id;
     exports[1].anchor.trade_type = "FxForward";
 
-    const std::pair<boost::uuids::uuid, std::string> members[] = {
-        {composite_id, "composite"}, {component_id, "sub_trade"}};
+    const std::pair<boost::uuids::uuid, std::string> members[] = {{composite_id, "composite"},
+                                                                  {component_id, "sub_trade"}};
     int sequence_number = 0;
     for (const auto& [trade_id, role] : members) {
         ores::trading::domain::structure_member member;
